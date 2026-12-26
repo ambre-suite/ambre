@@ -8,6 +8,8 @@
 
 /// The commands of a table: its lines, its merge, its selects and its delete.
 mod cells;
+/// The commands of the six heading levels and their chords.
+mod headings;
 /// The command ids and categories, the menus and the mark each format control sets.
 mod ids;
 /// The question of the PDF export.
@@ -25,6 +27,7 @@ pub use cells::{
     TABLE_MERGE, TABLE_MERGE_ACROSS, TABLE_MERGE_DOWN, TABLE_REPEAT_HEADER, TABLE_SELECT_COL,
     TABLE_SELECT_ROW, TABLE_SELECT_TABLE, TABLE_UNMERGE,
 };
+pub use headings::{HEADING_LEVELS, heading_level, kind_chord};
 pub use ids::{
     ACCEPT_SUGGESTION, ALIGN_CENTRE, ALIGN_LEFT, ALIGN_RIGHT, ALIGNMENTS, BAR_MARKS, BOLD,
     CLEAR_FORMATTING, CODE, COMMENT, COMMENT_SELECTION, CONTEXT_MENU, COPY, COPY_FORMAT, CUT,

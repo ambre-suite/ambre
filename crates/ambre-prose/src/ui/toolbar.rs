@@ -12,6 +12,7 @@ use ambre_core::{Commands, Count, StaticKey};
 use ambre_core::{Doc, Point, Px, View};
 
 use crate::logic::document::mark::MarkRoot;
+use crate::logic::document::rebase;
 use crate::logic::layout::run::RunChar;
 use crate::message::{ActiveMarks, MarkAction, ProseCommand, TriState, Words};
 use crate::ui::caret::Spot;
@@ -328,11 +329,7 @@ impl ProseUiState {
             }
             // An alignment needs no range: the caret aligns its own
             // paragraph, as in Google Docs (`CHROME-455`).
-            let (anchor, focus) = self.selection().or_else(|| {
-                let cursor = self.cursor.as_ref()?;
-                let spot = (cursor.block_id, cursor.offset);
-                Some((spot, spot))
-            })?;
+            let (anchor, focus) = self.selection_or_caret()?;
             return Some(ProseCommand::SetSelectionParagraph {
                 anchor,
                 focus,
@@ -340,6 +337,14 @@ impl ProseUiState {
                     align: Some(align),
                     ..crate::message::ParagraphStyle::default()
                 },
+            });
+        }
+        if let Some(level) = crate::ui::commands::heading_level(id) {
+            let (anchor, focus) = self.selection_or_caret()?;
+            return Some(ProseCommand::ToggleSelectionHeading {
+                anchor,
+                focus,
+                level,
             });
         }
         if id == crate::ui::commands::DROP_CAP {
@@ -366,16 +371,22 @@ impl ProseUiState {
         })
     }
 
+    /// The two ends of the selection, or the caret twice: what a command of
+    /// whole paragraphs writes over.
+    fn selection_or_caret(&self) -> Option<(rebase::Place, rebase::Place)> {
+        self.selection().or_else(|| {
+            let cursor = self.cursor.as_ref()?;
+            let spot = (cursor.block_id, cursor.offset);
+            Some((spot, spot))
+        })
+    }
+
     /// The palette's Drop cap: a dropped letter of three lines over every
     /// paragraph of the selection, or of the caret. It takes the letter off
     /// when the first of them has one (`PROSE-UI-451`).
     fn drop_cap_toggle(&self) -> Option<ProseCommand> {
         use crate::message::{DropCapEdit, DropCapLines, DropCapPlace};
-        let (anchor, focus) = self.selection().or_else(|| {
-            let cursor = self.cursor.as_ref()?;
-            let spot = (cursor.block_id, cursor.offset);
-            Some((spot, spot))
-        })?;
+        let (anchor, focus) = self.selection_or_caret()?;
         let on = self
             .run_of(anchor.0)
             .and_then(|run| run.style())

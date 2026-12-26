@@ -160,6 +160,11 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             focus,
             kind: m::ParagraphKind::Body,
         },
+        ProseCommand::ToggleSelectionHeading {
+            anchor,
+            focus,
+            level: m::HeadingLevel::H2,
+        },
         ProseCommand::SetSelectionList {
             anchor,
             focus,

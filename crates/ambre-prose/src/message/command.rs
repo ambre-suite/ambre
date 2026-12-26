@@ -10,7 +10,7 @@ use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
-use super::presence::CursorPosition;
+use super::presence::{CaretAudience, CursorPosition};
 use super::suggestion::SuggestionVerdict;
 use super::table::{
     CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace,
@@ -28,16 +28,6 @@ use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
 // =============================================================================
 // Commands -- the content plane, UI thread -> Logic thread
 // =============================================================================
-
-/// Who hears of the caret of the user.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum CaretAudience {
-    /// The peers, which draw it, and the Logic thread.
-    Peers,
-    /// The Logic thread alone: the opening placed this caret, and the user did
-    /// not take it up yet (`PROSE-UI-586`).
-    LogicAlone,
-}
 
 /// One thing to do to a Prose document.
 ///
@@ -542,6 +532,14 @@ pub enum ProseCommand {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
         kind: ParagraphKind,
+    },
+    /// Make every block a selection covers a heading of `level`, or a body
+    /// paragraph when each one is that heading already, in one commit
+    /// (`PROSE-UI-588`).
+    ToggleSelectionHeading {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        level: HeadingLevel,
     },
     /// Make every block a selection covers a list item of `style`, drawing
     /// `marker`, in one commit.

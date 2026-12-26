@@ -442,6 +442,11 @@ impl ProseState {
                 focus,
                 kind,
             } => self.set_selection_kind(anchor, focus, kind),
+            ProseCommand::ToggleSelectionHeading {
+                anchor,
+                focus,
+                level,
+            } => self.toggle_selection_heading(anchor, focus, level),
             ProseCommand::SetSelectionList {
                 anchor,
                 focus,

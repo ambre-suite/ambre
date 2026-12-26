@@ -2941,6 +2941,18 @@ msgstr "Titre 2"
 msgid "Heading 3"
 msgstr "Titre 3"
 
+#: crates/ambre-prose/src/ui/commands/headings.rs
+msgid "Heading 4"
+msgstr "Titre 4"
+
+#: crates/ambre-prose/src/ui/commands/headings.rs
+msgid "Heading 5"
+msgstr "Titre 5"
+
+#: crates/ambre-prose/src/ui/commands/headings.rs
+msgid "Heading 6"
+msgstr "Titre 6"
+
 #: crates/ambre-prose/src/ui/panel.rs
 msgid "Heading font"
 msgstr "Police des titres"

@@ -228,6 +228,7 @@ impl ProseState {
             | ProseCommand::SetSelectionParagraph { anchor, focus, .. }
             | ProseCommand::SetSelectionDropCap { anchor, focus, .. }
             | ProseCommand::SetSelectionKind { anchor, focus, .. }
+            | ProseCommand::ToggleSelectionHeading { anchor, focus, .. }
             | ProseCommand::SetSelectionList { anchor, focus, .. }
             | ProseCommand::SetSelectionStyle { anchor, focus, .. }
             | ProseCommand::CreateStyleFromSelection { anchor, focus, .. }

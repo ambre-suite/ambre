@@ -51,8 +51,9 @@ fn the_fit_chord_reaches_the_view() {
 /// taken from the browser and does nothing.
 #[wasm_bindgen_test]
 fn the_chords_of_the_format_copy_reach_the_view_from_the_page_alone() {
-    use ambre_prose::ui::commands::{COPY_FORMAT, PASTE_FORMAT};
-    for id in [COPY_FORMAT, PASTE_FORMAT] {
+    use ambre_prose::ui::commands::{COPY_FORMAT, HEADING_LEVELS, PASTE_FORMAT};
+    let headings = HEADING_LEVELS.map(|(id, _)| id);
+    for id in [COPY_FORMAT, PASTE_FORMAT].into_iter().chain(headings) {
         for (target, left) in [(KeyTarget::Canvas, Some(id)), (KeyTarget::TextField, None)] {
             let h = handler();
             let route = h.on_key(id, target);

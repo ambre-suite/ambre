@@ -5048,6 +5048,47 @@ fn an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection() {
     }
 }
 
+/// `PROSE-UI-588`: a heading command sets its level on every paragraph the
+/// selection touches, and on no other. It gives the body back only when each
+/// one is of that level already. One undo takes each step back.
+#[test]
+fn a_heading_command_sets_its_level_then_gives_the_body_back() {
+    use crate::message::ParagraphKind::{Body, Heading};
+    use crate::ui::commands::HEADING_LEVELS;
+    let kinds = |rig: &Rig| -> Vec<_> {
+        let blocks = rig.blocks();
+        blocks
+            .iter()
+            .map(|b| rig.logic.paragraph_kind_of(b))
+            .collect()
+    };
+    for (id, level) in HEADING_LEVELS {
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+        caret_at(&mut rig, first, 2);
+        assert!(rig.format(id).is_some(), "{id:?} at a caret");
+        let one = vec![Some(Heading(level)), Some(Body), Some(Body)];
+        assert_eq!(kinds(&rig), one, "{id:?}");
+
+        // One paragraph of the two has the level: both take it.
+        rig.ui.cursor = Some(CursorPosition {
+            block_id: second,
+            offset: Pos::<DocChar>::new(3),
+            anchor: Some((first, Pos::<DocChar>::new(1))),
+        });
+        assert!(rig.format(id).is_some(), "{id:?} over a selection");
+        let both = vec![Some(Heading(level)), Some(Heading(level)), Some(Body)];
+        assert_eq!(kinds(&rig), both, "{id:?}");
+        assert!(rig.format(id).is_some(), "{id:?} again");
+        assert_eq!(kinds(&rig), vec![Some(Body); 3], "{id:?} again");
+        rig.logic.handle_command(ProseCommand::Undo);
+        assert_eq!(kinds(&rig), both, "one undo");
+        rig.logic.handle_command(ProseCommand::Undo);
+        assert_eq!(kinds(&rig), one, "a second undo");
+    }
+}
+
 /// `CHROME-213`: a page write of the context panel reflows the pages. Sent
 /// from a zoom of 150 %, it keeps the selection and the zoom.
 #[test]

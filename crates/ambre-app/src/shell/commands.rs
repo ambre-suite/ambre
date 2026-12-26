@@ -160,7 +160,9 @@ pub(crate) struct CommandPath {
 /// runs once. A repeat of the copy would cycle its mode. The event loses its
 /// default too: the browser holds a command on some chords.
 pub(crate) fn spends(id: StaticKey<Commands>, event: &web_sys::KeyboardEvent) -> Consumed {
-    let spent = event.repeat() && ambre_prose::ui::commands::format_step(id).is_some();
+    let spent = event.repeat()
+        && (ambre_prose::ui::commands::format_step(id).is_some()
+            || ambre_prose::ui::commands::heading_level(id).is_some());
     if spent {
         event.prevent_default();
     }

@@ -336,4 +336,5 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
         || id == DROP_CAP
         || mark_key(id).is_some()
         || paragraph_align(id).is_some()
+        || super::headings::heading_level(id).is_some()
 }

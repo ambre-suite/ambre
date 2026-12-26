@@ -74,6 +74,48 @@ async fn the_size_and_the_colour_controls_mark_the_whole_selection() {
     }
 }
 
+/// `PROSE-UI-588`, `PROSE-UI-589`: each heading chord sets its level on both
+/// paragraphs selected, and the same chord gives the body back. One undo takes
+/// it back. The style list of the bar and the palette show the chord.
+#[wasm_bindgen_test]
+async fn the_heading_chords_set_a_level_and_give_the_body_back() {
+    use ambre_prose::message::HeadingLevel::{H1, H2, H3, H4, H5, H6};
+    use ambre_prose::message::ParagraphKind;
+    let mut page = Page::with(&["Hello", "world"]).await;
+    let blocks = blocks(&page);
+    page.press_key("a", PRIMARY).await;
+    let kinds = |page: &Page| -> Vec<_> {
+        let of = |block| page.state.paragraph_kind_of(block);
+        blocks.iter().filter_map(of).collect()
+    };
+    let levels = [
+        ("1", H1),
+        ("2", H2),
+        ("3", H3),
+        ("4", H4),
+        ("5", H5),
+        ("6", H6),
+    ];
+    for (digit, level) in levels {
+        let heading = ParagraphKind::Heading(level);
+        page.press_key(digit, ModifierKeys::PRIMARY_ALT).await;
+        assert_eq!(kinds(&page), [heading; 2], "Ctrl+Alt+{digit}");
+        page.press_key(digit, ModifierKeys::PRIMARY_ALT).await;
+        assert_eq!(kinds(&page), [ParagraphKind::Body; 2], "{digit} again");
+        page.press_key("z", PRIMARY).await;
+        assert_eq!(kinds(&page), [heading; 2], "one undo of {digit}");
+    }
+    let rows = page.texts(".ambre-select-option");
+    for digit in ["1", "2", "3"] {
+        let row = format!("Heading {digit}");
+        let shown = rows.iter().find(|text| text.starts_with(&row));
+        let shown = shown.expect("a row of the style list");
+        assert!(shown.contains(&format!("Ctrl+Alt+{digit}")), "{shown}");
+    }
+    page.choose_in_palette("Heading 5").await;
+    assert_eq!(kinds(&page), [ParagraphKind::Heading(H5); 2], "the palette");
+}
+
 /// `PROSE-FEAT-461`: the copy chord takes the format of the first text, and a
 /// second selection made with the keys takes it.
 #[wasm_bindgen_test]

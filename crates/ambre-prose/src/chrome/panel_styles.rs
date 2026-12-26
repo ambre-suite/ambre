@@ -122,6 +122,14 @@ fn kind_tag(kind: StyleKind) -> Option<String> {
     (kind == StyleKind::Character).then(|| ambre_commands::tr!("character").to_owned())
 }
 
+/// The chord a row of a built-in shows at its end (`PROSE-UI-589`).
+fn row_chord(target: &StyleTarget) -> Option<ambre_commands::KeyBinding> {
+    match target {
+        StyleTarget::Kind(kind) => crate::ui::commands::kind_chord(*kind),
+        StyleTarget::Named(_) => None,
+    }
+}
+
 /// The Style section: the style list, then New style and Update to match
 /// (`PROSE-STYLE-015`). The list reaches the paragraph kind property, as the
 /// list of the bar does.
@@ -135,7 +143,7 @@ pub(super) fn style_section(signals: ProseSignals, values: Memo<SelectionValues>
             .map(|row| {
                 let look = crate::ui::style_list::row_look(row, &looks);
                 ChoiceView {
-                    hint: kind_tag(row.kind),
+                    hint: kind_tag(row.kind).or_else(|| Some(row_chord(&row.target)?.to_string())),
                     face: look.and_then(|l| face_of(l.family.as_ref())),
                     look: look.map(|l| ambre_chrome::ChoiceLook {
                         size: Some(l.size),

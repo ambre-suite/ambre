@@ -22,7 +22,7 @@
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 18 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
-| `prose-headings` | Six levels of section title. | implemented | 11 |  |
+| `prose-headings` | Six levels of section title. | implemented | 14 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 51 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 40 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
@@ -50,4 +50,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 23 implemented, 10 partial, 1 design-only. 1464 contract rows, 0 loose.**
+**34 features: 23 implemented, 10 partial, 1 design-only. 1467 contract rows, 0 loose.**
