@@ -1,7 +1,9 @@
 use ambre_core::id::{Element, Frame, Id};
-use kurbo::{Point, Rect, Size};
+use kurbo::{Point, Rect, Size, Vec2};
 
-use crate::logic::command::{InitContent, ToileCommand, ToileEvent, ToileOutcome};
+use crate::logic::command::{
+    ClipboardPayload, InitContent, ToileCommand, ToileEvent, ToileOutcome,
+};
 use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::logic::state::ToileState;
 use crate::message::SlideFormat;
@@ -153,4 +155,94 @@ fn two_peers_adding_a_slide_at_once_keep_both() {
     for new in [made(&from_a), made(&from_b)] {
         assert!(order.contains(&new));
     }
+}
+
+fn payload(out: &ToileOutcome) -> ClipboardPayload {
+    out.display
+        .iter()
+        .find_map(|e| match e {
+            ToileEvent::Clipboard(_, payload) => Some(payload.clone()),
+            _ => None,
+        })
+        .expect("a copied payload")
+}
+
+/// `TOILE-FEAT-125`: the copy of a slide enters a written order. A duplicate
+/// plays right after its original, and pasted slides play last.
+#[test]
+fn a_copied_slide_enters_the_written_order() {
+    let mut st = ToileState::new();
+    let a = slide(&mut st, 0.0, 0.0);
+    let b = slide(&mut st, 180.0, 0.0);
+    let hidden = slide(&mut st, 360.0, 0.0);
+    write_order(&mut st, &[&b, &a]);
+
+    let out = st.handle_command(ToileCommand::DuplicateElements {
+        ids: vec![a.clone(), b.clone(), hidden.clone()],
+        delta: Vec2::new(0.0, 100.0),
+    });
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::DeckChanged))
+    );
+    let order = show(&st);
+    let at = |i: usize| {
+        order
+            .get(i)
+            .and_then(|id| st.bounds_of(id))
+            .map(|r| r.origin())
+    };
+    assert_eq!(
+        order.len(),
+        4,
+        "a frame out of the show gives a copy out of it"
+    );
+    assert_eq!((order.first(), order.get(2)), (Some(&b), Some(&a)));
+    assert_eq!(at(1), Some(Point::new(180.0, 100.0)));
+    assert_eq!(at(3), Some(Point::new(0.0, 100.0)));
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(
+        show(&st),
+        [b.clone(), a.clone()],
+        "one undo takes both back"
+    );
+
+    // The show plays `b` first. The copies come in the reading order.
+    let clip = payload(&st.handle_command(ToileCommand::CopyElements {
+        ids: vec![b.clone(), a.clone()],
+        ticket: None,
+    }));
+    st.handle_command(ToileCommand::PasteElements {
+        payload: clip,
+        at: Point::new(0.0, 400.0),
+    });
+    let order = show(&st);
+    let xs: Vec<_> = order
+        .iter()
+        .filter_map(|id| st.bounds_of(id))
+        .map(|r| r.x0)
+        .collect();
+    assert_eq!(xs, [180.0, 0.0, 0.0, 180.0]);
+}
+
+/// `TOILE-FEAT-125`: no copy writes an order on a board that has none.
+#[test]
+fn a_copied_slide_writes_no_order_of_its_own() {
+    let mut st = ToileState::new();
+    let a = slide(&mut st, 0.0, 0.0);
+    st.handle_command(ToileCommand::DuplicateElements {
+        ids: vec![a.clone()],
+        delta: Vec2::new(0.0, 100.0),
+    });
+    let clip = payload(&st.handle_command(ToileCommand::CopyElements {
+        ids: vec![a],
+        ticket: None,
+    }));
+    st.handle_command(ToileCommand::PasteElements {
+        payload: clip,
+        at: Point::new(0.0, 400.0),
+    });
+    assert!(st.slide_order().is_empty());
+    assert_eq!(show(&st).len(), 3);
 }

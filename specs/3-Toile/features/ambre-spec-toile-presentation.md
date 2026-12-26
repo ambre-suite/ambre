@@ -65,6 +65,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-077` | `POST` | Writing the deck MUST leave the order the caller named, each frame at its first place, as one undo item. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_slide_order_produces_delta_and_is_undoable` -- the order and the undo item; `ambre_toile::logic::convergence_tests::slide_order_dedups_repeated_frames` -- each frame at its first place | none | verified |
 | `TOILE-FEAT-078` | `POST` | Writing the order already held MUST produce neither a commit nor a delta. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_slide_order_unchanged_writes_nothing` | none | verified |
 | `TOILE-FEAT-079` | `POST` | Writing a shorter deck MUST clamp this viewer's active index to the new length. | this spec section 3 | `ambre_toile::logic::convergence_tests::shorter_deck_clamps_the_active_slide` | none | verified |
+| `TOILE-FEAT-125` | `POST` | In a written order, a duplicate MUST play right after its original, and pasted slides MUST play last. A board with no written order MUST get none. | this spec section 3 | `ambre_toile::logic::state::slides::tests::a_copied_slide_enters_the_written_order`; `ambre_toile::logic::state::slides::tests::a_copied_slide_writes_no_order_of_its_own` | none | verified |
 | `TOILE-FEAT-080` | `FRAME` | Writing the deck MUST NOT touch an element, a membership or a note. | this spec section 3 | structural -- `set_slide_order` clears and re-pushes the order list alone, and reaches no element map, no children list and no notes container | none | verified |
 | `TOILE-FEAT-026` | `POST` | A user MUST be able to add a frame to the deck, reorder it and remove it. | this spec section 4 | `ambre_toile::ui::deck::tests::adding_appends_and_a_frame_already_on_the_deck_writes_nothing`; `ambre_toile::ui::deck::tests::removing_drops_that_rank_alone`; `ambre_toile::ui::deck::tests::shifting_swaps_with_the_neighbour`; `ambre_toile::ui::deck::tests::shifting_past_either_end_writes_nothing`; `ambre_toile::tests::chrome_ui::deck_panel_edits_fire_intents` | none | verified |
 | `TOILE-UI-343` | `FRAME` | The deck panel MUST NOT hold an order of its own: every edit it shows MUST be one the board answered with. | this spec section 4 | structural -- the panel renders the `DeckView` signal alone and emits a `DeckIntent`, the view turns each intent into one `SetSlideOrder` over the order it last read back, and it writes the signal only from a `DeckData` event | none | verified |
@@ -162,7 +163,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 91 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 92 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.
@@ -240,6 +241,10 @@ current slide, or further past each box it would cover. `at` centres the first s
 The slide enters a written order right after the current one, or at its end when that order leaves
 the current one out. A board with no written order gets one only when the reading order would play
 the slide elsewhere (`TOILE-FEAT-123`). The frame and the order share one commit.
+
+**Copying a slide.** Left out of a written order, a copy would never play, and nothing would say so
+(`TOILE-FEAT-125`). Pasted slides enter in reading order. A frame the order leaves out gives a
+duplicate that stays out as well, and a cut slide pasted back plays last.
 
 **The deck a show plays.** The written order, when it names a frame. Otherwise every frame of the
 board, in reading order: top to bottom by the top edge of the frame, then left to right. That order is

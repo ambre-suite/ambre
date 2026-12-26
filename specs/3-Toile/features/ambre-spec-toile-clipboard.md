@@ -230,8 +230,6 @@ operating system therefore costs nothing inside the tab (`ambre-spec-clipboard.m
 * **A frame is the one kind whose containers the copy knows about.** The capture reads scalars and
   names the notes explicitly. A container added to another kind would travel as whatever its deep
   value flattens to, or not at all, and nothing would say so.
-* **A pasted slide does not join a written slide order.** It takes its place in the default order
-  alone (`features/ambre-spec-toile-frames.md`).
 * **A copy loses what is filed under an identity.** Reactions and comments are stored beside the
   board under the element's own id, and a paste mints a new one. The copy arrives with neither
   (`features/ambre-spec-toile-reactions.md`, `features/ambre-spec-toile-comments.md`). Whether a

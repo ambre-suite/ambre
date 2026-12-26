@@ -62,6 +62,54 @@ impl ToileState {
         self.emit_with_update(events)
     }
 
+    /// The frames among `ids`, top to bottom by the top edge, then left to
+    /// right: the order a page is read in.
+    pub(super) fn reading_order<'a>(
+        &self,
+        ids: impl Iterator<Item = &'a Id<Element>>,
+    ) -> Vec<Id<Frame>> {
+        let mut frames: Vec<(Rect, Id<Frame>)> = ids
+            .filter_map(|id| Some((self.element_rect(id)?, self.frame(id)?)))
+            .collect();
+        // `total_cmp` keeps a stored NaN from breaking the sort.
+        frames.sort_by(|(a, _), (b, _)| a.y0.total_cmp(&b.y0).then(a.x0.total_cmp(&b.x0)));
+        frames.into_iter().map(|(_, frame)| frame).collect()
+    }
+
+    /// Give the frames among `copies` their place in a written order, without
+    /// committing. `originals` names what each one copies, for a duplicate:
+    /// the copy of a slide plays right after it. A paste names none, and its
+    /// frames play last. A board with no written order gets none.
+    pub(super) fn order_copies(&self, originals: &[Id<Element>], copies: &[Id<Element>]) {
+        let list = self.order_list();
+        let LoroValue::List(written) = list.get_deep_value() else {
+            return;
+        };
+        if written.is_empty() {
+            return;
+        }
+        if originals.is_empty() {
+            for frame in self.reading_order(copies.iter()) {
+                let _ = list.push(frame.as_str());
+            }
+            return;
+        }
+        let frames: Vec<_> = originals
+            .iter()
+            .zip(copies)
+            .filter(|(_, copy)| self.frame(copy).is_some())
+            .collect();
+        // From the end, so each rank still names the slide it was read at.
+        for (rank, slide) in written.iter().enumerate().rev() {
+            let LoroValue::String(slide) = slide else {
+                continue;
+            };
+            if let Some((_, copy)) = frames.iter().find(|(id, _)| id.as_str() == slide.as_str()) {
+                let _ = list.insert(rank + 1, copy.as_str());
+            }
+        }
+    }
+
     /// The frame `id` is, or the nearest one that holds it.
     fn slide_of(&self, id: &Id<Element>) -> Option<Id<Frame>> {
         // A peer can write a container into itself, so each is met once.

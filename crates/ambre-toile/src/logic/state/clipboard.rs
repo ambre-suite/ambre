@@ -27,8 +27,8 @@ use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root};
 impl ToileState {
     /// Copy + paste fused into a single undo item, offset by `delta`.
     pub(super) fn duplicate_elements(&mut self, ids: &[Id<Element>], delta: Vec2) -> ToileOutcome {
-        let payload = self.build_clipboard(ids);
-        self.insert_clipboard(&payload, delta)
+        let (payload, originals) = self.build_clipboard(ids);
+        self.insert_clipboard(&payload, delta, &originals)
     }
 
     /// The delete half of a cut: remove what the copy of `ids` took
@@ -53,8 +53,12 @@ impl ToileState {
     /// Snapshot a selection and its content into an id-free [`ClipboardPayload`].
     /// Elements are captured in z-order and referenced by slot; connectors survive
     /// only when both endpoints are captured; group / frame membership is remapped
-    /// to slots.
-    pub(super) fn build_clipboard(&self, ids: &[Id<Element>]) -> ClipboardPayload {
+    /// to slots. The second half names the element each slot copies: the
+    /// payload crosses boards, so it holds no id.
+    pub(super) fn build_clipboard(
+        &self,
+        ids: &[Id<Element>],
+    ) -> (ClipboardPayload, Vec<Id<Element>>) {
         // A copied group and a copied frame carry their members, at any depth.
         let mut set: HashSet<Id<Element>> = HashSet::default();
         for id in ids {
@@ -158,14 +162,15 @@ impl ToileState {
             }
         }
 
-        ClipboardPayload {
+        let payload = ClipboardPayload {
             elements,
             connectors,
             membership,
             origin: origin.unwrap_or_default(),
             // A duplicate stays on its board, and a copy adds them.
             pictures: Vec::new(),
-        }
+        };
+        (payload, order)
     }
 
     /// Any page can write the private type. A paste is held to the count one
@@ -182,10 +187,12 @@ impl ToileState {
 
     /// Materialize a clipboard payload with fresh ids, offset by `offset`, pushed
     /// above the current top of the z-order. One `doc.commit()` -> one undo item.
+    /// `originals` names what each slot copies, for a duplicate alone.
     pub(super) fn insert_clipboard(
         &mut self,
         payload: &ClipboardPayload,
         offset: Vec2,
+        originals: &[Id<Element>],
     ) -> ToileOutcome {
         if payload.elements.is_empty() {
             return ToileOutcome::display_only(Vec::new());
@@ -285,6 +292,8 @@ impl ToileState {
             .cloned()
             .collect();
         self.settle_in_frames(&roots, &created.iter().cloned().collect());
+        let before = self.slide_order();
+        self.order_copies(originals, new_ids.as_slice());
         self.doc.commit();
 
         let mut display: Vec<ToileEvent> = created
@@ -296,6 +305,7 @@ impl ToileState {
             .collect();
         display.push(self.viewport_event());
         display.push(self.undo_state_event());
+        display.extend(self.deck_change(&before));
         self.emit_with_update(display)
     }
 
