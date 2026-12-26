@@ -225,6 +225,9 @@ The session ends where it was opened: on this screen. So does a change of the ac
 | `CHROME-107` | `POST` | A sign-out control MUST end the session on the live threads and show the sign-in panel. | this spec section 3; `ambre-spec-session.md`, `SRV-026`; `ambre-spec-sync.md`, `SYNC-066`, `SYNC-177` | `ambre_app::keys_gate::view::tests::each_face_offers_a_sign_out` -- wasm tier, the control sends one sign-out however often it is clicked, and the page stays put until the worker confirms; `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- the confirmation boots `/`, where no user is left to sign in | none | verified |
 | `CHROME-108` | `FRAME` | A sign-out MUST leave nothing of the session it ended on screen: no list, no open document, no draft. | this spec section 3; `MURMURE-216` | `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- the page is replaced by a fresh boot, which holds no state of the one it replaced, and that boot signs no one in; `ambre_murmure::ui::drafts::tests::a_sign_out_keeps_every_draft_in_the_store` | none | verified |
 | `CHROME-633` | `POST` | A sign-out in one tab MUST end the session of each other tab of the origin that holds one. | this spec section 3; `CHROME-108`; `SRV-324` | `ambre_app::tab_signal::tests::a_sign_out_in_one_tab_reaches_each_other_tab` -- a second channel stands for the other tab: the sign-out reaches the listener once, and another word leaves it in its session | none | verified |
+| `CHROME-678` | `POST` | Given a session the user ended on another device, the sign-in panel MUST say so, and say that the edits not sent stay sealed on this device. | this spec section 3; `ambre-spec-session.md`, `SRV-466`; `ambre-spec-sync.md`, `SYNC-384`; `CHROME-561` | `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier; `ambre_app::switchboard::tests::the_boot_after_an_end_from_another_device_says_so`; `ambre_app::tab_signal::tests::a_sign_out_in_one_tab_reaches_each_other_tab` -- the other tabs hear why; `ambre_belt::sessions::tests::a_device_ended_from_another_locks_and_says_why` -- browser tier, two browsers | none | verified |
+| `CHROME-679` | `POST` | The settings dialog MUST list the signed-in devices, this one first, each with its name, the day of its sign-in and the day of its last use. | this spec section 3; `ambre-spec-session.md`, `SRV-465`; `ambre-spec-sync.md`, `SYNC-382`; `CHROME-313` | `ambre_app::shell::devices_section::tests::the_settings_list_each_signed_in_device`; `::a_list_that_is_not_read_says_so_and_asks_again`; `::a_lone_device_can_still_end_the_sessions_no_row_shows` -- wasm tier; `ambre_belt::sessions::tests::a_device_ended_from_another_locks_and_says_why` -- browser tier, two browsers | none | verified |
+| `CHROME-680` | `FAIL` | An end of a session MUST NOT leave before a question that names the device and says what the end does not do. | this spec section 3; `ambre-spec-session.md`, `SRV-466`; `SYNC-385` | `ambre_app::shell::devices_section::tests::an_end_passes_through_its_question_and_waits_for_the_relay` -- wasm tier, a cancel sends nothing, the confirmed end names its session, and the row stays until the relay answers | none | verified |
 | `CHROME-145` | `POST` | The passphrase form of the account settings MUST send the current and the new passphrase to the Sync worker. | this spec section 2; `ambre-spec-sync.md`, `SYNC-251`; `CHROME-129` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, one change carries both passphrases and empties the three fields, and refused fields send nothing; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- the answer closes the form with a notice | none | verified |
 | `CHROME-595` | `POST` | A form that offers a passphrase MUST send the passphrase the person types over the offer. | this spec section 2, the screens before the home; `CHROME-594` | `ambre_app::keys_gate::view::tests::the_setup_offers_the_drawn_words_and_takes_typed_ones` -- wasm tier, the setup sends the passphrase typed over the offer; `ambre_app::account::tests::the_change_and_the_recovery_offer_the_drawn_words_and_take_typed_ones` -- wasm tier, the same on the passphrase form and the recovery form | none | verified |
 
@@ -279,7 +282,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 179 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 182 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -429,6 +432,18 @@ landed, the page forgets who it signed in and boots `/` afresh (`CHROME-108`).
 application fills, and the next application would forget one. The fresh boot empties all of them,
 at the cost of one boot per sign-out. It also ends the Sync worker, so no byte of a key outlives
 the session in that worker's memory.
+
+**The signed-in devices.** The settings dialog lists the open sessions of the account, this device
+first (`CHROME-679`). This device has no End control, since the avatar menu signs it out. The list
+is read at each opening and after each end, so a row leaves on the answer of the relay. The control
+that ends all the others stays when no other row shows: a session older than the list is in no row
+(`ambre-spec-session.md`, `SRV-471`).
+
+Each end asks its question first (`CHROME-680`). The question says that an offline device waits for
+its next connection. It says that a request already allowed may still pass for fifteen minutes, and
+that the copies stay on the disk. A page whose session ended elsewhere boots afresh, as at a sign-out.
+It leaves one word in the storage of the tab, and the boot reads it once to say why
+(`CHROME-678`).
 
 **The home, part by part.** `research/mockups/launcher.html` draws each part, in each state, on a
 desktop and a phone. `research/ambre-launcher-study.md` gives the evidence and the comparison
@@ -714,6 +729,7 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a return this tab did not start | it is dropped, its address cleared, and the sign-in panel shows again (`CHROME-101`) |
 | a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |
 | a kept session the relay refuses at boot | the sign-in panel says that the session on this device ended (`CHROME-561`) |
+| a session the user ended on another device | the page locks, and the sign-in panel says who ended it and what stays (`CHROME-678`) |
 | a relay out of reach at boot | the home says that it cannot reach the relay and tries again (`CHROME-562`) |
 | a sign-in the relay refuses or does not answer | the panel names the failure, and its control shows idle (`CHROME-589`) |
 | a provider account holds its keys | a passphrase field opens them, then the list appears (`CHROME-097`) |

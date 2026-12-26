@@ -202,7 +202,7 @@ pub use doc_type::DocType;
 pub use email::Email;
 pub use encoded::{
     Encoded, EncodedKeyLink, EncodedKind, EncodedLogEntry, EscrowedKey, MASTER_KEY_SALT_LEN,
-    MasterKeySalt, SealedName, SealedShare, WrappedDocKey, WrappedMasterKey,
+    MasterKeySalt, SealedDevice, SealedName, SealedShare, WrappedDocKey, WrappedMasterKey,
 };
 pub use envelope::{
     Aad, ChainHash, Ciphertext, CommitmentTag, EntryDigest, Nonce, ObjectChecksum, Signature,
@@ -297,8 +297,8 @@ pub use static_key::{
     StaticKey, StorageKeys,
 };
 pub use status::{
-    ApiFailure, HttpStatus, LocalFailure, RefusalCode, RotationStatus, SnapshotStatus, StatusWord,
-    UnreadableCause, WriteStatus,
+    ApiFailure, DeletionStanding, HttpStatus, LocalFailure, RefusalCode, RotationStatus,
+    SnapshotStatus, StatusWord, UnreadableCause, WriteStatus,
 };
 pub use text_offset::{
     Byte, Char, RedactedChars, Utf16, byte_span_to_chars, byte_to_char, char_len,

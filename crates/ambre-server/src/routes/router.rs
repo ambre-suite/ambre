@@ -48,6 +48,20 @@ pub fn api_router(
             axum::routing::post(avatar_upload_url),
         )
         .route(
+            "/sessions",
+            axum::routing::get(list_sessions).delete(end_other_sessions),
+        )
+        .route("/sessions/current/name", axum::routing::put(name_session))
+        .route("/sessions/{id}", axum::routing::delete(end_session))
+        .route(
+            "/account/deletion",
+            axum::routing::get(deletion_plan).post(delete_account),
+        )
+        .route(
+            "/documents/{id}/departure",
+            axum::routing::get(departure_head),
+        )
+        .route(
             "/settings",
             axum::routing::get(get_settings_document).post(claim_settings_document),
         )

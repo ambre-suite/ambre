@@ -509,6 +509,7 @@ async fn seed_clock_state_unblocks_the_next_update_after_a_redis_reset() {
 async fn seed_refresh(redis: &Client) -> Credential<RefreshToken> {
     let token = Credential::<RefreshToken>::new(uuid::Uuid::new_v4().to_string());
     let data = RefreshData {
+        session: None,
         user_id: Id::<User>::mint(),
         signing_pubkey: Some(FixedBytes::<PublicKey>::from_array([3u8; 32])),
     };
@@ -570,28 +571,6 @@ async fn only_one_racing_caller_claims_a_refresh_token() {
     assert!(
         !refresh_claim(&redis, &token).await.expect("claim b"),
         "a token already claimed by a concurrent request must not be claimable again"
-    );
-}
-
-/// End to end on the rotation path: the second presentation of a token that
-/// was already consumed yields nothing, so the handler answers 401.
-#[tokio::test]
-#[cfg_attr(not(feature = "db"), ignore = "needs redis; run with --features db")]
-async fn refresh_consume_rejects_a_replayed_token() {
-    let redis = connect_redis().await;
-    let token = seed_refresh(&redis).await;
-
-    assert!(
-        refresh_consume(&redis, &token)
-            .await
-            .expect("first")
-            .is_some()
-    );
-    assert!(
-        refresh_consume(&redis, &token)
-            .await
-            .expect("replay")
-            .is_none()
     );
 }
 

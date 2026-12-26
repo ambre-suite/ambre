@@ -76,6 +76,9 @@ pub(super) enum SyncEvent {
     /// A renewal replaced the pair in the store, on any path: arm the
     /// renewal of the new pair (`SYNC-183`).
     TokensRenewed,
+    /// A renewal was refused because the user ended this session on another
+    /// device (`SYNC-384`).
+    SessionEnded,
     /// The relay named the settings document of the account (`SETTINGS-007`).
     SettingsDocumentFound {
         document_id: Id<Document>,

@@ -65,6 +65,7 @@ async fn grant(state: &AppState, doc: Id<Document>, member: Id<User>, role: Role
 fn session(user_id: Id<User>) -> AuthSession {
     AuthSession {
         user_id,
+        session: None,
         signing_pubkey: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([7; 32]),
     }
 }

@@ -149,7 +149,7 @@ async fn a_message_wakes_the_offline_devices_whose_level_admits_it(pool: sqlx::P
     let mut device = std::collections::HashMap::new();
     for (n, user) in [alice, bob, carol, dave, erin].iter().enumerate() {
         let endpoint = format!("https://fcm.googleapis.com/fcm/send/{n}");
-        let id = crate::db::subscribe_device(&pool, user, &endpoint)
+        let id = crate::db::subscribe_device(&pool, user, None, &endpoint)
             .await
             .unwrap();
         device.insert(*user, id);

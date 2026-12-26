@@ -1,3 +1,5 @@
+/// The deletion of an account, and a departure from a document that stays.
+mod account;
 /// The answer bodies several routes share.
 mod answers;
 /// The sign-in routes: the provider exchange, the development sign-in and the refresh.
@@ -28,6 +30,8 @@ mod push;
 mod read_cursors;
 /// The router of every `/api` route.
 mod router;
+/// The routes of the open sessions of an account.
+mod sessions;
 /// The routes of the settings document of an account.
 mod settings;
 /// The routes that share a document and rotate its key.
@@ -41,6 +45,7 @@ mod trash;
 #[cfg(test)]
 mod tests;
 
+pub use account::{delete_account, deletion_plan, departure_head};
 pub use answers::{DocumentRows, Done};
 pub use auth::{auth_config, dev_login, oidc_callback, oidc_login, refresh};
 pub use avatar::{avatar_upload_url, confirm_avatar, read_avatar, remove_avatar};
@@ -70,6 +75,7 @@ pub use orgs::{
 pub use push::{get_push_key, set_push_level, subscribe, unsubscribe};
 pub use read_cursors::{get_activity, mark_read, set_read_cursor};
 pub use router::api_router;
+pub use sessions::{end_other_sessions, end_session, list_sessions, name_session};
 pub use settings::{claim_settings_document, get_settings_document};
 pub use share::{
     invite_to_document, list_key_links, revoke_and_rotate, revoke_from_document,

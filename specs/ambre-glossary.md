@@ -123,7 +123,7 @@
 | trash | where a deleted document waits, whole, for a restore or its erasure | recycle bin | `1-Foundations/ambre-spec-server.md` |
 | copy | a new document that holds what another one showed | | `1-Foundations/ambre-spec-duplicate.md` |
 | draft | a document in no list, until it has its name | | `1-Foundations/ambre-spec-server.md` |
-| session | one authenticated connection of one client | | `1-Foundations/ambre-spec-session.md` |
+| session | one sign-in of an account on one device, until it ends | | `1-Foundations/ambre-spec-session.md` |
 | organization | the account a document and its members belong to | | `1-Foundations/ambre-spec-organizations.md` |
 | blob | an opaque encrypted payload held outside a document | | `1-Foundations/ambre-spec-object-store.md` |
 | media | a picture or a file placed in a document | | `1-Foundations/ambre-spec-media.md` |

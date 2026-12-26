@@ -2786,6 +2786,9 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             channel_id: Id::<ambre_core::id::Channel>::mint(),
             level: ambre_core::NotifyLevel::Mentions,
         },
+        RestCommand::Sessions {
+            ask: ambre_bus::SessionAsk::EndOthers,
+        },
         RestCommand::Trash(ambre_bus::TrashAct::List),
     ];
     for cmd in &all {
@@ -2826,6 +2829,7 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::PushKey
             | RestCommand::SubscribePush { .. }
             | RestCommand::SetPushLevel { .. }
+            | RestCommand::Sessions { .. }
             | RestCommand::Trash(_) => false,
         };
         assert!(

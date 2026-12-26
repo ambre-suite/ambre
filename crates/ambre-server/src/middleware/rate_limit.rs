@@ -683,6 +683,7 @@ mod tests {
         let claims = crate::jwt::Claims {
             sub: user,
             spk: None,
+            sid: None,
             iat: now,
             exp: now.plus(TimeSpan::<Sec>::new(900)),
         };
