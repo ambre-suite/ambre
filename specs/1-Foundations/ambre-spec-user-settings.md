@@ -433,14 +433,14 @@ metadata `ambre-spec-zero-knowledge.md` accepts (`ZK-055`).
 The settings document has no screen of its own. Each owner shows its settings where the user
 changes them. The theme sits in the avatar menu, the side in the settings dialog, and the fold on the panel.
 
-| Trigger | Behaviour |
+| Event | Behaviour |
 |---|---|
-| a page boots | it takes the theme and the language of the boot hint, or the default theme without one |
-| the account unlocks | the settings open from the relay, and replace the defaults |
-| a setting changed on one device | the other signed-in devices show it at their next delta |
-| a setting changed before the settings open | the view shows it at once, and it leaves once the settings open |
-| a setting changed offline | the change waits in the local store and leaves once the socket is back |
-| a sign-out | the boot hint goes, and the relay copy stays |
+| a page boots | it takes the theme and the language of the boot hint, or the default theme without one (`SETTINGS-032`, `SETTINGS-033`) |
+| the account unlocks | the settings open from the relay, and replace the defaults (`SETTINGS-007`, `SETTINGS-029`) |
+| a setting changed on one device | the other signed-in devices show it at their next delta (`SETTINGS-012`, `SETTINGS-041`) |
+| a setting changed before the settings open | the view shows it at once, and it leaves once the settings open (`SETTINGS-063`, `SETTINGS-060`) |
+| a setting changed offline | the change waits in the local store and leaves once the socket is back (`SETTINGS-016`) |
+| a sign-out | the boot hint goes, and the relay copy stays (`SETTINGS-039`, `SETTINGS-015`) |
 
 ---
 

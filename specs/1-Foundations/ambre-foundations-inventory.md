@@ -26,7 +26,7 @@
 | `fixtures` | Ambre documents in known states, built from a seed instead of by hand. | implemented | 37 |  |
 | `high-density` | A screen with two or more physical pixels per CSS pixel. | implemented | 12 |  |
 | `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 41 |  |
-| `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | implemented | 23 |  |
+| `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | implemented | 24 |  |
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
@@ -54,8 +54,8 @@
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 21 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
-| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 191 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 156 |  |
+| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 193 | 1 |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 159 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 53 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 29 implemented, 22 partial, 2 design-only. 2828 contract rows, 18 loose.**
+**53 features: 29 implemented, 22 partial, 2 design-only. 2834 contract rows, 18 loose.**

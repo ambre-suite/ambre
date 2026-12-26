@@ -493,6 +493,7 @@ row reads `V1`.
 | `[ ]` A ceiling on the channels watched unopened | V1 | every channel never opened costs one subscription per live segment, with no bound. A member of many channels pays a socket subscription each. A budget row and an order that keeps the most recent channels would bound it |
 | `[ ]` Moderation | V1 | a moderator hides the message of another member |
 | `[ ]` Custom emoji | V1 | emoji a space admin adds for the members of that space |
+| `[ ]` A colon and a name offer the emoji | V1 | a member who types `:` then a name in the composer gets plain text: only the picker inserts an emoji. The composer offers the matching emoji in a list, as `@` offers the members, and a pick replaces the text typed. Done when `MURMURE-949` reads `verified` |
 | `[ ]` Presence settings | V1 | turning off the presence and typing indicators, kept in the user settings |
 | `[ ]` Presence states | V1 | away after an idle delay and busy set by the member, each with its own mark in the member list, and a status that follows the member to every device. Done when `MURMURE-447`, `MURMURE-456` to `MURMURE-458` and `MURMURE-459` read `verified` |
 | `[ ]` Wake a hidden tab from the worker | V1 | a browser may slow the timers of a tab hidden for minutes, so its relay runs late and a notification lags. A message from a worker wakes the page as soon as an event waits, in place of the one-second timer of `CANVAS-075` |

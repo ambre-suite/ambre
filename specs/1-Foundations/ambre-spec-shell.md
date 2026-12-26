@@ -40,7 +40,7 @@ other six documents of the DOM side.
 | `CHROME-160` | `INV` | In Prose, Trame and Toile, the shell MUST NOT lay out a bar of drop-down menus. | this spec section 2; this spec section 4 | `ambre_app::shell::app_root::root::tests::the_formula_bar_is_trames_alone_and_no_page_has_a_command_bar` -- wasm tier, the board lays out no command bar, the row its menus docked in; `ambre_app::shell::app_root::root::tests::the_header_ends_on_share_and_the_avatar_menu` -- the header holds no menu bar; structural -- the board ships no component of a menu bar, and its commands live in their home regions (`TOILE-UI-122` to `TOILE-UI-125`) | none | verified |
 | `CHROME-161` | `INV` | In Prose, Trame and Toile, the shell MUST NOT lay out a button whose only role is to open a list of commands. | this spec section 2; this spec section 4 | `ambre_app::shell::app_root::root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the header of a board: the mark and the avatar are the only buttons that open a menu, and each has a subject; `ambre_app::shell::app_root::root::tests::the_formula_bar_is_trames_alone_and_no_page_has_a_command_bar` -- no page lays out a command bar to hold one | none | verified |
 | `CHROME-162` | `OBS` | In Trame, the sheet tabs MUST sit in the status bar, before the zoom. | this spec section 2; `CHROME-206` | `ambre_trame::tests::chrome_ui::the_sheet_tabs_sit_in_the_status_bar_before_the_zoom` -- wasm tier, the tabs and the zoom share one band, the zoom after the tabs, and a tab and the add button still act; `ambre_app::shell::app_root::root::tests::the_formula_bar_is_trames_alone_and_no_page_has_a_command_bar` -- Trame lays out no tab strip | none | verified |
-| `CHROME-163` | `OBS` | In Prose and Toile, with nothing in focus, the context panel MUST show the properties of the document: the page in Prose, the board in Toile. | this spec section 2, the document in the panel | Toile `ambre_toile::tests::chrome_ui::the_board_panel_shows_the_board_then_what_applies_to_the_selection` -- wasm tier, the board section with nothing selected; Prose `ambre_prose::tests::chrome_panel::with_no_selection_the_panel_shows_the_page_the_layout_holds` | none | verified |
+| `CHROME-163` | `OBS` | In Prose and Toile, with nothing in focus, the context panel MUST show the properties of the document: the page in Prose, the board in Toile. | this spec section 2, the document in the panel | Toile `ambre_toile::tests::chrome_ui::the_board_panel_shows_the_board_then_what_applies_to_the_selection` -- wasm tier, the board section with nothing selected; Prose `ambre_prose::tests::chrome_panel::with_no_selection_the_panel_shows_the_page_the_layout_holds`; `ambre_toile::ui::view::driver::view_tests::a_click_selects_and_a_click_on_empty_board_clears` -- a click on the empty board leaves nothing in focus; `ambre_prose::ui::input_tests::a_press_on_the_ground_around_the_page_leaves_nothing_in_focus` -- so does a press beside the page | none | verified |
 | `CHROME-164` | `OBS` | With a selection, the context panel MUST show the commands that apply to it. | this spec section 2 | Toile `ambre_toile::tests::chrome_ui::the_board_panel_shows_the_board_then_what_applies_to_the_selection` -- wasm tier, a shape's and a connector's sections; Prose `ambre_prose::tests::chrome_panel::superscript_subscript_and_clearing_reach_a_control_of_the_panel` -- the text section over a selection; Trame `ambre_trame::tests::chrome_ui::the_panel_announces_the_registry_labels` -- the cells, the rows and columns, the sort and filter | none | verified |
 | `CHROME-165` | `INV` | A command an application declares MUST NOT be reachable by hover alone. | this spec section 2; `ambre-spec-accessibility.md` | `ambre_app::shell::app_root::root::tests::the_palette_is_fed_the_whole_declared_table` -- wasm tier, the palette lists every command of each table; `ambre_chrome::chrome_ui::the_palette_is_operable_by_keyboard_alone` -- wasm tier, the palette moves and runs a command from the keyboard alone | none | verified |
 | `CHROME-183` | `INV` | A control that writes to the document MUST NOT be reachable by hover alone. | this spec section 2; `CHROME-165`; `ambre-spec-accessibility.md` | `ambre_chrome::hover_scan::tests::no_rule_of_the_shell_reveals_a_control_by_hover_alone` -- each rule of the shell stylesheet that reveals a control on hover shows it under the keyboard focus and under `@media (hover: none)`, and `::the_scan_names_a_reveal_that_lacks_a_twin` holds the scan red on each missing twin; `ambre_prose::ui::annotate::tests::the_caret_in_a_suggestion_raises_its_popover_with_no_hover` -- the popover of a suggestion, raised by the caret (`PROSE-UI-272`); `ambre_prose::tests::chrome_panel::the_caret_in_a_suggestion_shows_its_accept_and_reject_in_the_panel` -- wasm tier, the accept and the reject of a suggestion in the panel (`PROSE-UI-273`) | none | verified |
@@ -883,21 +883,21 @@ file group or of the account group homed elsewhere is a defect of its table
 
 | Trigger | Behaviour |
 |---|---|
-| `Ctrl+K`, or a click on the search field of the header | the command palette opens, each row with its chord and its home region |
-| `Ctrl+.` on an open context panel | the panel collapses to a rail, and keeps its state |
-| `Ctrl+.`, or a click on the rail | the panel opens again as it was |
-| a click on the Ambre mark | the Ambre menu opens, the way home first |
-| a click on Share | the share dialog opens |
-| a click on the avatar | the avatar menu opens |
-| the pointer or the focus held on an icon | its tooltip shows the name, the chord and, if useful, a description |
-| a long press on an icon, on a phone | its tooltip shows, and the command does not run |
-| a selection made | the context bar floats over it, and the panel shows what applies to it |
-| the selection cleared | the bar leaves, and the panel shows the document |
-| a tool of the creation bar, or its key | the next press on the content inserts that object, or acts as that tool, and the bar marks it on the accent |
-| the picture of the creation bar, in Toile | a picker of pictures opens, and the picked picture lands in the middle of the view |
-| an insert of the creation bar, in Prose | the object lands after the block the caret sits in |
-| the function of the creation bar, in Trame | the active cell opens its editor on the sign a formula starts with |
-| a tap on a selection, on a phone | the system menu offers copy and paste, and the bar sits above the keyboard |
+| `Ctrl+K`, or a click on the search field of the header | the command palette opens, each row with its chord and its home region (`CHROME-239`) |
+| `Ctrl+.` on an open context panel | the panel collapses to a rail, and keeps its state (`CHROME-175`) |
+| `Ctrl+.`, or a click on the rail | the panel opens again as it was (`CHROME-176`) |
+| a click on the Ambre mark | the Ambre menu opens, the way home first (`CHROME-296`, `CHROME-155`) |
+| a click on Share | the share dialog opens (`CHROME-244`) |
+| a click on the avatar | the avatar menu opens (`CHROME-309`) |
+| the pointer or the focus held on an icon | its tooltip shows the name, the chord and, if useful, a description (`CHROME-185`, `CHROME-221`) |
+| a long press on an icon, on a phone | its tooltip shows, and the command does not run (`CHROME-188`) |
+| a selection made | the context bar floats over it, and the panel shows what applies to it (`CHROME-208`, `CHROME-164`) |
+| the selection cleared | the bar leaves, and the panel shows the document (`CHROME-163`) |
+| a tool of the creation bar, or its key | the next press on the content inserts that object, or acts as that tool, and the bar marks it on the accent (`CHROME-286`, `CHROME-291`, `CHROME-292`) |
+| the picture of the creation bar, in Toile | a picker of pictures opens, and the picked picture lands in the middle of the view (`CHROME-290`) |
+| an insert of the creation bar, in Prose | the object lands after the block the caret sits in (`CHROME-254`) |
+| the function of the creation bar, in Trame | the active cell opens its editor on the sign a formula starts with (`CHROME-255`) |
+| a tap on a selection, on a phone | the system menu offers copy and paste, and the bar sits above the keyboard (`CHROME-474`, `CHROME-490`, `CHROME-168`) |
 
 ---
 

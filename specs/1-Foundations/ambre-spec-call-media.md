@@ -1171,25 +1171,30 @@ call socket, the admission and the messages of the socket of the SFU.
 
 | Trigger | Behaviour |
 |---|---|
-| join, from a call message | the joiner's keys and the peer connection come up; the gesture is `ambre-spec-murmure-calls.md`'s |
-| a participant joins or leaves | the remaining participants switch their sender keys |
-| a removal entry in the membership log | the same switch, for every call of that channel |
-| a chunk arrives | it opens and plays, or it is dropped |
-| the call ends | the call worker erases its keys |
-| mute, then unmute | the sender sends silence, then the microphone again, at one rate and one size |
-| a refused microphone | no start and no join leave the client |
-| another microphone, during a call | the sender sends the new microphone with no gap, under the same keys |
-| another speaker | every audio slot of the call plays on it |
-| a device that goes away | the call goes on with the default device |
-| a volume for a participant | the element of each slot that carries it plays at that volume |
-| a slot that changes sender | the element takes the volume of the new sender |
-| a gain set by hand | the automatic gain turns off, and the sender sends the sound at that gain, at one rate and one size |
-| the camera button, during a call | the video sender takes the camera, or gives it up, under the same session and transform |
-| a received video | the render runtime draws it on the canvas at each paint |
-| the share button, during a call | the screen sender takes a screen or a window the member picks, or gives it up |
-| a refused or a cancelled capture of the screen | the call goes on with no share |
-| the browser ends the screen track | the share stops |
-| a share of another participant reaches a sharer | its own share stops |
+| mute, then unmute | the sender sends silence, then the microphone again, at one rate and one size (`CALL-074`, `CALL-075`) |
+| another microphone, during a call | the sender sends the new microphone with no gap, under the same keys (`CALL-078`, `CALL-079`) |
+| another speaker | every audio slot of the call plays on it (`CALL-082`) |
+| a volume for a participant | the element of each slot that carries it plays at that volume (`CALL-086`, `CALL-087`) |
+| a gain set by hand | the automatic gain turns off, and the sender sends the sound at that gain, at one rate and one size (`CALL-089`, `CALL-091`) |
+| the camera button, during a call | the video sender takes the camera, or gives it up, under the same session and transform (`CALL-100`) |
+| the share button, during a call | the screen sender takes a screen or a window the member picks, or gives it up (`CALL-112`, `CALL-103`) |
+
+These rows start from an answer, a peer or the browser, and from no act of the user.
+
+| Event | Behaviour |
+|---|---|
+| a joiner enters a call | the joiner's keys and the peer connection come up; the gesture is `ambre-spec-murmure-calls.md`'s (`CALL-016`) |
+| a participant joins or leaves | the remaining participants switch their sender keys (`CALL-017`, `CALL-027`, `CALL-188`) |
+| a removal entry in the membership log | the same switch, for every call of that channel (`CALL-028`) |
+| a chunk arrives | it opens and plays, or it is dropped (`CALL-022`, `CALL-024`) |
+| the call ends | the call worker erases its keys (`CALL-029`) |
+| a refused microphone | no start and no join leave the client (`CALL-076`) |
+| a device that goes away | the call goes on with the default device (`CALL-081`, `CALL-083`) |
+| a slot that changes sender | the element takes the volume of the new sender (`CALL-088`) |
+| a received video | the render runtime draws it on the canvas at each paint (`CALL-015`) |
+| a refused or a cancelled capture of the screen | the call goes on with no share (`CALL-109`) |
+| the browser ends the screen track | the share stops (`CALL-108`) |
+| a share of another participant reaches a sharer | its own share stops (`CALL-107`) |
 
 
 ---
