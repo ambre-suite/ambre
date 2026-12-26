@@ -185,7 +185,7 @@ fn suggestions_asked_before_an_unseen_insertion_are_those_of_the_word() {
     )));
 }
 
-/// `PROSE-FEAT-508`: the check reads no word of a code block, and still reads
+/// `PROSE-FEAT-515`: the check reads no word of a code block, and still reads
 /// the paragraph beside it.
 #[test]
 fn the_words_of_a_code_block_are_not_checked() {

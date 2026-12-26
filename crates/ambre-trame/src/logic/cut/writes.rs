@@ -24,6 +24,11 @@ impl Writes {
         self.0.push((step, map.clone(), key.to_owned(), value));
     }
 
+    /// How many entries they change.
+    pub(in crate::logic) fn count<K: ambre_core::NarrowCount>(&self) -> ambre_core::Count<K> {
+        ambre_core::Count::of(self.0.len())
+    }
+
     /// Take the writes of `other` too.
     pub(super) fn append(&mut self, mut other: Self) {
         self.0.append(&mut other.0);

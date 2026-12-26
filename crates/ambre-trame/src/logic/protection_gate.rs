@@ -129,6 +129,8 @@ impl TrameState {
             | C::DefineName { .. }
             | C::RenameName { .. }
             | C::DeleteName { .. }
+            | C::CountNameUses { .. }
+            | C::GoTo(_)
             | C::AddComment { .. }
             | C::ReplyComment { .. }
             | C::SetCommentState { .. }
@@ -144,6 +146,7 @@ impl TrameState {
             | C::DeleteFilterView { .. }
             | C::AddCondFormat { .. }
             | C::UpdateCondFormat { .. }
+            | C::MoveCondFormat { .. }
             | C::RemoveCondFormat { .. }
             | C::WriteValidation { .. }
             | C::RemoveValidation { .. } => Together::EachAlone,

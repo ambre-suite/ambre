@@ -760,10 +760,6 @@ msgstr "Ajouter une feuille"
 msgid "Add sort level"
 msgstr "Ajouter un niveau de tri"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
-msgid "Add the format"
-msgstr "Ajouter la mise en forme"
-
 #: crates/ambre-toile/src/chrome/deck.rs
 msgid "Add to deck"
 msgstr "Ajouter à la présentation"
@@ -9178,3 +9174,93 @@ msgstr "{name} peut écrire aussi"
 #: crates/ambre-trame/src/chrome/protection_panel.rs
 msgid "Save the protection"
 msgstr "Enregistrer la protection"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the cells of this name are gone"
+msgstr "les cellules de ce nom ont disparu"
+
+#: crates/ambre-trame/src/chrome/name_box.rs
+msgid "Cell or name"
+msgstr "Cellule ou nom"
+
+#: crates/ambre-trame/src/chrome/name_box.rs
+msgid "No such cell or name."
+msgstr "Aucune cellule ni aucun nom de ce genre."
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Name the cells..."
+msgstr "Nommer les cellules..."
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Names"
+msgstr "Noms"
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "Name {range}"
+msgstr "Nommer {range}"
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "Its cells are gone"
+msgstr "Ses cellules ont disparu"
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "Go to its cells"
+msgstr "Aller à ses cellules"
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "Change the name"
+msgstr "Modifier le nom"
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "Delete the name"
+msgstr "Supprimer le nom"
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "Keep it"
+msgstr "Le garder"
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "Save the name"
+msgstr "Enregistrer le nom"
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "Another range already has that name."
+msgstr "Une autre plage porte déjà ce nom."
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "A name starts with a letter, holds no space, and is not a cell such as A1."
+msgstr "Un nom commence par une lettre, ne contient pas d’espace et n’est pas une cellule comme A1."
+
+#: crates/ambre-trame/src/chrome/names_panel.rs
+msgid "{count} formula uses {name}, and will show an error."
+msgid_plural "{count} formulas use {name}, and will show an error."
+msgstr[0] "{count} formule utilise {name} et affichera une erreur."
+msgstr[1] "{count} formules utilisent {name} et afficheront une erreur."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Add a format"
+msgstr "Ajouter une mise en forme"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Wins over the ones below"
+msgstr "L’emporte sur les suivantes"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Move the format up"
+msgstr "Monter la mise en forme"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Move the format down"
+msgstr "Descendre la mise en forme"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Fill in each value."
+msgstr "Remplissez chaque valeur."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Pick a fill, a text colour or bold."
+msgstr "Choisissez un remplissage, une couleur de texte ou le gras."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Save the format"
+msgstr "Enregistrer la mise en forme"

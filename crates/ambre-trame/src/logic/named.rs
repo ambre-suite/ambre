@@ -201,6 +201,7 @@ impl TrameState {
         }
         drop(lines);
         self.named = read;
+        self.names_told = super::name_list::NamesTold::Stale;
     }
 
     /// Place each name again after a structural edit or a remote batch moved

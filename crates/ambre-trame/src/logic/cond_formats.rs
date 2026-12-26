@@ -12,10 +12,10 @@ use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::shift::shift_expr;
 use crate::logic::formula::text::CellText;
 use crate::message::{
-    CondFormatKind, CondFormatPriority, CondStyle, Percent, Ranks, TrameRefusal, literal_of,
+    CondFormatKind, CondStyle, Percent, Ranks, RuleSide, TrameRefusal, literal_of,
 };
 use ambre_core::id::CondFormat;
-use ambre_core::{Count, Rank, Rgb};
+use ambre_core::{Count, Rgb};
 use serde::{Deserialize, Serialize};
 use std::cell::OnceCell;
 
@@ -72,7 +72,6 @@ pub(in crate::logic) enum StoredCondRule {
 pub(super) struct Conditional {
     pub(super) id: Id<CondFormat>,
     pub(super) rect: CellRect,
-    pub(super) priority: Rank<CondFormatPriority>,
     pub(super) rule: CondFormatKind,
     pub(super) style: CondStyle,
 }
@@ -81,26 +80,77 @@ pub(super) struct Conditional {
 /// the walk is bounded the same way on every peer.
 const COND_FORMAT_MAX_ENTRIES: usize = 4_096;
 
+/// The room between the last rule and a new one, so most moves write the one
+/// rule moved.
+const RANK_STEP: i64 = 1_024;
+
+/// The ranks of the rules in a new order, from the ranks they `held`, once the
+/// one at `moved` took its place there. Two rules side by side end on two
+/// ranks around the one moved. The others keep theirs, unless it finds no
+/// room: it then pushes the rules after it, up to the first gap.
+fn settled(held: &[i64], moved: usize) -> Vec<i64> {
+    let before = moved.checked_sub(1).and_then(|at| held.get(at)).copied();
+    let after = moved.checked_add(1).and_then(|at| held.get(at)).copied();
+    let rank = match (before, after) {
+        (None, None) => held.get(moved).copied(),
+        (None, Some(after)) => after.checked_sub(RANK_STEP),
+        (Some(before), None) => before.checked_add(RANK_STEP),
+        (Some(before), Some(after)) => {
+            let middle = before.midpoint(after);
+            if before < middle && middle < after {
+                Some(middle)
+            } else {
+                before.checked_add(1)
+            }
+        }
+    };
+    rank.and_then(|rank| pushed(held, moved, rank))
+        .unwrap_or_else(|| {
+            // A rank a peer wrote at an end of the scale leaves no room.
+            (0_i64..)
+                .map(|at| at.saturating_mul(RANK_STEP))
+                .take(held.len())
+                .collect()
+        })
+}
+
+/// `held` with `rank` at `moved`, and each rule after it past the one before.
+/// `None` when the scale ends first.
+fn pushed(held: &[i64], moved: usize, rank: i64) -> Option<Vec<i64>> {
+    let mut ranks = held.to_vec();
+    *ranks.get_mut(moved)? = rank;
+    let mut last = rank;
+    for next in ranks.iter_mut().skip(moved).skip(1) {
+        if *next > last {
+            break;
+        }
+        *next = last.checked_add(1)?;
+        last = *next;
+    }
+    Some(ranks)
+}
+
 impl TrameState {
-    /// Add a conditional format over `range` of the active sheet
-    /// (`TRAME-FEAT-018`). One commit: one undo item, one delta.
+    /// Add a conditional format over `range` of the active sheet, which draws
+    /// after every other one (`TRAME-FEAT-018`, `TRAME-421`). One commit: one
+    /// undo item, one delta.
     pub(super) fn add_cond_format(
         &mut self,
         sheet_id: &Id<Sheet>,
         range: CellRect,
         rule: &CondFormatKind,
         style: CondStyle,
-        priority: Rank<CondFormatPriority>,
     ) -> TrameOutcome {
         let Some(uid) = self.mint_uid() else {
             return TrameOutcome::display_only(vec![]);
         };
         let id = Id::<CondFormat>::mint_from(uid.peer, uid.counter);
-        self.put_cond_format(sheet_id, &id, range, rule, style, priority)
+        self.put_cond_format(sheet_id, &id, range, rule, style)
     }
 
-    /// Replace the rule `id` of the active sheet. A no-op when no such rule
-    /// is stored.
+    /// Write the rule `id` of the active sheet as this one, at the place it
+    /// holds. A rule a peer removed meanwhile comes back, last: the user who
+    /// saves it had it in front of them (`TRAME-422`).
     pub(super) fn update_cond_format(
         &mut self,
         sheet_id: &Id<Sheet>,
@@ -108,13 +158,53 @@ impl TrameState {
         range: CellRect,
         rule: &CondFormatKind,
         style: CondStyle,
-        priority: Rank<CondFormatPriority>,
     ) -> TrameOutcome {
-        let held = self.cond_format_map(&self.active_sheet).get(id.as_str());
-        if *sheet_id != self.active_sheet || held.is_none() {
-            return TrameOutcome::display_only(vec![]);
+        self.put_cond_format(sheet_id, id, range, rule, style)
+    }
+
+    /// Put the rule `id` of the active sheet on `side` of `other` in the order
+    /// the rules draw in (`TRAME-423`). It writes the rules whose rank has to
+    /// change, one alone while the ranks leave room. A no-op when either is
+    /// gone, or when the rule stands there already.
+    pub(super) fn move_cond_format(
+        &mut self,
+        sheet_id: &Id<Sheet>,
+        id: &Id<CondFormat>,
+        side: RuleSide,
+        other: &Id<CondFormat>,
+    ) -> TrameOutcome {
+        if *sheet_id != self.active_sheet {
+            return refusal(TrameRefusal::RuleOffScreen);
         }
-        self.put_cond_format(sheet_id, id, range, rule, style, priority)
+        let mut order = self.cond_format_records(&self.active_sheet);
+        let place = |order: &[(Id<CondFormat>, CondFormatRecord)], id: &Id<CondFormat>| {
+            order.iter().position(|(held, _)| held == id)
+        };
+        let nothing = || TrameOutcome::display_only(vec![]);
+        let (Some(from), Some(_)) = (place(&order, id), place(&order, other)) else {
+            return nothing();
+        };
+        let moved = order.remove(from);
+        let Some(at) = place(&order, other) else {
+            return nothing();
+        };
+        let to = match side {
+            RuleSide::Before => at,
+            RuleSide::After => at.saturating_add(1),
+        };
+        if to == from {
+            return nothing();
+        }
+        order.insert(to, moved);
+        let held: Vec<i64> = order.iter().map(|(_, record)| record.priority).collect();
+        for ((id, mut record), rank) in order.into_iter().zip(settled(&held, to)) {
+            if record.priority != rank {
+                record.priority = rank;
+                self.insert_cond_format(&id, &record);
+            }
+        }
+        self.doc.commit();
+        self.cond_formats_written()
     }
 
     /// Remove the rule `id` of the active sheet. A no-op, with no delta, when
@@ -133,7 +223,8 @@ impl TrameState {
         self.cond_formats_written()
     }
 
-    /// Write the rule `id` over `range`, and commit.
+    /// Write the rule `id` over `range` at the place it holds, last for a new
+    /// one, and commit.
     fn put_cond_format(
         &mut self,
         sheet_id: &Id<Sheet>,
@@ -141,7 +232,6 @@ impl TrameState {
         range: CellRect,
         rule: &CondFormatKind,
         style: CondStyle,
-        priority: Rank<CondFormatPriority>,
     ) -> TrameOutcome {
         if *sheet_id != self.active_sheet {
             return refusal(TrameRefusal::RuleOffScreen);
@@ -154,7 +244,7 @@ impl TrameState {
         };
         let record = CondFormatRecord {
             range: FollowingRange::over(range, &self.index),
-            priority: priority.get(),
+            priority: self.rank_of(id),
             rule: stored,
             style,
         };
@@ -265,12 +355,31 @@ impl TrameState {
         sheet: &Id<Sheet>,
         index: &SheetIndex,
     ) -> Vec<Conditional> {
+        self.cond_format_records(sheet)
+            .into_iter()
+            .filter_map(|(id, record)| {
+                Some(Conditional {
+                    id,
+                    rect: record.range.place(index)?,
+                    rule: record.rule.kind(),
+                    style: record.style,
+                })
+            })
+            .collect()
+    }
+
+    /// The registers of the conditional formats of `sheet`, in the order the
+    /// rules draw in: ascending priority, the id breaking a tie.
+    pub(super) fn cond_format_records(
+        &self,
+        sheet: &Id<Sheet>,
+    ) -> Vec<(Id<CondFormat>, CondFormatRecord)> {
         let LoroValue::Map(entries) = self.cond_format_map(sheet).get_value() else {
             return Vec::new();
         };
         let mut keyed: Vec<(&String, &LoroValue)> = entries.iter().collect();
         keyed.sort_by(|a, b| a.0.cmp(b.0));
-        let mut rules: Vec<Conditional> = keyed
+        let mut records: Vec<(Id<CondFormat>, CondFormatRecord)> = keyed
             .into_iter()
             .take(COND_FORMAT_MAX_ENTRIES)
             .filter_map(|(key, value)| {
@@ -282,22 +391,27 @@ impl TrameState {
                     self.note_unreadable_key();
                     return None;
                 };
-                Some(Conditional {
-                    id: Id::<CondFormat>::from_text(key.clone()),
-                    rect: record.range.place(index)?,
-                    priority: Rank::new(record.priority),
-                    rule: record.rule.kind(),
-                    style: record.style,
-                })
+                Some((Id::<CondFormat>::from_text(key.clone()), record))
             })
             .collect();
-        rules.sort_by(|a, b| {
-            a.priority
-                .get()
-                .cmp(&b.priority.get())
-                .then_with(|| a.id.as_str().cmp(b.id.as_str()))
-        });
-        rules
+        // The sort is stable, so two rules of one priority stay in id order.
+        records.sort_by_key(|(_, record)| record.priority);
+        records
+    }
+
+    /// The rank the rule `id` of the active sheet holds, or the one after
+    /// every other for a rule it does not hold (`TRAME-421`).
+    fn rank_of(&self, id: &Id<CondFormat>) -> i64 {
+        let records = self.cond_format_records(&self.active_sheet);
+        let held = records.iter().find(|(key, _)| key == id);
+        held.map_or_else(
+            || {
+                records
+                    .last()
+                    .map_or(0, |(_, last)| last.priority.saturating_add(RANK_STEP))
+            },
+            |(_, record)| record.priority,
+        )
     }
 
     /// The rule map of `sheet`.
@@ -572,3 +686,7 @@ fn fold(text: &str) -> String {
 fn refusal(why: TrameRefusal) -> TrameOutcome {
     TrameOutcome::display_only(vec![TrameEvent::Error { refusal: why }])
 }
+
+#[cfg(test)]
+#[path = "cond_formats_tests.rs"]
+mod tests;

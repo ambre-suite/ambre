@@ -1,6 +1,7 @@
 // ambre-trame/src/chrome/formula_bar.rs
 // ============================================================================
-// The formula bar: a name box, the `fx` mark, then an editable HTML `<input>`.
+// The formula bar: the `fx` mark, then an editable HTML `<input>`. The name box
+// before it is `chrome::name_box`.
 // The input binds to the active cell's raw value or its live edit buffer. Caret, selection, IME and
 // clipboard are handled natively by the input element.
 // ============================================================================
@@ -31,8 +32,7 @@ fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<()> {
 /// The code every browser gives a key an input method took.
 const INPUT_METHOD_KEY: u32 = 229;
 
-/// The formula bar component. A name box shows the selection's reference,
-/// such as `"B2:D5"`, or `"B2"` for a lone cell (`TRAME-UI-091`). An HTML
+/// The formula bar component, on the right of the name box. An HTML
 /// `<input>` binds to the active cell's raw value or the live edit buffer. The input is always editable; focus or typed characters
 /// open an edit session.
 ///
@@ -41,7 +41,6 @@ const INPUT_METHOD_KEY: u32 = 229;
 /// the HTML input element.
 #[component]
 pub fn FormulaBar(
-    cell_ref: RwSignal<String>,
     content: RwSignal<String>,
     on_action: Callback<FormulaAction>,
     /// The workbook's locale and the reader's half, which the date preview
@@ -126,7 +125,6 @@ pub fn FormulaBar(
     };
 
     view! {
-        <span class="name-box">{move || cell_ref.get()}</span>
         // The mark of the content field, as the mockup draws it
         // (`TRAME-UI-202`). It is drawn for the eye: a screen reader skips
         // it.
