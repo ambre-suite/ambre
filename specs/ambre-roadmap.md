@@ -159,7 +159,7 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | `[ ]` A new slide in one gesture | MVP | no tool draws a frame, so a board holds one after an import alone, and nobody can start a deck. A frame tool draws one on the board, as the shape tool draws a shape. A command adds a slide after the current one, at the size of the deck, 16:9 for a new deck, and 4:3 or another size by choice. Done when a row binding the tool, the command and each size reads `verified` |
 | `[ ]` The shapes, the comments and the links a board promises | MVP | the shape tool draws no triangle and no line, a user cannot correct their own comment, and a link or a reaction needs the command palette. Each gets its control on the board. Done when a row binding each reads `verified` |
 | `[ ]` Boolean operations reach a surface | MVP | union, intersection and difference are built and tested behind a command no menu entry, no button and no chord invokes |
-| `[ ]` Auto-layout reaches a frame | MVP | the solver has no caller outside its own tests and the command has no menu entry, no inspector row and no chord: a layout rule is stored, converges, and moves nothing on screen |
+| `[ ]` Auto-layout reaches a frame | MVP | the solver has no caller outside its own tests and the command has no menu entry, no inspector row and no chord: a layout rule is stored, converges, and moves nothing on screen. The owner ruled on 2026-12-26 that each field of the rule merges alone, and that a frame grows and shrinks with its content |
 
 ### Prose
 
@@ -492,7 +492,7 @@ row reads `V1`.
 | `[ ]` The word count of a selection | V1 | the count covers the whole document, and a writer held to a length wants the count of a passage. Done when the count follows the selection and a row reads `verified` |
 | `[ ]` The case of a text changes | V1 | a text typed in capitals is typed again. A command turns the selection into lower case, upper case, or a capital per word or per sentence, by the rules of the language, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A writer inserts a special character | V1 | a sign the keyboard lacks is copied from elsewhere. A list opens from the palette and from the creation bar, searched by name, with the last signs used. Done when a row binding each reads `verified` |
-| `[ ]` A file dropped on a document is imported | V1 | a dropped file is left to the browser, and only the Ambre menu imports it. The drop asks the same questions as the menu. Done when a row binding each reads `verified` |
+| `[ ]` A file dropped on a document is imported | MVP | a dropped file is left to the browser, and only the Ambre menu imports it. A picture lands where the pointer lets it go. A document asks the same questions as the menu. The owner ruled it on 2026-12-26. Done when a row binding each reads `verified` |
 
 ### Murmure
 
