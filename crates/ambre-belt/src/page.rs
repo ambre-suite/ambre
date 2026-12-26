@@ -22,6 +22,9 @@ pub struct Page {
     pub browser: Browser,
     pub origin: String,
     pub downloads: PathBuf,
+    /// The sockets of a page [`Page::home`] serves. Any other page takes no
+    /// cut from it.
+    pub link: serve::Link,
     /// Held so the relay outlives every page in front of it. A page of a
     /// stack that runs apart holds none.
     _relay: Option<Arc<Relay>>,
@@ -81,13 +84,16 @@ impl Page {
     pub async fn home(relay: Arc<Relay>) -> Self {
         let downloads = std::env::temp_dir().join(format!("belt-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&downloads).expect("a download directory");
-        let origin = serve::spawn(serve::dist_dir(), relay.base.clone(), relay.exchange).await;
+        let link = serve::Link::default();
+        let origin =
+            serve::spawn_over(serve::dist_dir(), relay.base.clone(), relay.exchange, &link).await;
         let browser = Browser::start(&downloads).await;
         browser.goto(&format!("{origin}/")).await;
         Self {
             browser,
             origin,
             downloads,
+            link,
             _relay: Some(relay),
         }
     }
@@ -104,6 +110,7 @@ impl Page {
             browser,
             origin: origin.to_owned(),
             downloads,
+            link: serve::Link::default(),
             _relay: None,
         }
     }
@@ -114,6 +121,7 @@ impl Page {
             browser,
             origin,
             downloads,
+            link: serve::Link::default(),
             _relay: Some(relay),
         }
     }
@@ -517,6 +525,27 @@ impl Page {
                 json!([]),
             )
             .await;
+    }
+
+    /// Presses the middle of the element `selector` names, once it shows.
+    pub async fn press_on(&self, selector: &str) {
+        let at = self
+            .browser
+            .wait_for(
+                selector,
+                &format!(
+                    "const el = document.querySelector({selector:?}); if (!el) return null;\
+                     const box = el.getBoundingClientRect(); if (!box.width) return null;\
+                     return [box.x + box.width / 2, box.y + box.height / 2];"
+                ),
+                STEP,
+            )
+            .await;
+        let p = (
+            at[0].as_f64().expect("a place across"),
+            at[1].as_f64().expect("a place down"),
+        );
+        self.browser.perform(json!([drag(p, p, 0)])).await;
     }
 
     /// Types `text` where the focus stands.
