@@ -63,7 +63,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-580` | `POST` | The release of a drag on the edge of a column MUST set the width of that column. | this spec section 4 | `ambre_prose::ui::column_edge::tests::the_release_of_a_drag_sets_the_width_of_the_column`; `::the_edge_at_the_end_of_a_table_changes_its_width`; `ambre_app::shell::prose_space::a_drag_of_an_edge_shows_the_width_and_sets_it` -- wasm tier, from the pointer | none | verified |
 | `PROSE-FEAT-239` | `POST` | A resize MUST rewrite the width entry of the column it names. | this spec section 3 | `ambre_prose::logic::tables::tests::a_resize_takes_its_width_from_the_next_column` | none | verified |
-| `PROSE-FEAT-505` | `POST` | A resize MUST give the change of width to the next column, so the table keeps its width; the last column MUST change alone. | this spec section 3 | `ambre_prose::logic::tables::tests::a_resize_takes_its_width_from_the_next_column` | none | verified |
+| `PROSE-FEAT-507` | `POST` | A resize MUST give the change of width to the next column, so the table keeps its width; the last column MUST change alone. | this spec section 3 | `ambre_prose::logic::tables::tests::a_resize_takes_its_width_from_the_next_column` | none | verified |
 | `PROSE-UI-671` | `POST` | A drag MUST stop when a column it changes is one centimetre wide, and when the table fills the text column. | this spec section 3; `PROSE-FEAT-406`; `PROSE-FEAT-422` | `ambre_prose::ui::column_edge::tests::a_drag_stops_at_the_narrowest_column_and_at_the_margin` | none | verified |
 | `PROSE-UI-673` | `POST` | Escape MUST end a drag of an edge, and the column MUST keep its width. | this spec section 3 | `ambre_prose::ui::column_edge::tests::escape_leaves_the_width_as_it_was` | none | verified |
 | `PROSE-UI-669` | `FRAME` | A drag of an edge MUST write nothing before its release. | this spec section 3 | `ambre_prose::ui::column_edge::tests::the_release_of_a_drag_sets_the_width_of_the_column` | none | verified |
@@ -212,7 +212,7 @@ positional.
 A row insert and a row delete follow the same five steps, without the width list.
 
 **What a resize does.** The column takes the width, and the next column gives it
-(`PROSE-FEAT-505`). So the edge moves alone, and the table keeps its width. The edge at the end of
+(`PROSE-FEAT-507`). So the edge moves alone, and the table keeps its width. The edge at the end of
 the table has no next column. There the table grows or shrinks, up to the text column
 (`PROSE-UI-671`).
 

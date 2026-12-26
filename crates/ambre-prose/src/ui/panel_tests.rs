@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::document::PageFormat;
 
 /// The subtitle counts the words of a text selection (`CHROME-241`), in the
 /// language of the interface.
@@ -281,8 +282,8 @@ fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     }
 }
 
-/// Cut, copy and paste live in the context menu (`CHROME-178`). Every
-/// formatting command of the page reaches the text section
+/// Cut, copy and paste live in the context menu (`CHROME-178`), as the
+/// entries of a block menu do. Every other formatting command of the page reaches the text section
 /// (`CHROME-166`). The format bar shows the declared list (`CHROME-150`).
 #[test]
 fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command() {
@@ -293,7 +294,7 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
     }
     for command in commands::COMMANDS
         .iter()
-        .filter(|c| c.category.as_str() == "format")
+        .filter(|c| c.category.as_str() == "format" && c.home != Home::ContextMenu)
     {
         assert!(
             TEXT_COMMANDS.contains(&command.id)

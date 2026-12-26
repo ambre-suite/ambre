@@ -68,7 +68,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-015` | `POST` | A pointer event handed to a child MUST arrive in the child's own pixels, through zoom and rotation. | this spec section 3 | `ambre_toile::ui::embed::tests::a_child_pixel_is_a_screen_pixel`; `ambre_toile::ui::embed::tests::transform_survives_a_rotated_embed`; `ambre_toile::ui::embed::tests::child_size_scales_with_zoom`; `ambre_toile::ui::embed::tests::child_origin_is_the_embeds_top_left`; `ambre_toile::ui::embed::tests::screen_aabb_contains_a_rotated_quad` | none | verified |
+| `TOILE-UI-015` | `POST` | A pointer event handed to a child MUST arrive in the child's own pixels, through zoom and rotation. | this spec section 3 | `ambre_toile::ui::embed::tests::a_child_pixel_is_a_screen_pixel`; `ambre_toile::ui::embed::tests::transform_survives_a_rotated_embed`; `ambre_toile::ui::embed::tests::child_size_scales_with_zoom`; `ambre_toile::ui::embed::tests::child_origin_is_the_embeds_top_left`; `ambre_toile::ui::embed::tests::screen_aabb_contains_a_rotated_quad`; `ambre_toile::ui::view::driver::view_tests::embeds::a_press_inside_reaches_the_child_in_its_own_pixels` -- from the press, at a zoom of 2 | none | verified |
 | `TOILE-UI-326` | `POST` | A key, a character, a composition step and a wheel MUST reach the child verbatim. | this spec section 4 | `ambre_toile::ui::embed::routing_tests::typing_follows_focus_not_the_pointer` -- the board's half; `ambre_app::host::frame::tests::a_key_a_character_a_composition_and_a_wheel_reach_the_child_verbatim` -- the launcher's half; `ambre_toile::ui::view::driver::view_tests::embeds::the_keys_are_the_childs_until_escape` -- the keys and the wheel of the view | none | verified |
 | `TOILE-UI-327` | `FRAME` | An event handed to the child MUST NOT also run the board's own handlers. | this spec section 3 | structural -- the capture arm returns before the dispatch match, so no board handler can be reached on a captured event | none | verified |
 | `TOILE-UI-328` | `FAIL` | A pointer event whose position cannot be mapped into the child MUST be dropped, not handed over unmapped. | this spec section 3 | `ambre_app::host::frame::tests::an_unmappable_pointer_event_is_dropped` | none | verified |
@@ -101,7 +101,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-094` | `POST` | Closing the board MUST close every child at once, with no debounce. | this spec section 3 | `ambre_toile::ui::embed::tests::close_all_takes_every_child_immediately` | none | verified |
+| `TOILE-UI-094` | `POST` | Closing the board MUST close every child at once, with no debounce. | this spec section 3 | `ambre_toile::ui::embed::tests::close_all_takes_every_child_immediately`; `ambre_app::shell::toile_files::a_board_left_for_the_home_closes_its_nested_documents` -- wasm tier, through the route of the page: the home draws no frame, and the board opened again opens them again | none | verified |
 | `TOILE-UI-341` | `FRAME` | A second close MUST send nothing. | this spec section 3 | `ambre_toile::ui::embed::tests::close_all_takes_every_child_immediately` -- the second close sends nothing | none | verified |
 
 ### 1.9 Copy an embed
@@ -285,10 +285,13 @@ the user comes after that check, and never widens it.
 | "Embed a document..." in the creation bar | the launcher's document list opens, this board excluded; picking one mints a `doc_embed` at the centre of the view holding that document's reference (`TOILE-086`, `TOILE-225`) |
 | "Embed a web page..." in the creation bar | a field takes an address; only `https` survives, and a refusal is read beside the field rather than found on the board (`TOILE-087`, `TOILE-088`) |
 | a web embed on screen, its site never chosen | no frame mounts and no request leaves; a prompt over the placeholder names the site and offers "Load once", "Always for this site" and "Never for this site" (`TOILE-299`, `TOILE-300`) |
-| a web embed on screen, its site loaded always or this embed loaded once | a sandboxed frame is mounted over the canvas where the board paints its placeholder, laid out once at the element's world size and moved by the board's own transform (`TOILE-088`) |
+| a web embed on screen, its site loaded always or this embed loaded once (`TOILE-299`) | a sandboxed frame is mounted over the canvas where the board paints its placeholder, laid out once at the element's world size and moved by the board's own transform (`TOILE-088`) |
 | a web embed on screen, its site refused | no frame mounts; a line says that pages of the site do not load on this device, beside "Ask again" (`TOILE-303`) |
-| a web embed whose stored address fails the check | the placeholder paints, and no frame mounts (`TOILE-267`) |
 | a click on a web embed | the same arbitration as a nested document: a click enters it and the frame starts taking the pointer, a drag moves it on the board (`TOILE-UI-091`, `TOILE-UI-324`) |
+
+| Event | What happens |
+|---|---|
+| a peer writes an address that fails the check | the placeholder paints, and no frame mounts (`TOILE-267`) |
 
 ---
 

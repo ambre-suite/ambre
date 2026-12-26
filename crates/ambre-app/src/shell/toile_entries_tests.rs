@@ -135,7 +135,7 @@ async fn each_alignment_acts_from_each_place_that_shows_it() {
 }
 
 /// `TOILE-UI-081`, `TOILE-UI-300`, `TOILE-FEAT-067`: an emoji of the palette
-/// lands on each selected element, and the clear entry takes it off each.
+/// lands on each selected element, and the same entry takes it off each.
 #[wasm_bindgen_test]
 async fn a_reaction_lands_on_the_selection_and_comes_off() {
     let mut page = Page::open().await;
@@ -149,8 +149,8 @@ async fn a_reaction_lands_on_the_selection_and_comes_off() {
         page.select_shapes(&[0, 1]).await;
         page.choose_in_palette(emoji).await;
         assert_eq!(on(&page), 2, "{emoji}");
-        page.choose_in_palette("Clear my reaction").await;
-        assert_eq!(on(&page), 0, "the clear entry after {emoji}");
+        page.choose_in_palette(emoji).await;
+        assert_eq!(on(&page), 0, "{emoji} a second time");
     }
 }
 

@@ -31,7 +31,10 @@ mod size;
 /// The command vocabulary of Trame and its parameter types.
 mod vocabulary;
 
-pub use protection::ProtectionWrite;
+pub use protection::{
+    DocumentMember, ProtectionEntry, ProtectionHold, ProtectionTerms, ProtectionWrite,
+    SheetProtections,
+};
 pub use selection::{EditSession, SelectionKind, inserted_lines};
 pub use size::{LineSize, SizeRefusal};
 pub use vocabulary::TrameCommand;

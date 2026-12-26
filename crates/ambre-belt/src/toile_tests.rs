@@ -20,7 +20,6 @@ use crate::prose::tests::{RECORD_CLIPBOARD, chord};
 /// then shows the shape.
 pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
     let (ox, oy) = page.canvas_origin().await;
-    let centre = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
     let edge = top_edge(a, b);
     page.focus_canvas().await;
     // A rectangle carries a label, so a key typed over a selected one
@@ -37,6 +36,7 @@ pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
             STEP,
         )
         .await;
+    wait_bare(page, (ox + a.0, oy + a.1)).await;
     page.browser
         .perform(json!([drag((ox + a.0, oy + a.1), (ox + b.0, oy + b.1), 8)]))
         .await;
@@ -52,9 +52,22 @@ pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
         );
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
-    page.browser.perform(json!([key("v")])).await;
-    click(page, centre).await;
+    // The new shape is the selection, with Select armed (`TOILE-UI-555`).
     page.wait_announced("Rectangle").await;
+}
+
+/// Wait until the page shows its canvas at `at`, a point of the window. The bar
+/// of the selection a user just dropped leaves on a later frame, and a press
+/// before it lands on the bar.
+async fn wait_bare(page: &Page, at: (f64, f64)) {
+    let (x, y) = at;
+    page.browser
+        .wait_for(
+            "the bare board where the drag starts",
+            &format!("return document.elementFromPoint({x}, {y})?.id === 'ambre-canvas';"),
+            STEP,
+        )
+        .await;
 }
 
 /// The middle of the top edge of the rectangle drawn from `a` to `b`, in
@@ -588,6 +601,120 @@ async fn two_elements_dropped_in_a_frame_leave_with_it() {
     select_all_until(&page, "2 elements selected").await;
 }
 
+/// `CHROME-688`: three fields of the panel written in one turn of the page,
+/// before the board answers the first, all reach the board. So a press on the
+/// shape reads the three values back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn panel_fields_written_in_one_turn_all_reach_the_board() {
+    const FIELD: &str = "const field = n => [...document.querySelectorAll('.ambre-ctx-panel input')] \
+         .find(i => i.getAttribute('aria-label') === n);";
+    let page = Page::new_document("toile").await;
+    draw_rect(&page, (300.0, 200.0), (400.0, 260.0)).await;
+    deselect(&page).await;
+    click(&page, (320.0, 220.0)).await;
+    page.wait_announced("Rectangle").await;
+    let shown = format!("{FIELD} return !!field('Width');");
+    page.browser
+        .wait_for("the width of the shape", &shown, STEP)
+        .await;
+    page.browser
+        .script(
+            &format!(
+                "{FIELD} for (const [n, v] of [['Width', '170'], ['Height', '130'], ['Corners', '3']]) {{ \
+                   const i = field(n); i.focus(); i.value = v; \
+                   i.dispatchEvent(new Event('change', {{ bubbles: true }})); }}"
+            ),
+            json!([]),
+        )
+        .await;
+    // The last field holds the keys until it gives them back.
+    page.browser
+        .script("document.activeElement.blur();", json!([]))
+        .await;
+    page.focus_canvas().await;
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        // A new selection reads the board, and no draft of a field.
+        deselect(&page).await;
+        click(&page, (320.0, 220.0)).await;
+        page.wait_announced("Rectangle").await;
+        let read = page
+            .browser
+            .script(
+                &format!(
+                    "{FIELD} return ['Width', 'Height', 'Corners'].map(n => field(n)?.value);"
+                ),
+                json!([]),
+            )
+            .await;
+        if read == json!(["170", "130", "3"]) {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the panel reads {read}"
+        );
+    }
+}
+
+/// `TOILE-UI-540`: a press on a swatch, then at once a press on another
+/// rectangle. The first takes the colour, and the second stays as it was.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_colour_stays_on_the_shape_selected_at_the_press() {
+    /// The swatch of the panel the script reads.
+    const SWATCH: &str = "const s = document.querySelector('.toile-swatches .ambre-swatch');";
+    let page = Page::new_document("toile").await;
+    draw_rect(&page, (120.0, 160.0), (220.0, 220.0)).await;
+    draw_rect(&page, (120.0, 340.0), (220.0, 400.0)).await;
+    let pressed = format!("{SWATCH} return s && s.getAttribute('aria-pressed');");
+    deselect(&page).await;
+    click(&page, (140.0, 180.0)).await;
+    page.wait_announced("Rectangle").await;
+    let at = page
+        .browser
+        .wait_for(
+            "a swatch",
+            &format!(
+                "{SWATCH} if (!s) return null; const r = s.getBoundingClientRect(); \
+                 return [r.x + r.width / 2, r.y + r.height / 2];"
+            ),
+            STEP,
+        )
+        .await;
+    let coord = |i: usize| at[i].as_f64().expect("a coordinate");
+    let (ox, oy) = page.canvas_origin().await;
+    // One sequence, so no answer of the driver comes between the two.
+    let mut presses = drag((coord(0), coord(1)), (coord(0), coord(1)), 0);
+    let mut next = drag((ox + 140.0, oy + 360.0), (ox + 140.0, oy + 360.0), 0);
+    let more = next["actions"].as_array_mut().expect("the second press");
+    presses["actions"]
+        .as_array_mut()
+        .expect("the first press")
+        .append(more);
+    page.browser.perform(json!([presses])).await;
+    for (y, wanted) in [(360.0, "false"), (180.0, "true")] {
+        let deadline = std::time::Instant::now() + STEP;
+        loop {
+            deselect(&page).await;
+            click(&page, (140.0, y)).await;
+            page.wait_announced("Rectangle").await;
+            let read = page.browser.script(&pressed, json!([])).await;
+            if read == json!(wanted) {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline, "{y}: {read}");
+        }
+    }
+}
+
 /// Pastes until the board says `text` once all is selected. The page writes
 /// the clipboard after the copy, and a paste before that lands nothing.
 async fn paste_until(page: &Page, text: &str) {
@@ -874,3 +1001,27 @@ mod paste;
 /// A locked element, and its way back.
 #[path = "toile_locked_tests.rs"]
 mod locked;
+
+/// A deck started from an empty board.
+#[path = "toile_slides_tests.rs"]
+mod slides;
+
+/// The arrow tool.
+#[path = "toile_arrows_tests.rs"]
+mod arrows;
+
+/// The shape tool.
+#[path = "toile_shapes_tests.rs"]
+mod shapes;
+
+/// The link, the reaction and the corrected comment of a board.
+#[path = "toile_marks_tests.rs"]
+mod marks;
+
+/// The combinations of several shapes.
+#[path = "toile_combine_tests.rs"]
+mod combine;
+
+/// A frame that lays out its content.
+#[path = "toile_layout_tests.rs"]
+mod layout;

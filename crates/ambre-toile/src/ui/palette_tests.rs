@@ -1,4 +1,5 @@
 use super::*;
+
 // The chord types are the tests' business now: the module itself reads
 // every binding from the registry.
 use ambre_commands::{Key, KeyBinding, KeyChar, ModifierKeys};
@@ -9,13 +10,16 @@ fn tool_for_command_maps_every_tool_id() {
     assert_eq!(tool_for_command(TOOL_PEN), Some(Tool::Pen));
     assert_eq!(
         tool_for_command(TOOL_SHAPE),
-        Some(Tool::Shape(ShapeKind::Rect))
+        Some(Tool::Shape(DrawnShape::Rectangle))
     );
     assert_eq!(
         tool_for_command(TOOL_ELLIPSE),
-        Some(Tool::Shape(ShapeKind::Ellipse))
+        Some(Tool::Shape(DrawnShape::Ellipse))
     );
-    assert_eq!(tool_for_command(TOOL_CONNECTOR), Some(Tool::Connector));
+    assert_eq!(
+        tool_for_command(TOOL_CONNECTOR),
+        Some(Tool::Connector(ArrowPick::LastUsed))
+    );
     assert_eq!(tool_for_command(TOOL_DRAW), Some(Tool::Draw));
     assert_eq!(
         tool_for_command(TOOL_STICKY),
@@ -48,28 +52,29 @@ fn each_tool_names_the_command_that_arms_it() {
         let tool = tool_for_command(id).expect("a tool command arms a tool");
         assert_eq!(command_for_tool(tool), Some(id), "{id:?}");
     }
-    assert_eq!(
-        command_for_tool(Tool::Shape(ShapeKind::Triangle)),
-        Some(TOOL_SHAPE)
-    );
 }
 
-/// `CHROME-389`, `CHROME-390`: Insert folds the picture and the two
+/// `CHROME-389`, `CHROME-390`: Insert folds the slide, the picture and the two
 /// embeds, and Draw folds the pen and the highlighter. No other command
 /// of the bar sits in a menu. Draw reads pressed while one of its tools
 /// is armed; Insert never does.
 #[test]
 fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_insert() {
-    use crate::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE};
+    use crate::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE, NEW_SLIDE};
     assert_eq!(
         CreationMenu::ALL,
-        [CreationMenu::Insert, CreationMenu::Draw]
+        [
+            CreationMenu::Shapes,
+            CreationMenu::Arrows,
+            CreationMenu::Insert,
+            CreationMenu::Draw
+        ]
     );
     assert_eq!(CreationMenu::of(TOOL_PEN), Some(CreationMenu::Draw));
     assert_eq!(CreationMenu::of(TOOL_LASER), Some(CreationMenu::Draw));
     assert_eq!(
         CreationMenu::Insert.members(),
-        [INSERT_PICTURE, EMBED_WEB, EMBED_DOC]
+        [NEW_SLIDE, INSERT_PICTURE, EMBED_WEB, EMBED_DOC]
     );
     for id in [TOOL_SELECT, TOOL_DRAW, TOOL_STICKY, TOOL_COMMENT] {
         assert_eq!(CreationMenu::of(id), None, "{id:?} keeps its own button");
@@ -83,6 +88,41 @@ fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_ins
     assert_eq!(CreationMenu::Insert.words().en, "Insert");
 }
 
+/// `CHROME-291`: Shapes folds the nine shapes in the order of the mockup, each
+/// under its own command. Its button arms the last shape used, and reads
+/// pressed under any shape.
+#[test]
+fn the_shapes_button_folds_the_nine_shapes_and_arms_the_last_one() {
+    let mut shapes = Vec::new();
+    for &id in CreationMenu::Shapes.members() {
+        let tool = tool_for_command(id).expect("a shape arms a tool");
+        assert!(CreationMenu::Shapes.holds(tool), "{id:?}");
+        assert_eq!(command_for_tool(tool), Some(id));
+        let Tool::Shape(shape) = tool else {
+            panic!("{id:?} arms no shape");
+        };
+        assert_eq!(shape_offered(tool, DrawnShape::Rectangle), shape);
+        assert_eq!(shape_offered(Tool::Select, shape), shape);
+        shapes.push(shape);
+    }
+    assert_eq!(
+        shapes,
+        [
+            DrawnShape::Rectangle,
+            DrawnShape::Rounded,
+            DrawnShape::Ellipse,
+            DrawnShape::Triangle,
+            DrawnShape::Flow(FlowShape::Diamond),
+            DrawnShape::Flow(FlowShape::Parallelogram),
+            DrawnShape::Flow(FlowShape::Cylinder),
+            DrawnShape::Flow(FlowShape::Hexagon),
+            DrawnShape::Line,
+        ]
+    );
+    assert!(!CreationMenu::Shapes.holds(Tool::Frame));
+    assert_eq!(CreationMenu::Shapes.words().en, "Shapes");
+}
+
 #[test]
 fn tool_keys_round_trip_key_to_command_to_tool() {
     let mut keymap = Keymap::new();
@@ -93,9 +133,10 @@ fn tool_keys_round_trip_key_to_command_to_tool() {
     let cases = [
         ('v', TOOL_SELECT, Tool::Select),
         ('h', TOOL_HAND, Tool::Hand),
-        ('r', TOOL_SHAPE, Tool::Shape(ShapeKind::Rect)),
-        ('o', TOOL_ELLIPSE, Tool::Shape(ShapeKind::Ellipse)),
-        ('a', TOOL_CONNECTOR, Tool::Connector),
+        ('r', TOOL_SHAPE, Tool::Shape(DrawnShape::Rectangle)),
+        ('o', TOOL_ELLIPSE, Tool::Shape(DrawnShape::Ellipse)),
+        ('f', TOOL_FRAME, Tool::Frame),
+        ('a', TOOL_CONNECTOR, Tool::Connector(ArrowPick::LastUsed)),
         ('p', TOOL_DRAW, Tool::Draw),
         ('t', TOOL_TEXT, Tool::Text),
         ('n', TOOL_STICKY, Tool::Sticky(STICKY_DEFAULT_FILL)),
@@ -116,19 +157,35 @@ fn tool_chords_are_distinct() {
     // the keyboard).
     let mut keymap = Keymap::new();
     bind_tool_keys(&mut keymap);
-    let mut ids: Vec<StaticKey<Commands>> = ['v', 'h', 'r', 'o', 'a', 'p', 't', 'n', 'b', 'm', 'l']
-        .into_iter()
-        .filter_map(|c| {
-            keymap.resolve(KeyBinding::new(
-                ModifierKeys::NONE,
-                Key::Char(KeyChar::new(c)),
-            ))
-        })
-        .collect();
-    assert_eq!(ids.len(), TOOL_COMMANDS.len());
+    let mut ids: Vec<StaticKey<Commands>> =
+        ['v', 'h', 'r', 'o', 'f', 'a', 'p', 't', 'n', 'b', 'm', 'l']
+            .into_iter()
+            .filter_map(|c| {
+                keymap.resolve(KeyBinding::new(
+                    ModifierKeys::NONE,
+                    Key::Char(KeyChar::new(c)),
+                ))
+            })
+            .collect();
+    // The seven shapes with no letter are picked from the menu.
+    let keyless = [
+        TOOL_ROUNDED,
+        TOOL_TRIANGLE,
+        TOOL_DIAMOND,
+        TOOL_PARALLELOGRAM,
+        TOOL_CYLINDER,
+        TOOL_HEXAGON,
+        TOOL_LINE,
+        TOOL_ARROW_STRAIGHT,
+        TOOL_ARROW_ELBOW,
+        TOOL_ARROW_CURVED,
+    ];
+    assert!(!ids.iter().any(|id| keyless.contains(id)));
+    assert_eq!(ids.len() + keyless.len(), TOOL_COMMANDS.len());
     ids.sort_by_key(|id| id.as_str());
+    let bound = ids.len();
     ids.dedup();
-    assert_eq!(ids.len(), TOOL_COMMANDS.len(), "tool chords collide");
+    assert_eq!(ids.len(), bound, "tool chords collide");
 }
 
 #[test]
@@ -141,9 +198,15 @@ fn cursor_reflects_the_active_tool() {
     );
     assert!(STICKY_CURSOR.starts_with("url("));
     assert_eq!(cursor_css(Tool::Text).0, "crosshair");
-    assert_eq!(cursor_css(Tool::Shape(ShapeKind::Rect)).0, "crosshair");
+    assert_eq!(
+        cursor_css(Tool::Shape(DrawnShape::Rectangle)).0,
+        "crosshair"
+    );
     assert_eq!(cursor_css(Tool::Pen).0, "crosshair");
-    assert_eq!(cursor_css(Tool::Connector).0, "crosshair");
+    assert_eq!(
+        cursor_css(Tool::Connector(ArrowPick::LastUsed)).0,
+        "crosshair"
+    );
     assert_eq!(cursor_css(Tool::Draw).0, "crosshair");
 }
 

@@ -2784,6 +2784,7 @@ async fn unsigned_decline(
             Json::new(crate::routes::share::RemovalRequest {
                 entry,
                 continued: Vec::new(),
+                channels: Vec::new(),
             }),
         )
         .await,
@@ -3473,6 +3474,7 @@ async fn a_removal_from_a_space_leaves_every_channel_of_it(pool: sqlx::PgPool) {
             link: link.encode().expect("encode"),
             entry: None,
             continued: Vec::new(),
+            channels: Vec::new(),
         }),
     )
     .await;
@@ -3484,6 +3486,286 @@ async fn a_removal_from_a_space_leaves_every_channel_of_it(pool: sqlx::PgPool) {
     assert!(owes(&state, &shared).await);
     let channel = db::get_channel(&state.db, &own.id).await.expect("query");
     assert!(channel.is_none());
+}
+
+/// The channels of [`bobs_channels`], each with a log, in a space that keeps
+/// one too.
+async fn logged_channels(
+    state: &Arc<AppState>,
+    alice: Id<User>,
+    bob: Id<User>,
+) -> (Id<Space>, [Channel; 3]) {
+    let space = space(state, alice, &[(bob, Role::Editor)]).await;
+    let channels = bobs_channels(state, alice, bob, space).await;
+    open_log(state, space.document_id(), alice).await;
+    for (channel, owner) in channels.iter().zip([alice, alice, bob]) {
+        open_log(state, channel.meta.document_id(), owner).await;
+    }
+    (space, channels)
+}
+
+/// The revoke of `member` that `author` signs at the end of `document`'s log.
+async fn revoke_at_end(
+    state: &AppState,
+    document: Id<Document>,
+    member: Id<User>,
+    author: Id<User>,
+) -> ambre_core::Encoded<ambre_core::EncodedLogEntry> {
+    let place = log_length(state, document).await;
+    authored_entry(
+        document,
+        place,
+        member,
+        MembershipAct::Revoke,
+        Role::Editor,
+        None,
+        author,
+    )
+}
+
+/// The entries `author` signs to take `member` out of `channels`.
+async fn channel_removals(
+    state: &AppState,
+    channels: &[&Channel],
+    member: Id<User>,
+    author: Id<User>,
+) -> Vec<crate::routes::membership_entry::ChannelRemovalRequest> {
+    let mut removals = Vec::new();
+    for channel in channels {
+        let meta = channel.meta.document_id();
+        removals.push(crate::routes::membership_entry::ChannelRemovalRequest {
+            meta_id: channel.meta,
+            entry: revoke_at_end(state, meta, member, author).await,
+            continued: Vec::new(),
+        });
+    }
+    removals
+}
+
+/// `who` removes `member` from `space`, signing for it and for `channels`.
+async fn remove_signed(
+    state: &Arc<AppState>,
+    who: Id<User>,
+    member: Id<User>,
+    space: Id<Space>,
+    channels: Vec<crate::routes::membership_entry::ChannelRemovalRequest>,
+) -> StatusCode {
+    let entry = revoke_at_end(state, space.document_id(), member, who).await;
+    status(
+        crate::routes::share::revoke_from_document(
+            State(state.clone()),
+            session(who),
+            PathId::new((space.document_id(), member)),
+            Some(Json::new(crate::routes::share::RemovalRequest {
+                entry: Some(entry),
+                continued: Vec::new(),
+                channels,
+            })),
+        )
+        .await,
+    )
+}
+
+/// The lengths of the logs of `space` and of `channels`.
+async fn log_lengths(state: &AppState, space: Id<Space>, channels: &[Channel; 3]) -> [u64; 4] {
+    let [public, shared, own] = channels;
+    [
+        log_length(state, space.document_id()).await,
+        log_length(state, public.meta.document_id()).await,
+        log_length(state, shared.meta.document_id()).await,
+        log_length(state, own.meta.document_id()).await,
+    ]
+}
+
+/// `SRV-491`: a member who leaves a space signs their departure of the space
+/// and of each channel of it, and all of them land together. A channel left
+/// out, one whose log moved, or a channel of another space refuses the whole
+/// request, and no log and no row changes.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_departure_of_a_space_signs_each_channel_or_lands_nothing(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let (space, channels) = logged_channels(&state, alice, bob).await;
+    let [public, shared, own] = &channels;
+    let (_, elsewhere) = logged_channels(&state, alice, bob).await;
+    let before = log_lengths(&state, space, &channels).await;
+
+    let short = channel_removals(&state, &[public, own], bob, bob).await;
+    let foreign = channel_removals(&state, &[public, shared, own, &elsewhere[0]], bob, bob).await;
+    let mut moved = channel_removals(&state, &[public, shared, own], bob, bob).await;
+    moved[1].entry = authored_entry(
+        shared.meta.document_id(),
+        before[2] + 1,
+        bob,
+        MembershipAct::Revoke,
+        Role::Editor,
+        None,
+        bob,
+    );
+    for (case, removals) in [
+        ("none signed", Vec::new()),
+        ("one left out", short),
+        ("a channel of another space", foreign),
+        ("a log that moved", moved),
+    ] {
+        assert_eq!(
+            remove_signed(&state, bob, bob, space, removals).await,
+            StatusCode::CONFLICT,
+            "{case}"
+        );
+        assert_eq!(
+            log_lengths(&state, space, &channels).await,
+            before,
+            "{case}"
+        );
+        for document in [
+            space.document_id(),
+            public.meta.document_id(),
+            shared.meta.document_id(),
+        ] {
+            assert_eq!(member_ids(&state, document).await.len(), 2, "{case}");
+        }
+    }
+
+    let all = channel_removals(&state, &[public, shared, own], bob, bob).await;
+    assert_eq!(
+        remove_signed(&state, bob, bob, space, all).await,
+        StatusCode::OK
+    );
+    let after = log_lengths(&state, space, &channels).await;
+    assert_eq!(after[..3], [before[0] + 1, before[1] + 1, before[2] + 1]);
+    assert_eq!(member_ids(&state, public.meta.document_id()).await, [alice]);
+    assert_eq!(member_ids(&state, shared.meta.document_id()).await, [alice]);
+    assert!(owes(&state, shared).await);
+}
+
+/// `SRV-491`: an owner who removes a member from a space signs for the
+/// channels they own. An entry for a channel they do not own is refused, and
+/// one channel left out delays nothing.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_removal_from_a_space_signs_for_the_channels_its_owner_owns(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let (space, channels) = logged_channels(&state, alice, bob).await;
+    let [public, shared, own] = &channels;
+    let before = log_lengths(&state, space, &channels).await;
+
+    let foreign = channel_removals(&state, &[own], bob, alice).await;
+    assert_eq!(
+        remove_signed(&state, alice, bob, space, foreign).await,
+        StatusCode::FORBIDDEN
+    );
+    let one = channel_removals(&state, &[public], bob, alice).await;
+    assert_eq!(
+        remove_signed(&state, alice, bob, space, one).await,
+        StatusCode::OK
+    );
+
+    let after = log_lengths(&state, space, &channels).await;
+    assert_eq!(after[..3], [before[0] + 1, before[1] + 1, before[2]]);
+    assert_eq!(member_ids(&state, shared.meta.document_id()).await, [alice]);
+}
+
+/// `SRV-491`: a departure signs for 256 channels at once, and one more
+/// refuses it before anything lands.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_departure_of_a_space_lands_at_its_bound(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let space = space(&state, alice, &[(bob, Role::Editor)]).await;
+    open_log(&state, space.document_id(), alice).await;
+    let mut channels = Vec::new();
+    for _ in 0..ambre_protocol::SPACE_REMOVALS_MAX.get() {
+        let channel = private_channel(&state, alice, space).await;
+        let meta = channel.meta.document_id();
+        grant(&state, meta, bob, Role::Editor).await;
+        open_log(&state, meta, alice).await;
+        channels.push(channel);
+    }
+    let all: Vec<&Channel> = channels.iter().collect();
+    let removals = channel_removals(&state, &all, bob, bob).await;
+    let mut over = channel_removals(&state, &all, bob, bob).await;
+    over.extend(channel_removals(&state, &all[..1], bob, bob).await);
+
+    assert_eq!(
+        remove_signed(&state, bob, bob, space, over).await,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(departures(&state, bob, bob, space).await.len(), all.len());
+    assert_eq!(
+        remove_signed(&state, bob, bob, space, removals).await,
+        StatusCode::OK
+    );
+    for channel in &channels {
+        let meta = channel.meta.document_id();
+        assert_eq!(member_ids(&state, meta).await, [alice]);
+        assert_eq!(log_length(&state, meta).await, 2);
+    }
+}
+
+/// The channels `who` reads for the removal of `member` from `space`, by
+/// their `meta`, in order.
+async fn departures(
+    state: &Arc<AppState>,
+    who: Id<User>,
+    member: Id<User>,
+    space: Id<Space>,
+) -> Vec<Id<Meta>> {
+    let answer = crate::routes::document_members::list_document_members(
+        State(state.clone()),
+        session(who),
+        PathId::new(space.document_id()),
+        axum::extract::Query(crate::routes::document_members::MembersQuery {
+            standing: Some(member),
+        }),
+    )
+    .await
+    .expect("members");
+    let body = axum::body::to_bytes(answer.into_response().into_body(), usize::MAX)
+        .await
+        .expect("body");
+    let value: serde_json::Value = serde_json::from_slice(&body).expect("json");
+    let Some(channels) = value.get("channels") else {
+        return Vec::new();
+    };
+    let listed = channels["listed"].as_array().expect("channels").iter();
+    let metas: Vec<Id<Meta>> = listed
+        .map(|c| ambre_core::serde_id::text::deserialize(&c["head"]["meta_id"]).expect("an id"))
+        .collect();
+    assert_eq!(channels["total"], metas.len());
+    metas
+}
+
+/// `SRV-492`: a member reads the end of every channel of the space they are
+/// in, for themself. For another member they read the channels they own, and
+/// learn of no other one.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn the_channels_of_a_removal_name_no_channel_its_signer_does_not_own(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let (space, [public, shared, own]) = logged_channels(&state, alice, bob).await;
+    let sorted = |mut metas: Vec<Id<Meta>>| {
+        metas.sort_by_key(|meta| *meta.as_bytes());
+        metas
+    };
+
+    assert_eq!(
+        departures(&state, bob, bob, space).await,
+        sorted(vec![public.meta, shared.meta, own.meta])
+    );
+    assert_eq!(
+        departures(&state, alice, bob, space).await,
+        sorted(vec![public.meta, shared.meta])
+    );
+    assert_eq!(departures(&state, bob, alice, space).await, []);
 }
 
 /// `SRV-283`, audit `P32`: the creator of a public channel leaves it as
@@ -3524,6 +3806,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
             link: link.encode().expect("encode"),
             entry: None,
             continued: Vec::new(),
+            channels: Vec::new(),
         }),
     )
     .await;
@@ -3780,7 +4063,7 @@ async fn read_access(
         State(state.clone()),
         session(who),
         PathId::new(meta),
-        axum::extract::Query(crate::routes::documents::MembersQuery { standing: None }),
+        axum::extract::Query(crate::routes::document_members::MembersQuery { standing: None }),
     )
     .await;
     let links =
@@ -4538,6 +4821,7 @@ async fn a_removal_caps_only_documents_of_its_channel(pool: sqlx::PgPool) {
         crate::routes::share::RemovalRequest {
             entry: Some(entry.encode().expect("encode")),
             continued: Vec::new(),
+            channels: Vec::new(),
         }
     };
     let leave = |body| {
@@ -5614,11 +5898,11 @@ async fn a_member_route_on_a_channel_document_other_than_meta_is_refused(pool: s
     );
     assert_eq!(
         status(
-            crate::routes::documents::update_document_member_role(
+            crate::routes::document_members::update_document_member_role(
                 State(state.clone()),
                 session(alice),
                 PathId::new((segment, carol)),
-                Json::new(crate::routes::documents::UpdateMemberRoleRequest {
+                Json::new(crate::routes::document_members::UpdateMemberRoleRequest {
                     role: Role::Viewer,
                     entry: None,
                 }),

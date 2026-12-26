@@ -1,9 +1,11 @@
-//! What a board does with a file, from the drop or the press to its end.
+//! What a board does with an event of the browser: a file dropped or picked,
+//! the clipboard, a field of its panel.
 
-use super::page::{SQUARE, drag_at, files, texts};
+use super::page::{SQUARE, drag_at, files, raise_clip, texts, wait};
 use super::toile_page::Page;
 use ambre_bus::DocType;
 use ambre_bus::interop::InteropRequest;
+use ambre_chrome::commands::ModifierKeys;
 use ambre_core::id::{Document, Id};
 use ambre_toile::message::{
     DisplayGeom, PngScope, ToileCommand, ToileExport, ToileImport, ToileImportFormat,
@@ -87,11 +89,8 @@ async fn the_png_options_export_the_frame_selected() {
     );
 }
 
-/// `TOILE-086`: the entry of the creation bar offers the other documents of
-/// the user, and a press on one puts it on the board.
-#[wasm_bindgen_test]
-async fn the_creation_bar_puts_a_document_on_the_board() {
-    let mut page = Page::open().await;
+/// Put the document "Budget" of the user on the board, from the creation bar.
+async fn embed_budget(page: &mut Page) -> Id<Document> {
     let budget = Id::<Document>::mint();
     page.docs.set(vec![crate::landing::DocItem {
         document_id: budget,
@@ -112,12 +111,42 @@ async fn the_creation_bar_puts_a_document_on_the_board() {
     .await;
     page.press_labelled(".ambre-embed-docs button", "Budget")
         .await;
+    budget
+}
+
+/// `TOILE-086`: the entry of the creation bar offers the other documents of
+/// the user, and a press on one puts it on the board.
+#[wasm_bindgen_test]
+async fn the_creation_bar_puts_a_document_on_the_board() {
+    let mut page = Page::open().await;
+    let budget = embed_budget(&mut page).await;
     let elements = page.elements();
     assert_eq!(elements.len(), 4);
     assert!(elements.iter().any(|e| matches!(
         &e.geom,
         DisplayGeom::DocEmbed { document_id, .. } if *document_id == budget
     )));
+}
+
+/// `TOILE-UI-094`: a board left for the home closes its nested documents at
+/// once, though the canvas of the home runs no frame. The board opened again
+/// opens them again.
+#[wasm_bindgen_test]
+async fn a_board_left_for_the_home_closes_its_nested_documents() {
+    let mut page = Page::open().await;
+    let board = page.own_address();
+    page.go_to(&board);
+    let budget = embed_budget(&mut page).await;
+    assert!(page.live.contains(&budget), "the board opened the document");
+    assert_eq!(page.live.len(), 2);
+
+    page.go_to("/");
+    assert_eq!(page.live, []);
+
+    page.go_to(&board);
+    page.settle().await;
+    assert!(page.live.contains(&budget), "the board is back");
+    assert_eq!(page.live.len(), 2);
 }
 
 /// `TOILE-FEAT-119`: the Live switch of the control bar stops the broadcast of
@@ -134,4 +163,89 @@ async fn the_live_switch_of_the_bar_stops_and_resumes_the_broadcast() {
         said.extend(texts(LIVE));
     }
     assert_eq!(said, ["Live", "Private", "Live"]);
+}
+
+/// `UI-THREAD-010`, `TOILE-330`: the copy event of the browser takes the shape
+/// selected and leaves it, and the cut event takes it away. Each paste event
+/// lands what the last one took.
+#[wasm_bindgen_test]
+async fn the_copy_and_the_cut_events_take_the_shape_selected() {
+    let mut page = Page::open().await;
+    let data = web_sys::DataTransfer::new().unwrap();
+    page.select_shapes(&[0]).await;
+    let mut held = vec![page.elements().len()];
+    for kind in ["copy", "paste", "cut", "paste"] {
+        assert!(raise_clip(kind, &data), "{kind} was served");
+        page.settle().await;
+        held.push(page.elements().len());
+    }
+    assert_eq!(held, [3, 3, 4, 3, 4]);
+}
+
+/// `CHROME-164`, `CHROME-252`: in the panel of a selection, a swatch of the fill
+/// and a stroke width typed restyle the shape selected and no other.
+#[wasm_bindgen_test]
+async fn a_fill_and_a_width_set_in_the_panel_restyle_the_shape_selected() {
+    let mut page = Page::open().await;
+    page.select_shapes(&[0]).await;
+    page.press_on(".ambre-ctx-panel .ambre-swatch[aria-label='Sky']")
+        .await;
+    page.type_in(".ambre-ctx-panel input[aria-label='Stroke width']", "7")
+        .await;
+    // The panel gathers a burst of edits for 120 ms before it writes.
+    wait(200).await;
+    page.settle().await;
+    let (_, sky) = ambre_toile::ui::panel::FILLS[1];
+    let styled: Vec<bool> = page
+        .elements()
+        .iter()
+        .map(|e| (e.style.fill, e.style.stroke_w.get()) == (Some(sky), 7.0))
+        .collect();
+    assert_eq!(styled.iter().filter(|s| **s).count(), 1, "{styled:?}");
+}
+
+/// `TOILE-UI-296`, `TOILE-UI-297`: a canvas the browser lays out anew asks for
+/// what its new size shows. The middle of the view and the zoom stay.
+#[wasm_bindgen_test]
+async fn a_canvas_laid_out_anew_keeps_the_middle_and_the_zoom() {
+    let mut page = Page::open().await;
+    let before = page.shown.clone().unwrap().viewport;
+    page.resize_canvas((640, 360)).await;
+    let after = page.shown.clone().unwrap().viewport;
+    assert_eq!((after.size.width, after.size.height), (640.0, 360.0));
+    assert_ne!(before.size, after.size);
+    assert_eq!((after.center, after.zoom), (before.center, before.zoom));
+}
+
+/// `TOILE-IO-128`: the PowerPoint export of an empty board gives no file, and
+/// a notice says why.
+#[wasm_bindgen_test]
+async fn an_empty_board_exports_no_presentation_and_says_so() {
+    let mut page = Page::open().await;
+    page.select_shapes(&[0, 1, 2]).await;
+    page.press_key("Delete", ModifierKeys::NONE).await;
+    assert_eq!(page.elements().len(), 0);
+    page.press_on(".ambre-brand .ambre-header-menu-button")
+        .await;
+    page.press_on(".ambre-menu-export").await;
+    page.press_labelled(".ambre-export-row", "PowerPoint").await;
+    assert_eq!(
+        texts(".ambre-toast-message"),
+        ["Export failed: the conversion stopped: there is nothing to convert"]
+    );
+}
+
+/// `TOILE-UI-585`, `TOILE-UI-107`, `TOILE-UI-053`: the status bar starts with
+/// the name of the application, then counts the board or the selection.
+#[wasm_bindgen_test]
+async fn the_status_bar_names_the_application_then_counts() {
+    let mut page = Page::open().await;
+    let band = || {
+        let first = texts(".ambre-statusbar > :first-child");
+        (first, texts(".statusbar-stats .stat")[0].clone())
+    };
+    let toile = vec!["Toile".to_owned()];
+    assert_eq!(band(), (toile.clone(), "3 items".to_owned()));
+    page.select_shapes(&[0, 1]).await;
+    assert_eq!(band(), (toile, "2 selected".to_owned()));
 }

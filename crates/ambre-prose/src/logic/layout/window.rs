@@ -189,6 +189,10 @@ impl Paginator {
             .iter()
             .filter_map(|block| Some((block.block_id, Arc::clone(block.picture.as_ref()?))))
             .collect();
+        let codes = measured
+            .iter()
+            .filter_map(|block| Some((block.block_id, block.code.clone()?)))
+            .collect();
         ShapedLayout::new(
             self.version,
             Arc::new(self.layout.with_blocks(blocks.to_vec())),
@@ -197,6 +201,7 @@ impl Paginator {
             tables,
         )
         .with_pictures(pictures)
+        .with_codes(codes)
         .with_markers(markers)
         .with_window(Window {
             first_index: Pos::<Flow>::from_usize(start),

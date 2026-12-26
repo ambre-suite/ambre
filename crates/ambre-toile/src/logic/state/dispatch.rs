@@ -16,6 +16,7 @@ use ambre_core::{Count, HistoryStep};
 use kurbo::Rect;
 use loro::{ExportMode, LoroValue, VersionVector};
 
+use super::layout_solve::Settled;
 use super::{Root, ToileState, codec, elements, import};
 use crate::logic::command::{
     SelectionStats, StatsRequestKind, ToileCommand, ToileError, ToileEvent, ToileOutcome,
@@ -46,6 +47,13 @@ impl ToileState {
             Vec::new()
         };
         let mut outcome = self.dispatch_command(cmd);
+        if self.wrote_elements() && self.settle_layouts() == Settled::Moved {
+            for event in &mut outcome.display {
+                if matches!(event, ToileEvent::ViewportData(_)) {
+                    *event = self.viewport_event();
+                }
+            }
+        }
         // A local command keeps the caches in step itself, so what its commits
         // noted is dropped here. The set would otherwise grow with every edit
         // until the next refresh, and that refresh would pay for it.
@@ -110,7 +118,8 @@ impl ToileState {
             ToileCommand::AlignElements { ids, op } => self.align_elements(&ids, op),
             ToileCommand::ResizeElement { id, new } => self.resize_element(&id, new),
             ToileCommand::RotateElement { id, radians } => self.rotate_element(&id, radians),
-            ToileCommand::RestyleElements { ids, style } => self.restyle_elements(&ids, style),
+            ToileCommand::PlaceElement { id, field } => self.place_element(&id, field),
+            ToileCommand::RestyleElements { ids, edits } => self.restyle_elements(&ids, &edits),
             ToileCommand::DeleteElements { ids } => self.delete_elements(&ids),
             ToileCommand::CutElements { ids } => self.cut_elements(&ids),
             ToileCommand::SetText { id, base, text } => self.set_text(&id, &base, &text),
@@ -128,6 +137,15 @@ impl ToileState {
             ToileCommand::SeedNewDocument => self.seed_new_document(),
             ToileCommand::EditBoard(edit) => self.edit_board(edit),
             ToileCommand::SetSlideOrder { order } => self.set_slide_order(&order),
+            ToileCommand::AddSlide { near, at, format } => {
+                self.add_slide(near.as_ref(), at, format)
+            }
+            ToileCommand::DrawShape {
+                shape,
+                area,
+                correlate,
+            } => self.draw_shape(shape, area, correlate),
+            ToileCommand::DrawFrame { area, correlate } => self.draw_frame(area, correlate),
             ToileCommand::NextSlide => self.next_slide(),
             ToileCommand::PrevSlide => self.prev_slide(),
             ToileCommand::GotoSlide(idx) => self.goto_slide(idx),
@@ -140,8 +158,9 @@ impl ToileState {
             ToileCommand::EditNotes { frame, base, delta } => {
                 self.edit_notes(&frame, &base, &delta)
             }
-            ToileCommand::SetAutoLayout { frame, layout } => self.set_auto_layout(&frame, layout),
-            ToileCommand::ReactAll { targets, reaction } => self.react(&targets, reaction),
+            ToileCommand::EditLayout { frame, edit } => self.edit_layout(&frame, edit),
+            ToileCommand::StepInLayout { id, step } => self.step_in_layout(&id, step),
+            ToileCommand::ToggleReaction { targets, kind } => self.toggle_reaction(&targets, kind),
             ToileCommand::CreateComment { anchor, body, ts } => {
                 self.create_comment(&anchor, &body, ts)
             }
@@ -152,10 +171,16 @@ impl ToileState {
                 thread,
                 message,
                 delta,
-            } => self.edit_comment(&thread, message, &delta),
+                ts,
+            } => self.edit_comment(&thread, message, &delta, ts),
             ToileCommand::ResolveThread { thread, state } => self.resolve_thread(&thread, state),
             ToileCommand::ReadComments { thread } => self.read_comments(thread.as_ref()),
-            ToileCommand::BooleanOp { op, ids, sources } => self.boolean_op(op, &ids, sources),
+            ToileCommand::BooleanOp {
+                op,
+                ids,
+                sources,
+                correlate,
+            } => self.boolean_op(op, &ids, sources, correlate),
             ToileCommand::ReadDeck => self.read_deck(),
             ToileCommand::WatchNotes(id) => self.watch_notes(id.as_ref()),
             // The Logic thread's registry serves it: the page walk needs the
@@ -206,7 +231,8 @@ impl ToileState {
             } => self.retarget_connector(id, endpoint, to, anch),
             ToileCommand::DeleteNodes { nodes } => self.delete_nodes(nodes),
             ToileCommand::SetLink { id, link } => self.set_link(&id, link),
-            ToileCommand::RestyleConnectors { ids, style } => self.restyle_connectors(&ids, &style),
+            ToileCommand::RestyleConnectors { ids, edits } => self.restyle_connectors(&ids, &edits),
+            ToileCommand::EditWires { ids, edit } => self.edit_wires(&ids, edit),
             ToileCommand::SetConnectorLabel { id, base, text } => {
                 self.set_connector_label(id, &base, &text)
             }
@@ -526,6 +552,7 @@ impl ToileState {
             elements,
             framed,
             missing,
+            own: self.own_reactions(ids),
         }])
     }
 

@@ -34,6 +34,16 @@ pub struct ToileState {
     /// Rotation-expanded world AABB per element; feeds culling + connector
     /// routing. Derived, never authoritative.
     pub(super) bounds: HashMap<Id<Element>, Rect>,
+    /// The outline of each element whose sides are not the sides of its box,
+    /// and of no other. Derived, never authoritative: an arrow ends on it
+    /// (`TOILE-370`).
+    pub(super) outlines: HashMap<Id<Element>, crate::message::Outline>,
+    /// The layout rule of each frame that carries one. Derived.
+    pub(super) rules: HashMap<Id<Element>, crate::message::AutoLayout>,
+    /// Where the rules place what their frames hold, and the size of a frame
+    /// that fits its content. Derived, never stored (`TOILE-FEAT-030`). Read
+    /// through [`drawn_box`](Self::drawn_box) alone.
+    pub(super) solved: HashMap<Id<Element>, Rect>,
     /// The stored file each image element draws. Derived, never
     /// authoritative: an export lists its pictures off it and reads no
     /// other element (`TOILE-IO-099`).
@@ -162,7 +172,7 @@ pub struct ToileState {
     /// The file a converter module read for the import in flight, set by
     /// `handle_file_converted` for the length of one dispatch.
     pub(super) converted: Option<import::ConvertedFile>,
-    /// The JPEG pictures whose thumbnail the converter thread decodes, by the
+    /// The pictures whose thumbnail the converter thread decodes, by the
     /// ticket of each decode (`TOILE-IO-131`). Nothing is applied until the
     /// answer lands.
     pub(super) decoding:
@@ -352,6 +362,9 @@ impl ToileState {
             doc,
             index: SpatialIndex::default(),
             bounds: HashMap::default(),
+            outlines: HashMap::default(),
+            rules: HashMap::default(),
+            solved: HashMap::default(),
             pictures: HashMap::default(),
             layers: Vec::new(),
             parents: HashMap::default(),

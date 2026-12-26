@@ -123,10 +123,56 @@ fn the_rows_of_the_trash_follow_a_press_at_once() {
     assert!(names(&trash).is_empty());
     assert_eq!(
         trash.answer(&rest(back, RestEvent::TrashChanged)),
-        [Follow::ListDocuments]
+        [Follow::ListDocuments, Follow::ListTrash]
     );
     for id in [gone, empty] {
         assert_eq!(trash.answer(&refused(id)), [Follow::ListTrash]);
+    }
+}
+
+/// `CHROME-710`: a listing the relay read before a press never brings the row
+/// back, whether it answers before the press or after it. The answer of the
+/// press reads the trash again, and that listing stands. Two listings that
+/// answer out of order leave the later one.
+#[test]
+fn a_listing_sent_before_a_press_brings_no_row_back() {
+    let docs = vec![deleted(Some("a"), 0, None)];
+    let list = Ask::Trash(TrashAct::List);
+    let gone = Ask::Trash(TrashAct::Erase(docs[0].document_id));
+    let old = |id| {
+        rest(
+            id,
+            RestEvent::TrashList {
+                documents: docs.clone(),
+            },
+        )
+    };
+    let none = |id| rest(id, RestEvent::TrashList { documents: vec![] });
+    for listing_first in [true, false] {
+        let mut trash = listed(docs.clone());
+        let before = sent(&mut trash, list.clone());
+        let press = sent(&mut trash, gone.clone());
+        let during = sent(&mut trash, list.clone());
+        let done = rest(press, RestEvent::TrashChanged);
+        let mut again = Vec::new();
+        if !listing_first {
+            again = trash.answer(&done);
+        }
+        trash.answer(&old(before));
+        assert!(names(&trash).is_empty(), "{listing_first}");
+        if listing_first {
+            trash.answer(&old(during));
+            assert!(names(&trash).is_empty());
+            again = trash.answer(&done);
+        }
+        assert_eq!(again, [Follow::ListDocuments, Follow::ListTrash]);
+        let after = sent(&mut trash, list.clone());
+        trash.answer(&none(after));
+        if !listing_first {
+            trash.answer(&old(during));
+        }
+        assert!(names(&trash).is_empty(), "{listing_first}");
+        assert!(matches!(trash.held(), Held::Listed(_)));
     }
 }
 

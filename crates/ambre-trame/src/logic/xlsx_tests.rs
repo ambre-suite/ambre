@@ -286,6 +286,24 @@ fn every_ignored_excel_feature_is_named_in_the_report() {
     }
 }
 
+/// `TRAME-IO-012`: a sheet holds no chart yet, so the report says that each
+/// one is dropped, and names a kind Ambre does not draw.
+#[test]
+fn a_chart_the_sheet_cannot_hold_is_named_in_the_report() {
+    let bytes = include_bytes!("../../../ambre-xlsx/tests/fixtures/generated/charts.xlsx");
+    let mut state = TrameState::new();
+    let report = import(&mut state, ambre_core::Payload::new(bytes.to_vec()));
+    let count = |construct, outcome| {
+        report
+            .count(TrameConstruct::Excel(construct), outcome)
+            .get()
+    };
+    assert_eq!(count(XlsxConstruct::Chart, Outcome::Dropped), 15);
+    assert_eq!(count(XlsxConstruct::Chart, Outcome::Carried), 0);
+    let radar = XlsxConstruct::ForeignChart(ambre_chart::ForeignKind::Radar);
+    assert_eq!(count(radar, Outcome::Dropped), 1);
+}
+
 /// A workbook of `rows` numbers in column A.
 fn large(rows: usize) -> xl::Workbook {
     let cells: Vec<(String, xl::Content)> = (0..rows)

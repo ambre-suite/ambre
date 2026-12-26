@@ -35,7 +35,7 @@ use kurbo::{BezPath, PathEl, Point, Rect, Shape as _};
 
 use super::ExportElement;
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, PathType, ShapeKind,
 };
 use crate::message::{Cap, STICKY_DEFAULT_FILL, ToileConstruct, ToileReport};
 use crate::ui::label::{LABEL_H, LABEL_W};
@@ -360,6 +360,18 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
         }
         ElementKind::Shape(ShapeKind::Triangle) => {
             Item::Shape(labelled("Triangle", Geometry::Triangle))
+        }
+        // The preset of each, set to the slant and the lid the board draws.
+        ElementKind::Shape(ShapeKind::Flow(shape)) => {
+            let lean = fit.length(FlowShape::lean(e.rect));
+            let lid = fit.length(FlowShape::half_lid(e.rect));
+            let (name, geometry) = match shape {
+                FlowShape::Diamond => ("Diamond", Geometry::Diamond),
+                FlowShape::Parallelogram => ("Parallelogram", Geometry::Parallelogram { lean }),
+                FlowShape::Cylinder => ("Cylinder", Geometry::Cylinder { lid }),
+                FlowShape::Hexagon => ("Hexagon", Geometry::Hexagon { lean }),
+            };
+            Item::Shape(labelled(name, geometry))
         }
         // A line has no inside to fill.
         ElementKind::Shape(ShapeKind::Line) => Item::Shape(Shape {

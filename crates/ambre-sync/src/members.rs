@@ -287,8 +287,6 @@ impl SyncState {
     ) {
         let event_tx = self.event_tx.clone();
         let logic_tx = self.logic_tx.clone();
-        let api_base = self.api_base.clone();
-        let url_scheme = self.url_scheme;
         let auth = self.auth_context();
         let exchange_key = self.exchange_key.clone();
 
@@ -332,12 +330,30 @@ impl SyncState {
         // Orchestration (members -> new key -> one revoke POST) lives in
         // `sharing::revoke_task`. The old key is dropped/zeroized when the local
         // swap happens in `handle_sync_event` on `RevocationComplete`.
-        let params = sharing::RevokeParams {
+        let params = self.revoke_params((id, document_id, user_id), (previous, author, footing));
+        let http = sharing::GlooHttp { auth };
+        crate::spawn(async move {
+            sharing::revoke_task(&http, params, &tx, &logic_tx).await;
+        });
+    }
+
+    /// What the revoke of `user_id` from `document_id` reads of the documents
+    /// open here.
+    pub(crate) fn revoke_params(
+        &self,
+        (id, document_id, user_id): (Seq<Request>, Id<Document>, Id<User>),
+        (previous, author, footing): (
+            ambre_crypto::DocumentKey,
+            sharing::Author,
+            crate::key_vouch::Footing,
+        ),
+    ) -> sharing::RevokeParams {
+        sharing::RevokeParams {
             id,
             document_id,
             user_id,
-            url_scheme,
-            api_base,
+            url_scheme: self.url_scheme,
+            api_base: self.api_base.clone(),
             previous,
             author,
             footing,
@@ -348,11 +364,8 @@ impl SyncState {
                 .map(SyncDocumentState::applied_clocks)
                 .unwrap_or_default(),
             channel_applied: self.channel_applied(document_id),
-        };
-        let http = sharing::GlooHttp { auth };
-        crate::spawn(async move {
-            sharing::revoke_task(&http, params, &tx, &logic_tx).await;
-        });
+            open: self.open_copies(None),
+        }
     }
 
     /// What each other open document of the channel whose `meta` is
@@ -370,6 +383,36 @@ impl SyncState {
                     .map(|doc| (other, doc.applied_clocks()))
             })
             .collect()
+    }
+
+    /// The documents open here as a removal from a space reads them, with the
+    /// head of each log this session walked (`SYNC-403`). A document whose
+    /// replay still runs is left out: its clocks are short of what the relay
+    /// holds. `own` is the key of a user who leaves, whose last clock counts
+    /// the deltas the relay has not echoed.
+    pub(crate) fn open_copies(
+        &self,
+        own: Option<&FixedBytes<ambre_core::PublicKey>>,
+    ) -> sharing::OpenCopies {
+        let mut copies = sharing::OpenCopies {
+            documents: Vec::new(),
+            footings: self.log_footings.clone(),
+        };
+        for (document_id, document) in &self.documents {
+            let log = self.log_document(*document_id);
+            if let Some(footing) = self.footing(*document_id) {
+                copies.footings.insert(footing.document(), footing);
+            }
+            if document.awaiting_initial_hydration == InitialReplay::Awaiting {
+                continue;
+            }
+            let clocks = match own {
+                Some(key) => std::iter::once((*key, document.own_last_clock(key))).collect(),
+                None => document.applied_clocks(),
+            };
+            copies.documents.push((*document_id, log, clocks));
+        }
+        copies
     }
 
     /// Where the log of `document_id` stands for this client, once an open or
@@ -406,114 +449,6 @@ impl SyncState {
         self.log_footings
             .values()
             .find_map(|footing| footing.sealed_at(anchor))
-    }
-
-    /// Holds `kept`, where the log of `log_document` stood in an earlier
-    /// session (`SYNC-290`). Its footing roots every later walk of that log
-    /// in the session. A log the relay cut before an entry walked then
-    /// installs no key. A footing this session holds already moves on to it
-    /// only when it is later.
-    ///
-    /// The chain it stored is rebuilt, so a listed name opens through it
-    /// with no request (`SYNC-308`). A chain the kept log no longer extends
-    /// is refused, and so is one of a log this session walked from another
-    /// anchor. A chain this session already holds is the later one, and
-    /// stays. So do the writers a listed name is checked against
-    /// (`SYNC-335`).
-    pub(crate) fn hold_kept_log(&mut self, log_document: Id<Document>, kept: ambre_bus::KeptLog) {
-        let footing = crate::key_vouch::Footing::kept(log_document, &kept);
-        let other_anchor = self
-            .log_footings
-            .get(&log_document)
-            .is_some_and(|held| held.sealed_at(kept.anchor).is_none());
-        self.log_walked_to(footing);
-        match crate::chain::Chain::kept(log_document, &kept) {
-            Some(chain) if !other_anchor => {
-                self.kept_chains.entry(log_document).or_insert(chain);
-            }
-            _ => crate::log::warning!(
-                "Sync: the kept chain of {log_document:?} is refused: its log no longer extends it"
-            ),
-        }
-        // A listed name of this log opens under the writers the earlier
-        // walk granted, until a walk of this session replaces them. A log
-        // this session walked from another anchor keeps its own (`SYNC-335`).
-        if !other_anchor && !self.walked_writers.contains_key(&log_document) {
-            let writers = kept.writers.iter().copied().collect();
-            self.walked_writers.insert(
-                log_document,
-                crate::membership_log::Writers::granted(writers),
-            );
-        }
-        self.kept_logs.entry(log_document).or_insert(kept);
-    }
-
-    /// Records where the log of `document_id` stands now, with the key and
-    /// the links of the chain that key walks, within their bound. It hands
-    /// that to the local store when it moved (`SYNC-290`, `SYNC-308`,
-    /// `SYNC-313`). It is a no-op before a footing or a
-    /// key exists.
-    pub(crate) fn keep_log(&mut self, document_id: Id<Document>) {
-        let (Some(footing), Some((key, links, writers))) = (
-            self.footing(document_id),
-            self.documents.get(&document_id).map(|doc| {
-                (
-                    doc.doc_key.id(),
-                    doc.chain.kept_links(doc.doc_key.id()),
-                    doc.writers.kept_keys(),
-                )
-            }),
-        ) else {
-            return;
-        };
-        let kept = footing.to_kept(key, links, writers);
-        let log_document = footing.document();
-        self.keep_chain(document_id);
-        if self.kept_logs.get(&log_document) == Some(&kept) {
-            return;
-        }
-        self.kept_logs.insert(log_document, kept.clone());
-        self.send_to_logic(LogicEvent::LogKept {
-            document_id: log_document,
-            kept,
-        });
-    }
-
-    /// Keeps the links `document_id` holds as the chain of its log, which a
-    /// listed name walks with no request (`SYNC-302`). The open kept only
-    /// the links a writer of the log signed (`SYNC-121`, `SYNC-204`).
-    pub(crate) fn keep_chain(&mut self, document_id: Id<Document>) {
-        let log_document = self.log_document(document_id);
-        if let Some(doc) = self.documents.get(&document_id) {
-            self.kept_chains.insert(log_document, doc.chain.clone());
-        }
-    }
-
-    /// The chain of links each log kept, by the log's document (`SYNC-302`).
-    #[cfg(test)]
-    pub(crate) fn kept_chains(&self) -> &HashMap<Id<Document>, crate::chain::Chain> {
-        &self.kept_chains
-    }
-
-    /// What a listed name opens under, for a listing task that outlives the
-    /// borrow. It holds the key each log accepted last (`SYNC-291`) and the
-    /// chain each log kept (`SYNC-302`).
-    pub(crate) fn kept_names(&self) -> crate::documents::KeptNames {
-        crate::documents::KeptNames {
-            keys: self.kept_keys(),
-            chains: self.kept_chains.clone(),
-        }
-    }
-
-    /// The key id each log accepted last, by the log's document, for a
-    /// listing task that outlives the borrow (`SYNC-291`).
-    pub(crate) fn kept_keys(
-        &self,
-    ) -> HashMap<Id<Document>, ambre_core::FixedBytes<ambre_core::KeyId>> {
-        self.kept_logs
-            .iter()
-            .map(|(document, kept)| (*document, kept.key))
-            .collect()
     }
 
     /// The signer of the entries this user appends to a membership log
@@ -591,7 +526,26 @@ impl SyncState {
             return;
         };
         let logic_tx = self.logic_tx.clone();
-        let params = sharing::LeaveParams {
+        let params = self.leave_params((id, document_id), cap, author, exchange_key);
+        let http = sharing::GlooHttp {
+            auth: self.auth_context(),
+        };
+        crate::spawn(async move {
+            sharing::leave_task(&http, params, &tx, &logic_tx).await;
+        });
+    }
+
+    /// What the departure of `document_id` reads of the documents open here.
+    pub(crate) fn leave_params(
+        &self,
+        (id, document_id): (Seq<Request>, Id<Document>),
+        cap: Seq<DeltaAuthor>,
+        author: sharing::Author,
+        exchange_key: StaticSecret,
+    ) -> sharing::LeaveParams {
+        let open = self.open_copies(Some(&author.public()));
+        sharing::LeaveParams {
+            open,
             id,
             document_id,
             author,
@@ -605,13 +559,7 @@ impl SyncState {
                 .footing(document_id)
                 .filter(|footing| footing.document() == document_id),
             rule: self.log_rule(document_id),
-        };
-        let http = sharing::GlooHttp {
-            auth: self.auth_context(),
-        };
-        crate::spawn(async move {
-            sharing::leave_task(&http, params, &tx, &logic_tx).await;
-        });
+        }
     }
 
     /// The cap a departure of `document_id` by `author` names: the last

@@ -97,6 +97,8 @@ mod http;
 mod json;
 /// The session a device keeps across a page reload.
 mod kept;
+/// What this client keeps of each membership log.
+mod kept_log;
 /// Whether the key a members answer hands this client is one a writer chose.
 mod key_vouch;
 /// The socket's lifecycle as a state machine over an injected clock.

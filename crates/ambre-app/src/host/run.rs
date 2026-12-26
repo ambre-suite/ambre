@@ -171,22 +171,7 @@ where
     }
 
     // -- Canvas resize -> host (ResizeObserver). ------------------------------
-    {
-        let host_c = Rc::clone(&host);
-        let canvas_c = canvas.clone();
-        let canvas_c2 = canvas.clone();
-        let cb = Closure::<dyn FnMut(js_sys::Array, web_sys::ResizeObserver)>::new(
-            move |_entries, _observer| {
-                if let Some(size) = size_backing_store(&canvas_c2) {
-                    host_c.borrow_mut().resize(size);
-                }
-            },
-        );
-        let observer =
-            web_sys::ResizeObserver::new(cb.as_ref().unchecked_ref()).expect("ResizeObserver");
-        observer.observe(&canvas_c);
-        cb.forget();
-    }
+    watch_size(&canvas, &host);
 
     // -- DPI change -> host (matchMedia). --------------------------------------
     // When the window moves between displays of different density, the canvas
@@ -432,14 +417,40 @@ where
         let _ = f.call0(&window);
     }
 
-    // Hand the caller a route-driven document-swap handle. It captures the host
-    // (kept alive by the rAF closure regardless), so swapping the active
-    // document never touches the GPU surface.
+    doc_switcher(host, text_input)
+}
+
+/// Hand `host` the size of `canvas` each time the browser lays it out anew.
+#[expect(
+    clippy::expect_used,
+    reason = "every browser that runs the page holds a `ResizeObserver`"
+)]
+pub(crate) fn watch_size(canvas: &HtmlCanvasElement, host: &Rc<RefCell<FrameHost>>) {
+    let (seen, host) = (canvas.clone(), Rc::clone(host));
+    let cb = Closure::<dyn FnMut(js_sys::Array, web_sys::ResizeObserver)>::new(
+        move |_entries, _observer| {
+            if let Some(size) = size_backing_store(&seen) {
+                host.borrow_mut().resize(size);
+            }
+        },
+    );
+    let observer =
+        web_sys::ResizeObserver::new(cb.as_ref().unchecked_ref()).expect("ResizeObserver");
+    observer.observe(canvas);
+    cb.forget();
+}
+
+/// The route-driven handle over `host`, whose letters come from `text_input`.
+/// It captures the host, which the rAF closure keeps alive regardless, so a
+/// swap of the active document never touches the GPU surface.
+pub(crate) fn doc_switcher(host: Rc<RefCell<FrameHost>>, text_input: TextInput) -> DocSwitcher {
     let opened = Rc::clone(&host);
+    let left = Rc::clone(&host);
     let bar = Rc::clone(&host);
     let (closed, shown, dropped) = (Rc::clone(&host), Rc::clone(&host), Rc::clone(&host));
     DocSwitcher {
         set: Rc::new(move |id| host.borrow_mut().set_document(id)),
+        leave: Rc::new(move || left.borrow_mut().leave_document()),
         opened: Rc::new(move || opened.borrow_mut().document_opened()),
         close_input: Rc::new({
             let text_input = text_input.clone();

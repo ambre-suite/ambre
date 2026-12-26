@@ -6,6 +6,7 @@
 //! derived caches (`bounds` / `layers`). The whiteboard has no computed values
 //! to compare, only state and derived structures.
 
+use crate::message::{LookEdit, PlaceField, RankStep};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Board, Px, Rgba, StoredBoard};
 use ambre_core::{Char, Count, Elements, StepDirection};
@@ -15,14 +16,14 @@ use proptest::prelude::*;
 use ambre_core::id::{Connector, Document, Element, Frame, Id, Thread, User};
 
 use crate::logic::align::AlignOp;
-use crate::logic::autolayout::{Align, AutoLayout, Direction, Sizing};
+use crate::logic::autolayout::{Align, AutoLayout, CrossAlign, Direction, Sizing};
 use crate::logic::command::{
     BoolOp, Broadcast, CommentAnchor, DisplayGeom, DisplayNode, End, InitContent, PresencePayload,
-    PresentMode, Reaction, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta,
-    ThreadMessage, ToileCommand, ToileError, ToileEvent, ZTarget,
+    PresentMode, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta, ThreadMessage,
+    ToileCommand, ToileError, ToileEvent, ZTarget,
 };
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, LinkTarget, NodeId, PathType, ShapeKind,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, LinkTarget, NodeId, PathType, ShapeKind,
     StrokePoint,
 };
 use crate::logic::state::{PRESENCE_TTL, ToileState};
@@ -332,12 +333,22 @@ fn two_authors_typing_in_one_note_both_keep_their_words() {
     }
 }
 
-/// `TOILE-309`: a rectangle, an ellipse and a triangle are born with an empty
-/// label. Two authors typing its first words at once both keep them, since
+/// Every closed shape, each of which carries a label (`TOILE-309`).
+const CLOSED_SHAPES: [ShapeKind; 7] = [
+    ShapeKind::Rect,
+    ShapeKind::Ellipse,
+    ShapeKind::Triangle,
+    ShapeKind::Flow(FlowShape::Diamond),
+    ShapeKind::Flow(FlowShape::Parallelogram),
+    ShapeKind::Flow(FlowShape::Cylinder),
+    ShapeKind::Flow(FlowShape::Hexagon),
+];
+
+/// `TOILE-309`: each closed shape is born with an empty label. Two authors typing its first words at once both keep them, since
 /// both type into the text the birth seeded.
 #[test]
 fn two_authors_typing_a_shape_label_both_keep_their_words() {
-    for shape in [ShapeKind::Rect, ShapeKind::Ellipse, ShapeKind::Triangle] {
+    for shape in CLOSED_SHAPES {
         let mut a = ToileState::new();
         let mut b = ToileState::new();
         let id = created_id(&a.handle_command(ToileCommand::CreateElement {
@@ -597,6 +608,107 @@ fn create_connector(st: &mut ToileState) -> Id<Connector> {
         .expect("a create leaves the connector in the paint order")
 }
 
+/// The kind and the ends of the line the board shows for arrow `id`.
+fn wire_shown(st: &ToileState, id: &Id<Connector>) -> (PathType, EndCaps) {
+    st.debug_viewport()
+        .nodes
+        .into_iter()
+        .find_map(|n| match n {
+            DisplayNode::Connector(c) if &c.id == id => Some((c.path_type, c.arrows)),
+            _ => None,
+        })
+        .expect("the board shows the arrow")
+}
+
+/// `TOILE-379`: each part of the line of an arrow is a field of its own. Two
+/// peers who change two of them at once keep both. An edit that changes
+/// nothing writes nothing, and one undo takes an edit back.
+#[test]
+fn two_peers_change_two_parts_of_one_line() {
+    use crate::message::{Cap, WireEdit};
+    let mut a = ToileState::new();
+    let id = create_connector(&mut a);
+    let mut b = ToileState::new();
+    b.apply_remote_snapshot(&a.export_snapshot());
+    let edit = |st: &mut ToileState, edit| {
+        st.handle_command(ToileCommand::EditWires {
+            ids: vec![id.clone()],
+            edit,
+        })
+        .update
+    };
+    let elbow = edit(&mut a, WireEdit::Route(PathType::Elbow)).expect("a write");
+    let start = edit(&mut b, WireEdit::Cap(End::From, Cap::Arrow)).expect("a write");
+    let end = edit(&mut b, WireEdit::Cap(End::To, Cap::Plain)).expect("a write");
+    let _ = a.apply_remote(&start);
+    let _ = a.apply_remote(&end);
+    let _ = b.apply_remote(&elbow);
+    let both = (
+        PathType::Elbow,
+        EndCaps {
+            start: Cap::Arrow,
+            end: Cap::Plain,
+        },
+    );
+    assert_eq!(wire_shown(&a, &id), both);
+    assert_eq!(wire_shown(&b, &id), both);
+    assert!(edit(&mut a, WireEdit::Route(PathType::Elbow)).is_none());
+    a.handle_command(ToileCommand::Undo);
+    assert_eq!(wire_shown(&a, &id).0, PathType::Straight);
+}
+
+/// `TOILE-382`: an edit of a line leaves the ends, the style, the caption and
+/// the paint order as they were.
+#[test]
+fn an_edit_of_a_line_touches_nothing_else() {
+    use crate::message::{Cap, WireEdit};
+    let mut st = ToileState::new();
+    let id = create_connector(&mut st);
+    st.handle_command(ToileCommand::SetConnectorLabel {
+        id: id.clone(),
+        base: String::new(),
+        text: "owns".into(),
+    });
+    let rest = |st: &ToileState| {
+        let ends = painted_ends(st);
+        (
+            ends,
+            conn_style(st, &id),
+            caption(st, &id),
+            st.layer_order().to_vec(),
+        )
+    };
+    let before = rest(&st);
+    for edit in [
+        WireEdit::Route(PathType::Curved),
+        WireEdit::Cap(End::From, Cap::Arrow),
+        WireEdit::Cap(End::To, Cap::Plain),
+    ] {
+        let ids = vec![id.clone()];
+        let out = st.handle_command(ToileCommand::EditWires { ids, edit });
+        assert!(out.update.is_some(), "{edit:?}");
+        assert_eq!(rest(&st), before, "{edit:?}");
+    }
+}
+
+/// `TOILE-380`: one missing arrow refuses the whole edit.
+#[test]
+fn an_edit_of_a_missing_arrow_writes_nothing() {
+    use crate::message::WireEdit;
+    let mut st = ToileState::new();
+    let id = create_connector(&mut st);
+    let out = st.handle_command(ToileCommand::EditWires {
+        ids: vec![id.clone(), Id::<Connector>::from_text("gone".into())],
+        edit: WireEdit::Route(PathType::Curved),
+    });
+    assert!(out.update.is_none());
+    assert!(matches!(
+        out.display.as_slice(),
+        [ToileEvent::Error(ToileError::NoSuchConnector(_))]
+    ));
+    assert_eq!(wire_shown(&st, &id).0, PathType::Straight);
+}
+
 /// Read a connector's caption back out of the derived viewport -- the same
 /// string the UI paints.
 fn caption(st: &ToileState, id: &Id<Connector>) -> String {
@@ -637,7 +749,7 @@ fn an_arrow_carries_its_own_style() {
 
     let out = st.handle_command(ToileCommand::RestyleConnectors {
         ids: vec![one.clone()],
-        style: red.clone(),
+        edits: LookEdit::all_of(&red),
     });
     assert!(out.update.is_some(), "a restyle broadcasts a delta");
     let got = conn_style(&st, &one);
@@ -660,7 +772,7 @@ fn a_restyle_of_many_arrows_is_one_undo_item() {
     };
     st.handle_command(ToileCommand::RestyleConnectors {
         ids: arrows.to_vec(),
-        style: red,
+        edits: LookEdit::all_of(&red),
     });
     assert!(arrows.iter().all(|c| conn_style(&st, c).stroke == stroke));
     st.handle_command(ToileCommand::Undo);
@@ -724,7 +836,7 @@ fn restyling_a_missing_arrow_is_refused() {
     let mut st = ToileState::new();
     let out = st.handle_command(ToileCommand::RestyleConnectors {
         ids: vec![Id::<Connector>::from_text("nope".into())],
-        style: ElementStyle::default(),
+        edits: LookEdit::all_of(&ElementStyle::default()),
     });
     assert!(out.update.is_none(), "a refused restyle writes nothing");
     assert!(
@@ -1039,7 +1151,7 @@ fn selection_stats_echoes_the_request_kind() {
         StatsRequestKind::Band,
         StatsRequestKind::Fit,
         StatsRequestKind::FindFocus,
-        StatsRequestKind::CommentFocus,
+        StatsRequestKind::Recentre,
         StatsRequestKind::BoardCount,
     ] {
         let out = st.handle_command(ToileCommand::RequestSelectionStats { ids: vec![], kind });
@@ -1532,11 +1644,7 @@ fn find_reaches_the_label_of_a_shape() {
     let mut st = ToileState::new();
     let note = create_sticky(&mut st, Point::ZERO, "Launch plan");
     let mut shapes = Vec::new();
-    for (i, kind) in [
-        (0, ShapeKind::Rect),
-        (1, ShapeKind::Ellipse),
-        (2, ShapeKind::Triangle),
-    ] {
+    for (i, kind) in (0..).zip(CLOSED_SHAPES) {
         let out = st.handle_command(ToileCommand::CreateElement {
             kind: ElementKind::Shape(kind),
             at: Point::new(100.0 * f64::from(i + 1), 0.0),
@@ -2255,7 +2363,7 @@ fn a_restyle_over_a_selection_is_one_undo_item() {
     };
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![a.clone(), b.clone()],
-        style: style.clone(),
+        edits: LookEdit::all_of(&style),
     });
     assert_eq!((st.style_of(&a), st.style_of(&b)), (style.clone(), style));
     st.handle_command(ToileCommand::Undo);
@@ -2811,7 +2919,7 @@ fn frame_snapshot_captures_declared_children_props() {
     };
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![a.clone()],
-        style,
+        edits: LookEdit::all_of(&style),
     });
     st.handle_command(ToileCommand::RotateElement {
         id: a.clone(),
@@ -3588,6 +3696,152 @@ fn painted_arrows(st: &ToileState) -> Vec<Id<Connector>> {
             DisplayNode::Element(_) => None,
         })
         .collect()
+}
+
+/// The two points the only painted arrow of the board joins.
+fn painted_ends(st: &ToileState) -> (Point, Point) {
+    use kurbo::ParamCurve as _;
+    let view = st.debug_viewport();
+    let path = view
+        .nodes
+        .iter()
+        .find_map(|n| match n {
+            DisplayNode::Connector(c) => Some(&c.path),
+            DisplayNode::Element(_) => None,
+        })
+        .expect("an arrow is painted");
+    let sides: Vec<_> = path.segments().collect();
+    (sides[0].start(), sides[sides.len() - 1].end())
+}
+
+/// `TOILE-370`: an arrow ends on the outline of a slanted shape at its birth,
+/// after a resize and after a turn. An undo, a redo, a turn back and a move
+/// of the shape keep it there.
+#[test]
+fn an_arrow_ends_on_the_outline_after_every_edit() {
+    let mut st = ToileState::new();
+    let shape = |st: &mut ToileState, x: f64, kind| {
+        created_id(&st.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(kind),
+            at: Point::new(x, 0.0),
+            size: Size::new(100.0, 100.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        }))
+    };
+    let from = shape(&mut st, 0.0, ShapeKind::Flow(FlowShape::Parallelogram));
+    let to = shape(&mut st, 300.0, ShapeKind::Triangle);
+    connect(&mut st, from.clone(), to.clone());
+    let near = |st: &ToileState, start: (f64, f64), end: (f64, f64), when: &str| {
+        let (a, b) = painted_ends(st);
+        assert!(a.distance(start.into()) < 1e-6, "{when}: starts at {a:?}");
+        assert!(b.distance(end.into()) < 1e-6, "{when}: ends at {b:?}");
+    };
+    near(&st, (91.0, 50.0), (325.0, 50.0), "birth");
+    st.handle_command(ToileCommand::ResizeElement {
+        id: to.clone(),
+        new: Rect::new(300.0, 0.0, 500.0, 100.0),
+    });
+    near(&st, (91.0, 50.0), (350.0, 50.0), "resize");
+    // On its side, its base faces left, 50 from its centre.
+    st.handle_command(ToileCommand::RotateElement {
+        id: to.clone(),
+        radians: ambre_core::Radians::new(std::f64::consts::FRAC_PI_2),
+    });
+    near(&st, (91.0, 50.0), (350.0, 50.0), "turn");
+    st.handle_command(ToileCommand::RotateElement {
+        id: from.clone(),
+        radians: ambre_core::Radians::new(std::f64::consts::FRAC_PI_2),
+    });
+    near(&st, (100.0, 50.0), (350.0, 50.0), "turn of the start");
+    st.handle_command(ToileCommand::Undo);
+    near(&st, (91.0, 50.0), (350.0, 50.0), "undo");
+    st.handle_command(ToileCommand::Redo);
+    near(&st, (100.0, 50.0), (350.0, 50.0), "redo");
+    st.handle_command(ToileCommand::RotateElement {
+        id: from.clone(),
+        radians: ambre_core::Radians::ZERO,
+    });
+    st.handle_command(ToileCommand::MoveElements {
+        ids: vec![from],
+        delta: Vec2::new(0.0, 40.0),
+    });
+    near(&st, (91.0, 90.0), (350.0, 50.0), "turn back and move");
+    assert_eq!(st.debug_caches(), rebuilt_caches(&st));
+}
+
+/// `CHROME-248`: a write of one place field changes it alone. A
+/// size of zero or less, a value that is no number, a locked element and a
+/// group each write nothing.
+#[test]
+fn a_place_write_changes_its_field_alone() {
+    let v = Px::<ambre_core::Board>::new;
+    let mut st = ToileState::new();
+    let id = create_rect(&mut st, Point::new(10.0, 20.0), Size::new(100.0, 50.0));
+    let place = |st: &mut ToileState, id: &Id<Element>, field| {
+        let out = st.handle_command(ToileCommand::PlaceElement {
+            id: id.clone(),
+            field,
+        });
+        (out.update.is_some(), st.bounds_of(id).expect("a box"))
+    };
+    for (field, x0, y0, x1, y1) in [
+        (PlaceField::X(v(-5.0)), -5.0, 20.0, 95.0, 70.0),
+        (PlaceField::Y(v(0.0)), -5.0, 0.0, 95.0, 50.0),
+        (PlaceField::Width(v(40.0)), -5.0, 0.0, 35.0, 50.0),
+        (PlaceField::Height(v(5.0)), -5.0, 0.0, 35.0, 5.0),
+    ] {
+        let want = (true, Rect::new(x0, y0, x1, y1));
+        assert_eq!(place(&mut st, &id, field), want, "{field:?}");
+    }
+    let held = st.bounds_of(&id).expect("a box");
+    for field in [
+        PlaceField::Width(v(0.0)),
+        PlaceField::Height(v(-3.0)),
+        PlaceField::X(v(f64::NAN)),
+        PlaceField::Width(v(f64::INFINITY)),
+        PlaceField::Rotation(ambre_core::Radians::new(f64::NAN)),
+    ] {
+        assert_eq!(place(&mut st, &id, field), (false, held), "{field:?}");
+    }
+    let turn = PlaceField::Rotation(ambre_core::Radians::new(std::f64::consts::PI));
+    assert!(place(&mut st, &id, turn).0);
+    let other = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
+    st.handle_command(ToileCommand::LockElements {
+        ids: vec![other.clone()],
+        lock: crate::message::LockState::Locked,
+    });
+    assert!(!place(&mut st, &other, PlaceField::X(v(3.0))).0);
+    let third = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
+    let grouped = st.handle_command(ToileCommand::GroupElements {
+        ids: vec![id, third],
+    });
+    assert!(!place(&mut st, &created_id(&grouped), PlaceField::X(v(3.0))).0);
+}
+
+/// `CHROME-688`: two peers who set the width and the height of one element at
+/// the same time both keep their write.
+#[test]
+fn concurrent_writes_of_two_place_fields_both_stand() {
+    let mut a = ToileState::with_peer(ambre_core::PeerId::new(1));
+    let id = create_rect(&mut a, Point::ZERO, Size::new(100.0, 80.0));
+    let mut b = ToileState::with_peer(ambre_core::PeerId::new(2));
+    b.apply_remote_snapshot(&a.export_snapshot());
+    for (st, field) in [
+        (&mut a, PlaceField::Width(Px::new(170.0))),
+        (&mut b, PlaceField::Height(Px::new(130.0))),
+    ] {
+        st.handle_command(ToileCommand::PlaceElement {
+            id: id.clone(),
+            field,
+        });
+    }
+    let (sa, sb) = (a.export_snapshot(), b.export_snapshot());
+    a.apply_remote_snapshot(&sb);
+    b.apply_remote_snapshot(&sa);
+    let want = Some(Rect::new(0.0, 0.0, 170.0, 130.0));
+    assert_eq!((a.bounds_of(&id), b.bounds_of(&id)), (want, want));
 }
 
 /// `TOILE-045`, `TOILE-207`: an arrow is culled like an element. One far
@@ -4811,6 +5065,7 @@ fn a_layout(direction: Direction, gap: f64) -> AutoLayout {
         padding: crate::message::Padding::uniform(Px::<Board>::new(4.0)),
         align: Align::Start,
         sizing: Sizing::Hug,
+        cross: CrossAlign::Start,
     }
 }
 
@@ -4821,10 +5076,7 @@ fn set_auto_layout_add_change_clear() {
     assert_eq!(st.auto_layout(&f), None, "a fresh frame has no layout spec");
 
     // Add a spec.
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: Some(a_layout(Direction::Horizontal, 8.0)),
-    });
+    let out = st.lay_out(&f, Some(a_layout(Direction::Horizontal, 8.0)));
     assert!(
         out.update.is_some(),
         "an auto-layout spec is CRDT and must broadcast"
@@ -4835,16 +5087,13 @@ fn set_auto_layout_add_change_clear() {
     );
 
     // Change it (LWW register).
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: Some(a_layout(Direction::Vertical, 12.0)),
-    });
+    st.lay_out(&f, Some(a_layout(Direction::Vertical, 12.0)));
     assert_eq!(
         st.auto_layout(&f),
         Some(a_layout(Direction::Vertical, 12.0))
     );
 
-    // One SetAutoLayout is one undo item: undo reverts to the prior spec.
+    // One write is one undo item: undo reverts to the prior spec.
     st.handle_command(ToileCommand::Undo);
     assert_eq!(
         st.auto_layout(&f),
@@ -4852,17 +5101,11 @@ fn set_auto_layout_add_change_clear() {
     );
 
     // Clear it.
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: None,
-    });
+    st.lay_out(&f, None);
     assert_eq!(st.auto_layout(&f), None, "clearing removes the spec");
 
     // A no-op clear (already absent) broadcasts nothing.
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: None,
-    });
+    let out = st.lay_out(&f, None);
     assert!(out.update.is_none(), "a no-op clear broadcasts nothing");
 }
 
@@ -4870,14 +5113,11 @@ fn set_auto_layout_add_change_clear() {
 fn set_auto_layout_rejects_non_frame() {
     let mut st = ToileState::new();
     let sticky = create_sticky(&mut st, Point::ZERO, "note");
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: Id::<Frame>::from_text(sticky.as_str().to_owned()),
-        layout: Some(a_layout(Direction::Horizontal, 8.0)),
-    });
-    assert!(
-        out.update.is_none(),
-        "a rejected SetAutoLayout emits no delta"
+    let out = st.lay_out(
+        &Id::<Frame>::from_text(sticky.as_str().to_owned()),
+        Some(a_layout(Direction::Horizontal, 8.0)),
     );
+    assert!(out.update.is_none(), "a rejected rule emits no delta");
     assert!(
         out.display
             .iter()
@@ -4890,50 +5130,119 @@ fn set_auto_layout_rejects_non_frame() {
     );
 
     // A missing element is likewise a rejected no-op.
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: Id::<Frame>::from_text("ghost".to_owned()),
-        layout: Some(a_layout(Direction::Horizontal, 8.0)),
-    });
+    let out = st.lay_out(
+        &Id::<Frame>::from_text("ghost".to_owned()),
+        Some(a_layout(Direction::Horizontal, 8.0)),
+    );
     assert!(out.update.is_none());
 }
 
-#[test]
-fn concurrent_auto_layout_edits_converge() {
-    // Two peers share a frame, then set different auto-layout specs concurrently.
-    // The LWW register must converge: both peers agree on one surviving spec.
+/// Two boards that share one frame, under the rule `held`.
+fn boards_of_a_ruled_frame(held: AutoLayout) -> (ToileState, ToileState, Id<Frame>) {
     let mut a = ToileState::new();
     let mut b = ToileState::new();
     let f = create_slide(&mut a, Point::ZERO, Size::new(200.0, 200.0));
+    set_rule(&mut a, &f, Some(held));
     b.apply_remote_snapshot(&a.export_snapshot());
+    (a, b, f)
+}
 
-    let da = a
-        .handle_command(ToileCommand::SetAutoLayout {
-            frame: f.clone(),
-            layout: Some(a_layout(Direction::Horizontal, 8.0)),
-        })
-        .update
-        .expect("A's layout edit broadcasts a delta");
-    let db = b
-        .handle_command(ToileCommand::SetAutoLayout {
-            frame: f.clone(),
-            layout: Some(a_layout(Direction::Wrap, 16.0)),
-        })
-        .update
-        .expect("B's layout edit broadcasts a delta");
+/// Gives `frame` a rule, or none.
+fn set_rule(st: &mut ToileState, frame: &Id<Frame>, layout: Option<AutoLayout>) {
+    st.lay_out(frame, layout);
+}
 
-    b.apply_remote(&da);
-    a.apply_remote(&db);
+/// Brings each peer the writes of the other, and answers the one rule they read.
+fn exchange(a: &mut ToileState, b: &mut ToileState, frame: &Id<Frame>) -> Option<AutoLayout> {
+    let (sa, sb) = (a.export_snapshot(), b.export_snapshot());
+    a.apply_remote_snapshot(&sb);
+    b.apply_remote_snapshot(&sa);
+    assert_eq!(a.auto_layout(frame), b.auto_layout(frame));
+    a.auto_layout(frame)
+}
 
-    // LWW convergence: identical surviving spec on both peers.
-    assert_eq!(
-        a.auto_layout(&f),
-        b.auto_layout(&f),
-        "concurrent auto-layout specs diverged"
-    );
-    assert!(
-        a.auto_layout(&f).is_some(),
-        "one spec must survive the merge"
-    );
+/// `TOILE-FEAT-009`: two peers that change two fields of one rule at once keep
+/// both.
+#[test]
+fn concurrent_auto_layout_edits_converge() {
+    let held = a_layout(Direction::Horizontal, 8.0);
+    let (mut a, mut b, f) = boards_of_a_ruled_frame(held);
+    let turned = AutoLayout {
+        direction: Direction::Wrap,
+        ..held
+    };
+    let spaced = AutoLayout {
+        gap: Px::<Board>::new(16.0),
+        cross: CrossAlign::End,
+        ..held
+    };
+    set_rule(&mut a, &f, Some(turned));
+    set_rule(&mut b, &f, Some(spaced));
+    let both = AutoLayout {
+        direction: Direction::Wrap,
+        ..spaced
+    };
+    assert_eq!(exchange(&mut a, &mut b, &f), Some(both));
+}
+
+/// `TOILE-FEAT-128`, `TOILE-FEAT-130`: Alice clears the rule while Bob changes
+/// the gap. The rule stays cleared, and the next rule brings no old field back.
+#[test]
+fn a_cleared_rule_stays_cleared_under_an_edit_of_its_gap() {
+    let held = a_layout(Direction::Horizontal, 8.0);
+    let (mut a, mut b, f) = boards_of_a_ruled_frame(held);
+    set_rule(&mut a, &f, None);
+    set_rule(&mut b, &f, Some(a_layout(Direction::Horizontal, 40.0)));
+    assert_eq!(exchange(&mut a, &mut b, &f), None);
+
+    let fresh = AutoLayout {
+        direction: Direction::Vertical,
+        gap: Px::<Board>::ZERO,
+        padding: crate::message::Padding::ZERO,
+        align: Align::Start,
+        sizing: Sizing::Fixed,
+        cross: CrossAlign::Start,
+    };
+    set_rule(&mut a, &f, Some(fresh));
+    assert_eq!(exchange(&mut a, &mut b, &f), Some(fresh));
+}
+
+/// `TOILE-FEAT-129`: Alice clears the rule while Bob turns it. When Bob's
+/// write wins, the rule stands with the gap and the padding it had.
+#[test]
+fn a_turned_rule_that_beats_a_clear_keeps_its_fields() {
+    let held = a_layout(Direction::Horizontal, 8.0);
+    let turned = a_layout(Direction::Vertical, 8.0);
+    let mut read = Vec::new();
+    // The peer that wrote more before has the later clock, and its write wins.
+    for bob_wins in [false, true] {
+        let (mut a, mut b, f) = boards_of_a_ruled_frame(held);
+        let later = if bob_wins { &mut b } else { &mut a };
+        create_rect(later, Point::ZERO, Size::new(10.0, 10.0));
+        set_rule(&mut a, &f, None);
+        set_rule(&mut b, &f, Some(turned));
+        read.push(exchange(&mut a, &mut b, &f));
+    }
+    assert_eq!(read, [None, Some(turned)]);
+}
+
+/// `TOILE-FEAT-131`: a copied frame keeps its rule, and an unruled one gets
+/// none.
+#[test]
+fn a_copied_frame_keeps_its_layout_rule() {
+    let rule = a_layout(Direction::Wrap, 12.0);
+    let mut st = ToileState::new();
+    let f = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    for held in [None, Some(rule)] {
+        let frame = st.frame(&f).expect("a frame");
+        set_rule(&mut st, &frame, held);
+        let copy = created_id(&st.handle_command(ToileCommand::DuplicateElements {
+            ids: vec![f.clone()],
+            delta: Vec2::new(300.0, 0.0),
+        }));
+        let copy = st.frame(&copy).expect("a copied frame");
+        assert_eq!(st.auto_layout(&copy), held);
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -4957,17 +5266,19 @@ fn introduce(a: &mut ToileState, b: &mut ToileState) {
     );
 }
 
-fn emoji(s: &str) -> Reaction {
-    Reaction {
-        kind: ReactionKind::Emoji(ambre_bus::Emoji::from(s)),
-        ts: Instant::<Authored>::new(0),
-    }
+fn emoji(s: &str) -> ReactionKind {
+    ReactionKind::Emoji(ambre_bus::Emoji::from(s))
 }
 
-fn vote(w: i32) -> Reaction {
-    Reaction {
-        kind: ReactionKind::Vote(crate::message::VoteWeight::new(w)),
-        ts: Instant::<Authored>::new(0),
+fn vote(w: i32) -> ReactionKind {
+    ReactionKind::Vote(crate::message::VoteWeight::new(w))
+}
+
+/// One press of the local user on `kind`, over one element.
+fn react(target: Id<Element>, kind: ReactionKind) -> ToileCommand {
+    ToileCommand::ToggleReaction {
+        targets: vec![target],
+        kind,
     }
 }
 
@@ -4985,10 +5296,7 @@ fn react_add_change_remove_updates_counts() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
 
     // Add an emoji reaction.
-    st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: Some(emoji("thumbsup")),
-    });
+    st.handle_command(react(t.clone(), emoji("thumbsup")));
     let counts = st.reaction_counts(&t);
     assert_eq!(
         counts.emoji,
@@ -4999,36 +5307,100 @@ fn react_add_change_remove_updates_counts() {
     );
     assert_eq!(counts.vote_count.get(), 0);
 
-    // Change the same user's reaction: one entry per user, so it replaces (LWW on
-    // the own key), never accumulates.
-    st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: Some(vote(1)),
-    });
-    let counts = st.reaction_counts(&t);
-    assert!(
-        counts.emoji.is_empty(),
-        "the emoji entry was replaced, not kept"
-    );
-    assert_eq!((counts.vote_total.get(), counts.vote_count.get()), (1, 1));
-    assert_eq!(st.my_reaction(&t), Some(vote(1)));
+    // Another emoji replaces the first on the user's own key, and never
+    // accumulates.
+    st.handle_command(react(t.clone(), emoji("heart")));
+    let one = ambre_core::Count::<crate::message::Reactions>::new(1);
+    let hearted = vec![(ambre_bus::Emoji::from("heart"), one)];
+    assert_eq!(st.reaction_counts(&t).emoji, hearted);
 
-    // Remove the user's own entry.
-    st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: None,
-    });
+    // A vote stands beside the emoji, and each comes off alone.
+    st.handle_command(react(t.clone(), vote(1)));
+    let counts = st.reaction_counts(&t);
+    assert_eq!(counts.emoji, hearted, "the vote left the emoji");
+    assert_eq!((counts.vote_total.get(), counts.vote_count.get()), (1, 1));
+    st.handle_command(react(t.clone(), vote(1)));
+    let counts = st.reaction_counts(&t);
+    assert_eq!(counts.emoji, hearted, "the vote alone came off");
+    assert_eq!(counts.vote_count.get(), 0);
+    st.handle_command(react(t.clone(), emoji("heart")));
     assert_eq!(st.reaction_counts(&t), Default::default());
-    assert_eq!(st.my_reaction(&t), None);
+}
+
+/// `TOILE-FEAT-133`: over several elements, one press places the emoji on
+/// each that lacks it. Once all hold it, a press takes it back from all.
+#[test]
+fn a_press_over_several_elements_places_first_and_takes_back_next() {
+    let (mut st, one) = state_with_user(Id::<User>::mint());
+    let two = create_sticky(&mut st, Point::new(300.0, 0.0), "other");
+    st.handle_command(react(one.clone(), emoji("heart")));
+    let both = ToileCommand::ToggleReaction {
+        targets: vec![one.clone(), two.clone()],
+        kind: emoji("heart"),
+    };
+    let held = |st: &ToileState| [&one, &two].map(|t| st.reaction_counts(t).emoji.len());
+
+    let out = st.handle_command(both.clone());
+    assert_eq!(held(&st), [1, 1]);
+    assert!(
+        matches!(out.display.as_slice(), [ToileEvent::ReactionsUpdated(t), ..] if *t == two),
+        "the first held it already: {:?}",
+        out.display
+    );
+    st.handle_command(both);
+    assert_eq!(held(&st), [0, 0]);
+}
+
+/// `TOILE-FEAT-100`: one member votes on one device and reacts on another at
+/// the same moment. Both stand on both devices, and so do the vote and the
+/// emoji of a second member. Each takes back their own vote alone.
+#[test]
+fn a_vote_and_an_emoji_cast_at_once_both_stand() {
+    let (me, other) = (Id::<User>::mint(), Id::<User>::mint());
+    let (mut a, t) = state_with_user(me);
+    let mut peers = [me, other].map(|user| {
+        let mut peer = ToileState::new();
+        peer.set_user_id(user);
+        peer.apply_remote_snapshot(&a.export_snapshot());
+        introduce(&mut peer, &mut a);
+        peer
+    });
+    let [b, c] = &mut peers;
+    introduce(b, c);
+    let mut boards = [&mut a, b, c];
+    let share = |boards: &mut [&mut ToileState; 3], presses: [Option<ReactionKind>; 3]| {
+        let sent: Vec<_> = boards
+            .iter_mut()
+            .zip(presses)
+            .filter_map(|(board, kind)| board.handle_command(react(t.clone(), kind?)).update)
+            .collect();
+        for board in boards.iter_mut() {
+            for update in &sent {
+                board.apply_remote(update);
+            }
+        }
+        let [a, b, c] = boards;
+        let counts = a.reaction_counts(&t);
+        assert_eq!(counts, b.reaction_counts(&t), "two devices diverged");
+        let of_all = shared_counts(a, &t);
+        assert_eq!(of_all, shared_counts(c, &t), "two members diverged");
+        (counts.emoji.len(), counts.vote_count.get())
+    };
+    assert_eq!(
+        share(
+            &mut boards,
+            [Some(vote(1)), Some(emoji("up")), Some(vote(1))]
+        ),
+        (1, 2)
+    );
+    // The other device of the first member takes back the vote of the first.
+    assert_eq!(share(&mut boards, [None, Some(vote(1)), None]), (1, 1));
 }
 
 #[test]
 fn derive_viewport_carries_counts_and_skips_deleted_target() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: Some(emoji("thumbsup")),
-    });
+    st.handle_command(react(t.clone(), emoji("thumbsup")));
 
     // The derived viewport attaches the per-target count, keyed by target.
     let dv = st.debug_viewport();
@@ -5336,10 +5708,7 @@ fn a_copied_embed_is_a_second_reference_to_the_same_document() {
 fn react_broadcasts_delta_and_leaves_no_undo_item() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
 
-    let out = st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: Some(emoji("heart")),
-    });
+    let out = st.handle_command(react(t.clone(), emoji("heart")));
     assert!(
         out.update.is_some(),
         "a reaction is CRDT and must broadcast a delta"
@@ -5359,19 +5728,12 @@ fn react_broadcasts_delta_and_leaves_no_undo_item() {
     assert!(st.bounds_of(&t).is_none(), "the undo skipped the reaction");
     st.handle_command(ToileCommand::Redo);
     assert_eq!(st.reaction_counts(&t), placed, "the reaction stands");
-    let out = st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: None,
-    });
-    assert!(out.update.is_some(), "the user withdraws it by a clear");
+    let out = st.handle_command(react(t.clone(), emoji("heart")));
+    assert!(
+        out.update.is_some(),
+        "the user withdraws it by a second press"
+    );
     assert_eq!(st.reaction_counts(&t), Default::default());
-
-    // A no-op remove (nothing to remove) emits no delta and no commit.
-    let out = st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: None,
-    });
-    assert!(out.update.is_none(), "a no-op remove broadcasts nothing");
 }
 
 #[test]
@@ -5381,10 +5743,7 @@ fn react_before_session_ready_is_a_noop() {
     let t = create_sticky(&mut st, Point::ZERO, "target");
     assert!(st.user_id().is_none());
 
-    let out = st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: Some(emoji("thumbsup")),
-    });
+    let out = st.handle_command(react(t.clone(), emoji("thumbsup")));
     assert!(out.update.is_none(), "no identity means nothing is written");
     assert_eq!(st.reaction_counts(&t), Default::default());
 }
@@ -5392,10 +5751,7 @@ fn react_before_session_ready_is_a_noop() {
 #[test]
 fn counting_skips_a_deleted_target() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: Some(emoji("thumbsup")),
-    });
+    st.handle_command(react(t.clone(), emoji("thumbsup")));
     assert_eq!(st.reaction_counts(&t).emoji.len(), 1);
 
     // Deleting the target skips its reaction sub-map at derivation: the
@@ -5426,17 +5782,11 @@ fn concurrent_reactions_distinct_users_converge() {
     introduce(&mut b, &mut a);
 
     let da = a
-        .handle_command(ToileCommand::ReactAll {
-            targets: vec![t.clone()],
-            reaction: Some(emoji("thumbsup")),
-        })
+        .handle_command(react(t.clone(), emoji("thumbsup")))
         .update
         .expect("A's reaction broadcasts a delta");
     let db = b
-        .handle_command(ToileCommand::ReactAll {
-            targets: vec![t.clone()],
-            reaction: Some(emoji("thumbsup")),
-        })
+        .handle_command(react(t.clone(), emoji("thumbsup")))
         .update
         .expect("B's reaction broadcasts a delta");
 
@@ -5471,17 +5821,11 @@ fn same_user_two_devices_is_one_entry() {
     introduce(&mut b, &mut a);
 
     let da = a
-        .handle_command(ToileCommand::ReactAll {
-            targets: vec![t.clone()],
-            reaction: Some(vote(1)),
-        })
+        .handle_command(react(t.clone(), vote(1)))
         .update
         .expect("device A's reaction broadcasts a delta");
     let db = b
-        .handle_command(ToileCommand::ReactAll {
-            targets: vec![t.clone()],
-            reaction: Some(vote(1)),
-        })
+        .handle_command(react(t.clone(), vote(1)))
         .update
         .expect("device B's reaction broadcasts a delta");
 
@@ -5501,9 +5845,27 @@ fn same_user_two_devices_is_one_entry() {
     );
 }
 
+/// The counts of `id` that every member reads alike: without whose vote it is.
+fn shared_counts(st: &ToileState, id: &Id<Element>) -> crate::message::ReactionCounts {
+    crate::message::ReactionCounts {
+        own_vote: Default::default(),
+        ..st.reaction_counts(id)
+    }
+}
+
+/// What every member paints alike: without whose vote each count holds.
+#[cfg(not(target_arch = "wasm32"))]
+fn shared_viewport(st: &ToileState) -> crate::message::DisplayViewport {
+    let mut shown = st.debug_viewport();
+    for counts in shown.reactions.values_mut() {
+        counts.own_vote = Default::default();
+    }
+    shown
+}
+
 /// A board whose one target carries one reaction per entry. A distinct user
 /// places each one on a peer of its own, and the board merges it back in order.
-fn reacted_by(reactions: &[Reaction]) -> (ToileState, Id<Element>) {
+fn reacted_by(reactions: &[ReactionKind]) -> (ToileState, Id<Element>) {
     let (mut board, t) = state_with_user(Id::<User>::mint());
     for reaction in reactions {
         let mut peer = ToileState::new();
@@ -5511,10 +5873,7 @@ fn reacted_by(reactions: &[Reaction]) -> (ToileState, Id<Element>) {
         peer.apply_remote_snapshot(&board.export_snapshot());
         introduce(&mut peer, &mut board);
         let delta = peer
-            .handle_command(ToileCommand::ReactAll {
-                targets: vec![t.clone()],
-                reaction: Some(reaction.clone()),
-            })
+            .handle_command(react(t.clone(), reaction.clone()))
             .update
             .expect("each reaction writes a delta");
         board.apply_remote(&delta);
@@ -5530,10 +5889,7 @@ fn a_reacted_target_out_of_view_is_left_out_of_the_frame() {
     let (mut st, near) = state_with_user(Id::<User>::mint());
     let far = create_sticky(&mut st, Point::new(1.0e6, 1.0e6), "far");
     for t in [&near, &far] {
-        st.handle_command(ToileCommand::ReactAll {
-            targets: vec![t.clone()],
-            reaction: Some(emoji("heart")),
-        });
+        st.handle_command(react(t.clone(), emoji("heart")));
     }
     st.handle_command(ToileCommand::SetViewport(crate::logic::index::Viewport {
         center: Point::ZERO,
@@ -5619,31 +5975,16 @@ fn votes_fold_into_one_signed_total_and_one_count() {
     );
 }
 
-/// `TOILE-FEAT-063`: placing again the reaction the user already has writes
-/// nothing, says nothing and costs no undo item.
+/// `TOILE-FEAT-020`: a press on nothing writes nothing: no delta and no event.
 #[test]
-fn placing_the_same_reaction_again_does_nothing() {
-    let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: Some(emoji("heart")),
+fn a_reaction_on_no_element_does_nothing() {
+    let (mut st, _) = state_with_user(Id::<User>::mint());
+    let out = st.handle_command(ToileCommand::ToggleReaction {
+        targets: Vec::new(),
+        kind: emoji("heart"),
     });
-
-    let again = st.handle_command(ToileCommand::ReactAll {
-        targets: vec![t.clone()],
-        reaction: Some(emoji("heart")),
-    });
-    assert!(again.update.is_none(), "no delta");
-    assert!(again.display.is_empty(), "no event: {:?}", again.display);
-
-    // Neither gesture pushed an undo item (`TOILE-FEAT-023`), so the next
-    // undo item is the target itself.
-    st.handle_command(ToileCommand::Undo);
-    assert_eq!(
-        st.element_count(),
-        Count::<Elements>::ZERO,
-        "the next undo item is the target"
-    );
+    assert!(out.update.is_none(), "no delta");
+    assert!(out.display.is_empty(), "no event: {:?}", out.display);
 }
 
 // -----------------------------------------------------------------------------
@@ -5854,6 +6195,7 @@ fn concurrent_edits_of_one_message_converge_character_wise() {
             thread: t.clone(),
             message: Pos::<ThreadMessage>::ZERO,
             delta: insert_notes(0, "AAA"),
+            ts: Instant::<Authored>::new(5),
         })
         .update
         .expect("device A's edit broadcasts a delta");
@@ -5862,6 +6204,7 @@ fn concurrent_edits_of_one_message_converge_character_wise() {
             thread: t.clone(),
             message: Pos::<ThreadMessage>::ZERO,
             delta: insert_notes(0, "BBB"),
+            ts: Instant::<Authored>::new(6),
         })
         .update
         .expect("device B's edit broadcasts a delta");
@@ -5871,11 +6214,99 @@ fn concurrent_edits_of_one_message_converge_character_wise() {
 
     let merged = bodies(&a, &t);
     assert_eq!(merged, bodies(&b, &t), "concurrent body edits diverged");
+    let marks = corrections(&a, &t);
+    assert_eq!(marks, corrections(&b, &t), "the marks diverged");
+    assert!(marks.iter().all(Option::is_some), "a correction is marked");
     let body = merged.first().cloned().unwrap_or_default();
     assert!(
         body.contains("AAA") && body.contains("BBB") && body.contains("typo"),
         "both edits and the original text must survive, got {body:?}"
     );
+}
+
+/// The time each message of `thread` was corrected at.
+fn corrections(st: &ToileState, thread: &Id<Thread>) -> Vec<Option<Instant<Authored>>> {
+    st.comment_thread(thread)
+        .map(|t| t.messages.into_iter().map(|m| m.edited).collect())
+        .unwrap_or_default()
+}
+
+/// The thread as the document holds it. Whose message is whose depends on the
+/// user who reads, so two peers compare without it.
+fn stored_thread(st: &ToileState, thread: &Id<Thread>) -> Option<crate::message::CommentThread> {
+    let mut read = st.comment_thread(thread)?;
+    for message in &mut read.messages {
+        message.by = crate::message::WrittenBy::Another;
+    }
+    Some(read)
+}
+
+/// `TOILE-UI-565`: each user reads their own messages as theirs, and the
+/// messages of another user as another's.
+#[test]
+fn a_reader_knows_their_own_messages() {
+    use crate::message::WrittenBy::{Another, Me};
+    let (mut a, mut b) = (ToileState::new(), ToileState::new());
+    a.set_user_id(Id::<User>::mint());
+    b.set_user_id(Id::<User>::mint());
+    let at = Instant::<Authored>::new(1);
+    let t = comment_on(&mut a, CommentAnchor::Point(Point::ZERO), "first", at);
+    b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
+    let reply = b.handle_command(ToileCommand::ReplyComment {
+        thread: t.clone(),
+        body: "second".to_owned(),
+        ts: Instant::<Authored>::new(2),
+    });
+    a.apply_remote(&reply.update.expect("the reply is a write"));
+    let by = |st: &ToileState| -> Vec<_> {
+        let thread = st.comment_thread(&t).expect("the thread");
+        thread.messages.into_iter().map(|m| m.by).collect()
+    };
+    assert_eq!(by(&a), [Me, Another]);
+    assert_eq!(by(&b), [Another, Me]);
+}
+
+/// `TOILE-FEAT-126`: a correction marks its message alone, and a later one
+/// moves the mark. An edit that changes nothing marks nothing. A peer reads
+/// the same marks.
+#[test]
+fn correcting_a_message_marks_it_as_edited() {
+    let mut st = ToileState::new();
+    st.set_user_id(Id::<User>::mint());
+    let t = comment_on(
+        &mut st,
+        CommentAnchor::Point(Point::ZERO),
+        "frist",
+        Instant::<Authored>::new(1),
+    );
+    st.handle_command(ToileCommand::ReplyComment {
+        thread: t.clone(),
+        body: "second".to_owned(),
+        ts: Instant::<Authored>::new(2),
+    });
+    let correct = |st: &mut ToileState, delta: TextDelta, at: u64| {
+        st.handle_command(ToileCommand::EditComment {
+            thread: t.clone(),
+            message: Pos::<ThreadMessage>::ZERO,
+            delta,
+            ts: Instant::<Authored>::new(at),
+        })
+    };
+    let silent = correct(&mut st, TextDelta::default(), 3);
+    assert!(silent.update.is_none(), "an empty edit writes nothing");
+    assert_eq!(corrections(&st, &t), [None, None]);
+    for at in [4, 5] {
+        correct(&mut st, insert_notes(0, "the "), at);
+        assert_eq!(
+            corrections(&st, &t),
+            [Some(Instant::<Authored>::new(at)), None]
+        );
+    }
+    let mut peer = ToileState::new();
+    peer.apply_remote_snapshot(&st.export_snapshot());
+    introduce(&mut peer, &mut st);
+    assert_eq!(corrections(&peer, &t), corrections(&st, &t));
 }
 
 #[test]
@@ -5901,12 +6332,14 @@ fn editing_another_authors_message_is_refused() {
         thread: t.clone(),
         message: Pos::<ThreadMessage>::ZERO,
         delta: insert_notes(0, "hijacked"),
+        ts: Instant::<Authored>::new(5),
     });
     assert!(
         out.update.is_none(),
         "a refused edit must not mutate the doc"
     );
     assert_eq!(bodies(&b, &t), vec!["mine".to_owned()]);
+    assert_eq!(corrections(&b, &t), [None]);
 }
 
 #[test]
@@ -5945,8 +6378,8 @@ fn concurrent_resolves_converge_and_keep_the_messages() {
     b.apply_remote(&da);
     a.apply_remote(&db);
 
-    let ra = a.comment_thread(&t).expect("A still holds the thread");
-    let rb = b.comment_thread(&t).expect("B still holds the thread");
+    let ra = stored_thread(&a, &t).expect("A still holds the thread");
+    let rb = stored_thread(&b, &t).expect("B still holds the thread");
     assert_eq!(ra, rb, "concurrent resolves diverged");
     assert_eq!(
         ra.resolved,
@@ -6154,6 +6587,7 @@ fn correcting_a_message_leaves_its_neighbours_as_they_read() {
             delete: Len::<Char>::ZERO,
             insert: "o".to_owned(),
         },
+        ts: Instant::<Authored>::new(7),
     });
 
     assert_eq!(
@@ -6380,8 +6814,15 @@ fn the_board_carries_no_body_and_a_read_carries_them_all() {
 #[derive(Clone, Debug)]
 enum PeerOp {
     Create {
+        shape: ShapeKind,
         x: f64,
         y: f64,
+    },
+    /// Opens a thread, or corrects the first message of the first one. A
+    /// message of the other peer refuses it (`TOILE-FEAT-096`).
+    Comment {
+        correct: bool,
+        ts: u64,
     },
     MoveNth {
         nth: usize,
@@ -6397,9 +6838,35 @@ enum PeerOp {
         nth: usize,
         radians: f64,
     },
+    /// One field of the style of an element, and of an arrow.
     RestyleNth {
         nth: usize,
-        fill: Rgba,
+        edit: LookEdit,
+    },
+    /// The line of an arrow: its kind, or what one end draws (`TOILE-379`).
+    WireNth {
+        nth: usize,
+        edit: crate::message::WireEdit,
+    },
+    /// A shape drawn on the board (`TOILE-UI-554`).
+    DrawShapeAt {
+        shape: crate::message::DrawnShape,
+        x: f64,
+    },
+    /// One shape made of two (`TOILE-FEAT-034`).
+    CombineNth {
+        op: BoolOp,
+        i: usize,
+        j: usize,
+    },
+    /// One field of the look of a text.
+    FormatNth {
+        nth: usize,
+        bold: bool,
+    },
+    PlaceNth {
+        nth: usize,
+        field: PlaceField,
     },
     DeleteNth {
         nth: usize,
@@ -6458,11 +6925,17 @@ enum PeerOp {
     UnframeNth {
         nth: usize,
     },
-    // Auto-layout spec -- concurrent LWW register edits on a shared frame.
-    SetAutoLayoutNth {
+    // Auto-layout spec -- concurrent edits of its fields, and clears, on a
+    // shared frame. The direction past the last is a clear.
+    LayOutNth {
         nth: usize,
         dir: u8,
         gap: f64,
+    },
+    // One place back or forth in the frame that lays the element out.
+    StepNth {
+        nth: usize,
+        forth: bool,
     },
     // Reactions -- concurrent per-user entries on a shared target. Each
     // peer holds a distinct `Id<User>`, so two reactions on one target must both
@@ -6478,6 +6951,15 @@ enum PeerOp {
     AlignAll {
         op: u8,
     },
+    // Adds a slide after the nth element, or the last slide of the show.
+    AddSlideNth {
+        nth: usize,
+    },
+    // Draws a frame over a part of the board, with what it holds.
+    DrawFrameAt {
+        x: u8,
+        wide: u8,
+    },
     // The advisory lock (`TOILE-033`): every later op on a locked element
     // must write nothing, on both peers alike.
     LockNth {
@@ -6486,9 +6968,50 @@ enum PeerOp {
     },
 }
 
+/// An edit of one field of a style. A few values come back often, the default
+/// ones among them, so a field also goes back to no key.
+fn look_strategy() -> impl Strategy<Value = LookEdit> {
+    let paint = prop_oneof![
+        Just(None),
+        Just(ElementStyle::default().fill),
+        any::<u32>().prop_map(|bits| Some(Rgba::from_bits(bits))),
+    ];
+    (0u8..5, paint, 0u8..4).prop_map(|(field, paint, v)| {
+        let length = Px::<StoredBoard>::new(f32::from(v));
+        match field {
+            0 => LookEdit::Fill(paint),
+            1 => LookEdit::Stroke(paint),
+            2 => LookEdit::StrokeWidth(length),
+            3 => LookEdit::Opacity(ambre_core::Bounded::clamped(1.0 - 0.3 * f32::from(v))),
+            _ => LookEdit::Corner(length),
+        }
+    })
+}
+
+/// An edit of the line of an arrow.
+fn wire_strategy() -> impl Strategy<Value = crate::message::WireEdit> {
+    use crate::message::{Cap, End, WireEdit};
+    prop_oneof![
+        proptest::sample::select(&[PathType::Straight, PathType::Elbow, PathType::Curved][..])
+            .prop_map(WireEdit::Route),
+        (any::<bool>(), any::<bool>()).prop_map(|(from, cap)| {
+            WireEdit::Cap(
+                if from { End::From } else { End::To },
+                <Cap as ambre_core::Flag>::from_bool(cap),
+            )
+        }),
+    ]
+}
+
 fn op_strategy() -> impl Strategy<Value = PeerOp> {
     prop_oneof![
-        (-200.0f64..200.0, -200.0f64..200.0).prop_map(|(x, y)| PeerOp::Create { x, y }),
+        (
+            proptest::sample::select(&CLOSED_SHAPES[..]),
+            -200.0f64..200.0,
+            -200.0f64..200.0
+        )
+            .prop_map(|(shape, x, y)| PeerOp::Create { shape, x, y }),
+        (any::<bool>(), 0u64..100).prop_map(|(correct, ts)| PeerOp::Comment { correct, ts }),
         (0usize..6, -50.0f64..50.0, -50.0f64..50.0).prop_map(|(nth, dx, dy)| PeerOp::MoveNth {
             nth,
             dx,
@@ -6500,9 +7023,35 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
             h
         }),
         (0usize..6, -3.0f64..3.0).prop_map(|(nth, radians)| PeerOp::RotateNth { nth, radians }),
-        (0usize..6, any::<u32>()).prop_map(|(nth, fill)| PeerOp::RestyleNth {
+        (0usize..6, look_strategy()).prop_map(|(nth, edit)| PeerOp::RestyleNth { nth, edit }),
+        (0usize..6, wire_strategy()).prop_map(|(nth, edit)| PeerOp::WireNth { nth, edit }),
+        (
+            proptest::sample::select(
+                &[
+                    crate::message::DrawnShape::Rounded,
+                    crate::message::DrawnShape::Line,
+                    crate::message::DrawnShape::Flow(crate::message::FlowShape::Diamond),
+                ][..]
+            ),
+            -200.0f64..200.0
+        )
+            .prop_map(|(shape, x)| PeerOp::DrawShapeAt { shape, x }),
+        (
+            proptest::sample::select(&[BoolOp::Union, BoolOp::Intersect, BoolOp::Subtract][..]),
+            0usize..6,
+            0usize..6
+        )
+            .prop_map(|(op, i, j)| PeerOp::CombineNth { op, i, j }),
+        (0usize..6, any::<bool>()).prop_map(|(nth, bold)| PeerOp::FormatNth { nth, bold }),
+        (0usize..6, 0u8..5, -80.0f64..80.0).prop_map(|(nth, field, v)| PeerOp::PlaceNth {
             nth,
-            fill: Rgba::from_bits(fill)
+            field: match field {
+                0 => PlaceField::X(Px::new(v)),
+                1 => PlaceField::Y(Px::new(v)),
+                2 => PlaceField::Width(Px::new(v)),
+                3 => PlaceField::Height(Px::new(v)),
+                _ => PlaceField::Rotation(ambre_core::Radians::new(v)),
+            },
         }),
         (0usize..6).prop_map(|nth| PeerOp::DeleteNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::ReorderNthToBack { nth }),
@@ -6515,11 +7064,12 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         (0usize..6).prop_map(|by| PeerOp::SetSlideOrderRot { by }),
         (0usize..6, 0usize..6).prop_map(|(frame, nth)| PeerOp::FrameNth { frame, nth }),
         (0usize..6).prop_map(|nth| PeerOp::UnframeNth { nth }),
-        (0usize..6, 0u8..3, 0.0f64..24.0).prop_map(|(nth, dir, gap)| PeerOp::SetAutoLayoutNth {
+        (0usize..6, 0u8..4, 0.0f64..24.0).prop_map(|(nth, dir, gap)| PeerOp::LayOutNth {
             nth,
             dir,
             gap
         }),
+        (0usize..6, any::<bool>()).prop_map(|(nth, forth)| PeerOp::StepNth { nth, forth }),
         (0u8..8).prop_map(|op| PeerOp::AlignAll { op }),
         (0usize..6, any::<bool>(), -2i32..3).prop_map(|(nth, emoji, weight)| PeerOp::ReactNth {
             nth,
@@ -6530,6 +7080,8 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         (0usize..6).prop_map(|nth| PeerOp::DuplicateNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::CutNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::DeleteNodesNth { nth }),
+        (0usize..6).prop_map(|nth| PeerOp::AddSlideNth { nth }),
+        (0u8..8, 1u8..8).prop_map(|(x, wide)| PeerOp::DrawFrameAt { x, wide }),
     ]
 }
 
@@ -6555,9 +7107,31 @@ fn apply_local(
 ) -> Option<ambre_core::Payload<ambre_core::DeltaBytes>> {
     let ids = live_ids(st);
     let nth = |n: usize| ids.get(n % ids.len().max(1)).cloned();
+    // The frame an op names, or another when it names no frame.
+    let frames: Vec<_> = ids.iter().filter(|id| st.frame(id).is_some()).collect();
+    let nth_frame = |n: usize| match nth(n) {
+        Some(id) if frames.contains(&&id) => Some(id),
+        _ => frames.get(n % frames.len().max(1)).map(|&id| id.clone()),
+    };
     let out = match op {
-        PeerOp::Create { x, y } => st.handle_command(ToileCommand::CreateElement {
-            kind: ElementKind::Shape(ShapeKind::Rect),
+        PeerOp::Comment { correct, ts } => {
+            let ts = Instant::<Authored>::new(*ts);
+            match st.comment_thread_ids().first() {
+                Some(thread) if *correct => st.handle_command(ToileCommand::EditComment {
+                    thread: thread.clone(),
+                    message: Pos::<ThreadMessage>::ZERO,
+                    delta: insert_notes(0, "so "),
+                    ts,
+                }),
+                _ => st.handle_command(ToileCommand::CreateComment {
+                    anchor: CommentAnchor::Point(Point::ZERO),
+                    body: "a remark".to_owned(),
+                    ts,
+                }),
+            }
+        }
+        PeerOp::Create { shape, x, y } => st.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(*shape),
             at: Point::new(*x, *y),
             size: Size::new(20.0, 20.0),
             content: InitContent::None,
@@ -6587,16 +7161,54 @@ fn apply_local(
                 op,
             })
         }
-        PeerOp::RestyleNth { nth: n, fill } => {
-            let id = nth(*n)?;
-            let style = ElementStyle {
-                fill: Some(*fill),
-                ..ElementStyle::default()
+        PeerOp::RestyleNth { nth: n, edit } => {
+            let edits = vec![*edit];
+            let arrows = st.connector_ids();
+            // An odd pick styles an arrow, once the board holds one.
+            match arrows.get(n % arrows.len().max(1)) {
+                Some(arrow) if n % 2 == 1 => st.handle_command(ToileCommand::RestyleConnectors {
+                    ids: vec![arrow.clone()],
+                    edits,
+                }),
+                _ => st.handle_command(ToileCommand::RestyleElements {
+                    ids: vec![nth(*n)?],
+                    edits,
+                }),
+            }
+        }
+        PeerOp::WireNth { nth: n, edit } => {
+            let arrows = st.connector_ids();
+            let ids = vec![arrows.get(n % arrows.len().max(1))?.clone()];
+            st.handle_command(ToileCommand::EditWires { ids, edit: *edit })
+        }
+        PeerOp::DrawShapeAt { shape, x } => st.handle_command(ToileCommand::DrawShape {
+            shape: *shape,
+            area: crate::message::DrawnArea {
+                rect: Rect::new(*x, 0.0, *x + 60.0, 40.0),
+                turn: ambre_core::Radians::ZERO,
+            },
+            correlate: None,
+        }),
+        PeerOp::CombineNth { op, i, j } => st.handle_command(ToileCommand::BooleanOp {
+            op: *op,
+            ids: vec![nth(*i)?, nth(*j)?],
+            sources: Sources::Consume,
+            correlate: None,
+        }),
+        PeerOp::FormatNth { nth: n, bold } => {
+            let weight = if *bold {
+                ambre_core::Weight::Bold
+            } else {
+                ambre_core::Weight::Regular
             };
-            st.handle_command(ToileCommand::RestyleElements {
-                ids: vec![id],
-                style,
+            st.handle_command(ToileCommand::FormatText {
+                ids: vec![nth(*n)?],
+                edit: crate::message::TextEdit::Weight(weight),
             })
+        }
+        PeerOp::PlaceNth { nth: n, field } => {
+            let id = nth(*n)?;
+            st.handle_command(ToileCommand::PlaceElement { id, field: *field })
         }
         PeerOp::DeleteNth { nth: n } => {
             let id = nth(*n)?;
@@ -6616,6 +7228,23 @@ fn apply_local(
                 .chain(arrow.map(NodeId::Connector))
                 .collect();
             st.handle_command(ToileCommand::DeleteNodes { nodes })
+        }
+        PeerOp::AddSlideNth { nth: n } => st.handle_command(ToileCommand::AddSlide {
+            near: nth(*n),
+            at: Point::ZERO,
+            format: crate::message::SlideFormat::Wide,
+        }),
+        PeerOp::DrawFrameAt { x, wide } => {
+            let x0 = f64::from(*x) * 40.0 - 80.0;
+            st.handle_command(ToileCommand::DrawFrame {
+                area: crate::message::FrameArea::Drawn(kurbo::Rect::new(
+                    x0,
+                    -100.0,
+                    x0 + f64::from(*wide) * 80.0,
+                    400.0,
+                )),
+                correlate: None,
+            })
         }
         PeerOp::CutNth { nth: n } => {
             let id = nth(*n)?;
@@ -6685,7 +7314,7 @@ fn apply_local(
             fill: None,
             correlate: None,
         }),
-        PeerOp::FrameNth { frame, nth: n } => match (nth(*frame), nth(*n)) {
+        PeerOp::FrameNth { frame, nth: n } => match (nth_frame(*frame), nth(*n)) {
             (Some(f), Some(id)) => st.handle_command(ToileCommand::SetFrameChildren {
                 frame: f,
                 add: vec![id],
@@ -6713,14 +7342,34 @@ fn apply_local(
             order.rotate_left(k);
             st.handle_command(ToileCommand::SetSlideOrder { order })
         }
-        PeerOp::SetAutoLayoutNth { nth: n, dir, gap } => {
+        PeerOp::LayOutNth { nth: n, dir, gap } => {
+            let id = nth_frame(*n)?;
+            let direction = match *dir {
+                0 => Some(Direction::Horizontal),
+                1 => Some(Direction::Vertical),
+                2 => Some(Direction::Wrap),
+                _ => None,
+            };
+            // The three modes of size, each on a third of the gaps.
+            let sizing = match *gap {
+                g if g < 8.0 => Sizing::Fixed,
+                g if g < 16.0 => Sizing::Hug,
+                _ => Sizing::Fill,
+            };
+            let rule = direction.map(|direction| AutoLayout {
+                sizing,
+                ..a_layout(direction, *gap)
+            });
+            st.lay_out(&Id::<Frame>::from_text(id.as_str().to_owned()), rule)
+        }
+        PeerOp::StepNth { nth: n, forth } => {
             let id = nth(*n)?;
-            let direction =
-                [Direction::Horizontal, Direction::Vertical, Direction::Wrap][(*dir % 3) as usize];
-            st.handle_command(ToileCommand::SetAutoLayout {
-                frame: Id::<Frame>::from_text(id.as_str().to_owned()),
-                layout: Some(a_layout(direction, *gap)),
-            })
+            let step = if *forth {
+                RankStep::Forth
+            } else {
+                RankStep::Back
+            };
+            st.handle_command(ToileCommand::StepInLayout { id, step })
         }
         PeerOp::ReactNth {
             nth: n,
@@ -6736,10 +7385,7 @@ fn apply_local(
             } else {
                 vote(*weight)
             };
-            st.handle_command(ToileCommand::ReactAll {
-                targets: vec![id],
-                reaction: Some(reaction),
-            })
+            st.handle_command(react(id, reaction))
         }
         PeerOp::LockNth { nth: n, locked } => {
             let id = nth(*n)?;
@@ -6860,12 +7506,16 @@ fn a_delete_concurrent_with_a_reorder_leaves_no_frame_member_behind() {
             y: -177.5,
         },
         PeerOp::ConnectNth { i: 5, j: 1 },
-        PeerOp::SetAutoLayoutNth {
+        PeerOp::LayOutNth {
             nth: 1,
             dir: 1,
             gap: 6.7,
         },
-        PeerOp::Create { x: 34.0, y: 126.7 },
+        PeerOp::Create {
+            shape: ShapeKind::Rect,
+            x: 34.0,
+            y: 126.7,
+        },
         PeerOp::ReorderNthToBack { nth: 3 },
         PeerOp::SetSlideOrderRot { by: 5 },
         PeerOp::ConnectNth { i: 0, j: 4 },
@@ -7293,12 +7943,18 @@ proptest! {
             "frame membership diverged"
         );
 
+        // Identical threads, with the time each message was corrected at.
+        let threads = |st: &ToileState| -> Vec<_> {
+            st.comment_thread_ids().iter().map(|id| stored_thread(st, id)).collect()
+        };
+        prop_assert_eq!(threads(&a), threads(&b), "the comments diverged");
+
         // Identical slide sequence: concurrent `SetSlideOrder` reorders must
         // converge on the shared `LoroMovableList<Id<Frame>>`.
         prop_assert_eq!(a.slide_order(), b.slide_order(), "slide order diverged");
 
         // Identical auto-layout spec on every surviving element: concurrent
-        // `SetAutoLayout` edits converge on the shared LWW register.
+        // Layout edits converge, one register per field.
         for id in &la {
             let frame = Id::<Frame>::from_text(id.as_str().to_owned());
             prop_assert_eq!(
@@ -7311,7 +7967,7 @@ proptest! {
         // per-user reactions converge and no vote is double-counted.
         for id in &la {
             prop_assert_eq!(
-                a.reaction_counts(id), b.reaction_counts(id),
+                shared_counts(&a, id), shared_counts(&b, id),
                 "reaction counts diverged for {:?}", id
             );
         }
@@ -7322,8 +7978,8 @@ proptest! {
         a.handle_command(ToileCommand::SetViewport(wide_viewport()));
         b.handle_command(ToileCommand::SetViewport(wide_viewport()));
         prop_assert_eq!(
-            format!("{:?}", a.debug_viewport()),
-            format!("{:?}", b.debug_viewport()),
+            format!("{:?}", shared_viewport(&a)),
+            format!("{:?}", shared_viewport(&b)),
             "derived paint set diverged"
         );
     }
@@ -7360,11 +8016,14 @@ proptest! {
         let mut a = ToileState::new();
         // Seed an identity so `ReactNth` ops actually write (else a no-op), so the
         // rebuilt peer `b` exercises the reactions map on the snapshot path too.
-        a.set_user_id(Id::<User>::mint());
+        let user = Id::<User>::mint();
+        a.set_user_id(user);
         for op in &ops {
             let _ = apply_local(&mut a, op);
         }
+        // The rebuild is of the same member, so it knows their own vote.
         let mut b = ToileState::new();
+        b.set_user_id(user);
         b.apply_remote_snapshot(&a.export_snapshot());
         introduce(&mut b, &mut a);
 
@@ -7416,7 +8075,7 @@ fn a_restyle_naming_a_missing_element_answers_an_error() {
     let mut st = ToileState::new();
     let out = st.handle_command(ToileCommand::RestyleElements {
         ids: vec![Id::<Element>::from_text("ghost".to_owned())],
-        style: ElementStyle::default(),
+        edits: LookEdit::all_of(&ElementStyle::default()),
     });
     assert!(matches!(
         out.display.as_slice(),
@@ -7424,68 +8083,106 @@ fn a_restyle_naming_a_missing_element_answers_an_error() {
     ));
 }
 
-/// Peer A and peer B restyle the same element concurrently, then exchange
-/// their whole histories. `SCHEMA-001`: the element's style is one binary
-/// register keyed by the element, so the two writes are LWW rivals. The style
-/// they converge on must be one of the two written, never a field-by-field
-/// blend, which is what a register per attribute would produce.
-///
-/// Each peer's intent is read back rather than assumed. The whole-selection
-/// restyle keeps the element's own corner radius, shadow and weight, so the
-/// register holds less than the command carried.
-#[test]
-fn concurrent_whole_element_restyles_do_not_blend_across_registers() {
-    // Shared base: one element, its history known to both peers.
-    let mut a = ToileState::with_peer(ambre_core::PeerId::new(1));
-    let id = create_rect(&mut a, Point::ZERO, Size::new(10.0, 10.0));
-    let base = a.export_snapshot();
+/// Two boards that hold one snapshot of `a`, each as a peer of its own.
+fn twin_of(a: &ToileState) -> ToileState {
     let mut b = ToileState::with_peer(ambre_core::PeerId::new(2));
-    b.import_snapshot(&base)
-        .expect("a snapshot this build wrote reads back at the current schema");
+    b.import_snapshot(&a.export_snapshot())
+        .expect("a snapshot this build wrote reads back");
+    b
+}
 
-    // Two whole-style writes that differ in every field a blend could mix.
-    a.handle_command(ToileCommand::RestyleElements {
-        ids: vec![id.clone()],
-        style: ElementStyle {
-            fill: Some(Rgba::from_bits(0xFF00_00FF)),
-            stroke: None,
-            stroke_w: Px::<StoredBoard>::new(4.0),
-            opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(0.5).unwrap(),
-            text_color: Some(Rgba::from_bits(0x00FF_00FF)),
-            ..ElementStyle::default()
+/// `TOILE-018`, `TOILE-163`: two users change two fields of one element at the
+/// same moment, and both changes stay. So do they on an arrow, and between a
+/// field of the look and one of the text. An undo takes back the field of its
+/// user alone.
+#[test]
+fn two_fields_changed_at_once_both_stay() {
+    let mut a = ToileState::with_peer(ambre_core::PeerId::new(1));
+    let arrow = create_connector(&mut a);
+    let id = live_ids(&a)[0].clone();
+    let mut b = twin_of(&a);
+    let red = Some(Rgba::from_bits(0xFF00_00FF));
+    let wide = Px::<StoredBoard>::new(8.0);
+    let shape = vec![id.clone()];
+    let (fill, width) = (LookEdit::Fill(red), LookEdit::StrokeWidth(wide));
+
+    let of_a = [
+        ToileCommand::RestyleConnectors {
+            ids: vec![arrow.clone()],
+            edits: vec![LookEdit::Stroke(red)],
         },
-    });
-    b.handle_command(ToileCommand::RestyleElements {
-        ids: vec![id.clone()],
-        style: ElementStyle {
-            fill: None,
-            stroke: Some(Rgba::from_bits(0x0000_FFFF)),
-            stroke_w: Px::<StoredBoard>::new(1.5),
-            opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(0.25).unwrap(),
-            text_color: None,
-            ..ElementStyle::default()
+        ToileCommand::RestyleElements {
+            ids: shape.clone(),
+            edits: vec![fill],
         },
-    });
-    let a_intent = a.style_of(&id);
-    let b_intent = b.style_of(&id);
-    assert_ne!(a_intent, b_intent, "the two edits must actually differ");
+    ]
+    .map(|cmd| a.handle_command(cmd).update.expect("a delta"));
+    let of_b = [
+        ToileCommand::RestyleConnectors {
+            ids: vec![arrow.clone()],
+            edits: vec![width],
+        },
+        ToileCommand::FormatText {
+            ids: shape.clone(),
+            edit: crate::message::TextEdit::Slant(ambre_core::Slant::Italic),
+        },
+        ToileCommand::RestyleElements {
+            ids: shape,
+            edits: vec![width],
+        },
+    ]
+    .map(|cmd| b.handle_command(cmd).update.expect("a delta"));
+    of_b.iter().for_each(|delta| drop(a.apply_remote(delta)));
+    of_a.iter().for_each(|delta| drop(b.apply_remote(delta)));
 
-    // Full bidirectional exchange.
-    let sa = a.export_snapshot();
-    let sb = b.export_snapshot();
-    a.apply_remote_snapshot(&sb);
-    b.apply_remote_snapshot(&sa);
+    for st in [&a, &b] {
+        let style = st.style_of(&id);
+        assert_eq!((style.fill, style.stroke_w), (red, wide));
+        assert_eq!(style.font.italic, ambre_core::Slant::Italic);
+        let style = conn_style(st, &arrow);
+        assert_eq!((style.stroke, style.stroke_w), (red, wide));
+    }
 
-    let conv_a = a.style_of(&id);
-    let conv_b = b.style_of(&id);
-    assert_eq!(conv_a, conv_b, "peers diverged after full history exchange");
-    assert!(
-        conv_a == a_intent || conv_a == b_intent,
-        "converged style is a blend neither peer wrote:\n\
-         converged: {conv_a:?}\n\
-         peer A wrote: {a_intent:?}\n\
-         peer B wrote: {b_intent:?}"
-    );
+    let undo = a
+        .handle_command(ToileCommand::Undo)
+        .update
+        .expect("a delta");
+    b.apply_remote(&undo);
+    for st in [&a, &b] {
+        let style = st.style_of(&id);
+        assert_eq!(style.fill, ElementStyle::default().fill, "one undo");
+        assert_eq!(style.stroke_w, wide, "the field of the other user");
+        assert_eq!(style.font.italic, ambre_core::Slant::Italic);
+    }
+}
+
+/// `TOILE-228`: two users who write one field at the same moment read one of
+/// the two values, on both screens. A field put back at the default is a
+/// value like another.
+#[test]
+fn one_field_written_twice_at_once_keeps_one_value() {
+    let default = ElementStyle::default().fill;
+    for back in [Some(Rgba::from_bits(0x0000_FFFF)), default, None] {
+        let mut a = ToileState::with_peer(ambre_core::PeerId::new(1));
+        let id = create_rect(&mut a, Point::ZERO, Size::new(10.0, 10.0));
+        let fill = |st: &mut ToileState, fill| {
+            st.handle_command(ToileCommand::RestyleElements {
+                ids: vec![id.clone()],
+                edits: vec![LookEdit::Fill(fill)],
+            })
+            .update
+            .expect("a delta")
+        };
+        fill(&mut a, Some(Rgba::from_bits(0x00FF_00FF)));
+        let mut b = twin_of(&a);
+        let red = Some(Rgba::from_bits(0xFF00_00FF));
+        let (da, db) = (fill(&mut a, red), fill(&mut b, back));
+        a.apply_remote(&db);
+        b.apply_remote(&da);
+        let got = a.style_of(&id).fill;
+        assert_eq!(got, b.style_of(&id).fill, "the two screens agree");
+        assert!(got == red || got == back, "{got:?}");
+    }
 }
 
 /// `TOILE-201`: a delete naming a missing element answers an error.
@@ -7531,10 +8228,10 @@ fn an_ungroup_of_a_non_group_answers_an_error() {
 fn a_reaction_on_a_missing_target_answers_an_error() {
     let mut st = ToileState::new();
     st.set_user_id(Id::<User>::mint());
-    let out = st.handle_command(ToileCommand::ReactAll {
-        targets: vec![Id::<Element>::from_text("ghost".to_owned())],
-        reaction: Some(emoji("thumbsup")),
-    });
+    let out = st.handle_command(react(
+        Id::<Element>::from_text("ghost".to_owned()),
+        emoji("thumbsup"),
+    ));
     assert!(matches!(
         out.display.as_slice(),
         [ToileEvent::Error(ToileError::NoSuchElement(_))]
@@ -7782,18 +8479,17 @@ fn a_layout_rule_writes_no_solved_box() {
     });
     let (sa, sb) = (stored(&st, &a), stored(&st, &b));
     let frame_before = stored(&st, &f).into_map().expect("a map");
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: st.frame(&f).expect("a frame"),
-        layout: Some(a_layout(Direction::Horizontal, 8.0)),
-    });
+    st.lay_out(
+        &st.frame(&f).expect("a frame"),
+        Some(a_layout(Direction::Horizontal, 8.0)),
+    );
     st.debug_viewport();
     assert_eq!(stored(&st, &a), sa);
     assert_eq!(stored(&st, &b), sb);
     let mut frame_after = stored(&st, &f).into_map().expect("a map").as_ref().clone();
-    assert!(
-        frame_after.remove("autolayout").is_some(),
-        "the rule is stored"
-    );
+    let count = frame_after.len();
+    frame_after.retain(|key, _| !key.starts_with("layout_"));
+    assert!(frame_after.len() < count, "the rule is stored");
     assert_eq!(
         &frame_after,
         frame_before.as_ref(),
@@ -7807,15 +8503,9 @@ fn a_layout_rule_writes_no_solved_box() {
 fn an_unchanged_layout_rule_writes_nothing() {
     let mut st = ToileState::new();
     let f = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: Some(a_layout(Direction::Vertical, 6.0)),
-    });
+    st.lay_out(&f, Some(a_layout(Direction::Vertical, 6.0)));
     let before = st.crdt().oplog_vv();
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f,
-        layout: Some(a_layout(Direction::Vertical, 6.0)),
-    });
+    let out = st.lay_out(&f, Some(a_layout(Direction::Vertical, 6.0)));
     assert!(out.update.is_none(), "nothing reaches the other users");
     assert_eq!(st.crdt().oplog_vv(), before, "nothing was written");
 }
@@ -7846,6 +8536,7 @@ fn a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects() {
             op,
             ids: vec![red, blue],
             sources: Sources::Consume,
+            correlate: None,
         });
         let result = created_id(&out);
         st.style_of(&result).fill
@@ -7875,6 +8566,7 @@ fn a_combine_consumes_only_its_sources() {
         op: BoolOp::Union,
         ids: vec![locked.clone(), note.clone(), one.clone(), two.clone()],
         sources: Sources::Consume,
+        correlate: None,
     });
     assert!(st.bounds_of(&locked).is_some(), "the locked shape stays");
     assert!(st.bounds_of(&note).is_some(), "the note stays");
@@ -7893,6 +8585,7 @@ fn an_empty_combine_is_refused() {
         op: BoolOp::Intersect,
         ids: vec![a, b],
         sources: Sources::Consume,
+        correlate: None,
     });
     assert!(matches!(
         out.display.as_slice(),

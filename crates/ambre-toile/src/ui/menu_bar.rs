@@ -92,6 +92,9 @@ pub const EMBED_DOC: StaticKey<Commands> = StaticKey::<Commands>::new("toile.fil
 /// (`CHROME-290`). A UI-only intent, like [`IMPORT_FILE`]: the board learns of
 /// the picture only once its bytes are read, and places it as an import.
 pub const INSERT_PICTURE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.insert.picture");
+/// Add a slide after the current one (`TOILE-UI-551`). The view resolves the
+/// current slide from the selection, so this id emits no command of its own.
+pub const NEW_SLIDE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.insert.slide");
 /// Put a link on the selected element (`TOILE-066`). A UI-only intent: the
 /// shell owns the chooser, because two of the three targets are things only it
 /// can offer. Those are an address it validates like an embed's, and the
@@ -158,6 +161,7 @@ pub const MENU_BAR_COMMANDS: &[StaticKey<Commands>] = &[
     EMBED_WEB,
     EMBED_DOC,
     INSERT_PICTURE,
+    NEW_SLIDE,
     LINK_SET,
     LINK_CLEAR,
     EXPORT_SVG,

@@ -14,6 +14,8 @@ mod cell_bar;
 /// The files dropped on the page.
 mod file_drop;
 pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries, creation_off};
+/// The name over each code block, and the list of languages.
+mod code_names;
 /// The find panel of the page, and the command each of its asks becomes.
 mod find;
 /// The command handler: what each command id of the page means.
@@ -26,6 +28,8 @@ mod notify;
 mod panel;
 /// The alignment field of the context panel.
 mod panel_align;
+/// The section of a table of contents in the context panel.
+mod panel_contents;
 /// The choices of the drop cap field of the context panel.
 mod panel_drop_cap;
 /// The focus the context panel takes when it opens.
@@ -38,6 +42,11 @@ mod panel_lengths;
 mod panel_markers;
 /// The Page section of the context panel.
 mod panel_page;
+/// The section of the selected picture in the context panel.
+mod panel_picture;
+pub use code_names::{
+    CodeList, ProseCodeList, ProseCodeListProps, ProseCodeNames, ProseCodeNamesProps,
+};
 /// The edit view of a style in the context panel.
 mod panel_style_edit;
 /// The Style and the Styles sections of the context panel.
@@ -49,9 +58,10 @@ mod text_bar;
 pub use cell_bar::{quick_entries, quick_focus};
 pub use file_drop::{DroppedFiles, dragged_picture, drop_command};
 pub use handler::ProseHandler;
-pub use menu::{MenuSelection, cell_entries, context_entries, note_entries};
+pub use menu::{MenuSelection, cell_entries, context_entries, note_entries, page_entries};
 pub use notify::{notify_event, offer_undo};
 pub use panel::prose_panel;
+pub use panel_contents::{ProseContentsHint, ProseContentsHintProps};
 pub use text_bar::ProseTextBar;
 /// The Review view of the context panel.
 mod review;

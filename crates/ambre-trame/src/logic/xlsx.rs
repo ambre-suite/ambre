@@ -26,7 +26,7 @@ use ambre_core::{Count, Payload};
 use ambre_xlsx::book::{Book, BookContent, StyleBytes};
 use ambre_xlsx::formula::{AmbreFormula, ExcelFormula};
 use ambre_xlsx::model as xl;
-use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
+use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, ReportEntry, XlsxConstruct};
 
 /// The character an Excel formula Trame cannot run is stored behind, before
 /// its `=` (`TRAME-IO-011`). The null byte: no user types it, so the export
@@ -216,21 +216,31 @@ const fn outcome_of(outcome: XlOutcome) -> Outcome {
     }
 }
 
+/// What an import says of `entry`. A sheet holds no chart yet, so each chart
+/// the codec read is dropped, and what the chart itself lost says nothing more.
+fn imported(entry: &ReportEntry) -> Option<XlOutcome> {
+    match entry.construct {
+        XlsxConstruct::Formula | XlsxConstruct::ForeignFormula => None,
+        XlsxConstruct::SolidChart | XlsxConstruct::ChartPart(_) => None,
+        XlsxConstruct::Chart => Some(XlOutcome::Dropped),
+        _ => Some(entry.outcome),
+    }
+}
+
 /// Every entry of the codec's `report` into `into`, but the formula counts,
 /// which the import counts again once the engine sorted each formula.
 fn carry_report(report: &XlReport, into: &mut TrameReport, formulas: FormulaCounts) {
     for entry in report.entries() {
-        if formulas == FormulaCounts::Recounted
-            && matches!(
-                entry.construct,
-                XlsxConstruct::Formula | XlsxConstruct::ForeignFormula
-            )
-        {
+        let outcome = match formulas {
+            FormulaCounts::Kept => Some(entry.outcome),
+            FormulaCounts::Recounted => imported(entry),
+        };
+        let Some(outcome) = outcome else {
             continue;
-        }
+        };
         into.record_count(
             TrameConstruct::Excel(entry.construct),
-            outcome_of(entry.outcome),
+            outcome_of(outcome),
             Count::<Occurrences>::new(entry.count.get()),
         );
     }

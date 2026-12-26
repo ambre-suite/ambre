@@ -73,8 +73,8 @@ unicode-segmentation = { workspace = true }
 
 # The format guess of a picture an office package names, and the EXIF
 # orientation reader of a JPEG. A picture decodes on the converter thread,
-# never here (`features/ambre-spec-prose-images.md section 3`). Main already
-# links the crate for Toile's pictures, so the line adds no crate.
+# never here (`features/ambre-spec-prose-images.md section 3`). The crate comes
+# with no codec (`ARCH-078`).
 image = { workspace = true }
 
 
@@ -120,7 +120,7 @@ ambre-prose-form = { path = "../ambre-prose-form", features = ["word"] }
 ambre-convert = { path = "../ambre-convert", features = ["markup", "pdf", "office", "images", "spell_en", "spell_fr"] }
 # The JPEG and GIF fixtures are written by the encoders of the `image` crate
 # at test time. Main links no JPEG or GIF decoder (`ARCH-078`).
-image = { workspace = true, features = ["jpeg", "gif"] }
+image = { workspace = true, features = ["png", "jpeg", "gif"] }
 # The recording surface: the painter is driven against it and its ordered
 # draw calls are asserted on, off any GPU (`PROSE-UI-117`, `PROSE-UI-118`).
 # The same crate as the runtime dependency, with its test double switched on.

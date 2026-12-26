@@ -48,6 +48,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "filter-off" => icondata::LuFunnelX,
         "filter-plus" => icondata::LuFunnelPlus,
         "list-checks" => icondata::LuListChecks,
+        "lock" => icondata::LuLock,
         "paintbrush" => icondata::LuPaintbrush,
         "content-cut" => icondata::LuScissors,
         "content-copy" => icondata::LuCopy,

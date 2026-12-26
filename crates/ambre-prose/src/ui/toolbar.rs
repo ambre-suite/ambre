@@ -36,6 +36,8 @@ pub struct ToolbarState {
     /// The picture the alignment controls act on, while one is selected
     /// (`PROSE-UI-494`).
     pub picture: Option<crate::ui::picture_handles::SelectedPicture>,
+    /// The table of contents that holds the caret (`PROSE-UI-639`).
+    pub contents: Option<crate::ui::panel::ContentsFocus>,
     /// The mode the control of the format copy and the pointer show
     /// (`PROSE-UI-535`).
     pub copying: crate::ui::format_copy::FormatCopy,
@@ -112,6 +114,7 @@ impl ProseUiState {
                 active,
                 held: crate::ui::panel::TextSelected::Empty,
                 picture: self.selected_picture(),
+                contents: self.contents_focus(),
                 copying: self.format_copy,
             };
         };
@@ -131,6 +134,7 @@ impl ProseUiState {
             active,
             held: crate::ui::panel::TextSelected::Held,
             picture: self.selected_picture(),
+            contents: None,
             copying: self.format_copy,
         }
     }
@@ -286,6 +290,9 @@ impl ProseUiState {
         if crate::ui::table_write::table_command(id).is_some() {
             // A command of a table writes over the cells it scopes.
             return self.table_edit(id);
+        }
+        if let Some(command) = self.contents_command(id) {
+            return Some(command);
         }
         if let Some(item) = crate::ui::slash::inserted(id) {
             // A command of the creation bar lands after the block the caret
@@ -482,6 +489,8 @@ impl ProseUiState {
                 return Some(ProseCommand::Style(StyleCommand::StopReadingStyle));
             }
             TextValue::Picture(picture, align) => return picture.align_as(align),
+            TextValue::Contents(block, edit) => return Some(edit.on(block)),
+            TextValue::PictureWords(block, edit) => return Some(edit.on(block)),
             TextValue::ReadStyle(style) => {
                 return Some(ProseCommand::Style(StyleCommand::ReadStyle { style }));
             }
@@ -577,6 +586,8 @@ impl ProseUiState {
                 mark(MarkRoot::CharStyle, style.map(|id| id.as_str().to_owned()))
             }
             TextValue::DefaultFont(..)
+            | TextValue::Contents(..)
+            | TextValue::PictureWords(..)
             | TextValue::EditStyle { .. }
             | TextValue::RenameStyle { .. }
             | TextValue::DeleteStyle(..)

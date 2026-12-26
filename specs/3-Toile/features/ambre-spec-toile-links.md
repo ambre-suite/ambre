@@ -34,7 +34,15 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-111` | `FRAME` | Setting or clearing a link MUST write the link register alone: the element's style, geometry and lock MUST NOT change. | this spec section 3 | `ambre_toile::logic::convergence_tests::setting_a_link_touches_nothing_else` -- it reads the painted element before and after and compares its bounds, its fill, its stroke and its lock | none | verified |
 | `TOILE-288` | `FAIL` | Given an element the board does not hold, setting a link MUST answer an error and write nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::linking_a_missing_element_is_refused` -- no update, and a `NoSuchElement` error in the display events | none | verified |
 
-### 1.3 Follow a link
+### 1.3 Find the link commands
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-UI-567` | `OBS` | One unlocked element MUST offer its link in its bar, its menu, its panel and the quick sheet of a phone, and the panel MUST show where the link leads. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::tests::chrome_marks::the_bar_opens_the_emoji_and_the_link`; `ambre_toile::tests::chrome_marks::the_menu_edits_the_link_and_lists_the_emoji_in_one_row` -- a linked element offers to edit its link; `ambre_toile::tests::chrome_marks::the_panel_shows_the_link_and_the_emoji` -- the address, then the entries that edit and remove it; `ambre_toile::tests::chrome_marks::the_quick_sheet_shows_the_emoji_above_its_entries`; `ambre_toile::ui::menu::tests::the_menu_links_one_unlocked_element`; `ambre_belt::toile::tests::marks::the_bar_links_and_reacts_and_the_board_keeps_both` | none | verified |
+| `TOILE-UI-568` | `OBS` | The link dialog MUST open on the web address the element has. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::tests::chrome_marks::the_link_dialog_opens_on_the_address_of_the_element` -- and empty over an element with no link | none | verified |
+| `TOILE-UI-564` | `OBS` | A locked element MUST offer neither its text nor its link: the board refuses both. | this spec section 3; `TOILE-UI-542`; section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::panel::tests::a_locked_element_offers_neither_its_text_nor_its_link` -- the bar and the quick sheet read one list; `ambre_toile::ui::menu::tests::the_menu_links_one_unlocked_element` -- the menu; `ambre_toile::tests::chrome_marks::the_bar_of_a_locked_note_opens_neither_its_text_nor_its_link`; `ambre_toile::tests::chrome_marks::the_panel_shows_the_link_and_the_emoji` -- a locked element shows its link alone | none | verified |
+
+### 1.4 Follow a link
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -55,7 +63,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** the one board feature that names an outbound path: the view hands a web address to
   the shell, which opens it in a sandboxed tab. The board never fetches it, and the address is
   document data, sealed like the rest (`TOILE-065`).
-* **Verification.** 17 `verified`, 2 `unimplemented`. Host tests read the register off the painted
+* **Verification.** 20 `verified`, 2 `unimplemented`. Host tests read the register off the painted
   element and drive the view through each follow. Browser tests hold the shell's two outbound opens.
   The fetch ban is an audit, because the view hands a value out rather than acting on it
   (`TOILE-110`).
@@ -98,8 +106,8 @@ that can fail. An embed's reference takes the same shape, for the same reason
 register write and one undo item, and nothing else on the element moves (`TOILE-066`,
 `TOILE-111`). A locked element refuses it like it refuses every other edit.
 
-**Why the link is not part of the style.** The style register is one value written whole. Folding
-a link into it would make every restyle of a selection overwrite the links of its members. A link is
+**Why the link is not part of the style.** A paste of a look, or a reset to the default one, must not
+touch the link of an element. A link is
 navigation, not a visual attribute, and the lock flag sits outside the style for that same reason
 (`features/ambre-spec-toile-styles.md`).
 
@@ -137,8 +145,8 @@ What the Story owes, stated so the rows above have a section to cite:
 
 | Trigger | Behaviour |
 |---|---|
-| the palette's link entry, on a single selection | opens the chooser: an address, a frame from the board's own list, or a document (`TOILE-066`) |
-| the palette's remove-link entry | clears the register, with no dialog (`TOILE-066`) |
+| the link entry of the bar, the menu, the panel, the quick sheet or the palette, on one element | opens the chooser: an address, a frame from the board's own list, or a document (`TOILE-UI-567`, `TOILE-UI-568`, `TOILE-066`) |
+| the remove entry of the panel or the palette | clears the register, with no dialog (`TOILE-UI-567`, `TOILE-066`) |
 | `Ctrl/Cmd`-click on a linked element, with the select tool | follows the link (`TOILE-112`) |
 | a click on the link badge | follows the link, whatever the modifier (`TOILE-112`) |
 | a plain click, with the select tool | selects, as always: a link never blocks editing (`TOILE-112`) |
@@ -176,7 +184,7 @@ rule on 2026-12-10.
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
-| The link is a register of its own | a field of the style register | the style is written whole, so a link inside it would be erased by any restyle of a selection that included the element |
+| The link is a register of its own | a field of the style | an import and a boolean operation write a whole style, so a link inside it would be lost or copied with the look |
 | Following writes nothing | recording the jump, so a presenter could replay it | a jump is one user's camera, and a camera is per user; writing it would put one user's navigation into the other users' history |
 | A dead frame target is inert | clearing the register when the frame is gone | it destroys data on a read, and the target may come back through a late change or an undo |
 | A web address is opened by the shell, never fetched | fetching a preview of the address | the board holds document content, so a fetch from the board would put a request next to plaintext and give an attacker a path to it. The shell opens a sandboxed tab and the board learns nothing |

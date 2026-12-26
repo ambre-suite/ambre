@@ -585,7 +585,7 @@ impl ProseState {
     }
 
     /// Rewrite the width of a column, and never the count (`PROSE-FEAT-239`).
-    /// The next column gives the difference (`PROSE-FEAT-505`).
+    /// The next column gives the difference (`PROSE-FEAT-507`).
     pub(super) fn resize_table_col(
         &mut self,
         table: &TreeID,

@@ -28,9 +28,9 @@ Never re-propose a rejected alternative ([Rejected Alternatives](#rejected-alter
 Find a crate by its layer ([Project Structure](#project-structure)):
 
 * Shared: `ambre-core`, `ambre-client-core`, `ambre-crypto`, `ambre-protocol`, `ambre-bus`, `ambre-crdt`.
-* Drawing and chrome: `ambre-draw`, `ambre-canvas`, `ambre-pdf`, `ambre-chrome`, `ambre-commands`.
+* Drawing and chrome: `ambre-draw`, `ambre-chart`, `ambre-canvas`, `ambre-pdf`, `ambre-chrome`, `ambre-commands`.
 * Threads: `ambre-logic`, `ambre-sync`, `ambre-call`, and `ambre-app` for the shell alone (`ARCH-018`).
-* Conversion: `ambre-convert`, `ambre-opc`, `ambre-pptx`, `ambre-xlsx`, `ambre-docx`, `ambre-odt`, `ambre-prose-form`.
+* Conversion: `ambre-convert`, `ambre-opc`, `ambre-chart-codec`, `ambre-pptx`, `ambre-xlsx`, `ambre-docx`, `ambre-odt`, `ambre-prose-form`.
 * Applications: `ambre-trame`, `ambre-prose`, `ambre-toile`, `ambre-murmure`.
 * Server: `ambre-server`, `ambre-sfu`, `ambre-metrics`.
 * Gates and belt, never a product dependency: `ambre-belt`, `ambre-primitives`.
@@ -162,10 +162,12 @@ AMBRE is organized as a Cargo workspace with the following crates:
 | `ambre-bus` | Inter-worker communication |
 | `ambre-crdt` | The Loro map handles typed by the keys of one schema, shared by the four applications |
 | `ambre-draw` | `DrawSurface` trait + shared primitives (kurbo, peniko, parley types) |
+| `ambre-chart` | The charts of a sheet and of a board: definition, scales, reduction on the Logic thread, and one painter for the screen and the PDF |
 | `ambre-canvas` | Content rendering runtime for the UI thread (wgpu) |
 | `ambre-pdf` | `DrawSurface` implementation backed by krilla, for PDF export |
 | `ambre-convert` | The converter modules: one wasm instance per format family, which the Logic thread fetches on the first conversion of that family |
 | `ambre-opc` | The package layer of the office formats: the zip archive and the bounds of a hostile package, under the OPC index of content types and relationships or the OpenDocument index of a manifest, shared by the codecs below |
+| `ambre-chart-codec` | The chart parts of the office files, read into the file model of `ambre-chart` and written back |
 | `ambre-pptx` | The PowerPoint codec: a deck model, and a writer and a reader of pure functions over the package layer and quick-xml. The reader flattens the masters onto each slide. An OpenDocument presentation reader beside it answers the same deck |
 | `ambre-xlsx` | The spreadsheet codecs: an Excel workbook or an OpenDocument spreadsheet read into one plain model and written back, pure functions over the bytes |
 | `ambre-docx` | The Word codec: a `.docx` package read into a model of the format and written back, comments and tracked changes included |

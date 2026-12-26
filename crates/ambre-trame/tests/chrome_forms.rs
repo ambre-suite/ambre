@@ -276,3 +276,64 @@ async fn a_range_a_peer_moves_leaves_the_levels_and_the_focus() {
     root.remove();
     owner.unset();
 }
+
+/// `TRAME-UI-308`, `TRAME-UI-309`: the button takes the selection, the fields
+/// and the box of a member fill the form, and the save sends one protection.
+#[wasm_bindgen_test]
+async fn a_protection_is_made_from_the_selection() {
+    use ambre_bus::{CellPos, CellRect};
+    use ambre_core::{DisplayName, Id, Role, Validated};
+    use ambre_trame::message::{DocumentMember, ProtectionWrite, SheetProtections, TrameCommand};
+    let owner = Owner::new();
+    owner.set();
+    let lea = Id::from_bytes([1; 16]);
+    let at = |row, col| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
+    let data = ambre_trame::chrome::DataSignals::new();
+    let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let doc = web_sys::window().unwrap().document().unwrap();
+    let root = doc.create_element("div").unwrap();
+    doc.body().unwrap().append_child(&root).unwrap();
+    StoredValue::new_local(mount_to(root.clone().unchecked_into(), move || {
+        ambre_trame::chrome::protection_section(
+            data,
+            Callback::new(move |c| sent.update(|all| all.push(c))),
+        )
+    }));
+    data.rules.update(|r| {
+        r.sheet_id = Some(Id::from_text("s0".to_owned()));
+        r.selection = Some(CellRect::spanning(at(1, 2), at(7, 2)));
+        r.protections = SheetProtections {
+            members: vec![DocumentMember {
+                user_id: lea,
+                name: Validated::<DisplayName>::parse("Lea").unwrap(),
+                role: Role::Editor,
+            }]
+            .into(),
+            ..SheetProtections::default()
+        };
+    });
+    settle().await;
+    find::<web_sys::HtmlElement>(&root, ".ambre-trame-protect-add").click();
+    settle().await;
+    let cells: web_sys::HtmlInputElement = find(&root, "input[aria-label=\"Cells\"]");
+    assert_eq!(cells.value(), "C2:C8");
+    let reason: web_sys::HtmlInputElement =
+        find(&root, "input[aria-label=\"Reason, shown to the others\"]");
+    reason.set_value("Agreed");
+    dispatch(&reason, "input");
+    find::<web_sys::HtmlElement>(&root, "input[type=\"checkbox\"]").click();
+    settle().await;
+    find::<web_sys::HtmlElement>(&root, "button[aria-label=\"Save the protection\"]").click();
+    settle().await;
+    sent.with_untracked(|all| {
+        let [TrameCommand::Protection(ProtectionWrite::Add { range, terms, .. })] = all.as_slice()
+        else {
+            panic!("one protection leaves");
+        };
+        assert_eq!(*range, CellRect::spanning(at(1, 2), at(7, 2)));
+        assert_eq!(terms.allowed, [lea]);
+        assert_eq!(terms.description, "Agreed");
+    });
+    assert!(root.query_selector("input").unwrap().is_none());
+    root.remove();
+}

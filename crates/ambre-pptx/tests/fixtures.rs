@@ -339,3 +339,62 @@ fn a_table_lands_as_its_cells_and_a_chart_as_its_values() {
         }
     }
 }
+
+/// From the files of two writers, each shape of a flow chart
+/// reads as its outline, with the slant or the lid its preset sets. A
+/// connector holds on to the sides it names.
+#[test]
+fn each_shape_of_a_flow_chart_reads_as_its_outline() {
+    for file in ["flow.pptx", "flow_libreoffice.pptx"] {
+        let imported = read(file);
+        let items = &imported.deck.slides[0].items;
+        let lengths = |name: &str| match shape(items, name).geometry {
+            Geometry::Parallelogram { lean } => ("parallelogram", lean.get()),
+            Geometry::Hexagon { lean } => ("hexagon", lean.get()),
+            Geometry::Cylinder { lid } => ("cylinder", lid.get()),
+            Geometry::Diamond => ("diamond", 0.0),
+            _ => ("another", 0.0),
+        };
+        // Each box is 144 pt by 72. An adjust value of 25 000 is a quarter of
+        // the shorter side, and a flow chart preset takes a share of its box.
+        for (name, kind, length) in [
+            ("Decision", "diamond", 0.0),
+            ("Input", "parallelogram", 18.0),
+            ("Store", "cylinder", 9.0),
+            ("Setup", "hexagon", 18.0),
+            ("Chart decision", "diamond", 0.0),
+            ("Chart input", "parallelogram", 28.8),
+            ("Chart store", "cylinder", 12.0),
+            ("Chart setup", "hexagon", 28.8),
+        ] {
+            let (read, at) = lengths(name);
+            assert_eq!(read, kind, "{file}: {name}");
+            assert!((at - length).abs() < 0.1, "{file}: {name}: {at}");
+            let text = shape(items, name).text.as_ref().map(|t| t.text.text());
+            assert_eq!(text, Some(name), "{file}");
+        }
+        assert_eq!(
+            imported
+                .report
+                .count(DeckConstruct::PresetShape, DeckOutcome::Approximated)
+                .get(),
+            0,
+            "{file}"
+        );
+        let link = items
+            .iter()
+            .find_map(|item| match item {
+                Item::Connector(c) => Some(c),
+                _ => None,
+            })
+            .expect("the slide holds a connector");
+        assert_eq!(
+            (
+                link.start.attached.map(|a| a.site),
+                link.end.attached.map(|a| a.site)
+            ),
+            (Some(Site::Right), Some(Site::Left)),
+            "{file}"
+        );
+    }
+}

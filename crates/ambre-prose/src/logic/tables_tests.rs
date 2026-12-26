@@ -382,7 +382,7 @@ fn a_delete_leaves_surviving_widths_and_texts_alone() {
 
 // -- resize a column ----------------------------------------------------
 
-/// `PROSE-FEAT-239`, `PROSE-FEAT-505`, `PROSE-FEAT-240`: a column takes its
+/// `PROSE-FEAT-239`, `PROSE-FEAT-507`, `PROSE-FEAT-240`: a column takes its
 /// width from the next one, and one undo gives it back. The last column has no
 /// next one, so it changes alone.
 #[test]

@@ -95,7 +95,7 @@ command for a stroke and no edit command: the commit is the whole lifecycle
 
 1. mint an id and compute the box spanning the samples (`TOILE-041`), widened to at least one unit
    each way so a dot has area (`TOILE-107`);
-2. write the geometry block, the style register and the samples as one binary field;
+2. write the geometry block, the style and the samples as one binary field;
 3. push the stroke onto the top of the paint order;
 4. commit once, then record the box in the bounds cache and the spatial index.
 
@@ -163,7 +163,7 @@ gesture, never its whole history: what a peer needs is where the pen is now (`TO
 * **An eraser does not exist.** A stroke is removed by selecting it and deleting it, whole. There is
   no partial erase, and none is designed. A partial erase would have to split one stroke into two,
   which contradicts the insert-only rule above.
-* **The width does not follow the zoom.** The stroke is drawn at the width its style register
+* **The width does not follow the zoom.** The stroke is drawn at the width its style
   holds, in world units. Zooming out makes a thick stroke thin like any other outline. Whether a
   stroke should keep a screen-space width is not ruled.
 * **Nothing bounds the sample count.** A long slow drag records a sample per input event for as long

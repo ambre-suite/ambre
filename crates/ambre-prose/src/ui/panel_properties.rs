@@ -70,6 +70,14 @@ pub const FOOTER_SHOWN: StaticKey<Properties> = StaticKey::new("prose.page.foote
 pub const FIRST_PAGE: StaticKey<Properties> = StaticKey::new("prose.page.first_page");
 /// A field in the band that holds the caret (`PROSE-UI-612`).
 pub const BAND_FIELD: StaticKey<Properties> = StaticKey::new("prose.band.field");
+/// How many levels of headings a table of contents lists (`PROSE-UI-582`).
+pub const CONTENTS_DEPTH: StaticKey<Properties> = StaticKey::new("prose.contents.depth");
+/// Whether a table of contents numbers its entries (`PROSE-UI-638`).
+pub const CONTENTS_NUMBERS: StaticKey<Properties> = StaticKey::new("prose.contents.numbers");
+/// The text that stands for a picture (`PROSE-UI-581`).
+pub const PICTURE_ALT: StaticKey<Properties> = StaticKey::new("prose.picture.alt");
+/// The caption under a picture (`PROSE-UI-642`).
+pub const PICTURE_CAPTION: StaticKey<Properties> = StaticKey::new("prose.picture.caption");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -93,6 +101,11 @@ properties! {
     FOOTER_SHOWN: FOOTER_SHOWN, words!("Footer");
     FIRST_PAGE: FIRST_PAGE, words!("Different first page");
     BAND_FIELD: BAND_FIELD, words!("Field");
+    CONTENTS_DEPTH: CONTENTS_DEPTH, words!("Levels");
+    CONTENTS_NUMBERS: CONTENTS_NUMBERS, words!("Show numbers");
+    CODE_LANGUAGE: super::code_block::CODE_LANGUAGE, words!(ctxt = "code", "Language");
+    PICTURE_ALT: PICTURE_ALT, words!("Alternative text");
+    PICTURE_CAPTION: PICTURE_CAPTION, words!("Caption");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Font size");
     SCRIPT: SCRIPT, words!("Position");

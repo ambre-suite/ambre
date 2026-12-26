@@ -22,7 +22,10 @@ use crate::message::StatsRequestKind;
 use crate::message::ToileEvent;
 use crate::message::Viewport;
 use crate::message::{Anchor, ElementStyle, PresenceUpdate, PresentMode, ShapeKind};
+use crate::message::{LookEdit, PlaceField};
 use crate::ui::kinetic::FingerRole;
+use crate::ui::panel::PanelEdit;
+use crate::ui::tool::ArrowPick;
 use ambre_bus::PasteSource;
 use ambre_bus::UiEvent;
 use ambre_bus::conduit::Receiver;
@@ -324,6 +327,8 @@ fn sticky(id: &str, bounds: Rect) -> DisplayElement {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     }
 }
 
@@ -334,6 +339,7 @@ fn arrow(id: &str) -> DisplayConnector {
     DisplayConnector {
         id: Id::<Connector>::from_text(id.to_owned()),
         path,
+        path_type: Default::default(),
         style: Default::default(),
         arrows: crate::message::EndCaps {
             start: crate::message::Cap::Plain,
@@ -452,6 +458,7 @@ fn an_editor_on_an_element_a_peer_deleted_closes_without_a_write_and_says_so() {
         elements: vec![sticky("a", A)],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.type_text("!");
     rig.paint();
@@ -465,6 +472,7 @@ fn an_editor_on_an_element_a_peer_deleted_closes_without_a_write_and_says_so() {
         elements: Vec::new(),
         framed: Vec::new(),
         missing: vec![eid("a")],
+        own: Default::default(),
     });
     rig.paint();
     assert!(rig.view.editor.is_none());
@@ -533,7 +541,7 @@ fn a_drag_outlines_the_frame_that_takes_it_and_escape_drops_it() {
     ));
     rig.sent();
     let outlined = |rig: &Rig| match &rig.view.preview {
-        Some(Preview::Frames(frames)) => frames.clone(),
+        Some(Preview::Frames { taking, .. }) => taking.clone(),
         _ => Vec::new(),
     };
     let on = rig.screen(20.0, 20.0);
@@ -618,6 +626,7 @@ fn a_title_editor_outlives_a_pan_and_leaves_with_the_board() {
         elements: vec![frame],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     assert!(
         rig.view.selection_data.is_empty(),
@@ -645,6 +654,7 @@ fn a_title_editor_outlives_a_pan_and_leaves_with_the_board() {
         elements: Vec::new(),
         framed: Vec::new(),
         missing: vec![eid("f")],
+        own: Default::default(),
     });
     rig.paint();
     assert!(rig.view.editor.is_none(), "the board lost it");
@@ -726,6 +736,7 @@ fn a_peer_deletion_reaches_the_selection_through_update() {
         elements: Vec::new(),
         framed: Vec::new(),
         missing: vec![eid("b")],
+        own: Default::default(),
     });
     assert_eq!(rig.view.selection, [eid("a")]);
 }
@@ -845,6 +856,7 @@ fn selected_in(frame_bounds: Rect, framed: &[&str]) -> Rig {
         elements: vec![sticky("a", A)],
         framed: framed.iter().map(|id| eid(id)).collect(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.sent();
     rig
@@ -1653,7 +1665,7 @@ fn creates_a_connector(sent: &[ToileCommand]) -> bool {
 #[test]
 fn an_arrow_to_its_own_source_sends_nothing() {
     let mut rig = Rig::with_stickies(&[("a", A)]);
-    rig.view.set_tool(Tool::Connector);
+    rig.view.set_tool(Tool::Connector(ArrowPick::LastUsed));
     drag(&mut rig, (190.0, 60.0), (60.0, 60.0));
     assert!(!creates_a_connector(&rig.sent()));
 }
@@ -1663,7 +1675,7 @@ fn an_arrow_to_its_own_source_sends_nothing() {
 #[test]
 fn a_connector_drag_writes_only_its_create() {
     let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
-    rig.view.set_tool(Tool::Connector);
+    rig.view.set_tool(Tool::Connector(ArrowPick::LastUsed));
     let from = rig.screen(190.0, 60.0);
     let to = rig.screen(320.0, 60.0);
     rig.press(from);
@@ -1973,9 +1985,7 @@ fn shift_opens_nothing_and_changes_no_other_gesture() {
             .into_iter()
             .filter_map(|c| match c {
                 ToileCommand::ResizeElement { new, .. } => Some(new),
-                ToileCommand::CreateElement { at, size, .. } => {
-                    Some(Rect::from_origin_size(at, size))
-                }
+                ToileCommand::DrawShape { area, .. } => Some(area.rect),
                 _ => None,
             })
             .collect();
@@ -1996,7 +2006,7 @@ fn shift_opens_nothing_and_changes_no_other_gesture() {
         }
         let resized = geometry(rig.sent());
         rig.view
-            .set_tool(Tool::Shape(crate::message::ShapeKind::Rect));
+            .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
         if shift {
             rig.shift_drag((400.0, 200.0), (460.0, 220.0));
         } else {
@@ -2047,14 +2057,20 @@ fn a_style_reaches_every_selected_arrow() {
     let shown = rig.view.panel_model().expect("arrows carry a style");
     assert_eq!(shown.mixed.stroke_w, crate::ui::style::Mix::Mixed);
     rig.sent();
-    rig.view.apply_restyle(ElementStyle::default());
+    write_look(&mut rig, LookEdit::Fill(None));
     assert!(matches!(
         rig.sent().as_slice(),
         [ToileCommand::RestyleConnectors { ids, .. }] if ids == &[cid("c"), cid("d")]
     ));
     rig.shift_click(50.0, 50.0);
+    rig.answer(ToileEvent::SelectionData {
+        elements: vec![sticky("a", A)],
+        framed: Vec::new(),
+        missing: Vec::new(),
+        own: Default::default(),
+    });
     rig.sent();
-    rig.view.apply_restyle(ElementStyle::default());
+    write_look(&mut rig, LookEdit::Fill(None));
     assert!(matches!(
         rig.sent().as_slice(),
         [ToileCommand::RestyleElements { ids, .. }] if ids == &[eid("a")]
@@ -3094,6 +3110,8 @@ fn group_node(id: &str, bounds: Rect, parent: Option<&str>) -> DisplayNode {
         geom: crate::message::DisplayGeom::Group,
         group: parent.map(eid),
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
         ..shape(id, bounds)
     })
 }
@@ -3107,6 +3125,8 @@ fn a_double_click_enters_one_nesting_level() {
     let leaf = DisplayElement {
         group: Some(eid("inner")),
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
         ..shape("a", A)
     };
     rig.show(vec![
@@ -3424,6 +3444,7 @@ fn chord_board(selection: &[&str]) -> Rig {
             .collect(),
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.sent();
     rig
@@ -3536,8 +3557,8 @@ fn a_space_drag_pans_in_any_tool_and_starts_no_gesture() {
     for tool in [
         Tool::Select,
         Tool::Draw,
-        Tool::Shape(ShapeKind::Rect),
-        Tool::Connector,
+        Tool::Shape(crate::message::DrawnShape::Rectangle),
+        Tool::Connector(ArrowPick::LastUsed),
     ] {
         let mut rig = Rig::with_stickies(&[("a", A)]);
         rig.view.set_tool(tool);
@@ -3596,6 +3617,7 @@ fn the_bar_hides_during_a_move() {
         elements: vec![sticky("a", A)],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     assert!(
         rig.view
@@ -3623,9 +3645,9 @@ fn the_bar_hides_during_a_move() {
     );
 }
 
-/// `TOILE-UI-176`, `TOILE-UI-182`, `TOILE-UI-173`: a panel restyle sends one
-/// whole style to every selected id, the locked one included. Each member
-/// gets the same value, a field it held mixed too, and the selection stays.
+/// `TOILE-UI-176`, `TOILE-UI-182`: a panel restyle sends the one field it
+/// changed to every selected id, the locked one included. It names no field
+/// the members hold mixed, and the selection stays.
 #[test]
 fn a_panel_restyle_names_every_member_and_keeps_the_selection() {
     let mut rig = Rig::new();
@@ -3647,69 +3669,22 @@ fn a_panel_restyle_names_every_member_and_keeps_the_selection() {
         elements: vec![a, b],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.sent();
     let model = crate::ui::style::style_scope_for(&rig.view.selection, &rig.view.selection_data)
         .expect("a resolved selection has a model");
     assert!(model.mixed.stroke_w.is_mixed(), "the stroke width is mixed");
-    let mut style = model.base;
-    crate::ui::floatbar::StyleEdit::Fill(Some(Rgba::from_bits(0x1122_33ff))).apply_to(&mut style);
-    rig.view.apply_restyle(style.clone());
+    let edits = vec![LookEdit::Fill(Some(Rgba::from_bits(0x1122_33ff)))];
+    write_look(&mut rig, edits[0]);
     match rig.sent().as_slice() {
-        [ToileCommand::RestyleElements { ids, style: sent }] => {
+        [ToileCommand::RestyleElements { ids, edits: sent }] => {
             assert_eq!(ids, &[eid("a"), eid("b")], "the locked member is named");
-            assert_eq!(sent, &style, "one whole value for every member");
+            assert_eq!(sent, &edits, "the changed field alone");
         }
         other => panic!("one restyle expected, got {other:?}"),
     }
     assert_eq!(rig.view.selection, [eid("a"), eid("b")]);
-}
-
-/// `TOILE-UI-179`, `TOILE-UI-181`: each bar edit starts from the style the
-/// selection has now, so a second edit keeps the first. Neither changes
-/// what is selected.
-#[test]
-fn two_bar_edits_compose_and_keep_the_selection() {
-    use crate::ui::floatbar::StyleEdit;
-    let mut rig = Rig::with_stickies(&[("a", A)]);
-    rig.view.selection = vec![eid("a")];
-    rig.answer(ToileEvent::SelectionData {
-        elements: vec![sticky("a", A)],
-        framed: Vec::new(),
-        missing: Vec::new(),
-    });
-    rig.sent();
-    rig.view
-        .apply_quick_style(StyleEdit::Fill(Some(Rgba::from_bits(0x1122_33ff))));
-    let first = match rig.sent().as_slice() {
-        [ToileCommand::RestyleElements { style, .. }] => style.clone(),
-        other => panic!("one restyle expected, got {other:?}"),
-    };
-    // The Logic thread echoes the written style back with the selection.
-    rig.answer(ToileEvent::SelectionData {
-        elements: vec![DisplayElement {
-            style: first,
-            ..sticky("a", A)
-        }],
-        framed: Vec::new(),
-        missing: Vec::new(),
-    });
-    rig.sent();
-    rig.view
-        .apply_quick_style(StyleEdit::Stroke(Some(Rgba::from_bits(0x4455_66ff))));
-    match rig.sent().as_slice() {
-        [ToileCommand::RestyleElements { ids, style }] => {
-            assert_eq!(ids, &[eid("a")]);
-            assert_eq!(
-                style.fill,
-                Some(Rgba::from_bits(0x1122_33ff)),
-                "the first edit is kept"
-            );
-            assert_eq!(style.stroke, Some(Rgba::from_bits(0x4455_66ff)));
-        }
-        other => panic!("one restyle expected, got {other:?}"),
-    }
-    assert_eq!(rig.view.selection, [eid("a")]);
 }
 
 // -- Comments, reactions and presence (`toile-comments`, `toile-reactions`,
@@ -3742,6 +3717,7 @@ fn a_shared_board(peer: Id<User>) -> Rig {
             )],
             vote_total: crate::message::VoteTotal::ZERO,
             vote_count: ambre_core::Count::<crate::message::Votes>::ZERO,
+            own_vote: Default::default(),
         },
     );
     rig.answer(ToileEvent::ViewportData(DisplayViewport {
@@ -3955,7 +3931,7 @@ fn a_thread_brings_the_camera_to_its_anchor() {
     let asked = rig.sent().iter().any(|c| {
         matches!(
             c,
-            ToileCommand::RequestSelectionStats { ids, kind: StatsRequestKind::CommentFocus }
+            ToileCommand::RequestSelectionStats { ids, kind: StatsRequestKind::Recentre }
                 if ids == &[eid("far")]
         )
     });
@@ -3963,7 +3939,7 @@ fn a_thread_brings_the_camera_to_its_anchor() {
     rig.answer(ToileEvent::SelectionStats(crate::message::SelectionStats {
         count: ambre_core::Count::<crate::message::Elements>::new(1),
         bounds: Some(Rect::new(4000.0, 4000.0, 4100.0, 4200.0)),
-        kind: StatsRequestKind::CommentFocus,
+        kind: StatsRequestKind::Recentre,
     }));
     assert_eq!(rig.view.cam.center, kurbo::Point::new(4050.0, 4100.0));
 }
@@ -4283,13 +4259,18 @@ impl Wired {
     /// A board of three rectangles, the first `selected` of them selected,
     /// settled. The zoom leaves the third one past the edge.
     fn selecting(selected: usize) -> Self {
+        Self::selecting_kind(selected, ElementKind::Shape(ShapeKind::Rect))
+    }
+
+    /// The same board, its three elements of `kind`.
+    fn selecting_kind(selected: usize, kind: ElementKind) -> Self {
         use crate::logic::{InitContent, ToileState};
         let mut state = ToileState::new();
         state.set_user_id(Id::<User>::mint());
         let mut ids = Vec::new();
         for (x, y) in [(0.0, 0.0), (200.0, 50.0), (450.0, 20.0)] {
             let out = state.handle_command(ToileCommand::CreateElement {
-                kind: ElementKind::Shape(ShapeKind::Rect),
+                kind,
                 at: kurbo::Point::new(x, y),
                 size: kurbo::Size::new(100.0, 80.0),
                 content: InitContent::None,
@@ -4367,18 +4348,11 @@ impl Wired {
 /// state. Sent from a zoom of 150 %, it keeps the selection and the zoom.
 #[test]
 fn a_panel_restyle_keeps_the_selection_and_the_zoom() {
-    use crate::ui::floatbar::StyleEdit;
     let mut wired = Wired::selecting(3);
     let zoom = wired.rig.view.cam.zoom;
     let selection = wired.rig.view.selection.clone();
-    let mut style = crate::ui::style::style_scope_for(
-        &wired.rig.view.selection,
-        &wired.rig.view.selection_data,
-    )
-    .map(|model| model.base)
-    .unwrap_or_default();
-    StyleEdit::Fill(Some(Rgba::from_bits(0x1122_33ff))).apply_to(&mut style);
-    wired.rig.view.apply_restyle(style);
+    let fill = LookEdit::Fill(Some(Rgba::from_bits(0x1122_33ff)));
+    write_look(&mut wired.rig, fill);
     assert!(wired.pump(), "the restyle wrote nothing");
     assert_eq!(wired.rig.view.cam.zoom, zoom, "the restyle moved the zoom");
     assert_eq!(
@@ -4563,7 +4537,6 @@ fn each_command_keeps_the_rules_of_its_home() {
             if crate::ui::menu::REACTION_EMOJI
                 .iter()
                 .any(|(id, _)| *id == command.id)
-                || command.id == crate::ui::menu::REACT_CLEAR
             {
                 let reactions = |value: loro::LoroValue| match value {
                     loro::LoroValue::Map(map) => map.get("reactions").cloned(),
@@ -5024,7 +4997,8 @@ fn the_show_paints_the_slide_clipped_to_its_frame() {
 /// The token of the creation the view sent since the last call.
 fn created_token(rig: &mut Rig) -> Option<ambre_bus::Token<crate::message::ElementCreation>> {
     rig.sent().iter().find_map(|c| match c {
-        ToileCommand::CreateElement { correlate, .. } => *correlate,
+        ToileCommand::CreateElement { correlate, .. }
+        | ToileCommand::DrawShape { correlate, .. } => *correlate,
         _ => None,
     })
 }
@@ -5036,7 +5010,8 @@ fn created_token(rig: &mut Rig) -> Option<ambre_bus::Token<crate::message::Eleme
 fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
     let mut rig = Rig::new();
     rig.sent();
-    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    rig.view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     let from = rig.screen(100.0, 100.0);
     let to = rig.screen(220.0, 180.0);
     rig.press(from);
@@ -5061,6 +5036,7 @@ fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
     rig.show(vec![landed.clone()]);
     let mut alone = Rig::new();
     alone.show(vec![landed]);
+    alone.view.selection = vec![eid("s")];
     assert_eq!(
         rig.paint().ops(),
         alone.paint().ops(),
@@ -5076,7 +5052,8 @@ fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
 fn a_press_after_a_creation_waits_for_its_frame() {
     let mut rig = Rig::new();
     rig.sent();
-    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    rig.view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     drag(&mut rig, (100.0, 100.0), (220.0, 180.0));
     let token = created_token(&mut rig).expect("the drag creates a shape");
     rig.view.set_tool(Tool::Select);
@@ -5200,6 +5177,41 @@ fn a_key_behind_the_escape_of_an_editor_reaches_the_board() {
     )));
 }
 
+/// `TOILE-UI-533`: the same two `Escape` typed before the note shows still
+/// close its editor and deselect it. A letter behind them stays out of the note.
+#[test]
+fn a_key_behind_an_escape_typed_early_reaches_the_board() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
+    rig.click(160.0, 140.0);
+    let token = created_token(&mut rig).expect("the press places a note");
+    rig.key(Key::Char(KeyChar::A), ModifierKeys::NONE);
+    rig.type_text("a");
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.key(Key::Char(KeyChar::R), ModifierKeys::NONE);
+    rig.type_text("r");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("t"),
+        correlate: Some(token),
+    });
+    rig.show(vec![DisplayNode::Element(sticky(
+        "t",
+        Rect::new(100.0, 100.0, 300.0, 300.0),
+    ))]);
+    rig.paint();
+    rig.frame();
+    let written = rig.sent().into_iter().find_map(|cmd| match cmd {
+        ToileCommand::SetText { text, .. } => Some(text.text().to_owned()),
+        _ => None,
+    });
+    assert_eq!(written.as_deref(), Some("hia"));
+    assert!(rig.view.editor.is_none(), "the first closes the editor");
+    assert!(rig.view.selection.is_empty(), "the second deselects");
+}
+
 /// `TOILE-UI-528`: `Enter` and a double-click open the editor of a note that
 /// exists, and the next key is text at once, before any frame.
 #[test]
@@ -5230,7 +5242,8 @@ fn the_key_behind_an_opened_editor_is_text_at_once() {
 #[test]
 fn letters_behind_a_deferred_enter_land_in_the_editor_it_opens() {
     let mut rig = Rig::with_stickies(&[("a", A)]);
-    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    rig.view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     drag(&mut rig, (400.0, 300.0), (500.0, 380.0));
     let token = created_token(&mut rig).expect("the drag creates a shape");
     rig.view.set_tool(Tool::Select);
@@ -5284,7 +5297,9 @@ fn a_refused_note_gives_its_keys_back() {
 #[test]
 fn an_unanswered_creation_gives_the_input_back() {
     let mut refused = Rig::with_stickies(&[("a", A)]);
-    refused.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    refused
+        .view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     drag(&mut refused, (400.0, 300.0), (500.0, 380.0));
     refused.view.set_tool(Tool::Select);
     refused.click(50.0, 50.0);
@@ -5293,7 +5308,9 @@ fn an_unanswered_creation_gives_the_input_back() {
     assert_eq!(refused.view.selection, vec![eid("a")], "a refusal");
 
     let mut silent = Rig::with_stickies(&[("a", A)]);
-    silent.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    silent
+        .view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     drag(&mut silent, (400.0, 300.0), (500.0, 380.0));
     silent.view.set_tool(Tool::Select);
     silent.click(50.0, 50.0);
@@ -5636,6 +5653,18 @@ mod text;
 #[path = "driver_opposites_tests.rs"]
 mod opposites;
 
+/// A frame that lays out its content.
+#[path = "driver_layout_tests.rs"]
+mod layout;
+
+/// The frame tool and the New slide entry.
+#[path = "driver_slides_tests.rs"]
+mod slides;
+
+/// The shape tool.
+#[path = "driver_shapes_tests.rs"]
+mod shapes;
+
 /// The paste on the bare board.
 #[path = "driver_paste_tests.rs"]
 mod paste;
@@ -5652,6 +5681,261 @@ mod locked;
 #[path = "driver_tremble_tests.rs"]
 mod tremble;
 
+/// The stored box of the element `id`, before its rotation.
+fn stored_box(st: &crate::logic::ToileState, id: &Id<Element>) -> kurbo::Rect {
+    let nodes = st.debug_viewport().nodes;
+    let found = nodes.into_iter().find_map(|n| match n {
+        DisplayNode::Element(e) if e.id == *id => Some(e.bounds),
+        _ => None,
+    });
+    found.expect("the element is painted")
+}
+
+/// `CHROME-688`, `CHROME-248`: two fields of the place written before Logic
+/// answers the first both land, whatever the pair. Each is one undo step, and
+/// a size keeps the top-left corner.
+#[test]
+fn two_place_fields_written_before_an_answer_both_land() {
+    let v = Px::<ambre_core::Board>::new;
+    for kind in [ElementKind::Shape(ShapeKind::Rect), ElementKind::Frame] {
+        for (one, two, first, both) in [
+            (
+                PlaceField::Width(v(170.0)),
+                PlaceField::Height(v(130.0)),
+                (0.0, 0.0, 170.0, 80.0),
+                (0.0, 0.0, 170.0, 130.0),
+            ),
+            (
+                PlaceField::X(v(7.0)),
+                PlaceField::Y(v(-9.0)),
+                (7.0, 0.0, 107.0, 80.0),
+                (7.0, -9.0, 107.0, 71.0),
+            ),
+            (
+                PlaceField::Y(v(5.0)),
+                PlaceField::Width(v(30.0)),
+                (0.0, 5.0, 100.0, 85.0),
+                (0.0, 5.0, 30.0, 85.0),
+            ),
+        ] {
+            let mut w = Wired::selecting_kind(1, kind);
+            let shown = w.rig.view.panel_model().and_then(|m| m.placement);
+            let id = shown.expect("a lone shape shows its place").id;
+            let before = stored_box(&w.state, &id);
+            w.rig
+                .view
+                .apply_panel_edit(PanelEdit::Place(id.clone(), one));
+            w.rig
+                .view
+                .apply_panel_edit(PanelEdit::Place(id.clone(), two));
+            assert!(w.pump(), "{one:?} and {two:?} wrote nothing");
+            let rect = |(x0, y0, x1, y1)| kurbo::Rect::new(x0, y0, x1, y1);
+            assert_eq!(stored_box(&w.state, &id), rect(both), "{one:?}, {two:?}");
+            w.state.handle_command(ToileCommand::Undo);
+            assert_eq!(stored_box(&w.state, &id), rect(first), "one step");
+            w.state.handle_command(ToileCommand::Undo);
+            assert_eq!(stored_box(&w.state, &id), before, "the second step");
+        }
+    }
+}
+
+/// `CHROME-688`: a field written over a stale panel leaves what a peer wrote
+/// to another field. So do the place, the look and the text.
+#[test]
+fn a_panel_write_keeps_the_field_a_peer_just_wrote() {
+    use crate::message::TextEdit;
+    let mut w = Wired::selecting(1);
+    let id = w.rig.view.selection[0].clone();
+    let ids = vec![id.clone()];
+    let mut peer = crate::logic::ToileState::new();
+    peer.apply_remote_snapshot(&w.state.export_snapshot());
+    for cmd in [
+        ToileCommand::PlaceElement {
+            id: id.clone(),
+            field: PlaceField::Width(Px::new(170.0)),
+        },
+        ToileCommand::RestyleElements {
+            ids: ids.clone(),
+            edits: vec![LookEdit::StrokeWidth(Px::new(5.0))],
+        },
+        ToileCommand::FormatText {
+            ids,
+            edit: TextEdit::Slant(ambre_core::Slant::Italic),
+        },
+    ] {
+        assert!(peer.handle_command(cmd).update.is_some());
+    }
+    // The answer to this delta never reaches the view: its panel is stale.
+    w.state.apply_remote_snapshot(&peer.export_snapshot());
+    let shown = w.rig.view.panel_model().expect("the panel shows the shape");
+    let placed = shown.placement.as_ref().expect("placed");
+    assert_eq!(placed.frame.width(), 100.0);
+    assert_eq!(shown.base.stroke_w, Px::new(1.0));
+    for edit in [
+        PanelEdit::Place(id.clone(), PlaceField::Height(Px::new(130.0))),
+        shown.look(LookEdit::Fill(None)),
+        shown.text_look(TextEdit::Weight(ambre_core::Weight::Bold)),
+    ] {
+        w.rig.view.apply_panel_edit(edit);
+    }
+    assert!(w.pump());
+    assert_eq!(
+        stored_box(&w.state, &id).size(),
+        kurbo::Size::new(170.0, 130.0)
+    );
+    let style = w.state.style_of(&id);
+    assert_eq!((style.fill, style.stroke_w), (None, Px::new(5.0)));
+    assert_eq!(style.font.italic, ambre_core::Slant::Italic);
+    assert!(style.font.weight.is_bold());
+}
+
+/// `TOILE-163`: two users each write from their own panel at the same moment,
+/// one the fill and one the border. The two boards end with both.
+#[test]
+fn two_panels_written_at_once_keep_both_fields() {
+    let mut w = Wired::selecting(1);
+    let id = w.rig.view.selection[0].clone();
+    let mut peer = crate::logic::ToileState::new();
+    peer.apply_remote_snapshot(&w.state.export_snapshot());
+    let shown = w.rig.view.panel_model().expect("the panel shows the shape");
+    let crate::ui::style::Styled::Elements(ids) = shown.on.clone() else {
+        panic!("the panel speaks of the shape");
+    };
+    let red = Some(Rgba::from_bits(0xFF00_00FF));
+    let wide = Px::new(8.0);
+    // The panel of the peer shows the same shape, and sends the same command.
+    let theirs = peer
+        .handle_command(ToileCommand::RestyleElements {
+            ids,
+            edits: vec![LookEdit::StrokeWidth(wide)],
+        })
+        .update
+        .expect("a delta");
+    w.rig.view.apply_panel_edit(shown.look(LookEdit::Fill(red)));
+    assert!(w.pump());
+    let ours = w.state.export_snapshot();
+    w.state.apply_remote(&theirs);
+    peer.apply_remote_snapshot(&ours);
+    for state in [&w.state, &peer] {
+        let style = state.style_of(&id);
+        assert_eq!((style.fill, style.stroke_w), (red, wide));
+    }
+}
+
+/// `CHROME-688`, `TOILE-UI-179`, `TOILE-UI-181`: look edits sent before any
+/// answer compose, on elements and on arrows. The corners of a shape are
+/// written too, and the selection stays.
+#[test]
+fn two_look_edits_written_before_an_answer_compose() {
+    let ink = Some(Rgba::from_bits(0x4455_66ff));
+    let edits = [
+        LookEdit::Fill(None),
+        LookEdit::Stroke(ink),
+        LookEdit::StrokeWidth(Px::new(4.0)),
+        LookEdit::Opacity(ambre_core::Bounded::clamped(0.5)),
+        LookEdit::Corner(Px::new(3.0)),
+    ];
+    let mut w = Wired::selecting(2);
+    let ids = w.rig.view.selection.clone();
+    let mut want: Vec<_> = ids.iter().map(|id| w.state.style_of(id)).collect();
+    want.iter_mut()
+        .for_each(|s| edits.iter().for_each(|e| e.apply_to(s)));
+    for edit in edits {
+        write_look(&mut w.rig, edit);
+    }
+    assert!(w.pump());
+    let got: Vec<_> = ids.iter().map(|id| w.state.style_of(id)).collect();
+    assert_eq!(got, want);
+    assert_eq!(w.rig.view.selection, ids);
+
+    let drawn = w.state.handle_command(ToileCommand::CreateConnector {
+        from: ids[0].clone(),
+        from_anch: crate::message::Anchor::Right,
+        to: ids[1].clone(),
+        to_anch: crate::message::Anchor::Left,
+        path_type: crate::message::PathType::Straight,
+        arrows: crate::message::EndCaps {
+            start: crate::message::Cap::Plain,
+            end: crate::message::Cap::Arrow,
+        },
+    });
+    for ev in drawn.display {
+        w.rig.answer(ev);
+    }
+    let arrow = w.state.connector_ids().pop().expect("an arrow");
+    w.rig.view.selection.clear();
+    w.rig.view.arrows = vec![arrow];
+    for edit in [LookEdit::Stroke(ink), LookEdit::StrokeWidth(Px::new(4.0))] {
+        write_look(&mut w.rig, edit);
+    }
+    assert!(w.pump());
+    let nodes = w.state.debug_viewport().nodes;
+    let style = nodes.into_iter().find_map(|n| match n {
+        DisplayNode::Connector(c) => Some(c.style),
+        DisplayNode::Element(_) => None,
+    });
+    let style = style.expect("the arrow is painted");
+    assert_eq!((style.stroke, style.stroke_w), (ink, Px::new(4.0)));
+}
+
+/// `TOILE-UI-173`: two elements differ in their fill and in their stroke
+/// width. An edit of the width makes it one value, and each keeps its fill.
+#[test]
+fn an_edit_of_a_mixed_field_leaves_the_other_mixed_fields() {
+    let mut w = Wired::selecting(2);
+    let ids = w.rig.view.selection.clone();
+    let fill = Some(Rgba::from_bits(0x1122_33ff));
+    w.state.handle_command(ToileCommand::RestyleElements {
+        ids: vec![ids[1].clone()],
+        edits: vec![LookEdit::Fill(fill), LookEdit::StrokeWidth(Px::new(9.0))],
+    });
+    let first = w.state.style_of(&ids[0]).fill;
+    write_look(&mut w.rig, LookEdit::StrokeWidth(Px::new(2.0)));
+    assert!(w.pump());
+    let got = [&ids[0], &ids[1]].map(|id| w.state.style_of(id));
+    assert_eq!(got[0].stroke_w, Px::new(2.0));
+    assert_eq!(got[1].stroke_w, Px::new(2.0));
+    assert_eq!((got[0].fill, got[1].fill), (first, fill));
+}
+
+/// Write one field of the look from the panel, as it shows the selection now.
+fn write_look(rig: &mut Rig, edit: LookEdit) {
+    let shown = rig.view.panel_model().expect("the panel shows a look");
+    rig.view.apply_panel_edit(shown.look(edit));
+}
+
+/// `TOILE-UI-540`: a colour and a bold made on one shape land on it, though
+/// another is selected before they leave. The other shape stays as it was.
+/// With nothing selected they land too.
+#[test]
+fn a_held_write_goes_to_the_shape_it_was_made_on() {
+    use crate::message::TextEdit;
+    let fill = Some(Rgba::from_bits(0x1122_33ff));
+    let bold = TextEdit::Weight(ambre_core::Weight::Bold);
+    for next in [1, 2] {
+        let mut w = Wired::selecting(2);
+        let ids = w.rig.view.selection.clone();
+        w.rig.view.selection.truncate(1);
+        let shown = w.rig.view.panel_model().expect("one shape");
+        let held = [
+            shown.look(LookEdit::Fill(fill)),
+            shown.text_look(bold.clone()),
+        ];
+        w.rig.view.selection = ids.iter().skip(next).cloned().collect();
+        let other = w.state.style_of(&ids[1]);
+        for edit in held {
+            w.rig.view.apply_panel_edit(edit);
+        }
+        assert!(w.pump());
+        let style = w.state.style_of(&ids[0]);
+        assert_eq!((style.fill, style.font.weight.is_bold()), (fill, true));
+        assert_eq!(w.state.style_of(&ids[1]), other, "{next}");
+    }
+}
+
+/// The arrows, from the press to the board.
+#[path = "driver_arrows_tests.rs"]
+mod arrows;
 /// An embed under the pointer and the keyboard.
 #[path = "driver_embeds_tests.rs"]
 mod embeds;

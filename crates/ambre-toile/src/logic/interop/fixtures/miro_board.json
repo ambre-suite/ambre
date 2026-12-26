@@ -1,8 +1,8 @@
 {
   "type": "cursor-list",
   "limit": 50,
-  "size": 11,
-  "total": 11,
+  "size": 13,
+  "total": 13,
   "data": [
     {
       "id": "100",
@@ -71,6 +71,22 @@
       "id": "108",
       "type": "mindmap_node",
       "position": { "x": 1250, "y": 950, "origin": "center", "relativeTo": "canvas_center" }
+    },
+    {
+      "id": "109",
+      "type": "shape",
+      "data": { "content": "<p>Ship it?</p>", "shape": "rhombus" },
+      "style": { "fillColor": "#4080ff", "color": "#1a1a1a", "fontSize": "14" },
+      "position": { "x": 1600, "y": 330, "origin": "center", "relativeTo": "canvas_center" },
+      "geometry": { "width": 200, "height": 120 }
+    },
+    {
+      "id": "110",
+      "type": "shape",
+      "data": { "content": "", "shape": "rhombus" },
+      "style": { "fillColor": "#4080ff" },
+      "position": { "x": 1600, "y": 530, "origin": "center", "relativeTo": "canvas_center" },
+      "geometry": { "width": 100, "height": 100 }
     },
     {
       "id": "200",

@@ -25,14 +25,10 @@ pub struct ToileSignals {
     pub sel_stats: RwSignal<Option<super::status::SelStats>>,
     /// The common style of the selection, read by the inspector.
     pub style_model: RwSignal<Option<super::style::StyleModel>>,
-    /// A whole-style edit from the inspector.
-    pub restyle: RwSignal<Option<crate::message::ElementStyle>>,
-    /// A write of the position section (`CHROME-248`).
-    pub place: RwSignal<Option<super::panel::PlaceEdit>>,
+    /// The writes of the panel and of the selection bar (`CHROME-688`).
+    pub panel_edits: RwSignal<Vec<super::panel::PanelEdit>>,
     /// The placement of the floating selection toolbar.
     pub float_bar: RwSignal<Option<super::floatbar::FloatBar>>,
-    /// A single-field style edit from the floating toolbar.
-    pub quick_style: RwSignal<Option<super::floatbar::StyleEdit>>,
     /// The comments panel and the drop composer.
     pub comments: super::comments::CommentSignals,
     /// The deck panel.
@@ -112,10 +108,8 @@ impl ToileView {
             board,
             sel_stats,
             style_model,
-            restyle,
-            place,
+            panel_edits,
             float_bar,
-            quick_style,
             comments,
             deck,
             dropped_file,
@@ -159,9 +153,11 @@ impl ToileView {
             selection: Vec::new(),
             selection_data: Vec::new(),
             selection_framed: Vec::new(),
+            selection_own: Default::default(),
             select_all_pending: false,
             arrows: Vec::new(),
             arrow_drag: None,
+            select_new_arrow: false,
             group_scope: None,
             preview: None,
             find_hits: Vec::new(),
@@ -174,6 +170,7 @@ impl ToileView {
             edit_frame: None,
             edit_pending_open: None,
             edit_open_on_create: None,
+            select_on_create: None,
             edit_typed: Vec::new(),
             next_create_token: ambre_bus::Token::FIRST,
             just_pasted: Default::default(),
@@ -227,13 +224,9 @@ impl ToileView {
             #[cfg(target_arch = "wasm32")]
             style_model,
             #[cfg(target_arch = "wasm32")]
-            restyle,
-            #[cfg(target_arch = "wasm32")]
-            place,
+            panel_edits,
             #[cfg(target_arch = "wasm32")]
             float_bar,
-            #[cfg(target_arch = "wasm32")]
-            quick_style,
             #[cfg(target_arch = "wasm32")]
             comments,
             #[cfg(target_arch = "wasm32")]
@@ -252,7 +245,7 @@ impl ToileView {
             find,
             #[cfg(target_arch = "wasm32")]
             cover,
-            pending_comment_focus: None,
+            pending_recentre: None,
             pending_fit: false,
             last_stats_sel: Vec::new(),
             watched_notes: None,
@@ -262,6 +255,7 @@ impl ToileView {
             board_count_stale: false,
             comment_list: super::state::CommentList::Fresh,
             announce_next_data: false,
+            announced_arrows: Vec::new(),
             presence: PeerCursors::default(),
             presence_out: PresenceSender::default(),
             present: PresentMode::Editing,

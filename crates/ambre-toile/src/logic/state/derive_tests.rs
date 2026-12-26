@@ -1,4 +1,4 @@
-use kurbo::{Point, Size};
+use kurbo::{Point, Rect, Shape as _, Size, Vec2};
 
 use crate::logic::command::{
     DisplayNode, DisplayViewport, InitContent, ToileCommand, ToileEvent, Viewport,
@@ -213,7 +213,7 @@ fn a_peer_stroke_and_style_are_read_within_their_bounds() {
     let _ = em.insert(ElementKey::Points, LoroValue::Binary(bytes.into()));
     st.doc.commit();
     let em = st.element_map(&id).expect("the stroke");
-    let points = st.stroke_of(&em);
+    let points = st.stroke_of(&em, Rect::new(0.0, 0.0, 1.0, 1.0));
     assert!(!points.is_empty());
     assert!(
         points
@@ -230,4 +230,75 @@ fn a_peer_stroke_and_style_are_read_within_their_bounds() {
     let read = ElementStyle::try_from_bytes(&huge.to_bytes()).expect("a style");
     assert_eq!(read.stroke_w, Px::<StoredBoard>::new(0.0));
     assert_eq!(read.corner, crate::message::STYLE_MAX_LENGTH);
+}
+
+/// Where the board draws what `id` holds: the box of its outline or its line.
+fn inked(st: &ToileState, id: &Id<Element>) -> Rect {
+    match st.display_element(id).expect("on the board").geom {
+        DisplayGeom::Path(path) => path.bounding_box(),
+        DisplayGeom::Stroke(line) => line
+            .iter()
+            .map(|p| Rect::from_points(*p, *p))
+            .reduce(|a, b| a.union(b))
+            .expect("a line"),
+        other => panic!("no ink: {:?}", std::mem::discriminant(&other)),
+    }
+}
+
+/// `TOILE-383`: the outline of a path and the line of a pen follow the box, on
+/// the board and in a file. A move carries them, and a resize scales them.
+#[test]
+fn the_ink_follows_its_box() {
+    let made = |st: &mut ToileState, command| {
+        let out = st.handle_command(command);
+        let id = out.display.into_iter().find_map(|e| match e {
+            ToileEvent::ElementCreated { id, .. } => Some(id),
+            _ => None,
+        });
+        id.expect("an element")
+    };
+    let mut st = ToileState::new();
+    let outline = kurbo::BezPath::from_svg("M0 0 L40 0 L40 20 Z").expect("a path");
+    let path = made(
+        &mut st,
+        ToileCommand::CreateElement {
+            kind: ElementKind::Shape(ShapeKind::Path),
+            at: Point::ZERO,
+            size: Size::new(40.0, 20.0),
+            content: InitContent::Path(outline),
+            fill: None,
+            correlate: None,
+        },
+    );
+    let sample = |x, y| StrokePoint::full_pressure(Px::new(x), Px::new(y));
+    let line = made(
+        &mut st,
+        ToileCommand::CommitStroke {
+            points: vec![sample(0.0, 0.0), sample(20.0, 10.0), sample(40.0, 20.0)],
+            style: ElementStyle::default(),
+        },
+    );
+    let near = |a: Rect, b: Rect| {
+        let off = (a.origin() - b.origin()).hypot() + (a.size() - b.size()).to_vec2().hypot();
+        off < 1e-3
+    };
+    for id in [&path, &line] {
+        let at = |st: &ToileState| (inked(st, id), st.export_element(id).expect("an element"));
+        assert!(near(at(&st).0, Rect::new(0.0, 0.0, 40.0, 20.0)), "{id:?}");
+        st.handle_command(ToileCommand::MoveElements {
+            ids: vec![id.clone()],
+            delta: Vec2::new(100.0, 50.0),
+        });
+        assert!(near(at(&st).0, Rect::new(100.0, 50.0, 140.0, 70.0)));
+        let to = Rect::new(0.0, 0.0, 80.0, 60.0);
+        st.handle_command(ToileCommand::ResizeElement {
+            id: id.clone(),
+            new: to,
+        });
+        let (shown, file) = at(&st);
+        assert!(near(shown, to), "{shown:?}");
+        if let Some(path) = file.path {
+            assert!(near(path.bounding_box(), to), "the file draws the same");
+        }
+    }
 }

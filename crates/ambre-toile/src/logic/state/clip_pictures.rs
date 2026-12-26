@@ -117,7 +117,7 @@ impl ToileState {
         ids: &[ambre_core::id::Id<ambre_core::id::Element>],
         ticket: Option<CopyTicket>,
     ) -> ToileOutcome {
-        let mut payload = self.build_clipboard(ids);
+        let (mut payload, _) = self.build_clipboard(ids);
         for element in &mut payload.elements {
             if let Some(hash) = address_mut(element).and_then(|value| address_in(value))
                 && !payload.pictures.iter().any(|known| known.hash == hash)
@@ -239,7 +239,7 @@ impl ToileState {
             });
         }
         if uploads.is_empty() {
-            let mut outcome = self.insert_clipboard(&payload, offset);
+            let mut outcome = self.insert_clipboard(&payload, offset, &[]);
             outcome.display.extend(lost.map(ToileEvent::Error));
             return outcome;
         }
@@ -300,7 +300,7 @@ impl ToileState {
         // No command carries this write, so a running import lands here
         // (`TOILE-IO-028`).
         let mut display = self.finish_running_import();
-        let mut outcome = self.insert_clipboard(&payload, offset);
+        let mut outcome = self.insert_clipboard(&payload, offset, &[]);
         self.forget_touched();
         display.append(&mut outcome.display);
         display.extend(lost.map(ToileEvent::Error));

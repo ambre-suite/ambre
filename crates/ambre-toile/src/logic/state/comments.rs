@@ -9,7 +9,7 @@
 //! comments (LoroMap)
 //! `-- {thread_id} (LoroMap): anchor: Binary(postcard(CommentAnchor)), resolved: bool
 //!     `-- messages (LoroMovableList)
-//!         `-- [n] (LoroMap): author: String, ts: i64
+//!         `-- [n] (LoroMap): author: String, ts: i64, edited?: i64
 //!             `-- body (LoroText)
 //! ```
 //!
@@ -51,6 +51,7 @@ use crate::logic::command::{
 
 use super::ToileState;
 use super::names::{FieldValues, Fields, MessageKey, Root, ThreadKey, entry};
+use crate::message::WrittenBy;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::{Authored, Instant};
 
@@ -168,11 +169,15 @@ impl ToileState {
     /// author's message writes nothing. No rule says who may edit whose message
     /// (`features/ambre-spec-toile-comments.md section 6`), so the engine takes
     /// the case that needs no rule.
+    ///
+    /// The correction marks the message as edited at `ts`, in the same commit
+    /// (`TOILE-FEAT-126`).
     pub(super) fn edit_comment(
         &mut self,
         thread: &Id<Thread>,
         message: Pos<ThreadMessage>,
         delta: &TextDelta,
+        ts: Instant<Authored>,
     ) -> ToileOutcome {
         let Some(me) = self.my_user_id else {
             return ToileOutcome::display_only(Vec::new());
@@ -199,6 +204,7 @@ impl ToileState {
         if !delta.insert.is_empty() {
             let _ = text.insert(at.to_usize(), &delta.insert);
         }
+        let _ = map.insert(MessageKey::Edited, ts.to_i64_saturating());
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
         self.doc.commit();
@@ -265,7 +271,7 @@ impl ToileState {
         let messages = self
             .bound_messages(id)
             .iter()
-            .filter_map(|map| read_message(&map.map().get_deep_value()))
+            .filter_map(|map| read_message(&map.map().get_deep_value(), self.my_user_id))
             .collect();
         Some(CommentThread {
             id: id.clone(),
@@ -337,7 +343,9 @@ impl ToileState {
                 let resolved =
                     matches!(fields.get(ThreadKey::Resolved), Some(LoroValue::Bool(true)));
                 let messages = match fields.get(ThreadKey::Messages) {
-                    Some(LoroValue::List(items)) => items.iter().filter_map(read_message).count(),
+                    Some(LoroValue::List(items)) => {
+                        items.iter().filter_map(|m| read_message(m, None)).count()
+                    }
                     _ => 0,
                 };
                 let thread = CommentThread {
@@ -441,7 +449,12 @@ impl ToileState {
     /// The author a message map binds to (`TOILE-FEAT-115`, `AUTHOR-039`).
     /// Every write to it must resolve to the user its `author` field names.
     fn bound_author(&self, map: &Fields<MessageKey>) -> Option<Id<User>> {
-        let keys = [MessageKey::Author, MessageKey::Ts, MessageKey::Body];
+        let keys = [
+            MessageKey::Author,
+            MessageKey::Ts,
+            MessageKey::Body,
+            MessageKey::Edited,
+        ];
         self.binder()
             .author(map, &keys)
             .filter(|user| author_of(map) == Some(*user))
@@ -487,8 +500,9 @@ fn body_text(map: &Fields<MessageKey>) -> Option<LoroText> {
 }
 
 /// Decode one message of the thread's deep value. The reader drops a message
-/// whose author does not parse, rather than show it under a wrong name.
-fn read_message(value: &LoroValue) -> Option<CommentMessage> {
+/// whose author does not parse, rather than show it under a wrong name. `me` is
+/// the local user, whose own messages take a correction.
+fn read_message(value: &LoroValue, me: Option<Id<User>>) -> Option<CommentMessage> {
     let LoroValue::Map(fields) = value else {
         return None;
     };
@@ -505,7 +519,17 @@ fn read_message(value: &LoroValue) -> Option<CommentMessage> {
         Some(LoroValue::String(body)) => body.to_string(),
         _ => String::new(),
     };
-    Some(CommentMessage { author, ts, body })
+    let edited = match fields.get(MessageKey::Edited) {
+        Some(LoroValue::I64(at)) => Some(Instant::<Authored>::from_i64(*at)),
+        _ => None,
+    };
+    Some(CommentMessage {
+        by: <WrittenBy as ambre_core::Flag>::from_bool(me == Some(author)),
+        author,
+        ts,
+        edited,
+        body,
+    })
 }
 
 /// The unit tests of the author binding of a message and a reaction.

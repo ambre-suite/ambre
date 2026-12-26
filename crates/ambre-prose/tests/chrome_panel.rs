@@ -278,6 +278,7 @@ async fn the_format_bar_announces_the_registry_labels() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_in_container(
@@ -520,6 +521,7 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_prose_panel(signals);
@@ -584,6 +586,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_prose_panel(signals);
@@ -1134,6 +1137,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let panel = mount_prose_panel(signals);
@@ -1218,6 +1222,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     leptos::task::tick().await;
@@ -1350,6 +1355,7 @@ fn selection_with(signals: ProseSignals, values: ambre_prose::message::Selection
         }),
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
 }
@@ -1967,7 +1973,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         .filter_map(|e| match e {
             MenuEntry::Item(item) => Some(Some(item.command())),
             MenuEntry::Separator => Some(None),
-            MenuEntry::Note(_) => None,
+            MenuEntry::Note(_) | MenuEntry::Row(_) => None,
         })
         .collect();
     assert_eq!(

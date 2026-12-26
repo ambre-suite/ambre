@@ -968,6 +968,23 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     padding: 0 var(--space-4);
 }
 
+/* Shapes and Arrows are split: the last one used, then a narrow arrow that
+   opens the list, three to a row (`CHROME-291`, `TOILE-UI-558`). */
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[data-size]:not([aria-expanded]) {
+    padding: 0;
+    justify-content: center;
+}
+
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[aria-expanded] {
+    min-width: 20px;
+    padding: 0 var(--space-1);
+}
+
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[aria-expanded] > svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+}
+
 .ambre-creation-arrow {
     display: inline-grid;
     margin-left: calc(-1 * var(--space-1));
@@ -1019,6 +1036,36 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     box-shadow: var(--shadow-mid);
     font-size: var(--font-ui);
     line-height: 1.45;
+}
+
+.ambre-creation-menu[data-split] .ambre-creation-menu-list:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+    min-width: 300px;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-2);
+    text-align: center;
+    white-space: normal;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item > .ambre-kbd {
+    display: none;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item > svg {
+    width: 24px;
+    height: 24px;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item[data-current] {
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 .ambre-creation-menu-list[hidden] {
@@ -1530,6 +1577,127 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 .ambre-prose-band-align {
     grid-column: 1 / -1;
+}
+
+/* A text of the selected picture: its name over a field as wide as the
+   section (`PROSE-UI-644`). */
+.ambre-prose-words-label,
+.ambre-prose-words,
+.ambre-prose-words-help {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-words {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 28px;
+    padding: var(--space-3);
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    line-height: 1.4;
+}
+
+/* The name of a code block, in the room over its first line. It lies on the
+   paper, which no theme changes (`PROSE-UI-678`). */
+.ambre-code-name {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #6f675c;
+    font-family: var(--font-family-ui, inherit);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+button.ambre-code-name {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+button.ambre-code-name:hover,
+button.ambre-code-name:focus-visible {
+    color: #1c1813;
+}
+
+.ambre-code-name svg {
+    width: 1em;
+    height: 1em;
+}
+
+.ambre-code-list {
+    position: fixed;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    max-height: 320px;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-code-list input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control);
+    margin-bottom: var(--space-3);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.ambre-code-rows {
+    overflow: auto;
+}
+
+.ambre-code-rows .on {
+    background: var(--surface-hover);
+}
+
+.ambre-code-rows [aria-selected="true"] {
+    font-weight: 600;
+}
+
+.ambre-code-none {
+    margin: 0;
+    padding: var(--space-4);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+/* A sheet on a phone, with rows a finger can press. */
+@media (max-width: 599px) {
+    .ambre-code-list {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+        width: auto;
+        max-height: 60dvh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-code-list input,
+    .ambre-code-rows .ambre-select-option {
+        min-height: 44px;
+    }
+}
+
+.ambre-prose-words-help {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
 }
 
 .ambre-prose-band-frame {
@@ -4830,6 +4998,39 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--text);
 }
 
+/* The protections: the cells over the reason and the names, then the note
+   (`TRAME-UI-308`). */
+.ambre-trame-protect-line {
+    display: flex;
+    flex-direction: column;
+}
+
+.ambre-trame-protect-line > small,
+.ambre-trame-protect-note {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    white-space: normal;
+}
+
+.ambre-btn-secondary.ambre-trame-protect-add {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-small);
+}
+
+.ambre-trame-protect-note,
+.ambre-trame-protect-add,
+.ambre-trame-protect-who {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-protect-who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-small);
+}
+
 /* One rule of a data section on one line: its text, then its actions,
    always shown: a touch screen has no hover (`TRAME-UI-240`). */
 .ambre-trame-rule {
@@ -6364,6 +6565,22 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
         width: var(--icon);
         height: var(--icon);
     }
+
+    /* The emoji of the board, above the entries (`TOILE-UI-563`). */
+    .ambre-quick-sheet > .toile-emojis {
+        gap: var(--space-3);
+        padding: 0 var(--space-7) var(--space-5);
+    }
+
+    .ambre-quick-sheet .toile-emoji {
+        width: 42px;
+        height: 42px;
+        background: var(--surface-2);
+    }
+
+    .ambre-quick-sheet .toile-emoji[aria-pressed="true"] {
+        background: var(--accent-soft);
+    }
 }
 
 /* Content: the wgpu canvas cell. */
@@ -7436,9 +7653,43 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--text);
 }
 
+/* A row that shows a state, such as the kind of line an arrow holds
+   (TOILE-UI-560). */
+.ambre-ctx-item[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.ambre-ctx-item[aria-checked="true"]:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
+}
+
 /* A spelling suggestion reads bold, apart from the verbs (`PROSE-UI-464`). */
 .ambre-ctx-strong .ambre-ctx-label {
     font-weight: 600;
+}
+
+/* Several commands side by side after one caption: the emoji of a reaction
+   (TOILE-UI-563). */
+.ambre-ctx-row,
+.ambre-ctx-row > ul {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    list-style: none;
+}
+
+.ambre-ctx-row {
+    padding: 0 var(--space-5);
+}
+
+.ambre-ctx-row > ul {
+    padding: 0;
+}
+
+.ambre-ctx-row .ambre-ctx-item {
+    padding: var(--space-2) var(--space-3);
 }
 
 .ambre-ctx-disabled,
@@ -11587,6 +11838,104 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+/* A corrected message says so beside its time (TOILE-FEAT-126). */
+.ambre-comments-edited {
+    margin-left: var(--space-2);
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+}
+.ambre-comments-edited::before {
+    content: "\00b7\00a0";
+}
+.ambre-comments-panel .ambre-comments-edit {
+    float: right;
+    border-color: transparent;
+    padding: 0 var(--space-2);
+    color: var(--text-dim);
+}
+.ambre-comments-field {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: var(--space-2);
+    resize: vertical;
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: var(--space-2) var(--space-3);
+    font: inherit;
+}
+.ambre-comments-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+}
+.ambre-comments-panel .ambre-comments-save {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+/* The emoji a user reacts with (TOILE-UI-563). */
+.toile-emojis {
+    display: flex;
+    gap: var(--space-2);
+}
+.toile-emoji {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: var(--font-heading);
+    line-height: 1;
+    cursor: pointer;
+}
+.toile-emoji:hover {
+    background: var(--surface-hover);
+}
+.toile-emoji[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+.ambre-color-popover.toile-emoji-popover {
+    width: auto;
+}
+.ambre-color-popover.toile-combine-popover {
+    width: max-content;
+    max-width: 280px;
+}
+.toile-combine-popover .ambre-actions {
+    flex-direction: column;
+    align-items: stretch;
+}
+.toile-hint {
+    margin: var(--space-3) 0 0;
+    color: var(--text-dim);
+}
+/* Rows a disabled set greys as one (`TOILE-UI-572`, `TOILE-UI-578`). */
+.toile-set {
+    display: contents;
+}
+.toile-set:disabled > * {
+    opacity: 0.45;
+}
+/* The five ways to count: the list opens to the left, inside the panel. */
+.toile-numbering > .ambre-color-popover {
+    right: 0;
+    left: auto;
+    width: max-content;
+}
+.toile-link-target {
+    margin: 0;
+    color: var(--text-dim);
+    overflow-wrap: anywhere;
+}
 .ambre-comments-reply {
     display: flex;
     gap: var(--space-3);
@@ -12516,6 +12865,61 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     text-transform: none;
     letter-spacing: 0;
     font-size: var(--font-small);
+}
+
+/* The New slide button of the section, and the arrow that opens the shapes
+   (`TOILE-UI-552`). */
+.toile-new-slide {
+    display: flex;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+}
+
+.toile-new-slide button {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 34px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.toile-new-slide button:hover {
+    background: var(--surface-hover);
+}
+
+.toile-new-slide button:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+}
+
+.toile-new-slide-add {
+    flex: 1 1 auto;
+}
+
+.toile-new-slide .toile-new-slide-arrow {
+    border-left: 1px solid var(--border);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.toile-new-slide-list {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+@media (pointer: coarse) {
+    .toile-new-slide button,
+    .toile-new-slide-list .ambre-menu-item {
+        min-height: 44px;
+    }
 }
 
 .toile-slides-list {

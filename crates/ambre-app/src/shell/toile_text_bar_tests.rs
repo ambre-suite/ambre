@@ -23,6 +23,7 @@ use super::prose_phone::HEIGHT;
 /// The model of one text, with `letters` when it is under edit.
 fn text(letters: Option<Len<Char>>) -> StyleModel {
     StyleModel {
+        wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Left),
             place: Reading::Uniform(CellVAlign::Top),
@@ -31,11 +32,17 @@ fn text(letters: Option<Len<Char>>) -> StyleModel {
         }),
         base: ElementStyle::default(),
         mixed: Default::default(),
-        kind: Styled::Elements,
+        on: letters.map_or(Styled::Elements(Vec::new()), |_| {
+            Styled::Letters(ambre_core::id::Id::from_text("e".to_owned()))
+        }),
         placement: None,
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
+        marks: Default::default(),
+        layout: None,
+        combines: Default::default(),
+        locks: Default::default(),
     }
 }
 
@@ -63,7 +70,7 @@ async fn board(width: u32) -> (Page, RwSignal<Cover>, super::test_mount::Mounted
                 bar=bar
                 model=model
                 on_command=Callback::new(|_| {})
-                on_style=Callback::new(|_| {})
+                edits=RwSignal::new(Vec::new())
                 cover=cover
                 sheet=sheet
             />

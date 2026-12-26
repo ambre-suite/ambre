@@ -14,23 +14,15 @@ MurmureCommand::PostCall	engine	the Logic thread posts the call message on the a
 ProseCommand::InsertCrossRef	story	A user inserts a cross reference
 ProseCommand::MoveBlock	story	A block moves by a handle
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
-ProseCommand::SetCodeLang	story	A code block names its language
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-ProseCommand::SetImageAlt	story	Picture menu
-ProseCommand::SetImageCaption	story	Picture menu
-ProseCommand::UpdateTocConfig	story	A user sets the depth of a table of contents
 SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
 SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel
-ToileCommand::BooleanOp	story	Boolean operations reach a surface
-ToileCommand::EditComment	story	The shapes, the comments and the links a board promises
 ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a board this client creates
-ToileCommand::SetAutoLayout	story	Auto-layout reaches a frame
 ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 TrameCommand::DefineName	story	A user names a range
 TrameCommand::DeleteName	story	A user names a range
 TrameCommand::OpenTemporaryView	story	A reader filters for their eyes alone
-TrameCommand::Protection	story	Range protection
 TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
 TrameCommand::RenameName	story	A user names a range
 TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
@@ -52,35 +44,32 @@ prose StyleEdit::ResetParagraph	story	Every choice of a command has a control
 prose TabLeader::Dashed	story	Every choice of a command has a control
 prose TabLeader::Dotted	story	Every choice of a command has a control
 prose TabLeader::Line	story	Every choice of a command has a control
-prose TocNumbering::Numbered	story	A user sets the depth of a table of contents
 prose DateFieldFormat::Iso	story	Every choice of a command has a control
 prose DateFieldFormat::Short	story	Every choice of a command has a control
-toile Anchor::Free	story	Every connector shape a user can make
+toile BoolOp::Exclude	story	Every choice of a command has a control
 toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ConnectorKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
-toile ElementKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile DocType::Settings	engine	the account alone holds a settings document, and no board links to it
+toile ElementKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ElementKind::Drawing	engine	a stroke has a command of its own	ToileCommand::CommitStroke
-toile ElementKind::Frame	story	A new slide in one gesture
+toile ElementKind::Frame	engine	a frame has a command of its own	ToileCommand::DrawFrame
 toile ElementKind::Group	engine	a group has a command of its own	ToileCommand::GroupElements
 toile ElementKind::Image	engine	the Logic thread places a picture once its file is stored
 toile FontFamily::Other	story	A user adds a font to a document
 toile InitContent::Image	engine	the Logic thread places a picture once its file is stored
+toile InitContent::None	engine	a shape and a frame have a command of their own, and no page draws another element empty	ToileCommand::DrawShape
 toile MediaRef::*	engine	the Logic thread knows where the file of a picture stands
-toile OrderedStyle::LowerAlpha	story	Every choice of a command has a control
-toile OrderedStyle::LowerRoman	story	Every choice of a command has a control
-toile OrderedStyle::UpperAlpha	story	Every choice of a command has a control
-toile OrderedStyle::UpperRoman	story	Every choice of a command has a control
-toile PathType::Curved	story	Every connector shape a user can make
-toile PathType::Elbow	story	Every connector shape a user can make
-toile ReactionKind::Vote	story	The facilitation layer
-toile ShapeKind::Line	story	The shapes, the comments and the links a board promises
-toile ShapeKind::Triangle	story	The shapes, the comments and the links a board promises
+toile ShapeKind::Ellipse	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Flow	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Line	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Triangle	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile Sources::Keep	story	Every choice of a command has a control
 toile ZTarget::Index	story	Every choice of a command has a control
 trame CellFormat::Custom	story	A user types a number format
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
 trame CondFormatKind::BottomN	story	Data tools, second pass
+trame CondFormatKind::BottomNPercent	story	Data tools, second pass
 trame CondFormatKind::ColorScale2	story	Data tools, second pass
 trame CondFormatKind::ColorScale3	story	Data tools, second pass
 trame CondFormatKind::DataBar	story	Data tools, second pass

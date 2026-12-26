@@ -62,30 +62,28 @@ impl TrameState {
         });
     }
 
-    /// Read what the formulas of the data rules and of the conditional formats
-    /// of `sheet` become.
+    /// Read what the formulas of the conditional formats of `sheet` become. No
+    /// other rule stores one.
     fn rename_in_rules(&self, by: Renaming<'_>, sheet: &Id<Sheet>, writes: &mut Writes) {
-        for root in [SheetRoot::Validations, SheetRoot::CondFormats] {
-            let map = self.sheet_map(root, sheet);
-            map.for_each(|key, value| {
-                let loro::ValueOrContainer::Value(value) = value else {
-                    return;
-                };
-                let Some(mut mark) = Mark::read(root, &value) else {
-                    return;
-                };
-                let mut changed = false;
-                for operand in mark.operands() {
-                    if let Some(after) = renamed(by, operand) {
-                        *operand = after;
-                        changed = true;
-                    }
+        let map = self.sheet_map(SheetRoot::CondFormats, sheet);
+        map.for_each(|key, value| {
+            let loro::ValueOrContainer::Value(value) = value else {
+                return;
+            };
+            let Some(mut mark) = Mark::read(SheetRoot::CondFormats, &value) else {
+                return;
+            };
+            let mut changed = false;
+            for operand in mark.operands() {
+                if let Some(after) = renamed(by, operand) {
+                    *operand = after;
+                    changed = true;
                 }
-                if changed && let Some(value) = mark.stored() {
-                    writes.add(Step::Put, &map, key, value);
-                }
-            });
-        }
+            }
+            if changed && let Some(value) = mark.stored() {
+                writes.add(Step::Put, &map, key, value);
+            }
+        });
     }
 }
 

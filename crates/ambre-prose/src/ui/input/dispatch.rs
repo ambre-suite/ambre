@@ -353,6 +353,11 @@ impl ProseUiState {
                     self.enter_band(side, None, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
                     self.number_pages(send);
+                } else if *id == crate::ui::commands::PICTURE_DELETE {
+                    // The entry removes it as the key does (`PROSE-UI-645`).
+                    if let Some(picture) = self.selected_picture() {
+                        self.remove_picture(picture, send);
+                    }
                 } else if *id == crate::ui::commands::FOOTNOTE {
                     self.add_note(send);
                 } else if crate::ui::commands::NOTE_MENU.contains(id) {
@@ -710,6 +715,9 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         if !self.take_selection(send) {
+            return Consumed::Yes;
+        }
+        if self.break_code(send).is_yes() {
             return Consumed::Yes;
         }
         self.form_at_break(send);

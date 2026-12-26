@@ -573,6 +573,15 @@ pub(in crate::read) fn one_slide(
     tree: &str,
     extra: &[(&str, &'static str, &str, String)],
 ) -> Vec<u8> {
+    one_slide_over("", tree, extra)
+}
+
+/// As [`one_slide`], with `defaults` after the list of the slides.
+pub(in crate::read) fn one_slide_over(
+    defaults: &str,
+    tree: &str,
+    extra: &[(&str, &'static str, &str, String)],
+) -> Vec<u8> {
     let ns = "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" \
               xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" \
               xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
@@ -609,7 +618,7 @@ pub(in crate::read) fn one_slide(
         Some(PRESENTATION),
         Payload::new(
             format!(
-                "<p:presentation {ns}><p:sldIdLst><p:sldId id=\"256\" r:id=\"{}\"/></p:sldIdLst></p:presentation>",
+                "<p:presentation {ns}><p:sldIdLst><p:sldId id=\"256\" r:id=\"{}\"/></p:sldIdLst>{defaults}</p:presentation>",
                 sid.as_str()
             )
             .into_bytes(),
@@ -784,4 +793,83 @@ fn a_chart_without_its_part_is_named_as_dropped() {
             .get(),
         1
     );
+}
+
+/// Each shape of a flow chart leaves as its
+/// preset and reads back with the same slant or lid. A wide box and a tall
+/// one hold. A connector keeps the side it holds on to, on all four.
+#[test]
+fn a_flow_shape_and_the_side_of_its_connector_survive_the_file() {
+    for (w, h) in [(160.0, 90.0), (60.0, 240.0)] {
+        for geometry in [
+            Geometry::Diamond,
+            Geometry::Parallelogram { lean: pt(w * 0.18) },
+            Geometry::Hexagon { lean: pt(w * 0.18) },
+            Geometry::Cylinder { lid: pt(h * 0.05) },
+        ] {
+            let node = |x: f32| {
+                Item::Shape(Shape {
+                    name: "Step".to_owned(),
+                    at: placed(x, 20.0, w, h),
+                    geometry: geometry.clone(),
+                    fill: Some(Rgba::from_bits(0xFF00_00FF)),
+                    line: None,
+                    text: None,
+                })
+            };
+            let mut items = vec![node(10.0), node(400.0)];
+            let sites = [Site::Top, Site::Left, Site::Bottom, Site::Right];
+            for site in sites {
+                let end = |item: usize| ConnectorEnd {
+                    at: SlidePoint {
+                        x: pt(30.0),
+                        y: pt(40.0),
+                    },
+                    attached: Some(Attachment {
+                        item: Pos::<SlideItems>::from_usize(item),
+                        site,
+                    }),
+                };
+                items.push(Item::Connector(Connector {
+                    name: "Link".to_owned(),
+                    route: Route::Straight,
+                    start: end(0),
+                    end: end(1),
+                    line: Line {
+                        colour: Rgba::from_bits(0x0000_00FF),
+                        width: pt(1.0),
+                    },
+                    start_cap: Cap::Plain,
+                    end_cap: Cap::Arrow,
+                }));
+            }
+            let mut deck = sample();
+            deck.slides.truncate(1);
+            deck.slides[0].items = items;
+            let read = round_trip(&deck);
+            let mut held = Vec::new();
+            for item in &read.slides[0].items {
+                match item {
+                    Item::Shape(shape) => {
+                        let length = |g: &Geometry| match g {
+                            Geometry::Parallelogram { lean } | Geometry::Hexagon { lean } => {
+                                lean.get()
+                            }
+                            Geometry::Cylinder { lid } => lid.get(),
+                            _ => 0.0,
+                        };
+                        assert_eq!(
+                            std::mem::discriminant(&shape.geometry),
+                            std::mem::discriminant(&geometry)
+                        );
+                        let drift = length(&shape.geometry) - length(&geometry);
+                        assert!(drift.abs() < 0.01, "{geometry:?}: {:?}", shape.geometry);
+                    }
+                    Item::Connector(c) => held.extend(c.start.attached.map(|a| a.site)),
+                    Item::Picture(_) => {}
+                }
+            }
+            assert_eq!(held, sites, "{geometry:?}");
+        }
+    }
 }

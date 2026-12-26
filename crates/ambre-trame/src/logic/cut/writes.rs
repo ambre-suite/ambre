@@ -10,8 +10,7 @@ pub(in crate::logic) enum Step {
     Put,
     /// A key that goes.
     Clear,
-    /// A value of the block. It takes a free key only: a data rule wider than
-    /// the block stays on a key both open on, since it rules more cells.
+    /// A value of the block. It takes a free key only.
     Land,
 }
 

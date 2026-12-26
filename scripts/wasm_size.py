@@ -50,8 +50,9 @@ ROOT = Path(__file__).resolve().parent.parent
 # story row (`ARCH-095`). It held 4,000,000 until the owner's ruling of
 # 2026-12-25, which covers the last stories of the MVP. It held 4,080,000 until
 # the owner's ruling of 2026-12-26: a ceiling stops no story of the MVP. It
-# held 4,130,000 until the notes of a page passed it by 2,040 bytes that day.
-BUDGET = 4_200_000
+# held 4,130,000 until the notes of a page passed it by 2,040 bytes that day,
+# then 4,200,000 until the pictures of a text left 22,338 bytes of it.
+BUDGET = 4_350_000
 
 # The raw wasm bytes of the first download, the two raw ceilings that fail a
 # build. Main sits at least 2 % above the measure of `main`, rounded up to
@@ -87,11 +88,13 @@ BUDGET = 4_200_000
 # held 12,750,000 by the owner's ruling of 2026-12-23. By the owner's ruling of
 # 2026-12-25, Main now holds 13,050,000 and Sync 1,600,000, once for every
 # story left in the MVP. It rose to 13,200,000 on 2026-12-26, when the bands of
-# a page and the shapes of a board took it over. A trim at the end of the MVP
-# follows.
+# a page and the shapes of a board took it over. Sync rose to 1,650,000 the same
+# day, for the member who leaves a space. Main then rose to 13,600,000, when the
+# contents, the pictures and the code of a text took it to 13,245,970, with room
+# for the charts and the rules of a sheet. A trim at the end of the MVP follows.
 CEILINGS = {
-    "Main": 13_200_000,
-    "Sync": 1_600_000,
+    "Main": 13_600_000,
+    "Sync": 1_650_000,
 }
 
 # The brotli budget of each lazy artefact, its row of `ambre-spec-budgets.md

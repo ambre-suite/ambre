@@ -15,8 +15,10 @@ use crate::logic::command::{
     Viewport,
 };
 use crate::logic::connector::outline_meets;
+use crate::logic::fit::refit;
 use ambre_core::id::{Connector, Document, Element, Id};
 
+use crate::logic::document::style_keys::{self, StyleReading, Styled};
 use crate::logic::document::values::{
     ElementKind, ElementStyle, LinkTarget, ShapeKind, StrokePoint, UnitFraction,
 };
@@ -25,10 +27,10 @@ use crate::logic::stroke::smooth_stroke;
 use super::ToileState;
 use super::codec::has_type;
 use super::codec::{
-    bin_of, body_of, connector_label, doc_type_from_tag, f64_of, kind_of, locked, path_of,
-    read_connector, rotation_of, stored_rect, str_of,
+    bin_of, body_of, connector_label, doc_type_from_tag, drawn_path, f64_of, kind_of, locked,
+    read_connector, rotation_of, str_of, stroke_aabb,
 };
-use super::names::{BoardKey, ConnectorKey, ElementKey, Fields, board};
+use super::names::{BoardKey, ElementKey, Fields, board};
 
 /// The stored file an image element names, `None` when it names none or
 /// a peer wrote an address that does not parse.
@@ -130,8 +132,12 @@ impl ToileState {
         let meets = |id: &Id<Connector>| {
             wires.get(id).and_then(|w| {
                 let wide = frame.inflate(w.reach.get(), w.reach.get());
-                let hull = w.conn.hull(&self.bounds)?;
-                let path = hull.overlaps(wide).then(|| w.conn.route(&self.bounds))??;
+                let ends = w.conn.ends(self.standing())?;
+                let path = w
+                    .conn
+                    .hull(ends)
+                    .overlaps(wide)
+                    .then(|| w.conn.route(ends))?;
                 outline_meets(&path, wide).then_some(path)
             })
         };
@@ -275,7 +281,7 @@ impl ToileState {
     /// (`toile-presentation`). The elements are the frame's **declared**
     /// `children`, membership being explicit, not spatial. Each carries the
     /// unrotated element rect, its rotation, and the style opacity / fill the
-    /// solver interpolates. The rect is the raw `x/y/w/h` (not the
+    /// solver interpolates. The rect is the drawn one (not the
     /// rotation-expanded `bounds` cache) with rotation kept separate, mirroring
     /// `display_element` so the tween matches what the
     /// renderer paints. A child whose element map is gone is skipped. Read-only:
@@ -286,13 +292,13 @@ impl ToileState {
             .into_iter()
             .filter_map(|id| {
                 let em = self.element_map(&id)?;
-                let style = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
+                let style = self.style_read(&em);
                 // A group carries no stored geometry: its rect is the derived
                 // member-union AABB, read from the bounds cache.
                 let bounds = if has_type(&em, ElementKind::Group) {
                     self.bounds.get(&id).copied().unwrap_or_default()
                 } else {
-                    stored_rect(&em)
+                    self.drawn_box(&id, &em)
                 };
                 Some(SnapElement {
                     id,
@@ -315,7 +321,7 @@ impl ToileState {
         if has_type(&em, ElementKind::Group) {
             Some(self.bounds.get(id).copied().unwrap_or_default())
         } else {
-            Some(stored_rect(&em))
+            Some(self.drawn_box(id, &em))
         }
     }
 
@@ -328,10 +334,10 @@ impl ToileState {
             let r = self.bounds.get(id).copied().unwrap_or_default();
             Rect::new(r.x0, r.y0, r.x0 + r.width(), r.y0 + r.height())
         } else {
-            stored_rect(&em)
+            self.drawn_box(id, &em)
         };
         let rot = rotation_of(&em);
-        let style = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
+        let style = self.style_read(&em);
         let kind = kind_of(&em);
         // World transform: rotation about the AABB center.
         let center = bounds.center();
@@ -360,6 +366,8 @@ impl ToileState {
             link: self.link_read(bin_of(&em, ElementKey::Link).as_deref()),
             group,
             frame,
+            laid: self.laid_frame(id),
+            placed_by: self.placer_of(id),
         })
     }
 
@@ -376,6 +384,9 @@ impl ToileState {
             ElementKind::Shape(ShapeKind::Triangle) => {
                 DisplayGeom::Triangle(body_of(em).unwrap_or_default())
             }
+            ElementKind::Shape(ShapeKind::Flow(shape)) => {
+                DisplayGeom::Flow(shape, body_of(em).unwrap_or_default())
+            }
             ElementKind::Shape(ShapeKind::Line) => {
                 let mut p = BezPath::new();
                 p.move_to((bounds.x0, bounds.y0));
@@ -383,7 +394,7 @@ impl ToileState {
                 DisplayGeom::Path(p)
             }
             ElementKind::Shape(ShapeKind::Path) => {
-                DisplayGeom::Path(path_of(em).unwrap_or_default())
+                DisplayGeom::Path(drawn_path(em, bounds).unwrap_or_default())
             }
             // An image or an embed that names no source paints its placeholder.
             ElementKind::Image => DisplayGeom::Image(image_address(em)),
@@ -416,14 +427,14 @@ impl ToileState {
             // A body the map lacks draws as an empty one.
             ElementKind::Sticky => DisplayGeom::Sticky(body_of(em).unwrap_or_default()),
             ElementKind::Text => DisplayGeom::Text(body_of(em).unwrap_or_default()),
-            ElementKind::Drawing => DisplayGeom::Stroke(self.stroke_of(em)),
+            ElementKind::Drawing => DisplayGeom::Stroke(self.stroke_of(em, bounds)),
         }
     }
 
     /// The smoothed samples of a freehand stroke, in world units, as the board
-    /// draws them. No samples read as an empty stroke, which is not a decode
+    /// draws them in the box `at` (`TOILE-383`). No samples read as an empty stroke, which is not a decode
     /// failure.
-    pub(super) fn stroke_of(&self, em: &Fields<ElementKey>) -> Vec<kurbo::Point> {
+    pub(super) fn stroke_of(&self, em: &Fields<ElementKey>, at: Rect) -> Vec<kurbo::Point> {
         let raw = bin_of(em, ElementKey::Points).unwrap_or_default();
         let pts: Vec<StrokePoint> = postcard::from_bytes::<Vec<StoredPoint>>(&raw)
             .map(|stored| {
@@ -442,27 +453,26 @@ impl ToileState {
             });
         let mut out = Vec::new();
         smooth_stroke(&pts, &mut out);
+        if let Some(fit) = refit(stroke_aabb(&pts), at) {
+            for point in &mut out {
+                *point = fit * *point;
+            }
+        }
         out
     }
 
-    /// Decode a `"style"` register, noting a blob this build cannot read
-    /// (`SCHEMA-003`) before falling back to the default look.
-    ///
-    /// The fallback itself is unavoidable, since an unreadable register cannot be
-    /// drawn as anything else. The rule is about the notice, not the pixels.
-    ///
-    /// A map that holds no register reads as the default look, with no notice.
-    pub(super) fn style_read(&self, bytes: Option<&[u8]>) -> ElementStyle {
-        let Some(bytes) = bytes else {
-            return ElementStyle::default();
-        };
-        ElementStyle::try_from_bytes(bytes).unwrap_or_else(|| {
-            self.note_undecodable(bytes);
-            ElementStyle::default()
-        })
+    /// The style the map of an element or of an arrow holds, noting a stored
+    /// value this build cannot read (`SCHEMA-003`). That field shows as the
+    /// base of its map, and the others as they are stored.
+    pub(super) fn style_read<K: Styled>(&self, map: &Fields<K>) -> ElementStyle {
+        let (style, reading) = style_keys::read(map);
+        if reading == StyleReading::Partial {
+            self.note_unread();
+        }
+        style
     }
 
-    /// Decode a `"link"` register the same way. A missing or empty register is
+    /// Decode a `"link"` register, noting one this build cannot read. A missing or empty register is
     /// an element carrying no link, which is not a decode failure.
     fn link_read(&self, bytes: Option<&[u8]>) -> Option<LinkTarget> {
         let bytes = bytes.filter(|b| !b.is_empty())?;
@@ -484,9 +494,8 @@ impl ToileState {
         Some(DisplayConnector {
             id: id.clone(),
             path,
-            // A connector minted before the field existed holds no register,
-            // which reads as the default: the same look it had.
-            style: self.style_read(bin_of(&cm, ConnectorKey::Style).as_deref()),
+            path_type: conn.path_type,
+            style: self.style_read(&cm),
             arrows: conn.arrows,
             // A connector minted before the caption field carries none.
             label: connector_label(&cm).unwrap_or_default(),

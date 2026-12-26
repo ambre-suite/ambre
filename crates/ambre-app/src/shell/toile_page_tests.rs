@@ -22,6 +22,7 @@ use ambre_toile::message::{
     ToileCommand, ToileEvent,
 };
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
 
 use super::page::{
     Listeners, Shown, clear_body, document, el, fill, labelled, mount, pipe, send_key, set_address,
@@ -35,6 +36,14 @@ const RECT: (f64, f64) = (100.0, 80.0);
 /// Where [`Page::open`] puts its three rectangles, `a`, `b` and `c`. The middle
 /// of the three is the origin of the board, which the page shows at its centre.
 const AT: [(f64, f64); 3] = [(-275.0, -65.0), (-75.0, -15.0), (175.0, -45.0)];
+
+/// What the converter thread reads in [`super::page::SQUARE`].
+fn decoded_square() -> ambre_convert::images::Pixels {
+    ambre_convert::images::Pixels {
+        size: ambre_core::Size::new(Px::new(4), Px::new(4)),
+        rgba: ambre_core::Payload::new(vec![0; 64]),
+    }
+}
 
 /// A board and everything around it.
 pub(super) struct Page {
@@ -55,6 +64,10 @@ pub(super) struct Page {
     pub(super) shown: Option<DisplayViewport>,
     /// The commands the document took, in order.
     sent: Vec<ToileCommand>,
+    /// The documents the page opened and has not closed.
+    pub(super) live: Vec<Id<Document>>,
+    /// What follows the address, as the launcher polls it.
+    route: crate::route_binding::RouteBinding,
     pub(super) toile: ambre_toile::ui::ToileSignals,
     /// The documents of the user.
     pub(super) docs: RwSignal<Vec<crate::landing::DocItem>>,
@@ -146,6 +159,21 @@ impl Page {
         let mut keymap = Keymap::new();
         ambre_toile::chrome::bind_keys(&mut keymap);
         crate::platform::install_command_keys(keymap, shell.commands());
+        // An open waits for the inviters this account kept: none.
+        let kept = crate::kept::KeptInviters::default();
+        let ada = Id::<User>::mint();
+        kept.signed_in(ada);
+        kept.read(ada, Vec::new());
+        let switcher: crate::slot::Slot<_> = Rc::default();
+        *switcher.borrow_mut() = Some(crate::host::doc_switcher(Rc::clone(&host), pipe));
+        let route = crate::route_binding::RouteBinding::new(
+            switcher,
+            outbox.clone(),
+            ambre_canvas::RafControl::default(),
+            RwSignal::new(None),
+            RwSignal::new(Default::default()),
+            kept,
+        );
         let mut page = Self {
             state,
             host,
@@ -160,6 +188,8 @@ impl Page {
             _listeners: listeners,
             shown: None,
             sent: Vec::new(),
+            live: Vec::new(),
+            route,
             toile,
             docs: shell.docs(),
         };
@@ -191,12 +221,19 @@ impl Page {
     }
 
     /// Hand the page what the document answers. Each picture it stores gets
-    /// its address at once, as the relay gives it.
+    /// its address at once, as the relay gives it. Each picture it reads comes
+    /// back at once too, as the converter thread gives it.
     fn serve(&mut self, outcome: ambre_toile::ToileOutcome) {
         self.answer(outcome.display);
         for request in outcome.requests {
-            let ambre_toile::ToileRequest::UploadMedia { id, .. } = request else {
-                continue;
+            let id = match request {
+                ambre_toile::ToileRequest::UploadMedia { id, .. } => id,
+                ambre_toile::ToileRequest::DecodePicture { id, .. } => {
+                    let outcome = self.state.handle_decoded(id, Ok(decoded_square()));
+                    self.serve(outcome);
+                    continue;
+                }
+                _ => continue,
             };
             let stored = ambre_bus::RestEvent::MediaUploaded {
                 document_id: self.id,
@@ -227,18 +264,36 @@ impl Page {
             );
         }
         self.host.borrow_mut().publish_copy();
+        self.take_commands()
+    }
+
+    /// Hand the document what the page sent, and the page what it answers.
+    fn take_commands(&mut self) -> bool {
         self.outbox.flush();
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
-            let LogicCommand::App { command, .. } = command else {
-                continue;
+            let command = match command {
+                LogicCommand::App { command, .. } => command,
+                LogicCommand::OpenDocument { document_id, .. } => {
+                    self.live.push(document_id);
+                    continue;
+                }
+                LogicCommand::CloseDocument { document_id } => {
+                    self.live.retain(|id| *id != document_id);
+                    continue;
+                }
+                _ => continue,
             };
             let Ok(command) = Embed::<ToileCommand>::project(command) else {
                 panic!("a command of a board");
             };
             took = true;
             self.sent.push(command.clone());
-            let outcome = self.state.handle_command(command);
+            let outcome = if ToileState::conversion_family(&command).is_some() {
+                self.state.handle_conversion(command)
+            } else {
+                self.state.handle_command(command)
+            };
             self.serve(outcome);
         }
         took
@@ -291,6 +346,34 @@ impl Page {
             self.press_at(middle(index), PointerButton::Primary, mods);
             self.settle().await;
         }
+    }
+
+    /// The address of this board. A test that ran before can still move the
+    /// address of the page, so none reads it back.
+    pub(super) fn own_address(&self) -> String {
+        format!("/toile/{}", self.id)
+    }
+
+    /// Go to the address `path`, as a link of the page does. The canvas of the
+    /// home is frozen, so no frame of the board runs after it.
+    pub(super) fn go_to(&mut self, path: &str) {
+        set_address(path);
+        self.route.poll();
+        self.take_commands();
+    }
+
+    /// Give the board a canvas of `size`, laid out by the browser.
+    pub(super) async fn resize_canvas(&mut self, size: (u32, u32)) {
+        let canvas: web_sys::HtmlCanvasElement = document()
+            .create_element("canvas")
+            .unwrap()
+            .unchecked_into();
+        let style = format!("position:fixed;width:{}px;height:{}px", size.0, size.1);
+        canvas.set_attribute("style", &style).unwrap();
+        document().body().unwrap().append_child(&canvas).unwrap();
+        crate::host::watch_size(&canvas, &self.host);
+        self.settle_later().await;
+        canvas.remove();
     }
 
     /// Press the board at `at`.
