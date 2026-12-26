@@ -66,7 +66,8 @@
 | `sync` | The one part of the client that talks to the network. | partial | 115 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
+| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | design-only | 49 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 28 implemented, 23 partial, 2 design-only. 2880 contract rows, 18 loose.**
+**54 features: 28 implemented, 23 partial, 3 design-only. 2929 contract rows, 18 loose.**
