@@ -90,6 +90,8 @@ sequence has already moved.
 | `SRV-135` | `FRAME` | Dropping a snapshot MUST NOT drop a delta. | this spec section 3 | `ambre_server::routes::tests::a_signed_report_drops_a_pending_snapshot_alone` -- the three deltas the snapshot covered all stay | none | verified |
 | `SRV-264` | `POST` | A compaction pass MUST keep at most the two most recent snapshots of a document, besides the ones `SRV-131` holds. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-083` | `ambre_server::compaction::db_tests::a_pass_keeps_the_deltas_past_the_older_kept_snapshot` -- five snapshots confirmed at the threshold over 2 750 deltas leave the two latest snapshots and the 750 deltas past the older one, under the bound of the budget row, on the database tier, behind the feature the test recipe carries (`ambre-spec-testing.md section 5`) | none | verified |
 | `SRV-277` | `POST` | The compaction pass MUST run once each pass period of `ambre-spec-budgets.md section 6`, start to start: the snapshot threshold over the design delta rate. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-264` | `ambre_server::compaction::tests::the_pass_period_lets_one_threshold_in_at_the_design_rate` -- at the design rate, a document adds one threshold of deltas between two passes, and no more; `::the_loop_runs_one_pass_each_period` -- on a paused clock, the loop runs no pass before the first period, then one pass each period over three periods; `::a_deployment_keeps_its_cadence_whatever_the_variable_says` -- the variable of a test counts in development mode alone | none | verified |
+| `SRV-493` | `FRAME` | A snapshot MUST NOT leave pending while an older one that left it folds more deltas. | this spec section 3; `SRV-126`, `SRV-128` | `ambre_server::compaction::db_tests::a_snapshot_that_folds_less_is_never_served` -- database tier: one that folds less stays pending under its author's word and another member's, an open is still served the fuller one, and the next that folds as many replaces it | none | verified |
+| `SRV-494` | `POST` | Given a writer who asks for the deltas from the horizon of the served snapshot on, the relay MUST ask it for a snapshot when a member who left sealed or confirmed the served one. It MUST NOT ask for a locked segment, nor while a request stands. | this spec section 3; `SRV-038`, `SRV-493`; `ambre-spec-budgets.md section 6` | `ambre_server::ws::handler::message::access_tests::a_client_that_resumes_replaces_the_snapshot_of_a_past_member` -- database tier: the writer is asked once, and a viewer, a client that holds less, and anyone while both are members are not; `ambre_server::routes::channels::tests::a_locked_segment_asks_no_client_to_replace_its_snapshot` -- the members of the `meta` decide for a segment, and a locked one asks nobody | none | verified |
 
 ### 1.5 A client asks for what it missed
 
@@ -221,7 +223,7 @@ it to every writer that asks.
 * **Boundary.** the relay orders bytes it cannot read. What it learns is the routing set of
   `ZK-007`: which key wrote to which document, at which clock, and how large the delta was.
   `SRV-001` keeps the delta out of the logs.
-* **Verification.** 102 `verified`. The ordering, the storage and the replay hold. So does each step
+* **Verification.** 104 `verified`. The ordering, the storage and the replay hold. So does each step
   of a segment's life, from its close to its fold, and the thread of a root. The recovery paths are
   driven through real failures: a register that refuses inserts, a queue that refuses pushes, an
   index that cannot be read.
@@ -403,6 +405,20 @@ removes every delta at or below the lowest horizon of the snapshots the document
 (`SRV-039`, `SRV-083`). Each pass keeps the two most
 recent, and never drops the reference nor the latest snapshot its author confirmed alone (`SRV-131`,
 `SRV-264`).
+
+**A snapshot that folds less.** A client that refused the served snapshot holds a hole, and names a
+horizon below it. The relay keeps the snapshot it sends pending (`SRV-493`). Served, it would hide
+the fuller one, and the deltas between the two may be gone.
+
+**The snapshot of a member who left.** An open refuses a snapshot whose author or confirmer lost
+their standing, unless their removal named it (`ambre-spec-membership.md`, `SYNC-401`). The deltas
+it folds may be gone, so the document would open for no newcomer. The relay asks the next writer who
+resumes the document with a copy for a new snapshot (`SRV-494`). It asks one document at a time, as
+members open them, so a removal causes no burst.
+
+This heals nothing in three cases. With one member left, nobody confirms the new snapshot when its
+author's word alone does not suffice (`SRV-126`). When no writer kept a copy, nobody can seal one.
+A locked segment is not asked: its final snapshot is replaced through a lease only (`SRV-200`).
 
 **Why two snapshots.** No client is ever served an older snapshot: an open gets the latest one
 (`SRV-128`). The older snapshot covers an open that was served it just before a newer one was

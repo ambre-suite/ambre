@@ -2246,6 +2246,7 @@ ambre-protocol | src/ws.rs | crate::ws | WireDecodeError::UnsupportedVersion.0 |
 ambre-protocol | src/ws.rs | crate::ws | WireDecodeError::is_from_newer_peer() | ret | bool	generic	raw unparsed wire version byte, may lie outside Version's range
 ambre-server | src/compaction.rs | crate::compaction | past_threshold() | ret | bool	generic	predicate result
 ambre-server | src/compaction.rs | crate::compaction | should_ask() | ret | bool	generic	predicate result
+ambre-server | src/compaction.rs | crate::compaction | claimed() | ret | bool	generic	predicate result
 ambre-server | src/compaction.rs | crate::compaction | Cadence::is_checked() | ret | bool	generic	predicate result
 ambre-server | src/db/channel_membership.rs | crate::db::channel_membership | add_channel_member_if_absent() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | decode_digest(stored) | param | Option<Vec<u8>>	generic	generic codec/parser/bytes API
@@ -2257,6 +2258,7 @@ ambre-server | src/db/deltas.rs | crate::db::deltas | KEEP_HIGH_WATER | const | 
 ambre-server | src/db/deltas.rs | crate::db::deltas | GONE | const | &str	free-text	SQL column list a trim returns
 ambre-server | src/db/deltas.rs | crate::db::deltas | attach_wire() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | document_holds_media() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/db/content.rs | crate::db::content | outlives_its_member() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | parse_status(text) | param | &str	generic	generic codec/parser/bytes API
 ambre-server | src/db/key_rotation.rs | crate::db::key_rotation | rotation_owed() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/decode.rs | crate::db::decode | <Option<ambre_core::SegmentState> as TryFrom<PgOptState>>::Error | assoc | String	generic	an error that echoes the refused stored segment state
