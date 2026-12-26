@@ -4429,6 +4429,7 @@ ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined() | ret |
 ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined(rest) | param | &str	foreign-api	the SVG text after an ampersand, from str::get
 ambre-convert | src/engine/svg.rs | crate::engine::svg | is_shape() | ret | bool	generic	predicate: whether a node is a shape a marker sits on
 ambre-convert | src/engine/svg.rs | crate::engine::svg | vertices() | ret | usize	local	an upper bound on the vertices of a shape, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::inflate() | ret | bool	generic	predicate: whether the inflate just charged keeps the file within its budget
 ambre-convert | src/images.rs | crate::images | SvgPaint::Solid.opacity | field | f32	foreign-api	the opacity usvg gives a paint, from 0 to 1: the drawing mirrors the usvg schema, and Toile clamps it into a Bounded<Opacity>
 ambre-convert | src/images.rs | crate::images | SvgPoint.x | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
 ambre-convert | src/images.rs | crate::images | SvgPoint.y | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
@@ -5267,12 +5268,13 @@ ambre-convert | src/jpeg.rs | crate::jpeg | is_frame(marker) | param | u8	foreig
 ambre-convert | src/jpeg.rs | crate::jpeg | is_jpeg() | ret | bool	generic	predicate: whether a file opens as a JPEG
 ambre-convert | src/engine/picture/raster.rs | crate::engine::picture::raster | Canvas.rgba | field | Vec<u8>	local	the RGBA samples of the logical screen of the private GIF composition, which only the decode reads
 ambre-convert | src/engine/picture/raster.rs | crate::engine::picture::raster | Canvas::compose() | ret | Vec<u8>	local	the RGBA samples of the screen as one frame shows it, which the private decode scales and wraps as a Frame at once
-ambre-convert | src/engine/picture/raster.rs | crate::engine::picture::raster | to_rgba() | ret | Vec<u8>	local	the RGBA samples of the private PNG decode, which it scales and wraps as Pixels at once
-ambre-convert | src/engine/picture/raster.rs | crate::engine::picture::raster | to_rgba(samples) | param | Vec<u8>	local	the eight-bit samples the png decoder wrote, in the colour type its output info names
+ambre-convert | src/engine/picture/png.rs | crate::engine::picture::png | to_rgba() | ret | Vec<u8>	local	the RGBA samples of the private PNG decode, which it scales and wraps as Pixels at once
+ambre-convert | src/engine/picture/png.rs | crate::engine::picture::png | to_rgba(samples) | param | Vec<u8>	local	the eight-bit samples the png decoder wrote, in the colour type its output info names
 ambre-convert | src/raster.rs | crate::raster | PNG_SIGNATURE | const | [u8;8]	foreign-api	the eight-byte signature the PNG format fixes
 ambre-convert | src/raster.rs | crate::raster | GIF_SIGNATURES | const | [&[u8;6];2]	foreign-api	the two six-byte signatures the GIF format fixes
 ambre-convert | src/raster.rs | crate::raster | is_png() | ret | bool	generic	predicate: whether a file opens as a PNG
 ambre-convert | src/raster.rs | crate::raster | is_gif() | ret | bool	generic	predicate: whether a file opens as a GIF
+ambre-convert | src/images.rs | crate::images | may_decode() | ret | bool	generic	predicate: whether one more picture of the file may decode
 ambre-core | src/fingerprint.rs | crate::fingerprint | <InviterPin as crate::FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of FixedBytes<InviterPin>, which states its width
 ambre-logic | src/converter_thread.rs | crate::converter_thread | ConverterThread::is_over() | ret | bool	generic	predicate: whether the Logic thread dropped its end and nothing waits
 ambre-logic | src/converter_thread.rs | crate::converter_thread | Offload::has_answers() | ret | bool	generic	predicate: whether an answer of the converter thread waits
@@ -5388,6 +5390,21 @@ ambre-pptx | src/report.rs | crate::report | DeckConstruct::label() | ret | &'st
 ambre-toile | src/logic/interop/deck_import.rs | crate::logic::interop::deck_import | SLIDE_GAP | const | f64	math	the share of the slide width left between two imported frames
 ambre-toile | src/logic/interop/batch.rs | crate::logic::interop::batch | ImportFrame.name | field | String	free-text	the title of a slide, as the user typed it
 ambre-toile | src/logic/interop/batch.rs | crate::logic::interop::batch | ImportFrame.notes | field | Option<String>	free-text	the speaker notes of a slide, as the user typed them
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near.above | field | u8	local	one sample of the line above, which the private filter reads
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near.corner | field | u8	local	one sample of the line above, which the private filter reads
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near.left | field | u8	local	one sample of the line, which the private filter reads
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::of(above) | param | &[u8]	local	the samples of the line above, sliced from the private buffer
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::of(i) | param | usize	local	the place of a sample in the private line buffer
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::of(row) | param | &[u8]	local	the samples of one line, sliced from the private buffer
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::of(wide) | param | usize	local	the samples of one pixel, one to four, as the colour type states
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::predict() | ret | u8	math	the sample a PNG filter predicts, arithmetic modulo 256
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | RGBA | const | usize	math	the bytes of one RGBA pixel
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | SIGNATURE | const | [u8;8]	foreign-api	the eight bytes PNG fixes at the head of a file
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | put_chunk(data) | param | &[u8]	foreign-api	the bytes of a chunk, as the PNG file holds them
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | put_chunk(name) | param | [u8;4]	foreign-api	the four letters of a chunk type, which PNG fixes
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | put_chunk(out) | param | &mut Vec<u8>	local	the file under construction, wrapped in a Payload once whole
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | take_chunk() | ret | Option<([u8;4],&'a[u8])>	foreign-api	the type and the bytes of a chunk, as the PNG file holds them
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | take_chunk(rest) | param | &mut&'a[u8]	local	the unread end of the file, sliced from its Payload
 ambre-toile | src/logic/state/frames.rs | crate::logic::state::frames | ToileState::fill_frame_inner(name) | param | &str	free-text	the title of a frame, as the user typed it
 ambre-toile | src/logic/state/presentation.rs | crate::logic::state::presentation | ToileState::append_slides_inner(frames) | param | &[(Id<Frame>,&str)]	free-text	each frame of the deck beside its speaker notes, as the user typed them
 ambre-toile | src/ui/interop.rs | crate::ui::interop | PPTX_TYPE | const | &str	foreign-api	the media type a browser gives a PowerPoint file, which the drop gate matches

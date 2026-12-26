@@ -153,7 +153,7 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
    The flattened deck holds its items, its pictures and its text under three bounds
    (`TOILE-IO-162`, `TOILE-IO-194`);
 4. it reads the notes page, and records each construct the deck cannot hold. It decodes the
-   thumbnail of each JPEG picture, since the Main instance links no JPEG decoder (`ARCH-078`);
+   thumbnail of each picture, since the Main instance links no picture decoder (`ARCH-078`);
 5. an OpenDocument presentation takes the same steps over its own index: the master page of each
    page, then the parent chain of each style. Each length lands on the grid of English Metric Units.
    Each turn lands on the grid of a 60 000th of a degree. A file thus reads as its PowerPoint twin;
@@ -194,7 +194,7 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 | The reader flattens the master onto each slide | a master of the board, shared by its frames | the board has no master. A frame holds its own elements, so an inherited shape must exist on each frame to be seen there |
 | The reader answers the deck model the writer reads | a reader model of its own | the OpenDocument reader would need a third model, and the map onto the board could not be shared |
 | A background becomes the fill of the frame | a rectangle under every item | a rectangle that fills the frame takes every click on the slide, and the frame already paints a fill |
-| The Office module decodes the JPEG thumbnails | a decode on the converter thread per picture | each picture would cost a round trip of its own, and the import would hold until every answer came back |
+| The Office module decodes the thumbnails | a decode on the converter thread per picture | each picture would cost a round trip of its own, and the import would hold until every answer came back |
 | The OpenDocument reader lands each length and each turn on the grid of a PowerPoint part | the exact value of the file | the same presentation saved twice would land as two decks a few millionths of a point apart, and no rule could hold one to the other |
 | One point is one world unit | the slide fitted to a fixed frame width | the export writes a frame at one point per world unit (`TOILE-IO-173`), so the round trip keeps its geometry |
 | Each input fixture is imported, exported and imported again, and the two decks are compared as stored data (`TOILE-IO-172`) | comparing the bytes of the file read with the bytes of the file written | the zip order, the part names, the ids and the namespace prefixes differ with no defect. A byte comparison fails on each of them and holds nothing a user reads |

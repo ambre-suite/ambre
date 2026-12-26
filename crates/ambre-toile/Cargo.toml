@@ -57,11 +57,10 @@ i_overlay = { workspace = true }
 # the clipboard payload -- consistent with the inter-thread IPC protocol.
 postcard = { workspace = true }
 
-# Interop Phase 0 (`toile-import-export`): the raster codecs on the
-# Logic-thread import path. The SVG reader runs in the images converter
-# module, which hands the embedded pictures back to these codecs. No plaintext
-# ever leaves the client (`ZK-001`).
-image = { workspace = true }
+# The deflate of the PNG thumbnails a board reads and writes itself, so a
+# board opens and copies offline. Every other picture decodes in the images
+# converter module (`toile-media`).
+fdeflate = { workspace = true }
 # An exported picture carries its pixels as a `data:` URI, so a reader outside
 # Ambre resolves it (`TOILE-IO-087`). No key and no ciphertext go through it.
 base64 = { workspace = true }
@@ -95,6 +94,8 @@ js-sys = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 
 [dev-dependencies]
+# The PNG codec writes and reads the fixtures of the picture tests.
+image = { workspace = true, features = ["png"] }
 # Headless render tests: RecordingSurface mock DrawSurface + FixedClock.
 ambre-draw = { path = "../ambre-draw", features = ["testing"] }
 # The writer, so a test opens the file of a board back, on both targets.

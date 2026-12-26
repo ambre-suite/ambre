@@ -53,11 +53,6 @@ ambre-crdt      = { path = "../ambre-crdt" }
 # through the same interface. The Main instance links no converter
 # (`ARCH-078`).
 ambre-convert   = { path = "../ambre-convert", features = ["loader"] }
-# Tests craft a tiny PNG with it to drive a real Toile media import through
-# the dispatcher (service-plane routing, `toile-media`), on every target. The
-# Logic thread decodes no picture: a Murmure preview decodes on the converter
-# thread (`ARCH-097`), so Main links no GIF decoder (`ARCH-078`).
-image           = { workspace = true }
 
 # Fixture-only, host-only. `ambre-crypto` supplies `hash::chain_hash` for
 # the manifest digest; `serde_json` encodes the sidecar. `serde_json` is a
@@ -115,6 +110,11 @@ web-sys             = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+# Tests craft a tiny PNG with it to drive a real Toile media import through
+# the dispatcher (service-plane routing, `toile-media`), on every target. The
+# Logic thread decodes no picture: each decode runs on the converter thread
+# (`ARCH-097`), so Main links no picture decoder (`ARCH-078`).
+image = { workspace = true, features = ["png"] }
 # The probe that the content sums implement no `Serialize` (`BUS-001`).
 serde = { workspace = true }
 # The Murmure runtime's state, which the dispatch tests read and plant.

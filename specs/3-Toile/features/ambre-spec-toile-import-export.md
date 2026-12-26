@@ -108,7 +108,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-011` | `FRAME` | A rejected file MUST leave both the input bytes and the current board untouched. | this spec section 3; `ambre-spec-docfile.md section 3` | `ambre_toile::logic::state::docfile::tests::a_rejected_file_leaves_both_the_input_and_the_state_alone` -- it walks five rejection shapes and reads the bytes and the open board back after each | none | verified |
 | `TOILE-IO-089` | `FAIL` | A file the engine refuses MUST fail by name, never by a panic. | this spec section 3; `ambre-spec-docfile.md section 3` | `ambre_toile::logic::state::docfile::tests::a_corrupt_payload_under_a_valid_header_is_typed_not_a_panic`; cargo-fuzz -- `fuzz/fuzz_targets/toile_file.rs` wraps each input in a valid header, run by the CI `fuzz` job | none | verified |
 | `TOILE-322` | `FAIL` | Given a deck whose elements and connectors together pass the element bound, the import MUST be refused whole. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::interop::deck_import::tests::connectors_count_against_the_element_bound` -- two shapes and twenty connectors under a bound of ten | none | verified |
-| `TOILE-325` | `FAIL` | Given a file whose pictures take the decode budget of one import, the import MUST decode no further picture. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::interop::raster::tests::an_import_stops_decoding_at_its_budget` -- three pictures at the edge bound leave room, and a fourth spends it | none | verified |
+| `TOILE-325` | `FAIL` | Given a file whose pictures take the decode budget of one import, the import MUST decode no further picture. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_convert::engine::svg::tests::pictures_past_the_decode_budget_are_refused` -- four pictures at the edge bound read, and a fifth refuses the drawing; `ambre_convert::engine::office_tests::a_deck_past_the_decode_budget_is_refused` | none | verified |
 | `TOILE-IO-012` | `FAIL` | A `.ambre` file belonging to another app MUST be re-dispatched to that app, never coerced into Toile. | this spec section 3; `ambre-spec-docfile.md section 3` | `ambre_toile::logic::state::docfile::tests::a_trame_file_is_re_dispatched_not_coerced` | none | verified |
 
 ### 1.6 Import a Figma or a Miro board
@@ -387,7 +387,7 @@ The owner kept the margin and the density on 2026-12-10.
 * `logic/interop/png_export.rs` -- the region, the page camera and the bound of a PNG export;
 * `crates/ambre-convert/src/engine/png.rs` -- the replay, the coverage rasterizer and the PNG
   writer, in the PDF converter module;
-* `logic/interop/raster.rs` -- the decode, the bound and the thumbnail;
+* `logic/interop/raster.rs` -- the header, the bound and the request for a thumbnail;
 * `logic/interop/limits.rs` -- the four safety bounds;
 * `logic/interop/docfile.rs` and `logic/state/docfile.rs` -- the native pair, over the container
   `ambre-spec-docfile.md` owns;

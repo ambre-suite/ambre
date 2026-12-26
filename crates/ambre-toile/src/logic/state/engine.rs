@@ -166,7 +166,7 @@ pub struct ToileState {
     /// The file a converter module read for the import in flight, set by
     /// `handle_file_converted` for the length of one dispatch.
     pub(super) converted: Option<import::ConvertedFile>,
-    /// The JPEG pictures whose thumbnail the converter thread decodes, by the
+    /// The pictures whose thumbnail the converter thread decodes, by the
     /// ticket of each decode (`TOILE-IO-131`). Nothing is applied until the
     /// answer lands.
     pub(super) decoding:

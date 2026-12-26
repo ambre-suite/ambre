@@ -559,29 +559,11 @@ fn pictures_of(pdf_page: &PdfPage) -> impl Iterator<Item = &Validated<ContentHas
 
 /// A stored file as a page draws it. `None` when the bytes are neither a
 /// PNG nor a JPEG, or when their header declares no size or one past the
-/// import bound. Only the header is read: a JPEG is walked by `ambre_convert::jpeg`, since Main links no JPEG
-/// decoder (`TOILE-IO-131`).
+/// import bound. Only the header is read: Main links no picture decoder
+/// (`TOILE-IO-131`).
 #[must_use]
 pub fn stored_picture(bytes: Payload<MediaBytes>) -> Option<StoredPicture> {
-    let (format, size) = if ambre_convert::jpeg::is_jpeg(&bytes) {
-        (
-            ambre_draw::EncodedFormat::Jpeg,
-            ambre_convert::jpeg::stored_size(&bytes)?,
-        )
-    } else if image::guess_format(bytes.as_bytes()).ok()? == image::ImageFormat::Png {
-        let (width, height) = image::ImageReader::with_format(
-            std::io::Cursor::new(bytes.as_bytes()),
-            image::ImageFormat::Png,
-        )
-        .into_dimensions()
-        .ok()?;
-        (
-            ambre_draw::EncodedFormat::Png,
-            ambre_core::Size::new(ambre_core::Px::new(width), ambre_core::Px::new(height)),
-        )
-    } else {
-        return None;
-    };
+    let (format, size) = super::raster::stored_header(&bytes)?;
     // A peer wrote the blob, so a header past the import bound is refused
     // here too: the PDF module would expand it (`TOILE-IO-052`).
     super::Limits::default().check_image_dims(size).ok()?;

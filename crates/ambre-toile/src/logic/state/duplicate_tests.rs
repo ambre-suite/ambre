@@ -20,7 +20,7 @@ fn board_with_picture(address: &Validated<ContentHash>) -> ToileState {
         )
         .expect("a picture");
     let mut board = ToileState::new();
-    let asked = board.handle_command(ToileCommand::Interop(InteropRequest::Import(ToileImport {
+    let asked = board.command_decoded(ToileCommand::Interop(InteropRequest::Import(ToileImport {
         format: ToileImportFormat::Image(ambre_core::MediaType::from("image/png")),
         data: ambre_core::Payload::<ambre_client_core::FileBytes>::new(bytes),
         at: kurbo::Point::ZERO,

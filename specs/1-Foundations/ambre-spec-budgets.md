@@ -1478,6 +1478,18 @@
   the 2 % the story allowed. The paint of a Toile board counts 0.14 % more through the table, and
   keeps it.
 
+* **The PNG codec left Main on 2026-12-26.** Main linked the `png` codec and the `image` crate for the
+  pictures a board takes in. The converter thread now decodes each of them, as it did a JPEG
+  (`ARCH-116`). Main keeps a reader and a writer of its own thumbnails, over `fdeflate`. The builds
+  are `just size` on the session container, one before the change and one after.
+
+| Artefact | Raw before | Raw after | Brotli before | Brotli after |
+|---|---|---|---|---|
+| Main | 12 822 086 | 12 662 628 | 3 593 167 | 3 534 289 |
+| Images module | 959 802 | 960 364 | 292 317 | 292 059 |
+| Office module, which decodes the pictures of a deck | 1 956 781 | 2 051 624 | 525 550 | 551 888 |
+| First download | -- | -- | 4 063 528 | 4 004 627 |
+
 **The Main instance, per contribution.** Estimates, and why the lazy-loading rule above exists.
 
 | Contribution | Estimated raw | Estimated gzip | Notes |
@@ -1592,7 +1604,7 @@
 | Canvas GPU buffer, one batch | 8 MiB | `BUFFER_MAX_BYTES` in `ambre-canvas`. A buffer doubles to fit its batch, and a peer sizes the paths of a board. A path mesh that would pass the bound is dropped, and a batch past it draws nothing that frame (`CANVAS-109`) |
 | Trame PDF export, pages | 2 000 | `PDF_EXPORT_MAX_PAGES` in `ambre-trame`. One far cell sizes the range a peer writes, and the recorder keeps every page until the converter writes the file. A range past the bound stops before its first page (`TRAME-IO-108`) |
 | Prose page, content box | at least 10 mm wide and 10 mm tall | `CONTENT_MIN` in `ambre-prose`. A page a peer stores just over its margins would hold one line or none, and a block of L lines then costs L squared to place. The read takes the default page, and the write refuses it (`PROSE-160`) |
-| Toile pictures decoded, per import | 268 435 456 pixels | `IMPORT_MAX_DECODED_PIXELS` in `ambre-toile`: four pictures at the edge bound of 8 192 px. A file names any count of pictures, and the Logic thread inflates each whole. Past it the import decodes nothing more and fails (`TOILE-325`) |
+| Toile pictures decoded, per import | 268 435 456 pixels | `IMPORT_MAX_DECODED_PIXELS` in `ambre-convert`: four pictures at the edge bound of 8 192 px. A file names any count of pictures, and the converter thread inflates each whole. Past it the import decodes nothing more and fails (`TOILE-325`) |
 | Prose anchors, per read of one kind | 16 384 | `MAX_ANCHORS` in `ambre-prose`: the footnote calls or the cross references one read yields, one per marked carrier character (`PROSE-154`). Each anchor copies the value of its mark, so the bound and the mark bound below hold a read to some 16 MiB. A first estimate |
 | Prose named styles, per read of the sheet | 1 024 styles, and 256 bytes per character default | `MAX_STYLES` and `MAX_STYLE_MARK_BYTES` in `ambre-prose`: the sheet reads the first ids alone, and a style keeps only the formatting keys whose value its grammar accepts. Every run copies the defaults of its style chain, so a peer that wrote large or many styles would size every layout (`PROSE-162`, audit `W702`) |
 | Prose cross-reference mark value | 1 024 hex digits | `MARK_MAX_HEX` in `ambre-prose`: a record of 512 bytes, so a custom label of some 490 bytes. A longer value reads as no reference, and the insert command refuses one (`PROSE-154`) |
