@@ -232,8 +232,8 @@ Only where a schema decision needs a reason. 40 words each.
 * **`validations_{sheet}`.** Keyed by a minted id: a sort or a delete takes the first cell away from
   the rule. A key of version 17 is the key of a cell, and names nothing more.
 * **A range that follows its cells.** A name, a protection, a validation, a conditional format and
-  the source of a list store one form, `FollowingRange` (`logic/following.rs`): the reference of a
-  formula, each corner named by its lines (`TRAME-407`, `TRAME-410`).
+  the source of a list store one form. `FollowingRange` (`logic/following.rs`) holds the reference
+  of a formula, each corner named by its lines (`TRAME-407`, `TRAME-410`).
 * **`media`.** The entry holds the content hash and the placement, never the pixels. The bytes travel
   the shared media flow of `architecture section 2.D`, so a peer resolves a hash without the document
   carrying it.

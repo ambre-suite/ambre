@@ -193,8 +193,8 @@ impl State {
             .collect()
     }
 
-    /// The members a draft may let write: those who may write in the document
-    /// and do not write in the range already, as its author or as an owner.
+    /// The members a draft may let write. They write in the document, and not
+    /// yet in the range, as its author or an owner does.
     #[must_use]
     pub fn candidates(&self) -> Vec<DocumentMember> {
         let author = self.draft.as_ref().and_then(|draft| {
