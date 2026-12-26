@@ -132,6 +132,8 @@ pub struct ToileView {
     /// selection unchanged enters edit, and a drag does not (`TOILE-UI-547`).
     /// `None` when the press did not qualify.
     pub(super) click_edit_candidate: Option<Id<Element>>,
+    /// The selection when the last duplicate or paste left (`TOILE-UI-548`).
+    pub(super) copied_over: Option<Vec<Id<Element>>>,
 
     /// Last pointer position in screen (logical) pixels -- the zoom anchor.
     pub(super) last_pointer: Point,

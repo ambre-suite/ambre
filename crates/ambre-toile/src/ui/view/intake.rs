@@ -216,6 +216,7 @@ impl ToileView {
                 self.drop_lost_caption_editor(&gone);
             }
             ToileEvent::NoteSplit(notes) => self.claim_split(notes),
+            ToileEvent::Copied(copies) => self.claim_copies(copies),
             ToileEvent::Regrouped { from, into } => self.claim_regrouped(&from, into),
             // Every element id on the board, for select-all (`TOILE-UI-033`).
             ToileEvent::BoardIds(ids) => {

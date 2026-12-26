@@ -80,12 +80,10 @@ pub(crate) async fn chord(page: &Page, held: &[&str], key: &str) {
         .await;
 }
 
-/// Takes the document out as Markdown and answers its text. The file
-/// leaves the download directory, so a later export is read alone.
+/// Takes the document out as Markdown and answers its text.
 async fn export_markdown(page: &Page) -> String {
     page.command("Export to Markdown (.md)").await;
-    let (name, bytes) = page.download().await;
-    let _ = std::fs::remove_file(page.downloads.join(&name));
+    let (_, bytes) = page.download().await;
     String::from_utf8(bytes).expect("Markdown is text")
 }
 

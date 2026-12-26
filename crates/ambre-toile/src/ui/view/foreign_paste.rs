@@ -53,6 +53,16 @@ impl ToileView {
         }
     }
 
+    /// Select the copies a duplicate or a paste made, unless the user selected
+    /// something else since they asked (`TOILE-UI-548`). The copies then stand
+    /// for that selection, so the answer to a second paste takes their place.
+    pub(super) fn claim_copies(&mut self, copies: Vec<Id<Element>>) {
+        if self.copied_over.as_ref() == Some(&self.selection) {
+            self.copied_over = Some(copies.clone());
+            self.select_landed(copies);
+        }
+    }
+
     /// Select `into` in the place of `from`, after a group or an ungroup
     /// (`TOILE-UI-546`). A selection that holds none of `from` is one the user
     /// made meanwhile, and stands.

@@ -72,6 +72,7 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 | `TOILE-356` | `POST` | A picture with no text beside it MUST land as the same file dropped at that point does. | this spec section 4; `TOILE-IO-020` | `ambre_toile::logic::state::foreign_paste::tests::a_picture_alone_lands_as_a_dropped_one` -- the kind, the box and the upload of both; `ambre_belt::toile::tests::paste::a_screenshot_lands_as_a_picture` -- browser tier, alone and beside its name, and its undo | none | verified |
 | `TOILE-363` | `POST` | A pasted note MUST grow with its text, up to its widest and its tallest. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_note_grows_with_its_text` | none | verified |
 | `TOILE-UI-534` | `POST` | The note a paste lands MUST be selected. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::paste::a_pasted_text_leaves_with_its_point_and_its_note_is_selected` | none | verified |
+| `TOILE-UI-548` | `POST` | The copies a duplicate or a paste of board elements makes MUST become the selection, a group or a frame standing for what it holds, unless the user selected something else meanwhile. | this spec section 4; `TOILE-UI-534` | `ambre_toile::ui::view::driver::view_tests::keys::each_way_to_copy_selects_the_copies` -- the chord, the entry and the paste, each run twice: the second copies the first copies, and one undo takes them back; `ambre_toile::ui::view::driver::view_tests::keys::a_copied_group_is_selected_as_one_and_a_later_selection_stands` | none | verified |
 | `TOILE-365` | `FRAME` | A paste from another application MUST NOT change what is already on the board. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_paste_changes_no_other_element` | none | verified |
 | `TOILE-354` | `FAIL` | A page the markup module does not read MUST land its plain text. | this spec section 4; `ARCH-130` | `ambre_toile::logic::state::foreign_paste::tests::a_page_no_module_reads_lands_its_plain_text`; `ambre_logic::dispatch::tests::a_page_pasted_on_a_board_lands_its_text_when_its_module_does_not_come` | none | verified |
 | `TOILE-358` | `FAIL` | A text past the length of one pasted note MUST be refused whole, and the user told. | this spec section 4; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::state::foreign_paste::tests::a_text_past_the_bound_or_blank_is_refused` -- the bound lands, one letter more does not; `ambre_toile::ui::paste::tests::each_refusal_is_told_with_the_limit_it_holds` | none | verified |
@@ -94,7 +95,7 @@ status values are normative in `ambre-spec-template.md`. The transport half is
   a private type, outside the sealed path (`ZK-001`), by the user's own copy gesture. The plain-text
   half is left empty, so nothing readable by another application leaves. The files of the copied
   pictures travel in that private type, in clear, as a copied text does.
-* **Verification.** 45 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
+* **Verification.** 46 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
   the content of a copied frame, its pictures, and what a pasted set is bound to. Browser tests
   paste a board picture, then a page, a range of a sheet and a screenshot.
 
@@ -214,8 +215,8 @@ names is dropped (`TOILE-337`).
 | the browser paste event | sends `PasteElements` at the pointer's world position, or `PasteForeign` when the clipboard holds no board |
 | One note per line, in the context menu, the arrange section and the bar after a paste | sends `SplitNote` for the selected note (`TOILE-UI-531`) |
 | `Ctrl+Shift+V`, or its menu entry | `TOILE-260`, on the `Paste as plain text in Toile` Story (`ambre-roadmap.md` E6) |
-| `Ctrl+D` | sends `DuplicateElements` with a small diagonal nudge (`TOILE-UI-545`) |
-| Copy, Cut, Paste and Duplicate, in the edit and context menus | the same four paths (`features/ambre-spec-toile-menus.md`) (`TOILE-UI-544`) |
+| `Ctrl+D` | sends `DuplicateElements` with a small diagonal nudge, and selects the copies (`TOILE-UI-545`, `TOILE-UI-548`) |
+| Copy, Cut, Paste and Duplicate, in the edit and context menus | the same four paths (`features/ambre-spec-toile-menus.md`, `TOILE-UI-544`) |
 
 **Inside a text edit, the clipboard is text.** With the inline editor open, copy and cut take the
 selected letters and their looks, and a paste lands letters at the caret. An element payload means
@@ -266,6 +267,10 @@ in the context menu. Right after a paste it also leads the context bar, with its
 build the payload for a selection that reaches past the edge. It asks, and the Logic thread answers
 from the document (`TOILE-068`), which is also why the answer names nothing of this board
 (`TOILE-069`).
+
+**The copies are what the user works on next.** The answer names them, and the view selects them in the
+place of the originals (`TOILE-UI-548`). A second `Ctrl+D` thus continues the row the first one began.
+An undo removes the copies and selects nothing.
 
 **Same-tab fidelity.** The answered payload is kept in memory as well as written to the clipboard.
 A paste that still owns the clipboard prefers the memory copy. A failed asynchronous write to the
