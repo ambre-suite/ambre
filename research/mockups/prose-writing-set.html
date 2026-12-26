@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prose writing set</title>
+<meta name="claude:search" content="Interactive mockup of five screens of a word processor: find and replace, header and footer, footnotes, the end of a review, and the space of a paragraph with the width of a column. A control strip picks the screen, its state, the device, the role and the theme. Under it, what exists, what is missing and five questions.">
+<style>
+/* The tokens and the shell are those of prose-headings.html. One control strip, one live mock, then the rules it shows. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#8a8174;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --ok:#2f8f5b; --paper:#fffdf9; --sheet-border:#d6d0c4;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --scrim:#1f1b1640;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui);padding:20px 16px 48px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1480px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{margin:4px 0 0;color:var(--muted);max-width:76ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.kbd{font:11px ui-monospace,monospace;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface);white-space:nowrap}
+
+/* ---------- the desktop shell ---------- */
+#stage{overflow:hidden}
+.mock{height:780px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);position:relative;box-shadow:var(--shadow);
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:48px minmax(0,1fr) 32px}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:6px;padding:6px 8px;font-weight:700}
+.mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
+.docname{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.cmdk{margin:0 auto;display:flex;align-items:center;gap:8px;width:300px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--faint);background:var(--sunken)}
+.cmdk .kbd{margin-left:auto}
+.share{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;background:#8a6d10}
+.content{grid-column:2;grid-row:2;position:relative;overflow:hidden;background:var(--sunken)}
+.canvas{position:absolute;inset:0;overflow:auto;padding:28px 0;display:grid;justify-content:safe center;gap:24px;align-content:start}
+.page{width:794px;min-height:1123px;background:var(--paper);color:#1c1813;outline:1px solid var(--sheet-border);padding:2.5cm;font:11pt/1.5 "Noto Serif",Georgia,serif}
+.page h2,.page h3,.page h4,.page h5{font-family:"Noto Sans",system-ui,sans-serif;line-height:1.3;margin:22px 0 8px}
+.page h2{font-size:21px}.page h3{font-size:17px}.page h4{font-size:15px}.page h5{font-size:14px;color:#5c544a}
+.page p{margin:0 0 10px}
+.page :first-child{margin-top:0}
+.tools{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:3}
+.tools span{height:36px;min-width:36px;display:grid;place-items:center;border-radius:8px}
+.tools .on{background:var(--accent);color:var(--accent-ink)}
+.status{grid-column:1/3;grid-row:3;display:flex;align-items:center;gap:14px;padding:0 8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);position:relative;white-space:nowrap}
+.status .sp{flex:1}
+.vt{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;color:var(--muted)}
+.vt:hover{background:var(--sunken)}
+.vt[aria-pressed="true"],.vt[aria-expanded="true"]{color:var(--ink);background:var(--sunken)}
+.mode{display:flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;color:var(--ink);white-space:nowrap;font-size:12px}
+.mode svg.i{width:14px;height:14px}
+.panel{grid-column:3;grid-row:2/4;width:284px;border-left:1px solid var(--line);background:var(--surface);overflow:hidden}
+.panel.closed{width:46px}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px}
+.ph small{display:block;font-weight:500;font-size:11px;color:var(--faint)}
+.ph>span{flex:1}
+.ico{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none}
+.ico:hover{background:var(--sunken);color:var(--ink)}
+.closed .ph{padding:9px;border:0}
+.ps{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ps b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.ps i{display:block;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);margin-top:8px}
+
+/* ---------- the phone ---------- */
+.phone{width:390px;max-width:100%;height:780px;margin:0 auto;border-radius:44px;border:10px solid #1a1814;background:var(--surface);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.os{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12.5px;font-weight:600;flex:none}
+.os i{width:110px;height:26px;border-radius:14px;background:#1a1814}
+.ptop{height:48px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);flex:none}
+.ptop .docname{flex:1}
+.pc{flex:1;position:relative;overflow:hidden;background:var(--sunken)}
+.phone .canvas{padding:20px 0 90px;gap:0}
+.phone .page{width:330px;min-height:auto;padding:24px 30px 0;outline:0}
+.fab{position:absolute;right:16px;bottom:18px;width:52px;height:52px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:var(--shadow)}
+.pill{position:absolute;left:12px;bottom:22px;height:44px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 12px 0 3px;box-shadow:var(--shadow);white-space:nowrap}
+.pill .hb{width:44px;height:42px;display:grid;place-items:center;color:var(--ink);border-radius:999px}
+
+/* ---------- the five screens ---------- */
+.ph>.ico{flex:none}
+.ro .fld{background:none;padding:0}
+.keys .tb>:last-child{position:sticky;right:0;background:var(--surface)}
+.page{min-height:0;height:620px;padding:0 2.5cm;display:flex;flex-direction:column;position:relative}
+.page .txt{flex:1;overflow:hidden}
+.band{height:88px;display:flex;align-items:center;flex:none;font-size:10pt;color:#6b6257;position:relative}
+.band>div{flex:1;white-space:nowrap}
+.band.on{color:#1c1813}.band.on::after{content:"";position:absolute;inset:16px -12px;border:1px dashed #b4530b;pointer-events:none}
+.band.on::before{content:attr(data-n);position:absolute;left:-12px;top:-1px;font:600 11px var(--font-ui);color:#fff;background:#b4530b;border-radius:0 0 5px 5px;padding:1px 8px}
+.dim .txt{opacity:.45}
+.car{display:inline-block;width:2px;height:1.15em;background:#b4530b;vertical-align:-.2em;margin:0 1px}
+.fld{background:#ece4d8;border-radius:3px;padding:0 3px}
+.ph0{color:#8a8174}
+mark{background:#ffe08a;color:inherit;border-radius:2px}mark.cur{background:#f39a3d;outline:2px solid #b4530b}
+ins{color:#1f6f43;text-decoration:underline}del{color:#a3372a}
+.call{font-size:.7em;vertical-align:super;line-height:0;color:#b4530b;font-weight:700;padding:0 2px}.call.on{background:#f6e3d1;border-radius:3px}
+.foot{flex:none;font-size:9.5pt;line-height:1.45;padding-top:8px;position:relative}.foot::before{content:"";position:absolute;top:0;left:0;width:190px;border-top:1px solid #8a8174}
+.foot p{margin:0 0 3px}
+.cm{background:#fbe7b5;border-bottom:2px solid #c98a1a}
+.page table{border-collapse:collapse;width:100%;font:10.5pt "Noto Sans",system-ui,sans-serif;position:relative}.page td{border:1px solid #bdb4a5;padding:6px 9px}
+.edge{position:absolute;top:0;bottom:0;width:3px;background:#b4530b;margin-left:-1px}.edge b{position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:#1c1813;color:#fff;font:600 12px var(--font-ui);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.tip{position:absolute;z-index:4;background:#1c1813;color:#fff;font:13px/1.4 var(--font-ui);padding:7px 10px;border-radius:8px;width:270px;box-shadow:var(--shadow)}
+.tools{gap:2px}.tools span{position:relative}.tools .off{opacity:.4}.tools .w{display:flex;padding:0 8px;gap:3px}
+.pop{position:absolute;bottom:62px;left:50%;margin-left:36px;width:200px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:5px;z-index:4}
+.pop span{display:flex;gap:8px;align-items:center;min-height:32px;padding:0 9px;border-radius:7px}.pop span:first-child{background:var(--sunken)}.pop small{margin-left:auto;color:var(--faint)}
+.toast{position:absolute;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:9px 14px;display:flex;gap:14px;z-index:6;white-space:nowrap;box-shadow:var(--shadow)}.toast b{text-decoration:underline}
+.phone .toast{bottom:84px;white-space:normal;width:88%}
+.find{position:absolute;top:10px;right:14px;width:372px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px;z-index:5;display:grid;gap:6px;font-size:13px}
+.phone .find{left:0;right:0;top:0;width:auto;border-radius:0;border-width:0 0 1px}
+.fr{display:flex;align-items:center;gap:4px}.fr .in{flex:1}
+.in{height:32px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);display:flex;align-items:center;padding:0 9px;color:var(--ink);white-space:nowrap;overflow:hidden}
+.in.foc{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.in small{margin-left:auto;color:var(--faint);padding-left:6px}.in.dis{opacity:.5}
+.phone .in{height:44px}.phone .find .ico{width:40px;height:44px}
+.b{min-height:30px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);font-size:12.5px;white-space:nowrap}
+.b.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}.b.off{opacity:.45}.b.on{background:var(--accent-soft);border-color:var(--accent)}
+.phone .b{min-height:44px;font-size:14px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.say{color:var(--muted);font-size:12.5px}.say.no{color:var(--ink);background:var(--accent-soft);border-radius:8px;padding:7px 10px}
+.pp{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;display:grid;gap:8px}
+.pp>b{font-size:13px}.rw{display:flex;align-items:center;gap:8px;min-height:30px}.rw>span:first-child{flex:1;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two label{color:var(--muted);font-size:12px;display:grid;gap:3px}
+.new{box-shadow:0 0 0 2px var(--accent)}
+.sw{width:34px;height:20px;border-radius:99px;background:var(--line-strong);position:relative;flex:none}.sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px}.sw.on{background:var(--accent)}.sw.on::after{left:16px}
+.ph .rv,.rv{display:flex;align-items:center;justify-content:center;gap:3px;width:auto;padding:0 6px}.ph .rv small,.rv small{display:inline;font-size:11.5px;font-weight:600;color:inherit}.rv.on{background:var(--accent-soft);color:var(--ink)}
+.scrl{overflow:auto;height:calc(100% - 50px)}
+.th{border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:grid;gap:6px;background:var(--bg)}.th.cur{border-color:var(--accent)}
+.rp{display:grid;grid-template-columns:1fr auto;gap:0 6px}.rp b{font-size:12.5px}.rp p{grid-column:1/-1;margin:0}.rp small{color:var(--faint);font-weight:400}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.mn{border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow);padding:4px}.mn span{display:block;padding:6px 9px}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:64%;overflow:auto;border-radius:12px 12px 0 0;background:var(--surface);z-index:7}
+.sheet .grab{width:40px;height:5px;border-radius:8px;background:var(--line-strong);margin:8px auto 2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}.tiles span{display:grid;place-items:center;gap:5px;min-height:72px;border-radius:10px;background:var(--sunken);font-size:12px;text-align:center;align-content:center}
+.keys{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line)}.keys .tb{display:flex;gap:6px;padding:4px 8px;overflow:auto}.keys .kb{height:216px;background:var(--sunken);display:grid;place-items:center;color:var(--faint)}
+.phone .page{height:560px;padding:0 26px;font-size:10pt}.phone .band{height:62px;font-size:9pt}.phone .canvas{align-content:start}.phone .tip{width:210px}
+.scroll{overflow-x:auto}.card table{border-collapse:collapse;width:100%;min-width:760px}.card th,.card td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:8px 10px 8px 0}.card td:last-child,.card th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.wide{grid-column:1/-1}
+/* ---------- the notes ---------- */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 8px}
+.card ul,.card ol{margin:0;padding-left:18px}.card li{margin:6px 0}
+.card p{margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Prose: five screens to finish the writing set</h1>
+    <p class="lead">Find and replace, header and footer, footnote, review, space and width. Pick a screen, then a state. This page is a proposal and states no rule: the specs are normative. The pages are drawn short, so that both edges show.</p>
+  </header>
+  <div class="controls" id="controls"></div>
+  <div id="stage"></div>
+  <p class="lead" id="caption" role="status"></p>
+  <div class="notes" id="notes"></div>
+  <div class="notes">
+    <section class="card wide"><h2>What exists, what is missing</h2><div class="scroll"><table>
+      <thead><tr><th>Story</th><th>The engine does it already</th><th>No control reaches it</th><th>Schema step</th><th>Main, estimated</th></tr></thead><tbody id="tab"></tbody></table></div></section>
+    <section class="card wide"><h2>Five questions for the owner</h2><ol>
+      <li><b>One find panel for the three apps?</b> Trame and Toile draw two components that share a stylesheet and no code. Recommended: write one in the shared chrome, and give it to all three. Toile keeps find alone.</li>
+      <li><b>Replace while suggesting?</b> The rule refuses it today. Recommended: each replacement becomes a suggestion, as in Word. The state Suggesting shows it, and Refused shows the rule of today.</li>
+      <li><b>Where does a review live?</b> Recommended: a Review view of the context panel, with every thread and the two actions on all changes. The cards beside the page go, because the same thread would show twice.</li>
+      <li><b>A deleted comment, for good?</b> Comments stay out of undo, by rule. Recommended: keep the rule, and ask once inside the card. Resolve is the way that comes back.</li>
+      <li><b>What does a viewer see?</b> Ambre has no commenter role: a document knows an owner, an editor and a viewer. Today a viewer sees every control, and a press does nothing. Recommended: hide each control that writes, keep find, the jumps and the threads, and leave the commenter role out of the MVP.</li>
+    </ol></section>
+  </div>
+</div>
+<script>
+{
+const P={list:"M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",heads:"M4 5h16 M8 10h12 M8 15h12 M12 20h8",x:"M18 6 6 18 M6 6l12 12",chev:"M6 9l6 6 6-6",
+ search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3",share:"M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13",panel:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3v18",
+ pen:"M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",plus:"M12 5v14 M5 12h14",type:"M4 7V4h16v3 M9 20h6 M12 4v16",image:"M4 4h16v16H4z M4 16l5-5 11 9",grid:"M4 4h16v16H4z M4 10h16 M4 16h16 M10 4v16 M16 4v16",
+ ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",brk:"M5 3v6h14V3 M5 21v-6h14v6 M3 12h2 M8 12h2 M14 12h2 M19 12h2",pil:"M13 4v16 M17 4v16 M19 4H9.5a4.5 4.5 0 0 0 0 9H13",sliders:"M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6",up:"M18 15l-6-6-6 6",dots:"M4.5 12h1 M11.5 12h1 M18.5 12h1",right:"M9 6l6 6-6 6",sep:"M4 12h16",msg:"M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",note:"M4 5h16 M4 10h10 M4 19h7 M18 8v6 M16 9l2-1",band:"M4 3h16v18H4z M4 8h16 M4 16h16",check:"M20 6 9 17l-5-5"};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const S={scr:innerWidth<700?"phone":"desk",story:"find",st:"",role:"edit",theme:""};
+for(const [k,v] of new URLSearchParams(location.search))if(k in S)S[k]=v;
+const $=s=>document.querySelector(s),car='<i class="car"></i>',ph=()=>S.scr==="phone",ed=()=>S.role==="edit";
+const btn=(t,c="")=>`<span class="b ${c}">${t}</span>`,ico=(n,t)=>`<span class="ico" title="${t}">${ic(n)}</span>`,sw=(t,on,c="")=>`<div class="rw ${c}"><span>${t}</span><span class="sw ${on?"on":""}"></span></div>`;
+const sec=(t,b)=>`<div class="pp"><b>${t}</b>${b}</div>`,num=(t,v,c="")=>`<label>${t}<span class="in ${c}">${v}<small>pt</small></span></label>`;
+/* the text of the page: W is the word searched */
+const text=(w,call="",cm="")=>`<h2>Opening the workshop</h2><p>The ${w(1)} opens at nine. The person on duty unlocks the ${w(2)} and checks the machines${call}. ${cm||"A machine with a red card stays off."}</p><p>Visitors wait at the desk until a member of the ${w(3)} comes to them. Nobody works alone in the ${w(4)} after eight.</p>`;
+const plain=()=>"workshop";
+
+const STORY={
+find:{t:"Find and replace",states:[["replace","Replace"],["open","Find"],["done","Replaced"],["sug","Suggesting"],["empty","Just opened"],["none","No match"],["no","Refused"]],
+ cap:{open:"Ctrl+F opens the panel. Every match shows on the page, and the current one stands out.",replace:"Ctrl+H, or the arrow at the left, opens the second line.",done:"Replace all is one undo step. The toast offers it, and Ctrl+Z does the same.",sug:"Recommended: each replacement is recorded as a suggestion, and a reviewer decides.",empty:"No text yet: no count, and the steps are off.",none:"No match: the panel says so, and nothing on the page moves.",no:"The rule of today: the two buttons are off, and one line says why."},
+ how:["<b>Open.</b> <kbd>Ctrl+F</kbd> finds and <kbd>Ctrl+H</kbd> replaces. Both stand in the command palette. The selection fills the field.","<b>Step.</b> <kbd>Enter</kbd> goes on, <kbd>Shift+Enter</kbd> goes back, and both wrap. The page scrolls to the match.","<b>Options.</b> Match case and Whole word. The engine refuses patterns, so no control offers them.","<b>Phone.</b> The panel takes the top of the page, above the keyboard. Its entry is in the menu of the document."],
+ back:["Replace: <kbd>Ctrl+Z</kbd>, one step for each.","Replace all: <kbd>Ctrl+Z</kbd> once for the whole, or Undo in the toast.","The panel: <kbd>Esc</kbd> closes it, the marks go, and the caret takes the current match."],view:"Find alone. The arrow and the second line are absent."},
+band:{t:"Header and footer",states:[["type","Writing"],["menu","Insert menu"],["off","None yet"],["empty","Just added"],["first","First page"],["no","Refused"]],
+ cap:{type:"The caret is in the header. The body dims, and the panel shows what a header can hold.",menu:"One entry of the creation bar holds the three ways in. Page number adds it to the footer, centred.",off:"No header yet: a double click in the margin writes one. The Page section holds the same switch.",empty:"A new header shows its hint until the first key.",first:"Different first page: page 1 has its own header, empty here, and the others keep theirs.",no:"A header holds no footnote and no table. Their buttons are off, and the tooltip says why."},
+ how:["<b>Way in.</b> A double click in a margin, the entry of the creation bar, or the switches of the Page section.","<b>Fields.</b> Page number, Page count and Date. Each is one character to the caret. The Title field waits: nothing gives the document its name today, so it would draw nothing.","<b>Alignment.</b> Left, centre and right. A header is one line, so it has no justify.","<b>Phone.</b> The fields sit in the bar over the keyboard."],
+ back:["Back to the text: <kbd>Esc</kbd>, or a click in the body.","A field: <kbd>Backspace</kbd> or <kbd>Ctrl+Z</kbd>.","Hide the header: the switch again. The text is kept and comes back.","Different first page: the switch again. Both headers are kept."],view:"The header, the footer and the fields, as printed. A double click does nothing, and the Page section shows no switch."},
+note:{t:"Footnote",states:[["type","Writing"],["hover","Over the call"],["menu","Menu of a note"],["empty","Just added"],["orphan","Call deleted"],["no","Refused"]],
+ cap:{type:"The caret is in the note, and its number in the text stands out.",hover:"The text of the note shows over its number, so a reader keeps their place.",menu:"The menu of a note, by a right click or a long press.",empty:"The number goes in at the caret, and the caret moves to the foot of the page.",orphan:"The words that held the number are gone. The note is kept, and the panel lists it.",no:"While suggesting, a footnote cannot be added. The button is off, and the tooltip says why."},
+ how:["<b>Add.</b> The Footnote button of the creation bar, or <kbd>Ctrl+Alt+F</kbd>.","<b>Go.</b> A press on the number goes to the note. A press on the number of the note goes back to the text.","<b>Number.</b> It follows the order of the text. Nobody types it.","<b>Phone.</b> The Footnote tile of the insert sheet. A first press on a number shows the note, and a second goes there."],
+ back:["Add: <kbd>Ctrl+Z</kbd> takes the number and the note away.","Delete footnote: <kbd>Ctrl+Z</kbd> brings both back.","Words deleted with their number: <kbd>Ctrl+Z</kbd> brings them back, and the note finds its number again."],view:"The note, the text over its number, and the two jumps. No menu entry that deletes, and no list of notes without a number."},
+review:{t:"Review",states:[["open","Open"],["menu","Menu of a message"],["edit","Edit"],["ask","Delete"],["done","Resolved"],["lost","Text deleted"],["empty","Nothing left"],["no","Refused"]],
+ cap:{open:"The Review view: the changes first, then each thread in the order of the text.",menu:"The author of a message can edit or delete it. Anybody can delete a whole thread.",edit:"The message turns into a field, with the same text.",ask:"A deleted message does not come back, so the card asks once.",done:"Resolved threads stay here, and each can be reopened.",lost:"The commented text is gone. The thread is kept, and says so.",empty:"Nothing to review: one line, and no list.",no:"Somebody resolved the thread first: the reply was not posted, and the words are kept."},
+ how:["<b>Open.</b> The count of open threads at the top of the panel, or in the top bar of a phone, or Review in the command palette.","<b>All changes.</b> Accept all and Reject all act on every change of the document, those of others too.","<b>A thread.</b> A press scrolls to its words. The three lists are Open, Resolved and Text deleted.","<b>Phone.</b> The same view, in a bottom sheet."],
+ back:["Accept all and Reject all: <kbd>Ctrl+Z</kbd> once for the whole.","Resolve: Reopen. Reopen: Resolve.","Edit: edit again. Cancel before Save changes nothing.","Delete: no way back, so the card asks."],view:"The threads and the changes, to read. No field, no Resolve, no Accept. A commenter role does not exist yet."},
+space:{t:"Space and width",states:[["para","Paragraph"],["mixed","Mixed values"],["drag","Column drag"],["no","Refused"]],
+ cap:{para:"Two fields in the Paragraph section, under the line spacing.",mixed:"The selection holds two values: the field is empty until the user types one.",drag:"The edge follows the pointer, and a label gives the width. The next column gives or takes the room.",no:"The edge stops at 1 cm, a floor this page proposes. A value the engine refuses goes back to the one before."},
+ how:["<b>Space.</b> Before and After, in points, from 0. Between two paragraphs the larger of the two applies.","<b>Style.</b> The edit view of a style shows the same two fields.","<b>Width.</b> The Rows and columns section sets it by value already. The drag is what is missing.","<b>Phone.</b> The width stays in the sheet. An edge is too thin for a finger, and it would fight the scroll."],
+ back:["A space: <kbd>Ctrl+Z</kbd>, or the mark beside the field, which returns to the style.","A drag: <kbd>Ctrl+Z</kbd> once. <kbd>Esc</kbd> during the drag leaves the width as it was."],view:"The spaces and the widths, as printed. No Paragraph section, and no edge to pull."}};
+const TAB=[["Find and replace","Search, step, wrap, count, replace one, replace all in one undo, and the marks on the page","The whole panel and its keys","none","12,000"],
+ ["Header, footer, page number","Both bands, first page, alignment, four fields. A press puts the caret in a band that shows","Every way to show a band, each field, the alignment, the way out","none","14,000"],
+ ["Footnote","Insert, edit, delete, number, page layout, list of notes without a number. The caret goes in a note","Insert, delete, both jumps, the text over a number, the list","none","10,000"],
+ ["Review","Reopen, edit, delete a reply, delete a thread, accept all, reject all","All six, and the lists of resolved and lost threads","none","14,000"],
+ ["Space and width","Both spaces, in the format, the layout and the styles. The width of a column by value, with its field","The two fields of the space, and the drag of an edge, one command over two columns","none","6,000"],
+ ["<b>Total</b>","","","<b>none</b>","<b>56,000</b>"]];
+
+function page(){
+  const s=S.story,t=S.st,w=ph()?"":"";
+  if(s==="find"){
+    const hit=n=>t==="empty"||t==="none"?"workshop":t==="done"?"studio":t==="sug"?(n<3?"<del>workshop</del><ins>studio</ins>":`<mark class="${n===3?"cur":""}">workshop</mark>`):`<mark class="${n===2?"cur":""}">workshop</mark>`;
+    return sheet("",text(hit),"");
+  }
+  if(s==="band"){
+    const hd=t==="off"||t==="menu"?"":`<div>${t==="empty"?`${car}<span class="ph0">Header</span>`:t==="first"?`${car}<span class="ph0">Header of the first page</span>`:`Workshop handbook, <span class="fld">26 December 2026</span>${ed()?car:""}`}</div>`;
+    const on=ed()&&t!=="off"&&t!=="menu"?`on" data-n="${t==="first"?"Header, first page":"Header"}`:"";
+    const ft=t==="off"||t==="menu"?"":`<div style="text-align:center"><span class="fld">1</span> of <span class="fld">4</span></div>`;
+    return sheet(hd,text(plain),ft,on,on?"dim":"")+(t==="first"?sheet("<div>Workshop handbook</div>","<p>The same hours apply on Saturday.</p>",'<div style="text-align:center"><span class="fld">2</span> of <span class="fld">4</span></div>',"","dim"):"");
+  }
+  if(s==="note"){
+    const c=t==="orphan"?"":`<span class="call ${t==="hover"||ed()&&(t==="type"||t==="empty")?"on":""}">1</span>`,wr=ed()&&(t==="type"||t==="empty");
+    const n=t==="orphan"||t==="no"?"":`<div class="foot"><p><span class="call">1</span>${t==="empty"?`${car}<span class="ph0">Write the note</span>`:`The list hangs beside the door, and each member signs it.${wr?car:""}`}</p></div>`;
+    return sheet("",text(plain,t==="no"?car:c)+(t==="hover"?`<div class="tip" style="${ph()?"left:96px;top:136px":"left:470px;top:166px"}">The list hangs beside the door, and each member signs it.</div>`:""),"","","",n);
+  }
+  if(s==="review")return sheet("",text(plain,"",t==="empty"||t==="lost"?"A machine with a red card stays off.":'<span class="cm">A machine with a red card stays off.</span> <del>Call</del><ins>Tell</ins> the desk.'),"");
+  const tb=[["Machine","Checked","By"],["Laser cutter","Monday","Ana"],["Press","Tuesday","Sam"]],dr=t==="drag"||t==="no",x=t==="no"?8:t==="drag"?46:34;
+  return sheet("",dr?`<h2>Checks of the week</h2><div style="position:relative;margin-top:34px"><table><colgroup><col style="width:${x}%"><col style="width:${66-x}%"><col></colgroup>${tb.map(r=>`<tr>${r.map(c=>`<td style="${t==="no"?"overflow:hidden;max-width:1px;white-space:nowrap":""}">${c}</td>`).join("")}</tr>`).join("")}</table>${ed()&&!ph()?`<i class="edge" style="left:${x}%"><b style="${t==="no"?"left:0;transform:none":""}">${t==="no"?"1.0 cm, the smallest":"7.4 cm"}</b></i>`:""}</div>`:text(plain).replace(/<p>/g,`<p style="margin-bottom:${t==="mixed"?6:18}px;${ed()?"background:#f6e3d1":""}">`),"");
+}
+const sheet=(h,b,f,on="",cls="",foot="")=>`<div class="page ${cls}"><div class="band ${on}">${h}</div><div class="txt">${b}</div>${foot}<div class="band">${f}</div></div>`;
+
+function find(){
+  const t=S.st,two=ed()&&!["open"].includes(t),q=t==="empty"?"":t==="none"?"worksop":"workshop",cnt=t==="empty"?"":t==="none"?"No match":t==="done"?"No match":t==="sug"?"1 of 2":"2 of 4",dead=t==="empty"||t==="none"||t==="no"||t==="done"?"off":"";
+  return `<div class="find" role="search"><div class="fr">${ed()?ico(two?"chev":"right",two?"Hide replace":"Show replace"):""}<span class="in ${two&&t!=="empty"?"":"foc"}">${q||'<span style="color:var(--faint)">Find</span>'}<small>${cnt}</small></span>${ico("up","Previous match (Shift+Enter)")}${ico("chev","Next match (Enter)")}${ico("x","Close (Esc)")}</div>
+  ${two?`<div class="fr">${ph()?"":'<span style="width:28px"></span>'}<span class="in ${t==="empty"?"":"foc"}">${t==="empty"?'<span style="color:var(--faint)">Replace with</span>':"studio"}</span>${btn("Replace",dead)}${btn("All",dead)}</div>`:""}
+  <div class="opts" style="${ph()||!ed()?"":"padding-left:32px"}">${btn("Match case")}${btn("Whole word","on")}</div>
+  ${t==="no"&&ed()?'<div class="say no">Replace is off while you suggest changes. Switch to Editing to use it.</div>':""}</div>`;
+}
+const rep=(n,w,tx,m="")=>`<div class="rp"><b>${n} <small>${w}</small></b>${ed()?ico("dots","More"):""}<p>${tx}</p>${m}</div>`;
+function review(){
+  const t=S.st,e=ed(),k=t==="done"?1:t==="lost"?2:0;
+  if(t==="empty")return sec("",'<span class="say"><b style="color:var(--ink)">Nothing to review</b><br>Every change is decided, and no thread is open.</span>');
+  const tabs=`<div class="tabs">${["Open 2","Resolved 1","Text deleted 1"].map((x,i)=>btn(x,i===k?"on":"")).join("")}</div>`;
+  const field=t==="no"?`<div class="say no">Sam resolved this thread. Your reply was not posted.</div><span class="in">Done this morning<small>Copy</small></span>`:`<div class="fr"><span class="in" style="color:var(--faint)">Reply</span>${btn("Resolve")}</div>`;
+  const mine=t==="edit"?`<div class="rp"><b>You <small>today</small></b><span></span></div><span class="in foc">Is the card always red?${car}</span><div class="acts">${btn("Save","p")}${btn("Cancel")}</div>`
+   :rep("You","today","Is the card always red?",t==="menu"?'<div class="mn" style="grid-column:1/-1"><span>Edit</span><span>Delete this message</span><span>Delete the thread</span></div>':t==="ask"?`<div class="say no" style="grid-column:1/-1">Delete this message? It does not come back.<div class="acts" style="margin-top:7px">${btn("Delete","p")}${btn("Keep")}</div></div>`:"");
+  const open=`<div class="th cur">${rep("Sam","yesterday","Say where the cards are kept.")}${mine}${e?field:""}</div><div class="th">${rep("Ana","Monday","Nine, or half past eight?")}${e?`<div class="fr"><span class="in" style="color:var(--faint)">Reply</span>${btn("Resolve")}</div>`:""}</div>`;
+  const done=`<div class="th">${rep("Ana","12 December","Add the hours of Saturday.")}<span class="say">Resolved by Sam</span>${e?`<div class="acts">${btn("Reopen")}</div>`:""}</div>`;
+  const lost=`<div class="th"><span class="say">The commented text was deleted</span>${rep("Sam","10 December","Is this rule still true?")}${e?`<div class="acts">${btn("Resolve")}${btn("Delete the thread")}</div>`:""}</div>`;
+  return sec("5 suggested changes",e?`<div class="acts">${btn(ic("check")+"Accept all")}${btn(ic("x")+"Reject all")}</div>`:'<span class="say">An editor accepts or rejects them.</span>')+sec("Threads",tabs+[open,done,lost][k]);
+}
+function panel(){
+  const s=S.story,t=S.st,e=ed();
+  if(s==="review")return ["Review","3 people",review()];
+  if(!e)return ["Document","read only",sec("Page",'<span class="say">A4, portrait, margins of 2.5 cm</span>')+sec("Your access",'<span class="say">You can read this document. Ask its owner to change it.</span>')];
+  const pg=(h,f,d)=>sec("Page",'<div class="rw"><span>Size</span>A4</div>'+sw("Header",h)+sw("Footer",f)+sw("Different first page",d));
+  if(s==="band"&&t!=="off"&&t!=="menu")return ["Header",t==="first"?"first page":"every page",sec("Header",`<div class="acts">${btn("Left","on")}${btn("Centre")}${btn("Right")}</div><div class="say">Insert</div><div class="acts">${btn("Page number")}${btn("Page count")}${btn("Date")}</div>`)+pg(1,1,t==="first")];
+  if(s==="band")return ["Caret","no selection",pg(0,0,0)+sec("Paragraph",'<div class="rw"><span>Line spacing</span>1.15</div>')];
+  if(s==="note"&&t==="orphan")return ["Caret","no selection",sec("Notes with no number",`<div class="th"><span>The list hangs beside the door, and each member signs it.</span><div class="acts">${btn("Copy")}${btn("Delete")}</div></div>`)+pg(0,0,0)];
+  if(s==="space"&&(t==="drag"||t==="no"))return ["Table","3 rows, 3 columns",sec("Rows and columns",`<div class="two">${num("Column width",t==="no"?"28.3":"209.8")}${num("Row height","24")}</div><div class="acts">${btn("Distribute")}</div>`)];
+  if(s==="space")return ["Text","2 paragraphs",sec("Paragraph",`<div class="acts">${btn("Left","on")}${btn("Centre")}${btn("Right")}${btn("Justify")}</div><div class="rw"><span>Line spacing</span>1.15</div><div class="say">Space</div><div class="two">${num("Before","0","new")}${num("After",t==="mixed"?"":"14","new")}</div><div class="say">Indents</div><div class="two">${num("Left","0")}${num("First line","0")}</div>`)];
+  return [s==="note"&&t==="type"?"Footnote 1":"Caret","no selection",sec("Style",'<div class="rw"><span>Body</span></div>')+sec("Paragraph",'<div class="rw"><span>Line spacing</span>1.15</div>')];
+}
+function tools(){
+  if(!ed())return "";
+  const s=S.story,t=S.st,inb=s==="band"&&t!=="off"&&t!=="menu",no=s==="note"&&t==="no";
+  const T=[["type","Text","on"],["image","Picture",inb?"off":""],["grid","Table",inb?"off":""],["sep","Separator",inb?"off":""],["msg","Comment",""],["note","Footnote",inb||no?"off":s==="note"?"new":""],["band","Header and footer",(s==="band"?"new ":"")+"w"]];
+  const why=no?"Footnote: off while you suggest changes":s==="band"&&t==="no"?"Footnote: a header holds none":"";
+  return `<div class="tools">${T.map(([i,n,c])=>`<span class="${c}" title="${n}">${ic(i)}${c.includes("w")&&i==="band"?ic("chev"):""}</span>`).join("")}${why?`<div class="tip" style="bottom:58px;left:120px;width:auto;white-space:nowrap">${why}</div>`:""}</div>${s==="band"&&t==="menu"?`<div class="pop"><span>${ic("band")}Header</span><span>${ic("band")}Footer</span><span>${ic("heads")}Page number</span></div>`:""}`;
+}
+const toast=()=>S.story==="find"&&S.st==="done"&&ed()?'<div class="toast">Replaced 4 matches <b>Undo</b></div>':"";
+const nmenu=()=>S.story==="note"&&S.st==="menu"?`<div class="mn" style="position:absolute;z-index:5;${ph()?"left:40px;top:330px":"left:38%;top:440px"};width:200px"><span>Go to its number</span><span>Copy</span>${ed()?"<span>Delete footnote</span>":""}</div>`:"";
+const mode=()=>ed()?(S.st==="sug"||S.st==="no"&&(S.story==="find"||S.story==="note")?"Suggesting":"Editing"):"Viewing";
+const s2=()=>`<span class="ico rv ${S.story==="review"?"on":""}" title="Review">${ic("msg")}${S.story==="review"&&S.st==="empty"?"":"<small>2</small>"}</span>`;
+function desktop(){
+  const [h,sub,b]=panel();
+  return `<div class="mock" style="width:1440px"><div class="topbar"><span class="logo"><span class="mark"></span>Ambre ${ic("chev")}</span><span class="docname">Workshop handbook</span><span class="sync">Synced</span><span class="cmdk">${ic("search")}Search for a command<span class="kbd">Ctrl+K</span></span><span class="share">${ic("share")}Share</span><span class="av">AM</span></div>
+  <div class="content" style="grid-column:1/3"><div class="canvas ${ed()?"":"ro"}">${page()}</div>${tools()}${S.story==="find"?find():""}${toast()}${nmenu()}</div>
+  <div class="status"><span class="vt">${ic("heads")}Headings</span><span>860 words</span><span>page 1 of 4</span><span class="mode">${ic("pen")}${mode()}</span><span class="sp"></span><b style="color:var(--ink)">100%</b></div>
+  <aside class="panel"><div class="ph"><span>${h}<small>${sub}</small></span>${s2()}${ico("panel","Collapse")}</div><div class="scrl">${b}</div></aside></div>`;
+}
+function phone(){
+  const s=S.story,t=S.st,b=panel()[2],e=ed();
+  const bs=s==="review"||s==="space"&&e||s==="note"&&t==="orphan"&&e||s==="band"&&t==="off"&&e,ins=e&&(s==="band"&&t==="menu"||s==="note"&&t==="no");
+  const tb=s==="band"&&["type","empty","first","no"].includes(t)?["Page number","Page count","Date","Align","Done"]:s==="note"&&["type","empty"].includes(t)?["B","I","Link","Back to the text"]:0;
+  const tiles=[["type","Text"],["image","Picture"],["grid","Table"],["sep","Separator"],["msg","Comment"],["note","Footnote"],["band","Header"],["band","Footer"],["heads","Page number"]];
+  return `<div class="phone"><div class="os"><span>9:41</span><i></i><span>5G</span></div><div class="ptop"><span class="logo"><span class="mark"></span>${ic("chev")}</span><span class="docname">Workshop handbook</span>${s2()}${ico("sliders","Panel")}<span class="av">AM</span></div>
+  <div class="pc"><div class="canvas ${e?"":"ro"}" style="${s==="note"&&e&&tb?"padding-top:0;transform:translateY(-215px)":""}${s==="find"?`padding-top:${e&&t!=="open"?170:120}px`:""}">${page()}</div>${s==="find"?find():""}${toast()}${nmenu()}
+  ${!bs&&!ins&&!(e&&tb)?`<div class="pill" style="padding-left:12px"><span class="mode">${ic("pen")}${mode()}</span>100%</div>${e&&s!=="find"?`<span class="fab">${ic("plus")}</span>`:""}`:""}
+  ${e&&tb?`<div class="keys"><div class="tb">${tb.map(x=>btn(x)).join("")}</div><div class="kb">Keyboard of the phone</div></div>`:""}
+  ${bs?`<div class="scrim"></div><div class="sheet"><div class="grab"></div>${b}</div>`:""}
+  ${ins?`<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="tiles">${tiles.map(([i,n])=>`<span style="${n==="Footnote"&&t==="no"?"opacity:.45":""}">${ic(i)}${n}</span>`).join("")}</div>${t==="no"?'<div class="say no" style="margin:0 12px 16px">Footnote is off while you suggest changes.</div>':""}</div>`:""}</div></div>`;
+}
+function fit(){const m=$(".mock");if(!m)return;m.style.zoom=1;m.style.zoom=Math.min(1,$("#stage").clientWidth/1440);}
+const CTL=()=>[["Screen","story",Object.entries(STORY).map(([k,v])=>[k,v.t])],["State","st",STORY[S.story].states],["Device","scr",[["desk","Desktop"],["phone","Phone"]]],["Role","role",[["edit","Editor"],["view","Viewer"]]],["Theme","theme",[["","Device"],["light","Light"],["dark","Dark"]]]];
+function render(){
+  const st=STORY[S.story];if(!st.states.some(x=>x[0]===S.st))S.st=st.states[0][0];
+  if(S.theme)document.documentElement.dataset.theme=S.theme;else if(S.was)delete document.documentElement.dataset.theme;S.was=S.theme;
+  $("#controls").innerHTML=CTL().map(([n,k,o])=>`<div class="ctl">${n}<div class="seg" role="group" aria-label="${n}">${o.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`).join("");
+  $("#stage").innerHTML=ph()?phone():desktop();fit();
+  $("#caption").textContent=ed()&&ph()&&S.story==="space"&&(S.st==="drag"||S.st==="no")?"On a phone the width is a value in the sheet, and no edge is pulled.":ed()?st.cap[S.st]:"A viewer reads: "+st.view.replace(/<[^>]+>/g,"");
+  const li=a=>a.map(x=>`<li>${x.replace(/<(\/?)kbd>/g,(m,c)=>c?"</span>":'<span class="kbd">')}</li>`).join("");
+  $("#notes").innerHTML=`<section class="card"><h2>${st.t}: how it works</h2><ul>${li(st.how)}</ul></section><section class="card"><h2>How a user takes it back</h2><ul>${li(st.back)}</ul><h2 style="margin-top:14px">What a viewer sees</h2><p>${st.view}</p></section>`;
+}
+$("#tab").innerHTML=TAB.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+document.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const {k,v}=b.dataset;S[k]=v;if(k==="story")S.st="";render();$(`[data-k="${k}"][data-v="${v}"]`).focus({preventScroll:true});});
+addEventListener("resize",fit);render();
+}
+</script>
+</body>
+</html>
