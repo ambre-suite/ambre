@@ -3520,9 +3520,9 @@ fn finalizes(
         .collect()
 }
 
-/// `MURMURE-959`: the member who finalized the segment left before `meta` said
-/// so. The next one who asks for the lease learns it, and `meta` marks the
-/// segment, so the channel can close another one.
+/// The member who finalized the segment left before `meta` said so. The next
+/// one who asks for the lease learns it, and `meta` marks the segment, so the
+/// channel can close another one.
 #[test]
 fn a_segment_final_at_the_relay_is_marked_by_the_next_member_who_asks() {
     let (mut state, ui, sync) = harness();
@@ -3572,6 +3572,73 @@ fn a_segment_final_at_the_relay_is_marked_by_the_next_member_who_asks() {
     // `meta` moved and its order did not, so the view hears nothing of it.
     command(&mut state, channel_id, send("after", Vec::new()));
     assert_eq!(shown(&ui), (0, 1));
+}
+
+/// A channel was already stuck: its `meta` names a closing segment the relay
+/// holds as final. A member who opens it for the first time asks at the first
+/// tick, and marks it. An answer that comes before their identity on `meta`
+/// is asked again.
+#[test]
+fn a_channel_already_stuck_heals_when_any_member_opens_it() {
+    let (mut before, _before_ui, before_sync) = harness();
+    let (channel_id, closing) = closed_channel(&mut before, &before_sync);
+    let stuck = &before.rt().channels()[&channel_id];
+    let meta = stuck.meta_id().document_id();
+
+    let (mut state, _ui, sync) = harness();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(stuck),
+    });
+    serve(&mut state, stuck, meta);
+    serve(&mut state, stuck, stuck.active_id().document_id());
+    serve(&mut state, stuck, closing.document_id());
+    drain(&sync);
+    let is_final = |state: &mut LogicState| {
+        state.handle_logic_event(LogicEvent::FinalizeLeaseAnswered {
+            channel_id,
+            segment: closing,
+            answer: LeaseAnswer::Final,
+        });
+    };
+
+    command(&mut state, channel_id, MurmureCommand::Tick { now: NOW });
+    assert_eq!(finalizes(&sync), [(closing, None)], "the open asks");
+    is_final(&mut state);
+    assert_eq!(
+        state.rt().channels()[&channel_id].closing_id(),
+        Some(closing),
+        "no identity to write with yet"
+    );
+
+    let peer = crate::test_peer();
+    let entry =
+        ambre_core::Payload::<ambre_core::PeerEntryBytes>::new(peer.get().to_le_bytes().to_vec());
+    let channel = state.rt_mut().channels_mut().get_mut(&channel_id);
+    let channel = channel.expect("open");
+    channel.adopt_session(meta, peer, entry).expect("adopt");
+    drain(&sync);
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::Tick { now: at(1_000) },
+    );
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::Tick { now: at(60_000) },
+    );
+    assert_eq!(finalizes(&sync), [(closing, None)], "it asks again");
+    is_final(&mut state);
+    let marked = drain(&sync)
+        .iter()
+        .filter(
+            |c| matches!(c, SyncCommand::SendUpdate { document_id, .. } if *document_id == meta),
+        )
+        .count();
+    assert_eq!(marked, 1);
+    assert_eq!(state.rt().channels()[&channel_id].closing_id(), None);
 }
 
 /// The finalization of the Murmure segments spec, in Logic. The tick

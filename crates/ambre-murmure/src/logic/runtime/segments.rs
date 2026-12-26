@@ -192,6 +192,9 @@ impl<D> Runtime<D> {
             Ok(Some(meta)) => meta,
             Ok(None) => return,
             Err(error) => {
+                // An answer can come before this client's identity on `meta`,
+                // and nobody else would ask: the lease is asked again.
+                channel.finalize_failed(segment);
                 tracing::warn!("Logic: final mark of {segment} on {channel_id} refused: {error}");
                 return;
             }

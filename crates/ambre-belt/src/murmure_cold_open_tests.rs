@@ -290,7 +290,14 @@ async fn a_newcomer_reads_all_that_a_returned_member_wrote_alone() {
     let before = relay.trims();
     for at in 0..COMPACT_AFTER * 2 + 2 {
         let text = format!("Back {at}");
+        let held = relay.deltas();
         send(&bob_page, CHANNEL, &text).await;
+        // No page says that its words left, and Bob closes his soon.
+        let deadline = std::time::Instant::now() + STEP;
+        while relay.deltas() == held {
+            assert!(std::time::Instant::now() < deadline, "{text} never left");
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
         texts.push(text);
     }
     let deadline = std::time::Instant::now() + STEP;
@@ -298,8 +305,6 @@ async fn a_newcomer_reads_all_that_a_returned_member_wrote_alone() {
         assert!(std::time::Instant::now() < deadline, "no trim");
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
-    // The trim can come before the last words left, and no page says so.
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
     bob_page.browser.goto("about:blank").await;
 
     follow(&carol_page, &link).await;
