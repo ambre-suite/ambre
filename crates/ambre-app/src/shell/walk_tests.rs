@@ -1,0 +1,542 @@
+//! A walk over every control of a page. It lists each button, each entry of a
+//! menu and each chord a user meets, presses each one, and reads what came of
+//! it. The walk of each application stands on it.
+//!
+//! A control is dead when its press sends nothing, opens nothing and changes
+//! nothing. The page is read before the first menu opens, so a menu that only
+//! closes behind its entry is no effect.
+
+use std::collections::{HashSet, VecDeque};
+
+use leptos::wasm_bindgen::JsCast;
+use wasm_bindgen::JsValue;
+
+use super::page::{all, document};
+use ambre_chrome::commands::{Command, Key, KeyBinding, ModifierKeys};
+use ambre_core::Flags;
+
+/// The width a walk lays the page out for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Width {
+    Desktop,
+    Phone,
+}
+
+/// The stylesheet of the shell on the page of the test, for as long as it
+/// lives. The window of the runner has one width, so each width query is
+/// settled in the text.
+pub(super) struct Styled(web_sys::Element);
+
+impl Styled {
+    pub(super) fn of(width: Width) -> Self {
+        let css = [
+            include_str!("../../../ambre-canvas/src/theme.css"),
+            include_str!("../../styles.css"),
+        ]
+        .join("\n");
+        let on_phone = |is: bool| {
+            if is == (width == Width::Phone) {
+                "(grid: 0)"
+            } else {
+                "(grid: 1)"
+            }
+        };
+        let css = css
+            .replace("(pointer: coarse)", on_phone(true))
+            .replace("(hover: none)", on_phone(true));
+        let css = settled(&css, "(max-", on_phone(true));
+        let css = settled(&css, "(min-", on_phone(false));
+        let sheet = document().create_element("style").unwrap();
+        sheet.set_text_content(Some(&css));
+        document().head().unwrap().append_child(&sheet).unwrap();
+        Self(sheet)
+    }
+}
+
+/// `css` with each width query that starts with `head` read as `answer`.
+fn settled(css: &str, head: &str, answer: &str) -> String {
+    let mut parts = css.split(head);
+    let mut out = parts.next().unwrap().to_owned();
+    for part in parts {
+        match part
+            .strip_prefix("width:")
+            .and_then(|rest| rest.split_once(')'))
+        {
+            Some((_, rest)) => out.extend([answer, rest]),
+            None => out.extend([head, part]),
+        }
+    }
+    out
+}
+
+impl Drop for Styled {
+    fn drop(&mut self) {
+        self.0.remove();
+    }
+}
+
+/// What the browser is asked for during a walk, recorded and never served: a
+/// file picker, a window, the clipboard, a download, a link followed.
+struct Browser;
+
+impl Browser {
+    fn record() -> Self {
+        run("const heard = [];
+             const undo = [];
+             const swap = (on, name, by) => {
+               const own = Object.getOwnPropertyDescriptor(on, name);
+               Object.defineProperty(on, name, { value: by, configurable: true, writable: true });
+               undo.push(() => own ? Object.defineProperty(on, name, own) : delete on[name]);
+             };
+             const click = HTMLElement.prototype.click;
+             swap(HTMLInputElement.prototype, 'click', function () {
+               if (this.type === 'file') heard.push('picker'); else click.call(this);
+             });
+             swap(window, 'open', () => { heard.push('window'); return null; });
+             swap(window, 'print', () => heard.push('print'));
+             swap(document, 'execCommand', (what) => { heard.push(what); return true; });
+             swap(window, 'EyeDropper', class {
+               open() { heard.push('colour'); return new Promise(() => {}); }
+             });
+             // What waits for the next frame, or for a gesture to end, runs
+             // before the walk reads the page. A later press must not get it.
+             const timer = window.setTimeout;
+             swap(window, 'setTimeout', (then, after, ...rest) =>
+               timer(then, after > 250 ? after : 0, ...rest));
+             swap(window, 'requestAnimationFrame', (then) =>
+               timer(() => then(performance.now()), 0));
+             const own_now = performance.now.bind(performance);
+             let skipped = 0;
+             swap(performance, 'now', () => own_now() + skipped);
+             swap(window, 'cancelAnimationFrame', (id) => clearTimeout(id));
+             const board = navigator.clipboard;
+             if (board) for (const name of ['read', 'readText', 'write', 'writeText']) {
+               swap(board, name, () => { heard.push(name); return new Promise(() => {}); });
+             }
+             const link = (event) => {
+               const to = event.target.closest && event.target.closest('a[href]');
+               if (!to || event.defaultPrevented) return;
+               event.preventDefault();
+               heard.push('link');
+             };
+             window.addEventListener('click', link);
+             undo.push(() => window.removeEventListener('click', link));
+             window.ambreWalk = { heard, undo, skip: () => { skipped += 1000; } };");
+        Self
+    }
+
+    fn heard(&self) -> usize {
+        run("return window.ambreWalk.heard.length;")
+            .as_f64()
+            .unwrap() as usize
+    }
+}
+
+impl Drop for Browser {
+    fn drop(&mut self) {
+        run("for (const undo of window.ambreWalk.undo) undo();
+             delete window.ambreWalk;");
+    }
+}
+
+fn run(body: &str) -> JsValue {
+    js_sys::Function::new_no_args(body)
+        .call0(&JsValue::NULL)
+        .unwrap()
+}
+
+/// What the page shows: its elements, its fields, its address and its focus.
+fn shot() -> String {
+    run("let at = document.querySelector('[data-page]');
+         let out = location.pathname + location.search;
+         for (at = at && at.nextSibling; at; at = at.nextSibling) out += at.outerHTML || '';
+         for (const field of document.querySelectorAll('input, textarea, select')) {
+           if (!field.matches('.ambre-input')) out += '|' + field.value + field.checked;
+         }
+         let nth = new Map();
+         const typing = document.activeElement.matches('.ambre-input');
+         out += '|typing ' + typing;
+         const at_field = document.activeElement;
+         if (at_field.matches('input, textarea') && !at_field.matches('.ambre-input')) {
+           out += '|in ' + at_field.getAttribute('aria-label');
+         }
+         return out.replace(/[0-9a-f]{8}-[0-9a-f-]{27}|(ambre-[a-z-]+|hc|leptos)-[0-9]+/g, (id) => {
+           if (!nth.has(id)) nth.set(id, 'id' + nth.size);
+           return nth.get(id);
+         });")
+    .as_string()
+    .unwrap()
+}
+
+/// Forget what a page before this one stored.
+pub(super) fn forget() {
+    run("localStorage.clear(); sessionStorage.clear();");
+    ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+}
+
+/// What a walk asks of the page of an application.
+pub(super) trait Walked: Sized {
+    /// Let the page serve what it was handed.
+    async fn settle(&mut self);
+    /// How many commands left the page that do more than follow the caret.
+    fn sent(&self) -> usize;
+    /// How many of them write the document.
+    fn writes(&self) -> usize;
+    /// What the canvas holds that no element shows: the caret, the selection,
+    /// the zoom.
+    fn canvas(&self) -> String;
+}
+
+/// A chord of the application, and the key that presses it.
+pub(super) struct Chord {
+    pub(super) name: Name,
+    pub(super) key: String,
+    pub(super) mods: Flags<ModifierKeys>,
+}
+
+/// The chords of `table`, and the key of the menu.
+pub(super) fn chords(table: &[Command]) -> Vec<Chord> {
+    let declared = table.iter().flat_map(|command| command.keybindings);
+    let menu = KeyBinding::new(ModifierKeys::NONE, Key::ContextMenu);
+    let mut all: Vec<Chord> = Vec::new();
+    for binding in declared.chain([&menu]) {
+        let name = format!("chord {binding}");
+        if all.iter().any(|chord| chord.name == name) {
+            continue;
+        }
+        let key = match binding.key {
+            Key::Char(key) => key.get().to_string(),
+            Key::Space => " ".to_owned(),
+            Key::F(key) => key.to_string(),
+            key => format!("{key:?}"),
+        };
+        all.push(Chord {
+            name,
+            key,
+            mods: binding.mods,
+        });
+    }
+    all
+}
+
+/// What is wrong with a control.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Fault {
+    /// Its press sends, opens and changes nothing.
+    Dead,
+    /// It has no accessible name.
+    Nameless,
+    /// It shows enabled to a reader, and the page refuses its press or writes.
+    Refused,
+}
+
+/// A control as a walk finds it again: the class that styles it and its name.
+type Name = String;
+
+/// The elements a user presses. A field that takes text is read for its name
+/// alone.
+const CONTROLS: &str = "button, a[href], input, select, textarea, [role^=menuitem], \
+                        [role=option], [role=tab], [role=radio], [role=checkbox], \
+                        [role=switch], [role=button]";
+
+/// The controls no selection changes: the menu of the application, the
+/// account, the share of the document. One walk of a state presses them.
+const COMMON: &str = "[aria-label='Ambre menu'], [aria-label='Account'], \
+                      .ambre-header .ambre-primary-button, .statusbar-zoom-btn";
+
+/// The grids whose cells do one thing at another place. Their first cell
+/// stands for them all.
+const SAMPLED: &[&str] = &[
+    "ambre-prose-picker-cell",
+    "ambre-swatch",
+    "ambre-select-option",
+    "tile",
+    "colour",
+];
+
+/// The controls the page shows and enables now, in order.
+fn controls() -> Vec<(Name, web_sys::HtmlElement)> {
+    let mut found: Vec<(Name, web_sys::HtmlElement)> = Vec::new();
+    for el in all(CONTROLS) {
+        if !on_screen(&el) || disabled(&el) || el.class_name().contains("ambre-input") {
+            continue;
+        }
+        let class = el.class_name();
+        let class = class
+            .split_whitespace()
+            .find(|class| !["ambre-icon-button", "ambre-action"].contains(class))
+            .or(class.split_whitespace().next())
+            .unwrap_or(&el.tag_name())
+            .to_owned();
+        let class = if accessible_name(&el).starts_with('#') {
+            "colour".to_owned()
+        } else {
+            class
+        };
+        if SAMPLED.contains(&class.as_str())
+            && found.iter().any(|(name, _)| name.starts_with(&class))
+        {
+            continue;
+        }
+        let own = format!("{class} {:?}", accessible_name(&el));
+        let same = |name: &Name| name.split(" #").next() == Some(&own);
+        let nth = found.iter().filter(|(name, _)| same(name)).count();
+        let name = if nth == 0 {
+            own
+        } else {
+            format!("{own} #{nth}")
+        };
+        found.push((name, el));
+    }
+    found
+}
+
+fn on_screen(el: &web_sys::HtmlElement) -> bool {
+    let visible = js_sys::Function::new_with_args(
+        "el",
+        "const box = el.getBoundingClientRect();
+         return box.width > 0 && box.height > 0
+           && el.checkVisibility({ visibilityProperty: true });",
+    );
+    visible.call1(&JsValue::NULL, el).unwrap().is_truthy()
+}
+
+fn disabled(el: &web_sys::HtmlElement) -> bool {
+    el.closest(":disabled, [aria-disabled='true'], [inert]")
+        .unwrap()
+        .is_some()
+}
+
+/// The name a screen reader says, or an empty text.
+fn accessible_name(el: &web_sys::HtmlElement) -> String {
+    let read = js_sys::Function::new_with_args(
+        "el",
+        "const text = (from) => {
+           const copy = from.cloneNode(true);
+           for (const mute of copy.querySelectorAll('svg, kbd, [aria-hidden=true], [role=tooltip]')) {
+             mute.remove();
+           }
+           return copy.textContent.trim();
+         };
+         const row = el.querySelector('.ambre-palette-label');
+         if (row) return row.textContent.trim();
+         const by = el.getAttribute('aria-labelledby');
+         const from = by && by.split(' ').map((id) => document.getElementById(id));
+         const label = from ? from.filter(Boolean).map(text).join(' ') : '';
+         return el.getAttribute('aria-label') || label || (el.labels && el.labels.length
+           ? text(el.labels[0]) : '') || (el.matches('input, select, textarea') ? '' : text(el))
+           || el.getAttribute('title') || '';",
+    );
+    read.call1(&JsValue::NULL, el).unwrap().as_string().unwrap()
+}
+
+/// Whether a user presses `el`, and does not type in it.
+fn pressed(el: &web_sys::HtmlElement) -> bool {
+    el.dyn_ref::<web_sys::HtmlInputElement>()
+        .map_or(!el.matches("select, textarea").unwrap(), |input| {
+            ["checkbox", "radio", "button", "submit", "file"].contains(&input.type_().as_str())
+        })
+}
+
+/// Whether `el` states the choice made, whose press changes nothing by right.
+fn chosen(el: &web_sys::HtmlElement) -> bool {
+    el.matches("[role=radio][aria-checked=true], .ambre-select-option[aria-selected=true]")
+        .unwrap()
+}
+
+/// Whether `el` is an entry of a list that closes behind each press.
+fn entry(el: &web_sys::HtmlElement) -> bool {
+    el.matches("[role^=menuitem], [role=option]").unwrap()
+}
+
+/// Press `el` as a pointer does.
+fn press(el: &web_sys::HtmlElement) {
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    init.set_button(0);
+    let at = el.get_bounding_client_rect();
+    init.set_client_x((at.left() + at.width() / 2.0) as i32);
+    init.set_client_y((at.top() + at.height() / 2.0) as i32);
+    for kind in ["pointerdown", "mousedown", "pointerup", "mouseup"] {
+        let event = web_sys::PointerEvent::new_with_event_init_dict(kind, &init).unwrap();
+        el.dispatch_event(&event).unwrap();
+    }
+    el.click();
+}
+
+/// What a walk reads beside the page.
+#[derive(Clone, Copy)]
+pub(super) struct Visit {
+    /// The user reads the document and cannot write it.
+    pub(super) reads: bool,
+    /// The walk presses the controls no selection changes too.
+    pub(super) common: bool,
+}
+
+/// What a walk found and what it cost.
+#[derive(Default, Debug)]
+pub(super) struct Report {
+    pub(super) faults: Vec<(Fault, String)>,
+    pub(super) presses: usize,
+    /// The controls a second visit did not find again.
+    pub(super) lost: Vec<String>,
+    pub(super) opened: usize,
+}
+
+/// Walk the page `open` answers. `chords` lists the chords of the
+/// application, each with the way to press it.
+pub(super) async fn walk<P: Walked>(
+    open: impl AsyncFn() -> P,
+    chords: &[Chord],
+    visit: Visit,
+) -> Report {
+    let mut report = Report::default();
+    let browser = Browser::record();
+    let mut page = Box::pin(open()).await;
+    calm(&mut page).await;
+    report.opened = 1;
+    let start = shot();
+    let caret = page.canvas();
+    let mut seen: HashSet<Name> = HashSet::new();
+    let mut ways: VecDeque<Vec<Name>> = VecDeque::new();
+    for (name, el) in controls() {
+        note(&mut report, &name, &el, &[]);
+        seen.insert(name.clone());
+        if pressed(&el) && !chosen(&el) && (visit.common || !el.matches(COMMON).unwrap()) {
+            ways.push_back(vec![name]);
+        }
+    }
+    ways.extend(chords.iter().map(|chord| vec![chord.name.clone()]));
+    while let Some(way) = ways.pop_front() {
+        if shot() != start || page.canvas() != caret {
+            drop(page);
+            page = Box::pin(open()).await;
+            calm(&mut page).await;
+            report.opened += 1;
+        }
+        let (sent, writes, heard) = (page.sent(), page.writes(), browser.heard());
+        let (last, before) = way.split_last().unwrap();
+        for step in before {
+            Box::pin(step_on(&mut page, step, chords)).await;
+        }
+        let opened = shot();
+        let shown: HashSet<Name> = controls().into_iter().map(|(name, _)| name).collect();
+        let chord = chords.iter().any(|chord| chord.name == *last);
+        let closes = chord
+            || controls()
+                .iter()
+                .any(|(name, el)| name == last && !entry(el));
+        let Some(took) = Box::pin(step_on(&mut page, last, chords)).await else {
+            report.lost.push(way.join(" > "));
+            continue;
+        };
+        report.presses += 1;
+        let now = shot();
+        let moved = now != opened && (now != start || (closes && !before.is_empty()));
+        let acted = page.sent() != sent || browser.heard() != heard || page.canvas() != caret;
+        if took && !moved && !acted {
+            report.faults.push((Fault::Dead, way.join(" > ")));
+        }
+        // A chord shows nowhere as enabled, and its refusal is a notice.
+        let shown_enabled = !chord;
+        let refused = super::page::texts(".ambre-toast-message")
+            .iter()
+            .any(|words| words == super::commands::read_only_words());
+        if visit.reads && shown_enabled && (refused || page.writes() != writes) {
+            report.faults.push((Fault::Refused, way.join(" > ")));
+        }
+        let wrote = page.writes() != writes || page.canvas() != caret;
+        for (name, el) in controls() {
+            if wrote || shown.contains(&name) || !seen.insert(name.clone()) {
+                continue;
+            }
+            note(&mut report, &name, &el, &way);
+            if pressed(&el) && !chosen(&el) && way.len() < 4 {
+                ways.push_back([way.clone(), vec![name]].concat());
+            }
+        }
+        for _ in 0..way.len() {
+            if shot() == start && page.canvas() == caret {
+                break;
+            }
+            let to = document().active_element().unwrap().unchecked_into();
+            super::page::send_key(&to, "Escape", ModifierKeys::NONE);
+            page.settle().await;
+        }
+    }
+    report
+}
+
+/// Let the page do all that it has put off.
+async fn calm<P: Walked>(page: &mut P) {
+    for _ in 0..3 {
+        page.settle().await;
+        run("window.ambreWalk.skip();");
+        super::page::wait(0).await;
+    }
+    page.settle().await;
+}
+
+/// Report `el` if it has no name.
+fn note(report: &mut Report, name: &str, el: &web_sys::HtmlElement, way: &[Name]) {
+    if accessible_name(el).is_empty() {
+        let way = [way, &[name.to_owned()]].concat().join(" > ");
+        report.faults.push((Fault::Nameless, way));
+    }
+}
+
+/// Take one step of a way. Answers whether the page took it, or `None` when
+/// the step is not on the page.
+async fn step_on<P: Walked>(page: &mut P, step: &str, chords: &[Chord]) -> Option<bool> {
+    let took = if let Some(chord) = chords.iter().find(|chord| chord.name == step) {
+        super::page::send_key(&super::page::el(".ambre-input"), &chord.key, chord.mods)
+    } else {
+        let (_, el) = controls().into_iter().find(|(name, _)| name == step)?;
+        press(&el);
+        true
+    };
+    calm(page).await;
+    Some(took)
+}
+
+/// Controls a walk finds at fault, all for one cause.
+pub(super) struct Gap<At: 'static> {
+    pub(super) cause: &'static str,
+    /// Whether a walk meets them there.
+    pub(super) at: fn(At) -> bool,
+    pub(super) controls: &'static [&'static str],
+}
+
+/// Hold the dead controls of `report` against `gaps`. A control no gap names
+/// fails the walk, and so does a gap the walk no longer meets: the list only
+/// shrinks.
+pub(super) fn settle<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) {
+    assert!(
+        report.lost.is_empty(),
+        "not found again: {:#?}",
+        report.lost
+    );
+    let dead = |(fault, way): &(Fault, String)| {
+        (*fault == Fault::Dead).then(|| way.split(" > ").last().unwrap().to_owned())
+    };
+    let worse: Vec<_> = report.faults.iter().filter(|f| dead(f).is_none()).collect();
+    assert!(worse.is_empty(), "nameless or refused: {worse:#?}");
+    let met: HashSet<String> = report.faults.iter().filter_map(dead).collect();
+    let here = gaps.iter().copied().flatten().filter(|gap| (gap.at)(at));
+    let known: HashSet<String> = here
+        .flat_map(|gap| gap.controls)
+        .map(|name| (*name).to_owned())
+        .collect();
+    let new: Vec<_> = met.difference(&known).collect();
+    let causes = |name: &&String| {
+        let mut held = gaps.iter().copied().flatten();
+        let named = held.find(|gap| (gap.at)(at) && gap.controls.contains(&name.as_str()));
+        (name.to_string(), named.map(|gap| gap.cause))
+    };
+    let closed: Vec<_> = known.difference(&met).map(|name| causes(&name)).collect();
+    assert!(
+        new.is_empty() && closed.is_empty(),
+        "dead, and no gap names it: {new:#?}\na gap to take off the list: {closed:#?}"
+    );
+}

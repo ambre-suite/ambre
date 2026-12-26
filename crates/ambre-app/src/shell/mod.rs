@@ -94,6 +94,10 @@ mod prose_phone;
 mod prose_review;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
+/// The walk over every control of a text document.
+#[cfg(test)]
+#[path = "prose_walk_tests.rs"]
+mod prose_walk;
 /// The settings dialog the avatar menu opens.
 mod settings_dialog;
 /// The member list of the share dialog.
@@ -133,6 +137,10 @@ mod trame_page;
 #[cfg(test)]
 #[path = "trame_reader_tests.rs"]
 mod trame_reader;
+/// The walk over every control of a page.
+#[cfg(test)]
+#[path = "walk_tests.rs"]
+mod walk;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};

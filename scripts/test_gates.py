@@ -127,6 +127,7 @@ SCRIPTS = {
     "toolchain_pin": GATE,
     "trunk_post_build": TOOL,
     "vendored_crates": GATE,
+    "walk": TOOL,
     "wasm_driver": TOOL,
     "wasm_size": GATE,
     "wasm_stdio": GATE,

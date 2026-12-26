@@ -340,7 +340,12 @@ other six documents of the DOM side.
 | `CHROME-359` | `OBS` | On a phone, the context menu MUST rise as a sheet over a scrim, headed by a grab bar, the title and the count of the selection, and a close button that closes it. | this spec section 2, the placement table; `CHROME-032` | `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- wasm tier, the head and the scrim show at 360 px and hide at 1280 px; `ambre_chrome::chrome_ui::a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note` -- the title, the count, and the close button closing the menu | none | verified |
 | `CHROME-377` | `OBS` | On a phone, the scrim under the sheet of the context menu MUST leave the header uncovered. | this spec section 2, the context menu; `CHROME-359` | `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- wasm tier, at 360 px the scrim starts 48 px down, under the header | none | verified |
 | `CHROME-362` | `OBS` | The context menu MUST take each length and colour from the design tokens, the nearest token where the mockup draws a value no token holds. | this spec section 2, the context menu; `UI-THREAD-029` | `ambre_canvas::theme::stylesheet_tests::the_shell_stylesheet_spells_out_no_colour_and_no_scale` -- no rule of the shell stylesheet spells a colour or a length the token source does not declare | none | verified |
-| `CHROME-696` | `OBS` | The page of a reader MUST draw no control that changes the document, in the bars, the menus, the palette, the panels and the fields. | this spec section 2, the page of a reader; `BUS-050` | `ambre_app::shell::trame_reader::the_controls_that_write_come_and_go_with_the_role`; `::the_menus_of_a_reader_list_what_reads`; `::a_reader_goes_from_sheet_to_sheet_and_renames_none` -- wasm tier, the real page of a sheet; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier, a page and a board | none | verified |
+| `CHROME-696` | `OBS` | The page of a reader MUST draw no control that changes the document, in the bars, the menus, the palette, the panels and the fields. | this spec section 2, the page of a reader; `BUS-050` | `ambre_app::shell::trame_reader::the_controls_that_write_come_and_go_with_the_role`; `::the_menus_of_a_reader_list_what_reads`; `::a_reader_goes_from_sheet_to_sheet_and_renames_none` -- wasm tier, the real page of a sheet; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier, a page and a board; `ambre_app::shell::prose_walk::each_branch::reader_with_a_caret` -- wasm tier, no control shown to a reader is refused | none | verified |
+| `CHROME-726` | `INV` | In Prose, an enabled control that sends nothing, opens nothing and changes nothing MUST be a gap that the walk over the page names, with its cause. | this spec section 2, a control answers | `ambre_app::shell::prose_walk::each_branch::editor_with_a_caret`; `ambre_app::shell::prose_walk::each_branch::reader_with_a_caret` -- wasm tier, each button, menu entry and chord of the real page pressed; a gap that closes fails the walk too, so the list only shrinks. `just walk prose` adds the seven other selections and the phone, each night | none | verified |
+| `CHROME-722` | `INV` | In Prose, each enabled control MUST send a command, open something or change the page. | this spec section 2, a control answers; `CHROME-726` | not built | unbuilt -- the walk of `CHROME-726` names the gaps left; lands with the `Every control on the page does something` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `CHROME-723` | `INV` | In Trame, each enabled control MUST send a command, open something or change the page. | this spec section 2, a control answers | not built | unbuilt -- no walk reads the page yet; lands with the `Every control on the page does something` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `CHROME-724` | `INV` | In Toile, each enabled control MUST send a command, open something or change the page. | this spec section 2, a control answers | not built | unbuilt -- no walk reads the page yet; lands with the `Every control on the page does something` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `CHROME-725` | `INV` | In Murmure, each enabled control MUST send a command, open something or change the page. | this spec section 2, a control answers | not built | unbuilt -- no walk reads the page yet; lands with the `Every control on the page does something` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `CHROME-697` | `OBS` | For a reader, a context menu left with no row MUST NOT open. | this spec section 2, the page of a reader; `CHROME-696` | `ambre_app::shell::trame_reader::the_menus_of_a_reader_list_what_reads` -- wasm tier, a right press on a column header | none | verified |
 | `CHROME-698` | `OBS` | The context panel of a reader MUST say that the document is read only, name their access, and hold no control that writes. | this spec section 2, the page of a reader; `CHROME-190` | `ambre_app::shell::trame_reader::the_panel_of_a_reader_says_so` -- wasm tier; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier; `ambre_prose::ui::panel::tests::the_page_of_a_reader_reads_as_one_line` | none | verified |
 | `CHROME-699` | `OBS` | A role that changes while the document is open MUST show or hide the controls that write, with no reload. | this spec section 2, the page of a reader; `BUS-051` | `ambre_app::shell::trame_reader::the_controls_that_write_come_and_go_with_the_role` -- wasm tier, a reader, an editor, then a reader; `ambre_app::switchboard::tests::the_page_follows_the_role_of_the_document_in_view`; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier, two users | none | verified |
@@ -404,7 +409,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 346 `verified`, 3 `human-review`, 3 `unimplemented`, and the type holds the home
+* **Verification.** 347 `verified`, 3 `human-review`, 7 `unimplemented`, and the type holds the home
   of each command. Host tests run each table through the one sink of every region, on a real Logic
   state. Wasm tests hold the palette and the sheet tabs. A scan of the shell stylesheet holds the
   hover reveals. The rest waits on the regions, which no application lays out.
@@ -846,6 +851,16 @@ that change the document (`CHROME-696`). Each application lists its commands tha
 The bars, the menus and the palette keep those, and a command no list names stays hidden
 (`CHROME-701`). The panel says so in words (`CHROME-698`), and Share stays in the header. The
 controls follow the role on the open page (`CHROME-699`).
+
+**A control answers.** A key swallowed with no effect teaches the user to doubt every other one. So
+a press on an enabled control sends a command, opens something or changes the page. A control with
+nothing to do is off, under a name that says why. A walk reads the real page and presses each
+control it finds, so a new control needs no test of its own to be caught. It walks one kind of
+selection at a time, for an editor, a reader and a phone.
+
+The walk stops where the document changes, since the selection after that has its own walk. It reads
+a field and a slider for their name alone, and one cell of a grid of colours for all. It presses no
+handle drawn on the canvas.
 
 **What the shell does not lay out.** No docked toolbar, no bar of drop-down menus and no button that
 opens a list of every command (`CHROME-159` to `CHROME-161`). The formula bar of Trame stays: it
