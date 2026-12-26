@@ -201,10 +201,12 @@ async fn a_thread_is_resolved_and_reopened_from_its_list() {
     assert_eq!(open, 1);
 }
 
-/// `PROSE-UI-667`: the author edits their reply in place, from its menu.
+/// `PROSE-UI-667`, `PROSE-UI-684`: the author edits their reply in place, from
+/// its menu, and the message then says so.
 /// The menu of a message of Bob offers no edit.
 #[wasm_bindgen_test]
 async fn the_author_edits_their_reply() {
+    const EDITED: &str = ".ambre-review-message .ambre-review-edited";
     const MENU: &str = ".ambre-review-menu button";
     let mut page = reviewed().await;
     reply(&mut page, "Allways red").await;
@@ -218,9 +220,18 @@ async fn the_author_edits_their_reply() {
         ["Edit", "Delete this message", "Delete the thread"]
     );
     page.press_labelled(MENU, "Edit").await;
+    assert_eq!(page.count(EDITED), 0, "nobody corrected a message yet");
     page.type_in(".ambre-review-edit input", "Always red").await;
     page.press_labelled(ACT, "Save").await;
     assert_eq!(page.texts(WORDS)[1], "Always red");
+    assert_eq!(page.texts(EDITED), ["edited"], "the corrected one alone");
+    let marked = page.all(".ambre-review-message").remove(1);
+    assert_eq!(
+        marked
+            .query_selector_all(".ambre-review-edited")
+            .map(|m| m.length()),
+        Ok(1)
+    );
     let texts: Vec<_> = threads(&page)
         .into_iter()
         .flat_map(|t| t.replies)
