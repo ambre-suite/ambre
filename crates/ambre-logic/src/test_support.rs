@@ -134,3 +134,62 @@ pub(super) fn remote_delta(
         summary: None,
     }
 }
+
+/// The deltas a relay keeps for one document, under its two trims. The rules
+/// are those `purge_superseded_updates` runs, held by the database tests of
+/// `SRV-127` and `SRV-130`.
+#[cfg(test)]
+#[derive(Default)]
+pub(super) struct KeptDeltas(Vec<ambre_bus::SignedDelta>);
+
+#[cfg(test)]
+impl KeptDeltas {
+    /// Number `payload`, which the session `peer` signed, after every delta
+    /// so far, and keep it.
+    pub(super) fn push(
+        &mut self,
+        peer: ambre_core::PeerId,
+        payload: ambre_core::Payload<ambre_core::DeltaBytes>,
+    ) {
+        let seq = self.0.last().map_or(1, |last| last.seq.get() + 1);
+        self.0.push(ambre_bus::SignedDelta {
+            peer,
+            user: Some(test_entry(peer).user),
+            ..remote_delta(seq, payload)
+        });
+    }
+
+    /// The deltas past `covered`, as a client reads them whose directory
+    /// names each signer but `unnamed`.
+    pub(super) fn past(
+        &self,
+        covered: ambre_core::Seq<ambre_core::Relay>,
+        unnamed: Option<ambre_core::PeerId>,
+    ) -> Vec<ambre_bus::SignedDelta> {
+        let read = |delta: &ambre_bus::SignedDelta| ambre_bus::SignedDelta {
+            user: delta.user.filter(|_| Some(delta.peer) != unnamed),
+            ..delta.clone()
+        };
+        self.0
+            .iter()
+            .filter(|delta| delta.seq > covered)
+            .map(read)
+            .collect()
+    }
+
+    /// Drop what a snapshot another member confirmed covers (`SRV-127`).
+    pub(super) fn trim_confirmed(&mut self, covered: ambre_core::Seq<ambre_core::Relay>) {
+        self.0.retain(|delta| delta.seq > covered);
+    }
+
+    /// Drop the deltas of `author` under the snapshot they confirmed alone
+    /// (`SRV-130`).
+    pub(super) fn trim_self(
+        &mut self,
+        covered: ambre_core::Seq<ambre_core::Relay>,
+        author: ambre_core::PeerId,
+    ) {
+        self.0
+            .retain(|delta| delta.seq > covered || delta.peer != author);
+    }
+}
