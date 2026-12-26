@@ -127,6 +127,8 @@ async fn the_menu_and_the_panel_split_a_note() {
 
     page.command("Undo").await;
     select_all_until(&page, "Sticky note, one\ntwo").await;
+    // The section of the panel opens folded.
+    press_entry(&page, PANEL, "Arrange").await;
     press_entry(&page, PANEL, "One note per line").await;
     page.wait_announced("2 elements selected").await;
 }
