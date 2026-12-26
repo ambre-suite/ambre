@@ -34,7 +34,7 @@ impl<D> Runtime<D> {
     ) -> Option<(ambre_core::Payload<ambre_core::SnapshotBytes>, Seq<Relay>)> {
         let channel = self.channels.values().find(|c| c.holds(document_id))?;
         let payload = channel
-            .snapshot(document_id)
+            .numbered_snapshot(document_id)
             .map_err(|e| tracing::warn!("Logic: snapshot of {document_id} failed: {e}"))
             .ok()?;
         let covered = self
