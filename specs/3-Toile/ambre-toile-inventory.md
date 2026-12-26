@@ -24,7 +24,7 @@
 | `toile-pptx-export` | A user hands the deck to someone who presents with PowerPoint, Keynote or Google Slides. | implemented | 29 |  |
 | `toile-pptx-import` | A user receives a PowerPoint deck, or an OpenDocument presentation, and opens it on the board. | implemented | 41 |  |
 | `toile-presence` | A user sees where the others are: a pointer in their colour, and the elements they hold. | implemented | 31 |  |
-| `toile-status-bar` | A user selects a handful of elements and reads how many there are and what box they occupy, without drawing a rectangle to find out. | implemented | 14 |  |
+| `toile-status-bar` | A user selects a handful of elements and reads how many there are and what box they occupy, without drawing a rectangle to find out. | implemented | 15 |  |
 | `toile-tools` | A user picks a tool and the board obeys one rule: the gesture shows what it will make, and the release makes it once. | implemented | 42 |  |
 | `toile-undo` | Toile's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a board, and which caches an undo refreshes. | implemented | 7 |  |
 | `toile-z-order` | What overlaps what. | implemented | 16 |  |
@@ -47,4 +47,4 @@
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**31 features: 13 implemented, 18 partial, 0 design-only. 1219 contract rows, 0 loose.**
+**31 features: 13 implemented, 18 partial, 0 design-only. 1220 contract rows, 0 loose.**

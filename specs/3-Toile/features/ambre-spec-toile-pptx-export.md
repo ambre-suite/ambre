@@ -49,7 +49,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-125` | `POST` | A construct the file cannot hold MUST be named in the report, never dropped in silence. | this spec section 3; `INTEROP-003` | `ambre_toile::logic::interop::pptx_export::tests::what_the_file_cannot_hold_is_dropped_and_named` | none | verified |
 | `TOILE-IO-126` | `POST` | A user MUST be able to export the deck as a PowerPoint file. | this spec section 4 | `ambre_toile::ui::menu_bar::tests::the_exports_home_in_the_ambre_menu_and_resolve_to_board_commands` -- the entry of the Ambre menu; `ambre_logic::dispatch::tests::a_pptx_export_reaches_the_ui_as_a_file_and_its_report` -- the command loads the Office module and comes back as a named file with its report; `::a_pptx_export_of_an_empty_board_answers_a_reason`; `ambre_app::shell::toile_entries::each_export_entry_asks_for_its_file` -- a press of the entry, in the menu and in the palette | none | verified |
 | `TOILE-IO-127` | `FRAME` | A PowerPoint export MUST NOT write to the board it reads, so no peer receives a delta from it. | this spec section 3 | `ambre_toile::logic::state::pptx_export::tests::a_pptx_export_leaves_the_oplog_unchanged` | none | verified |
-| `TOILE-IO-128` | `FAIL` | Given a board with no element, the export MUST produce no file. | this spec section 3; `INTEROP-002` | `ambre_toile::logic::state::pptx_export::tests::an_empty_board_has_no_deck_to_export`; `ambre_pptx::tests::a_deck_of_no_slide_is_refused` | none | verified |
+| `TOILE-IO-128` | `FAIL` | Given a board with no element, the export MUST produce no file. | this spec section 3; `INTEROP-002` | `ambre_toile::logic::state::pptx_export::tests::an_empty_board_has_no_deck_to_export`; `ambre_pptx::tests::a_deck_of_no_slide_is_refused`; `ambre_app::shell::toile_files::an_empty_board_exports_no_presentation_and_says_so` -- wasm tier, from the entry of the menu to the notice | none | verified |
 | `TOILE-IO-129` | `FAIL` | Given a picture whose bytes are no PNG file, the writer MUST refuse the deck rather than misname a part. | this spec section 3 | `ambre_pptx::tests::bytes_that_are_no_png_are_refused` | none | verified |
 
 * **Budget.** the export of 50 slides under 500 ms, a row of `ambre-spec-budgets.md section 1`.
@@ -153,6 +153,9 @@ does not hold. It reads a package back under the bounds of `ambre-spec-budgets.m
 | Trigger | Behaviour |
 |---|---|
 | the Ambre menu's PowerPoint export entry | the board walk and the map run on the Logic thread; the deck crosses to the Office converter module, which writes the package on the converter thread (`TOILE-IO-126`, `ARCH-129`) |
+
+| Event | Behaviour |
+|---|---|
 | the answer | the file, `deck.pptx`, and the map's report take the shared export path, as the PDF export does. A board with no element answers a failure and no file (`TOILE-IO-128`) |
 | the first export of a session | waits for the Office module, which the Sync worker fetches once (`ARCH-081`) |
 

@@ -338,6 +338,15 @@ impl AppView {
         }
     }
 
+    /// The page left the document for the home, which draws no frame: a board
+    /// closes its nested documents now.
+    pub(super) fn leave_document(&mut self) {
+        match self {
+            AppView::Toile(v) => v.close_all_embeds(),
+            AppView::Trame(_) | AppView::Prose(_) | AppView::Murmure(_) => {}
+        }
+    }
+
     /// The nested `doc_embed`s this view wants painted, projected to screen space
     /// (`toile-embeds`, "Render"). Only a Toile embeds documents; every
     /// other app returns an empty set, so `FrameHost` owns no children for it.
@@ -413,6 +422,7 @@ impl AppView {
 #[derive(Clone)]
 pub struct DocSwitcher {
     pub(super) set: Rc<dyn Fn(Id<Document>)>,
+    pub(super) leave: Rc<dyn Fn()>,
     pub(super) opened: Rc<dyn Fn()>,
     pub(super) serve_bar: Rc<dyn Fn()>,
     pub(super) close_input: Rc<dyn Fn(Typed)>,
@@ -424,6 +434,11 @@ impl DocSwitcher {
     /// Point the canvas at `document_id`. A no-op if it is already current.
     pub fn set_document(&self, document_id: Id<Document>) {
         (self.set)(document_id);
+    }
+
+    /// Say that the page left the active document and shows none.
+    pub fn leave_document(&self) {
+        (self.leave)();
     }
 
     /// Say that the shell sent the open of the active document. The open

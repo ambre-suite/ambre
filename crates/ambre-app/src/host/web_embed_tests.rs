@@ -102,14 +102,16 @@ fn loads_a_page(layer: &web_sys::HtmlElement) -> bool {
     layer.query_selector("iframe[src]").ok().flatten().is_some()
 }
 
-/// Queue the answer `pick` for `embed`, as its prompt button does.
-fn press(frames: &WebFrames, embed: &VisibleWebEmbed, pick: Pick) {
-    let site = ambre_toile::ui::embed::site_of(&embed.url).expect("a site");
-    frames.answers.borrow_mut().push(Answer {
-        element: embed.element.clone(),
-        site,
-        pick,
-    });
+/// Press the first button of `layer` that reads `label`.
+fn press(layer: &web_sys::HtmlElement, label: &str) {
+    let buttons = layer
+        .query_selector_all(".ambre-web-embed-ask button")
+        .expect("a query");
+    let button = (0..buttons.length())
+        .filter_map(|i| buttons.item(i))
+        .find(|b| b.text_content().as_deref() == Some(label))
+        .expect("the prompt offers the answer");
+    button.unchecked_into::<web_sys::HtmlElement>().click();
 }
 
 /// `ZK-048`: an embed whose site holds no choice
@@ -131,7 +133,7 @@ fn no_page_loads_before_its_site_is_chosen() {
     frames.sync(&layer, std::slice::from_ref(&embed));
     assert!(!loads_a_page(&layer));
 
-    press(&frames, &embed, Pick::Always);
+    press(&layer, "Always for this site");
     frames.sync(&layer, std::slice::from_ref(&embed));
     assert!(loads_a_page(&layer), "the chosen site loads its page");
     assert!(
@@ -153,10 +155,7 @@ fn no_page_loads_before_its_site_is_chosen() {
     later.sync(&other_layer, std::slice::from_ref(&other));
     assert!(loads_a_page(&other_layer), "the choice holds for the site");
 
-    // Leave the store as the test found it.
-    press(&later, &other, Pick::AskAgain);
-    later.sync(&other_layer, std::slice::from_ref(&other));
-    assert!(!loads_a_page(&other_layer), "asking again unloads the page");
+    crate::host::forget_choices();
 }
 
 /// "Load once" loads this embed alone, and keeps nothing in
@@ -169,7 +168,7 @@ fn a_page_loaded_once_leaves_the_site_asking() {
     let both = [embed.clone(), twin];
     let mut frames = WebFrames::default();
     frames.sync(&layer, &both);
-    press(&frames, &embed, Pick::LoadOnce);
+    press(&layer, "Load once");
     frames.sync(&layer, &both);
     let loaded = layer.query_selector_all("iframe[src]").expect("a query");
     assert_eq!(loaded.length(), 1, "the answered embed alone loads");
@@ -196,14 +195,14 @@ fn a_refused_site_loads_nothing_until_asked_again() {
     let (layer, embed) = layer_and_embed("https://consent-never.invalid", "never");
     let mut frames = WebFrames::default();
     frames.sync(&layer, std::slice::from_ref(&embed));
-    press(&frames, &embed, Pick::Never);
+    press(&layer, "Never for this site");
     frames.sync(&layer, std::slice::from_ref(&embed));
     assert!(!loads_a_page(&layer));
     let buttons = layer
         .query_selector_all(".ambre-web-embed-ask button")
         .expect("a query");
     assert_eq!(buttons.length(), 1, "ask again, and nothing else");
-    press(&frames, &embed, Pick::AskAgain);
+    press(&layer, "Ask again");
     frames.sync(&layer, std::slice::from_ref(&embed));
     assert!(!loads_a_page(&layer));
     let buttons = layer
@@ -234,7 +233,7 @@ fn a_choice_holds_for_the_account_that_made_it_alone() {
         None,
         "the entry with no account is dropped"
     );
-    press(&frames, &embed, Pick::Always);
+    press(&layer, "Always for this site");
     frames.sync(&layer, std::slice::from_ref(&embed));
     assert!(loads_a_page(&layer));
 

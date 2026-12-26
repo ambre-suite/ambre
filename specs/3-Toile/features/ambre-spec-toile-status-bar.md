@@ -20,9 +20,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-053` | `OBS` | With a selection, the band MUST show how many elements are selected, as `1 selected` or `3 selected`. | this spec section 3 | `ambre_toile::ui::status::tests::multi_element_shows_count_and_bounds` -- the `3 selected` caption; `::single_element_shows_count_and_bounds` -- the `1 selected` one; `ambre_toile::tests::chrome_ui::multi_selection_shows_count_bounds_and_chips` -- wasm tier: the mounted band shows the `3 selected` caption; `ambre_app::shell::toile_entries::the_band_follows_the_selection` -- after a press on the board | none | verified |
+| `TOILE-UI-053` | `OBS` | With a selection, the band MUST show how many elements are selected, as `1 selected` or `3 selected`. | this spec section 3 | `ambre_toile::ui::status::tests::multi_element_shows_count_and_bounds` -- the `3 selected` caption; `::single_element_shows_count_and_bounds` -- the `1 selected` one; `ambre_toile::tests::chrome_ui::multi_selection_shows_count_bounds_and_chips` -- wasm tier: the mounted band shows the `3 selected` caption; `ambre_app::shell::toile_entries::the_band_follows_the_selection` -- after a press on the board; `ambre_app::shell::toile_files::the_status_bar_names_the_application_then_counts` -- wasm tier, by a press on two shapes | none | verified |
 | `TOILE-UI-106` | `OBS` | The bounds MUST appear from one element up, as the corner, then the width by the height, with a middle dot between the three parts. | this spec section 3 | `ambre_toile::ui::status::tests::single_element_shows_count_and_bounds` -- a one-element reply shows its own box; `::multi_element_shows_count_and_bounds` -- the union of three; `ambre_toile::tests::chrome_ui::single_selection_shows_count_and_bounds` -- wasm tier: the mounted band shows `1 item` and the box, and nothing else; `ambre_app::shell::toile_entries::the_band_follows_the_selection` -- after a press on the board | none | verified |
-| `TOILE-UI-107` | `OBS` | With no selection, the band MUST show how many elements the board holds, as `0 items`, `1 item` or `12 items`, and no box. | this spec section 3 | `ambre_toile::ui::status::tests::no_selection_counts_the_items_of_the_board` -- the three captions, and no box even when the reply carries one; `ambre_toile::tests::chrome_ui::no_selection_counts_the_items_of_the_board` -- wasm tier: the mounted band shows `12 items` alone beside the zoom and frame-rate chips; `ambre_toile::logic::convergence_tests::the_board_count_counts_every_element_of_the_board` -- the count covers the board, off-screen included; `ambre_app::shell::toile_entries::the_band_follows_the_selection` -- after a press on the board | none | verified |
+| `TOILE-UI-107` | `OBS` | With no selection, the band MUST show how many elements the board holds, as `0 items`, `1 item` or `12 items`, and no box. | this spec section 3 | `ambre_toile::ui::status::tests::no_selection_counts_the_items_of_the_board` -- the three captions, and no box even when the reply carries one; `ambre_toile::tests::chrome_ui::no_selection_counts_the_items_of_the_board` -- wasm tier: the mounted band shows `12 items` alone beside the zoom and frame-rate chips; `ambre_toile::logic::convergence_tests::the_board_count_counts_every_element_of_the_board` -- the count covers the board, off-screen included; `ambre_app::shell::toile_entries::the_band_follows_the_selection` -- after a press on the board; `ambre_app::shell::toile_files::the_status_bar_names_the_application_then_counts` -- wasm tier, by a press on two shapes | none | verified |
+| `TOILE-UI-585` | `OBS` | The band MUST start with the name of the application. | this spec section 3 | `ambre_app::shell::toile_files::the_status_bar_names_the_application_then_counts` -- wasm tier, before and after a selection | none | verified |
 | `TOILE-UI-054` | `OBS` | A world value MUST read as the nearest whole number, and a value that rounds to zero MUST read `0`. | this spec section 3, how a number reads | `ambre_toile::ui::status::tests::world_values_read_as_whole_numbers` -- a fraction of each part rounds, and a value just below zero reads `0`; `::multi_element_shows_count_and_bounds` -- a whole value | none | verified |
 
 ### 1.2 Ask for the aggregates
@@ -50,7 +51,7 @@ status values are normative in `ambre-spec-template.md`.
   the frame phases of section 5.B of that document.
 * **Boundary.** none: the band reads and shows. It writes nothing to the document, opens no path, and
   `UI-THREAD-004` bans a network, crypto or persistence path on the thread it paints on.
-* **Verification.** 14 `verified`. The count is driven on the Logic state, with stale ids mixed in.
+* **Verification.** 15 `verified`. The count is driven on the Logic state, with stale ids mixed in.
   The refresh is driven through the view's frame hook. A new selection asks once, and the same one
   asks nothing; an empty one asks for the count of the board. The band's signal is wasm-only, so the
   host reads the requests and the cleared selection data rather than the band itself.
@@ -115,7 +116,7 @@ A thin band along the bottom edge. It is Toile's parameterization of the shared 
 
 | Slot | Holds |
 |---|---|
-| the label | the application name |
+| the label | the application name (`TOILE-UI-585`) |
 | the count | the number of elements of the board with nothing selected, as `12 items` (`TOILE-UI-107`); the number of selected elements with a selection, as `3 selected` (`TOILE-UI-053`) |
 | the bounds | the combined corner, then the width by the height, shown from one selected element up (`TOILE-UI-106`) |
 | the view toggles | the grid of this user, labelled `Grid` (`TOILE-UI-428`, `CHROME-272`), then the snap of this user, labelled `Snap` (`TOILE-UI-434`, `CHROME-277`) |

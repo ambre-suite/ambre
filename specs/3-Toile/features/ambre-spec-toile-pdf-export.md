@@ -162,6 +162,9 @@ question: it states the pages the file holds, and Export writes it.
 |---|---|
 | `PDF (.pdf)...`, in the Export submenu | the options dialog states what the file holds (`TOILE-IO-198`, `CHROME-303`) |
 | Export, in the options dialog | the Logic thread builds the pages, records one per pass, and assembles the file (`TOILE-IO-029`, `TOILE-IO-099`) |
+
+| Event | What must happen |
+|---|---|
 | each page short of the end | a progress report, the same one an import answers (`TOILE-IO-134`) |
 | the answer | the UI thread hands the bytes to the browser as `deck.pdf`, a name `DOCFILE-019` and `DOCFILE-020` hold; no board state changes (`PDF-016`, `PDF-014`, `TOILE-IO-046`) |
 | an export with no page, or a session whose fonts have not landed | a notice says which, rather than a file that never arrives (`TOILE-IO-048`) |
