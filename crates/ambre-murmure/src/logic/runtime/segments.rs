@@ -11,12 +11,18 @@
 
 use super::*;
 
+use std::collections::HashMap;
+
 use ambre_bus::{Relay, Seq, SyncCommand};
 use ambre_core::id::{Channel, Document, Id, Segment, User};
 use ambre_crdt::ledger::SeqLedger;
 
+use crate::logic::error::MurmureError;
 use crate::message::{MurmureCommand, MurmureEvent};
 use ambre_bus::{Authored, ChannelDocument, ChannelDocumentKind, FoldAnswer, Instant, LeaseAnswer};
+
+/// The refused deltas of each segment of a channel, in the order they left.
+pub(super) type Refused = HashMap<Id<Document>, Vec<ambre_core::Payload<ambre_core::DeltaBytes>>>;
 
 impl<D> Runtime<D> {
     /// Ask the Sync worker to close the active segment of `channel_id` once
@@ -422,6 +428,22 @@ impl<D> Runtime<D> {
         };
         let relocated = match channel.relocate_locked(document_id, deltas) {
             Ok(relocated) => relocated,
+            // Another member's rotation closed the segment, and `meta` has not
+            // said it yet. Or the successor is not this session's to write
+            // yet. The deltas wait, and the relay names the successor to a
+            // client that asks for the close (`MURMURE-953`).
+            Err(error @ (MurmureError::NotActive(_) | MurmureError::NoSession(_))) => {
+                if matches!(error, MurmureError::NotActive(_)) {
+                    channel.key_rotated();
+                }
+                self.locked_deltas
+                    .entry(channel_id)
+                    .or_default()
+                    .entry(document_id)
+                    .or_default()
+                    .extend_from_slice(deltas);
+                return tracing::info!("Logic: locked deltas of {document_id} wait: {error}");
+            }
             Err(error) => {
                 return tracing::warn!("Logic: locked deltas of {document_id} not moved: {error}");
             }
@@ -463,6 +485,13 @@ impl<D> Runtime<D> {
                 .entry(channel_id)
                 .or_default()
                 .extend(relocated.replay);
+        }
+    }
+
+    /// Move what a lock refused and could not move at once.
+    pub(crate) fn move_locked(&mut self, channel_id: Id<Channel>) {
+        for (document_id, deltas) in self.locked_deltas.remove(&channel_id).unwrap_or_default() {
+            self.deltas_locked(document_id, &deltas);
         }
     }
 
@@ -561,7 +590,8 @@ impl<D> Runtime<D> {
             .remove(&channel_id)
             .into_iter()
             .flatten();
-        let lost = owed.chain(capped).count();
+        let locked = self.locked_deltas.remove(&channel_id);
+        let lost = owed.chain(capped).count() + locked.map_or(0, |held| held.len());
         if lost > 0 {
             tracing::warn!("Logic: {lost} refused changes of {channel_id} closed unreplayed");
         }
