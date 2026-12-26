@@ -70,16 +70,7 @@ pub(crate) fn ShareMembers(
             <For each=move || members.get() key=|m| m.user_id let:member>
                 {
                     let uid = member.user_id;
-                    // The row outlives a change of the list, so that its role
-                    // list keeps the focus. It reads what can change from it.
-                    let held = Memo::new(move |_| {
-                        members.with(|all| {
-                            all.iter()
-                                .find(|m| m.user_id == uid)
-                                .map_or((member.role, member.standing), |m| (m.role, m.standing))
-                        })
-                    });
-                    let role = move || held.get().0;
+                    let cur_role = member.role;
                     let on_role = move |ev| {
                         let Some(document_id) = current_doc.get_untracked() else {
                             return;
@@ -92,18 +83,18 @@ pub(crate) fn ShareMembers(
                             });
                         }
                     };
-                    let action = move || row_action(uid, role(), me.get());
+                    let action = move || row_action(uid, cur_role, me.get());
                     view! {
                         <li>
                             <span class="ambre-share-member-name">
                                 {member.display_name.as_str().to_owned()}
-                                {move || standing_badge(held.get().1)}
+                                {standing_badge(member.standing)}
                             </span>
                             <span class="ambre-share-member-email">{member.email.as_str().to_owned()}</span>
-                            <select prop:value=move || role().as_str() on:change=on_role>
-                                <option value="owner" selected=move || role() == Role::Owner>{ambre_chrome::commands::tr!("Owner")}</option>
-                                <option value="editor" selected=move || role() == Role::Editor>{ambre_chrome::commands::tr!("Editor")}</option>
-                                <option value="viewer" selected=move || role() == Role::Viewer>{ambre_chrome::commands::tr!("Viewer")}</option>
+                            <select prop:value=cur_role.as_str() on:change=on_role>
+                                <option value="owner" selected=cur_role == Role::Owner>{ambre_chrome::commands::tr!("Owner")}</option>
+                                <option value="editor" selected=cur_role == Role::Editor>{ambre_chrome::commands::tr!("Editor")}</option>
+                                <option value="viewer" selected=cur_role == Role::Viewer>{ambre_chrome::commands::tr!("Viewer")}</option>
                             </select>
                             {move || match action() {
                                 RowAction::Revoke => view! {
