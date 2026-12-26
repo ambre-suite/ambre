@@ -31,7 +31,7 @@ pub(crate) enum Writers {
     Granted {
         keys: HashSet<FixedBytes<PublicKey>>,
         caps: HashMap<FixedBytes<PublicKey>, Seq<DeltaAuthor>>,
-        readmitted: Readmitted,
+        readmitted: Box<Readmitted>,
         /// The member each key was bound to by a valid entry, a past member
         /// included (`AUTHOR-048`). It names who signed a delta the caps
         /// admit, and grants nothing.
@@ -153,14 +153,14 @@ impl Writers {
             Self::Granted {
                 keys: keys.clone(),
                 caps,
-                readmitted: Readmitted {
+                readmitted: Box::new(Readmitted {
                     heads: if by_key.is_empty() {
                         Vec::new()
                     } else {
                         log.history.heads.clone()
                     },
                     by_key,
-                },
+                }),
                 members: log.bound.clone(),
             }
         })
@@ -210,7 +210,7 @@ impl Writers {
         Self::Granted {
             keys,
             caps,
-            readmitted: Readmitted::default(),
+            readmitted: Box::default(),
             members: HashMap::new(),
         }
     }
