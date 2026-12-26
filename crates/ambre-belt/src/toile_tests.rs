@@ -519,6 +519,66 @@ async fn two_elements_dropped_in_a_frame_leave_with_it() {
     select_all_until(&page, "2 elements selected").await;
 }
 
+/// `CHROME-687`: three fields of the panel written in one turn of the page,
+/// before the board answers the first, all reach the board. So a press on the
+/// shape reads the three values back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn panel_fields_written_in_one_turn_all_reach_the_board() {
+    const FIELD: &str = "const field = n => [...document.querySelectorAll('.ambre-ctx-panel input')] \
+         .find(i => i.getAttribute('aria-label') === n);";
+    let page = Page::new_document("toile").await;
+    draw_rect(&page, (300.0, 200.0), (400.0, 260.0)).await;
+    deselect(&page).await;
+    click(&page, (320.0, 220.0)).await;
+    page.wait_announced("Rectangle").await;
+    let shown = format!("{FIELD} return !!field('Width');");
+    page.browser
+        .wait_for("the width of the shape", &shown, STEP)
+        .await;
+    page.browser
+        .script(
+            &format!(
+                "{FIELD} for (const [n, v] of [['Width', '170'], ['Height', '130'], ['Corners', '3']]) {{ \
+                   const i = field(n); i.focus(); i.value = v; \
+                   i.dispatchEvent(new Event('change', {{ bubbles: true }})); }}"
+            ),
+            json!([]),
+        )
+        .await;
+    // The last field holds the keys until it gives them back.
+    page.browser
+        .script("document.activeElement.blur();", json!([]))
+        .await;
+    page.focus_canvas().await;
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        // A new selection reads the board, and no draft of a field.
+        deselect(&page).await;
+        click(&page, (320.0, 220.0)).await;
+        page.wait_announced("Rectangle").await;
+        let read = page
+            .browser
+            .script(
+                &format!(
+                    "{FIELD} return ['Width', 'Height', 'Corners'].map(n => field(n)?.value);"
+                ),
+                json!([]),
+            )
+            .await;
+        if read == json!(["170", "130", "3"]) {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the panel reads {read}"
+        );
+    }
+}
+
 /// Pastes until the board says `text` once all is selected. The page writes
 /// the clipboard after the copy, and a paste before that lands nothing.
 async fn paste_until(page: &Page, text: &str) {
