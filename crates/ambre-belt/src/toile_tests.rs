@@ -152,7 +152,7 @@ async fn press_entry(page: &Page, region: &str, label: &str) {
         .wait_for(
             &format!("{label} in {region}"),
             &format!(
-                "const e = [...document.querySelectorAll({region:?} + ' button')].find(b => \
+                "const e = [...document.querySelectorAll({region:?} + ' :is(button, li)')].find(b => \
                    (b.textContent.trim().startsWith({label:?}) \
                      || b.getAttribute('aria-label')?.startsWith({label:?})) \
                    && b.checkVisibility()); \
