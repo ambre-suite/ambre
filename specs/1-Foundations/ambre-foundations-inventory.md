@@ -49,7 +49,7 @@
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 86 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 33 |  |
-| `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 19 |  |
+| `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 20 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
@@ -70,4 +70,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**54 features: 28 implemented, 23 partial, 3 design-only. 2929 contract rows, 18 loose.**
+**54 features: 28 implemented, 23 partial, 3 design-only. 2930 contract rows, 18 loose.**
