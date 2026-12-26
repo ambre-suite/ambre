@@ -1,6 +1,6 @@
-use super::super::stats::CellFloat;
 use super::*;
 use crate::message::CellText;
+use ambre_client_core::CellFloat;
 use ambre_core::Bounded;
 
 /// `SETTINGS-051`: a refusal of Trame shows in the interface language of

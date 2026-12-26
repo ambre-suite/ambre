@@ -159,6 +159,47 @@ fn a_heading_no_layout_places_draws_no_page_number() {
     assert_eq!(crate::logic::document::toc::lines(&built), "Lost");
 }
 
+/// `PROSE-UI-680`: each entry is one line, set in by its level. Its page ends
+/// at the right edge of the text, behind a row of dots.
+#[test]
+fn each_entry_is_set_in_and_dots_lead_to_its_page() {
+    use crate::message::TabLeader;
+    let mut state = fresh();
+    let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
+    heading(&mut state, 1, "Alpha");
+    heading(&mut state, 2, "Two\tparts\nhere");
+    let built = settled(&mut state, toc);
+    let lines = crate::logic::document::toc::lines(&built);
+    assert_eq!(lines, "Alpha\t1\n\u{a0}\u{a0}\u{a0}\u{a0}Two parts here\t1");
+    let shaped = state.shaped_layout();
+    let run = shaped.blocks.get(&tree_id(toc)).expect("a drawn table");
+    let marks = run.data().tab_leaders();
+    assert_eq!(marks.len(), 2, "a row of dots for each entry");
+    assert!(marks.iter().all(|mark| mark.leader == TabLeader::Dotted));
+    let width = shaped.layout.content_width.get();
+    let ends = |text: &str| {
+        let end = ambre_core::char_len(text).as_axis::<crate::logic::layout::run::RunChar>();
+        run.data().caret_box(end.as_end()).x0
+    };
+    for end in [ends("Alpha\t1"), ends(&lines)] {
+        assert!((end - f64::from(width)).abs() < 1.5, "{end}, not {width}");
+    }
+}
+
+/// `PROSE-UI-680`: a right-to-left heading takes no tab, which the page would
+/// draw as a missing glyph.
+#[test]
+fn a_right_to_left_entry_keeps_a_space_before_its_page() {
+    let mut state = fresh();
+    let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
+    heading(&mut state, 1, "\u{5d0}\u{5d1}");
+    let built = settled(&mut state, toc);
+    assert_eq!(
+        crate::logic::document::toc::lines(&built),
+        "\u{5d0}\u{5d1} 1"
+    );
+}
+
 #[test]
 fn the_block_holds_its_two_settings_and_no_entry() {
     let mut state = fresh();
@@ -205,8 +246,8 @@ fn a_heading_number_shows_only_while_numbered() {
     );
     state.handle_command(ProseCommand::UpdateTocConfig {
         block_id: toc,
-        max_level: HeadingLevel::H6,
-        numbered: TocNumbering::Numbered,
+        max_level: Some(HeadingLevel::H6),
+        numbered: Some(TocNumbering::Numbered),
     });
     let numbered = settled(&mut state, toc);
     let numbers: Vec<Option<Vec<u32>>> = numbered
@@ -231,8 +272,8 @@ fn two_converged_peers_list_the_same_entries() {
     let from_bob = bob
         .handle_command(ProseCommand::UpdateTocConfig {
             block_id: toc,
-            max_level: HeadingLevel::H2,
-            numbered: TocNumbering::Numbered,
+            max_level: Some(HeadingLevel::H2),
+            numbered: Some(TocNumbering::Numbered),
         })
         .update
         .expect("a delta");
@@ -273,13 +314,35 @@ fn a_settings_change_lands_on_the_block() {
     let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
     state.handle_command(ProseCommand::UpdateTocConfig {
         block_id: toc,
-        max_level: HeadingLevel::H4,
-        numbered: TocNumbering::Numbered,
+        max_level: Some(HeadingLevel::H4),
+        numbered: Some(TocNumbering::Numbered),
     });
     let tree = document::blocks(state.document());
     assert_eq!(
         document::toc_settings(&tree, &tree_id(toc)),
         Some(settings(HeadingLevel::H4, TocNumbering::Numbered))
+    );
+}
+
+/// `PROSE-FEAT-501`: two presses in a row name one setting each, and keep both.
+#[test]
+fn a_command_that_names_one_setting_keeps_the_other() {
+    let mut state = fresh();
+    let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
+    for (max_level, numbered) in [
+        (Some(HeadingLevel::H2), None),
+        (None, Some(TocNumbering::Numbered)),
+    ] {
+        state.handle_command(ProseCommand::UpdateTocConfig {
+            block_id: toc,
+            max_level,
+            numbered,
+        });
+    }
+    let tree = document::blocks(state.document());
+    assert_eq!(
+        document::toc_settings(&tree, &tree_id(toc)),
+        Some(settings(HeadingLevel::H2, TocNumbering::Numbered))
     );
 }
 
@@ -291,8 +354,8 @@ fn the_next_layout_lists_by_the_settings_just_written() {
     heading(&mut state, 2, "Two");
     let outcome = state.handle_command(ProseCommand::UpdateTocConfig {
         block_id: toc,
-        max_level: HeadingLevel::H1,
-        numbered: TocNumbering::Numbered,
+        max_level: Some(HeadingLevel::H1),
+        numbered: Some(TocNumbering::Numbered),
     });
     let listed = outcome.display.into_iter().find_map(|event| match event {
         ProseEvent::TocUpdated { toc: built, .. } => Some(built),
@@ -322,8 +385,8 @@ fn changing_one_block_leaves_another_and_the_headings_alone() {
     let (heading_before, other_before) = (meta_of(&state, kept), meta_of(&state, other));
     state.handle_command(ProseCommand::UpdateTocConfig {
         block_id: first,
-        max_level: HeadingLevel::H3,
-        numbered: TocNumbering::Numbered,
+        max_level: Some(HeadingLevel::H3),
+        numbered: Some(TocNumbering::Numbered),
     });
     assert_eq!(meta_of(&state, kept), heading_before);
     assert_eq!(meta_of(&state, other), other_before);
@@ -550,4 +613,94 @@ fn a_pause_with_no_table_of_contents_settles_nothing() {
             .iter()
             .any(|event| matches!(event, ProseEvent::TocUpdated { .. }))
     );
+}
+
+fn at(block: BlockId, offset: u32) -> (BlockId, Pos<DocChar>) {
+    (block, Pos::<DocChar>::new(offset))
+}
+
+fn figures(count: crate::message::SelectionCount) -> (u32, u32) {
+    (count.words.get(), count.characters.get())
+}
+
+/// `PROSE-FEAT-508`: the count holds the text between the two ends, in
+/// either order, and the break between two paragraphs.
+#[test]
+fn a_selection_of_text_counts_what_stands_between_its_ends() {
+    let mut state = fresh();
+    let first = append(&mut state, BlockInit::Paragraph, "hello big world");
+    let last = append(&mut state, BlockInit::Paragraph, "and more");
+    let count = |a, b| figures(state.count_text(a, b));
+    assert_eq!(count(at(first, 6), at(first, 15)), (2, 9), "big world");
+    let across = (2, 9);
+    assert_eq!(count(at(first, 10), at(last, 3)), across, "world, and");
+    assert_eq!(count(at(last, 3), at(first, 10)), across, "drawn upward");
+    assert_eq!(count(at(first, 4), at(first, 4)), (0, 0), "a caret");
+}
+
+/// `PROSE-FEAT-510`: a selection that holds the whole document counts what
+/// the document counts, table included, however long the text is.
+#[test]
+fn a_selection_of_the_whole_document_counts_the_document() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
+    let cell = cell_at(&state, table, 1, 0);
+    type_in(&mut state, cell, "in a cell");
+    for line in 0..400 {
+        append(
+            &mut state,
+            BlockInit::Paragraph,
+            &format!("line {line}, more"),
+        );
+    }
+    let first = state.root_blocks()[0];
+    let last = *state.root_blocks().last().expect("a last line");
+    let whole = compute_word_count(state.document(), state.roots());
+    assert_eq!(whole.words.get(), 3 + 400 * 3);
+    assert_eq!(
+        state.count_text(at(first, 0), at(last, 14)),
+        crate::message::SelectionCount::from(whole)
+    );
+}
+
+/// `PROSE-FEAT-509`: a selection of cells counts the text of its rectangle.
+/// A merged region counts once, and the cells around count nothing.
+#[test]
+fn a_selection_of_cells_counts_the_rectangle_and_no_other_cell() {
+    use crate::logic::outcome::block_id;
+    use crate::logic::tables::tests::{cell_at, document_with_table, pos, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
+    for (row, col, text) in [
+        (0, 0, "one two"),
+        (0, 1, "three"),
+        (0, 2, "out"),
+        (1, 0, "four"),
+    ] {
+        let cell = cell_at(&state, table, row, col);
+        type_in(&mut state, cell, text);
+    }
+    let id = block_id(table);
+    // One break between two cells that hold text, as between two paragraphs.
+    let left = state.count_cells(id, pos((0, 0)), pos((1, 0)));
+    assert_eq!(figures(left), (3, 12), "a column, and not the cell beside");
+    state.handle_command(ProseCommand::MergeTableCells {
+        table_id: id,
+        start: pos((0, 0)),
+        end: pos((0, 1)),
+        mode: crate::message::MergeMode::All,
+    });
+    let grown = state.count_cells(id, pos((0, 1)), pos((1, 1)));
+    assert_eq!(figures(grown), (4, 18), "the merged region, whole and once");
+    let outside = state.count_cells(id, pos((0, 0)), pos((9, 9)));
+    assert_eq!(figures(outside), (0, 0));
+}
+
+/// `PROSE-FEAT-018`, `PROSE-FEAT-125`: counting a selection writes nothing.
+#[test]
+fn counting_a_selection_writes_nothing() {
+    let mut state = fresh();
+    let block = append(&mut state, BlockInit::Paragraph, "hello");
+    let before = state.document().oplog_vv();
+    let _ = state.count_text(at(block, 0), at(block, 5));
+    assert_eq!(state.document().oplog_vv(), before);
 }

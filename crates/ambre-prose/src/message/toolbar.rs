@@ -89,12 +89,18 @@ pub struct SelectionValues {
     pub line_height: ambre_commands::Reading<Option<LineHeight>>,
     pub indent_left: ambre_commands::Reading<PrintLength<Pt>>,
     pub indent_first: ambre_commands::Reading<PrintLength<Pt>>,
+    /// The space above and under each paragraph (`PROSE-UI-668`).
+    pub space_before: ambre_commands::Reading<PrintLength<Pt>>,
+    pub space_after: ambre_commands::Reading<PrintLength<Pt>>,
     /// Whether a break may leave one line of the paragraphs alone on a page
     /// (`PROSE-164`).
     pub lone_lines: ambre_commands::Reading<super::LoneLines>,
     /// `None` for a block the paragraph style control does not name: a code
     /// block, a table cell's own structure.
     pub kind: ambre_commands::Reading<Option<ParagraphKind>>,
+    /// Whether the selected blocks are code blocks, which no style list
+    /// offers and each one names (`PROSE-UI-683`).
+    pub text_kind: ambre_commands::Reading<crate::logic::layout::measure::TextKind>,
     /// The named style of the document the selected blocks carry, `None`
     /// for a block under a built-in one (`PROSE-UI-397`).
     pub named: ambre_commands::Reading<Option<super::block::StyleId>>,
@@ -162,7 +168,10 @@ impl Default for SelectionValues {
             line_height: Uniform(None),
             indent_left: Uniform(PrintLength::<Pt>::ZERO),
             indent_first: Uniform(PrintLength::<Pt>::ZERO),
+            space_before: Uniform(PrintLength::<Pt>::ZERO),
+            space_after: Uniform(PrintLength::<Pt>::ZERO),
             lone_lines: Uniform(super::LoneLines::Guarded),
+            text_kind: Uniform(crate::logic::layout::measure::TextKind::Prose),
             kind: Uniform(Some(ParagraphKind::Body)),
             named: Uniform(None),
             styles: Vec::new(),

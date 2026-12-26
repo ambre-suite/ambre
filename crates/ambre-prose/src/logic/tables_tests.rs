@@ -382,22 +382,40 @@ fn a_delete_leaves_surviving_widths_and_texts_alone() {
 
 // -- resize a column ----------------------------------------------------
 
+/// `PROSE-FEAT-239`, `PROSE-FEAT-507`, `PROSE-FEAT-240`: a column takes its
+/// width from the next one, and one undo gives it back. The last column has no
+/// next one, so it changes alone.
 #[test]
-fn a_resize_rewrites_one_width_and_nothing_else() {
+fn a_resize_takes_its_width_from_the_next_column() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 3);
     let cell = cell_at(&state, table, 0, 1);
     type_in(&mut state, cell, "x");
-    state.handle_command(ProseCommand::ResizeTableCol {
-        table_id: block_id(table),
-        col_index: Pos::<Col>::new(1),
-        width: PrintLength::<Pt>::new(144.0),
-    });
-    let d = document::DEFAULT_COLUMN_WIDTH;
-    assert_eq!(
-        state.column_widths(&table),
-        vec![d, PrintLength::<Pt>::new(144.0), d]
-    );
+    let widths = |state: &ProseState| -> Vec<f32> {
+        let widths = state.column_widths(&table).into_iter();
+        widths.map(PrintLength::get).collect()
+    };
+    assert_eq!(widths(&state), [72.0, 72.0, 72.0]);
+    let resize = |state: &mut ProseState, col, width| {
+        state.handle_command(ProseCommand::ResizeTableCol {
+            table_id: block_id(table),
+            col_index: Pos::<Col>::new(col),
+            width: PrintLength::<Pt>::new(width),
+        })
+    };
+    resize(&mut state, 1, 100.0);
+    assert_eq!(widths(&state), [72.0, 100.0, 44.0]);
     assert_eq!(texts(&state, table)[0][1], "x");
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(widths(&state), [72.0, 72.0, 72.0], "one undo");
+    resize(&mut state, 2, 100.0);
+    assert_eq!(widths(&state), [72.0, 72.0, 100.0], "the last one is alone");
+    // A width that leaves the next column none is refused.
+    let outcome = resize(&mut state, 0, 144.0);
+    assert!(matches!(
+        refusal(&outcome),
+        Some(ProseRefusal::BadTableValue(_))
+    ));
+    assert_eq!(widths(&state), [72.0, 72.0, 100.0]);
     let outcome = state.handle_command(ProseCommand::ResizeTableCol {
         table_id: block_id(table),
         col_index: Pos::<Col>::new(3),

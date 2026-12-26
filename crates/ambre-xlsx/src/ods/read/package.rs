@@ -6,8 +6,12 @@ use ambre_core::index::Len;
 use ambre_core::{Count, Payload, Validated};
 
 use crate::cellref::{Col, LAST_COL, LAST_ROW, Row};
+use crate::chart_report::kept;
+use crate::floating::{Floating, FloatingKind};
 use crate::model::{FrozenPane, SheetName, Workbook};
-use crate::ods::read::content::{ContentError, read_content};
+use crate::ods::formula::excel_range;
+use crate::ods::read::content::{ContentError, ReadContent, read_content};
+use crate::ods::read::drawing::NamedChart;
 use crate::ods::{Node, tree};
 use crate::opc::odf::{self, OdfPackage, OdfType};
 use crate::opc::{OpcError, PartName};
@@ -52,7 +56,18 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
             ContentError::TooMuchText => XlsxError::TooMuchText(crate::MAX_TEXT_BYTES),
         },
     )?;
-    let (mut sheets, styles) = sheets;
+    let ReadContent {
+        mut sheets,
+        charts,
+        styles,
+    } = sheets;
+    for (sheet, mut charts) in sheets.iter_mut().zip(charts) {
+        charts.sort_by_key(|chart| chart.stacked);
+        for chart in charts {
+            let floating = read_chart(&mut package, chart, &mut report)?;
+            sheet.floating.extend(floating);
+        }
+    }
     if sheets.is_empty() {
         return Err(XlsxError::NoSheet);
     }
@@ -81,6 +96,35 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         workbook: Workbook { sheets, styles },
         report,
     })
+}
+
+/// The chart `named` cites, its ranges in the spelling of Excel, which the
+/// whole model takes. One broken chart costs itself, and never the workbook.
+fn read_chart(
+    package: &mut OdfPackage<'_>,
+    named: NamedChart,
+    report: &mut Report,
+) -> Result<Option<Floating>, XlsxError> {
+    let reading = package
+        .part(&named.part)
+        .map_err(XlsxError::Package)?
+        .and_then(|bytes| ambre_chart_codec::odf::read(&bytes).ok());
+    let Some(mut chart) = kept(reading, report) else {
+        return Ok(None);
+    };
+    for series in &mut chart.series {
+        for cells in [&mut series.name, &mut series.across, &mut series.values] {
+            let cited = cells.range.take();
+            cells.range = cited
+                .and_then(|cited| excel_range(cited.as_str()))
+                .map(Validated::new);
+        }
+    }
+    Ok(Some(Floating {
+        anchor: named.anchor,
+        description: named.description,
+        kind: FloatingKind::Chart(chart),
+    }))
 }
 
 fn malformed(part: &PartName, e: XmlError) -> XlsxError {

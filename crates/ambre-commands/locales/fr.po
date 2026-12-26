@@ -556,6 +556,106 @@ msgstr "un classeur doit garder au moins une feuille affichée"
 msgid "a collaborator changed those rows or columns first: nothing was written"
 msgstr "un collaborateur a d'abord modifié ces lignes ou ces colonnes : rien n'a été écrit"
 
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "angles of a chart in three dimensions"
+msgstr "angles d’un graphique en trois dimensions"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "bubble chart"
+msgstr "graphique à bulles"
+
+#: crates/ambre-trame/src/message/event/construct.rs
+msgid "chart in three dimensions"
+msgstr "graphique en trois dimensions"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "chart of a newer kind"
+msgstr "graphique d’un type plus récent"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "chart of mixed kinds"
+msgstr "graphique qui mêle plusieurs types"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "colour of one point of a chart"
+msgstr "couleur d’un point d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "data table of a chart"
+msgstr "table de données d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "drop lines of a chart"
+msgstr "lignes de projection d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "error bars of a chart"
+msgstr "barres d’erreur d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "hidden axis of a chart"
+msgstr "axe masqué d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "labels of a chart on several levels"
+msgstr "étiquettes à plusieurs niveaux d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "labels on a part of a chart"
+msgstr "étiquettes d’une partie d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "lines between the points of a scatter"
+msgstr "lignes entre les points d’un nuage"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "logarithmic scale of a chart"
+msgstr "échelle logarithmique d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "number format of a chart axis"
+msgstr "format de nombre d’un axe de graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "outer rings of a doughnut"
+msgstr "anneaux extérieurs d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "pattern or gradient of a chart"
+msgstr "motif ou dégradé d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "pie split in two"
+msgstr "secteurs en deux parties"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "place of a chart legend"
+msgstr "place de la légende d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "radar chart"
+msgstr "graphique en radar"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "reversed axis of a chart"
+msgstr "axe inversé d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "stack of a combined chart"
+msgstr "empilement d’un graphique combiné"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "stacked lines of a chart"
+msgstr "courbes empilées d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "stock chart"
+msgstr "graphique boursier"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "surface chart"
+msgstr "graphique en surface"
+
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the cell changed while its editor opened: your edit was not written"
 msgstr "la cellule a changé pendant l'ouverture de son éditeur : votre saisie n'a pas été écrite"
@@ -680,6 +780,10 @@ msgstr "Ajouter au diaporama"
 msgid "Advanced options"
 msgstr "Options avancées"
 
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "After"
+msgstr "Après"
+
 #: crates/ambre-chrome/src/context_menu.rs
 msgid "After the clipboard, each row is also in the context panel."
 msgstr "Après le presse-papiers, chaque ligne est aussi dans le panneau contextuel."
@@ -789,6 +893,14 @@ msgstr "Envoyer aussi dans #{}"
 #: crates/ambre-murmure/src/ui/composer/state.rs
 msgid "Also send to the channel"
 msgstr "Envoyer aussi dans le canal"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Alternative text"
+msgstr "Texte alternatif"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Alternative text..."
+msgstr "Texte alternatif..."
 
 #: crates/ambre-app/src/host/web_embed.rs
 msgid "Always for this site"
@@ -1043,6 +1155,10 @@ msgctxt "emoji"
 msgid "beer mug"
 msgstr "chope de bière"
 
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "Before"
+msgstr "Avant"
+
 #: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Below"
 msgstr "En dessous"
@@ -1273,6 +1389,14 @@ msgstr "Impossible de joindre le serveur"
 #: crates/ambre-app/src/before_home.rs
 msgid "Caps Lock is on."
 msgstr "Le verrouillage des majuscules est activé."
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Caption"
+msgstr "Légende"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Caption..."
+msgstr "Légende..."
 
 #: crates/ambre-toile/src/message/interop.rs
 msgid "card"
@@ -1985,6 +2109,10 @@ msgstr "Supprimer définitivement..."
 msgid "Delete message"
 msgstr "Supprimer le message"
 
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete picture"
+msgstr "Supprimer l'image"
+
 #: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete row"
 msgstr "Supprimer la ligne"
@@ -1996,6 +2124,10 @@ msgstr "Supprimer le style"
 #: crates/ambre-prose/src/ui/commands/cells.rs
 msgid "Delete table"
 msgstr "Supprimer le tableau"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete table of contents"
+msgstr "Supprimer la table des matières"
 
 #: crates/ambre-prose/src/chrome/review.rs
 msgid "Delete the thread"
@@ -3761,9 +3893,18 @@ msgstr "paysage"
 msgid "Language"
 msgstr "Langue"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgctxt "code"
+msgid "Language"
+msgstr "Langage"
+
 #: crates/ambre-chrome/src/language.rs
 msgid "Language of the browser ({language})"
 msgstr "Langue du navigateur ({language})"
+
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "Language of the code: {text}"
+msgstr "Langage du code : {text}"
 
 #: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "Language of the file"
@@ -3879,6 +4020,14 @@ msgstr "Lettre US"
 #: crates/ambre-prose/src/ui/panel.rs
 msgid "Letter · 21.59 × 27.94 cm"
 msgstr "Lettre US · 21,59 × 27,94 cm"
+
+#: crates/ambre-prose/src/chrome/panel_contents.rs crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Levels"
+msgstr "Niveaux"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Levels of the table of contents"
+msgstr "Niveaux de la table des matières"
 
 #: crates/ambre-prose/src/chrome/panel_markers.rs
 msgid "Library"
@@ -4516,6 +4665,10 @@ msgstr "Aucun cadre"
 msgid "No frames to show yet"
 msgstr "Aucun cadre à montrer"
 
+#: crates/ambre-prose/src/chrome/panel_contents.rs
+msgid "No heading yet. Give a title a heading style, and it shows here."
+msgstr "Aucun titre pour l'instant. Donnez un style de titre à un paragraphe, et il s'affiche ici."
+
 #: crates/ambre-prose/src/chrome/headings.rs
 msgid "No headings yet"
 msgstr "Aucun titre pour l'instant"
@@ -4527,6 +4680,10 @@ msgstr "Aucun surlignage"
 #: crates/ambre-trame/src/ui/locale.rs
 msgid "no language"
 msgstr "aucune langue"
+
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "No language has this name."
+msgstr "Aucun langage ne porte ce nom."
 
 #: crates/ambre-chrome/src/find/state.rs
 msgid "No match"
@@ -5278,6 +5435,10 @@ msgstr "Placez le curseur dans le texte."
 msgid "Places"
 msgstr "Lieux"
 
+#: crates/ambre-prose/src/message/code.rs
+msgid "Plain text"
+msgstr "Texte brut"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "pleading face"
@@ -5721,6 +5882,14 @@ msgstr "Résoudre"
 msgid "Resolved"
 msgstr "Résolus"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Resolved by you"
+msgstr "Résolu par vous"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Resolved by {name}"
+msgstr "Résolu par {name}"
+
 #: crates/ambre-app/src/home/trash.rs
 msgid "Restore"
 msgstr "Restaurer"
@@ -5917,6 +6086,10 @@ msgstr "Enregistrer dans un fichier chiffré"
 msgid "Save to an encrypted file (.ambre)..."
 msgstr "Enregistrer dans un fichier chiffré (.ambre)..."
 
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Say what the picture shows, for a person who cannot see it."
+msgstr "Dites ce que montre l'image, pour une personne qui ne peut pas la voir."
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Scale"
 msgstr "Échelle"
@@ -5952,6 +6125,10 @@ msgstr "Scellement de vos clés..."
 #: crates/ambre-murmure/src/ui/sidebar/entries.rs
 msgid "Search"
 msgstr "Rechercher"
+
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "Search a language"
+msgstr "Chercher un langage"
 
 #: crates/ambre-chrome/src/palette.rs
 msgid "Search commands"
@@ -6194,6 +6371,14 @@ msgstr "Afficher les en-têtes"
 #: crates/ambre-murmure/src/chrome/quiet.rs
 msgid "Show in the sidebar"
 msgstr "Afficher dans la barre latérale"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Show numbers"
+msgstr "Afficher les numéros"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Show or hide the numbers"
+msgstr "Afficher ou masquer les numéros"
 
 #: crates/ambre-trame/src/chrome/find_replace.rs
 msgid "Show replace"
@@ -6544,6 +6729,10 @@ msgstr "Source"
 #: crates/ambre-murmure/src/ui/read_aloud.rs
 msgid "space"
 msgstr "espace"
+
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "Space"
+msgstr "Espace"
 
 #: crates/ambre-prose/src/ui/format_source.rs
 msgid "Space after"
@@ -7678,6 +7867,10 @@ msgstr "Corbeille"
 msgid "Triangle"
 msgstr "Triangle"
 
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "trend line of a chart"
+msgstr "courbe de tendance d’un graphique"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "trophy"
@@ -7898,6 +8091,10 @@ msgstr "Valeurs"
 #: crates/ambre-trame/src/chrome/cell_list.rs
 msgid "Values of {}"
 msgstr "Valeurs de {}"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "values past the bound of a chart"
+msgstr "valeurs au-delà de la limite d’un graphique"
 
 #: crates/ambre-toile/src/message/interop.rs
 msgid "vector path"

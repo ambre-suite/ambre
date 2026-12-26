@@ -1579,6 +1579,127 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     grid-column: 1 / -1;
 }
 
+/* A text of the selected picture: its name over a field as wide as the
+   section (`PROSE-UI-644`). */
+.ambre-prose-words-label,
+.ambre-prose-words,
+.ambre-prose-words-help {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-words {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 28px;
+    padding: var(--space-3);
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    line-height: 1.4;
+}
+
+/* The name of a code block, in the room over its first line. It lies on the
+   paper, which no theme changes (`PROSE-UI-678`). */
+.ambre-code-name {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #6f675c;
+    font-family: var(--font-family-ui, inherit);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+button.ambre-code-name {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+button.ambre-code-name:hover,
+button.ambre-code-name:focus-visible {
+    color: #1c1813;
+}
+
+.ambre-code-name svg {
+    width: 1em;
+    height: 1em;
+}
+
+.ambre-code-list {
+    position: fixed;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    max-height: 320px;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-code-list input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control);
+    margin-bottom: var(--space-3);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.ambre-code-rows {
+    overflow: auto;
+}
+
+.ambre-code-rows .on {
+    background: var(--surface-hover);
+}
+
+.ambre-code-rows [aria-selected="true"] {
+    font-weight: 600;
+}
+
+.ambre-code-none {
+    margin: 0;
+    padding: var(--space-4);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+/* A sheet on a phone, with rows a finger can press. */
+@media (max-width: 599px) {
+    .ambre-code-list {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+        width: auto;
+        max-height: 60dvh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-code-list input,
+    .ambre-code-rows .ambre-select-option {
+        min-height: 44px;
+    }
+}
+
+.ambre-prose-words-help {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
 .ambre-prose-band-frame {
     position: absolute;
     box-sizing: border-box;
@@ -1912,6 +2033,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
         padding: var(--space-3);
         border-top: 1px solid var(--border);
         background: var(--surface);
+        /* Never 1: Chrome without a GPU then blanks the top of the canvas (CHROME-721). */
+        opacity: 0.999;
     }
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-action,
@@ -5965,6 +6088,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
+    /* In a narrow panel the number gives the room (`CHROME-720`). */
+    max-width: 100%;
     height: var(--control);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);

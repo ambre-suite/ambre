@@ -584,7 +584,8 @@ impl ProseState {
         Ok(())
     }
 
-    /// Rewrite one width entry, and never the count (`PROSE-FEAT-239`).
+    /// Rewrite the width of a column, and never the count (`PROSE-FEAT-239`).
+    /// The next column gives the difference (`PROSE-FEAT-507`).
     pub(super) fn resize_table_col(
         &mut self,
         table: &TreeID,
@@ -603,6 +604,20 @@ impl ProseState {
         };
         if col.to_usize() >= widths.len() {
             return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
+        }
+        // The column on the right gives what this one takes, so the table
+        // keeps its width. The last column has none, and the table grows.
+        let stored = document::col_widths(&tree, table);
+        let next = col.next().to_usize();
+        let given = stored.get(col.to_usize()).zip(stored.get(next));
+        if let Some((held, neighbour)) = given {
+            let left = *held + *neighbour - width;
+            if !usable(left, Floor::AboveZero) {
+                return Self::err_table(TableValue::Width(left));
+            }
+            if let Err(e) = widths.set(next, f64::from(left.get())) {
+                return Self::err_write(e);
+            }
         }
         if let Err(e) = widths.set(col.to_usize(), f64::from(width.get())) {
             return Self::err_write(e);

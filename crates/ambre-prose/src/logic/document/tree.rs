@@ -281,6 +281,22 @@ pub(crate) fn heading_level_of(tree: &LoroTree, id: &impl BlockRef) -> Option<St
         .map(StoredLevel::from_stored)
 }
 
+/// The language a live code block carries. `None` for any other block, and for
+/// a plain one.
+#[must_use]
+pub(crate) fn code_lang_of(
+    tree: &LoroTree,
+    id: &impl BlockRef,
+) -> Option<ambre_core::Validated<crate::message::CodeLang>> {
+    if block_type_of(tree, id) != Some(BlockType::CodeBlock) {
+        return None;
+    }
+    match attrs_read(tree, id)?.get(AttrKey::Lang)?.into_value() {
+        Ok(loro::LoroValue::String(tag)) => ambre_core::Validated::parse(tag.to_string()).ok(),
+        _ => None,
+    }
+}
+
 /// The marker a live list item carries.
 ///
 /// A block that is no live list item answers `None`. So does one whose marker

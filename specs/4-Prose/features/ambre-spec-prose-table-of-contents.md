@@ -23,6 +23,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-113` | `INV` | The document MUST hold no entry: the block carries the deepest level it shows and whether it numbers them, and nothing else. | this spec section 3; this spec section 5 | `ambre_prose::logic::derived::tests::the_block_holds_its_two_settings_and_no_entry` | none | verified |
 | `PROSE-FEAT-061` | `OBS` | A heading deeper than the configured level MUST NOT appear in the table of contents. | this spec section 3 | `ambre_prose::logic::derived::tests::a_heading_deeper_than_the_depth_is_left_out` | none | verified |
 | `PROSE-FEAT-062` | `OBS` | A heading number MUST appear in front of an entry only while the table of contents is configured as numbered. | this spec section 3 | `ambre_prose::logic::derived::tests::a_heading_number_shows_only_while_numbered` | none | verified |
+| `PROSE-UI-680` | `OBS` | Each entry MUST stand on a line of its own, set in by its level, with its page at the right edge of the text after a row of dots. | this spec section 3 | `ambre_prose::logic::derived::tests::each_entry_is_set_in_and_dots_lead_to_its_page`; `ambre_prose::logic::derived::tests::a_right_to_left_entry_keeps_a_space_before_its_page` | none | verified |
+| `PROSE-UI-639` | `OBS` | While the caret is in a table of contents, the panel MUST show its section in place of those of a paragraph. | this spec section 4; `CHROME-208` | `ambre_app::shell::prose_contents::the_panel_of_a_table_of_contents_sets_its_levels_and_its_numbers` -- wasm tier | none | verified |
+| `PROSE-UI-641` | `OBS` | A table that lists no heading MUST tell a user who writes what fills it. | this spec section 4 | `ambre_app::shell::prose_contents::an_empty_table_of_contents_says_what_fills_it` -- wasm tier, a reader reads nothing | none | verified |
 | `PROSE-FEAT-114` | `CONC` | Two peers whose settings have converged MUST list the same entries, at the same depth, numbered the same way. | this spec section 2; this spec section 5 | `ambre_prose::logic::derived::tests::two_converged_peers_list_the_same_entries` | none | verified |
 
 ### 1.2 Insert a table of contents
@@ -36,7 +39,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-582` | `POST` | The menu of a table of contents MUST set its depth and whether it numbers its entries. | this spec section 4 | not built | unbuilt -- lands with the `A user sets the depth of a table of contents` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-582` | `POST` | A press on a level of its panel section MUST set the depth of the table that holds the caret. | this spec section 4 | `ambre_app::shell::prose_contents::the_panel_of_a_table_of_contents_sets_its_levels_and_its_numbers` -- wasm tier | none | verified |
+| `PROSE-UI-638` | `POST` | The Show numbers switch MUST set whether the table that holds the caret numbers its entries. | this spec section 4 | `ambre_app::shell::prose_contents::the_panel_of_a_table_of_contents_sets_its_levels_and_its_numbers` -- wasm tier | none | verified |
+| `PROSE-UI-640` | `POST` | The context menu of a table of contents MUST reach its levels, its numbers and its delete. | this spec section 4; `CHROME-208` | `ambre_app::shell::prose_contents::the_menu_of_a_table_of_contents_reaches_its_settings_and_deletes_it` -- wasm tier | none | verified |
+| `PROSE-FEAT-501` | `FRAME` | A command that names one setting MUST NOT change the other. | derived | `ambre_prose::logic::derived::tests::a_command_that_names_one_setting_keeps_the_other` | none | verified |
 | `PROSE-FEAT-117` | `POST` | After the command, the block MUST carry the depth and the numbering asked for. | this spec section 3 | `ambre_prose::logic::derived::tests::a_settings_change_lands_on_the_block` | none | verified |
 | `PROSE-FEAT-291` | `POST` | The next layout MUST list the block's entries by the depth and the numbering it carries. | this spec section 3 | `ambre_prose::logic::derived::tests::the_next_layout_lists_by_the_settings_just_written` | none | verified |
 | `PROSE-FEAT-292` | `POST` | A depth MUST be one to six when it is written, and a stored depth outside that range MUST be read as the nearer of the two. | this spec section 3 | `ambre_prose::logic::derived::tests::a_stored_depth_outside_one_to_six_reads_as_the_nearer_end` -- it stores a zero and a two hundred and reads the settings back; type-level -- `InsertToc` and `UpdateTocConfig` carry a `HeadingLevel`, so no command writes another depth | none | verified |
@@ -55,7 +61,7 @@ status values are normative in `ambre-spec-template.md`.
   page count is the deferred pass of `features/ambre-spec-prose-pagination.md`, `PROSE-019`.
 * **Boundary.** none of its own: the block carries two settings and no text, and `ZK-001` seals
   every payload before it leaves the client.
-* **Verification.** 16 `verified`, 1 `unimplemented`, nothing else: the build, the settings and the
+* **Verification.** 23 `verified`, nothing else: the build, the settings and the
   page numbers are host tests in `crates/ambre-prose`, over a layout the host measures.
   `PROSE-UI-082` and `-083` are host tests of the view.
 
@@ -122,6 +128,11 @@ pub enum TocNumbering { #[default] Plain, Numbered }
    (`features/ambre-spec-prose-headings.md`, `PROSE-FEAT-030`); otherwise leave it out
    (`PROSE-FEAT-062`).
 
+**The line.** An entry is set in by four no-break spaces for each level under the first. A tab leads
+to its page, on a right stop at the edge of the text with a dotted leader (`PROSE-UI-680`). A tab or
+a line end of a heading reads as a space. A table that holds a right-to-left heading keeps a space
+and draws no dots, because a tab stop is counted from the left.
+
 The build runs on each layout, and nothing it produces is written back (`PROSE-FEAT-003`). The
 engine answers `TocUpdated` for each block, and the view shows the last one it received.
 
@@ -143,7 +154,7 @@ A page number may move while the document does not change. The view then receive
 | Shape | Behaviour |
 |---|---|
 | `InsertToc { parent_id, after_id, max_level, numbered }` | the block, at a place in the tree |
-| `UpdateTocConfig { block_id, max_level, numbered }` | rewrites the two settings |
+| `UpdateTocConfig { block_id, max_level, numbered }` | rewrites each setting it names, and leaves the other alone (`PROSE-FEAT-501`) |
 
 There is no command that edits an entry, because there is no entry to edit: an entry is changed by
 changing the heading it reads.
@@ -158,8 +169,11 @@ the commands; `logic/layout/reflow.rs` holds the settling; `ui/mod.rs` follows a
 | Trigger | Behaviour |
 |---|---|
 | the slash command, or the insert menu | a table of contents at the caret (`PROSE-UI-093`) |
-| the level control of its own menu | shows fewer or more levels (`PROSE-UI-582`) |
-| the numbering switch | shows or hides the heading numbers (`PROSE-UI-582`) |
+| a press on a level, in its section of the panel | shows fewer or more levels (`PROSE-UI-582`) |
+| the numbering switch, in the same section | shows or hides the heading numbers (`PROSE-UI-638`) |
+| the caret in the table | the panel shows its section, then Page folded (`PROSE-UI-639`) |
+| its context menu: a secondary press, a long press or the menu key (`PROSE-UI-647`) | the clipboard, the levels, the numbers, then the delete (`PROSE-UI-640`) |
+| a document with no heading | the table says what fills it, to a user who writes (`PROSE-UI-641`) |
 | a press with the platform's modifier on an entry | moves the view to that heading (`PROSE-UI-082`) |
 | a tap on an entry, on a touch screen | places the caret and shows a chip whose Go action follows (`PROSE-UI-365`) |
 

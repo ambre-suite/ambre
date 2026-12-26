@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prose: six stories to write</title>
+<meta name="claude:search" content="Interactive mockup of six features of a word processor: sections with their own page format, text beside a picture, suggested changes of structure and format, the word count of a selection, the case of a text, and special characters. A control strip picks the screen, its state, the device, the role and the theme. Under it, how each one works, a comparison with Word and Google Docs, and eight questions.">
+<style>
+/* The tokens and the shell are those of prose-last-controls.html. One control strip, one live mock, then the rules it shows. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#8a8174;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --ok:#2f8f5b; --paper:#fffdf9; --sheet-border:#d6d0c4;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --scrim:#1f1b1640;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui);padding:20px 16px 48px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1480px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{margin:4px 0 0;color:var(--muted);max-width:76ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.kbd{font:11px ui-monospace,monospace;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface);white-space:nowrap}
+
+/* ---------- the desktop shell ---------- */
+#stage{overflow:hidden}
+.mock{height:780px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);position:relative;box-shadow:var(--shadow);
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:48px minmax(0,1fr) 32px}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:6px;padding:6px 8px;font-weight:700}
+.mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
+.docname{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.cmdk{margin:0 auto;display:flex;align-items:center;gap:8px;width:300px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--faint);background:var(--sunken)}
+.cmdk .kbd{margin-left:auto}
+.share{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;background:#8a6d10}
+.content{grid-column:2;grid-row:2;position:relative;overflow:hidden;background:var(--sunken)}
+.canvas{position:absolute;inset:0;overflow:auto;padding:28px 0;display:grid;justify-content:safe center;gap:24px;align-content:start}
+.page{width:794px;min-height:1123px;background:var(--paper);color:#1c1813;outline:1px solid var(--sheet-border);padding:2.5cm;font:11pt/1.5 "Noto Serif",Georgia,serif}
+.page h2,.page h3,.page h4,.page h5{font-family:"Noto Sans",system-ui,sans-serif;line-height:1.3;margin:22px 0 8px}
+.page h2{font-size:21px}.page h3{font-size:17px}.page h4{font-size:15px}.page h5{font-size:14px;color:#5c544a}
+.page p{margin:0 0 10px}
+.page :first-child{margin-top:0}
+.tools{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:3}
+.tools span{height:36px;min-width:36px;display:grid;place-items:center;border-radius:8px}
+.tools .on{background:var(--accent);color:var(--accent-ink)}
+.status{grid-column:1/3;grid-row:3;display:flex;align-items:center;gap:14px;padding:0 8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);position:relative;white-space:nowrap}
+.status .sp{flex:1}
+.vt{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;color:var(--muted)}
+.vt:hover{background:var(--sunken)}
+.vt[aria-pressed="true"],.vt[aria-expanded="true"]{color:var(--ink);background:var(--sunken)}
+.mode{display:flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;color:var(--ink);white-space:nowrap;font-size:12px}
+.mode svg.i{width:14px;height:14px}
+.panel{grid-column:3;grid-row:2/4;width:284px;border-left:1px solid var(--line);background:var(--surface);overflow:hidden}
+.panel.closed{width:46px}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px}
+.ph small{display:block;font-weight:500;font-size:11px;color:var(--faint)}
+.ph>span{flex:1}
+.ico{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none}
+.ico:hover{background:var(--sunken);color:var(--ink)}
+.closed .ph{padding:9px;border:0}
+.ps{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ps b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.ps i{display:block;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);margin-top:8px}
+
+/* ---------- the phone ---------- */
+.phone{width:390px;max-width:100%;height:780px;margin:0 auto;border-radius:44px;border:10px solid #1a1814;background:var(--surface);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.os{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12.5px;font-weight:600;flex:none}
+.os i{width:110px;height:26px;border-radius:14px;background:#1a1814}
+.ptop{height:48px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);flex:none}
+.ptop .docname{flex:1}
+.pc{flex:1;position:relative;overflow:hidden;background:var(--sunken)}
+.phone .canvas{padding:20px 0 90px;gap:0}
+.phone .page{width:330px;min-height:auto;padding:24px 30px 0;outline:0}
+.fab{position:absolute;right:16px;bottom:18px;width:52px;height:52px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:var(--shadow)}
+.pill{position:absolute;left:12px;bottom:22px;height:44px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 12px 0 3px;box-shadow:var(--shadow);white-space:nowrap}
+.pill .hb{width:44px;height:42px;display:grid;place-items:center;color:var(--ink);border-radius:999px}
+
+/* ---------- the five screens ---------- */
+.ph>.ico{flex:none}
+.ro .fld{background:none;padding:0}
+.keys .tb>:last-child{position:sticky;right:0;background:var(--surface)}
+.page{min-height:0;height:620px;padding:0 2.5cm;display:flex;flex-direction:column;position:relative}
+.page .txt{flex:1;overflow:hidden}
+.band{height:88px;display:flex;align-items:center;flex:none;font-size:10pt;color:#6b6257;position:relative}
+.band>div{flex:1;white-space:nowrap}
+.band.on{color:#1c1813}.band.on::after{content:"";position:absolute;inset:16px -12px;border:1px dashed #b4530b;pointer-events:none}
+.band.on::before{content:attr(data-n);position:absolute;left:-12px;top:-1px;font:600 11px var(--font-ui);color:#fff;background:#b4530b;border-radius:0 0 5px 5px;padding:1px 8px}
+.dim .txt{opacity:.45}
+.car{display:inline-block;width:2px;height:1.15em;background:#b4530b;vertical-align:-.2em;margin:0 1px}
+.fld{background:#ece4d8;border-radius:3px;padding:0 3px}
+.ph0{color:#8a8174}
+mark{background:#ffe08a;color:inherit;border-radius:2px}mark.cur{background:#f39a3d;outline:2px solid #b4530b}
+ins{color:#1f6f43;text-decoration:underline}del{color:#a3372a}
+.call{font-size:.7em;vertical-align:super;line-height:0;color:#b4530b;font-weight:700;padding:0 2px}.call.on{background:#f6e3d1;border-radius:3px}
+.foot{flex:none;font-size:9.5pt;line-height:1.45;padding-top:8px;position:relative}.foot::before{content:"";position:absolute;top:0;left:0;width:190px;border-top:1px solid #8a8174}
+.foot p{margin:0 0 3px}
+.cm{background:#fbe7b5;border-bottom:2px solid #c98a1a}
+.page table{border-collapse:collapse;width:100%;font:10.5pt "Noto Sans",system-ui,sans-serif;position:relative}.page td{border:1px solid #bdb4a5;padding:6px 9px}
+.edge{position:absolute;top:0;bottom:0;width:3px;background:#b4530b;margin-left:-1px}.edge b{position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:#1c1813;color:#fff;font:600 12px var(--font-ui);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.tip{position:absolute;z-index:4;background:#1c1813;color:#fff;font:13px/1.4 var(--font-ui);padding:7px 10px;border-radius:8px;width:270px;box-shadow:var(--shadow)}
+.tools{gap:2px}.tools span{position:relative}.tools .off{opacity:.4}.tools .w{display:flex;padding:0 8px;gap:3px}
+.pop{position:absolute;bottom:62px;left:50%;margin-left:36px;width:200px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:5px;z-index:4}
+.pop span{display:flex;gap:8px;align-items:center;min-height:32px;padding:0 9px;border-radius:7px}.pop span:first-child{background:var(--sunken)}.pop small{margin-left:auto;color:var(--faint)}
+.toast{position:absolute;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:9px 14px;display:flex;gap:14px;z-index:6;white-space:nowrap;box-shadow:var(--shadow)}.toast b{text-decoration:underline}
+.phone .toast{bottom:84px;white-space:normal;width:88%}
+.find{position:absolute;top:10px;right:14px;width:372px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px;z-index:5;display:grid;gap:6px;font-size:13px}
+.phone .find{left:0;right:0;top:0;width:auto;border-radius:0;border-width:0 0 1px}
+.fr{display:flex;align-items:center;gap:4px}.fr .in{flex:1}
+.in{height:32px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);display:flex;align-items:center;padding:0 9px;color:var(--ink);white-space:nowrap;overflow:hidden}
+.in.foc{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.in small{margin-left:auto;color:var(--faint);padding-left:6px}.in.dis{opacity:.5}
+.phone .in{height:44px}.phone .find .ico{width:40px;height:44px}
+.b{min-height:30px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);font-size:12.5px;white-space:nowrap}
+.b.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}.b.off{opacity:.45}.b.on{background:var(--accent-soft);border-color:var(--accent)}
+.phone .b{min-height:44px;font-size:14px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.say{color:var(--muted);font-size:12.5px}.say.no{color:var(--ink);background:var(--accent-soft);border-radius:8px;padding:7px 10px}
+.pp{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;display:grid;gap:8px}
+.pp>b{font-size:13px}.rw{display:flex;align-items:center;gap:8px;min-height:30px}.rw>span:first-child{flex:1;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two label{color:var(--muted);font-size:12px;display:grid;gap:3px}
+.new{box-shadow:0 0 0 2px var(--accent)}
+.sw{width:34px;height:20px;border-radius:99px;background:var(--line-strong);position:relative;flex:none}.sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px}.sw.on{background:var(--accent)}.sw.on::after{left:16px}
+.ph .rv,.rv{display:flex;align-items:center;justify-content:center;gap:3px;width:auto;padding:0 6px}.ph .rv small,.rv small{display:inline;font-size:11.5px;font-weight:600;color:inherit}.rv.on{background:var(--accent-soft);color:var(--ink)}
+.scrl{overflow:auto;height:calc(100% - 50px)}
+.th{border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:grid;gap:6px;background:var(--bg)}.th.cur{border-color:var(--accent)}
+.rp{display:grid;grid-template-columns:1fr auto;gap:0 6px}.rp b{font-size:12.5px}.rp p{grid-column:1/-1;margin:0}.rp small{color:var(--faint);font-weight:400}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.mn{border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow);padding:4px}.mn span{display:block;padding:6px 9px}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:64%;overflow:auto;border-radius:12px 12px 0 0;background:var(--surface);z-index:7}
+.sheet .grab{width:40px;height:5px;border-radius:8px;background:var(--line-strong);margin:8px auto 2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}.tiles span{display:grid;place-items:center;gap:5px;min-height:72px;border-radius:10px;background:var(--sunken);font-size:12px;text-align:center;align-content:center}
+.keys{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line)}.keys .tb{display:flex;gap:6px;padding:4px 8px;overflow:auto}.keys .kb{height:216px;background:var(--sunken);display:grid;place-items:center;color:var(--faint)}
+.phone .page{height:560px;padding:0 26px;font-size:10pt}.phone .band{height:62px;font-size:9pt}.phone .canvas{align-content:start}.phone .tip{width:210px}
+.scroll{overflow-x:auto}.card table{border-collapse:collapse;width:100%;min-width:760px}.card th,.card td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:8px 10px 8px 0}.card td:last-child,.card th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.wide{grid-column:1/-1}
+/* ---------- the six controls ---------- */
+.ed0{color:var(--faint);font-size:11.5px;font-weight:400}
+.pic{display:block;width:300px;height:150px;border-radius:2px;position:relative;margin:0 0 6px;background:linear-gradient(#cfe0ea 0 45%,#b9885a 45% 100%)}
+.pic::before{content:"";position:absolute;left:34px;top:44px;width:96px;height:74px;background:#7c4a26;border-radius:4px 4px 0 0;box-shadow:120px 14px 0 -8px #59351b}
+.pic::after{content:"";position:absolute;left:54px;top:60px;width:34px;height:34px;border-radius:50%;background:#e9e2d5;box-shadow:inset 0 0 0 5px #a5a098}
+.pic.sel{outline:2px solid #b4530b;outline-offset:2px}
+.capt{font-size:9.5pt;color:#5c544a;width:300px}
+.toc{margin:0 0 14px;font-size:10.5pt;position:relative}.toc p{display:flex;gap:6px;margin:0 0 3px}.toc p i{flex:1;border-bottom:1px dotted #a59a89;margin-bottom:5px}.toc .n{min-width:0;margin-right:2px;color:#5c544a}
+.toc.sel{outline:2px solid #b4530b;outline-offset:6px;border-radius:2px}
+.xr{color:#8f410a;border-bottom:1px solid #d9b08c}
+.code{font:9.5pt/1.55 ui-monospace,Consolas,monospace;background:#f1ece3;border-radius:6px;padding:30px 12px 10px;margin:0 0 12px;position:relative;white-space:pre-wrap}
+.lang{position:absolute;left:8px;top:5px;display:inline-flex;align-items:center;gap:3px;font:600 11.5px var(--font-ui);color:#5c544a;padding:2px 6px;border-radius:6px}
+.lang svg.i{width:12px;height:12px}.lang.on{background:#e2d8c8;color:#1c1813}
+.phone .lang{min-height:26px}
+.hnd{position:absolute;left:-34px;top:-2px;width:22px;height:26px;border-radius:6px;display:grid;place-items:center;color:#6b6257}.hnd svg.i{stroke-width:3.2}.hnd.on{background:#efe6d8;color:#1c1813}
+.blk{position:relative}.blk.lift{opacity:.4}
+.dl{height:0;border-top:3px solid #b4530b;margin:-6px 0 8px}
+.ghost{position:absolute;z-index:4;width:300px;font:10pt/1.4 "Noto Serif",Georgia,serif;background:#fffdf9;color:#1c1813;border:1px solid #b4530b;border-radius:8px;padding:8px 10px;box-shadow:var(--shadow);opacity:.95}
+.pick{position:absolute;z-index:5;width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px;display:grid;gap:8px;font:13px/1.45 var(--font-ui)}
+.pick.s{width:210px;gap:4px;padding:6px}
+.sheet .pick{position:static;width:auto;border:0;box-shadow:none;border-radius:0;padding:6px 14px 18px}
+.li{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 9px;border-radius:7px}.li.on{background:var(--accent-soft)}.li small{margin-left:auto;color:var(--faint)}.phone .li{min-height:44px}
+.area{min-height:58px;height:auto;white-space:normal;align-items:flex-start;padding:7px 9px;line-height:1.4}
+.phone .area{height:auto}
+.menu{position:absolute;z-index:5;width:240px;font:13px/1.45 var(--font-ui);color:var(--ink)}.menu span{display:flex;gap:8px;align-items:center}.menu small{margin-left:auto;color:var(--faint)}.menu .off{opacity:.45}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.phone .menu{width:230px}.phone .menu small{display:none}.phone .menu span{min-height:44px}
+.lv{display:grid;grid-template-columns:repeat(6,1fr)}.lv span{height:30px;display:grid;place-items:center;border:1px solid var(--line-strong);margin-left:-1px}.lv span:first-child{margin-left:0;border-radius:8px 0 0 8px}.lv span:last-child{border-radius:0 8px 8px 0}.lv .on{background:var(--accent-soft);font-weight:700}.phone .lv span{height:44px}
+.card dl{margin:0;display:grid;grid-template-columns:92px minmax(0,1fr);gap:6px 10px}.card dt{font-weight:600}.card dd{margin:0}
+/* ---------- the six stories ---------- */
+.z{zoom:.6}.phone .z{zoom:1}
+.page.land{width:1123px;height:794px}
+.phone .page.land{width:330px;height:auto;padding:14px 26px 24px}
+.sbreak{position:absolute;left:-14px;top:-34px;white-space:nowrap;font:600 19px var(--font-ui);color:var(--muted);display:flex;gap:8px;align-items:center}
+.phone .sbreak{position:static;font-size:11.5px;margin:14px 0 8px;color:#6b6257;border-top:1px dashed #b4530b;padding-top:6px}
+.plan{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:6px 0 12px;font:9pt var(--font-ui)}.plan span{background:#f1ece3;padding:8px 4px;text-align:center}.plan .k{background:#f0c79f}
+.wrapbox{float:left;margin:4px 14px 6px 0}.wrapbox.r{float:right;margin:4px 0 6px 14px}.wrapbox .pic{margin:0;width:250px;height:150px}
+.phone .pic{width:100%}
+.bar3{position:absolute;left:-16px;top:2px;bottom:2px;width:3px;background:#1f6f43;border-radius:2px}
+.pilc{color:#1f6f43;font-weight:700;background:#dff0e5;border-radius:3px;padding:0 3px}.pild{color:#a3372a;font-weight:700;background:#f7e0db;border-radius:3px;padding:0 3px}
+.sel{background:#f3cfa8}
+.pic.sel{background:linear-gradient(#cfe0ea 0 45%,#b9885a 45% 100%)}
+.fm{text-decoration:underline dotted #1f6f43 2px;text-underline-offset:3px}
+.hot{color:var(--ink);font-weight:600}
+.signs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.signs span{height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font-size:17px;background:var(--bg)}.signs .on{border-color:var(--accent);background:var(--accent-soft)}
+.phone .signs{grid-template-columns:repeat(6,1fr)}.phone .signs span{height:46px}
+.go.go.go{display:contents;cursor:pointer}.tools .act{background:var(--accent-soft);color:var(--ink)}.go>*{cursor:pointer}
+.seg2{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}.seg2 span{min-height:30px;padding:4px 6px;display:grid;place-items:center;text-align:center;font-size:12.5px}.seg2 .on{background:var(--accent-soft);font-weight:600}
+.phone .seg2 span{min-height:44px}
+.card ol li{margin:10px 0}.card .scroll td:last-child,.card .scroll th:last-child{text-align:left}.card a{color:var(--accent)}
+/* ---------- the notes ---------- */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 8px}
+.card ul,.card ol{margin:0;padding-left:18px}.card li{margin:6px 0}
+.card p{margin:0 0 8px}
+.phone .sheet{max-height:74%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Prose: six stories to write</h1>
+    <p class="lead">Sections, text beside a picture, suggestions beyond typing, word count, case and special characters. Pick a screen, then a state. The text is an example. This page is a proposal and states no rule: the specs are normative.</p>
+  </header>
+  <div class="controls" id="controls"></div>
+  <div id="stage"></div>
+  <p class="lead" id="caption" role="status"></p>
+  <div class="notes" id="notes"></div>
+  <div class="notes">
+    <section class="card wide"><h2>Eight questions for the owner</h2><ol>
+      <li><b>Which section breaks exist?</b> Recommended: one, which starts a new page. Word and Google Docs also have a break that stays on the page. It serves columns, and columns wait in the later writing set.</li>
+      <li><b>When a break is deleted, which page format stays?</b> Recommended: the one of the text before it. The user joins the text to what stands above. Word keeps the format of the text after it, so the pages above change (from use).</li>
+      <li><b>How can text run beside a picture?</b> Recommended: two choices, alone on its lines or text beside it, with the picture at the left or at the right. No picture behind or over the text: it hides words, and a phone cannot show it well.</li>
+      <li><b>What can a reviewer suggest in this first version?</b> Recommended: a new paragraph, a joined paragraph, a paragraph style, a list, an alignment, the look of a text, a whole block added or removed. The rows and columns of a table, the size of a picture and the page format stay refused, and the page says so.</li>
+      <li><b>Who may accept a suggestion?</b> Today every editor may, their own included, and no rule says it is intended. Recommended: keep it, and write the rule. A document that needs a guard gives its reviewers a lower role, which is a story of its own.</li>
+      <li><b>Where does the count of a selection show?</b> The panel already shows it on a desktop. Recommended: the status bar too, as "8 of 860 words", and on a phone the head of the sheet. No window of figures.</li>
+      <li><b>What does "Capital per word" do in French?</b> Recommended: the same as elsewhere, a capital on every word, because the user asked for it. French titles take one capital alone, and "Sentence case" gives it.</li>
+      <li><b>Which signs does the list hold?</b> Recommended: about 400 chosen signs, with their names in English and in French, and any other sign by its code. All of Unicode would add a large table of names, in English alone. Emoji stay on the keyboard of the device.</li>
+    </ol></section>
+    <section class="card wide"><h2>Beside Word and Google Docs</h2><div class="scroll"><table class="cmp">
+      <thead><tr><th>Story</th><th>Word</th><th>Google Docs</th><th>Ambre, proposed</th></tr></thead><tbody id="cmp"></tbody></table></div></section>
+    <section class="card wide"><h2>What exists, what is missing</h2><div class="scroll"><table>
+      <thead><tr><th>Story</th><th>Prose does it already</th><th>Missing</th><th>New stored data</th></tr></thead><tbody id="tab"></tbody></table></div>
+      <p style="margin-top:12px">Order proposed: word count, case and special characters first, since they store nothing new in a document. Then sections, the picture and the suggestions, which each need a step of the document format.</p></section>
+    <section class="card wide"><h2>Where the comparisons come from</h2><p>Found on 26 December 2026 through search extracts, and not read in full: <a href="https://support.microsoft.com/en-gb/word/use-section-breaks-to-change-the-layout-or-formatting-in-one-section-of-your-word-document">sections of Word</a>, <a href="https://support.google.com/docs/answer/10296604">page settings of Google Docs</a>, <a href="https://www.howtogeek.com/450952/how-to-wrap-text-around-images-in-google-docs/">text around a picture in Google Docs</a>, <a href="https://developers.google.com/docs/api/how-tos/suggestions">suggestions of Google Docs</a>, <a href="https://support.microsoft.com/en-us/Word/change-the-capitalization-or-case-of-text">case in Word</a>, <a href="https://support.google.com/docs/answer/3371015">special characters of Google Docs</a>. A cell marked "from use" was not found on a page.</p></section>
+  </div>
+</div>
+<script>
+{
+const P={list:"M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",heads:"M4 5h16 M8 10h12 M8 15h12 M12 20h8",x:"M18 6 6 18 M6 6l12 12",chev:"M6 9l6 6 6-6",
+ search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3",share:"M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13",panel:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3v18",
+ pen:"M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",plus:"M12 5v14 M5 12h14",type:"M4 7V4h16v3 M9 20h6 M12 4v16",image:"M4 4h16v16H4z M4 16l5-5 11 9",grid:"M4 4h16v16H4z M4 10h16 M4 16h16 M10 4v16 M16 4v16",
+ ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",brk:"M5 3v6h14V3 M5 21v-6h14v6 M3 12h2 M8 12h2 M14 12h2 M19 12h2",pil:"M13 4v16 M17 4v16 M19 4H9.5a4.5 4.5 0 0 0 0 9H13",sliders:"M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6",up:"M18 15l-6-6-6 6",dots:"M4.5 12h1 M11.5 12h1 M18.5 12h1",right:"M9 6l6 6-6 6",sep:"M4 12h16",msg:"M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",note:"M4 5h16 M4 10h10 M4 19h7 M18 8v6 M16 9l2-1",band:"M4 3h16v18H4z M4 8h16 M4 16h16",grip:"M9 5h.01 M9 12h.01 M9 19h.01 M15 5h.01 M15 12h.01 M15 19h.01",code:"M8 7l-5 5 5 5 M16 7l5 5-5 5",link:"M9 15l6-6 M10 6l2-2a4 4 0 0 1 6 6l-2 2 M14 18l-2 2a4 4 0 0 1-6-6l2-2",check:"M20 6 9 17l-5-5",omega:"M4 20h5v-3a7 7 0 1 1 6 0v3h5"};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const S={scr:innerWidth<700?"phone":"desk",story:"sect",st:"",role:"edit",theme:""};
+for(const [k,v] of new URLSearchParams(location.search))if(k in S)S[k]=v;
+const $=s=>document.querySelector(s),car='<i class="car"></i>',ph=()=>S.scr==="phone",ed=()=>S.role==="edit";
+const btn=(t,c="")=>`<span class="b ${c}">${t}</span>`,ico=(n,t)=>`<span class="ico" title="${t}">${ic(n)}</span>`,sw=(t,on,c="")=>`<div class="rw ${c}"><span>${t}</span><span class="sw ${on?"on":""}"></span></div>`;
+const sec=(t,b)=>`<div class="pp"><b>${t}</b>${b}</div>`,li=(t,on,s="")=>`<span class="li ${on?"on":""}">${t}${s?`<small>${s}</small>`:""}</span>`;
+const go=(v,b)=>`<span class="go" data-k="st" data-v="${v}">${b}</span>`;
+const STORY={
+sect:{t:"Sections",states:[["panel","A wide page"],["add","Add a break"],["head","Own header"],["num","Page numbers"],["del","Break deleted"]],
+ cap:{panel:"The caret is in section 2. The Page section of the panel says which section it changes.",add:"The break menu of the creation bar offers a page break and a section break.",head:"Section 2 has its own header. Until then it repeats the one of section 1.",num:"The numbers of section 2 start again at 1.",del:"Backspace at the start of section 2 removes the break. Its text takes the format of section 1."},
+ how:["<b>Way in.</b> The break menu of the creation bar, <kbd>/</kbd> then section, or the command palette.","<b>Page format.</b> The Page section of the panel gains one choice: this section, or the whole document.","<b>Header and footer.</b> A new section repeats those of the one before, until the user turns that off.","<b>Page numbers.</b> They continue, or start at a number.","<b>On the page.</b> The name of the section shows above its first page, for editors alone. It is not printed.","<b>Phone.</b> The same choices in the sheet. The pages reflow to the screen, so a wide page looks as the others, with a line where the section starts.","<b>Files.</b> Word, OpenDocument and PDF keep each format. Markdown and HTML have no place for it, and the report says so."],
+ back:["<kbd>Ctrl+Z</kbd>, one step for each change.","<kbd>Backspace</kbd> at the start of the section removes the break."],view:"The pages in their formats. No name of a section, no panel to change them."},
+wrap:{t:"Text beside a picture",states:[["left","Picture left"],["right","Picture right"],["own","On its own lines"],["narrow","No room"]],
+ cap:{left:"The text runs beside the picture, then under it.",right:"The same picture at the right.",own:"What every picture does today. It stays the default.",narrow:"The picture leaves less than 4 cm beside it. The text goes under, and the panel says why."},
+ how:["<b>Way in.</b> Select the picture: the Picture section of the panel shows Text beside it. The menu of the picture has it too.","<b>Two choices.</b> On its own lines, or text beside it. Left and Right keep their meaning. Centre has no text beside it.","<b>Distance.</b> One value, 0.3 cm at first.","<b>Place.</b> The picture stays between its two paragraphs and moves with them. It does not float to a fixed point of the page.","<b>Caption.</b> It stays under the picture, in its width.","<b>Phone.</b> Where the screen leaves less than 4 cm, the picture takes the whole width. The document does not change.","<b>Files.</b> A Word picture with square wrapping keeps it. The other ways of Word become the nearest one, and the report says so."],
+ back:["<kbd>Ctrl+Z</kbd>, or On its own lines."],view:"The text beside the picture. No frame, no panel."},
+sugg:{t:"Suggestions beyond typing",states:[["split","New paragraph"],["join","Joined"],["style","Style"],["bold","Text format"],["block","Block removed"],["no","Refused"]],
+ cap:{split:"The reviewer pressed Enter. The mark shows where the paragraph would be cut.",join:"The reviewer pressed Backspace at the start of a paragraph. The mark shows the cut that would go.",style:"The page shows the proposed look. The card gives the look before and the look after.",bold:"The words keep the proposed look, with a dotted line under them.",block:"The table stays on the page, faded, until somebody decides.",no:"A change that cannot be suggested is refused at once, and nothing is written."},
+ how:["<b>Way in.</b> Suggesting mode, as today. The same keys and buttons now propose.","<b>On the page.</b> The proposed look shows. The mark stands on the words or on the paragraph sign. A new style has no word to mark, so a green line stands beside its paragraph.","<b>In the Review view.</b> One card for each suggestion, with Accept and Reject, as for typed text.","<b>Grouping.</b> Typing that stays together is one suggestion, with no limit of time.","<b>Your own.</b> Taking back your own suggestion removes it, and leaves no second one.","<b>Phone.</b> The same cards, in the sheet.","<b>Files.</b> Word keeps these as tracked changes, both ways."],
+ back:["<kbd>Ctrl+Z</kbd> for the author.","Reject, for every editor."],view:"The same marks on the page, as for typed text today. No card to decide."},
+count:{t:"Word count",states:[["sel","Text selected"],["none","Nothing selected"],["cell","In a table"]],
+ cap:{sel:"The count of the selection stands before the count of the document.",none:"What the status bar shows today.",cell:"Selected cells count as well. Today they show no count."},
+ how:["<b>Way in.</b> Select a text. There is nothing to open.","<b>Words and characters.</b> Both follow the selection.","<b>Same count.</b> The rule of the document count, so selecting everything gives the same number twice.","<b>Phone.</b> A phone has no status bar. The head of the sheet shows the count, and so does the menu of the selection.","<b>Screen reader.</b> The count is read when the selection stops moving, and not at each step."],
+ back:["Nothing to take back: the count changes nothing."],view:"The same count. A reader selects text too."},
+case:{t:"Case of a text",states:[["menu","Menu"],["upper","Upper case"],["lower","Lower case"],["word","Capital per word"],["sent","Sentence case"],["off","Nothing selected"]],
+ cap:{menu:"Four choices in the Text section of the panel. Press one to see it.",upper:"UPPER CASE.",lower:"lower case.",word:"A Capital On Every Word.",sent:"One capital at the start of each sentence.",off:"With nothing selected, the word under the caret changes."},
+ how:["<b>Way in.</b> The Aa button of the Text section, the menu of the selection, or the command palette.","<b>Keys.</b> <kbd>Shift+F3</kbd> goes from one case to the next, as in Word.","<b>The text changes,</b> and not its look alone: a search and an export read the new letters.","<b>What stays.</b> Bold, links and comments keep their place. The selection stays, to press again.","<b>Language.</b> Turkish has its dotted I, German its sharp s, Dutch its IJ. The language of the text decides.","<b>Suggesting.</b> Each changed text becomes a suggestion.","<b>Phone.</b> The same button, in the sheet."],
+ back:["<kbd>Ctrl+Z</kbd> once, for the whole selection."],view:"Nothing. The button and the keys are absent."},
+sign:{t:"Special characters",states:[["open","List"],["find","Search"],["code","By its code"],["none","Nothing found"],["done","Inserted"]],
+ cap:{open:"The last signs used come first. Press a sign: it goes into the text at once.",find:"A few letters of the name, in the language of the user.",code:"The code of a sign finds any sign, in the list or not.",none:"No sign has this name: one line, and the way by the code.",done:"The sign is in the text, in the format of the text around it. The list stays open for the next one."},
+ how:["<b>Way in.</b> The creation bar, <kbd>/</kbd> then sign, or the command palette.","<b>Insert.</b> One press on a sign. The list stays open for the next one, and <kbd>Esc</kbd> or a press outside closes it.","<b>Keyboard.</b> The arrows move, <kbd>Enter</kbd> inserts.","<b>Name.</b> It shows under the list for the sign under the pointer or reached by the arrows. On a phone it shows for the sign just inserted.","<b>Groups.</b> Punctuation, Money, Maths, Arrows, Letters, Marks.","<b>Spaces.</b> The no-break space and the thin space are in Punctuation, with their names written out.","<b>Last used.</b> The last 16, on every device of the user.","<b>Phone.</b> The list is a sheet."],
+ back:["<kbd>Ctrl+Z</kbd> or <kbd>Backspace</kbd>."],view:"Nothing. The entry is absent."}};
+const CMP=[["Sections","Four breaks. Link to Previous joins the headers (from use). Word for the web cannot insert one","Two breaks. File, Page setup, Apply to this section","One break, on a new page. The panel says which section it changes"],
+ ["Text beside a picture","Square, tight, through, behind, in front (from use)","Wrap text, break text, behind, in front. None in pageless mode","Text beside it, or not"],
+ ["Suggestions beyond typing","Tracks format, and a card says what changed (from use)","Suggests format as well","The new look on the page, before and after in the card"],
+ ["Word count","The status bar shows the selection and the total (from use)","A window, or a small box in the corner (from use)","The status bar, and the head of the sheet on a phone"],
+ ["Case","Change Case, and Shift+F3. Not in Word for the web","Format, Text, Capitalization (from use)","One button, four choices, and Shift+F3"],
+ ["Special characters","Insert, Symbol, with the last signs used (from use)","A window with search, and a box to draw the sign","A list at the caret, with search. No drawing"]];
+const TAB=[["Sections","One format, one header and one footer for the document","The break, the format of each part, the pages of two sizes, the files","A block for the break, with its format"],
+ ["Text beside a picture","Left, centre and right, with no text beside","Lines that go around a box, on screen and in the PDF","The wrap and its distance, on a picture"],
+ ["Suggestions beyond typing","Typed and deleted text. Everything else is refused","Suggestions on a paragraph, a block and a format, and their cards","Suggestions on a block"],
+ ["Word count","The words of a selection, in the head of the desktop panel, outside tables","The status bar, the characters, the phone, the cells","none"],
+ ["Case","nothing","The four cases, the button, the keys","none"],
+ ["Special characters","nothing","The list of signs and names, the picker","none in a document. The last signs used, in the settings of the user"]];
+
+const H="<h2>Opening the workshop</h2>",A="<p>The workshop opens at nine. The person on duty checks the machines.</p>",Z="<p>Nobody works alone in the workshop after eight.</p>";
+const LONG="A machine with a red card stays off. The card hangs from the switch, where nobody can miss it. The person who hangs it writes the date and the fault on the back. Only the person who repaired the machine takes it down.";
+const sheet=(b,c="",o={})=>`<div class="page ${c}">${o.tag||""}<div class="band ${o.on?"on":""}" ${o.on?`data-n="${o.on}"`:""}><div>${o.h||""}</div></div><div class="txt" style="overflow:visible">${b}</div><div class="band"><div style="text-align:center">${o.f||""}</div></div></div>`;
+const cm=(t,c="")=>`<span class="${c}">${t}</span>`;
+const RAW="the red card means STOP. tell the desk.",CASED={menu:RAW,off:"the red card means STOP. tell the desk.",upper:"THE RED CARD MEANS STOP. TELL THE DESK.",lower:"the red card means stop. tell the desk.",word:"The Red Card Means Stop. Tell The Desk.",sent:"The red card means stop. Tell the desk."};
+function page(){
+  const s=S.story,t=S.st,e=ed(),p=ph();
+  if(s==="sect"){
+    const plan=`<h2>Plan of the week</h2><div class="plan">${["","Mon","Tue","Wed","Thu","Fri"].map(x=>`<span style="grid-column:span 2">${x}</span>`).join("")}${["Saw","Ana","Sam","","Ana","Sam","Press","","Lee","Lee","","Ana"].map(x=>`<span class="${x&&!["Saw","Press"].includes(x)?"k":""}" style="grid-column:span 2">${x||"&nbsp;"}</span>`).join("")}</div>`;
+    const tag=n=>e?`<div class="sbreak">${ic("brk")}Section 2${n?": "+n:""}</div>`:"",one=sheet(H+A+Z,"",{h:"Workshop handbook",f:"1"});
+    if(t==="add")return `<div class="z" style="display:grid;gap:44px;justify-items:center">${sheet(H+A+Z+(e?"<p>"+car+"</p>":""),"",{h:"Workshop handbook",f:"1"})}</div>`;
+    if(t==="del")return `<div class="z" style="display:grid;gap:44px;justify-items:center">${sheet(H+A+Z+(e?car:"")+plan,"",{h:"Workshop handbook",f:"1"})}</div>`;
+    return `<div class="z" style="display:grid;gap:${p?0:44}px;justify-items:center">${one}${sheet((e&&t==="panel"?car:"")+plan,"land",{tag:tag("A4, landscape"),h:t==="head"?"Plan of the week, for the door"+(e?car:""):"Workshop handbook",on:e&&t==="head"?"Header of section 2":"",f:t==="num"?"1":"2"})}</div>`;
+  }
+  if(s==="wrap"){
+    const pic=`<span class="pic ${e?"sel":""}"></span>`,side=t==="left"||t==="right";
+    if(p||t==="own")return sheet(H+`<div style="margin-bottom:14px;${t==="right"?"margin-left:auto":""}">${pic}</div><p>${LONG}</p>`+Z);
+    if(t==="narrow")return sheet(H+`<div style="margin-bottom:14px"><span class="pic ${e?"sel":""}" style="width:500px;height:230px"></span></div><p>${LONG}</p>`);
+    return sheet(H+`<div class="wrapbox ${t==="right"?"r":""}">${pic}</div><p>${LONG}</p><p>${LONG.slice(37)}</p>`+Z);
+  }
+  if(s==="sugg"){
+    const car=e?'<i class="car"></i>':"",blk=b=>`<div class="blk">${t==="style"?'<span class="bar3"></span>':""}${b}</div>`;
+    if(t==="split")return sheet(H+A+blk(`<p>Visitors wait at the desk. <span class="pilc">&para;</span></p><p>${car}A member comes to them.</p>`)+Z);
+    if(t==="join")return sheet(H+A+blk(`<p>Visitors wait at the desk. A member comes to them. <span class="pild">&para;</span> ${car}Tell the desk.</p>`)+Z);
+    if(t==="style")return sheet(H+A+blk(`<h3>The visitors${car}</h3>`)+"<p>Visitors wait at the desk. A member comes to them.</p>"+Z);
+    if(t==="bold")return sheet(H+A+blk(`<p>Visitors wait at the desk. <b class="fm">A member comes to them.</b></p>`)+Z);
+    const tb=`<table><tr><td>Saw</td><td>Ana</td></tr><tr><td>Press</td><td>Sam</td></tr></table>`;
+    return sheet(H+A+(t==="block"?blk(`<div style="opacity:.45;outline:2px solid #a3372a">${tb}</div>`):`<div>${tb}</div>`)+"<p></p>"+Z);
+  }
+  if(s==="count"){
+    if(t==="cell")return sheet(H+A+`<table><tr><td class="sel">Saw</td><td class="sel">Ana checks the blade</td></tr><tr><td>Press</td><td>Sam</td></tr></table><p></p>`+Z);
+    return sheet(H+A+`<p>${t==="sel"?'<span class="sel">Visitors wait at the desk. A member comes</span>':"Visitors wait at the desk. A member comes"} to them.${t==="none"&&e?car:""}</p>`+Z);
+  }
+  if(s==="case")return sheet(H+A+`<p>${t==="off"?(e?RAW.replace("card","ca"+car+"rd"):RAW):cm(e?CASED[t]:RAW,e?"sel":"")}</p>`+Z);
+  const ins=t==="done"?"&deg;":"";
+  return sheet(H+A+`<p>The oven stays under 180${e?ins+(t==="done"||!p?car:""):"&deg;"}${t==="done"||!e?" C":""}</p>`+Z);
+}
+const card=(who,what,tx)=>`<div class="th cur"><div class="rp"><b>${who} <small>today</small></b><span></span><p class="hot">${what}</p><p>${tx}</p></div><div class="acts">${btn("Accept","p")}${btn("Reject")}</div></div>`;
+const FIRST=["&deg;","&euro;","&rarr;","&times;","&laquo;","&raquo;","&hellip;","&copy;","&ndash;","&mdash;","&bull;","&sect;","&para;","&dagger;","&lsquo;","&rsquo;","&ldquo;","&rdquo;","&iexcl;","&iquest;","&middot;","&permil;","&prime;","&Prime;"],SIGNS={open:FIRST,done:FIRST,find:["&rarr;","&larr;","&uarr;","&darr;","&harr;","&rArr;","&lArr;","&crarr;"],code:["&#9836;"],none:[]};
+function signs(){
+  const t=S.st,q={open:"",done:"",find:"arrow",code:"266C",none:"walrus"}[t],L=SIGNS[t]||[];
+  const nm={open:"Degree sign",done:"Degree sign, inserted",find:"Arrow to the right",code:"Beamed sixteenth notes, U+266C"}[t];
+  return `<div class="pick"><span class="in foc">${q?q+car:car+'<span style="color:var(--faint)">Name or code of a sign</span>'}</span>${t==="open"||t==="done"?`<div class="tabs">${["Last used","Punctuation","Money","Maths","Arrows","Letters","Marks"].map((x,i)=>btn(x,i?"":"on")).join("")}</div>`:""}${L.length?go("done",`<div class="signs">${(t==="open"||t==="done"?L.slice(0,16):L).map((x,i)=>`<span class="${i?"":"on"}">${x}</span>`).join("")}</div>`):'<span class="say">No sign has this name. Its code works as well, such as 00B0.</span>'}${nm?`<span class="say">${nm}</span>`:""}</div>`;
+}
+const CASES=[["sent","Sentence case"],["lower","lower case"],["upper","UPPER CASE"],["word","Capital Per Word"]];
+const cases=()=>`<div class="mn">${CASES.map(([v,x])=>go(v,`<span style="${S.st===v?"background:var(--accent-soft);border-radius:7px":""}">${x}</span>`)).join("")}</div>`;
+function counts(){return {sel:["8 of 860 words","41 of 5 012 characters","8 words selected"],cell:["5 of 860 words","23 of 5 012 characters","5 words in 2 cells"]}[S.story==="count"?S.st:""]||["860 words","5 012 characters","no selection"];}
+function panel(){
+  const s=S.story,t=S.st,e=ed();
+  if(!e)return s==="count"&&t!=="none"?[t==="cell"?"Cells":"Text",counts()[2],sec("Your access",'<span class="say">You can read this document. Ask its owner to change it.</span>')]:["Document","read only",sec("Your access",'<span class="say">You can read this document. Ask its owner to change it.</span>')];
+  if(s==="sect"){
+    if(t==="add"||t==="del")return ["Caret","section 1",sec("Page",`<div class="rw"><span>Format</span>${btn("A4 "+ic("chev"))}</div><div class="seg2"><span class="on">Portrait</span><span>Landscape</span></div>`)+(t==="del"?sec("Undo",'<span class="say">Ctrl+Z brings back the break and its format.</span>'):"")];
+    return ["Caret","section 2 of 2",sec("Page",`<div class="say">Applies to</div><div class="seg2 new"><span class="on">This section</span><span>Whole document</span></div><div class="rw"><span>Format</span>${btn("A4 "+ic("chev"))}</div><div class="seg2"><span>Portrait</span><span class="on">Landscape</span></div><div class="rw"><span>Margins</span>${btn("2.5 cm "+ic("chev"))}</div>`)+sec("Header and footer",sw("Same as section 1",t!=="head","new"))+sec("Page numbers",`<div class="seg2 new"><span class="${t==="num"?"":"on"}">Continue</span><span class="${t==="num"?"on":""}">Start at</span></div>${t==="num"?`<span class="in">1</span>`:""}`)];
+  }
+  if(s==="wrap"){const own=t==="own",r=t==="right";return ["Picture","",sec("Picture",`<div class="acts">${go("left",btn("Left",r?"":"on"))}${btn("Centre")}${go("right",btn("Right",r?"on":""))}</div><div class="seg2 new">${go("own",`<span class="${own?"on":""}">On its own lines</span>`)}${go("left",`<span class="${own?"":"on"}">Text beside it</span>`)}</div>${own?"":`<div class="rw"><span>Distance</span>${btn("0.3 cm")}</div>`}${t==="narrow"?'<span class="say no">Less than 4 cm is left beside this picture, so the text goes under it. Make it smaller to put the text beside it.</span>':""}`)];}
+  if(s==="sugg"){
+    const c={split:["New paragraph",'after "wait at the desk."'],join:["Joined paragraphs",'"Tell the desk." joins the one above'],style:["Style of a paragraph","Body &rarr; <b>Heading 2</b>"],bold:["Format of a text",'"A member comes to them."<br>Regular &rarr; <b>Bold</b>'],block:["Table removed","2 rows, 2 columns"]}[t];
+    return ["Review",c?"1 change":"no change",c?sec("Changes",card("You",...c)):sec("Changes",'<span class="say">Nothing to review.</span>')];
+  }
+  const text=o=>sec("Text",`<div class="rw"><span>Noto Serif</span>11 pt</div><div class="acts">${["B","I","U","S"].map(x=>btn(x)).join("")}<span class="${s==="case"?"new":""}" style="border-radius:8px">${btn("Aa"+ic("chev"),o?"on":"")}</span></div>${o||""}`);
+  if(s==="count")return [t==="none"?"Caret":t==="cell"?"Cells":"Text",counts()[2],text()];
+  if(s==="case")return [t==="off"?"Caret":"Text",t==="off"?"no selection":"8 words selected",text(cases())];
+  return ["Caret","no selection",text()+sec("Paragraph",'<div class="rw"><span>Line spacing</span>1.15</div>')];
+}
+function over(){
+  if(!ed())return "";
+  const s=S.story,t=S.st;
+  if(s==="sugg"&&t==="no")return '<div class="toast">A row of a table cannot be suggested. Turn suggesting off to add it.</div>';
+  if(ph())return s==="count"&&t==="sel"?'<div class="menu" style="left:70px;top:300px"><div class="mn"><span style="color:var(--muted);min-height:32px">8 words, 41 characters</span><hr><span>Copy</span><span>Comment</span></div></div>':"";
+  if(s==="sect"&&t==="add")return `<div class="pop" style="margin-left:24px;width:236px"><span style="background:none">${ic("sep")}Page break<small>Ctrl+Enter</small></span>${go("panel",`<span style="background:var(--accent-soft)">${ic("brk")}Section break</span>`)}</div>`;
+  if(s==="sign")return `<div style="position:absolute;left:480px;top:236px;z-index:5">${signs()}</div>`;
+  return "";
+}
+function tools(){return ed()?`<div class="tools">${[["type","Text"],["image","Picture"],["grid","Table"],["brk","Break"],["msg","Comment"],["omega","Special character"]].map(([i,n],k)=>`<span class="${k?S.story==="sign"&&i==="omega"||S.story==="sect"&&i==="brk"&&S.st==="add"?"act":"":"on"}" title="${n}">${ic(i)}</span>`).join("")}</div>`:"";}
+const mode=()=>!ed()?"Viewing":S.story==="sugg"?"Suggesting":"Editing";
+function desktop(){
+  const [h,sub,b]=panel(),c=counts(),hot=S.story==="count"&&S.st!=="none"?"hot":"";
+  return `<div class="mock" style="width:1440px"><div class="topbar"><span class="logo"><span class="mark"></span>Ambre ${ic("chev")}</span><span class="docname">Workshop handbook</span><span class="sync">Synced</span><span class="cmdk">${ic("search")}Search for a command<span class="kbd">Ctrl+K</span></span><span class="share">${ic("share")}Share</span><span class="av">AM</span></div>
+  <div class="content" style="grid-column:1/3"><div class="canvas" ${S.story==="sect"?'style="padding-top:20px"':""}>${page()}</div>${tools()}${over()}</div>
+  <div class="status"><span class="vt">${ic("heads")}Headings</span><span class="${hot}">${c[0]}</span><span class="${hot}">${c[1]}</span><span>page 1 of 4</span><span class="mode">${ic("pen")}${mode()}</span><span class="sp"></span><b style="color:var(--ink)">${S.story==="sect"?"60%":"100%"}</b></div>
+  <aside class="panel"><div class="ph"><span>${h}<small class="${hot}">${sub}</small></span>${ico("panel","Collapse")}</div><div class="scrl">${b}</div></aside></div>`;
+}
+function phone(){
+  const s=S.story,t=S.st,e=ed(),[h,sub,b]=panel();
+  const hd=`<div class="rw" style="padding:6px 14px 0"><span class="hot" style="color:var(--ink)">${h}<small style="display:block;color:var(--muted);font-weight:500">${sub}</small></span>${ico("x","Close")}</div>`;
+  const brk=`<div class="mn" style="border:0;box-shadow:none;padding:6px 10px 18px"><span class="li">Page break</span>${go("panel",'<span class="li on">Section break</span>')}</div>`;
+  const bs=!e?"":s==="sign"?signs():s==="sect"?(t==="add"?brk:t==="del"?"":hd+b):s==="count"?(t==="cell"?hd+b:""):s==="sugg"&&t==="no"?"":hd+b;
+  return `<div class="phone"><div class="os"><span>9:41</span><i></i><span>5G</span></div><div class="ptop"><span class="logo"><span class="mark"></span>${ic("chev")}</span><span class="docname">Workshop handbook</span>${ico("sliders","Panel")}<span class="av">AM</span></div>
+  <div class="pc"><div class="canvas" id="pcv">${page()}</div>${over()}
+  ${bs?`<div class="scrim" style="background:none"></div><div class="sheet" style="max-height:${s==="sect"?"46":"62"}%;box-shadow:0 -4px 20px #0003"><div class="grab"></div>${bs}</div>`:`<div class="pill" style="padding-left:12px"><span class="mode">${ic("pen")}${mode()}</span>100%</div>${e?`<span class="fab">${ic("plus")}</span>`:""}`}</div></div>`;
+}
+function fit(){const m=$(".mock");if(!m)return;m.style.zoom=1;m.style.zoom=Math.min(1,$("#stage").clientWidth/1440);}
+const CTL=()=>[["Screen","story",Object.entries(STORY).map(([k,v])=>[k,v.t])],["State","st",STORY[S.story].states],["Device","scr",[["desk","Desktop"],["phone","Phone"]]],["Role","role",[["edit","Editor"],["view","Viewer"]]],["Theme","theme",[["","Device"],["light","Light"],["dark","Dark"]]]];
+function render(){
+  const st=STORY[S.story];if(!st.states.some(x=>x[0]===S.st))S.st=st.states[0][0];
+  if(S.theme)document.documentElement.dataset.theme=S.theme;else if(S.was)delete document.documentElement.dataset.theme;S.was=S.theme;
+  $("#controls").innerHTML=CTL().map(([n,k,o])=>`<div class="ctl">${n}<div class="seg" role="group" aria-label="${n}">${o.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`).join("");
+  $("#stage").innerHTML=ph()?phone():desktop();fit();if(ph()&&S.story==="sect"&&["panel","head","num"].includes(S.st)){const l=$(".land");$("#pcv").scrollTop=l.offsetTop-10;}
+  $("#caption").textContent=!ed()?"A viewer reads: "+st.view:ph()&&S.story==="wrap"&&S.st!=="own"?"On a phone the picture takes the whole width, because no room is left beside it. The document does not change.":st.cap[S.st];
+  const K=x=>x.replace(/<(\/?)kbd>/g,(m,c)=>c?"</span>":'<span class="kbd">'),ul=a=>a.map(x=>`<li>${K(x)}</li>`).join("");
+  $("#notes").innerHTML=`<section class="card"><h2>${st.t}: how it works</h2><ul>${ul(st.how)}</ul></section><section class="card"><h2>How a user takes it back</h2><ul>${ul(st.back)}</ul><h2 style="margin-top:14px">What a viewer sees</h2><p>${st.view}</p></section>`;
+}
+$("#cmp").innerHTML=CMP.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+$("#tab").innerHTML=TAB.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+document.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const {k,v}=b.dataset;S[k]=v;if(k==="story")S.st="";render();$(`[data-k="${k}"][data-v="${v}"]`).focus({preventScroll:true});});
+addEventListener("resize",fit);render();
+}
+</script>
+</body>
+</html>

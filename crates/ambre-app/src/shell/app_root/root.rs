@@ -267,6 +267,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let cursor = match prose_signals.cursor.get() {
                 PageCursor::Link => "pointer",
                 PageCursor::CopyFormat => "copy",
+                PageCursor::ColumnEdge => "col-resize",
                 PageCursor::Text => "text",
             };
             if let Some(doc) = web_sys::window().and_then(|w| w.document())
@@ -581,16 +582,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
         } else if boot_is_prose {
-            // The rows and the note follow whether text is selected
-            // (`CHROME-214`, `CHROME-355`).
-            // A misspelled word under the pointer or the caret heads the
-            // menu with its spelling group (`CHROME-634`).
-            let selection = if prose_signals.toolbar.with(|t| t.visible()) {
-                ambre_prose::chrome::MenuSelection::Text
-            } else {
-                ambre_prose::chrome::MenuSelection::Caret
-            };
-            prose_signals.menu_entries(selection)
+            ambre_prose::chrome::page_entries(prose_signals)
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -1367,11 +1359,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
+            <ambre_prose::chrome::ProseCodeNames signals=prose_signals />
             <WriterOnly>
+                <ambre_prose::chrome::ProseCodeList signals=prose_signals />
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
+                <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
                 <ambre_prose::chrome::ProseTextBar signals=prose_signals />
             </WriterOnly>

@@ -15,10 +15,10 @@
 
 use ambre_commands::Reach;
 use ambre_core::index::Pos;
-use ambre_core::{Commands, Count, Mm, Ordinal, PanelSections, PrintLength, StaticKey};
+use ambre_core::{Commands, Count, Ordinal, PanelSections, StaticKey};
 use std::borrow::Cow;
 
-use crate::logic::document::PageFormat;
+use crate::logic::layout::measure::TextKind;
 use crate::logic::layout::run::Flow;
 use crate::message::{FootnoteCall, HfTarget, Words};
 use crate::ui::band::BandSide;
@@ -27,12 +27,17 @@ use crate::ui::commands;
 /// The Format source section, which closes the panel and starts folded.
 const SOURCE: StaticKey<PanelSections> = crate::ui::format_source::FORMAT_SOURCE;
 
+pub use super::code_block::{CODE_BLOCK, CODE_LANGUAGE, CodeAsk, CodeFocus, CodeNames, ShownName};
+pub use super::panel_contents::{CONTENTS, ContentsEdit, ContentsFocus, EmptyContents};
 pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
+pub use super::panel_paper::{Paper, orientation_of, page_words, with_orientation, with_paper};
+pub use super::panel_picture::{PICTURE, PictureEdit, PictureWords};
 pub use crate::ui::panel_properties::{
-    ALIGN, BAND_FIELD, BODY_FONT, COLOUR, DROP_CAP, DROP_CAP_FONT, DROP_CAP_LINES, FIRST_PAGE,
-    FONT, FOOTER_SHOWN, HEADER_SHOWN, HEADING_FONT, HIGHLIGHT, INDENT_FIRST, INDENT_IN,
-    INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES, MARGIN_BOTTOM, MARGIN_LEFT,
-    MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PROPERTIES, SCRIPT, SIZE, property,
+    ALIGN, BAND_FIELD, BODY_FONT, COLOUR, CONTENTS_DEPTH, CONTENTS_NUMBERS, DROP_CAP,
+    DROP_CAP_FONT, DROP_CAP_LINES, FIRST_PAGE, FONT, FOOTER_SHOWN, HEADER_SHOWN, HEADING_FONT,
+    HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES,
+    MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PICTURE_ALT,
+    PICTURE_CAPTION, PROPERTIES, SCRIPT, SIZE, property,
 };
 pub use crate::ui::panel_table::{
     CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
@@ -77,13 +82,19 @@ pub enum PanelKind {
     Table,
     /// A caret in a header or a footer (`PROSE-UI-608`).
     Band(BandSide, HfTarget),
+    /// A caret in a table of contents (`PROSE-UI-639`).
+    Contents,
+    /// A picture (`PROSE-UI-644`).
+    Picture,
+    /// A caret in a code block (`PROSE-UI-676`).
+    Code,
     /// A caret in a footnote, by its number (`PROSE-UI-625`).
     Note(Ordinal<FootnoteCall>),
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 11] = [
         Self::Page,
         Self::Caret,
         Self::Text,
@@ -91,6 +102,9 @@ impl PanelKind {
         Self::Cells,
         Self::Table,
         Self::Band(BandSide::Header, HfTarget::Regular),
+        Self::Contents,
+        Self::Picture,
+        Self::Code,
         Self::Note(Ordinal::<FootnoteCall>::FIRST),
     ];
 
@@ -154,6 +168,9 @@ impl PanelKind {
             Self::Cells => ambre_commands::tr!("Cells"),
             Self::Table => ambre_commands::tr!("Table"),
             Self::Band(side, _) => side.title(),
+            Self::Contents => ambre_commands::tr!("Table of contents"),
+            Self::Picture => ambre_commands::tr!("Picture"),
+            Self::Code => ambre_commands::tr!("Code"),
         };
         title.into()
     }
@@ -181,10 +198,11 @@ impl PanelKind {
             Self::Page | Self::Cells | Self::Table => {
                 ambre_commands::tr!("nothing in focus").to_owned()
             }
+            Self::Picture => String::new(),
             Self::Note(_) => ambre_commands::tr!("no selection").to_owned(),
             Self::Band(_, HfTarget::Regular) => ambre_commands::tr!("every page").to_owned(),
             Self::Band(_, HfTarget::FirstPage) => ambre_commands::tr!("first page").to_owned(),
-            Self::Caret | Self::CaretInCell => caret.map_or_else(
+            Self::Caret | Self::CaretInCell | Self::Contents | Self::Code => caret.map_or_else(
                 || ambre_commands::tr!("no selection").to_owned(),
                 |at| ambre_commands::trf!("no selection \u{b7} paragraph {}", at.to_usize() + 1),
             ),
@@ -223,6 +241,10 @@ impl PanelKind {
             Self::Cells => &[CELL, ROWS_COLS, TABLE, TEXT, PARAGRAPH],
             Self::Table => &[TABLE, CELL, ROWS_COLS, TEXT, PARAGRAPH],
             Self::Band(..) => &[BAND, PAGE, TEXT],
+            Self::Contents => &[CONTENTS, PAGE_AT_CARET],
+            Self::Picture => &[PICTURE, PAGE_AT_CARET],
+            // A code block takes no paragraph style (`PROSE-UI-683`).
+            Self::Code => &[CODE_BLOCK, TEXT, PARAGRAPH, ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::Note(_) => &[TEXT, PARAGRAPH],
         }
     }
@@ -236,9 +258,10 @@ impl PanelKind {
     /// start folded (`PROSE-UI-472` to `PROSE-UI-474`).
     pub fn folds_first(self, section: StaticKey<PanelSections>) -> bool {
         let folded: &[StaticKey<PanelSections>] = match self {
-            Self::Page | Self::Caret | Self::Text => &[ACTIONS, SOURCE, PAGE_AT_CARET],
+            Self::Page | Self::Caret | Self::Text | Self::Code => &[ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::CaretInCell => &[ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET],
             Self::Band(..) => &[TEXT],
+            Self::Contents | Self::Picture => &[PAGE_AT_CARET],
             Self::Note(_) => &[],
             Self::Cells => &[TABLE, TEXT, PARAGRAPH],
             Self::Table => &[ROWS_COLS, TEXT, PARAGRAPH],
@@ -265,7 +288,14 @@ impl PanelKind {
             // (`PROSE-UI-478`).
             Self::Cells | Self::Table => &CELL_BAR,
             // No bar shows without a selection (`PROSE-UI-053`).
-            Self::Page | Self::Caret | Self::CaretInCell | Self::Band(..) | Self::Note(_) => &[],
+            Self::Page
+            | Self::Caret
+            | Self::CaretInCell
+            | Self::Band(..)
+            | Self::Note(_)
+            | Self::Contents
+            | Self::Picture
+            | Self::Code => &[],
         }
     }
 }
@@ -426,6 +456,11 @@ pub enum TextValue {
         crate::ui::picture_handles::SelectedPicture,
         crate::message::Align,
     ),
+    /// One setting of a table of contents (`PROSE-UI-582`). It needs no
+    /// selection.
+    Contents(crate::message::BlockId, ContentsEdit),
+    /// One text of a picture (`PROSE-UI-581`). It needs no selection.
+    PictureWords(crate::message::BlockId, PictureEdit),
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),
     /// A list item of one style, drawing one marker, for every paragraph of
@@ -631,6 +666,26 @@ pub fn bar_style_words(
     }
 }
 
+/// The words a style list reads over `values`: Code in a code block
+/// (`PROSE-UI-683`), else what [`bar_style_words`] names.
+#[must_use]
+pub fn style_words(values: &crate::message::SelectionValues) -> ambre_commands::TitleWords {
+    if text_kind(values) == TextKind::Code {
+        ambre_commands::words!("Code")
+    } else {
+        bar_style_words(values.kind)
+    }
+}
+
+/// Code when every block of the selection is a code block.
+#[must_use]
+pub fn text_kind(values: &crate::message::SelectionValues) -> TextKind {
+    match values.text_kind {
+        ambre_commands::Reading::Uniform(kind) => kind,
+        ambre_commands::Reading::Mixed => TextKind::Prose,
+    }
+}
+
 /// The list markers the paragraph section offers.
 pub const LISTS: [(crate::message::ListStyle, ambre_commands::TitleWords); 3] = [
     (
@@ -646,156 +701,6 @@ pub const LISTS: [(crate::message::ListStyle, ambre_commands::TitleWords); 3] = 
         ambre_commands::words!("Checklist"),
     ),
 ];
-
-/// A paper the page section offers, in its portrait dimensions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Paper {
-    A4,
-    A5,
-    Letter,
-    Legal,
-    /// Dimensions no named paper has.
-    Other,
-}
-
-impl Paper {
-    /// The named papers, in the order the select offers them.
-    pub const NAMED: [Self; 4] = [Self::A4, Self::A5, Self::Letter, Self::Legal];
-
-    /// The portrait width and height, or `None` for another paper.
-    #[must_use]
-    pub fn portrait(self) -> Option<(PrintLength<Mm>, PrintLength<Mm>)> {
-        let mm = PrintLength::<Mm>::new;
-        match self {
-            Self::A4 => Some((mm(210.0), mm(297.0))),
-            Self::A5 => Some((mm(148.0), mm(210.0))),
-            Self::Letter => Some((mm(215.9), mm(279.4))),
-            Self::Legal => Some((mm(215.9), mm(355.6))),
-            Self::Other => None,
-        }
-    }
-
-    /// The label a person reads.
-    #[must_use]
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::A4 => "A4",
-            Self::A5 => "A5",
-            Self::Letter => ambre_commands::tr!("Letter"),
-            Self::Legal => ambre_commands::tr!("Legal"),
-            Self::Other => ambre_commands::tr!("Custom"),
-        }
-    }
-
-    /// The label of the format list: the paper and its portrait size in
-    /// centimetres, as `A4 . 21 x 29.7 cm` with a middle dot and a times
-    /// sign (`PROSE-UI-291`).
-    #[must_use]
-    pub fn format_label(self) -> &'static str {
-        match self {
-            Self::A4 => "A4 \u{b7} 21 \u{d7} 29.7 cm",
-            Self::A5 => "A5 \u{b7} 14.8 \u{d7} 21 cm",
-            Self::Letter => ambre_commands::tr!("Letter \u{b7} 21.59 \u{d7} 27.94 cm"),
-            Self::Legal => ambre_commands::tr!("Legal \u{b7} 21.59 \u{d7} 35.56 cm"),
-            Self::Other => self.label(),
-        }
-    }
-
-    /// The paper of a page, whatever its orientation.
-    #[must_use]
-    pub fn of(format: &PageFormat) -> Self {
-        let (short, long) = (
-            format.width.min(format.height),
-            format.width.max(format.height),
-        );
-        let near =
-            |a: PrintLength<Mm>, b: PrintLength<Mm>| (a - b).abs() < PrintLength::<Mm>::new(0.5);
-        Self::NAMED
-            .into_iter()
-            .find(|paper| {
-                paper
-                    .portrait()
-                    .is_some_and(|(w, h)| near(w, short) && near(h, long))
-            })
-            .unwrap_or(Self::Other)
-    }
-}
-
-/// The orientation the panel shows: landscape when the page is wider than
-/// tall.
-#[must_use]
-pub fn orientation_of(format: &PageFormat) -> crate::logic::document::Orientation {
-    if format.width > format.height {
-        crate::logic::document::Orientation::Landscape
-    } else {
-        crate::logic::document::Orientation::Portrait
-    }
-}
-
-/// The page in words, for a reader who gets no control: its paper, its
-/// orientation and its margins (`CHROME-698`). Four margins of one length
-/// read once. Others read in the order top, bottom, left, right.
-#[must_use]
-pub fn page_words(format: &PageFormat, measure: ambre_client_core::MeasureSystem) -> String {
-    use crate::logic::document::Orientation;
-    let paper = Paper::of(format).label();
-    let orientation = match orientation_of(format) {
-        Orientation::Portrait => ambre_commands::tr!("portrait"),
-        Orientation::Landscape => ambre_commands::tr!("landscape"),
-    };
-    let all = [
-        format.margin_top,
-        format.margin_bottom,
-        format.margin_left,
-        format.margin_right,
-    ]
-    .map(|margin| super::ruler::length_text(margin.in_unit::<ambre_core::Pt>(), measure));
-    let one = all.iter().all(|margin| Some(margin) == all.first());
-    let margins = if one {
-        all.into_iter().next().unwrap_or_default()
-    } else {
-        all.join(" / ")
-    };
-    ambre_commands::trf!(
-        "{paper}, {orientation}, margins of {margins}",
-        paper = paper,
-        orientation = orientation,
-        margins = margins
-    )
-}
-
-/// The page with `paper`, in the orientation the page has now. `None` for
-/// [`Paper::Other`], which names no dimensions.
-#[must_use]
-pub fn with_paper(format: PageFormat, paper: Paper) -> Option<PageFormat> {
-    let (w, h) = paper.portrait()?;
-    let (width, height) = match orientation_of(&format) {
-        crate::logic::document::Orientation::Portrait => (w, h),
-        crate::logic::document::Orientation::Landscape => (h, w),
-    };
-    Some(PageFormat {
-        width,
-        height,
-        ..format
-    })
-}
-
-/// The page turned to `orientation`: the two dimensions swap when it
-/// differs from the page's own.
-#[must_use]
-pub fn with_orientation(
-    format: PageFormat,
-    orientation: crate::logic::document::Orientation,
-) -> PageFormat {
-    if orientation_of(&format) == orientation {
-        return format;
-    }
-    PageFormat {
-        width: format.height,
-        height: format.width,
-        ..format
-    }
-}
 
 /// The unit tests of the `panel` module.
 #[cfg(test)]

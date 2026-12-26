@@ -135,7 +135,8 @@ pub fn ProseFormatBar(
 /// the style of the selection after the heading glyph, and the list marks it
 /// (`PROSE-UI-290`).
 fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues) -> impl IntoView {
-    use crate::ui::panel::{BAR_KINDS, KIND, TextValue, bar_kind, bar_style_words};
+    use crate::ui::panel::{BAR_KINDS, KIND, TextValue, bar_kind, style_words};
+    let words = style_words(&values);
     // The bar names paragraph styles alone: a character style formats a run.
     let styles: Vec<_> = values
         .styles
@@ -170,7 +171,7 @@ fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues)
     let caption = named
         .and_then(|id| styles.iter().find(|style| style.id == id))
         .map_or_else(
-            || ambre_commands::shown(&bar_style_words(values.kind)).to_owned(),
+            || ambre_commands::shown(&words).to_owned(),
             |style| style.name.as_str().to_owned(),
         );
     let pick = Callback::new(move |p: Pos<ambre_chrome::ChoiceRow>| {
@@ -400,6 +401,10 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "table-select" => icondata::LuTable2,
         "table-distribute" => icondata::LuMoveHorizontal,
         "table-header" => icondata::LuHeading,
+        "picture-alt" => icondata::LuText,
+        "picture-caption" => icondata::LuCaptions,
+        "contents" => icondata::LuTableOfContents,
+        "contents-numbers" => icondata::LuListOrdered,
         "table-remove" => icondata::LuTrash2,
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "footnote" => icondata::LuAsterisk,

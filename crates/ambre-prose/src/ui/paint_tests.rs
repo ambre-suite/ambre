@@ -20,7 +20,7 @@ use crate::ui::state::ProseUiState;
 use crate::ui::tests::{append, down, laid_out};
 use crate::ui::{Highlight, HighlightKind};
 
-fn palette() -> PagePalette {
+pub(in crate::ui) fn palette() -> PagePalette {
     PagePalette {
         sheet: Color::from_rgba8(255, 255, 255, 255),
         rule: Color::from_rgba8(200, 200, 200, 255),
@@ -1575,6 +1575,7 @@ fn thread(block: BlockId, start: u32, end: u32) -> crate::message::CommentThread
         anchor_end: Pos::<DocChar>::new(end),
         orphaned: crate::message::AnchorState::Anchored,
         resolved: ambre_core::ThreadState::Open,
+        resolver: None,
         replies: Vec::new(),
     }
 }
@@ -1940,7 +1941,7 @@ fn glyphs_in(surface: &RecordingSurface, rows: std::ops::Range<f64>) -> Vec<f64>
         .collect()
 }
 
-/// `PROSE-UI-493`: the placeholder, its alternative text, the
+/// `PROSE-UI-493`, `PROSE-UI-682`: the placeholder, its alternative text, the
 /// broken mark and the caption stand where the alignment puts the picture. A
 /// picture as wide as the text or wider fills it under every alignment.
 #[test]
@@ -1985,6 +1986,12 @@ fn a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment() {
             );
             let run = ui.shaped.pictures.values().next().expect("one picture");
             let caption = run.caption.as_ref().expect("a caption").data();
+            let size = |run: &crate::logic::layout::run::ParleyRunData| {
+                run.style().expect("a style").font_size.get()
+            };
+            let alt = run.alt.as_ref().expect("an alternative text").data();
+            let ratio = size(caption) / size(alt);
+            assert!((ratio - 9.0 / 11.0).abs() < 0.001, "a caption at {ratio}");
             let ink = f64::from(caption.full_width().get());
             let starts = match align {
                 ImageAlign::Block | ImageAlign::Left => left,

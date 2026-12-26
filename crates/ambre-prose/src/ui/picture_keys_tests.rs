@@ -4,6 +4,7 @@
 use super::*;
 use crate::logic::document::picture::{ImageRecord, read_image};
 use crate::logic::outcome::tree_id;
+use ambre_core::Point;
 
 /// What the document holds of the picture, `None` once it is removed.
 fn stored(rig: &Rig, picture: BlockId) -> Option<ImageRecord> {
@@ -378,4 +379,35 @@ fn typing_goes_on_while_a_pasted_picture_is_stored() {
     rig.input(ProseInput::Text("!".to_owned()));
     rig.deliver();
     assert_eq!(rig.logic.text_of(&block).as_deref(), Some("hello!"));
+}
+
+/// Hold a finger at `at` for `held` milliseconds. Answers where the menu opens.
+fn hold(rig: &mut Rig, at: (f32, f32), held: f64) -> Option<Point<Px<View>>> {
+    let ms = Instant::<PageLoad>::new;
+    let at = Point::new(Px::<View>::new(at.0), Px::<View>::new(at.1));
+    rig.ui.menu_at = None;
+    rig.ui.touch_down(at, ms(30_000.0));
+    assert_eq!(rig.ui.touch_up(ms(30_000.0 + held)), Some(at), "a tap");
+    rig.ui.menu_at
+}
+
+/// `PROSE-UI-648`: a finger held on a picture asks for the page menu there. A
+/// short tap asks for none.
+#[test]
+fn a_long_press_on_a_picture_asks_for_its_menu() {
+    let (mut rig, _, frame) = picture_rig();
+    let at = middle(&rig, frame);
+    assert_eq!(hold(&mut rig, at, 100.0), None);
+    let asked = hold(&mut rig, at, 600.0).expect("a menu");
+    assert_eq!((asked.x.get(), asked.y.get()), at);
+}
+
+/// `PROSE-UI-648`: a finger held on a table of contents asks for the page menu
+/// there.
+#[test]
+fn a_long_press_on_a_table_of_contents_asks_for_its_menu() {
+    let (mut rig, toc) = contents();
+    let at = rig.point_of(toc, 1);
+    assert_eq!(hold(&mut rig, at, 100.0), None);
+    assert!(hold(&mut rig, at, 600.0).is_some());
 }
