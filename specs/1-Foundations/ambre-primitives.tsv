@@ -6774,6 +6774,6 @@ ambre-app | src/platform/browser.rs | crate::platform::browser | is_bare_charact
 ambre-app | src/platform/browser.rs | crate::platform::browser | pipe_takes_text() | ret | bool	generic	predicate: whether the pipe of the page says that a key is typed text
 ambre-toile | src/ui/tool/machine.rs | crate::ui::tool::machine | ToolMachine::is_click() | ret | bool	generic	predicate: whether a release ends a click
 ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awaits_select_all() | ret | bool	generic	predicate: whether the answer to a select-all is on its way
-ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | Range<f64>	math	the magnitudes a literal writes in plain digits
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | std::ops::Range<f64>	math	the magnitudes a literal writes in plain digits
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number(n) | param | f64	math	the number of a literal, as the formula text writes it
