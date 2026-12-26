@@ -218,6 +218,9 @@ impl TrameView {
             // whole. Mirror the active cell back to Logic and the input pipe.
             TrameEvent::SelectRange { rect } => {
                 self.state.select_rect(rect);
+                if let Some(scroll) = self.state.scroll_to_rect(rect) {
+                    self.pending_viewport.coalesce(scroll);
+                }
                 self.needs_full = true;
                 self.viewport_changed = true;
                 if let Err(SendError::Refused) = self.send_command_lossless(self.set_active_cmd()) {
@@ -301,6 +304,8 @@ impl TrameView {
             | TrameEvent::ValidationError { .. }
             | TrameEvent::ValidationWarning { .. }
             | TrameEvent::ProtectionDenied { .. }
+            | TrameEvent::Names(_)
+            | TrameEvent::NameUses { .. }
             | TrameEvent::ProtectionViolationWarning { .. } => {}
         }
     }

@@ -4,7 +4,9 @@
 use ambre_core::id::Id;
 use ambre_core::id::Sheet;
 use ambre_core::index::Len;
-use ambre_core::{Redacted, Rule};
+use ambre_core::{Redacted, RedactedChars, Rule, Validated};
+
+use crate::message::CellRect;
 
 /// A text refused as a defined name: empty, or not a letter or underscore
 /// followed by letters, digits and underscores. `Debug` prints the length
@@ -51,6 +53,52 @@ impl Rule for DefinedName {
             Err(InvalidDefinedName(Redacted::new(text)))
         }
     }
+}
+
+/// A defined name, as the panel lists it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct NameEntry {
+    pub name: Validated<DefinedName>,
+    /// The cells as a formula of the active sheet writes them, `C2:C8`, with
+    /// the sheet in front when it is another one. Empty when `place` is `None`.
+    pub reference: String,
+    /// Where the cells stand now. `None` once they are all gone, and a formula
+    /// that reads the name shows `#REF!`.
+    pub place: Option<NamePlace>,
+}
+
+impl std::fmt::Debug for NameEntry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NameEntry")
+            .field("name", &self.name)
+            .field("reference", &RedactedChars::of(&self.reference))
+            .field("place", &self.place)
+            .finish()
+    }
+}
+
+/// How many formulas use a defined name.
+pub enum Formulas {}
+
+impl ambre_core::NarrowCount for Formulas {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("FormulaCount");
+}
+
+/// Where the cells of a defined name stand.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NamePlace {
+    pub sheet: Id<Sheet>,
+    pub range: CellRect,
+}
+
+/// Where the user asks to go.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GoTo {
+    /// These cells of the active sheet.
+    Cells(CellRect),
+    /// The cells of a name, on whichever sheet they stand.
+    Name(Validated<DefinedName>),
 }
 
 /// Why a text cannot be a sheet name (`TRAME-234`). The rule is Excel's, so

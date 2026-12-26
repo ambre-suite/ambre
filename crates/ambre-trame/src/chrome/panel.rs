@@ -653,6 +653,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         icondata::LuLock,
                         move || super::protection_panel::protection_section(data, on_data),
                     ),
+                    k if k == panel::NAMES => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Names"),
+                        icondata::LuTag,
+                        move || super::names_panel::names_section(data, on_data),
+                    ),
                     k if k == panel::COMMENTS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Comments"),
@@ -680,8 +686,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             )
         });
         data.opened.with(|opened| {
-            data.rules
-                .with(|rules| crate::ui::data_tools::sections(rules, thread, opened))
+            data.rules.with(|rules| {
+                data.names
+                    .with(|names| crate::ui::data_tools::sections(rules, names, thread, opened))
+            })
         })
     });
     let sections = Signal::derive(move || {

@@ -2,7 +2,7 @@
 
 use super::super::*;
 use super::interop::{FreezeIntent, MergeLines, PageSetupPatch, TrameInterop};
-use super::names::{DefinedName, SheetName};
+use super::names::{DefinedName, GoTo, SheetName};
 use super::protection::ProtectionWrite;
 use ambre_core::id::Id;
 use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
@@ -431,6 +431,15 @@ pub enum TrameCommand {
     /// re-evaluate to a parse error on the next recomputation. A no-op if the
     /// name does not exist.
     DeleteName { name: Validated<DefinedName> },
+
+    /// Count the formulas that use a name, which a delete breaks. Answered by
+    /// [`TrameEvent::NameUses`](super::super::TrameEvent::NameUses).
+    CountNameUses { name: Validated<DefinedName> },
+
+    /// Select the cells the user names and bring them into view, on another
+    /// sheet if they stand there. Answered by
+    /// [`TrameEvent::SelectRange`](super::super::TrameEvent::SelectRange).
+    GoTo(GoTo),
 
     /// Switch the sheet the UI is looking at to `sheet_id`. The Logic thread rebuilds its
     /// active-sheet derived caches (index, merges, formatting, formula engine). It then

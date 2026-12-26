@@ -147,6 +147,7 @@ impl Then<'_> {
                 criterion,
             } if self.here(sheet_id) => self.criterion(criterion),
             C::RequestColumnContent { col } => self.col(col),
+            C::GoTo(crate::message::GoTo::Cells(rect)) => self.rect(rect),
             // They act on the selection the Logic thread tracks.
             C::SetCellStyle { .. }
             | C::SetCellLink { .. }
@@ -211,6 +212,8 @@ impl Then<'_> {
             | C::DefineName { .. }
             | C::RenameName { .. }
             | C::DeleteName { .. }
+            | C::CountNameUses { .. }
+            | C::GoTo(crate::message::GoTo::Name(_))
             | C::ActivateSheet { .. }
             | C::CreateSheet { .. }
             | C::RenameSheet { .. }

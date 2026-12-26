@@ -1018,7 +1018,9 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::LeaveFilterView { .. }
         | C::RequestDataRules { .. }
         | C::RequestCellList
-        | C::RequestFilterViews { .. } => return Kind::Reads,
+        | C::RequestFilterViews { .. }
+        | C::CountNameUses { .. }
+        | C::GoTo(_) => return Kind::Reads,
     })
 }
 

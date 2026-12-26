@@ -17,13 +17,14 @@ use ambre_commands::TitleWords;
 use ambre_core::{Commands, PanelSections, Rgb, StaticKey};
 
 use super::commands as cmd;
+use super::names::NameList;
 use super::panel;
 use crate::message::{
     CondFormatEntry, CondFormatKind, CondStyle, ListArrow, RuleScope, SheetProtections,
     ValidationEntry, ValidationKind, Weight,
 };
 
-pub use super::panel::{COND_FORMATS, PROTECTIONS, VALIDATION};
+pub use super::panel::{COND_FORMATS, NAMES, PROTECTIONS, VALIDATION};
 
 ambre_core::define_flag! {
     /// Whether the active cell holds a comment thread, which shows the
@@ -64,11 +65,12 @@ pub struct SelectionRules {
 /// since the selection last changed. The validation section shows over a
 /// rule or when opened. The conditional section shows over a format or
 /// when opened. It also stays while it lists the rules of the sheet, so its
-/// scope can be switched back. The protections show over a protected cell or
-/// when opened. The comments show over a thread or when
+/// scope can be switched back. The protections show over a protected cell, and
+/// the names over a named one, or when opened. The comments show over a thread or when
 /// opened.
 pub fn sections(
     rules: &SelectionRules,
+    names: &NameList,
     thread: ThreadHere,
     opened: &[StaticKey<PanelSections>],
 ) -> Vec<StaticKey<PanelSections>> {
@@ -88,6 +90,11 @@ pub fn sections(
                             .iter()
                             .any(|p| p.range.overlaps(selection))
                     }),
+                    NAMES => rules
+                        .sheet_id
+                        .as_ref()
+                        .zip(rules.selection)
+                        .is_some_and(|(sheet, selection)| names.meets(sheet, selection)),
                     panel::COMMENTS => thread == ThreadHere::Present,
                     _ => true,
                 }
@@ -107,10 +114,11 @@ pub fn add_offers(shown: &[StaticKey<PanelSections>]) -> Vec<StaticKey<Commands>
 
 /// The sections the "+" row opens empty, each with its command, in the
 /// order the panel lays them.
-pub const ADDABLE: [(StaticKey<PanelSections>, StaticKey<Commands>); 4] = [
+pub const ADDABLE: [(StaticKey<PanelSections>, StaticKey<Commands>); 5] = [
     (VALIDATION, cmd::DATA_VALIDATION),
     (COND_FORMATS, cmd::COND_FORMAT),
     (PROTECTIONS, cmd::PROTECT),
+    (NAMES, cmd::NAME_CELLS),
     (panel::COMMENTS, cmd::COMMENT),
 ];
 

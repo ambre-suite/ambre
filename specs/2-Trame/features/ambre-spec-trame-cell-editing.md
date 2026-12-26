@@ -152,7 +152,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-233` | `OBS` | The context panel MUST show the validation, the conditional formatting and the protection sections each only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::ui::data_tools::tests::the_protections_show_over_a_protected_cell`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-233` | `OBS` | The context panel MUST show the validation, the conditional formatting, the protection and the names sections each only over a selection that holds such a rule or meets a name, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::ui::data_tools::tests::the_protections_show_over_a_protected_cell`; `ambre_trame::ui::names::tests::a_selection_meets_a_name_by_one_cell`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-234` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach each data section after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-235` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
 | `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::ui::validation_form_state::tests::a_save_asks_for_each_value_the_user_gave`; `ambre_trame::ui::validation_form_state::tests::a_repeated_answer_keeps_the_typed_values_and_a_new_selection_drops_them`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
@@ -514,7 +514,7 @@ no formula bar, and the cell edits in place (`TRAME-UI-208`).
 
 | Part | Behaviour |
 |---|---|
-| the name box | names the selected range, such as `B2:D5`, or the active cell alone, and only shows it (`TRAME-UI-091`) |
+| the name box | names the selected range, such as `B2:D5`, or the active cell alone, or their name. A user types a cell or a name in it to go there (`TRAME-UI-091`, `TRAME-UI-312`) |
 | the input | always editable. Focus or a keystroke opens a session on the active cell (`TRAME-UI-092`) |
 | `Enter` in the bar | commits and moves down; `Ctrl+Enter` fills the selection instead (`TRAME-UI-161`, `TRAME-UI-053`, `TRAME-UI-169`) |
 | `Tab` in the bar | commits and moves right (`TRAME-UI-171`, `TRAME-UI-169`) |
@@ -590,9 +590,6 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **Autocompletion** (`TRAME-UI-057`, `TRAME-UI-058`). Neither exists in the code. There is no
   completion module, no static function list, no dropdown, and no function of either name anywhere
   in the workspace. What exists is a design, and the path it names is empty.
-* **The name box only reports.** It is a `span`, not an input, so a user cannot type `B240` to jump
-  there, and cannot select a named range by name. Named ranges exist in the engine
-  (`features/ambre-spec-trame-named-ranges.md`) with no way to reach one from here.
 * **The pointer maps to one line.** `editor_local_point` returns a local `y` of zero, so a click in
   a multi-line cell resolves against the first line. `Alt+Enter` and the up and down caret moves are
   built, which is what makes the gap visible.

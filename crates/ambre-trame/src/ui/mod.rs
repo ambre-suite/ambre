@@ -28,6 +28,12 @@ pub mod filter_form_state;
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.
 pub mod locale;
+/// The state of the name box of the formula bar.
+pub mod name_box_form_state;
+/// The form state of the names section of the context panel.
+pub mod name_form_state;
+/// What the view knows of the defined names.
+pub mod names;
 /// What the context panel of the sheet shows.
 pub mod panel;
 /// The form state of the protection section of the context panel.
