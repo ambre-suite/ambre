@@ -5,7 +5,7 @@ use crate::Order;
 use crate::{ChannelState, MurmureError, Signer};
 use ambre_bus::{Relay, Seq, SignedDelta};
 use ambre_bus::{SnapshotVerdict, SyncCommand};
-use ambre_core::id::{Document, Id, Segment, Snapshot};
+use ambre_core::id::{Document, Id, Segment, Snapshot, Space};
 use ambre_crdt::ledger::SeqLedger;
 
 impl<D> Runtime<D> {
@@ -91,13 +91,35 @@ impl<D> Runtime<D> {
     /// directory of this client does not name its signer, and the directory
     /// of another client may. No snapshot, fold or confirmation then passes
     /// it, so the relay keeps it (`AUTHOR-047`).
-    pub fn withhold_delta(&mut self, document_id: Id<Document>, seq: Seq<Relay>) {
-        if self.holds_murmure(document_id) {
-            self.channel_ledgers
-                .entry(document_id)
-                .or_default()
-                .withhold(seq);
+    ///
+    /// A delta whose every operation the document holds is no gap, and is
+    /// noted as any other. The relay sends each session its own deltas back,
+    /// and the first one of a new space returns before its directory is read.
+    pub fn withhold_delta(&mut self, document_id: Id<Document>, delta: &SignedDelta) {
+        if !self.holds_murmure(document_id) {
+            return;
         }
+        let held = self.held_doc(document_id).is_some_and(|doc| {
+            crate::logic::delta::end_of(&delta.payload, delta.peer)
+                .is_some_and(|end| doc.oplog_vv().get(&delta.peer.get()).copied() >= Some(end))
+        });
+        if held {
+            return self.record_channel_seq(document_id, delta.seq, Some(&delta.payload));
+        }
+        self.channel_ledgers
+            .entry(document_id)
+            .or_default()
+            .withhold(delta.seq);
+    }
+
+    /// The open document of `document_id`, in a channel or as a space.
+    fn held_doc(&self, document_id: Id<Document>) -> Option<&loro::LoroDoc> {
+        let space = self.spaces.get(&Id::<Space>::from_document(document_id));
+        space.map(|space| space.state.doc()).or_else(|| {
+            self.channels
+                .values()
+                .find_map(|channel| channel.doc(document_id))
+        })
     }
 
     /// The document, `segment` or its amendments, that this client holds
@@ -239,7 +261,7 @@ impl<D> Runtime<D> {
             if delta.user.is_some() {
                 self.record_channel_seq(document_id, delta.seq, accepted.then_some(&delta.payload));
             } else {
-                self.withhold_delta(document_id, delta.seq);
+                self.withhold_delta(document_id, delta);
             }
             match verdict {
                 Ok(produced) => events.extend(produced),

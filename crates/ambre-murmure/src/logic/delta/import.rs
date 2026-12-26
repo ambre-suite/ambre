@@ -71,6 +71,21 @@ pub(crate) fn import_kept(
     Ok(())
 }
 
+/// The counter past the last operation `payload` carries under `peer`, whether
+/// it travels as JSON or as Loro bytes. `None` for a delta that reads as
+/// neither, or that carries another session beside `peer`.
+pub(crate) fn end_of(payload: &Payload<DeltaBytes>, peer: ambre_core::PeerId) -> Option<i32> {
+    let ends = match super::read(payload) {
+        Ok(update) => super::range(&update).1,
+        Err(_) => {
+            LoroDoc::decode_import_blob_meta(payload.as_bytes(), false)
+                .ok()?
+                .partial_end_vv
+        }
+    };
+    (ends.len() == 1).then(|| ends.get(&peer.get()).copied())?
+}
+
 /// What the deltas of a document are checked against.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Rules<'a> {

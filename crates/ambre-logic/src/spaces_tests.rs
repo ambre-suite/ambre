@@ -1572,6 +1572,46 @@ fn a_space_delta_of_an_unnamed_signer_stops_the_snapshot() {
     assert_eq!(covered, ambre_core::Seq::<ambre_core::Relay>::new(1));
 }
 
+/// `AUTHOR-047`: the relay sends a client its own deltas back, and the first
+/// ones of a new space return before the directory is read. The document
+/// holds them, so they are no gap, and the snapshot covers them.
+#[test]
+fn an_own_delta_that_returns_unnamed_is_no_gap() {
+    let (mut state, _ui, sync) = harness();
+    let space_id = Id::<Space>::mint();
+    let document_id = space_id.document_id();
+    state.handle_logic_command(LogicCommand::CreateSpace {
+        space_id,
+        name: Validated::<Name>::parse("Acme").unwrap(),
+        mark: acme_mark(),
+        now: NOW,
+    });
+    state.grant_identity(document_id);
+    ready(&mut state, document_id, Role::Owner);
+    let sent: Vec<_> = drain(&sync)
+        .into_iter()
+        .filter_map(|command| match command {
+            SyncCommand::SendUpdate { payload, .. } => Some(payload),
+            _ => None,
+        })
+        .collect();
+    assert!(!sent.is_empty(), "the creation sends the space");
+    let last = sent.len() as u64;
+    for (seq, payload) in (1..).zip(sent) {
+        state.handle_logic_event(LogicEvent::RemoteUpdate {
+            document_id,
+            delta: ambre_bus::SignedDelta {
+                user: None,
+                ..crate::remote_delta(seq, payload)
+            },
+        });
+    }
+    let (_, covered) = state
+        .route(|m| m.space_snapshot(document_id))
+        .expect("an open space");
+    assert_eq!(covered, ambre_core::Seq::<ambre_core::Relay>::new(last));
+}
+
 /// `AUTHOR-037`: a delta reaches a space before the space opens. Its PeerID carries an
 /// entry another session registered, so the open leaves it out. The catalogue stays
 /// as the registering session wrote it. The same delta under that session lands.
