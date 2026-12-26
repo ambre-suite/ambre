@@ -2411,3 +2411,31 @@ fn the_catalogue_entries_an_admin_lacks_outlive_the_trim_of_the_relay() {
         "Alice's next open, then another member's"
     );
 }
+
+/// `AUTHOR-050`: the open of a space holds back the snapshot its author
+/// confirmed alone. It is ready once this thread answers. A space with no verdict never opens.
+#[test]
+fn a_held_snapshot_of_an_opening_space_is_answered() {
+    let (mut bob, _ui, sync) = harness();
+    let alice = identified_space(
+        SpaceState::create(Id::<Space>::mint(), &fit_name("Acme"), NOW).expect("create"),
+    );
+    let document_id = alice.space_id().document_id();
+    bob.handle_logic_command(LogicCommand::OpenSpace {
+        space_id: alice.space_id(),
+    });
+    drain(&sync);
+    bob.handle_logic_event(LogicEvent::PendingSnapshot {
+        document_id,
+        snapshot_id: Id::<ambre_core::id::Snapshot>::mint(),
+        covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+        payload: alice.snapshot().expect("snapshot"),
+        purpose: ambre_bus::SnapshotPurpose::Open,
+    });
+    let sent = drain(&sync);
+    assert!(
+        matches!(sent.as_slice(), [SyncCommand::SnapshotVerdict { document_id: d, .. }]
+            if *d == document_id),
+        "{sent:?}"
+    );
+}

@@ -27,6 +27,10 @@ mod import;
 mod placing;
 /// The JSON update of a segment delta, its signer, its refusal and its codec.
 mod update;
+/// The check of the snapshot the open of a document held back.
+mod vouching;
+
+pub(crate) use vouching::{Checked, vouch};
 
 pub use update::{JSON_SCHEMA_VERSION, JsonUpdate, Refusal, Signer};
 pub(crate) use update::{encode, read};

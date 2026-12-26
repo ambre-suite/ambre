@@ -6963,3 +6963,31 @@ fn the_words_two_members_lack_outlive_the_trim_of_the_relay() {
     read.sort_unstable();
     assert_eq!(read, ["Answer of Dora", "Words of Alice", "Words of Bob"]);
 }
+
+/// `AUTHOR-050`: the open of a channel document holds back the snapshot its
+/// author confirmed alone. It is ready once this thread answers. A `meta` with no verdict never opens its channel.
+#[test]
+fn a_held_snapshot_of_an_opening_channel_is_answered() {
+    let (mut state, _ui, sync) = harness();
+    let (channel_id, stored) = stored_channel();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&stored),
+    });
+    drain(&sync);
+    let document_id = stored.meta_id().document_id();
+    state.handle_logic_event(LogicEvent::PendingSnapshot {
+        document_id,
+        snapshot_id: Id::<Snapshot>::mint(),
+        covered_seq: Seq::<Relay>::new(1),
+        payload: stored.snapshot(document_id).expect("snapshot"),
+        purpose: ambre_bus::SnapshotPurpose::Open,
+    });
+    let sent = drain(&sync);
+    assert!(
+        matches!(sent.as_slice(), [SyncCommand::SnapshotVerdict { document_id: d, .. }]
+            if *d == document_id),
+        "{sent:?}"
+    );
+}

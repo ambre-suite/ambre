@@ -530,20 +530,27 @@ impl LogicState {
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
         purpose: SnapshotPurpose,
     ) {
-        let Some(doc) = self.docs.get_mut(&document_id) else {
-            self.murmure_check_snapshot(document_id, snapshot_id, covered, payload, purpose);
-            return;
+        // One verdict per question, whoever holds the document: the open that
+        // held the snapshot back is ready only once it lands (`AUTHOR-050`).
+        let verdict = match self.docs.get_mut(&document_id) {
+            Some(doc) => {
+                let verdict = snapshot_check::check_snapshot(
+                    doc.state.crdt(),
+                    &doc.ledger,
+                    &doc.waiting,
+                    payload,
+                    covered,
+                    purpose,
+                );
+                if purpose == SnapshotPurpose::Confirm
+                    && matches!(verdict, SnapshotVerdict::Match { .. })
+                {
+                    doc.ledger.fold_through(covered);
+                }
+                verdict
+            }
+            None => self.murmure_check_snapshot(document_id, covered, payload, purpose),
         };
-        let verdict = snapshot_check::check_snapshot(
-            doc.state.crdt(),
-            &doc.ledger,
-            payload,
-            covered,
-            purpose,
-        );
-        if purpose == SnapshotPurpose::Confirm && matches!(verdict, SnapshotVerdict::Match { .. }) {
-            doc.ledger.fold_through(covered);
-        }
         self.send_to_sync(SyncCommand::SnapshotVerdict {
             document_id,
             snapshot_id,
