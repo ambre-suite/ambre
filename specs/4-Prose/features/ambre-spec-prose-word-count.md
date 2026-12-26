@@ -32,9 +32,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-040` | `OBS` | The word count, the character count and the page the reader is on out of the page count MUST reach the reader through the status bar slot every application shares, and no other figure. | this spec section 3; `ambre-spec-chrome.md` | `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- a count the page state holds reaches the mounted shared slot as its three figures after one frame of the page view, and nothing else | none | verified |
 | `PROSE-FEAT-339` | `OBS` | The page the reader is on MUST be the page in view, and never past the page count. | this spec section 3; `PROSE-FEAT-038`; `PROSE-UI-427` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` -- a page past the count reads the last; `ambre_prose::ui::page_label::tests::the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas` -- the page the host hands the status bar; `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- the page view at its top reads page 1 of 2; `ambre_app::shell::prose_entries::the_page_label_follows_the_caret_and_leaves_with_the_page_breaks` | none | verified |
 | `PROSE-FEAT-123` | `INV` | Prose MUST NOT carry a status bar of its own. | this spec section 3; `ambre-spec-chrome.md` | crate-graph -- `ambre-prose` names neither `leptos` nor a DOM binding, so it cannot build a bar | none | verified |
-| `PROSE-FEAT-508` | `OBS` | The count of a selection of text MUST hold the words and the characters between its two ends, whatever the pages in view. | this spec section 2, the count of a selection | `ambre_prose::logic::derived::tests::a_selection_of_text_counts_what_stands_between_its_ends`; `ambre_prose::logic::derived::tests::a_selection_of_the_whole_document_counts_the_document` | none | verified |
+| `PROSE-FEAT-508` | `OBS` | The count of a selection of text MUST hold the words and the characters between its two ends, whatever the pages in view. | this spec section 2, the count of a selection | `ambre_prose::logic::derived::tests::a_selection_of_text_counts_what_stands_between_its_ends`; `ambre_prose::logic::derived::tests::a_selection_of_the_whole_document_counts_the_document`; `ambre_prose::ui::recount::tests::a_selection_past_the_pages_in_view_counts_every_word`; `ambre_prose::ui::recount::tests::a_selection_inside_a_cell_counts_its_words`; `ambre_app::shell::prose_entries::the_panel_counts_a_selection_past_the_pages_in_view` -- wasm tier, the head of the panel | none | verified |
 | `PROSE-FEAT-509` | `OBS` | The count of a selection of cells MUST hold the text of each cell of its rectangle, a merged region once, and of no other cell. | this spec section 2, the count of a selection; `PROSE-FEAT-434` | `ambre_prose::logic::derived::tests::a_selection_of_cells_counts_the_rectangle_and_no_other_cell` | none | verified |
 | `PROSE-FEAT-510` | `INV` | The count of a selection of the whole document MUST be the count of the document. | this spec section 2, the count of a selection; `PROSE-FEAT-120` | `ambre_prose::logic::derived::tests::a_selection_of_the_whole_document_counts_the_document` | none | verified |
+| `PROSE-FEAT-517` | `INV` | The count shown for a selection MUST be the answer for that very selection, never for an older one. | this spec section 2, the count of a selection | `ambre_prose::ui::recount::tests::the_answer_of_an_older_selection_is_dropped` | none | verified |
 
 ### 1.2 The text changes
 
@@ -42,6 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-124` | `POST` | A run of changes MUST cost one recount of the four text counts, taken after the changes stop, not one per change. | this spec section 2; this spec section 4 | `ambre_prose::ui::state::tests::a_run_of_changes_costs_one_recount_after_it_stops`; `ambre_app::shell::prose_entries::the_status_bar_counts_the_document_opened_then_what_is_typed` | none | verified |
 | `PROSE-FEAT-125` | `FRAME` | Recounting MUST NOT touch the document, and MUST NOT restamp the page count. | this spec section 2; derived | `ambre_prose::logic::derived::tests::a_recount_writes_nothing_and_keeps_the_page_count`; `ambre_prose::logic::derived::tests::counting_a_selection_writes_nothing` | none | verified |
+| `PROSE-FEAT-516` | `POST` | The count of a selection of text MUST be asked once, when the selection rests, and never at a step of a drag or of a held key. | this spec section 2, the count of a selection | `ambre_prose::ui::recount::tests::a_selection_that_moves_asks_nothing_until_it_rests`; `ambre_prose::ui::recount::tests::a_question_the_channel_refused_is_asked_again`; `ambre_prose::ui::recount::tests::an_edit_of_a_peer_inside_the_selection_counts_it_again`; `ambre_app::shell::prose_entries::the_panel_counts_a_selection_past_the_pages_in_view` -- wasm tier, one question for a Select all | none | verified |
 
 ### 1.3 A layout arrives
 
@@ -54,7 +56,7 @@ status values are normative in `ambre-spec-template.md`.
   delay below exists to keep off the keystroke path.
 * **Boundary.** none: the count is derived in the Logic thread from the document already there,
   and it reaches the chrome as an event.
-* **Verification.** 19 `verified`: host tests in `crates/ambre-prose`. `PROSE-FEAT-123` holds by the
+* **Verification.** 21 `verified`: host tests in `crates/ambre-prose`. `PROSE-FEAT-123` holds by the
   crate graph. `PROSE-FEAT-040` is held in the browser tier, where the page view publishes into the
   mounted slot.
 
@@ -105,7 +107,13 @@ so it counts one page (`PROSE-FEAT-336`).
 **The count of a selection.** It gives the words and the characters with the spaces, in the units
 above. A selection of text counts what stands between its two ends (`PROSE-FEAT-508`), and one of
 cells counts its rectangle (`PROSE-FEAT-509`). The document answers it, not the view: the view holds
-the text of the pages around the screen alone. No surface reads it yet (section 5).
+the text of the pages around the screen alone.
+
+The view sends `CountSelection` for a selected text once it rests, and `SelectionCounted` answers
+with the selection it was asked for (`PROSE-FEAT-516`). An answer for another selection shows
+nowhere (`PROSE-FEAT-517`). An edit inside the selection counts it again, and the last figure stands
+meanwhile. The head of the panel shows the words (`CHROME-241`), and an ellipsis until they arrive.
+No surface reads the characters or the count of cells yet (section 5).
 
 **Where it goes.** One event, `WordCountUpdated`, declared in
 `features/ambre-spec-prose-engine.md section 3`. The view feeds it into the slot the shared status bar
@@ -116,7 +124,7 @@ Trame fills the same slot with its own summary
 (`2-Trame/features/ambre-spec-trame-status-bar.md`), and neither application builds a bar.
 
 **Code:** `crates/ambre-prose/src/logic/document/count.rs` holds the counts; `logic/derived.rs`
-holds the command and the page stamp; `ui/state.rs` holds the delay.
+holds the command and the page stamp; `ui/recount.rs` holds the two delays.
 
 ---
 
@@ -151,7 +159,5 @@ The status bar itself, its slots and its placement are the shared chrome's
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **The count of a selection is taken and not shown.** The owner decides where it shows: the status
-  bar, and the sheet of the panel on a phone. The panel shows the words of a selected text
-  (`CHROME-241`), which the view counts from the pages it holds. That figure is too low for a
-  selection that runs past them, and it is absent in a cell. It then reads the count of the document.
+* **The count of a selection shows in the head of the panel alone.** The owner decides on the status
+  bar, on the characters, on the cells and on a phone.

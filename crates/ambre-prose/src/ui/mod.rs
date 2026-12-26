@@ -90,6 +90,8 @@ pub mod print;
 pub mod probe;
 /// The paragraphs the view draws before the document answers.
 pub mod provisional;
+/// When the view asks for a count: of the document, and of the selection.
+pub mod recount;
 /// What the Review view of the context panel holds, and what each act does.
 pub mod review;
 /// The state of the ruler, published to the chrome.

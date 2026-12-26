@@ -171,6 +171,7 @@ impl fmt::Debug for ProseCommand {
             Self::ShowBlock { block_id } => fields!("ShowBlock", block_id),
             Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
+            Self::CountSelection { anchor, focus } => fields!("CountSelection", anchor, focus),
             Self::ReadBlockKind { block_id } => fields!("ReadBlockKind", block_id),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyPicture(ticket, block) => f
@@ -323,16 +324,18 @@ impl ambre_bus::Mutation for ProseCommand {
         ProseCommand::is_mutating(self)
     }
 
-    /// The marks query, the style list and the word count are lossy. The page
-    /// asks the first two again on a later frame, and the third on a later change. Every other
+    /// The marks query, the style list and the two word counts are lossy. The
+    /// page asks the count of the document again on a later change, and the
+    /// three others on a later frame. Every other
     /// command carries intent, or a request the page records as asked before
     /// it leaves, as the page window does. The match is exhaustive, so a new
     /// command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
-            Self::ReadMarks { .. } | Self::CountWords | Self::UpdateCursor { .. } => {
-                ambre_bus::Traffic::Lossy
-            }
+            Self::ReadMarks { .. }
+            | Self::CountWords
+            | Self::CountSelection { .. }
+            | Self::UpdateCursor { .. } => ambre_bus::Traffic::Lossy,
             Self::Style(command) => command.traffic(),
             Self::Sync { .. }
             | Self::ReadBlockKind { .. }
@@ -443,6 +446,7 @@ impl ProseCommand {
             Self::Sync { .. }
                 | Self::UpdateCursor { .. }
                 | Self::CountWords
+                | Self::CountSelection { .. }
                 | Self::ShowPages { .. }
                 | Self::ShowBlock { .. }
                 | Self::FlowWidth { .. }
@@ -545,6 +549,7 @@ impl ProseCommand {
             Self::SetImageCaption { .. } => "setting the picture's caption",
             Self::RetryImageLoad { .. } => "asking for the picture again",
             Self::CountWords => "counting the words",
+            Self::CountSelection { .. } => "counting the selected words",
             Self::ReadBlockKind { .. } => "reading a paragraph",
             Self::ShowPages { .. } => "showing the pages",
             Self::ShowBlock { .. } => "showing the block",

@@ -100,6 +100,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-577` | `POST` | Page Up and Page Down MUST move the caret by one window of lines and keep its column. | this spec section 2 | `ambre_prose::ui::input_tests::entries::page_down_and_page_up_move_the_caret_by_one_canvas` | none | verified |
 | `PROSE-UI-578` | `POST` | An insertion MUST leave the caret after the text inserted, on screen. | this spec section 2 | `ambre_prose::ui::input_tests::entries::a_letter_typed_moves_the_caret_past_it_and_shows_it` | none | verified |
 | `PROSE-UI-167` | `POST` | Selecting the whole document MUST set the anchor at the start of the first block and the moving end at the end of the last. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end`; `ambre_prose::ui::input_tests::entries::the_copy_of_a_selection_answers_its_whole_text` | none | verified |
+| `PROSE-UI-685` | `POST` | Select all, and a move to the end of the document, MUST reach the end of the last text, whatever pages the layout carries. | this spec section 2; `PROSE-UI-167` | `ambre_prose::ui::input_tests::the_end_of_a_long_document_is_the_end_of_its_last_paragraph` | none | verified |
 | `PROSE-UI-168` | `FRAME` | Selecting the whole document MUST NOT change the scroll offset: the reader stays on the page they were on. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window` | none | verified |
 
 ### 1.9 Press inside a link
@@ -117,7 +118,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: `PROSE-UI-010` (`features/ambre-spec-prose-engine.md section 1`) keeps the
   selection out of the document, and the UI thread reaches no network, crypto or persistence path
   (`UI-THREAD-004`).
-* **Verification.** 50 `verified`. The scroll tick is driven by hand in the tests, as the host
+* **Verification.** 51 `verified`. The scroll tick is driven by hand in the tests, as the host
   drives it once a frame. `PROSE-UI-008` is a round trip: the point the layout draws an offset at
   resolves back to that offset, at any zoom and scroll. `PROSE-UI-071` holds by the shape of the
   view: it sets a field and opens nothing, and the shell is the one reader of that field.
@@ -258,7 +259,8 @@ the one that clamps a culled page to the window edge when it paints the bands.
 
 **Selecting a word, a paragraph, everything.** Word and paragraph bounds are read off the shaped
 runs at the hit-tested offset (`PROSE-UI-155`). Select-all sets the anchor to the first block's
-start and the focus to the last block's end (`PROSE-UI-167`).
+start and the focus to the last block's end (`PROSE-UI-167`). The layout names the length of that
+block, since it may carry no page that shows it (`PROSE-UI-685`).
 
 **What Escape keeps.** Escape keeps the selection and hides the format bar over it
 (`PROSE-UI-164`). It cancels a drag in flight (`PROSE-UI-165`), closes any open menu, and never

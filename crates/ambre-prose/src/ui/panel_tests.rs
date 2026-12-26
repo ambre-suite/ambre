@@ -1,9 +1,14 @@
 use super::*;
 use crate::logic::document::PageFormat;
 
-/// The subtitle counts the words of a text selection (`CHROME-241`).
+/// The subtitle counts the words of a text selection (`CHROME-241`), in the
+/// language of the interface.
 #[test]
 fn the_subtitle_counts_the_selected_words() {
+    ambre_commands::show_locale(ambre_commands::Locale::Fr);
+    let four = PanelKind::Text.subtitle(Some(Count::of(4)), None, TableFocus::Outside);
+    ambre_commands::show_locale(ambre_commands::Locale::En);
+    assert_eq!(four, "4 mots");
     assert_eq!(
         PanelKind::Text.subtitle(Some(Count::of(1)), None, TableFocus::Outside),
         "1 word"
@@ -14,7 +19,8 @@ fn the_subtitle_counts_the_selected_words() {
     );
     assert_eq!(
         PanelKind::Text.subtitle(None, None, TableFocus::Outside),
-        ""
+        "\u{2026}",
+        "the count is on its way"
     );
 }
 
