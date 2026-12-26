@@ -9,26 +9,27 @@
 // Kept in the always-compiled `ui` module (not the wasm-only `chrome`) so it is
 // host-unit-tested, exactly like `ui::menu`, `ui::palette` and `ui::find`.
 // The wasm-only Leptos component that renders it (`chrome::StyleInspector`)
-// consumes this model and emits `RestyleElements` back through the view.
+// consumes this model and writes back one field at a time through the view.
 //
 // Selection is UI-only state living in `ToileView` (`toile-selection`), and the
 // DOM inspector cannot read it. So the view derives this model from its
 // selection x its last `DisplayViewport` and pushes it, mirroring how it
-// publishes the context-menu `CtxScope` (`ui::menu`). The style register is
-// written whole (`TOILE-018`), so the inspector edits on top of `base` and emits
-// one `RestyleElements`.
+// publishes the context-menu `CtxScope` (`ui::menu`). The inspector shows `base`
+// and writes the one field the user changed (`CHROME-688`).
 // ============================================================================
 
-use crate::message::{DisplayElement, DisplayNode, DisplayViewport, ElementStyle};
+use crate::message::{
+    DisplayElement, DisplayNode, DisplayViewport, ElementStyle, LookEdit, TextEdit,
+};
 use ambre_core::id::{Connector, Element, Id};
 
+use super::panel::PanelEdit;
 use super::text_shown::{StyleFold, TextShown};
 use super::walk::TextHost;
 
 /// Which style attributes differ across the current selection. A set flag means
 /// the inspector shows a mixed-state indicator for that field rather than a value.
-/// Editing the field still writes it to every selected element (whole-register
-/// restyle, `TOILE-018`). Only the fields the inspector exposes are tracked.
+/// Editing the field writes it to every selected element. Only the fields the inspector exposes are tracked.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct MixedFlags {
     pub fill: Mix,
@@ -119,17 +120,17 @@ impl std::ops::BitOrAssign for Mix {
 }
 
 /// The inspector's view model for the current selection (`toile-styles`). `base`
-/// is a representative full style, the first selected element's. It is both the
-/// displayed value where fields agree and the base the inspector mutates to build
-/// its whole-register `RestyleElements`. `mixed` marks the diverging fields.
+/// is a representative full style, the first selected element's. It is the
+/// value the inspector shows where the fields agree, and no write carries it
+/// (`CHROME-688`). `mixed` marks the diverging fields.
 /// Published only for a non-empty selection (`None` otherwise).
 #[derive(Clone, PartialEq, Debug)]
 pub struct StyleModel {
     pub base: ElementStyle,
     pub mixed: MixedFlags,
-    /// What the selection holds, which picks the sections of the context
-    /// panel: a shape's or a connector's.
-    pub kind: Styled,
+    /// What the controls write to, which picks the sections of the context
+    /// panel: a shape's, a text's or a connector's.
+    pub on: Styled,
     /// The box and the rotation of a lone shape the user can move, which the
     /// position section edits (`CHROME-247`). `None` for a selection of
     /// several, a group, a locked element and an arrow.
@@ -149,16 +150,46 @@ pub struct StyleModel {
     /// What the paragraphs of the selection show (`TOILE-UI-513`). `None`
     /// when no selected element holds a text.
     pub text: Option<TextShown>,
+    /// The lines of the selected arrows (`TOILE-UI-559`). `None` for elements.
+    pub wire: Option<super::arrow::WireLook>,
+    /// The link and the reactions of the selected elements (`TOILE-UI-563`).
+    pub marks: super::marks::Marks,
+    /// The lock states the selection holds. A locked element opens no text and
+    /// takes no link (`TOILE-UI-564`).
+    pub locks: super::menu::LockMix,
+    /// The one selected frame and its rule (`TOILE-UI-572`). `None` for any
+    /// other selection, and for a locked frame.
+    pub layout: Option<super::layout::FrameLayout>,
+    /// The selection holds two shapes to combine (`TOILE-UI-573`).
+    pub combines: super::combine::Combinable,
+}
+
+impl StyleModel {
+    /// A write of the one field `edit` of the look, to what this model shows
+    /// (`TOILE-UI-540`).
+    #[must_use]
+    pub fn look(&self, edit: LookEdit) -> PanelEdit {
+        PanelEdit::Look(self.on.clone(), vec![edit])
+    }
+
+    /// As [`look`](Self::look), for the look of the text.
+    #[must_use]
+    pub fn text_look(&self, edit: TextEdit) -> PanelEdit {
+        PanelEdit::Text(self.on.clone(), edit)
+    }
 }
 
 /// What the panel styles. In a selection of both kinds it styles the elements
-/// alone (`TOILE-UI-525`).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// alone (`TOILE-UI-525`). A write names it, so a selection that changes after
+/// the press takes nothing (`TOILE-UI-540`).
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Styled {
     /// One or more elements.
-    Elements,
+    Elements(Vec<Id<Element>>),
+    /// The letters selected in the text of one element under edit.
+    Letters(Id<Element>),
     /// One or more arrows, and no element.
-    Arrow,
+    Arrows(Vec<Id<Connector>>),
 }
 
 /// The inspector's model for selected arrows: the style they share, read off
@@ -175,12 +206,17 @@ pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Op
     Some(StyleModel {
         base: fold.base?,
         mixed: fold.mixed,
-        kind: Styled::Arrow,
+        on: Styled::Arrows(ids.to_vec()),
         placement: None,
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
         text: None,
+        wire: super::arrow::WireLook::of(ids, display),
+        marks: super::marks::Marks::default(),
+        locks: super::menu::LockMix::Empty,
+        layout: None,
+        combines: super::combine::Combinable::No,
     })
 }
 
@@ -219,12 +255,17 @@ pub fn style_scope_for(
     Some(StyleModel {
         base,
         mixed,
-        kind: Styled::Elements,
+        on: Styled::Elements(selection.to_vec()),
         placement: placement_of(selection, selected),
         lone: lone_of(selection, selected),
         kinds: found().map(|e| e.kind).collect(),
         drawn_size: drawn_size_of(selection, selected),
         text,
+        wire: None,
+        marks: super::marks::Marks::default(),
+        locks: found().fold(super::menu::LockMix::Empty, |mix, e| mix.with(e.locked)),
+        layout: super::layout::FrameLayout::of(selection, selected),
+        combines: super::combine::Combinable::of(selection, selected),
     })
 }
 
@@ -284,6 +325,7 @@ fn placement_of(
             id: e.id.clone(),
             frame: e.bounds,
             rotation: ambre_core::Radians::new(c[1].atan2(c[0])),
+            placed_by: e.placed_by,
         }
     })
 }

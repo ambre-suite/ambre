@@ -94,8 +94,6 @@ pub enum TableValue {
     Size { rows: Len<Row>, cols: Len<Col> },
     /// A column width.
     Width(PrintLength<Pt>),
-    /// A cell border's width.
-    Border(PrintLength<Pt>),
     /// A cell's padding.
     Padding(PrintLength<Pt>),
     /// A column narrower than the narrowest a column may be
@@ -117,7 +115,6 @@ impl fmt::Display for TableValue {
         match self {
             Self::Size { rows, cols } => write!(f, "{} by {}", rows.get(), cols.get()),
             Self::Width(width) => write!(f, "a width of {} pt", width.get()),
-            Self::Border(width) => write!(f, "a border of {} pt", width.get()),
             Self::Padding(padding) => write!(f, "a padding of {} pt", padding.get()),
             Self::NarrowColumn { asked, narrowest } => write!(
                 f,
@@ -160,10 +157,6 @@ pub enum ProseRefusal {
     /// not declare (`PROSE-008`).
     #[error("the mark registry declares no key {0}")]
     UnknownMark(MarkKey),
-    /// A style command aimed at an anchor key, which only its own command
-    /// writes (`PROSE-FEAT-298`, `PROSE-FEAT-299`).
-    #[error("{0} is not a style, and only its own command writes it")]
-    AnchorKey(MarkKey),
     /// A mark value the key's own grammar refuses (`PROSE-008`).
     #[error("{value} is not a value the {key} style takes")]
     BadMarkValue { key: MarkKey, value: String },
@@ -298,7 +291,6 @@ impl fmt::Debug for ProseRefusal {
             Self::BadRange => f.write_str("BadRange"),
             Self::NestingRefused => f.write_str("NestingRefused"),
             Self::UnknownMark(key) => tuple!("UnknownMark", key),
-            Self::AnchorKey(key) => tuple!("AnchorKey", key),
             Self::BadMarkValue { key, value } => f
                 .debug_struct("BadMarkValue")
                 .field("key", key)

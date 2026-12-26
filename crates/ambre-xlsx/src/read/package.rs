@@ -151,7 +151,14 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
             })?;
         cells_read = cells_read.plus(Count::of(sheet.cells.len()));
         text_read = text_read.plus(sheet.cells.iter().map(Cell::text_bytes).sum());
-        read_sheet_parts(&mut package, sheet_part, links, &mut sheet, &mut report)?;
+        read_sheet_parts(
+            &mut package,
+            sheet_part,
+            links,
+            &palette,
+            &mut sheet,
+            &mut report,
+        )?;
         text_read = text_read.plus(
             sheet
                 .notes
@@ -198,12 +205,12 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
     })
 }
 
-pub(super) fn malformed(part: &PartName, e: XmlError) -> XlsxError {
+pub(crate) fn malformed(part: &PartName, e: XmlError) -> XlsxError {
     XlsxError::Malformed(part.clone(), e)
 }
 
 /// The bytes of the part `name`, or `None` when the package lacks it.
-pub(super) fn part(
+pub(crate) fn part(
     package: &mut Package<'_>,
     name: &PartName,
 ) -> Result<Option<ambre_core::Payload<PartBytes>>, XlsxError> {
@@ -220,7 +227,7 @@ pub(super) fn tree(
         .transpose()
 }
 
-pub(super) fn is_kind(rel: &Relationship, last_segment: &str) -> bool {
+pub(crate) fn is_kind(rel: &Relationship, last_segment: &str) -> bool {
     rel.kind.as_str().rsplit('/').next() == Some(last_segment)
 }
 

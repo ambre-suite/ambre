@@ -1126,6 +1126,8 @@ async fn drag_tool(page: &Page, tool: &str, a: (f64, f64), b: (f64, f64)) {
     page.focus_canvas().await;
     page.browser.perform(json!([key(tool)])).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
+    // The bar of the last selection may still cover the start of the drag.
+    crate::toile::tests::wait_bare(page, (ox + a.0, oy + a.1)).await;
     page.browser
         .perform(json!([drag((ox + a.0, oy + a.1), (ox + b.0, oy + b.1), 8)]))
         .await;
@@ -1261,8 +1263,9 @@ async fn seed_toile(page: &Page) {
 
     // The arrow leaves the right side of `Discovery` for the left side
     // of `First trial`, as the mockup draws it. The connector tool takes
-    // `A` (`CHROME-292`). Each end lies inside its shape.
-    let from = on_screen(page, (dx + dw - 3.0, dy + dh / 4.0)).await;
+    // `A` (`CHROME-292`). Each end lies inside its shape, by the dot of its
+    // side: elsewhere an end holds on to the edge under the pointer.
+    let from = on_screen(page, (dx + dw - 3.0, dy + dh / 2.0)).await;
     let (_, ey) = FIRST_TRIAL.centre();
     let to = on_screen(page, (FIRST_TRIAL.corner.0 + 6.0, ey)).await;
     let middle = on_screen(
@@ -1317,9 +1320,15 @@ async fn seed_toile(page: &Page) {
 /// it holds, as the Frames section names them (`CHROME-620`).
 const FRAMES: [(&str, usize); 2] = [("Customer journey", 5), ("Loose ideas", 9)];
 
-/// Where the user drops the frames, in canvas pixels. The drop lands right
-/// of every item, so no shot shows a frame. The mockup draws none either.
-const FRAMES_DROP: (f64, f64) = (1600.0, 40.0);
+/// How far the board slides left before the drop, in screen pixels. The
+/// frames then land right of every item, so no shot shows one. The mockup
+/// draws none either.
+const FRAMES_PAN: i64 = 1000;
+
+/// Where the user drops the frames, in canvas pixels. The point lies on the
+/// open board, left of the context panel: the browser gives a file to what
+/// lies under the pointer.
+const FRAMES_DROP: (f64, f64) = (600.0, 40.0);
 
 /// The side of a note inside a frame, and the step between two notes, in
 /// board units.
@@ -1368,9 +1377,18 @@ fn frames_board() -> Vec<u8> {
         .expect("the frames serialize")
 }
 
-/// Drops the frames of the mockup out of sight, and waits until the
-/// Frames section of the board panel names each one with its count.
+/// Drops the frames of the mockup right of the drawing. It then waits until
+/// the Frames section of the board panel names each one with its count.
 async fn seed_frames(page: &Page) {
+    let (x, y) = page.canvas_origin().await;
+    let at = (x + FRAMES_DROP.0, y + FRAMES_DROP.1);
+    page.browser
+        .perform(json!([{ "type": "wheel", "id": "wheel", "actions": [
+            { "type": "scroll", "x": at.0 as i64, "y": at.1 as i64,
+              "deltaX": FRAMES_PAN, "deltaY": 0, "duration": 0 }
+        ] }]))
+        .await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
     page.drop_file(
         FRAMES_DROP,
         "frames.json",

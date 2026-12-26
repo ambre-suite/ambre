@@ -29,6 +29,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `UI-THREA
 | `UI-THREAD-037` | `INV` | Two commands MUST NOT declare the same default chord. | this spec section 2; derived | `ambre_toile::ui::palette::tests::tool_chords_are_distinct` -- the eight tool chords of one application; `ambre_trame::ui::commands::tests::the_table_has_no_defect`; `ambre_toile::ui::commands::tests::the_table_has_no_defect`; `ambre_prose::ui::commands::tests::the_table_has_no_defect` -- every declared table, where `table_defects` names two entries on one default chord, as `ambre_commands::tests::a_table_names_each_missing_part_of_a_description` drives | none | verified |
 | `UI-THREAD-027` | `INV` | The crate that owns command identity MUST depend on no user-interface framework. | this spec section 2 | crate-graph -- its dependency table is empty, so a framework type has no path into it and the crate builds and tests on the host | none | verified |
 | `UI-THREAD-028` | `INV` | One chord table MUST serve every platform: the primary accelerator MUST fold the control and the command modifiers. | this spec section 2 | type-level -- a chord's modifier set carries one accelerator bit and no way to name the control and the command keys apart, so no table can declare one platform's chord; `ambre_commands::keybinding::tests::the_control_key_and_the_command_key_fold_into_one_chord` -- the fold itself, which is the one function that still reads the two bits; `ambre_murmure::ui::view::state::tests::the_command_key_holds_the_composer_chords` -- a canvas composer that reads its keys outside the table goes through the same fold | none | verified |
+| `UI-THREAD-093` | `INV` | The command key with M MUST make no chord, since the system minimises the window on it. The control key with M MUST stay one. | this spec section 2, ruled by the owner on 2026-12-26 | `ambre_toile::tests::chrome_keys::ctrl_and_m_add_a_slide_and_the_command_key_does_not` -- wasm tier, both key events read by the one function that makes a chord | none | verified |
 | `UI-THREAD-076` | `OBS` | A chip MUST write a two-step chord as its two chords apart by a space, as `Ctrl+K K`. | this spec section 2, the two-step chord | `ambre_commands::keybinding::tests::a_two_step_chord_writes_its_steps_apart_by_a_space`; `ambre_commands::tests::the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word` -- the chip of a command is its first chord, else its two-step chord | none | verified |
 | `UI-THREAD-078` | `OBS` | A chip MUST write a slash word as a slash, then the label of its item of the slash menu in lowercase, in the interface language. | this spec section 2, the slash word | `ambre_commands::tests::the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word` -- `/table` in English and `/tableau` in French, and no chord for `aria-keyshortcuts` | none | verified |
 
@@ -69,7 +70,7 @@ The user presses a chord, then a second chord. The table answers with one comman
 * **Boundary.** none: an identity is a string in memory. It reaches no relay, holds no key and
   opens no socket, and the payload it produces is sealed by the thread that sends it
   (`ambre-spec-zero-knowledge.md`).
-* **Verification.** 20 `verified`. The host tier holds every rule that is pure data: resolution,
+* **Verification.** 21 `verified`. The host tier holds every rule that is pure data: resolution,
   refusal, displacement, isolation, the fold and the browser's own chords. It also reads each
   table's whole description, a chord collision included. The browser tier reads the labels the
   button bars announce, and a menu row has no label of its own to show.
@@ -169,7 +170,8 @@ rebindable. It reports what a rebinding displaced, so a conflict can be shown to
 command key both fold into it where a browser event becomes a chord. A table therefore cannot name
 one machine's accelerator, and one table serves every platform (`UI-THREAD-028`). A chord is
 written "Ctrl+K", which the fold makes true everywhere: a machine whose accelerator is the command
-key answers the control key as well.
+key answers the control key as well. One chord stays apart: the command key and M are the system's
+(`UI-THREAD-093`).
 
 **The two-step chord.** A command may answer a chord, then a second chord. The table keeps each
 pair beside the chords, and reads each key press with the first step the press before it armed:

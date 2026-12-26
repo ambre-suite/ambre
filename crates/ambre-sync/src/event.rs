@@ -173,6 +173,8 @@ pub(super) enum SyncEvent {
     },
     DocumentList {
         id: Seq<Request>,
+        /// The listing this answers, as `documents_asked` counted it.
+        asked: Seq<crate::generation::Listing>,
         documents: Vec<DocumentSummary>,
         limits: ambre_bus::InstanceLimits,
     },

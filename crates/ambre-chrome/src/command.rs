@@ -109,6 +109,9 @@ impl CommandStates {
 /// Returns `None` for keys not modelled by [`Key`] (dead keys, IME, unknown
 /// named keys), which the caller treats as "no command chord".
 pub fn keybinding_from_event(ev: &web_sys::KeyboardEvent) -> Option<KeyBinding> {
+    if system_keeps(ev) {
+        return None;
+    }
     let mods = modifiers_of(ev);
     let alt_graph = KeyState::from_bool(ev.get_modifier_state("AltGraph"));
     let held = digit_by_key(mods, alt_graph);
@@ -118,6 +121,13 @@ pub fn keybinding_from_event(ev: &web_sys::KeyboardEvent) -> Option<KeyBinding> 
         .or_else(|| bracket_of_code(&ev.code(), shifted))
         .or_else(|| Key::from_dom(&ev.key()))?;
     Some(KeyBinding::new(mods, key))
+}
+
+/// Whether the system keeps the chord of `ev`: the command key and M, which
+/// minimise the window on a Mac. The control key and M stay a chord there
+/// (`UI-THREAD-093`).
+fn system_keeps(ev: &web_sys::KeyboardEvent) -> bool {
+    ev.meta_key() && !ev.alt_key() && ev.key().eq_ignore_ascii_case("m")
 }
 
 /// Whether a chord of `mods` reads a digit from its key and not from its character.

@@ -1,0 +1,113 @@
+//! The objects that float over the cells of a sheet: today the charts. A
+//! picture will be one more [`FloatingKind`].
+
+use ambre_chart::FileChart;
+use ambre_core::index::Pos;
+use ambre_core::{Doc, Point, Px, Size};
+use serde::{Deserialize, Serialize};
+
+use crate::cellref::{CellRef, Col, Row};
+use crate::model::Sheet;
+
+/// The charts a workbook holds so far, each named by its number.
+#[cfg(feature = "codec")]
+pub(crate) enum WrittenCharts {}
+
+#[cfg(feature = "codec")]
+impl ambre_core::NarrowCount for WrittenCharts {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("WrittenCharts");
+}
+
+/// One object over the cells.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Floating {
+    pub anchor: Anchor,
+    /// What a reader hears in place of the drawing, empty when the file holds
+    /// no such text.
+    pub description: String,
+    pub kind: FloatingKind,
+}
+
+/// What an object draws.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum FloatingKind {
+    Chart(Box<FileChart>),
+}
+
+/// A corner of an object: a cell, and a place inside it.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Corner {
+    pub cell: CellRef,
+    pub inset: Point<Px<Doc>>,
+}
+
+/// How an object holds to the cells under it.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Anchor {
+    /// It moves with the cell of its corner, and keeps its size.
+    Corner { from: Corner, size: Size<Px<Doc>> },
+    /// It spans two corners. The size follows the columns and the rows of the
+    /// file, and `tie` says what a later edit does to it.
+    Between { from: Corner, to: Corner, tie: Tie },
+    /// It holds to no cell.
+    Page {
+        at: Point<Px<Doc>>,
+        size: Size<Px<Doc>>,
+    },
+}
+
+/// What an edit of the lines under an object does to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Tie {
+    /// The object moves and resizes with its cells, as Excel does unasked.
+    #[default]
+    MovesAndSizes,
+    Moves,
+    Stays,
+}
+
+/// The size a line takes when the sheet sets none: that of Excel at its
+/// default font.
+const COLUMN: Px<Doc> = Px::new(64.0);
+const ROW: Px<Doc> = Px::new(20.0);
+
+impl Sheet {
+    /// The place of `corner` on the sheet, from its first cell.
+    #[must_use]
+    pub fn place_of(&self, corner: Corner) -> Point<Px<Doc>> {
+        let left = self.left_of(corner.cell.col) + corner.inset.x;
+        Point::new(left, self.top_of(corner.cell.row) + corner.inset.y)
+    }
+
+    /// The size of an object at `anchor`, as the lines of the sheet stand.
+    #[must_use]
+    pub fn size_of(&self, anchor: &Anchor) -> Size<Px<Doc>> {
+        match *anchor {
+            Anchor::Corner { size, .. } | Anchor::Page { size, .. } => size,
+            Anchor::Between { from, to, .. } => {
+                let (from, to) = (self.place_of(from), self.place_of(to));
+                let along = |from: Px<Doc>, to: Px<Doc>| Px::new((to - from).get().max(1.0));
+                Size::new(along(from.x, to.x), along(from.y, to.y))
+            }
+        }
+    }
+
+    fn left_of(&self, col: Pos<Col>) -> Px<Doc> {
+        let mut left = COLUMN * col.get() as f32;
+        for run in self.column_widths.iter().filter(|run| run.first < col) {
+            let end = col.get().min(run.last.get().saturating_add(1));
+            let columns = end.saturating_sub(run.first.get());
+            left += (run.width - COLUMN) * columns as f32;
+        }
+        left
+    }
+
+    fn top_of(&self, row: Pos<Row>) -> Px<Doc> {
+        let mut top = ROW * row.get() as f32;
+        for sized in self.row_heights.iter().filter(|sized| sized.row < row) {
+            top += sized.height - ROW;
+        }
+        top
+    }
+}

@@ -23,8 +23,16 @@ pub mod model;
 /// OpenDocument package in its `odf` module.
 #[cfg(feature = "codec")]
 pub use ambre_opc as opc;
+/// What the report says of a chart read or written.
+#[cfg(feature = "codec")]
+mod chart_report;
 /// The conditional formats of a sheet.
 pub mod conditional;
+/// The drawing part of a sheet, read and written.
+#[cfg(feature = "codec")]
+mod drawing;
+/// The objects that float over the cells of a sheet.
+pub mod floating;
 /// The OpenDocument spreadsheet codec.
 #[cfg(feature = "codec")]
 mod ods;

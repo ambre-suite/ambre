@@ -247,8 +247,12 @@ impl ToileView {
     pub(super) fn run_chord(&mut self, _id: ambre_core::StaticKey<ambre_core::Commands>) {}
 
     /// Open the inline editor on the lone selected note or text, its body
-    /// kept. Answers whether an editor opened (`CHROME-338`).
+    /// kept, or on the caption of the lone selected arrow. Answers whether an editor opened (`CHROME-338`).
     pub(super) fn edit_text(&mut self) -> bool {
+        if let Some(arrow) = super::super::arrow::lone(&self.selection, &self.arrows).cloned() {
+            self.open_label_editor(arrow);
+            return true;
+        }
         let Some(id) = self.single_editable_selection() else {
             return false;
         };

@@ -364,7 +364,7 @@ fn an_application_variant_or_command_id_under_an_alias_is_refused_in_the_launche
     ws.file(
         "crates/ambre-trame/src/lib.rs",
         "pub enum TrameCommand { Insert, Clear(u8) }\n\
-         pub mod chrome { pub const BOLD: u8 = 1; pub const COMMANDS: &[u8] = &[BOLD]; }\n",
+         pub mod chrome { pub const BOLD: u8 = 1; pub const COMMANDS: &[u8] = &[BOLD]; pub const UNTAGGED: &[u8] = COMMANDS; }\n",
     );
     ws.compile("ambre_trame", "ambre-trame", &[], Build::Shipped);
     ws.file(
@@ -373,7 +373,8 @@ fn an_application_variant_or_command_id_under_an_alias_is_refused_in_the_launche
          use ambre_trame as grid;\n\
          pub fn send() -> T { T::Insert }\n\
          pub fn clear() -> T { T::Clear(grid::chrome::BOLD) }\n\
-         pub fn ids() -> &'static [u8] { grid::chrome::COMMANDS }\n",
+         pub fn ids() -> &'static [u8] { grid::chrome::COMMANDS }\n\
+         pub fn untagged() -> &'static [u8] { grid::chrome::UNTAGGED }\n",
     );
     let app = ws.compile("ambre_app", "ambre-app", &["ambre_trame"], Build::Shipped);
     let app = refused(&app);

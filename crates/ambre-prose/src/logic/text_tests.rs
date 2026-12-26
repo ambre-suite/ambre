@@ -1,4 +1,5 @@
 use crate::logic::ProseState;
+use crate::logic::gestures;
 use crate::message::DocChar;
 use crate::message::HeadingLevel;
 use crate::message::{BlockInit, ProseCommand};
@@ -304,12 +305,12 @@ fn a_deletion_crossing_a_table_leaves_the_table_standing() {
 #[test]
 fn a_split_carries_the_marks_of_the_text_it_moves() {
     let (mut state, ids) = document_of(&["hello world"]);
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: ids[0],
-        range: Span::<DocChar>::from_usize_range(0..11),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        ids[0],
+        Span::<DocChar>::from_usize_range(0..11),
+        "b".into(),
+        None,
+    ));
     let outcome = state.handle_command(ProseCommand::SplitBlock {
         block_id: ids[0],
         pos: Pos::<DocChar>::new(5),
@@ -335,12 +336,12 @@ fn a_split_carries_the_marks_of_the_text_it_moves() {
 #[test]
 fn a_mark_across_the_cut_reaches_both_halves() {
     let (mut state, ids) = document_of(&["hello world"]);
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: ids[0],
-        range: Span::<DocChar>::from_usize_range(0..11),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        ids[0],
+        Span::<DocChar>::from_usize_range(0..11),
+        "b".into(),
+        None,
+    ));
     crate::logic::marks::tests::anchor(&mut state, &ids[0], 0..11);
     let outcome = state.handle_command(ProseCommand::SplitBlock {
         block_id: ids[0],
@@ -367,12 +368,12 @@ fn a_mark_across_the_cut_reaches_both_halves() {
 #[test]
 fn a_join_carries_the_marks_of_the_surviving_tail() {
     let (mut state, ids) = document_of(&["hello", "world"]);
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: ids[1],
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "i".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        ids[1],
+        Span::<DocChar>::from_usize_range(0..5),
+        "i".into(),
+        None,
+    ));
     state.handle_command(ProseCommand::DeleteRange {
         anchor: (ids[0], Pos::<DocChar>::new(5)),
         focus: (ids[1], Pos::<DocChar>::ZERO),
@@ -421,4 +422,73 @@ fn a_split_code_block_carries_its_language() {
             .map(Validated::as_str),
         Some("rust")
     );
+}
+
+/// `PROSE-FEAT-505`, `PROSE-FEAT-504`: a split on the empty last line of the code ends it. A
+/// paragraph follows, the empty line goes, and one undo brings both back.
+#[test]
+fn a_split_on_the_empty_last_line_of_code_gives_a_paragraph() {
+    let rust = Validated::<crate::message::CodeLang>::parse("rust").ok();
+    let mut state = ProseState::new().expect("a document is built");
+    let first = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(first),
+        init: BlockInit::CodeBlock { lang: rust.clone() },
+        style_id: None,
+    });
+    let code = state.root_blocks()[1];
+    state.handle_command(ProseCommand::InsertText {
+        block_id: code,
+        pos: Pos::<DocChar>::ZERO,
+        text: "a\nb\n".to_owned(),
+    });
+    state.handle_command(ProseCommand::SplitBlock {
+        block_id: code,
+        pos: Pos::<DocChar>::new(4),
+    });
+    let blocks = state.root_blocks();
+    assert_eq!(blocks.len(), 3);
+    assert_eq!(state.text_of(&code).as_deref(), Some("a\nb"));
+    assert_eq!(
+        state.block_type_of(&blocks[2]),
+        Some(crate::message::BlockType::Paragraph)
+    );
+    assert_eq!(state.code_lang_of(&code), rust);
+    assert_eq!(state.text_of(&first).as_deref(), Some(""));
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(state.root_blocks().len(), 2);
+    assert_eq!(state.text_of(&code).as_deref(), Some("a\nb\n"));
+}
+
+/// `PROSE-FEAT-503`: the language of a code block changes neither its text nor
+/// the block beside it, of code too.
+#[test]
+fn the_language_of_a_code_block_changes_nothing_else() {
+    let mut state = ProseState::new().expect("a document is built");
+    let first = state.root_blocks()[0];
+    for text in ["below", "above"] {
+        state.handle_command(ProseCommand::InsertBlock {
+            parent_id: None,
+            after_id: Some(first),
+            init: BlockInit::CodeBlock { lang: None },
+            style_id: None,
+        });
+        let block_id = state.root_blocks()[1];
+        state.handle_command(ProseCommand::InsertText {
+            block_id,
+            pos: Pos::<DocChar>::ZERO,
+            text: text.to_owned(),
+        });
+    }
+    let (above, below) = (state.root_blocks()[1], state.root_blocks()[2]);
+    let lang = Validated::<crate::message::CodeLang>::parse("rust").ok();
+    state.handle_command(ProseCommand::SetCodeLang {
+        block_id: above,
+        lang: lang.clone(),
+    });
+    assert_eq!(state.code_lang_of(&above), lang);
+    assert_eq!(state.code_lang_of(&below), None);
+    assert_eq!(state.text_of(&above).as_deref(), Some("above"));
+    assert_eq!(state.text_of(&below).as_deref(), Some("below"));
 }

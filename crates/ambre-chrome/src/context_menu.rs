@@ -20,6 +20,7 @@ use leptos::html;
 use leptos::prelude::*;
 use leptos_icons::Icon;
 
+use crate::menu::Checked;
 use crate::menu::MenuKey;
 use crate::shortcut::Kbd;
 use ambre_core::index::Pos;
@@ -34,11 +35,29 @@ use wasm_bindgen::closure::Closure;
 pub enum MenuEntry {
     /// A selectable command. See [`MenuItem`].
     Item(MenuItem),
+    /// Several commands side by side after one caption, such as the emoji of a
+    /// reaction. Each is an item of its own for the keys.
+    Row(ItemRow),
     /// A horizontal divider between two groups of items.
     Separator,
     /// The note the menu ends on (`CHROME-355`). Not focusable, and it
     /// carries no command.
     Note(MenuNote),
+}
+
+/// A caption and the items beside it. The constructor is [`MenuEntry::row`].
+#[derive(Clone, PartialEq)]
+pub struct ItemRow {
+    caption: &'static str,
+    items: Vec<MenuItem>,
+}
+
+impl ItemRow {
+    /// The items of the row, in order.
+    #[must_use]
+    pub fn items(&self) -> &[MenuItem] {
+        &self.items
+    }
 }
 
 /// The note a context menu of a document page ends on, as the shared chrome
@@ -78,9 +97,13 @@ pub struct MenuItem {
     command: StaticKey<Commands>,
     label: String,
     icon: Option<icondata::Icon>,
+    /// A character shown in place of the label, which stays its name.
+    glyph: Option<String>,
     shortcut: Option<Chip>,
     disabled: bool,
     weight: RowWeight,
+    /// The state of a row that shows one, `None` for a plain command.
+    checked: Option<Checked>,
 }
 
 /// How heavy a row's label reads. A spelling suggestion reads bold, so the
@@ -128,6 +151,12 @@ impl MenuItem {
         self.weight
     }
 
+    /// The state the row shows, if it shows one.
+    #[must_use]
+    pub const fn checked(&self) -> Option<Checked> {
+        self.checked
+    }
+
     /// The chip the row ends on, if it shows one: a chord, a two-step
     /// chord or a slash word (`CHROME-353`, `CHROME-574`).
     #[must_use]
@@ -145,9 +174,11 @@ impl MenuEntry {
             command: command.id,
             label: command.title.pick(locale).into_string(),
             icon: None,
+            glyph: None,
             shortcut: None,
             disabled: false,
             weight: RowWeight::Regular,
+            checked: None,
         })
     }
 
@@ -164,9 +195,11 @@ impl MenuEntry {
             command: command.id,
             label: word.as_str().to_owned(),
             icon: None,
+            glyph: None,
             shortcut: None,
             disabled: false,
             weight: RowWeight::Strong,
+            checked: None,
         })
     }
 
@@ -206,6 +239,39 @@ impl MenuEntry {
         self
     }
 
+    /// Show `glyph` in place of the label of an `Item`, whose name stays the
+    /// label (no-op on a separator).
+    #[must_use]
+    pub fn glyph(mut self, glyph: &str) -> Self {
+        if let Self::Item(item) = &mut self {
+            item.glyph = Some(glyph.to_owned());
+        }
+        self
+    }
+
+    /// The items of `entries` side by side, after `caption`. An entry that is
+    /// no item is left out.
+    #[must_use]
+    pub fn row(caption: &'static str, entries: Vec<Self>) -> Self {
+        let items = entries
+            .into_iter()
+            .filter_map(|entry| match entry {
+                Self::Item(item) => Some(item),
+                Self::Row(_) | Self::Separator | Self::Note(_) => None,
+            })
+            .collect();
+        Self::Row(ItemRow { caption, items })
+    }
+
+    /// The items a key reaches in this entry.
+    fn reached(&self) -> &[MenuItem] {
+        match self {
+            Self::Item(item) => std::slice::from_ref(item),
+            Self::Row(row) => &row.items,
+            Self::Separator | Self::Note(_) => &[],
+        }
+    }
+
     /// Attach a trailing keybinding chip to an `Item` (no-op on a separator).
     /// A menu-bar row shows its accelerator (`toile-menus`), and a
     /// context-menu row stays chip-less.
@@ -223,6 +289,16 @@ impl MenuEntry {
     pub fn disabled(mut self) -> Self {
         if let Self::Item(item) = &mut self {
             item.disabled = true;
+        }
+        self
+    }
+
+    /// Show the state of what an `Item` sets, as `aria-checked` and a tint
+    /// (no-op on a separator).
+    #[must_use]
+    pub fn checked(mut self, checked: Checked) -> Self {
+        if let Self::Item(item) = &mut self {
+            item.checked = Some(checked);
         }
         self
     }
@@ -381,36 +457,21 @@ pub fn ContextMenu(
     move || {
         pos.get()?;
 
-        // Only `Item` rows are focusable. Build the parallel command + typeahead
-        // vectors over them, skipping separators, so keyboard nav and the roving
-        // `data-idx` index the items, not the raw rows.
+        // Only items are focusable. The parallel vectors below skip a
+        // separator, so the keys and the roving `data-idx` index the items, not
+        // the raw rows.
         let rows = readable(entries.get(), access);
         if rows.is_empty() {
             return None;
         }
-        let cmds: Vec<StaticKey<Commands>> = rows
-            .iter()
-            .filter_map(|e| match e {
-                MenuEntry::Item(item) => Some(item.command),
-                MenuEntry::Separator | MenuEntry::Note(_) => None,
-            })
-            .collect();
-        // The inert flag for each item, parallel to `cmds`, so Enter/Space can
-        // refuse a disabled row the same way a click does (`UNDO-006`).
-        let disabled: Vec<bool> = rows
-            .iter()
-            .filter_map(|e| match e {
-                MenuEntry::Item(item) => Some(item.disabled),
-                MenuEntry::Separator | MenuEntry::Note(_) => None,
-            })
-            .collect();
+        let items = || rows.iter().flat_map(MenuEntry::reached);
+        // The command of each item, and whether it is inert: Enter and Space
+        // refuse a disabled row as a click does (`UNDO-006`).
+        let cmds: Vec<(StaticKey<Commands>, bool)> =
+            items().map(|item| (item.command, item.disabled)).collect();
         // Lowercased first chars for first-letter typeahead (WAI-ARIA menu pattern).
-        let initials: Vec<char> = rows
-            .iter()
-            .filter_map(|e| match e {
-                MenuEntry::Item(item) => Some(crate::menu::initial(&item.label)),
-                MenuEntry::Separator | MenuEntry::Note(_) => None,
-            })
+        let initials: Vec<char> = items()
+            .map(|item| crate::menu::initial(&item.label))
             .collect();
 
         // The shared key map decides; this menu keeps its own focus index
@@ -426,11 +487,10 @@ pub fn ContextMenu(
                 MenuKey::Choose(i) => {
                     let i = i.to_usize();
                     ev.prevent_default();
-                    if disabled.get(i).copied().unwrap_or(false) {
-                        return;
-                    }
-                    if let Some(&cmd) = cmds.get(i) {
-                        on_command.run(cmd);
+                    match cmds.get(i) {
+                        Some((_, true)) => return,
+                        Some(&(cmd, false)) => on_command.run(cmd),
+                        None => {}
                     }
                     pos.set(None);
                 }
@@ -442,6 +502,11 @@ pub fn ContextMenu(
         // carries the next focusable index (`data-idx`), used by the roving
         // tabindex and typeahead above.
         let mut focus_idx = 0usize;
+        let mut item_view = |item: MenuItem| {
+            let i = focus_idx;
+            focus_idx += 1;
+            item_row(item, i, focused, pos, on_command)
+        };
         let items = rows
             .into_iter()
             .map(|e| match e {
@@ -453,49 +518,17 @@ pub fn ContextMenu(
                     <li class="ambre-ctx-note" role="presentation">{note.words()}</li>
                 }
                 .into_any(),
-                MenuEntry::Item(MenuItem {
-                    command,
-                    label,
-                    icon,
-                    shortcut,
-                    disabled: is_disabled,
-                    weight,
-                }) => {
-                    let i = focus_idx;
-                    focus_idx += 1;
+                MenuEntry::Row(ItemRow { caption, items }) => {
+                    let items = items.into_iter().map(&mut item_view).collect_view();
                     view! {
-                        <li
-                            class="ambre-ctx-item"
-                            class:ambre-ctx-disabled=is_disabled
-                            class:ambre-ctx-strong=weight == RowWeight::Strong
-                            role="menuitem"
-                            aria-disabled=is_disabled.then_some("true")
-                            tabindex="-1"
-                            data-idx=i.to_string()
-                            on:click=move |_| {
-                                if is_disabled {
-                                    return;
-                                }
-                                on_command.run(command);
-                                pos.set(None);
-                            }
-                            // `mousemove`, not `mouseenter`: Firefox fires the
-                            // latter when a menu opens under a pointer at rest.
-                            // That took the focus off the first entry of a menu
-                            // opened from the keyboard.
-                            on:mousemove=move |_| {
-                                if focused.get_untracked() != i {
-                                    focused.set(i);
-                                }
-                            }
-                        >
-                            {icon.map(|ic| view! { <span class="ambre-ctx-icon"><Icon icon=ic /></span> })}
-                            <span class="ambre-ctx-label">{label}</span>
-                            {shortcut.map(|kb| view! { <span class="ambre-ctx-kbd"><Kbd binding=kb /></span> })}
+                        <li class="ambre-ctx-row" role="none">
+                            <span class="ambre-ctx-label" aria-hidden="true">{caption}</span>
+                            <ul role="group" aria-label=caption>{items}</ul>
                         </li>
                     }
                     .into_any()
                 }
+                MenuEntry::Item(item) => item_view(item),
             })
             .collect_view();
 
@@ -542,6 +575,61 @@ pub fn ContextMenu(
             </ul>
         })
     }
+}
+
+/// One item of the menu, at the index `i` of the focus order.
+fn item_row(
+    item: MenuItem,
+    i: usize,
+    focused: RwSignal<usize>,
+    pos: RwSignal<Option<Point<Px<Css>>>>,
+    on_command: Callback<StaticKey<Commands>>,
+) -> AnyView {
+    let MenuItem {
+        command,
+        label,
+        icon,
+        glyph,
+        shortcut,
+        disabled,
+        weight,
+        checked,
+    } = item;
+    let name = glyph.is_some().then(|| label.clone());
+    view! {
+        <li
+            class="ambre-ctx-item"
+            class:ambre-ctx-disabled=disabled
+            class:ambre-ctx-strong=weight == RowWeight::Strong
+            role=if checked.is_some() { "menuitemcheckbox" } else { "menuitem" }
+            aria-checked=checked.map(Checked::aria)
+            aria-disabled=disabled.then_some("true")
+            aria-label=name.clone()
+            title=name
+            tabindex="-1"
+            data-idx=i.to_string()
+            on:click=move |_| {
+                if disabled {
+                    return;
+                }
+                on_command.run(command);
+                pos.set(None);
+            }
+            // `mousemove`, not `mouseenter`: Firefox fires the latter when a
+            // menu opens under a pointer at rest. That took the focus off the
+            // first entry of a menu opened from the keyboard.
+            on:mousemove=move |_| {
+                if focused.get_untracked() != i {
+                    focused.set(i);
+                }
+            }
+        >
+            {icon.filter(|_| glyph.is_none()).map(|ic| view! { <span class="ambre-ctx-icon"><Icon icon=ic /></span> })}
+            <span class="ambre-ctx-label">{glyph.unwrap_or(label)}</span>
+            {shortcut.map(|kb| view! { <span class="ambre-ctx-kbd"><Kbd binding=kb /></span> })}
+        </li>
+    }
+    .into_any()
 }
 
 /// The rows of `entries` the page offers now (`CHROME-696`). A reader gets

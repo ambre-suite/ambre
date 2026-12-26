@@ -462,10 +462,9 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--error);
 }
 
-/* Two entries show on a phone alone. Search for a command stands in for the
-   field of the header (`CHROME-297`), and Find and replace for its chord
-   (`CHROME-704`). A width query only adds (`CHROME-031`), so they start
-   hidden and the phone query restores them. */
+/* Search for a command shows on a phone alone: it stands in for the field of
+   the header (`CHROME-297`). A width query only adds (`CHROME-031`), so it
+   starts hidden and the phone query restores it. */
 .ambre-menu-phone {
     display: none;
 }
@@ -759,6 +758,44 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     }
 }
 
+/* Undo and Redo, on a phone alone (`CHROME-713`). Each target is 44 px wide
+   and tall round a small glyph, so the group takes back the gaps beside it. A
+   disabled button lets the press through to the group, which keeps the focus
+   and the keyboard. */
+.ambre-header-history {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .ambre-header-history {
+        display: inline-flex;
+        flex: none;
+        margin: 0 calc(-1 * var(--space-4));
+    }
+
+    .ambre-header-history > .ambre-icon-button {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-color: transparent;
+        background: transparent;
+    }
+
+    .ambre-header-history > .ambre-icon-button:disabled {
+        pointer-events: none;
+    }
+}
+
+/* A header the keyboard scrolled away comes down over the page
+   (`CHROME-716`). It sits under the bars that rest on the keyboard. A wider
+   window keeps its header: a pinch there scrolls the same viewport. */
+@media (max-width: 599px) {
+    .ambre-header-lowered {
+        position: relative;
+        z-index: 40;
+    }
+}
+
 /* The properties of the document, while nothing is selected, on a phone
    alone (`CHROME-268`, `CHROME-378`). A desktop reaches the panel from its
    rail, and shows no button (`CHROME-385`). */
@@ -931,6 +968,23 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     padding: 0 var(--space-4);
 }
 
+/* Shapes and Arrows are split: the last one used, then a narrow arrow that
+   opens the list, three to a row (`CHROME-291`, `TOILE-UI-558`). */
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[data-size]:not([aria-expanded]) {
+    padding: 0;
+    justify-content: center;
+}
+
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[aria-expanded] {
+    min-width: 20px;
+    padding: 0 var(--space-1);
+}
+
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[aria-expanded] > svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+}
+
 .ambre-creation-arrow {
     display: inline-grid;
     margin-left: calc(-1 * var(--space-1));
@@ -982,6 +1036,36 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     box-shadow: var(--shadow-mid);
     font-size: var(--font-ui);
     line-height: 1.45;
+}
+
+.ambre-creation-menu[data-split] .ambre-creation-menu-list:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+    min-width: 300px;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-2);
+    text-align: center;
+    white-space: normal;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item > .ambre-kbd {
+    display: none;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item > svg {
+    width: 24px;
+    height: 24px;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item[data-current] {
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 .ambre-creation-menu-list[hidden] {
@@ -1454,7 +1538,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
    ground. The component places its corner; this sheet sets it off the edges
    and draws it from the tokens. The pointer passes through it. */
 .ambre-prose-page-label {
-    z-index: 57;
+    /* Under the bar over the keyboard of a phone. */
+    z-index: 40;
     transform: translate(calc(-100% - var(--space-4)), calc(-100% - var(--space-3)));
     color: var(--text-dim);
     font-size: var(--font-xs);
@@ -1462,6 +1547,367 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     pointer-events: none;
     user-select: none;
     font-variant-numeric: tabular-nums;
+}
+
+/* The header or the footer under the caret (`PROSE-UI-605`): a dashed frame
+   over the page, its name on a tab, and the hint of an empty one. The box
+   covers the canvas and clips them. The pointer passes through it. The frame
+   sets the three colours of the paper, which are the painter's own. */
+.ambre-prose-band {
+    --prose-sheet: initial;
+    --prose-sheet-dark: initial;
+    --prose-ink: initial;
+    position: fixed;
+    z-index: 40;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.ambre-prose-band-veil {
+    position: absolute;
+    background: var(--prose-sheet);
+    opacity: 0.55;
+}
+
+/* The sheet of the dark ground is one shade darker (`PROSE-UI-302`). */
+:root[data-theme="dark"] .ambre-prose-band-veil {
+    background: var(--prose-sheet-dark);
+}
+
+.ambre-prose-band-align {
+    grid-column: 1 / -1;
+}
+
+/* A text of the selected picture: its name over a field as wide as the
+   section (`PROSE-UI-644`). */
+.ambre-prose-words-label,
+.ambre-prose-words,
+.ambre-prose-words-help {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-words {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 28px;
+    padding: var(--space-3);
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    line-height: 1.4;
+}
+
+/* The name of a code block, in the room over its first line. It lies on the
+   paper, which no theme changes (`PROSE-UI-678`). */
+.ambre-code-name {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--prose-ink);
+    opacity: 0.7;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+button.ambre-code-name {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+button.ambre-code-name:hover,
+button.ambre-code-name:focus-visible {
+    opacity: 1;
+}
+
+.ambre-code-name svg {
+    width: 1em;
+    height: 1em;
+}
+
+.ambre-code-list {
+    position: fixed;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    max-height: 320px;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-code-list input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control);
+    margin-bottom: var(--space-3);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.ambre-code-rows {
+    overflow: auto;
+}
+
+.ambre-code-rows .on {
+    background: var(--surface-hover);
+}
+
+.ambre-code-rows [aria-selected="true"] {
+    font-weight: 600;
+}
+
+.ambre-code-none {
+    margin: 0;
+    padding: var(--space-4);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+/* A sheet on a phone, with rows a finger can press. */
+@media (max-width: 599px) {
+    .ambre-code-list {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+        width: auto;
+        max-height: 60dvh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-code-list input,
+    .ambre-code-rows .ambre-select-option {
+        min-height: 44px;
+    }
+}
+
+.ambre-prose-words-help {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-prose-band-frame {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px dashed var(--accent);
+}
+
+.ambre-prose-band-label {
+    position: absolute;
+    left: -1px;
+    bottom: 100%;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+/* The hint lies on the paper, which no theme changes. */
+.ambre-prose-band-hint {
+    position: absolute;
+    color: var(--prose-ink);
+    opacity: 0.6;
+    white-space: nowrap;
+}
+
+/* The text of a footnote over its number (`PROSE-UI-626`), in the colours of
+   the shell's tooltip. It rises from the number and wraps. */
+.ambre-prose-note-tip {
+    position: absolute;
+    max-width: min(320px, 80%);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--text);
+    color: var(--surface);
+    font-size: var(--font-small);
+    box-shadow: var(--shadow-mid);
+}
+
+/* A note with no number, in the panel (`PROSE-UI-633`). */
+.ambre-prose-lost-note {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-lost-note > p {
+    margin: 0 0 var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+/* The button of the review, in the head of the panel and in the top bar of
+   a phone: the glyph, then the number of open threads (`PROSE-UI-663`). */
+.ambre-icon-button.ambre-review-button {
+    display: inline-flex;
+    justify-content: center;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-3);
+}
+
+.ambre-review-count {
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+/* The phone shows the button in its top bar, because its panel is a sheet
+   that stays closed until a request opens it. */
+.ambre-header-aside {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .ambre-header-aside {
+        display: contents;
+    }
+}
+
+/* The Review view of the panel. */
+.ambre-review {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+}
+
+.ambre-review .ambre-segments {
+    display: flex;
+}
+
+.ambre-review .ambre-segments > button {
+    flex: 1 1 auto;
+}
+
+.ambre-review-line {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-review-line > strong {
+    display: block;
+    color: var(--text);
+}
+
+.ambre-review-thread {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.ambre-review-current {
+    border-color: var(--accent);
+}
+
+/* One message: its words, then its menu button at the end of the row. What
+   the menu opens takes the row under them. */
+.ambre-review-message {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2);
+}
+
+.ambre-review-message > :not(.ambre-review-words, .ambre-icon-button) {
+    grid-column: 1 / -1;
+}
+
+.ambre-review-words {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.ambre-review-words:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+}
+
+.ambre-review-who {
+    display: block;
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-review-who > small {
+    margin-inline-start: var(--space-3);
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    font-weight: 500;
+}
+
+.ambre-review-text {
+    display: block;
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.ambre-review-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-low);
+}
+
+.ambre-review-menu > button {
+    justify-content: flex-start;
+    border-color: transparent;
+    border-radius: 0;
+    background: transparent;
+}
+
+.ambre-review-menu > button:hover,
+.ambre-review-menu > button:focus-visible {
+    background: var(--surface-2);
+}
+
+.ambre-review-edit {
+    display: grid;
+    gap: var(--space-3);
+}
+
+/* A question before a deletion, and a text that was not posted. */
+.ambre-review-ask {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.ambre-review-ask > p {
+    margin: 0;
 }
 
 /* A phone fits the page to its width and shows no ruler, whatever the
@@ -1588,6 +2034,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
         padding: var(--space-3);
         border-top: 1px solid var(--border);
         background: var(--surface);
+        /* Never 1: Chrome without a GPU then blanks the top of the canvas (CHROME-721). */
+        opacity: 0.999;
     }
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-action,
@@ -1601,6 +2049,10 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
         border-radius: var(--radius-md);
         background: transparent;
         color: var(--text);
+    }
+
+    .ambre-prose-text-bar > .ambre-icon-button.ambre-action-bare {
+        padding: 0 var(--space-3);
     }
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-action[aria-pressed="true"] {
@@ -1874,13 +2326,23 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     box-sizing: border-box;
     width: 78px;
     flex-shrink: 0;
-    color: var(--text-dim);
+    padding: 0 var(--space-4) 0 0;
+    border: 0;
     border-right: 1px solid var(--border);
-    padding-right: var(--space-4);
-    user-select: none;
-    white-space: nowrap;
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.ambre-formulabar .name-box:focus-visible {
+    outline: none;
+    color: var(--text);
+}
+
+.ambre-formulabar .name-box[aria-invalid="true"] {
+    color: var(--danger);
 }
 
 /* The `fx` mark: italic and faint. The mockup sets it in its page serif,
@@ -4547,6 +5009,64 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--text);
 }
 
+/* The protections: the cells over the reason and the names, then the note
+   (`TRAME-UI-308`). */
+.ambre-trame-protect-line {
+    display: flex;
+    flex-direction: column;
+}
+
+.ambre-trame-protect-line > small,
+.ambre-trame-protect-note {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    white-space: normal;
+}
+
+.ambre-btn-secondary.ambre-trame-protect-add {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-small);
+}
+
+/* A name of the panel: the press that goes to its cells (`TRAME-UI-313`). */
+.ambre-trame-name-go {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-trame-name-go > small {
+    color: var(--text-dim);
+}
+
+.ambre-trame-name-ask {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: var(--space-3);
+}
+
+.ambre-trame-protect-note,
+.ambre-trame-protect-add,
+.ambre-trame-protect-who {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-protect-who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-small);
+}
+
 /* One rule of a data section on one line: its text, then its actions,
    always shown: a touch screen has no hover (`TRAME-UI-240`). */
 .ambre-trame-rule {
@@ -4754,6 +5274,15 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     white-space: nowrap;
 }
 
+/* A label wider than the panel takes a second line (`CHROME-720`). */
+.ambre-actions > .ambre-icon-button.ambre-action-text {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--control);
+    text-align: start;
+    white-space: normal;
+}
+
 .ambre-icon-button.ambre-action-bare > svg {
     display: none;
 }
@@ -4785,13 +5314,16 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
    rises, so its whole border shows. */
 .ambre-joined {
     display: inline-flex;
-    flex: none;
+    flex: 0 0 auto;
+    max-width: 100%;
     gap: 0;
     justify-self: start;
 }
 
 .ambre-joined > .ambre-icon-button {
     border-radius: 0;
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 .ambre-joined > .ambre-icon-button + .ambre-icon-button {
@@ -4815,10 +5347,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 }
 
 /* Two joined groups of one row sit 6 px apart, as the mockup lays the
-   number formats beside the decimals. */
+   number formats beside the decimals. A narrow panel puts the second under the
+   first, and the buttons of a group give their room (`CHROME-720`). */
 .ambre-joined-row {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: var(--space-3);
 }
 
@@ -5364,6 +5898,52 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     box-shadow: none;
 }
 
+/* A setting that is on or off: its name, then the track. */
+.ambre-switch {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: var(--font-small);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-switch-track {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: var(--border-strong);
+}
+
+.ambre-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--surface);
+}
+
+.ambre-switch[aria-checked="true"] > .ambre-switch-track {
+    background: var(--accent);
+}
+
+.ambre-switch[aria-checked="true"] > .ambre-switch-track::after {
+    left: 16px;
+}
+
 /* The Prose panel of the chrome mockup (`PROSE-UI-291` to `PROSE-UI-294`):
    a choice reads as a labelled chip, a length as a mini field with its label
    above it, and a note closes the margins. */
@@ -5509,6 +6089,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
+    /* In a narrow panel the number gives the room (`CHROME-720`). */
+    max-width: 100%;
     height: var(--control);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -6018,6 +6600,22 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     .ambre-quick-entry > svg {
         width: var(--icon);
         height: var(--icon);
+    }
+
+    /* The emoji of the board, above the entries (`TOILE-UI-563`). */
+    .ambre-quick-sheet > .toile-emojis {
+        gap: var(--space-3);
+        padding: 0 var(--space-7) var(--space-5);
+    }
+
+    .ambre-quick-sheet .toile-emoji {
+        width: 42px;
+        height: 42px;
+        background: var(--surface-2);
+    }
+
+    .ambre-quick-sheet .toile-emoji[aria-pressed="true"] {
+        background: var(--accent-soft);
     }
 }
 
@@ -7091,9 +7689,43 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--text);
 }
 
+/* A row that shows a state, such as the kind of line an arrow holds
+   (TOILE-UI-560). */
+.ambre-ctx-item[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.ambre-ctx-item[aria-checked="true"]:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
+}
+
 /* A spelling suggestion reads bold, apart from the verbs (`PROSE-UI-464`). */
 .ambre-ctx-strong .ambre-ctx-label {
     font-weight: 600;
+}
+
+/* Several commands side by side after one caption: the emoji of a reaction
+   (TOILE-UI-563). */
+.ambre-ctx-row,
+.ambre-ctx-row > ul {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    list-style: none;
+}
+
+.ambre-ctx-row {
+    padding: 0 var(--space-5);
+}
+
+.ambre-ctx-row > ul {
+    padding: 0;
+}
+
+.ambre-ctx-row .ambre-ctx-item {
+    padding: var(--space-2) var(--space-3);
 }
 
 .ambre-ctx-disabled,
@@ -9933,6 +10565,13 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     white-space: nowrap;
 }
 
+.ambre-trame-view-note {
+    overflow: hidden;
+    color: var(--text-dim);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .ambre-trame-view-anchor {
     position: relative;
     display: inline-flex;
@@ -9969,6 +10608,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     background: var(--surface-hover);
 }
 
+.ambre-trame-view-save,
 .ambre-trame-view-leave {
     margin-left: auto;
     padding: 0 var(--space-3);
@@ -9977,6 +10617,10 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     border-radius: var(--radius-sm);
     color: var(--accent);
     font-weight: 600;
+}
+
+.ambre-trame-view-save + .ambre-trame-view-leave {
+    margin-left: 0;
 }
 
 /* ---------------------------------------------------------------------------
@@ -10108,6 +10752,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--text);
 }
 
+/* In a narrow panel the grid slides left until it ends inside the panel: 288px
+   holds the label column, the grid of five and a margin. */
+.ambre-ctx-section-body .ambre-borders-popover {
+    left: min(0px, calc(var(--ctx-panel-w) - 288px));
+}
+
 .ambre-borders-popover .row {
     display: flex;
     gap: var(--space-3);
@@ -10216,7 +10866,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 .ambre-borders-popover .grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: var(--space-2);
 }
 
@@ -10631,6 +11281,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 .ambre-filter-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
     margin-top: var(--space-4);
@@ -11234,6 +11885,104 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 .ambre-comments-body {
     margin: var(--space-1) 0 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+/* A corrected message says so beside its time (TOILE-FEAT-126). */
+.ambre-comments-edited {
+    margin-left: var(--space-2);
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+}
+.ambre-comments-edited::before {
+    content: "\00b7\00a0";
+}
+.ambre-comments-panel .ambre-comments-edit {
+    float: right;
+    border-color: transparent;
+    padding: 0 var(--space-2);
+    color: var(--text-dim);
+}
+.ambre-comments-field {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: var(--space-2);
+    resize: vertical;
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: var(--space-2) var(--space-3);
+    font: inherit;
+}
+.ambre-comments-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+}
+.ambre-comments-panel .ambre-comments-save {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+/* The emoji a user reacts with (TOILE-UI-563). */
+.toile-emojis {
+    display: flex;
+    gap: var(--space-2);
+}
+.toile-emoji {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: var(--font-heading);
+    line-height: 1;
+    cursor: pointer;
+}
+.toile-emoji:hover {
+    background: var(--surface-hover);
+}
+.toile-emoji[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+.ambre-color-popover.toile-emoji-popover {
+    width: auto;
+}
+.ambre-color-popover.toile-combine-popover {
+    width: max-content;
+    max-width: 280px;
+}
+.toile-combine-popover .ambre-actions {
+    flex-direction: column;
+    align-items: stretch;
+}
+.toile-hint {
+    margin: var(--space-3) 0 0;
+    color: var(--text-dim);
+}
+/* Rows a disabled set greys as one (`TOILE-UI-572`, `TOILE-UI-578`). */
+.toile-set {
+    display: contents;
+}
+.toile-set:disabled > * {
+    opacity: 0.45;
+}
+/* The five ways to count: the list opens to the left, inside the panel. */
+.toile-numbering > .ambre-color-popover {
+    right: 0;
+    left: auto;
+    width: max-content;
+}
+.toile-link-target {
+    margin: 0;
+    color: var(--text-dim);
     overflow-wrap: anywhere;
 }
 .ambre-comments-reply {
@@ -12167,6 +12916,61 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     font-size: var(--font-small);
 }
 
+/* The New slide button of the section, and the arrow that opens the shapes
+   (`TOILE-UI-552`). */
+.toile-new-slide {
+    display: flex;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+}
+
+.toile-new-slide button {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 34px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.toile-new-slide button:hover {
+    background: var(--surface-hover);
+}
+
+.toile-new-slide button:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+}
+
+.toile-new-slide-add {
+    flex: 1 1 auto;
+}
+
+.toile-new-slide .toile-new-slide-arrow {
+    border-left: 1px solid var(--border);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.toile-new-slide-list {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+@media (pointer: coarse) {
+    .toile-new-slide button,
+    .toile-new-slide-list .ambre-menu-item {
+        min-height: 44px;
+    }
+}
+
 .toile-slides-list {
     list-style: none;
     margin: 0;
@@ -12679,15 +13483,13 @@ body.ambre-show-laser canvas {
     cursor: pointer;
 }
 
-/* Present in the header of a board, a split button: the face starts the
-   show, the arrow opens its menu (`TOILE-UI-493`). Outlined, so Share stays
-   the one primary button of the header. */
+/* Present in the header of a board: the face starts the show
+   (`TOILE-UI-493`). The narrow layout is the base, and a phone shows the
+   glyph alone, as the mockup draws it (`TOILE-UI-582`). */
 .ambre-present-split {
     display: inline-flex;
     align-items: stretch;
-    height: var(--control-lg);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
+    height: var(--control);
 }
 .ambre-present-go,
 .ambre-present-menu .ambre-header-menu-button {
@@ -12703,16 +13505,18 @@ body.ambre-show-laser canvas {
     cursor: pointer;
 }
 .ambre-present-go {
-    padding: 0 var(--space-5);
-    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    justify-content: center;
+    width: var(--control);
+    padding: 0;
+    border-radius: var(--radius-md);
 }
 .ambre-present-play {
     color: var(--accent);
     font-size: var(--font-xs);
 }
+.ambre-present-go > span:last-child,
 .ambre-present-menu {
-    position: relative;
-    display: inline-flex;
+    display: none;
 }
 .ambre-present-menu .ambre-header-menu-button {
     height: 100%;
@@ -12727,6 +13531,31 @@ body.ambre-show-laser canvas {
 .ambre-present-menu .ambre-header-menu-list {
     left: auto;
     right: 0;
+}
+
+/* A wider window adds the word, and the arrow that opens the menu. The split
+   button is outlined, so Share stays the one primary button of the header. */
+@media (min-width: 600px) {
+    .ambre-present-split {
+        height: var(--control-lg);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+    }
+
+    .ambre-present-go {
+        width: auto;
+        padding: 0 var(--space-5);
+        border-radius: var(--radius-md) 0 0 var(--radius-md);
+    }
+
+    .ambre-present-go > span:last-child {
+        display: inline;
+    }
+
+    .ambre-present-menu {
+        position: relative;
+        display: inline-flex;
+    }
 }
 
 /* The offer to follow again floats over the show, at the top, on the dark

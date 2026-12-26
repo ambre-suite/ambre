@@ -2,11 +2,11 @@
 //! and how the value of each root is spelled (`ambre-spec-prose-schema.md
 //! section 3`).
 //!
-//! The grammar lives on the bus so that [`ProseCommand::ApplyMark`] carries a
+//! The grammar lives on the bus so that [`ProseCommand::MarkSelection`] carries a
 //! [`MarkValue`] already checked, rather than the text the UI typed. The
 //! expansion policy, which reads Loro, stays in `ambre-prose`.
 //!
-//! [`ProseCommand::ApplyMark`]: super::ProseCommand::ApplyMark
+//! [`ProseCommand::MarkSelection`]: super::ProseCommand::MarkSelection
 
 use super::MarkKey;
 use ambre_core::Redacted;

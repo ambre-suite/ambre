@@ -10,7 +10,7 @@ description = "The spreadsheet codecs: an Excel workbook or an OpenDocument spre
 # crate is the model and the report alone, so the Main instance, which maps
 # the model onto a workbook, links no ZIP and no XML code.
 default = ["codec"]
-codec = ["dep:ambre-client-core", "dep:ambre-opc", "dep:quick-xml", "dep:postcard"]
+codec = ["dep:ambre-chart-codec", "dep:ambre-client-core", "dep:ambre-opc", "dep:quick-xml", "dep:postcard"]
 
 [dependencies]
 ambre-core = { path = "../ambre-core" }
@@ -18,6 +18,9 @@ ambre-client-core = { path = "../ambre-client-core", optional = true }
 # The model and the report cross into and out of the converter module as
 # postcard bytes.
 serde      = { workspace = true }
+# The chart of a file, without the painter.
+ambre-chart = { path = "../ambre-chart", default-features = false }
+ambre-chart-codec = { path = "../ambre-chart-codec", optional = true }
 # The package layer the DOCX, xlsx and PPTX codecs share.
 ambre-opc  = { path = "../ambre-opc", optional = true }
 quick-xml  = { workspace = true, optional = true }

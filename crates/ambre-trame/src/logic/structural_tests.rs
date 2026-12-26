@@ -21,6 +21,7 @@
 // The generator writes no clock function.
 // ============================================================================
 
+use crate::logic::gestures;
 use crate::logic::hash::{HashMap, HashSet};
 
 use ambre_core::id::{Id, Sheet};
@@ -186,11 +187,7 @@ pub(super) fn at(row: u32, col: u32) -> CellPos {
 }
 
 pub(super) fn write(row: u32, col: u32, text: &str) -> TrameCommand {
-    TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    }
+    gestures::write(Pos::<Row>::new(row), Pos::<Col>::new(col), text)
 }
 
 /// The commands of one local step. A remote step has none.
@@ -204,18 +201,10 @@ pub(super) fn commands(step: &Step) -> Vec<TrameCommand> {
             },
         }],
         Step::Write { row, col, text } => vec![write(row, col, &text)],
-        Step::InsertRow { at } => vec![TrameCommand::InsertRow {
-            at: Pos::<Row>::new(at),
-        }],
-        Step::DeleteRow { at } => vec![TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(at),
-        }],
-        Step::InsertColumn { at } => vec![TrameCommand::InsertColumn {
-            at: Pos::<Col>::new(at),
-        }],
-        Step::DeleteColumn { at } => vec![TrameCommand::DeleteColumn {
-            at: Pos::<Col>::new(at),
-        }],
+        Step::InsertRow { at } => gestures::insert(Pos::<Row>::new(at)).into(),
+        Step::DeleteRow { at } => gestures::delete(Pos::<Row>::new(at)).into(),
+        Step::InsertColumn { at } => gestures::insert(Pos::<Col>::new(at)).into(),
+        Step::DeleteColumn { at } => gestures::delete(Pos::<Col>::new(at)).into(),
         Step::MoveRow { from, to } => vec![TrameCommand::MoveRow {
             from: Pos::<Row>::new(from),
             to: Pos::<Row>::new(to),
@@ -235,20 +224,19 @@ pub(super) fn commands(step: &Step) -> Vec<TrameCommand> {
             },
             TrameCommand::DeleteSelectedRows,
         ],
-        Step::Sort { order } => vec![TrameCommand::SortRange {
-            sheet_id: super::default_sheet(),
-            rect: CellRect::spanning(at(0, 0), at(ROWS - 1, COLS - 1)),
-            sort_col: Len::<Col>::new(0),
+        Step::Sort { order } => gestures::sort(
+            CellRect::spanning(at(0, 0), at(ROWS - 1, COLS - 1)),
+            Len::<Col>::new(0),
             order,
-            header: HeaderRow::Absent,
-        }],
-        Step::Merge { row, col } => vec![TrameCommand::MergeCells {
-            rect: CellRect::spanning(at(row, col), at(row + 1, col + 1)),
-        }],
-        Step::Unmerge { row, col } => vec![TrameCommand::UnmergeCells {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(col),
-        }],
+            HeaderRow::Absent,
+        )
+        .into(),
+        Step::Merge { row, col } => {
+            gestures::merge(CellRect::spanning(at(row, col), at(row + 1, col + 1))).into()
+        }
+        Step::Unmerge { row, col } => {
+            gestures::unmerge(Pos::<Row>::new(row), Pos::<Col>::new(col)).into()
+        }
         Step::Cut { from, to } => crate::logic::test_support::move_commands(from, to, None),
         Step::Undo => vec![TrameCommand::Undo],
         Step::Redo => vec![TrameCommand::Redo],
@@ -441,11 +429,17 @@ proptest! {
 /// the line `before` added. The remote formula then stays stored under an
 /// element no line carries any more. It places on no cell, and the engine
 /// holds nothing of it. The two must still store the same text after `edit`.
-fn orphan_then(before: TrameCommand, row: u32, col: u32, text: &str, edit: &[TrameCommand]) {
+fn orphan_then(
+    before: gestures::Gesture,
+    row: u32,
+    col: u32,
+    text: &str,
+    edit: impl Into<gestures::Gesture>,
+) {
     let mut carried = seeded(StructuralPath::Carry);
     let mut rebuilt = seeded(StructuralPath::Reseed);
     for st in [&mut carried, &mut rebuilt] {
-        st.handle_command(before.clone());
+        st.act(before.clone());
     }
     let mut peer = TrameState::with_peer(ambre_core::PeerId::new(PEER + 1));
     peer.import_snapshot(&carried.export_snapshot())
@@ -463,10 +457,9 @@ fn orphan_then(before: TrameCommand, row: u32, col: u32, text: &str, edit: &[Tra
         stored(&rebuilt),
         "the undo leaves both alike"
     );
-    for command in edit {
-        carried.handle_command(command.clone());
-        rebuilt.handle_command(command.clone());
-    }
+    let edit = edit.into();
+    carried.act(edit.clone());
+    rebuilt.act(edit);
     assert_eq!(
         stored(&carried),
         stored(&rebuilt),
@@ -479,15 +472,11 @@ fn orphan_then(before: TrameCommand, row: u32, col: u32, text: &str, edit: &[Tra
 #[test]
 fn a_row_insert_rewrites_a_formula_left_under_a_removed_column() {
     orphan_then(
-        TrameCommand::InsertColumn {
-            at: Pos::<Col>::new(2),
-        },
+        gestures::insert(Pos::<Col>::new(2)),
         0,
         2,
         "=A3-C1",
-        &[TrameCommand::InsertRow {
-            at: Pos::<Row>::new(0),
-        }],
+        gestures::insert(Pos::<Row>::new(0)),
     );
 }
 
@@ -495,15 +484,11 @@ fn a_row_insert_rewrites_a_formula_left_under_a_removed_column() {
 #[test]
 fn a_column_insert_rewrites_a_formula_left_under_a_removed_row() {
     orphan_then(
-        TrameCommand::InsertRow {
-            at: Pos::<Row>::new(1),
-        },
+        gestures::insert(Pos::<Row>::new(1)),
         1,
         0,
         "=B2+A1",
-        &[TrameCommand::InsertColumn {
-            at: Pos::<Col>::new(0),
-        }],
+        gestures::insert(Pos::<Col>::new(0)),
     );
 }
 
@@ -511,16 +496,14 @@ fn a_column_insert_rewrites_a_formula_left_under_a_removed_row() {
 #[test]
 fn a_move_rewrites_a_formula_left_under_a_removed_row() {
     orphan_then(
-        TrameCommand::InsertRow {
-            at: Pos::<Row>::new(1),
-        },
+        gestures::insert(Pos::<Row>::new(1)),
         1,
         0,
         "=B2+A1",
-        &[TrameCommand::MoveRow {
+        TrameCommand::MoveRow {
             from: Pos::<Row>::new(0),
             to: Pos::<Row>::new(2),
-        }],
+        },
     );
 }
 
@@ -528,19 +511,16 @@ fn a_move_rewrites_a_formula_left_under_a_removed_row() {
 #[test]
 fn a_sort_rewrites_a_formula_left_under_a_removed_row() {
     orphan_then(
-        TrameCommand::InsertRow {
-            at: Pos::<Row>::new(1),
-        },
+        gestures::insert(Pos::<Row>::new(1)),
         1,
         0,
         "=B2+A1",
-        &[TrameCommand::SortRange {
-            sheet_id: super::default_sheet(),
-            rect: CellRect::spanning(at(0, 0), at(ROWS - 1, COLS - 1)),
-            sort_col: Len::<Col>::new(0),
-            order: SortOrder::Descending,
-            header: HeaderRow::Absent,
-        }],
+        gestures::sort(
+            CellRect::spanning(at(0, 0), at(ROWS - 1, COLS - 1)),
+            Len::<Col>::new(0),
+            SortOrder::Descending,
+            HeaderRow::Absent,
+        ),
     );
 }
 
@@ -549,14 +529,10 @@ fn a_sort_rewrites_a_formula_left_under_a_removed_row() {
 #[test]
 fn a_column_delete_rewrites_a_formula_left_under_a_removed_column() {
     orphan_then(
-        TrameCommand::InsertColumn {
-            at: Pos::<Col>::new(2),
-        },
+        gestures::insert(Pos::<Col>::new(2)),
         0,
         2,
         "=A3-C1",
-        &[TrameCommand::DeleteColumn {
-            at: Pos::<Col>::new(0),
-        }],
+        gestures::delete(Pos::<Col>::new(0)),
     );
 }

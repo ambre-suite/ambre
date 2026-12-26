@@ -11,7 +11,10 @@ use ambre_chrome::commands::ModifierKeys;
 use ambre_client_core::dictionary::SpellWord;
 use ambre_core::Validated;
 use ambre_core::index::Len;
-use ambre_prose::message::{BlockId, BlockInit, BlockType, DropCapPosition, ProseCommand};
+use ambre_prose::logic::gestures;
+use ambre_prose::message::{
+    BlockId, BlockInit, BlockType, DropCapPosition, ProseCommand, SpellingCommand,
+};
 use leptos::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -56,6 +59,29 @@ async fn the_drop_cap_controls_write_the_place_the_lines_and_the_font() {
     assert_eq!(cap.position, DropCapPosition::InMargin);
     page.press_control("None").await;
     assert_eq!(page.state.drop_cap_of(&block), None);
+}
+
+/// `CHROME-713`: Undo and Redo of the header walk the edits of the text. Each
+/// is off while the history holds no step for it, and a reader has none.
+#[wasm_bindgen_test]
+async fn undo_and_redo_of_the_header_walk_the_text() {
+    const UNDO: &str = ".ambre-header-history [aria-label='Undo']";
+    const REDO: &str = ".ambre-header-history [aria-label='Redo']";
+    let mut page = Page::with(&["Hello"]).await;
+    let off = |page: &Page, selector: &str| page.el(selector).has_attribute("disabled");
+    page.press_key("End", PRIMARY).await;
+    page.write(" all").await;
+    let (before, after) = ("Hello", "Hello all");
+    let shows = |page: &Page, text: &str| page.text().trim() == text;
+    assert!(shows(&page, after), "{}", page.text());
+    assert!(!off(&page, UNDO) && off(&page, REDO));
+    page.press_on(UNDO).await;
+    assert!(shows(&page, before), "{}", page.text());
+    assert!(!off(&page, REDO));
+    page.press_on(REDO).await;
+    assert!(shows(&page, after), "{}", page.text());
+    page.give_role(ambre_bus::Role::Viewer).await;
+    assert!(page.all(".ambre-header-history").is_empty(), "a reader");
 }
 
 /// `PROSE-UI-190`: the size and the colour picked in the panel land on the
@@ -243,6 +269,86 @@ async fn the_merge_entry_joins_the_selected_cells_and_the_split_entry_parts_them
     assert_eq!(widened, [["a|b", "", ""], ["c", "", "d"]], "one cell again");
 }
 
+/// `PROSE-UI-479`: the menu over a cell lists the table entries with text
+/// selected in it, and right after a merge, whose cells are still selected.
+/// The entries of the text stay with a text.
+#[wasm_bindgen_test]
+async fn the_menu_of_a_cell_lists_the_table_whatever_is_selected_in_it() {
+    let (mut page, table) = table_page().await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.press_key("ContextMenu", NONE).await;
+    let shown = page.menu().join(" ");
+    for entry in [
+        "Cut",
+        "Bold",
+        "Insert a row below",
+        "Unmerge",
+        "Delete table",
+    ] {
+        assert!(shown.contains(entry), "no {entry} in {shown}");
+    }
+    page.press_labelled(".ambre-ctx-item", "Insert a row below")
+        .await;
+    assert_eq!(grid(&page, &table), [["a", "b"], ["", ""], ["c", "d"]]);
+
+    let (mut page, _) = table_page().await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.choose_in_menu("Merge cells").await;
+    page.sent.clear();
+    page.choose_in_menu("Unmerge").await;
+    let unmerges = |sent: &&ProseCommand| matches!(sent, ProseCommand::UnmergeTableCell { .. });
+    assert_eq!(page.sent.iter().filter(unmerges).count(), 1);
+}
+
+/// `PROSE-UI-597`: a peer types in an empty cell as the user merges it. The
+/// page says that text is hidden, and the entry it names shows the text.
+#[wasm_bindgen_test]
+async fn a_text_hidden_under_a_merge_is_told_and_the_split_entry_shows_it() {
+    let mut page = Page::of(|state| {
+        let after_id = state.root_blocks().last().copied();
+        let _ = state.handle_command(ProseCommand::InsertTable {
+            parent_id: None,
+            after_id,
+            rows: Len::new(1),
+            cols: Len::new(2),
+        });
+    })
+    .await;
+    let table = blocks(&page)
+        .into_iter()
+        .find(|block| page.state.block_type_of(block) == Some(BlockType::Table))
+        .expect("a table");
+    let mut peer = ambre_prose::logic::ProseState::with_peer(ambre_core::PeerId::new(3)).unwrap();
+    let _ = peer.import_snapshot(&page.state.export_snapshot()).unwrap();
+    page.press_key("ArrowDown", NONE).await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.choose_in_menu("Merge cells").await;
+
+    let row = peer.child_blocks(&table)[0];
+    let cell = peer.child_blocks(&row)[1];
+    let typed = peer.handle_command(ProseCommand::InsertText {
+        block_id: peer.child_blocks(&cell)[0],
+        pos: ambre_core::index::Pos::new(0),
+        text: "late".to_owned(),
+    });
+    let told = page.state.apply_remote(&typed.update.expect("a delta"));
+    page.answer(told);
+    page.settle().await;
+    let toasts = page.texts(".ambre-toast").join(" ");
+    assert!(
+        toasts.contains("hidden under a merged cell"),
+        "{toasts} {:?}",
+        page.sent
+    );
+
+    // The caret goes into the second cell, which shows its text again.
+    page.choose_in_menu("Unmerge").await;
+    page.press_key("ArrowRight", NONE).await;
+    page.raise(InputEvent::Text { text: "!".into() }).await;
+    assert_eq!(grid(&page, &table), [["", "late!"]]);
+}
+
 /// `PROSE-FEAT-119`, `PROSE-FEAT-124`, `PROSE-FEAT-126`: the status bar counts
 /// the words of the document opened. It counts those typed once, after the
 /// typing stops. The pages are those of the new layout.
@@ -270,6 +376,27 @@ async fn the_status_bar_counts_the_document_opened_then_what_is_typed() {
         .iter()
         .filter(|c| matches!(c, ProseCommand::CountWords));
     assert_eq!(recounts.count(), 1);
+}
+
+/// `CHROME-241`, `PROSE-FEAT-508`, `PROSE-FEAT-516`: the head of the panel
+/// counts every word Ctrl with A selects, past the pages the view holds. One
+/// question leaves for it.
+#[wasm_bindgen_test]
+async fn the_panel_counts_a_selection_past_the_pages_in_view() {
+    let mut page = Page::with(&["three small words"; 600]).await;
+    let head = |page: &Page| page.texts(".ambre-ctx-subtitle").join(" ");
+    page.press_key("Home", PRIMARY).await;
+    page.sent.clear();
+    page.press_key("a", PRIMARY).await;
+    assert_eq!(head(&page), "\u{2026}", "the count is on its way");
+    wait(300).await;
+    page.settle().await;
+    assert_eq!(head(&page), "1,800 words");
+    let asked = page
+        .sent
+        .iter()
+        .filter(|c| matches!(c, ProseCommand::CountSelection { .. }));
+    assert_eq!(asked.count(), 1);
 }
 
 /// `PROSE-082`: a new orientation picked in the panel lays the whole document
@@ -458,13 +585,17 @@ async fn the_spelling_menu_shows_its_suggestions_and_sends_the_row_pressed() {
         page.press_labelled(".ambre-ctx-item", row).await;
     }
     let picks = page.sent.iter().filter_map(|command| match command {
-        ProseCommand::CorrectSpelling {
+        ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
             range: at,
             replacement,
             ..
-        } => Some((replacement.as_str().to_owned(), *at)),
-        ProseCommand::IgnoreSpelling { range: at, .. } => Some(("ignore".to_owned(), *at)),
-        ProseCommand::AddToDictionary { range: at, .. } => Some(("add".to_owned(), *at)),
+        }) => Some((replacement.as_str().to_owned(), *at)),
+        ProseCommand::Spelling(SpellingCommand::IgnoreSpelling { range: at, .. }) => {
+            Some(("ignore".to_owned(), *at))
+        }
+        ProseCommand::Spelling(SpellingCommand::AddToDictionary { range: at, .. }) => {
+            Some(("add".to_owned(), *at))
+        }
         _ => None,
     });
     let expected = ["the", "ignore", "add"].map(|pick| (pick.to_owned(), range));
@@ -522,16 +653,13 @@ async fn a_letter_typed_at_the_end_of_a_mark_follows_the_registry() {
 
     let mut page = Page::of(|state| {
         let block_id = append(state, BlockInit::Paragraph, "Hello");
-        let _ = state.handle_command(ProseCommand::ApplyMark {
+        let _ = state.handle_command(gestures::mark(
             block_id,
-            range: ambre_core::index::Span::from_usize_range(0..5),
-            key: "a".into(),
-            value: ambre_prose::message::mark::validate_value(
-                &"a".into(),
-                Some("https://example.com"),
-            )
-            .ok(),
-        });
+            ambre_core::index::Span::from_usize_range(0..5),
+            "a".into(),
+            ambre_prose::message::mark::validate_value(&"a".into(), Some("https://example.com"))
+                .ok(),
+        ));
     })
     .await;
     page.press_key("End", PRIMARY).await;

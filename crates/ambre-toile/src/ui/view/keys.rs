@@ -2,6 +2,7 @@
 
 use super::super::arrow;
 use super::*;
+use crate::message::{PlacedBy, RankStep};
 
 impl ToileView {
     /// Release of a key the board held. `Space` is the only one: it arms the
@@ -77,18 +78,16 @@ impl ToileView {
                 // The chords the arrange rows of the panel name: Shift moves
                 // to the end of the order, and the bare bracket one step
                 // (`CHROME-345`, `CHROME-582`).
-                Key::Char(c) if c == KeyChar::new(']') && !self.selection.is_empty() => {
-                    self.run_chord(if shift {
-                        super::menu::BRING_FRONT
-                    } else {
-                        super::menu::FORWARD
-                    });
-                }
-                Key::Char(c) if c == KeyChar::new('[') && !self.selection.is_empty() => {
-                    self.run_chord(if shift {
-                        super::menu::SEND_BACK
-                    } else {
-                        super::menu::BACKWARD
+                // An arrow moves in the order as an element does (`TOILE-043`).
+                Key::Char(c)
+                    if (c == KeyChar::new('[') || c == KeyChar::new(']'))
+                        && !(self.selection.is_empty() && self.arrows.is_empty()) =>
+                {
+                    self.run_chord(match (c == KeyChar::new(']'), shift) {
+                        (true, true) => super::menu::BRING_FRONT,
+                        (true, false) => super::menu::FORWARD,
+                        (false, true) => super::menu::SEND_BACK,
+                        (false, false) => super::menu::BACKWARD,
                     });
                 }
                 Key::Char(KeyChar::L) if shift && !self.selection.is_empty() => {
@@ -209,6 +208,19 @@ impl ToileView {
         }
     }
 
+    /// The one selected element, when the rule of its frame places it.
+    fn lone_placed_by_rule(&self) -> Option<Id<Element>> {
+        let [only] = self.selection.as_slice() else {
+            return None;
+        };
+        self.display.nodes.iter().find_map(|node| match node {
+            DisplayNode::Element(e) if e.id == *only => {
+                (e.placed_by == PlacedBy::Rule).then(|| e.id.clone())
+            }
+            _ => None,
+        })
+    }
+
     /// Move the selection one nudge along the arrow `key` (`TOILE-UI-426`).
     /// On a snapping board a bare arrow reaches the next grid line, and
     /// `Shift` ten lines. Off the grid a bare arrow moves one unit, and
@@ -220,6 +232,17 @@ impl ToileView {
             Key::ArrowLeft => Vec2::new(-1.0, 0.0),
             _ => Vec2::new(1.0, 0.0),
         };
+        // A frame that places its members gives the arrows their rank
+        // (`TOILE-UI-577`).
+        if let Some(id) = self.lone_placed_by_rule() {
+            let step = match key {
+                Key::ArrowUp | Key::ArrowLeft => RankStep::Back,
+                _ => RankStep::Forth,
+            };
+            self.send_edit(ToileCommand::StepInLayout { id, step });
+            self.needs_full = true;
+            return;
+        }
         let step = self.snap_step().filter(|_| size != NudgeSize::Fine);
         let on_grid = step.and_then(|step| {
             super::tool::selection_bounds(&self.selection, &self.display).map(|b| {

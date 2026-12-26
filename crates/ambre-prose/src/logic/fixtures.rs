@@ -10,6 +10,7 @@
 //! (`ProseState::with_peer`) is engine API and stays ungated, as does
 //! `ProseState::import_snapshot`.
 
+use crate::logic::gestures;
 use ambre_core::Version;
 use ambre_core::index::{Len, Pos, Span};
 use std::collections::{BTreeMap, HashMap};
@@ -469,21 +470,21 @@ fn build_styled_document(seed: FixtureSeed) -> Result<ProseState, FixtureError> 
     )?;
     run(
         &mut state,
-        ProseCommand::ApplyMark {
-            block_id: block_id(body),
-            range: Span::<DocChar>::from_usize_range(0..7),
-            key: "b".into(),
-            value: None,
-        },
+        gestures::mark(
+            block_id(body),
+            Span::<DocChar>::from_usize_range(0..7),
+            "b".into(),
+            None,
+        ),
     )?;
     run(
         &mut state,
-        ProseCommand::ApplyMark {
-            block_id: block_id(body),
-            range: Span::<DocChar>::from_usize_range(16..30),
-            key: "i".into(),
-            value: None,
-        },
+        gestures::mark(
+            block_id(body),
+            Span::<DocChar>::from_usize_range(16..30),
+            "i".into(),
+            None,
+        ),
     )?;
 
     run(

@@ -7,6 +7,7 @@
 //! this shape reachable at all (`PROSE-024`).
 
 use crate::logic::ProseState;
+use crate::logic::gestures;
 use crate::logic::tables::tests::{cell_at, document_with_table, texts, type_in};
 use crate::message::DocChar;
 use crate::message::HeadingLevel;
@@ -128,21 +129,21 @@ fn two_peers_writing_one_size_merge_to_one_value() {
     // canonical form makes both write the same bytes (`PROSE-008`,
     // `PROSE-091`).
     let from_alice = alice
-        .handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..5),
-            key: "fs".into(),
-            value: Some(crate::logic::document::mark::test_value("11.0")),
-        })
+        .handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..5),
+            "fs".into(),
+            Some(crate::logic::document::mark::test_value("11.0")),
+        ))
         .update
         .expect("a delta");
     let from_bob = bob
-        .handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..5),
-            key: "fs".into(),
-            value: Some(crate::logic::document::mark::test_value("11")),
-        })
+        .handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..5),
+            "fs".into(),
+            Some(crate::logic::document::mark::test_value("11")),
+        ))
         .update
         .expect("a delta");
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
@@ -424,9 +425,14 @@ fn a_join_and_a_concurrent_edit_converge() {
         .update
         .expect("a delta");
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    // The letter Alice never saw comes back in the joined text, from Bob.
+    let kept = bob.take_kept_text().update.expect("the letter of Bob");
+    alice.apply_remote(&kept);
+    assert!(alice.take_kept_text().update.is_none(), "written once");
 
     assert_eq!(rendered(&alice), rendered(&bob));
     assert_eq!(alice.root_blocks(), vec![first]);
+    assert_eq!(alice.text_of(&first).as_deref(), Some("headtail!"));
 }
 
 /// Two peers appending to one list read the same ordinal on every item
@@ -670,12 +676,12 @@ fn mark(
     value: Option<&str>,
 ) -> ambre_core::Payload<ambre_core::DeltaBytes> {
     state
-        .handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
-            key: key.into(),
-            value: value.map(crate::logic::document::mark::test_value),
-        })
+        .handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
+            key.into(),
+            value.map(crate::logic::document::mark::test_value),
+        ))
         .update
         .expect("a delta")
 }
@@ -744,10 +750,10 @@ fn a_row_insert_and_a_concurrent_edit_in_the_table_converge() {
     let (mut alice, mut bob, table) = two_peers_with_table(2, 2);
     let first_row = alice.grid_of(&table).expect("a table").rows[0];
     let from_alice = alice
-        .handle_command(ProseCommand::InsertTableRow {
-            table_id: crate::logic::outcome::block_id(table),
-            after_row: Some(crate::logic::outcome::block_id(first_row)),
-        })
+        .add_table_row(
+            crate::logic::outcome::block_id(table),
+            Some(crate::logic::outcome::block_id(first_row)),
+        )
         .update
         .expect("a delta");
     let cell = cell_at(&bob, table, 1, 1);
@@ -763,11 +769,10 @@ fn a_row_insert_and_a_concurrent_edit_in_the_table_converge() {
 fn a_column_insert_and_a_concurrent_edit_in_the_table_converge() {
     let (mut alice, mut bob, table) = two_peers_with_table(2, 2);
     let from_alice = alice
-        .handle_command(ProseCommand::InsertTableCol {
-            table_id: crate::logic::outcome::block_id(table),
-            at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
-            width: None,
-        })
+        .add_table_col(
+            crate::logic::outcome::block_id(table),
+            Pos::<ambre_bus::app::grid::Col>::new(1),
+        )
         .update
         .expect("a delta");
     let cell = cell_at(&bob, table, 0, 1);
@@ -786,10 +791,10 @@ fn a_row_inserted_between_the_corners_widens_the_region_on_both_peers() {
     bob.apply_remote(&merged);
     let first_row = alice.grid_of(&table).expect("a table").rows[0];
     let from_alice = alice
-        .handle_command(ProseCommand::InsertTableRow {
-            table_id: crate::logic::outcome::block_id(table),
-            after_row: Some(crate::logic::outcome::block_id(first_row)),
-        })
+        .add_table_row(
+            crate::logic::outcome::block_id(table),
+            Some(crate::logic::outcome::block_id(first_row)),
+        )
         .update
         .expect("a delta");
     let anchor = cell_at(&bob, table, 0, 0);
@@ -804,15 +809,15 @@ fn a_row_inserted_between_the_corners_widens_the_region_on_both_peers() {
 
 #[test]
 fn a_column_inserted_between_the_corners_widens_the_region_on_both_peers() {
-    let (mut alice, mut bob, table) = two_peers_with_table(2, 3);
+    // The region leaves the last row free, so a selection of one column fits.
+    let (mut alice, mut bob, table) = two_peers_with_table(3, 3);
     let merged = merge_cells(&mut alice, table, (0, 0), (1, 1));
     bob.apply_remote(&merged);
     let from_alice = alice
-        .handle_command(ProseCommand::InsertTableCol {
-            table_id: crate::logic::outcome::block_id(table),
-            at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
-            width: None,
-        })
+        .add_table_col(
+            crate::logic::outcome::block_id(table),
+            Pos::<ambre_bus::app::grid::Col>::new(1),
+        )
         .update
         .expect("a delta");
     let anchor = cell_at(&bob, table, 0, 0);
@@ -820,7 +825,7 @@ fn a_column_inserted_between_the_corners_widens_the_region_on_both_peers() {
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
     let seen = grid_and_regions(&alice, table);
     assert_eq!(seen, grid_and_regions(&bob, table));
-    assert_eq!(seen, (2, vec![(0, 0, 1, 2)]));
+    assert_eq!(seen, (3, vec![(0, 0, 1, 2)]));
 }
 
 #[test]
@@ -867,6 +872,40 @@ fn a_merge_over_text_typed_at_once_masks_it_and_reports_it() {
     );
     assert_eq!(texts(&alice, table)[0][1], "typed meanwhile");
     assert_eq!(texts(&alice, table), texts(&bob, table));
+}
+
+/// `PROSE-FEAT-493`: a masked cell is reported once. Each letter its author
+/// adds under the merge reports nothing. Once an unmerge showed the text, a
+/// merge that masks it again reports it again.
+#[test]
+fn a_masked_cell_is_reported_once_until_it_shows_again() {
+    let (mut alice, mut bob, table) = two_peers_with_table(2, 2);
+    let reports = |events: &[ProseEvent]| {
+        let masked =
+            |event: &&ProseEvent| matches!(event, ProseEvent::MergeConflictDetected { .. });
+        events.iter().filter(masked).count()
+    };
+    let from_alice = merge_cells(&mut alice, table, (0, 0), (0, 1));
+    let covered = cell_at(&bob, table, 0, 1);
+    for letter in ["o", "n", "e"] {
+        let delta = type_in(&mut bob, covered, letter).expect("a delta");
+        let told = reports(&alice.apply_remote(&delta));
+        assert_eq!(told, usize::from(letter == "o"), "{letter}");
+    }
+    assert_eq!(reports(&bob.apply_remote(&from_alice)), 1);
+
+    let anchor = crate::logic::outcome::block_id(cell_at(&alice, table, 0, 0));
+    let parted = alice.handle_command(ProseCommand::UnmergeTableCell { cell_id: anchor });
+    bob.apply_remote(&parted.update.expect("a delta"));
+    let cleared = alice.handle_command(ProseCommand::DeleteText {
+        block_id: alice.child_blocks(&crate::logic::outcome::block_id(covered))[0],
+        range: Span::new(Pos::<DocChar>::ZERO, Pos::<DocChar>::new(3)),
+    });
+    bob.apply_remote(&cleared.update.expect("a delta"));
+    let merged_again = merge_cells(&mut bob, table, (0, 0), (0, 1));
+    let more = type_in(&mut alice, covered, "more").expect("a delta");
+    assert_eq!(reports(&alice.apply_remote(&merged_again)), 1);
+    assert_eq!(reports(&bob.apply_remote(&more)), 1);
 }
 
 #[test]

@@ -57,7 +57,12 @@ export function next_test(name) {
   }
   restore(document.documentElement, first.html);
   restore(document.body, first.body);
-  history.replaceState(null, "", first.address);
+  // Chrome drops a change of address in silence past 200 in ten seconds, and a
+  // test that opens a document would then read the old one. So a test that
+  // left the address alone costs none.
+  if (location.href !== first.address || history.state !== null) {
+    history.replaceState(null, "", first.address);
+  }
   document.title = first.title;
   localStorage.clear();
   sessionStorage.clear();

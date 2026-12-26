@@ -334,6 +334,53 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
+        // Version 17: a workbook of two rows and one column, under a name and
+        // two rules. The name held positions, and each rule a first cell and an
+        // extent. The step to 18 writes the lines there (`TRAME-404`,
+        // `TRAME-409`).
+        17 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 17_i64)
+                .expect("version 17");
+            doc.get_map(crate::logic::document::schema::Root::Sheets.as_str())
+                .insert(sheet.as_str(), "Sheet1")
+                .expect("a sheet");
+            for (root, lines) in [
+                (
+                    SheetRoot::Rows,
+                    &["0000000000000001_00000000", "0000000000000001_00000001"][..],
+                ),
+                (SheetRoot::Cols, &["0000000000000001_00000002"]),
+            ] {
+                let list = doc.get_movable_list(SheetContainer::of(root, &sheet).as_str());
+                for line in lines {
+                    list.push(*line).expect("a line");
+                }
+            }
+            doc.get_map(crate::logic::document::schema::Root::NamedRanges.as_str())
+                .insert("TOTAL", "A1:A2")
+                .expect("a name");
+            let first = "0000000000000001_00000000:0000000000000001_00000002";
+            // The records of version 17, byte by byte: two rows, one column, a
+            // list of "v" that rejects, and no message.
+            let rule: &[u8] = &[2, 1, 0, 1, 1, b'v', 0, 0];
+            doc.get_map(SheetContainer::of(SheetRoot::Validations, &sheet).as_str())
+                .insert(first, loro::LoroValue::Binary(rule.to_vec().into()))
+                .expect("a validation");
+            // The first cell, two rows, one column, priority 0, the blank cells,
+            // and a style that is bold alone.
+            let mut format = vec![51];
+            format.extend(first.as_bytes());
+            format.extend([2, 1, 0, 7, 0, 0, 1]);
+            doc.get_map(SheetContainer::of(SheetRoot::CondFormats, &sheet).as_str())
+                .insert("rule", loro::LoroValue::Binary(format.into()))
+                .expect("a conditional format");
+            doc.commit();
+            doc
+        }
         _ => panic!("the step from version {from} has no canonical workbook: write one here"),
     }
 }

@@ -33,6 +33,13 @@ pub struct AxisView<L: Axis> {
     pub(super) registers: HashMap<HidingKey, Vec<Element>>,
 }
 
+/// The side of a deleted line on which its nearest neighbour is read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    After,
+    Before,
+}
+
 /// The visible element of each line, and its slot, keyed by uid.
 type Winners = HashMap<Uid, (ElementId, Pos<Slot>)>;
 
@@ -335,6 +342,27 @@ impl<L: Axis> AxisView<L> {
         self.pos(&element.uid)
     }
 
+    /// The shown line nearest to `element` on `side` of it, itself while it
+    /// shows. A deleted line keeps its place in the list until the sweep, so a
+    /// walk of the list finds its neighbour. `None` past the last one, and once
+    /// the sweep took the element.
+    #[must_use]
+    pub fn nearest(&self, element: &Element, side: Side) -> Option<Pos<L>> {
+        if let Some(pos) = self.pos_of_element(element) {
+            return Some(pos);
+        }
+        let (gone, _) = self
+            .elements
+            .iter_enumerated()
+            .find(|(_, held)| held.id == element.id)?;
+        let mut shown = self.shown.iter_enumerated();
+        match side {
+            Side::After => shown.find(|(_, slot)| **slot > gone),
+            Side::Before => shown.take_while(|(_, slot)| **slot < gone).last(),
+        }
+        .map(|(pos, _)| pos)
+    }
+
     /// The lines in grid order.
     #[must_use]
     pub fn lines(&self) -> &IdxVec<L, Uid> {
@@ -564,59 +592,9 @@ impl<L: Axis> AxisView<L> {
         }
     }
 
-    /// The slot each element of `uid` sits at, last first, for a delete that
-    /// removes every one of them (`TRAME-269`).
-    pub(super) fn slots_of(&self, uid: &Uid) -> Vec<Pos<Slot>> {
-        let mut slots: Vec<Pos<Slot>> = self
-            .elements
-            .iter_enumerated()
-            .filter(|(_, e)| e.uid == *uid && !self.is_concealed(&e.id))
-            .map(|(slot, _)| slot)
-            .collect();
-        slots.reverse();
-        slots
-    }
-
-    /// Remove every element of the line `uid` from the view, as
-    /// [`Axes::delete`] removes them from the list, with no read of the list.
-    /// `None` when the view skipped an element it could not read, where its
-    /// slots and the list's differ, or when `uid` shows no line. The view is
-    /// then left half edited, so the caller drops it.
-    pub(super) fn remove_line(&mut self, uid: &Uid) -> Option<()> {
-        if self.read == LineRead::Skipped {
-            return None;
-        }
-        let pos = self.pos(uid)?;
-        // A hidden element stays: its register may still bring it back.
-        let removed: Vec<Pos<Slot>> = self
-            .elements
-            .iter_enumerated()
-            .filter(|(_, e)| e.uid == *uid && !self.is_concealed(&e.id))
-            .map(|(slot, _)| slot)
-            .collect();
-        let next = self;
-        for slot in removed.iter().rev() {
-            let element = next.elements.remove(*slot)?;
-            next.owner.remove(&element.id);
-        }
-        next.lines.remove(pos)?;
-        next.shown.remove(pos)?;
-        next.at.remove(uid);
-        next.hidden_of.remove(uid);
-        for shown in next.shown.iter_mut() {
-            let before = *shown;
-            for _ in removed.iter().filter(|r| **r < before) {
-                *shown = shown.prev()?;
-            }
-        }
-        next.renumber_from(pos);
-        Some(())
-    }
-
     /// Insert the minted line `uid` before the line at `at`, as
     /// [`Axes::insert`] writes it, with no read of the list. `None` where the
-    /// view and the list may differ, as for
-    /// [`remove_line`](Self::remove_line), or when `uid` already names a line.
+    /// view and the list may differ, or when `uid` already names a line.
     pub(super) fn insert_minted(&mut self, at: Pos<L>, uid: Uid) -> Option<()> {
         let element = Element::minted(uid);
         if self.read == LineRead::Skipped

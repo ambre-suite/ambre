@@ -1,8 +1,8 @@
 //! The data-oriented display structures (`toile-engine`).
 
 use super::{
-    Body, CommentPin, ElementKind, ElementStyle, EndCaps, InputFocus, LinkTarget, LockState,
-    ReactionCounts, Viewport, WebAddress,
+    Body, CommentPin, ElementKind, ElementStyle, EndCaps, FlowShape, InputFocus, LinkTarget,
+    LockState, PathType, ReactionCounts, Viewport, WebAddress,
 };
 use ambre_core::id::{Connector, Document, Element, Id};
 use ambre_core::{Board, DocType, Px, Rgba, Validated};
@@ -104,6 +104,10 @@ pub struct DisplayElement {
     /// group is what the frame holds then (`toile-frames`). A live drag of a
     /// frame paints its members at their new place through this edge.
     pub frame: Option<Id<Element>>,
+    /// The rule of a frame that has one (`toile-auto-layout`).
+    pub laid: Option<Box<super::LaidFrame>>,
+    /// Who places the element.
+    pub placed_by: super::PlacedBy,
 }
 
 #[derive(Clone)]
@@ -114,6 +118,8 @@ pub enum DisplayGeom {
     Ellipse(Body),
     /// A triangle, and its text label (`TOILE-309`).
     Triangle(Body),
+    /// A shape of a flow chart, and its text label (`TOILE-309`).
+    Flow(FlowShape, Body),
     Path(BezPath),
     /// Sticky note: a filled, rounded card (background = `style.fill`) with the
     /// body drawn on top in a fixed readable ink. Distinct from `Text`
@@ -156,6 +162,7 @@ impl DisplayGeom {
             Self::Rect(t)
             | Self::Ellipse(t)
             | Self::Triangle(t)
+            | Self::Flow(_, t)
             | Self::Sticky(t)
             | Self::Text(t) => Some(t),
             _ => None,
@@ -168,6 +175,7 @@ impl DisplayGeom {
             Self::Rect(t)
             | Self::Ellipse(t)
             | Self::Triangle(t)
+            | Self::Flow(_, t)
             | Self::Sticky(t)
             | Self::Text(t) => Some(t),
             _ => None,
@@ -183,6 +191,7 @@ impl fmt::Debug for DisplayGeom {
             Self::Rect(body) => f.debug_tuple("Rect").field(body).finish(),
             Self::Ellipse(body) => f.debug_tuple("Ellipse").field(body).finish(),
             Self::Triangle(body) => f.debug_tuple("Triangle").field(body).finish(),
+            Self::Flow(shape, body) => f.debug_tuple("Flow").field(shape).field(body).finish(),
             Self::Path(path) => f.debug_tuple("Path").field(path).finish(),
             Self::Sticky(body) => f.debug_tuple("Sticky").field(body).finish(),
             Self::Text(body) => f.debug_tuple("Text").field(body).finish(),
@@ -213,6 +222,8 @@ pub struct DisplayConnector {
     pub id: Id<Connector>,
     /// Already routed against the current bounds (`toile-connectors`).
     pub path: BezPath,
+    /// How the line joins its two ends, which the controls show.
+    pub path_type: PathType,
     pub style: ElementStyle,
     pub arrows: EndCaps,
     /// The edge caption, empty when the arrow carries none. Read from the
@@ -226,6 +237,7 @@ impl fmt::Debug for DisplayConnector {
         f.debug_struct("DisplayConnector")
             .field("id", &self.id)
             .field("path", &self.path)
+            .field("path_type", &self.path_type)
             .field("style", &self.style)
             .field("arrows", &self.arrows)
             .field("label", &ambre_core::RedactedChars::of(&self.label))

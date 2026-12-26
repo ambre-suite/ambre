@@ -85,6 +85,11 @@ impl EffectiveStyle {
             built_in == Some(document::BuiltInStyle::Code)
                 || document::block_type_of(tree, id) == Some(crate::message::BlockType::CodeBlock),
         );
+        // A code block is laid out in the face the cascade names, which its
+        // style and its marks still replace (`PROSE-UI-679`).
+        if style.text_kind == TextKind::Code {
+            style.font_family = document::style::MONOSPACE;
+        }
         style.tab_stops = document::read_tab_stops(tree, id);
         style.drop_cap = document::read_drop_cap(tree, id);
         // A heading takes the heading font, and the body font while the

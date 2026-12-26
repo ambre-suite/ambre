@@ -11,9 +11,8 @@ use ambre_core::id::{Element, Id};
 use kurbo::Rect;
 
 use super::ToileState;
-use super::codec::{bin_of, str_of};
+use super::codec::str_of;
 use super::names::{ConnectorKey, ElementKey};
-use crate::logic::connector::anchor_point;
 use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::interop::{PptxConnector, PptxElement, PptxExport, PptxSlideSource, export_pptx};
 
@@ -92,7 +91,7 @@ impl ToileState {
                     let stroke = match element.kind {
                         ElementKind::Drawing => self
                             .element_map(id)
-                            .map(|em| self.stroke_of(&em))
+                            .map(|em| self.stroke_of(&em, element.rect))
                             .unwrap_or_default(),
                         _ => Vec::new(),
                     };
@@ -119,8 +118,8 @@ impl ToileState {
                 NodeId::Element(_) => None,
             })
             .filter_map(|(id, conn)| {
-                let hull = conn.hull(&self.bounds)?;
-                if !meets(hull, region) {
+                let ends = conn.ends(self.standing())?;
+                if !meets(conn.hull(ends), region) {
                     return None;
                 }
                 let cm = self.connector_map(id)?;
@@ -133,13 +132,13 @@ impl ToileState {
                 Some(PptxConnector {
                     from: conn.from.clone(),
                     from_anchor: conn.from_anch,
-                    start: anchor_point(self.bounds.get(&conn.from)?, conn.from_anch),
+                    start: ends[0],
                     to: conn.to.clone(),
                     to_anchor: conn.to_anch,
-                    end: anchor_point(self.bounds.get(&conn.to)?, conn.to_anch),
+                    end: ends[1],
                     path: conn.path_type,
                     caps: conn.arrows,
-                    style: self.style_read(bin_of(&cm, ConnectorKey::Style).as_deref()),
+                    style: self.style_read(&cm),
                     caption,
                 })
             })

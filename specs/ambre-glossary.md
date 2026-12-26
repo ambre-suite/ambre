@@ -208,6 +208,10 @@
 | reader convention | which locale a reader sees and types numbers in (`NumberConvention`) | | `1-Foundations/ambre-spec-locale.md` |
 | reader locale | the locale a reader holds on their own device | | `1-Foundations/ambre-spec-locale.md` |
 | neutral forms | how a number and a date are written when no locale resolves | | `1-Foundations/ambre-spec-locale.md` |
+| chart | figures turned into a drawing of marks, axes and a legend | | `1-Foundations/ambre-spec-charts.md` |
+| chart kind | the shape a chart gives its values, one of eight | | `1-Foundations/ambre-spec-charts.md` |
+| series | the values of a chart that share a name and a colour | | `1-Foundations/ambre-spec-charts.md` |
+| reduction | the points kept of a long series, for the pixels there are | decimation, downsampling | `1-Foundations/ambre-spec-charts.md` |
 | heading number | the counters drawn in front of a heading | | `4-Prose/features/ambre-spec-prose-headings.md` |
 | headings list | the headings of a document by level, which a reader moves by | | `4-Prose/features/ambre-spec-prose-headings.md` |
 | heading in view | the heading of the section at the top of the canvas | | `4-Prose/features/ambre-spec-prose-viewport.md` |

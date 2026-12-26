@@ -19,6 +19,7 @@
 //! and an unchanged type leaves the shape identical (`SCHEMA-017`). That half
 //! is the reading belt's, in `schema_reading_tests.rs`, over this same scenario.
 
+use crate::logic::gestures;
 use crate::message::DocChar;
 use crate::message::MarkKey;
 use ambre_core::crdt::CrdtName;
@@ -34,8 +35,8 @@ use crate::logic::document::schema::{MIGRATIONS, SCHEMA_VERSION};
 use crate::logic::outcome::tree_id;
 use crate::message::HeadingLevel;
 use crate::message::{
-    Align, BlockInit, CellBorder, LineHeight, LineSpacingMultiple, ListStyle, OrderedStyle,
-    ParagraphStyle, ProseCommand, VAlign,
+    Align, BlockInit, CellFormat, LineHeight, LineSpacingMultiple, ListStyle, OrderedStyle,
+    ParagraphStyle, ProseCommand, StyleCommand, VAlign,
 };
 use ambre_core::{Authored, Instant, PrintLength, Pt};
 
@@ -376,15 +377,13 @@ fn last_child(state: &ProseState) -> Option<crate::message::BlockId> {
 fn write_a_picture(state: &mut ProseState) {
     use crate::message::{DisplaySize, ImageAlign};
     use ambre_core::{Doc, Px};
-    state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        // No anchor: the block lands last among the root's children, after
-        // the bands and the note.
-        after_id: None,
-        content_hash: crate::logic::tests::hash_of('a'),
-        alt: ambre_core::Validated::new("A lighthouse."),
-        size: DisplaySize::new(Px::<Doc>::new(320.0), Px::<Doc>::new(240.0)),
-    });
+    state.insert_picture(
+        None,
+        None,
+        &crate::logic::tests::hash_of('a'),
+        &ambre_core::Validated::new("A lighthouse."),
+        DisplaySize::new(Px::<Doc>::new(320.0), Px::<Doc>::new(240.0)),
+    );
     let Some(picture) = last_child(state) else {
         panic!("the scenario inserted a picture");
     };
@@ -521,8 +520,11 @@ pub(super) fn document_of_every_key() -> ProseState {
     for key in mark_roots_to_apply() {
         // The style path refuses an anchor its own command owns
         // (`PROSE-FEAT-298`). The scenario still has to reach every root, so
-        // it lays those marks on the body directly.
-        if crate::logic::document::mark::is_owned_anchor(&key) {
+        // it lays those marks on the body directly. A run takes the capitals
+        // and the regular weight from an import alone, which lays them so too.
+        if crate::logic::document::mark::is_owned_anchor(&key)
+            || matches!(key.as_str(), "cp" | "rg")
+        {
             let body = document::get_block_text(&state.doc, &crate::logic::outcome::tree_id(root));
             let value = mark_value_for(key.as_str());
             let text = value
@@ -534,12 +536,12 @@ pub(super) fn document_of_every_key() -> ProseState {
             state.doc.commit();
             continue;
         }
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: root,
-            range: Span::<DocChar>::from_usize_range(0..3),
-            key: key.clone(),
-            value: mark_value_for(key.as_str()),
-        });
+        state.handle_command(gestures::mark(
+            root,
+            Span::<DocChar>::from_usize_range(0..3),
+            key.clone(),
+            mark_value_for(key.as_str()),
+        ));
     }
     // Written last, so the blocks and the operations of every earlier line
     // keep the names and the counters version 1 froze them under.
@@ -568,17 +570,19 @@ fn write_the_styles(state: &mut ProseState, root: crate::message::BlockId) {
         StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::LowerRoman))),
     ];
     for edit in edits {
-        state.handle_command(ProseCommand::EditStyle {
+        state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
             style: heading.clone(),
             edit,
-        });
+        }));
     }
-    state.handle_command(ProseCommand::CreateStyleFromSelection {
-        anchor: (root, Pos::<DocChar>::ZERO),
-        focus: (root, Pos::<DocChar>::new(3)),
-        name: ambre_core::Opaque::new("Lead".to_owned()),
-        kind: crate::logic::document::sheet::StyleKind::Character,
-    });
+    state.handle_command(ProseCommand::Style(
+        StyleCommand::CreateStyleFromSelection {
+            anchor: (root, Pos::<DocChar>::ZERO),
+            focus: (root, Pos::<DocChar>::new(3)),
+            name: ambre_core::Opaque::new("Lead".to_owned()),
+            kind: crate::logic::document::sheet::StyleKind::Character,
+        },
+    ));
     let sheet = crate::logic::document::sheet::read_sheet(&state.doc, &state.roots);
     let made = sheet
         .iter()
@@ -586,7 +590,9 @@ fn write_the_styles(state: &mut ProseState, root: crate::message::BlockId) {
     let Some(lead) = made.map(|(id, _)| id.clone()) else {
         panic!("the scenario could not make a style");
     };
-    state.handle_command(ProseCommand::DeleteStyle { style: lead });
+    state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: lead,
+    }));
 }
 
 /// Both sides shown, the first page's own bands on, one band aligned, a
@@ -709,16 +715,18 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
     });
     let last = crate::logic::tables::tests::cell_at(state, tree_id(table), 1, 1);
     let cell = crate::logic::outcome::block_id(last);
-    state.handle_command(ProseCommand::SetCellStyle {
-        cell_id: cell,
-        bg: Some(ambre_core::Rgb::from_bits(0x00ff_8800)),
-        valign: Some(VAlign::Middle),
-        border: Some(CellBorder {
-            width: PrintLength::<Pt>::new(0.5),
-            color: ambre_core::Rgb::from_bits(0x0000_0000),
-        }),
-        padding: Some(PrintLength::<Pt>::new(4.0)),
-    });
+    for format in [
+        CellFormat::Fill(Some(ambre_core::Rgb::from_bits(0x00ff_8800))),
+        CellFormat::VAlign(VAlign::Middle),
+        CellFormat::Padding(PrintLength::<Pt>::new(4.0)),
+    ] {
+        state.format_cell(cell, format);
+    }
+    state.write_old_border(
+        &last,
+        PrintLength::<Pt>::new(0.5),
+        ambre_core::Rgb::from_bits(0x0000_0000),
+    );
     state.handle_command(ProseCommand::DrawTableBorders(
         crate::message::TableBorders {
             table_id: table,
@@ -895,6 +903,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
+        // Version 8: a document that stores an empty title. The step to 9
+        // deletes the key.
+        8 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
+            let _ = meta.insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 8_i64);
+            let _ = meta.insert("title", "");
+            doc.commit();
+            doc
+        }
         _ => panic!("the step from version {from} has no canonical document: write one here"),
     }
 }
@@ -1051,10 +1070,10 @@ fn a_key_appearing_moves_the_shape() {
 fn a_value_type_changing_moves_the_shape() {
     let state = document_of_every_key();
     let before = render(&shape_of(&state.doc));
-    // `title` is seeded as a string; the same key under a number is the drift
+    // `locale` is stored as a string; the same key under a number is the drift
     // a reviewer cannot be asked to spot.
     document::meta(&state.doc)
-        .insert(document::MetaKey::Title, 1_i64)
+        .insert(document::MetaKey::Locale, 1_i64)
         .expect("the register takes a key");
     assert_ne!(
         before,

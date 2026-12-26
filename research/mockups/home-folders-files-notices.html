@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Ambre home: folders, office files and notices</title>
+<meta name="claude:search" content="An interactive mockup of the home of an office suite: personal folders, an office file opened as a new document, and the notices of a share and of a comment, on desktop and phone, in light and dark, with the questions to approve.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* The tokens of shared-chrome.html. A mock takes its own theme from .light or .dark. */
+:root,.light{--bg:#f6f4f0;--surface:#fff;--sunken:#efece6;--line:#e3ddd3;--line-strong:#cfc7ba;--ink:#1f1b16;--muted:#6f675c;--accent:#b4530b;--accent-ink:#fff;--accent-soft:#f6e3d1;--shadow:0 1px 2px #1f1b1614,0 6px 20px #1f1b1617;color-scheme:light}
+.dark{--bg:#13110e;--surface:#1d1a16;--sunken:#171511;--line:#312c25;--line-strong:#453e35;--ink:#eee8df;--muted:#a59a89;--accent:#ec8a3c;--accent-ink:#1d1206;--accent-soft:#3a2614;--shadow:0 1px 2px #0006,0 8px 24px #0008;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root{--bg:#13110e;--surface:#1d1a16;--sunken:#171511;--line:#312c25;--line-strong:#453e35;--ink:#eee8df;--muted:#a59a89;--accent:#ec8a3c;--accent-ink:#1d1206;--accent-soft:#3a2614;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px 60px}
+main{max-width:1180px;margin:auto;display:grid;gap:22px}
+h1{font-size:30px;line-height:1.1;margin:0}h2{font-size:19px;margin:14px 0 0}p{margin:0;max-width:75ch}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;text-align:left;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.switches{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{padding:7px 12px}.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.scroll{overflow-x:auto}
+.mock{position:relative;background:var(--surface);color:var(--ink);overflow:hidden;display:grid;font-size:13px}
+.phone{width:360px;max-width:100%;height:690px;border:9px solid #1a1814;border-radius:40px;grid-template-rows:52px 1fr;font-size:14px}
+.phones{display:flex;gap:28px;flex-wrap:wrap}
+figure{margin:0;display:grid;gap:8px}figcaption{font-size:13px;color:var(--muted)}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);position:relative}
+.top b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top small{color:var(--muted);white-space:nowrap}.grow{flex:1}
+.btn{padding:6px 12px;border:1px solid var(--line-strong);border-radius:8px;font-weight:600;background:var(--surface);white-space:nowrap}
+.btn.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.icon{width:32px;height:32px;display:grid;place-items:center;border-radius:8px}.icon:hover,.it:hover{background:var(--sunken)}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 11px system-ui;grid-row:1/3}
+.pop{position:absolute;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:210px}
+.it{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border-radius:8px}.it.hot{color:var(--accent);font-weight:600}
+.toast{position:absolute;z-index:8;left:50%;bottom:18px;translate:-50%;background:var(--ink);color:var(--surface);border-radius:10px;padding:9px 14px;display:flex;gap:14px;width:max-content;max-width:calc(100% - 24px)}.toast button{font-weight:700;text-decoration:underline}
+.veil{position:absolute;inset:0;z-index:9;background:#0006;display:grid;place-items:center;padding:16px}
+.dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:400px;display:grid;gap:12px;box-shadow:var(--shadow)}.dialog h3{margin:0;font-size:16px}.dialog div{display:flex;gap:8px;justify-content:flex-end}
+table.cmp{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}.cmp td,.cmp th{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}.cmp th{background:var(--sunken)}
+ol{margin:0;padding-left:26px;display:grid;gap:16px;max-width:85ch}ol li::marker{font-weight:700;color:var(--accent)}ol b{display:block}ol .alt{color:var(--muted)}
+a{color:var(--accent)}
+
+.desk{width:1100px;height:620px;border:1px solid var(--line-strong);border-radius:12px;grid-template:50px 1fr/216px 1fr}
+.side{background:var(--sunken);border-right:1px solid var(--line);padding:10px 8px;overflow:auto}
+.side h4{display:flex;align-items:center;margin:14px 4px 2px 10px;font-size:12px;color:var(--muted)}.side h4 span{flex:1}
+.nav{display:flex;align-items:center;gap:9px;width:100%;padding:7px 10px;border-radius:8px}.nav:hover,.nav.on{background:var(--surface)}.nav.on{font-weight:600;color:var(--accent)}.nav em{margin-left:auto;font-style:normal;color:var(--muted);font-weight:400}.nav.drop{outline:2px solid var(--accent)}
+.body{overflow:auto;padding:16px 22px 90px;position:relative}.body h3{margin:0 0 12px;font-size:19px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.body h3 button{color:var(--muted);font-weight:500}
+.make{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.r{position:relative;display:grid;grid-template-columns:30px 1fr 150px 90px 34px;gap:11px;align-items:center;min-height:46px;border-bottom:1px solid var(--line);padding:0 4px;border-radius:6px}.r:hover{background:var(--sunken)}
+.r>button:nth-child(2){font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font:700 11px system-ui;border:1px solid var(--line-strong);background:var(--sunken)}.k.prose{color:#2f6fd6}.k.trame{color:#3f8a2f}.k.toile{color:#8a4fd1}.dark .k.prose{color:#6ea0f0}.dark .k.trame{color:#7cc46a}.dark .k.toile{color:#b48af0}
+.bell{position:relative}.bell i{position:absolute;top:2px;right:0;min-width:16px;height:16px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font:700 10px/16px system-ui;text-align:center}
+.inbox{position:absolute;z-index:7;right:12px;top:48px;width:370px;max-height:500px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px}.inbox header{display:flex;align-items:center;padding:4px 6px}.inbox header b{flex:1;font-size:14px}.inbox header button{color:var(--accent);font-weight:600}
+.n{display:grid;grid-template-columns:28px 1fr 9px;gap:10px;width:100%;padding:10px 8px;border-radius:8px;align-items:start}.n:hover{background:var(--sunken)}.n small{display:block;color:var(--muted)}.n i{width:8px;height:8px;border-radius:50%;margin-top:6px}.n.new i{background:var(--accent)}.n q{display:block}
+.over{position:absolute;inset:8px;z-index:5;border:2px dashed var(--accent);border-radius:12px;background:color-mix(in srgb,var(--surface) 90%,transparent);display:grid;place-items:center;text-align:center;font-size:16px}
+.note{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:14px;display:flex;gap:10px}.note span{flex:1}
+.sheetpage{max-width:560px;margin:auto;background:#fff;color:#1f1b16;border:1px solid var(--line-strong);padding:30px 34px;min-height:380px;font:14px/1.6 "Noto Serif",Georgia,serif}
+.sysnote{display:flex;gap:12px;max-width:380px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line-strong);box-shadow:var(--shadow)}
+.phone .body{padding:12px 14px 90px}.phone .r{grid-template-columns:30px 1fr 44px;min-height:58px}.phone .r .d{display:none}.phone .r>button:nth-child(2) small{display:block;font-weight:400}.desk .r>button:nth-child(2) small{display:none}
+.phone .tabs{position:absolute;z-index:3;inset:auto 0 0;height:62px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line)}.tabs button{display:grid;place-items:center;align-content:center;font-size:11.5px;color:var(--muted)}.tabs .on{color:var(--accent);font-weight:600}
+.phone .inbox,.phone .pop.row{position:absolute;inset:auto 0 0;top:auto!important;right:0!important;width:auto;max-height:75%;border-radius:16px 16px 0 0;padding:12px 10px 22px;z-index:7}.phone .it,.phone .n,.phone .nav{min-height:48px}
+.dialog input{width:100%;padding:9px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);font-size:16px}.dialog .list{display:block;max-height:240px;overflow:auto}
+</style></head><body><main>
+<header><h1>The home: folders, office files, notices</h1><p class="muted" style="margin-top:8px">Three features on one screen. Everything answers a press; the content is a sample.</p></header>
+<div class="switches" id="sw"></div>
+<div class="scroll" id="play"></div>
+<h2>On a phone</h2><div class="phones" id="phones"></div>
+<h2>In dark</h2><div class="scroll" id="dark"></div>
+<h2>The notice of the system, no Ambre tab open</h2>
+<p class="muted">It names no person, no document and no word: the server holds none in the clear, and it stays so. The names show once Ambre opens.</p>
+<div class="sysnote"><span class="av" style="background:var(--accent);color:var(--accent-ink)">A</span><div><b>Ambre</b><br>Something new in your documents</div></div>
+<h2>What the others do</h2>
+<div class="scroll"><table class="cmp"><tr><th></th><th>Seen elsewhere</th><th>Here</th></tr>
+<tr><td>Folders</td><td>Google Drive puts a shared file in a folder of yours through a shortcut, and the file does not move</td><td>every folder is personal, so no shortcut is needed</td></tr>
+<tr><td>Notices</td><td>Notion keeps an inbox: a mention, a reply to your comment. Sketch follows a thread you wrote in. Whimsical groups the replies of one thread</td><td>one list under a bell, one entry per thread</td></tr>
+<tr><td>Office files</td><td>no page of another suite was read for this row</td><td>a new Ambre document, and the file stays as it is</td></tr></table></div>
+<p class="muted">Sources: <a href="https://support.google.com/drive/answer/2375057">Google Drive</a>, <a href="https://www.notion.com/help/updates-and-notifications">Notion</a>, <a href="https://www.sketch.com/docs/sharing-and-collaborating/using-your-workspace/managing-updates-and-notifications/">Sketch</a>, <a href="https://whimsical.com/learn/settings/inbox">Whimsical</a>, read as search excerpts.</p>
+<h2>Questions for the owner</h2><p class="muted">The recommended answer comes first.</p><ol id="q"></ol>
+<h2>What each one needs</h2>
+<div class="scroll"><table class="cmp"><tr><th>Feature</th><th>Where it lives</th><th>What the server learns</th><th>To settle before the code</th></tr>
+<tr><td>Folders</td><td>the sealed settings of the user</td><td>nothing</td><td>the settings must stay under 256 KB: measure a thousand placed documents. Two devices that move folders at once must never make a loop</td></tr>
+<tr><td>Office file</td><td>the readers of Import, run before the document opens</td><td>a new document of a kind, as today</td><td>a file that fails must leave no empty document behind</td></tr>
+<tr><td>Share</td><td>the membership the server already routes</td><td>nothing new</td><td>a share made while every device was off must still show</td></tr>
+<tr><td>Comment</td><td>an update that names who to tell, as a Murmure mention does</td><td>that an update concerns these members, never its text</td><td>the limit of <code>ZK-016</code> grows from channels to documents: a ruling of the owner</td></tr></table></div>
+</main>
+<script>{
+const P={menu:"M4 7h16 M4 12h16 M4 17h16",back:"M19 12H5 M11 6l-6 6 6 6",bell:"M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4",more:"M5 12h.01 M12 12h.01 M19 12h.01",x:"M6 6l12 12 M18 6L6 18",plus:"M12 5v14 M5 12h14",pen:"M4 20l1-5L16 4l4 4L9 19z",trash:"M4 7h16 M6 7l1 13h10l1-13 M9 7V4h6v3",docs:"M6 3h8l4 4v14H6z M14 3v4h4",folder:"M3 6h6l2 3h10v11H3z",users:"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20c0-4 3-6 6-6s6 2 6 6 M16 5a3 3 0 0 1 0 6 M18 14c2 1 3 3 3 6",file:"M12 16V4 M7 9l5-5 5 5 M5 20h14",chat:"M4 5h16v11H9l-5 4z"};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MONO={prose:"Pr",trame:"Tr",toile:"To"};
+const docs=()=>[["Budget 2027","trame","5 min","Shared by Bruno",1],["Product plan","prose","1 h","3 members",0],["Workshop board","toile","3 h","Only you",0],["Customer interviews","prose","Yesterday","Only you",2],["Rooms and travel","trame","Tuesday","Only you",1],["Autumn fair","toile","12 Dec","Shared by Chloe",null],["Minutes of November","prose","30 Nov","Only you",null]].map(([n,k,t,w,f],id)=>({id,n,k,t,w,f}));
+const folders=()=>[{id:1,n:"Finance",up:null},{id:2,n:"Research",up:null},{id:3,n:"Interviews 2026",up:2}];
+const news=()=>[{who:"B",c:"#138a86",t:"<b>Bruno</b> shared <b>Budget 2027</b> with you",s:"You can edit, 5 min",d:0,u:true},{who:"C",c:"#c23a78",t:"<b>Chloe</b> and 1 other answered your comment",q:"Agreed, let us name the lead first.",s:"Product plan, 1 h",d:1,u:true},{who:"B",c:"#138a86",t:"<b>Bruno</b> commented your document",q:"Is this figure the one of June?",s:"Rooms and travel, yesterday",d:4,u:false}];
+function mount(el,o){
+ const S={docs:docs(),folders:folders(),news:news(),at:"docs",menu:null,bell:false,dlg:null,page:null,over:false,toast:null,...o};
+ S.docs[0].f=null;
+ const phone=S.dev==="phone",F=id=>S.folders.find(f=>f.id===id),kids=up=>S.folders.filter(f=>f.up===up),D=id=>S.docs.find(d=>d.id===id);
+ const under=id=>[id,...kids(id).flatMap(f=>under(f.id))],path=id=>id?[...path(F(id).up),F(id)]:[];
+ const say=(t,back)=>{S.toast={t,back}};
+ const tree=(up,depth)=>kids(up).map(f=>`<button class="nav${S.at===f.id?" on":""}" data-a="go" data-id="${f.id}" data-drop="${f.id}" style="padding-left:${10+depth*16}px">${ic("folder")}${esc(f.n)}<em>${S.docs.filter(d=>d.f===f.id).length||""}</em></button>${tree(f.id,depth+1)}`).join("");
+ const pop=items=>`<div class="pop row" role="menu" style="right:4px;top:42px">${items.map(([a,i,t,id])=>`<button class="it" role="menuitem" data-a="${a}" data-id="${id}">${ic(i)}${t}</button>`).join("")}</div>`;
+ const docRow=d=>`<div class="r" draggable="true" data-doc="${d.id}"><span class="k ${d.k}">${MONO[d.k]}</span><button data-a="open" data-id="${d.id}">${esc(d.n)}<small>${d.t}, ${d.w}</small></button><small class="d">${d.f&&S.at!==d.f?F(d.f).n+", ":""}${d.w}</small><small class="d">${d.t}</small><button class="icon" data-a="more" data-id="d${d.id}" aria-label="More for ${esc(d.n)}">${ic("more")}</button>${S.menu==="d"+d.id?pop([["open","docs","Open",d.id],["move","folder","Move to a folder...",d.id]]):""}</div>`;
+ const folRow=f=>`<div class="r" data-drop="${f.id}"><span style="color:var(--muted);display:grid;place-items:center">${ic("folder")}</span><button data-a="go" data-id="${f.id}">${esc(f.n)}<small>Folder</small></button><small class="d">${S.docs.filter(d=>under(f.id).includes(d.f)).length} documents</small><small class="d"></small><button class="icon" data-a="more" data-id="f${f.id}" aria-label="More for ${esc(f.n)}">${ic("more")}</button>${S.menu==="f"+f.id?pop([["ren","pen","Rename",f.id],["sub","plus","New folder inside",f.id],["del","trash","Delete the folder",f.id]]):""}</div>`;
+ function body(){
+  if(S.page)return `<div class="body">${S.page.note?`<div class="note"><span>${S.page.note}</span><button class="icon" data-a="nonote" aria-label="Close">${ic("x")}</button></div>`:""}<div class="sheetpage"><h3 style="font-size:21px">${esc(S.page.n)}</h3><p>The document, in its application.</p>${S.page.q?`<p style="background:#fff3a8;margin-top:12px;padding:4px 8px">The thread of the comment is open: "${esc(S.page.q)}"</p>`:""}</div></div>`;
+  const inF=typeof S.at==="number",list=S.at==="docs"?S.docs:S.at==="shared"?S.docs.filter(d=>d.w.startsWith("Shared by")):S.docs.filter(d=>d.f===S.at),subs=inF?kids(S.at):S.at==="folders"?kids(null):[];
+  const title=inF?`${path(S.at).map((f,i,a)=>i<a.length-1?`<button data-a="go" data-id="${f.id}">${esc(f.n)}</button> /`:esc(f.n)).join(" ")}`:{docs:"Documents",shared:"Shared with me",folders:"Folders"}[S.at];
+  return `<div class="body"><h3>${title}</h3>${S.at==="docs"&&!phone?`<div class="make"><button class="btn">Text</button><button class="btn">Spreadsheet</button><button class="btn">Board</button><button class="btn" data-a="pick">Open a file...</button></div>`:""}
+   ${S.at==="folders"||inF?`<div class="make"><button class="btn" data-a="sub" data-id="${inF?S.at:0}">New folder</button></div>`:""}
+   ${subs.map(folRow).join("")}${S.at==="folders"?"":list.map(docRow).join("")}${inF&&!subs.length&&!list.length?`<p class="muted">This folder is empty. Drag a document on it, or use Move to a folder in its menu.</p>`:""}
+   ${S.over?`<div class="over"><div><b>Drop to open as a new document</b><br><span class="muted">.docx, .xlsx, .pptx, .ambre</span></div></div>`:""}</div>`;
+ }
+ function dialog(){const d=S.dlg;if(!d)return "";let h="";
+  if(d.k==="name")h=`<form style="display:grid;gap:12px"><h3>${d.t}</h3><input aria-label="Name of the folder" maxlength="80" value="${esc(d.v||"")}"><div><button type="button" class="btn" data-a="nodlg">Cancel</button><button class="btn main">Save</button></div></form>`;
+  if(d.k==="move")h=`<h3>Move "${esc(D(d.id).n)}"</h3><div class="list"><button class="it" data-a="put" data-id="0">${ic("docs")}No folder</button>${(function t(up,n){return kids(up).map(f=>`<button class="it${D(d.id).f===f.id?" hot":""}" data-a="put" data-id="${f.id}" style="padding-left:${10+n*18}px">${ic("folder")}${esc(f.n)}</button>${t(f.id,n+1)}`).join("")})(null,0)}</div><div><button class="btn" data-a="nodlg">Cancel</button></div>`;
+  if(d.k==="file")h=`<h3>Open a file (sample)</h3><p class="muted">The picker of the system stands here. Pick what the user would pick.</p><div class="list">${[["Offer.docx","prose"],["Forecast.xlsx","trame"],["Kickoff.pptx","toile"],["Old letter.doc",""]].map(([n,k])=>`<button class="it" data-a="file" data-n="${n}" data-k="${k}">${ic("file")}${n}</button>`).join("")}</div><div><button class="btn" data-a="nodlg">Cancel</button></div>`;
+  return `<div class="veil"><div class="dialog" role="dialog" aria-modal="true">${h}</div></div>`}
+ function draw(){const n=S.news.filter(x=>x.u).length;
+  el.className=`mock ${S.theme} ${phone?"phone":"desk"}`;
+  el.innerHTML=`<div class="top">${S.page||(phone&&typeof S.at==="number")?`<button class="icon" data-a="${S.page?"home":"go"}" data-id="folders" aria-label="Back">${ic("back")}</button>`:""}<b>${S.page?esc(S.page.n):"Ambre"}</b><span class="grow"></span>${phone&&S.at==="docs"&&!S.page?`<button class="icon" data-a="pick" aria-label="Open a file">${ic("file")}</button>`:""}<button class="icon bell" data-a="bell" aria-expanded="${S.bell}" aria-label="Notices, ${n} new">${ic("bell")}${n?`<i>${n}</i>`:""}</button><span class="av" style="background:#8a4fd1">A</span></div>
+  ${phone?"":`<nav class="side"><button class="nav${S.at==="docs"&&!S.page?" on":""}" data-a="go" data-id="docs">${ic("docs")}Documents<em>${S.docs.length}</em></button><button class="nav${S.at==="shared"?" on":""}" data-a="go" data-id="shared">${ic("users")}Shared with me</button><button class="nav">${ic("trash")}Trash</button><h4><span>Folders</span><button class="icon" data-a="sub" data-id="0" aria-label="New folder">${ic("plus")}</button></h4>${tree(null,0)}<h4><span>Murmure</span></h4><button class="nav">${ic("chat")}North Studio</button></nav>`}
+  ${body()}
+  ${phone&&!S.page?`<div class="tabs">${[["docs","docs","Documents"],["folders","folder","Folders"],["shared","users","Shared"],["chat","chat","Murmure"]].map(([a,i,t])=>`<button class="${S.at===a||(a==="folders"&&typeof S.at==="number")?"on":""}" ${a==="chat"?"":`data-a="go" data-id="${a}"`}>${ic(i)}${t}</button>`).join("")}</div>`:""}
+  ${S.bell?`<div class="inbox" role="dialog" aria-label="Notices"><header><b>Notices</b>${n?`<button data-a="read">Mark all as read</button>`:""}<button class="icon" data-a="bell" aria-label="Close">${ic("x")}</button></header>${S.news.map((x,i)=>`<button class="n${x.u?" new":""}" data-a="news" data-id="${i}"><span class="av" style="background:${x.c};grid-row:auto">${x.who}</span><span>${x.t}${x.q?`<q>${esc(x.q)}</q>`:""}<small>${x.s}</small></span><i></i></button>`).join("")}</div>`:""}
+  ${S.toast?`<div class="toast" role="status"><span>${esc(S.toast.t)}</span>${S.toast.back?`<button data-a="undo">Undo</button>`:""}</div>`:""}${dialog()}`;
+  const i=el.querySelector(".dialog input");if(i){i.focus({preventScroll:true});i.select()}
+ }
+ const put=(id,f)=>{const d=D(id),was=d.f;d.f=f||null;say(f?`Moved to ${F(f).n}`:"Out of its folder",()=>{d.f=was})};
+ el.addEventListener("submit",e=>{e.preventDefault();const v=e.target.querySelector("input").value.trim();if(!v)return;const d=S.dlg;if(d.id)F(d.id).n=v;else S.folders.push({id:Math.max(0,...S.folders.map(f=>f.id))+1,n:v,up:d.up||null});S.dlg=null;draw()});
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b){if(S.menu||S.bell&&!e.target.closest(".inbox")){S.menu=null;S.bell=false;draw()}return}
+  const a=b.dataset.a,raw=b.dataset.id,id=+raw,m=S.menu;S.menu=null;if(a!=="undo")S.toast=null;
+  ({go(){S.page=null;S.bell=false;S.at=isNaN(id)?raw:id},home(){S.page=null},more(){S.menu=m===raw?null:raw},open(){S.page={n:D(id).n}},
+   move(){S.dlg={k:"move",id}},put(){const d=S.dlg.id;S.dlg=null;put(d,id)},sub(){S.dlg={k:"name",t:"New folder",up:id}},ren(){S.dlg={k:"name",t:"Rename the folder",id,v:F(id).n}},nodlg(){S.dlg=null},
+   del(){const f=[...S.folders],w=S.docs.map(d=>d.f),x=under(id),n=F(id).n;S.docs.forEach(d=>{if(x.includes(d.f))d.f=null});S.folders=S.folders.filter(y=>!x.includes(y.id));if(x.includes(S.at))S.at="docs";say(`Folder ${n} deleted. Its documents stay.`,()=>{S.folders=f;S.docs.forEach((d,i)=>{d.f=w[i]})})},
+   bell(){S.bell=!S.bell},read(){S.news.forEach(x=>{x.u=false})},news(){const x=S.news[id];x.u=false;S.bell=false;S.page={n:D(x.d).n,q:x.q}},
+   pick(){S.dlg={k:"file"}},file(){S.dlg=null;const n=b.dataset.n,k=b.dataset.k;if(!k){say(`${n}: Ambre does not read the .doc format. Save it as .docx first.`);return}const t=n.replace(/[.][a-z]+$/,"");S.docs.unshift({id:S.docs.length,n:t,k,t:"now",w:"Only you",f:null});S.at="docs";S.page={n:t,note:{prose:"Imported 12 pages; dropped: footnote (2)",trame:"Imported 3 sheets; approximated: chart",toile:"Imported 8 slides; dropped: animation (4)"}[k]}},
+   nonote(){S.page.note=null},undo(){const f=S.toast.back;S.toast=null;f()}}[a])();draw()});
+ el.addEventListener("keydown",e=>{if(e.key==="Escape"){S.menu=S.dlg=null;S.bell=false;draw()}});
+ let drag=null;el.addEventListener("dragstart",e=>{const r=e.target.closest("[data-doc]");if(r)drag=+r.dataset.doc});
+ el.addEventListener("dragover",e=>{const t=e.target.closest("[data-drop]");if(drag===null||!t)return;e.preventDefault();el.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"));t.classList.add("drop")});
+ el.addEventListener("drop",e=>{const t=e.target.closest("[data-drop]");if(drag===null||!t)return;e.preventDefault();put(drag,+t.dataset.drop);drag=null;draw()});
+ el.addEventListener("dragend",()=>{drag=null;el.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"))});
+ draw();
+}
+const add=(host,o,cap)=>{const f=document.createElement("figure"),m=document.createElement("div");f.append(m);if(cap)f.insertAdjacentHTML("beforeend",`<figcaption>${cap}</figcaption>`);host.append(f);mount(m,o)};
+const at=id=>document.getElementById(id),G={state:"home",dev:"desktop",theme:"light"};
+const ST={home:["Home",{}],folder:["In a folder",{at:2}],move:["Move",{dlg:{k:"move",id:0}}],drop:["A file dragged",{over:true}],opened:["File opened",{page:{n:"Offer",note:"Imported 12 pages; dropped: footnote (2)"}}],bell:["Notices",{bell:true}]};
+const OPT={state:Object.keys(ST),dev:["desktop","phone"],theme:["light","dark"]};
+function play(){at("sw").innerHTML=Object.entries(OPT).map(([k,v])=>`<div class="seg" role="group" aria-label="${k}">${v.map(x=>`<button data-k="${k}" data-v="${x}" aria-pressed="${G[k]===x}">${k==="state"?ST[x][0]:x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>`).join("");at("play").innerHTML="";add(at("play"),{dev:G.dev,theme:G.theme,...structuredClone(ST[G.state][1])})}
+at("sw").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;G[b.dataset.k]=b.dataset.v;play()});play();
+add(at("phones"),{dev:"phone",theme:"light",at:"folders"},"Folders take a tab of the bottom bar");
+add(at("phones"),{dev:"phone",theme:"dark",bell:true},"The notices, a sheet");
+add(at("phones"),{dev:"phone",theme:"light",page:{n:"Offer",note:"Imported 12 pages; dropped: footnote (2)"}},"A .docx opened as a new document");
+add(at("dark"),{dev:"desktop",theme:"dark",at:2,bell:true});
+const Q=[
+["Whose folders are they?","Each user's own. A document shared by Bruno goes in my Finance folder, and Bruno sees nothing of it.","Shared folders: a share of a folder must hand over the key of each document, now and later. That is a story of its own size."],
+["Does a document leave the Documents list once in a folder?","No. Documents stays the whole list, the most recent first, and names the folder on the row. Nothing gets lost by a move.","Yes: Documents shows only what has no folder, so it empties as one sorts."],
+["Folders in folders?","Yes, and one folder at most per document.","One level alone: simpler, but too short past a few hundred documents."],
+["What does deleting a folder do?","It deletes the folder and those inside. No document goes to the trash. Undo stands in the message.","The documents go too: one press could trash a hundred."],
+["Which files open from the home?","Every format that Import reads as a whole document, .docx, .xlsx and .pptx first. The picker and a drop take the same ones.","The three formats alone, as the roadmap says: an .odt then still needs a document opened first."],
+["Several files dropped at once?","Each becomes a document of the list, and the home stays. One file alone opens at once.","One at a time: the others are refused with a word."],
+["What raises a notice?","A share with me, an answer in a thread I wrote in, and a new comment on a document I own. Never my own acts.","The first two alone: an owner then finds a new comment only by opening the document."],
+["May the server learn who a comment concerns?","Yes, the members to tell and nothing else, as it does for a mention in Murmure. It must know which phone to wake.","No: a comment then shows only while Ambre is open on that document."],
+["Where do the notices live?","Under one bell in the header of the home and of the three applications. Murmure keeps its own badges.","Everything under the bell, Murmure included: its flow would bury a share."]];
+at("q").innerHTML=Q.map(([q,r,a])=>`<li><b>${q}</b>${r}<br><span class="alt">Otherwise: ${a}</span></li>`).join("");
+}</script></body></html>

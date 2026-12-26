@@ -101,12 +101,7 @@ impl<'a, 'b> KrillaSurface<'a, 'b> {
             .collect();
         let text = if mapped { text } else { "" };
 
-        let (paint, opacity) = paint_and_opacity(color);
-        self.surface.set_fill(Some(Fill {
-            paint,
-            opacity,
-            rule: FillRule::NonZero,
-        }));
+        self.take_fill(color);
 
         // The run's origin transform (baseline placement, plus any Toile/Prose
         // pan/zoom) is applied as a pushed transform; glyphs then start at the
@@ -123,15 +118,31 @@ impl<'a, 'b> KrillaSurface<'a, 'b> {
         self.surface.pop();
     }
 
-    /// Fill the given krilla path with a solid color, honoring the color alpha
-    /// as the fill opacity.
-    fn fill_solid(&mut self, path: &krilla::geom::Path, color: Color) {
+    /// Draw the next shape or glyph run filled in `color`, and nothing more.
+    ///
+    /// krilla keeps the fill and the stroke from one call to the next, and
+    /// paints a shape with both. So each call that takes one drops the other
+    /// (`CANVAS-115`): a text drawn after a border would else wear it.
+    fn take_fill(&mut self, color: Color) {
         let (paint, opacity) = paint_and_opacity(color);
+        self.surface.set_stroke(None);
         self.surface.set_fill(Some(Fill {
             paint,
             opacity,
             rule: FillRule::NonZero,
         }));
+    }
+
+    /// Draw the next shape as `stroke` alone (`CANVAS-115`).
+    fn take_stroke(&mut self, stroke: KStroke) {
+        self.surface.set_fill(None);
+        self.surface.set_stroke(Some(stroke));
+    }
+
+    /// Fill the given krilla path with a solid color, honoring the color alpha
+    /// as the fill opacity.
+    fn fill_solid(&mut self, path: &krilla::geom::Path, color: Color) {
+        self.take_fill(color);
         self.surface.draw_path(path);
     }
 
@@ -145,12 +156,12 @@ impl<'a, 'b> KrillaSurface<'a, 'b> {
         width: Px<ambre_draw::Surface>,
     ) {
         let (paint, opacity) = paint_and_opacity(color);
-        self.surface.set_stroke(Some(KStroke {
+        self.take_stroke(KStroke {
             paint,
             width: width.get() as f32,
             opacity,
             ..KStroke::default()
-        }));
+        });
         self.surface.draw_path(path);
     }
 }
@@ -249,14 +260,14 @@ impl DrawSurface for KrillaSurface<'_, '_> {
         };
         if let Some(kpath) = bezpath_to_krilla(path) {
             let (paint, opacity) = paint_and_opacity(color);
-            self.surface.set_stroke(Some(KStroke {
+            self.take_stroke(KStroke {
                 paint,
                 width: stroke.width as f32,
                 opacity,
                 line_cap: line_cap(stroke.start_cap),
                 line_join: line_join(stroke.join),
                 ..KStroke::default()
-            }));
+            });
             self.surface.draw_path(&kpath);
         }
     }

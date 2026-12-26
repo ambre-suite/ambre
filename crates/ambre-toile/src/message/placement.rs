@@ -43,6 +43,12 @@ impl Placed {
         [(b.x0, b.y0), (b.x1, b.y0), (b.x1, b.y1), (b.x0, b.y1)].map(|c| turn * Point::from(c))
     }
 
+    /// The upright room this turned box takes.
+    pub fn room(&self) -> Rect {
+        let [a, b, c, d] = self.corners();
+        Rect::from_points(a, b).union(Rect::from_points(c, d))
+    }
+
     /// Where `item`, an element of kind `kind`, belongs for the frame lying
     /// here: the frame takes what is inside.
     ///

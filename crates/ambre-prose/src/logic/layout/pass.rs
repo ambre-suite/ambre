@@ -240,6 +240,7 @@ pub(crate) fn measure_band(
             text_len: None,
             table: None,
             picture: None,
+            code: None,
             list: None,
         };
     };
@@ -437,6 +438,34 @@ pub(super) struct Walk<'a> {
     pub(super) place: Place,
 }
 
+/// The room over a code block, which holds the name of its language
+/// (`PROSE-UI-678`). It is there with no language too, so a name that appears
+/// moves no text.
+pub const NAME_ROOM: Px<Doc> = Px::<Doc>::new(22.0);
+
+/// The room the frame of a code block keeps on each side of its text
+/// (`PROSE-UI-681`).
+pub const CODE_SIDE: Px<Doc> = Px::<Doc>::new(12.0);
+
+/// The room the frame of a code block keeps under its last line.
+pub const CODE_FOOT: Px<Doc> = Px::<Doc>::new(10.0);
+
+/// The least gap between the frame of a code block and what stands beside it.
+/// The margins of two blocks collapse, so the room over a code block counts
+/// the foot of a frame that may end above it.
+const CODE_GAP: Px<Doc> = Px::<Doc>::new(6.0);
+
+/// The stop of the page numbers of a table of contents (`PROSE-UI-680`). They
+/// end at `edge`, the right edge of the text, and dots lead to them. It
+/// stands half a pixel short, so a rounding never wraps a number.
+fn page_stop(edge: Px<Doc>) -> crate::message::TabStop {
+    crate::message::TabStop {
+        position: (edge - Px::<Doc>::new(0.5)).to_pt(),
+        alignment: crate::message::TabAlignment::Right,
+        leader: crate::message::TabLeader::Dotted,
+    }
+}
+
 /// Where a walk measures its blocks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Place {
@@ -522,8 +551,16 @@ fn measure_one(
     } else {
         ambre_core::Weight::Regular
     };
-    let style = EffectiveStyle::resolve(defaults, tree, block, weight);
+    let mut style = EffectiveStyle::resolve(defaults, tree, block, weight);
+    let framed = block_type == BlockType::CodeBlock && scope.place == Place::Flow;
+    if framed {
+        style.indent_left += CODE_SIDE;
+        style.indent_right += CODE_SIDE;
+    }
     let text_width = style.text_width(content_width);
+    if block_type == BlockType::Toc {
+        style.tab_stops = vec![page_stop(style.indent_left + text_width)];
+    }
     let mut notes = Vec::new();
     let mut run = None;
     let mut table = None;
@@ -544,8 +581,7 @@ fn measure_one(
         }
         BlockType::Table if scope.place == Place::Cell => (Px::<Doc>::ZERO, None),
         BlockType::Table => {
-            let (rows, shape) =
-                table_metrics(measurer, document, tree, defaults, id, content_width);
+            let (rows, shape) = table_metrics(measurer, scope, id, content_width);
             // A call sits on the first line of its row, counted among the
             // cuts the table may take inside a row (`PROSE-FEAT-369`).
             notes = table_calls(scope, id);
@@ -579,10 +615,11 @@ fn measure_one(
             }
         }
         _ => {
-            let (text, marks) = crate::logic::layout::measure::marked_text(
+            let (text, mut marks) = crate::logic::layout::measure::marked_text(
                 &document::get_block_text(document, id),
                 &defaults.styles,
             );
+            super::calls::number(&mut marks, &text, scope.notes.numbers_of(id));
             let calls = scope.notes.calls_of(id);
             let offsets: Vec<Pos<DocChar>> = calls.iter().map(|(offset, _)| *offset).collect();
             let previous = scope.previous.get(id).and_then(|block| block.run.as_ref());
@@ -597,7 +634,7 @@ fn measure_one(
             notes = calls
                 .iter()
                 .zip(lines)
-                .filter_map(|((_, note), line)| scope.notes.call(note, line))
+                .filter_map(|((at, note), line)| scope.notes.call(note, (*id, *at), line))
                 .collect();
             (metrics.text_height, Some(metrics))
         }
@@ -614,12 +651,21 @@ fn measure_one(
         }
         _ => Px::<Doc>::ZERO,
     };
+    let code = framed.then(|| crate::message::CodeName::of(document::code_lang_of(tree, block)));
+    let (space_before, space_after) = if framed {
+        (
+            NAME_ROOM + style.space_before.max(CODE_FOOT + CODE_GAP),
+            CODE_FOOT + style.space_after.max(CODE_GAP),
+        )
+    } else {
+        (style.space_before, style.space_after)
+    };
     MeasuredBlock {
         block_id: *id,
         block_type,
         height,
-        space_before: style.space_before,
-        space_after: style.space_after,
+        space_before,
+        space_after,
         keep_together: style.keep_together,
         keep_with_next: style.keep_with_next,
         // A table's breaks are its rows, which Word guards against no lone
@@ -636,6 +682,7 @@ fn measure_one(
         run,
         table,
         picture,
+        code,
         list: super::markers::ListMark::of(tree, &defaults.styles, id).map(|mark| {
             super::markers::ListMark {
                 at: style.marker_at,
@@ -686,8 +733,10 @@ fn picture_shape(
     let shaped = |measurer: &mut Measurer, text: &str, style: &EffectiveStyle, width: Px<Doc>| {
         (!text.is_empty() && width > Px::ZERO).then(|| measurer.measure_run(text, style, width).1)
     };
+    // 9 points under a text of 11 (`PROSE-UI-682`).
     let caption_style = EffectiveStyle {
         align: align.of_text(),
+        font_size: style.font_size * (9.0 / 11.0),
         ..style.clone()
     };
     crate::logic::layout::run::PictureShape {

@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::logic::document::schema::{SheetContainer, SheetRoot};
-use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 
 /// Hidden rows are excluded from the viewport but still counted by `=SUM`
@@ -13,20 +12,19 @@ use ambre_core::index::{Len, Pos};
 fn shared_filter_does_not_affect_sum() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["1", "2", "3"]);
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=SUM(A1:A3)".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=SUM(A1:A3)".to_owned(),
+    );
 
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Gt,
             value: "1".to_owned(),
         },
-    });
+    );
     assert!(is_filtered(&mut state, 0, 0), "row with 1 is hidden");
     assert_eq!(
         read_cell(&mut state, 0, 1),
@@ -43,22 +41,14 @@ fn clear_filter_unhides_and_noops_when_absent() {
     seed_col_a(&mut state, &["a", "b"]);
 
     // No filter yet -> clear is a pure no-op.
-    let noop = state.handle_command(TrameCommand::ClearFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-    });
+    let noop = state.unfilter();
     assert!(noop.display.is_empty());
     assert!(noop.update.is_none());
 
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Values(vec!["a".to_owned()]),
-    });
+    state.filter_column(Pos::<Col>::new(0), FilterKind::Values(vec!["a".to_owned()]));
     assert!(is_filtered(&mut state, 1, 0), "b hidden");
 
-    let cleared = state.handle_command(TrameCommand::ClearFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-    });
+    let cleared = state.unfilter();
     assert!(matches!(cleared.display[0], TrameEvent::FilterCleared));
     assert!(cleared.update.is_some(), "clear broadcasts the removal");
     assert!(!is_filtered(&mut state, 1, 0), "row visible again");
@@ -72,28 +62,26 @@ fn shared_filter_hidden_follows_sort() {
     // Rows: A1=3, A2=1, A3=2.
     seed_col_a(&mut state, &["3", "1", "2"]);
     // Hide the row whose value is exactly 1 (the middle row).
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Ne,
             value: "1".to_owned(),
         },
-    });
+    );
     assert!(is_filtered(&mut state, 1, 0), "row holding 1 hidden");
 
     // Sort ascending: order becomes [1, 2, 3]; the hidden row (value 1) moves
     // to the top and its hidden flag must travel with it.
-    state.handle_command(TrameCommand::SortRange {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    state.sort_rect(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(0)),
         ),
-        sort_col: Len::<Col>::new(0),
-        order: SortOrder::Ascending,
-        header: HeaderRow::Absent,
-    });
+        Len::<Col>::new(0),
+        SortOrder::Ascending,
+        HeaderRow::Absent,
+    );
     assert_eq!(read_cell(&mut state, 0, 0), "1", "smallest sorted to top");
     assert!(
         is_filtered(&mut state, 0, 0),
@@ -109,22 +97,17 @@ fn shared_filter_hidden_follows_sort() {
 fn shared_filter_recomputes_on_edit() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["5"]);
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Gt,
             value: "10".to_owned(),
         },
-    });
+    );
     assert!(is_filtered(&mut state, 0, 0), "5 is not > 10");
 
     // Raise the value above the threshold: the row must reappear.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "20".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "20".to_owned());
     assert!(
         !is_filtered(&mut state, 0, 0),
         "20 > 10, row unhidden after edit"
@@ -137,14 +120,13 @@ fn shared_filter_recomputes_on_edit() {
 fn shared_filter_applies_on_remote_import() {
     let mut author = TrameState::new();
     seed_col_a(&mut author, &["10", "20", "30"]);
-    author.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    author.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Gte,
             value: "20".to_owned(),
         },
-    });
+    );
     let snapshot = author.export_snapshot();
 
     let mut peer = TrameState::new();
@@ -153,11 +135,7 @@ fn shared_filter_applies_on_remote_import() {
     assert!(is_filtered(&mut peer, 0, 0), "10 hidden on the peer");
     assert!(!is_filtered(&mut peer, 1, 0));
     // The stored condition survived: an edit on the peer recomputes it.
-    peer.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "25".to_owned(),
-    });
+    peer.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "25".to_owned());
     assert!(
         !is_filtered(&mut peer, 0, 0),
         "25 >= 20 after edit -> visible"
@@ -180,22 +158,20 @@ fn concurrent_filters_converge_lww() {
     b.import_snapshot(&base_snap)
         .expect("a snapshot this build wrote reads back at the current schema");
 
-    a.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    a.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Gt,
             value: "1".to_owned(),
         },
-    });
-    b.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    );
+    b.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Lt,
             value: "3".to_owned(),
         },
-    });
+    );
 
     // Exchange deltas (full snapshots merge fine).
     let a_snap = a.export_snapshot();
@@ -231,16 +207,8 @@ fn concurrent_filters_elect_a_whole_definition() {
         op: FilterOp::Lt,
         value: "3".to_owned(),
     };
-    a.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: gt.clone(),
-    });
-    b.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: lt.clone(),
-    });
+    a.filter_column(Pos::<Col>::new(0), gt.clone());
+    b.filter_column(Pos::<Col>::new(0), lt.clone());
 
     let a_snap = a.export_snapshot();
     let b_snap = b.export_snapshot();
@@ -263,11 +231,10 @@ fn concurrent_filters_elect_a_whole_definition() {
 fn filter_by_values_survives_a_reload() {
     let mut author = TrameState::new();
     seed_col_a(&mut author, &["a", "b", "c"]);
-    author.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Values(vec!["a".to_owned(), "c".to_owned()]),
-    });
+    author.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Values(vec!["a".to_owned(), "c".to_owned()]),
+    );
     assert!(is_filtered(&mut author, 1, 0), "b hidden");
 
     let snapshot = author.export_snapshot();
@@ -276,11 +243,7 @@ fn filter_by_values_survives_a_reload() {
     assert!(is_filtered(&mut peer, 1, 0), "b still hidden after reload");
 
     // An edit re-tests against the stored list, which reads back whole.
-    peer.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "c".to_owned(),
-    });
+    peer.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "c".to_owned());
     assert!(
         !is_filtered(&mut peer, 1, 0),
         "b's new value c is in the list"
@@ -292,43 +255,27 @@ fn filter_by_values_survives_a_reload() {
 fn shared_filter_is_undoable() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["a", "b"]);
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Values(vec!["a".to_owned()]),
-    });
+    state.filter_column(Pos::<Col>::new(0), FilterKind::Values(vec!["a".to_owned()]));
     assert!(is_filtered(&mut state, 1, 0), "b hidden by the filter");
 
     state.handle_command(TrameCommand::Undo);
     assert!(!is_filtered(&mut state, 1, 0), "undo removed the filter");
 }
 
-/// Apply on a non-active sheet, or a virtual column, writes nothing and says
-/// so (`TRAME-FEAT-037`); a clear with nothing to clear is a pure no-op.
+/// Apply on a virtual column writes nothing and says so (`TRAME-FEAT-037`); a clear with nothing to clear is a pure no-op.
 #[test]
 fn shared_filter_noop_guards() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["x"]);
 
-    // Wrong sheet.
-    let wrong = state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("nope".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Values(vec!["x".to_owned()]),
-    });
-    assert!(matches!(&wrong.display[..], [TrameEvent::Error { .. }]));
-    assert!(wrong.update.is_none());
-    let wrong_clear = state.handle_command(TrameCommand::ClearFilter {
-        sheet_id: Id::<Sheet>::from_text("nope".to_owned()),
-    });
-    assert!(wrong_clear.display.is_empty() && wrong_clear.update.is_none());
+    let clear = state.unfilter();
+    assert!(clear.display.is_empty() && clear.update.is_none());
 
     // Virtual column (never materialized): nothing to filter.
-    let virtual_col = state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(50),
-        kind: FilterKind::Values(vec!["x".to_owned()]),
-    });
+    let virtual_col = state.filter_column(
+        Pos::<Col>::new(50),
+        FilterKind::Values(vec!["x".to_owned()]),
+    );
     assert!(matches!(
         &virtual_col.display[..],
         [TrameEvent::Error { .. }]
@@ -342,17 +289,12 @@ fn filtered_sheet(values: &[&str], keep: &str) -> TrameState {
     let mut state = TrameState::new();
     seed_col_a(&mut state, values);
     for row in 0..values.len() as u32 {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(1),
-            text: format!("{row}"),
-        });
+        state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(1), format!("{row}"));
     }
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: default_sheet(),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Values(vec![keep.to_owned()]),
-    });
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Values(vec![keep.to_owned()]),
+    );
     state
 }
 
@@ -362,9 +304,7 @@ fn filtered_sheet(values: &[&str], keep: &str) -> TrameState {
 fn filter_goes_with_its_column() {
     let mut state = filtered_sheet(&["x", "y", "x"], "x");
     assert_eq!(state.hidden_rows.len(), 1);
-    let out = state.handle_command(TrameCommand::DeleteColumn {
-        at: Pos::<Col>::new(0),
-    });
+    let out = state.delete_line(Pos::<Col>::new(0));
     assert!(
         out.display
             .iter()
@@ -395,11 +335,11 @@ fn status_bar_total_matches_sum_under_a_filter() {
     let [TrameEvent::SelectionStats { numbers, count }] = &out.display[..] else {
         panic!("expected SelectionStats")
     };
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(3),
-        text: "=SUM(B1:B3)".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(3),
+        "=SUM(B1:B3)".to_owned(),
+    );
     assert_eq!(read_cell(&mut state, 0, 3), "3");
     assert_eq!(
         numbers.and_then(|n| n.sum()).map(ambre_core::Bounded::get),
@@ -414,17 +354,9 @@ fn status_bar_total_matches_sum_under_a_filter() {
 fn edit_outside_the_filtered_column_leaves_the_hidden_set_alone() {
     let mut state = filtered_sheet(&["x", "y", "y", "y", "x"], "x");
     assert_eq!(state.hidden_rows.len(), 3);
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "first".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "first".to_owned());
     let before = state.doc.len_ops();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "second".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "second".to_owned());
     assert_eq!(state.doc.len_ops() - before, 1, "the cell write alone");
     assert_eq!(state.hidden_rows.len(), 3);
 }
@@ -544,16 +476,8 @@ fn paste_reindexes_relative_formula() {
     use crate::{ClipboardCell, ClipboardPayload};
 
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "10".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=A1*2".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "10".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "=A1*2".to_owned());
 
     // Source range A1:B1, pasted with top-left at A3 (row 2): dr = +2.
     let payload = ClipboardPayload {
@@ -617,16 +541,8 @@ fn paste_reindexes_relative_formula() {
 fn fill_auto_extrapolates_numeric_series() {
     use crate::FillMode;
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "2".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "2".to_owned());
 
     state.handle_command(TrameCommand::FillRange {
         sheet_id: state.active_sheet.clone(),
@@ -669,21 +585,9 @@ fn fill_auto_copies_text_and_reindexes_formula() {
     use crate::FillMode;
     let mut state = TrameState::new();
     // B1 = A1*2; A column holds the multiplicands so the reindex is visible.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "10".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "20".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=A1*2".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "10".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "20".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "=A1*2".to_owned());
 
     // Fill B1 down to B2: the single source is not a series -> Copy + reindex.
     state.handle_command(TrameCommand::FillRange {
@@ -723,11 +627,7 @@ fn fill_auto_copies_text_and_reindexes_formula() {
 fn fill_series_single_cell_increments_by_one() {
     use crate::FillMode;
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "5".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "5".to_owned());
 
     state.handle_command(TrameCommand::FillRange {
         sheet_id: state.active_sheet.clone(),
@@ -770,16 +670,8 @@ fn fill_series_single_cell_increments_by_one() {
 fn fill_copy_multi_cell_tiles_verbatim() {
     use crate::FillMode;
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "2".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "2".to_owned());
 
     state.handle_command(TrameCommand::FillRange {
         sheet_id: state.active_sheet.clone(),

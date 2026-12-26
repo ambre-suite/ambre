@@ -76,14 +76,7 @@ impl Wired {
     fn run(&mut self, id: StaticKey<Commands>, reach: Reach) {
         let view = &self.rig.view;
         let offered = match reach {
-            Reach::Menu => menu::context_menu_ids(&menu::ctx_scope_for(
-                &view.selection,
-                view.group_scope.as_ref(),
-                &view.selection_data,
-                &view.selection_framed,
-                &view.display,
-            ))
-            .contains(&Some(id)),
+            Reach::Menu => menu::context_menu_ids(&view.menu_scope()).contains(&Some(id)),
             Reach::Palette => ambre_commands::find(crate::ui::commands::COMMANDS, id).is_some(),
         };
         assert!(offered, "{id:?} is not offered in the {reach:?}");
@@ -117,7 +110,7 @@ fn an_act_on_a_selection_comes_off_after_the_board_is_opened_again() {
         },
         Opposites {
             act: menu::REACT_HEART,
-            back: menu::REACT_CLEAR,
+            back: menu::REACT_HEART,
             reach: Reach::Palette,
             done: reacted,
         },
@@ -154,6 +147,178 @@ fn an_act_on_a_selection_comes_off_after_the_board_is_opened_again() {
     }
 }
 
+/// `TOILE-UI-081`, `TOILE-UI-563`: one reaction on two pressed shapes puts the emoji on both.
+#[test]
+fn one_reaction_reaches_every_pressed_element() {
+    let mut wired = Wired::selecting(0);
+    wired.state.set_user_id(Id::<User>::mint());
+    wired.pick_shape();
+    wired.rig.shift_click(OTHER.0, OTHER.1);
+    wired.settle();
+    let selected = wired.rig.view.selection.clone();
+    assert_eq!(selected.len(), 2, "the two presses select two shapes");
+    wired.run(menu::REACT_HEART, Reach::Palette);
+    let shown = &wired.rig.view.display.reactions;
+    for id in &selected {
+        assert!(
+            shown.iter().any(|(target, _)| target == id),
+            "{id:?} took no reaction"
+        );
+    }
+}
+
+/// `TOILE-FEAT-022`, `TOILE-UI-581`: a member votes for the note they press.
+/// The entry reads pressed and the note counts them. Another member votes too,
+/// and both count. The entry pressed again takes back the vote of this member
+/// alone.
+#[test]
+fn a_member_votes_for_a_note_and_takes_the_vote_back() {
+    use crate::message::{ToileCommand, VoteWeight, Voted};
+    let mut wired = Wired::selecting_kind(0, ElementKind::Sticky);
+    wired.state.set_user_id(Id::<User>::mint());
+    wired.pick_shape();
+    let votes = |wired: &Wired| {
+        let view = &wired.rig.view;
+        let menu = view.menu_scope().marks.holds(menu::VOTE);
+        let panel = view.panel_model().expect("a selection").marks;
+        assert_eq!(panel.holds(menu::VOTE), menu, "the panel and the menu");
+        let counts = view.display.reactions.get(&view.selection[0]);
+        let counts = counts.cloned().unwrap_or_default();
+        assert_eq!(counts.own_vote == Voted::Yes, menu, "the chip and the menu");
+        (menu, counts.vote_count.get())
+    };
+    assert_eq!(votes(&wired), (false, 0));
+    wired.run(menu::VOTE, Reach::Menu);
+    assert_eq!(votes(&wired), (true, 1));
+
+    let mut other = crate::logic::ToileState::new();
+    other.set_user_id(Id::<User>::mint());
+    other
+        .import_snapshot(&wired.state.export_snapshot())
+        .expect("the board of the first member");
+    // Logic learns who writes from the first signed delta of a member.
+    wired.state.admit_signer(
+        ambre_core::PeerId::new(other.crdt().peer_id()),
+        other.user_id(),
+        ambre_core::FixedBytes::from_array([0; 16]),
+    );
+    let update = other
+        .handle_command(ToileCommand::ToggleReaction {
+            targets: wired.rig.view.selection.clone(),
+            kind: crate::message::ReactionKind::Vote(VoteWeight::ONE),
+        })
+        .update
+        .expect("the second member votes");
+    for event in wired.state.apply_remote(&update) {
+        wired.rig.answer(event);
+    }
+    wired.settle();
+    assert_eq!(votes(&wired), (true, 2), "each member counts");
+    wired.run(menu::VOTE, Reach::Menu);
+    assert_eq!(votes(&wired), (false, 1), "the other vote stands");
+}
+
+/// `TOILE-UI-581`: a shape and two notes offer no vote, and the command of the
+/// palette writes none.
+#[test]
+fn a_vote_is_for_one_note_alone() {
+    let offers = |wired: &Wired| {
+        let view = &wired.rig.view;
+        let marks = view.panel_model().expect("a selection").marks;
+        let shown = menu::context_menu_ids(&view.menu_scope()).contains(&Some(menu::VOTE));
+        assert_eq!(marks.votable == crate::ui::marks::Votable::Yes, shown);
+        shown
+    };
+    let mut shape = Wired::selecting(0);
+    shape.pick_shape();
+    assert!(!offers(&shape));
+    shape.run(menu::VOTE, Reach::Palette);
+    assert!(shape.rig.view.display.reactions.is_empty());
+
+    let mut notes = Wired::selecting_kind(0, ElementKind::Sticky);
+    notes.pick_shape();
+    assert!(offers(&notes));
+    notes.rig.shift_click(OTHER.0, OTHER.1);
+    notes.settle();
+    assert_eq!(notes.rig.view.selection.len(), 2);
+    assert!(!offers(&notes));
+    notes.run(menu::VOTE, Reach::Palette);
+    assert!(notes.rig.view.display.reactions.is_empty());
+}
+
+/// `TOILE-UI-571`: an emoji reads pressed in the menu and in the panel when
+/// each pressed shape holds it from this user. The entry pressed again takes
+/// it back.
+#[test]
+fn a_reaction_reads_pressed_when_every_pressed_element_holds_it() {
+    let mut wired = Wired::selecting(0);
+    wired.state.set_user_id(Id::<User>::mint());
+    let pressed = |wired: &Wired| {
+        let view = &wired.rig.view;
+        let menu = view.menu_scope().marks.holds(menu::REACT_HEART);
+        let panel = view.panel_model().expect("a selection").marks;
+        assert_eq!(
+            panel.holds(menu::REACT_HEART),
+            menu,
+            "the panel and the menu"
+        );
+        menu
+    };
+    wired.pick_shape();
+    wired.settle();
+    assert!(!pressed(&wired), "no reaction yet");
+    wired.run(menu::REACT_HEART, Reach::Menu);
+    wired.settle();
+    assert!(pressed(&wired), "the one shape holds it");
+    wired.rig.shift_click(OTHER.0, OTHER.1);
+    wired.settle();
+    assert!(!pressed(&wired), "the second shape does not");
+    wired.run(menu::REACT_HEART, Reach::Menu);
+    wired.settle();
+    assert!(pressed(&wired), "both hold it");
+    wired.run(menu::REACT_HEART, Reach::Menu);
+    wired.settle();
+    assert!(!pressed(&wired), "the second press takes it back");
+}
+
+/// `TOILE-FEAT-018`, `TOILE-UI-573`: two pressed shapes become one by the entry
+/// of the menu, and the new one is the selection. On one shape the entry of
+/// the palette sends nothing and says what it needs.
+#[test]
+fn two_pressed_shapes_become_one() {
+    use crate::ui::combine;
+    let count = |wired: &Wired| wired.state.element_count();
+    let of = ambre_core::Count::<ambre_core::Elements>::new;
+    for id in combine::ALL {
+        let mut wired = Wired::selecting(0);
+        wired.pick_shape();
+        let one = wired.rig.view.selection.clone();
+        wired.run(id, Reach::Palette);
+        assert_eq!(wired.rig.notices.take().len(), 1, "{id:?} says why");
+        assert_eq!(count(&wired), of(3), "{id:?} on one shape");
+        assert_eq!(wired.rig.view.selection, one);
+
+        wired.rig.shift_click(OTHER.0, OTHER.1);
+        wired.settle();
+        let sources = wired.rig.view.selection.clone();
+        assert_eq!(sources.len(), 2);
+        let scope = wired.rig.view.menu_scope();
+        assert_eq!(scope.combines, combine::Combinable::Yes);
+        wired.run(id, Reach::Menu);
+        if id == combine::INTERSECT {
+            // The two lie apart, so they cover nothing together.
+            assert_eq!(count(&wired), of(3));
+            continue;
+        }
+        assert_eq!(count(&wired), of(2), "{id:?}: one stands for two");
+        let [made] = wired.rig.view.selection.as_slice() else {
+            panic!("{id:?} selects {:?}", wired.rig.view.selection)
+        };
+        assert!(!sources.contains(made), "{id:?}");
+        assert!(wired.elements().iter().any(|e| e.id == *made));
+    }
+}
+
 /// `TOILE-UI-538`: a shape drawn with the tool leaves by the entry that
 /// deletes it, in a later session, on a press.
 #[test]
@@ -165,7 +330,7 @@ fn a_drawn_shape_is_deleted_after_the_board_is_opened_again() {
     }
     let user = Id::<User>::mint();
     let mut wired = Wired::selecting(0);
-    let tool = Tool::Shape(crate::message::ShapeKind::Rect);
+    let tool = Tool::Shape(crate::message::DrawnShape::Rectangle);
     wired.rig.view.set_tool(tool);
     wired.rig.marquee((-120.0, 160.0), (-20.0, 220.0));
     wired.settle();

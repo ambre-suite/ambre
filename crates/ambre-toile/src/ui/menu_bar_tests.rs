@@ -148,9 +148,7 @@ fn present_entry_emits_enter_present() {
     // `ToileCommand` is not `PartialEq`, so match on the shape instead.
     assert!(matches!(
         menu_bar_edit(PRESENT),
-        Some(ToileCommand::EnterPresent {
-            focus: PresentFocus::Focus
-        })
+        Some(ToileCommand::EnterPresent)
     ));
 }
 

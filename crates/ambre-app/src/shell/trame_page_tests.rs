@@ -24,8 +24,8 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
 use super::page::{
-    Listeners, Shown, all, clear_body, document, el, fill, labelled, mount, pipe, send_key,
-    set_address, slots, texts, trame_signals, wait,
+    Listeners, Shown, all, clear_body, document, el, fill, labelled, mount, pipe, raise_clip,
+    send_key, set_address, slots, texts, trame_signals, wait,
 };
 use crate::host::{AppView, FrameHost};
 
@@ -82,11 +82,11 @@ impl Page {
         state.set_user_id(Id::<User>::mint());
         state.set_display_name(Validated::<DisplayName>::parse("Ada").unwrap());
         for (row, col, text) in cells {
-            let _ = state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(*row),
-                col: Pos::<Col>::new(*col),
-                text: (*text).to_owned(),
-            });
+            let _ = state.enter_text(
+                Pos::<Row>::new(*row),
+                Pos::<Col>::new(*col),
+                (*text).to_owned(),
+            );
         }
         let id = Id::<Document>::mint();
         let address = super::page::address();
@@ -111,9 +111,9 @@ impl Page {
                 sheets,
                 trame,
                 prose,
+                toile: super::page::toile_signals(cover),
                 figures: RwSignal::new(None),
                 zoom: RwSignal::new(ambre_core::Scale::ONE),
-                cover,
             },
             &outbox,
             paste_tx,
@@ -326,14 +326,9 @@ impl Page {
     /// Raise the clipboard event `kind` on the grid, as the browser does after
     /// the chord. Answers whether the grid served it.
     pub(super) async fn raise_clip(&mut self, kind: &str, data: &web_sys::DataTransfer) -> bool {
-        let init = web_sys::ClipboardEventInit::new();
-        init.set_clipboard_data(Some(data));
-        init.set_bubbles(true);
-        init.set_cancelable(true);
-        let event = web_sys::ClipboardEvent::new_with_event_init_dict(kind, &init).unwrap();
-        self.el(".ambre-input").dispatch_event(&event).unwrap();
+        let took = raise_clip(kind, data);
         self.settle().await;
-        event.default_prevented()
+        took
     }
 
     /// Open the menu of the page at `at`, with the right button.

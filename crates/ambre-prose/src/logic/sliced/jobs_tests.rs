@@ -305,13 +305,13 @@ fn a_stored_paste_lands_the_import_first() {
     use ambre_core::Payload;
     let mut source = document();
     source.set_document_id(ambre_core::id::Id::mint());
-    source.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(source.root_blocks()[0]),
-        content_hash: crate::logic::tests::hash_of('a'),
-        alt: ambre_core::Validated::default(),
-        size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
-    });
+    source.insert_picture(
+        None,
+        Some(source.root_blocks()[0]),
+        &crate::logic::tests::hash_of('a'),
+        &ambre_core::Validated::default(),
+        ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+    );
     let picture = source.root_blocks()[1];
     source.handle_command(ProseCommand::CopyPicture(
         ambre_bus::CopyTicket::FIRST,

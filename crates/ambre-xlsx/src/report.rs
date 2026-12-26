@@ -9,6 +9,7 @@
 //! wiring maps each entry onto its `ConversionReport` one to one. The report
 //! crosses out of the converter module as postcard bytes, beside the model.
 
+use ambre_chart::{ChartLoss, ForeignKind};
 use ambre_core::Count;
 use ambre_core::NarrowCount;
 use serde::{Deserialize, Serialize};
@@ -49,6 +50,12 @@ pub enum XlsxConstruct {
     /// A workbook on the 1904 date system, its dates moved to 1900.
     DateSystem,
     Chart,
+    /// A chart in three dimensions, which draws flat and leaves as it came.
+    SolidChart,
+    /// A chart of a kind Ambre does not draw.
+    ForeignChart(ForeignKind),
+    /// A thing of a chart that its Ambre chart lacks.
+    ChartPart(ChartLoss),
     Chartsheet,
     Picture,
     Shape,
@@ -99,6 +106,9 @@ impl XlsxConstruct {
             Self::HiddenLine => "hidden row or column",
             Self::DateSystem => "1904 date system",
             Self::Chart => "chart",
+            Self::SolidChart => "chart in three dimensions",
+            Self::ForeignChart(kind) => kind.label(),
+            Self::ChartPart(part) => part.label(),
             Self::Chartsheet => "chart sheet",
             Self::Picture => "picture",
             Self::Shape => "shape",

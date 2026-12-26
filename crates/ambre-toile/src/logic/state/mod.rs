@@ -64,6 +64,8 @@ mod groups;
 mod import;
 /// The apply pass of an import job, one unit at a time.
 mod import_apply;
+/// Where the layout rules place what their frames hold.
+mod layout_solve;
 /// What a move carries, and the frame that takes what it drops.
 mod membership;
 /// The names a board is addressed by: its roots and its keys.
@@ -88,8 +90,12 @@ mod schema_reading;
 #[cfg(test)]
 #[path = "schema_shape_tests.rs"]
 mod schema_shape;
+/// The shape the user draws.
+mod shapes;
 /// The stored file of a picture on screen, fetched and decoded at the sharp edge.
 mod sharp;
+/// Adding a slide to the show.
+mod slides;
 
 pub use clip_pictures::BoardCopy;
 #[cfg(any(test, feature = "fixtures"))]
@@ -103,11 +109,12 @@ pub use presence::PRESENCE_TTL;
 use crate::logic::command::ToileEvent;
 use crate::logic::document::schema;
 pub(crate) use elements::seed_missing_bodies;
-pub(crate) use names::{BoardKey, ElementKey, Root};
+pub(crate) use names::{BoardKey, Root};
 
 #[cfg(test)]
 pub(crate) use names::{
-    ConfigKey, ConnectorKey, Fields, MediaKey, MessageKey, ThreadKey, board, entry, root_map,
+    ConfigKey, ConnectorKey, ElementKey, Fields, MediaKey, MessageKey, ThreadKey, board, entry,
+    root_map,
 };
 
 /// The unit tests of the schema version register.

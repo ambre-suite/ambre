@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::gestures;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::ProseEvent;
 use crate::message::{BlockId, BlockInit, CrossRefKind, HeadingLevel, ProseCommand};
@@ -257,12 +258,12 @@ fn every_link_the_document_carries_reaches_the_file_live() {
         (source, 12, "https://example.org/"),
         (unsafe_link, 15, "javascript:alert(1)"),
     ] {
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::new(Pos::<DocChar>::new(4), Pos::<DocChar>::new(end)),
-            key: "a".into(),
-            value: Some(crate::logic::document::mark::test_value(url)),
-        });
+        state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::new(Pos::<DocChar>::new(4), Pos::<DocChar>::new(end)),
+            "a".into(),
+            Some(crate::logic::document::mark::test_value(url)),
+        ));
     }
     state.handle_command(ProseCommand::InsertCrossRef {
         block_id: source,
@@ -532,13 +533,13 @@ fn an_edit_during_an_export_does_not_reach_the_file() {
 fn with_picture(address: &ambre_core::Validated<ambre_core::ContentHash>) -> ProseState {
     let mut state = state();
     let first = paragraphs(&mut state, 2)[0].0;
-    state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: address.clone(),
-        alt: ambre_core::Validated::new("a picture"),
-        size: ambre_core::Size::new(ambre_core::Px::new(200.0), ambre_core::Px::new(100.0)),
-    });
+    state.insert_picture(
+        None,
+        Some(first),
+        address,
+        &ambre_core::Validated::new("a picture"),
+        ambre_core::Size::new(ambre_core::Px::new(200.0), ambre_core::Px::new(100.0)),
+    );
     state
 }
 

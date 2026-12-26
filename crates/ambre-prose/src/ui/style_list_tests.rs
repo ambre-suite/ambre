@@ -3,7 +3,7 @@
 use super::{StyleTarget, document_rows, style_rows};
 use crate::logic::document::sheet::StyleKind;
 use crate::message::{
-    BlockId, DocChar, ParagraphKind, ProseCommand, StyleChoice, StyleEdit, StyleId,
+    BlockId, DocChar, ParagraphKind, ProseCommand, StyleChoice, StyleCommand, StyleEdit, StyleId,
 };
 use crate::ui::panel::{PickedSelection, TextValue, TextWrite};
 use crate::ui::state::ProseUiState;
@@ -93,12 +93,14 @@ fn each_style_write_is_one_command() {
     };
     assert!(matches!(
         write(new.clone(), selection),
-        Some(ProseCommand::CreateStyleFromSelection { .. })
+        Some(ProseCommand::Style(
+            StyleCommand::CreateStyleFromSelection { .. }
+        ))
     ));
     assert_eq!(write(new, None), None, "a new style needs a selection");
     assert!(matches!(
         write(TextValue::UpdateStyle, selection),
-        Some(ProseCommand::UpdateStyleToMatch { .. })
+        Some(ProseCommand::Style(StyleCommand::UpdateStyleToMatch { .. }))
     ));
     let edit = StyleEdit::SetNext(None);
     assert!(matches!(
@@ -109,7 +111,7 @@ fn each_style_write_is_one_command() {
             },
             None
         ),
-        Some(ProseCommand::EditStyle { .. })
+        Some(ProseCommand::Style(StyleCommand::EditStyle { .. }))
     ));
     assert!(matches!(
         write(
@@ -119,11 +121,11 @@ fn each_style_write_is_one_command() {
             },
             None
         ),
-        Some(ProseCommand::RenameStyle { .. })
+        Some(ProseCommand::Style(StyleCommand::RenameStyle { .. }))
     ));
     assert!(matches!(
         write(TextValue::DeleteStyle(style), None),
-        Some(ProseCommand::DeleteStyle { .. })
+        Some(ProseCommand::Style(StyleCommand::DeleteStyle { .. }))
     ));
 }
 
@@ -144,17 +146,17 @@ fn a_control_of_the_edit_view_writes_into_its_style() {
     let size = ambre_core::FontSize::new(14.0);
     assert!(matches!(
         write(TextValue::Size(size)),
-        Some(ProseCommand::EditStyle {
+        Some(ProseCommand::Style(StyleCommand::EditStyle {
             edit: StyleEdit::SetMark { value: Some(_), .. },
             ..
-        })
+        }))
     ));
     assert_eq!(
         write(TextValue::Size(None)),
-        Some(ProseCommand::EditStyle {
+        Some(ProseCommand::Style(StyleCommand::EditStyle {
             style: style.clone(),
             edit: StyleEdit::ResetMark(MarkRoot::FontSize.key()),
-        })
+        }))
     );
     assert_eq!(write(TextValue::UpdateStyle), None);
     assert_eq!(
@@ -162,7 +164,7 @@ fn a_control_of_the_edit_view_writes_into_its_style() {
             value: TextValue::ReadStyle(style.clone()),
             selection: None,
         }),
-        Some(ProseCommand::ReadStyle { style })
+        Some(ProseCommand::Style(StyleCommand::ReadStyle { style }))
     );
     assert_eq!(
         super::mark_toggle_of(MarkRoot::Bold, crate::message::TriState::On),

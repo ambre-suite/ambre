@@ -4,7 +4,6 @@
 
 use super::*;
 use ambre_core::Bounded;
-use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 
 const COL_0: Pos<Col> = Pos::<Col>::new(0);
@@ -23,29 +22,20 @@ const ROW_2: Pos<Row> = Pos::<Row>::new(2);
 fn sort_range_formulas_follow_data() {
     let mut state = TrameState::new();
     for (r, a) in ["2", "1"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
         // B = A of the same row, times 10 (row0 -> =A1*10 -> 20, row1 -> =A2*10 -> 10).
         let cell = format!("=A{}*10", r + 1);
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(1),
-            text: cell,
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(1), cell);
     }
-    state.handle_command(TrameCommand::SortRange {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    state.sort_rect(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
         ),
-        sort_col: Len::<Col>::new(0),
-        order: SortOrder::Ascending,
-        header: HeaderRow::Absent,
-    });
+        Len::<Col>::new(0),
+        SortOrder::Ascending,
+        HeaderRow::Absent,
+    );
     // Data sorts ascending: A = [1, 2].
     assert_eq!(read_col(&mut state, 0, 1, 1), vec!["1", "2"]);
     // References follow the data. The `=A2*10` cell, bound to the row whose
@@ -64,37 +54,24 @@ fn sort_range_formulas_follow_data() {
 fn sort_range_sum_block_is_stable_under_internal_sort() {
     let mut state = TrameState::new();
     for (r, a) in ["3", "1", "2"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
     }
     // A4 lives below the sorted block and sums the whole block, plus a
     // sub-block A1:A2 whose endpoints would invert under a naive uid binding.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(3),
-        col: Pos::<Col>::new(0),
-        text: "=SUM(A1:A3)".into(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(4),
-        col: Pos::<Col>::new(0),
-        text: "=SUM(A1:A2)".into(),
-    });
+    state.enter_text(Pos::<Row>::new(3), Pos::<Col>::new(0), "=SUM(A1:A3)");
+    state.enter_text(Pos::<Row>::new(4), Pos::<Col>::new(0), "=SUM(A1:A2)");
     assert_eq!(read_col(&mut state, 0, 4, 1)[3], "6");
     assert_eq!(read_col(&mut state, 0, 4, 1)[4], "4"); // 3 + 1
 
-    state.handle_command(TrameCommand::SortRange {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    state.sort_rect(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(0)),
         ),
-        sort_col: Len::<Col>::new(0),
-        order: SortOrder::Ascending,
-        header: HeaderRow::Absent,
-    });
+        Len::<Col>::new(0),
+        SortOrder::Ascending,
+        HeaderRow::Absent,
+    );
     // Data sorts to [1, 2, 3]; the SUM cells below are untouched.
     assert_eq!(read_col(&mut state, 0, 2, 2), vec!["1", "2", "3"]);
     // Whole block A1:A3 still sums all three -> 6 (no #REF!, no collapse).
@@ -103,42 +80,23 @@ fn sort_range_sum_block_is_stable_under_internal_sort() {
     assert_eq!(read_col(&mut state, 0, 4, 3)[4], "3");
 }
 
-/// A sort targeting a non-active sheet, or an already-sorted range, makes no
-/// CRDT mutation.
+/// A sort of an already sorted range makes no CRDT mutation.
 #[test]
 fn sort_range_noops() {
     let mut state = TrameState::new();
     for (r, a) in ["1", "2"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
     }
-    // Wrong sheet: ignored.
-    let other = state.handle_command(TrameCommand::SortRange {
-        sheet_id: Id::<Sheet>::from_text("s9".to_owned()),
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
-        ),
-        sort_col: Len::<Col>::new(0),
-        order: SortOrder::Ascending,
-        header: HeaderRow::Absent,
-    });
-    assert!(other.update.is_none());
-    assert!(other.display.is_empty());
     // Already ascending: acknowledged but no delta.
-    let sorted = state.handle_command(TrameCommand::SortRange {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    let sorted = state.sort_rect(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
         ),
-        sort_col: Len::<Col>::new(0),
-        order: SortOrder::Ascending,
-        header: HeaderRow::Absent,
-    });
+        Len::<Col>::new(0),
+        SortOrder::Ascending,
+        HeaderRow::Absent,
+    );
     assert!(sorted.update.is_none(), "no reorder, no broadcast");
     assert!(
         sorted
@@ -149,22 +107,14 @@ fn sort_range_noops() {
 }
 
 /// The parameterless `SortSelectionAsc` intent (DOM context menu, `trame-sort`)
-/// resolves against the tracked selection and active sheet: same outcome as an
-/// explicit `SortRange` over `selection.bounds()`.
+/// resolves against the tracked selection and the active sheet. The outcome is
+/// that of an ascending sort of the same rectangle.
 #[test]
 fn sort_selection_resolves_against_tracked_selection() {
     let mut state = TrameState::new();
     for (r, (a, b)) in [("3", "c"), ("1", "a"), ("2", "b")].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(1),
-            text: b.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(1), b.to_string());
     }
     // The UI reports the selection rectangle A1:B3 via SetActiveCell.
     state.handle_command(TrameCommand::SetActiveCell {
@@ -197,11 +147,7 @@ fn sort_selection_resolves_against_tracked_selection() {
 fn sort_keeps_active_cell_and_selection_in_place() {
     let mut state = TrameState::new();
     for (r, v) in ["3", "1", "2"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: v.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), v.to_string());
     }
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(1),
@@ -240,11 +186,7 @@ fn used_range_query_answers_the_used_range_and_writes_nothing() {
         &evts.display[..],
         [TrameEvent::UsedRange { range: None }]
     ));
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(4),
-        col: Pos::<Col>::new(2),
-        text: "x".to_string(),
-    });
+    state.enter_text(Pos::<Row>::new(4), Pos::<Col>::new(2), "x".to_string());
     let evts = state.handle_command(TrameCommand::RequestUsedRange);
     assert!(evts.update.is_none(), "a query writes nothing");
     let [TrameEvent::UsedRange { range: Some(range) }] = &evts.display[..] else {
@@ -268,11 +210,11 @@ fn sort_range_query_spans_the_used_width_of_a_row_band() {
         .enumerate()
     {
         for (col, text) in [a, b, c].iter().enumerate() {
-            state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(r as u32),
-                col: Pos::<Col>::new(col as u32),
-                text: text.to_string(),
-            });
+            state.enter_text(
+                Pos::<Row>::new(r as u32),
+                Pos::<Col>::new(col as u32),
+                text.to_string(),
+            );
         }
     }
     state.handle_command(TrameCommand::SetActiveCell {
@@ -315,16 +257,8 @@ fn sort_sheet_sorts_used_range_by_active_column() {
     let mut state = TrameState::new();
     // Sort key in column B; column A is an aligned label that must follow.
     for (r, (a, b)) in [("x", "3"), ("y", "1"), ("z", "2")].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(1),
-            text: b.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(1), b.to_string());
     }
     // The active cell sits in column B (a whole-column selection of B).
     state.handle_command(TrameCommand::SetActiveCell {
@@ -362,24 +296,15 @@ fn sort_range_multi_lexicographic_with_per_key_direction() {
         .iter()
         .enumerate()
     {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(1),
-            text: b.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(1), b.to_string());
     }
-    let evts = state.handle_command(TrameCommand::SortRangeMulti {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    let evts = state.sort_rect_multi(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(1)),
         ),
-        sort_keys: vec![
+        vec![
             SortKey {
                 col: Len::<Col>::new(0),
                 order: SortOrder::Ascending,
@@ -389,8 +314,8 @@ fn sort_range_multi_lexicographic_with_per_key_direction() {
                 order: SortOrder::Descending,
             },
         ],
-        header: HeaderRow::Absent,
-    });
+        HeaderRow::Absent,
+    );
     assert!(
         evts.display
             .iter()
@@ -411,16 +336,8 @@ fn sort_range_multi_lexicographic_with_per_key_direction() {
 fn sort_selection_multi_resolves_against_tracked_selection() {
     let mut state = TrameState::new();
     for (r, (a, b)) in [("1", "b"), ("1", "a"), ("2", "a")].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(1),
-            text: b.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(1), b.to_string());
     }
     // Selection A1:B3 reported via SetActiveCell.
     state.handle_command(TrameCommand::SetActiveCell {
@@ -463,24 +380,15 @@ fn sort_range_multi_pins_header_row() {
         .iter()
         .enumerate()
     {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(1),
-            text: b.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(1), b.to_string());
     }
-    state.handle_command(TrameCommand::SortRangeMulti {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    state.sort_rect_multi(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(1)),
         ),
-        sort_keys: vec![
+        vec![
             SortKey {
                 col: Len::<Col>::new(0),
                 order: SortOrder::Ascending,
@@ -490,8 +398,8 @@ fn sort_range_multi_pins_header_row() {
                 order: SortOrder::Ascending,
             },
         ],
-        header: HeaderRow::Present,
-    });
+        HeaderRow::Present,
+    );
     assert_eq!(read_col(&mut state, 0, 3, 1), vec!["Header", "1", "2", "2"]);
     assert_eq!(read_col(&mut state, 1, 3, 2), vec!["h", "a", "a", "b"]);
 }
@@ -502,22 +410,17 @@ fn sort_range_multi_pins_header_row() {
 fn sort_range_multi_no_keys_is_noop() {
     let mut state = TrameState::new();
     for (r, a) in ["3", "1", "2"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
     }
     // No keys at all.
-    let empty = state.handle_command(TrameCommand::SortRangeMulti {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    let empty = state.sort_rect_multi(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(0)),
         ),
-        sort_keys: vec![],
-        header: HeaderRow::Absent,
-    });
+        vec![],
+        HeaderRow::Absent,
+    );
     assert!(empty.update.is_none());
     assert!(
         !empty
@@ -527,18 +430,17 @@ fn sort_range_multi_no_keys_is_noop() {
     );
     // A key whose column is outside [col_start..=col_end] is dropped, leaving no
     // usable key -- same no-op.
-    let out = state.handle_command(TrameCommand::SortRangeMulti {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    let out = state.sort_rect_multi(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(0)),
         ),
-        sort_keys: vec![SortKey {
+        vec![SortKey {
             col: Len::<Col>::new(5),
             order: SortOrder::Ascending,
         }],
-        header: HeaderRow::Absent,
-    });
+        HeaderRow::Absent,
+    );
     assert!(out.update.is_none());
     // The order is untouched.
     assert_eq!(read_col(&mut state, 0, 2, 1), vec!["3", "1", "2"]);
@@ -550,24 +452,15 @@ fn sort_range_multi_no_keys_is_noop() {
 fn sort_range_multi_already_sorted_emits_no_delta() {
     let mut state = TrameState::new();
     for (r, (a, b)) in [("1", "a"), ("1", "b"), ("2", "a")].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(1),
-            text: b.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(1), b.to_string());
     }
-    let evts = state.handle_command(TrameCommand::SortRangeMulti {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    let evts = state.sort_rect_multi(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(1)),
         ),
-        sort_keys: vec![
+        vec![
             SortKey {
                 col: Len::<Col>::new(0),
                 order: SortOrder::Ascending,
@@ -577,8 +470,8 @@ fn sort_range_multi_already_sorted_emits_no_delta() {
                 order: SortOrder::Ascending,
             },
         ],
-        header: HeaderRow::Absent,
-    });
+        HeaderRow::Absent,
+    );
     assert!(
         evts.display
             .iter()
@@ -711,11 +604,11 @@ fn band_and_formula_sums(values: &[&str]) -> (Option<f64>, String) {
         .expect("the column holds numbers")
         .sum()
         .map(Bounded::get);
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: format!("=SUM(A1:A{})", values.len()),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        format!("=SUM(A1:A{})", values.len()),
+    );
     (band, read_cell(&mut state, 0, 1))
 }
 
@@ -787,16 +680,8 @@ fn disjoint_selection_styles_every_rectangle() {
 fn selection_stats_covers_the_whole_band() {
     let mut state = TrameState::new();
     // Content above and far below a hypothetical first screen.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "10".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(50),
-        col: Pos::<Col>::new(0),
-        text: "20".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "10".to_owned());
+    state.enter_text(Pos::<Row>::new(50), Pos::<Col>::new(0), "20".to_owned());
     // A whole-column band over column A carries no extent from the UI cache.
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
@@ -824,16 +709,8 @@ fn selection_stats_covers_the_whole_band() {
 #[test]
 fn selection_stats_totals_a_disjoint_selection() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "10".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(2),
-        text: "20".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "10".to_owned());
+    state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(2), "20".to_owned());
     // The committed rectangle A1 plus the live one C3.
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(2),
@@ -905,11 +782,10 @@ fn shared_filter_by_values_hides_nonmatching() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["apple", "banana", "cherry", "apple"]);
 
-    let evts = state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Values(vec!["apple".to_owned()]),
-    });
+    let evts = state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Values(vec!["apple".to_owned()]),
+    );
     assert!(matches!(
         evts.display[0],
         TrameEvent::FilterApplied {
@@ -936,14 +812,13 @@ fn shared_filter_condition_greater_than() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["10", "20", "30"]);
 
-    let evts = state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    let evts = state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Gt,
             value: "15".to_owned(),
         },
-    });
+    );
     assert!(matches!(
         evts.display[0],
         TrameEvent::FilterApplied {

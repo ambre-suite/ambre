@@ -2,7 +2,7 @@
 //! of a copied/cut range, moved to the Logic thread inside
 //! [`TrameCommand::PasteRange`](super::TrameCommand).
 
-use super::{CellStyle, Col, Row, Slant, Weight};
+use super::{CellPos, CellStyle, Col, Row, Slant, Weight};
 use ambre_core::index::{IdxVec, Len, Pos, Span};
 use serde::{Deserialize, Serialize};
 
@@ -38,6 +38,37 @@ pub struct ClipboardPayload {
 }
 
 impl ClipboardPayload {
+    /// The payload of a plain tab-separated `text` pasted at `target`, each
+    /// field a literal cell. `None` when no field holds a text. Its origin is
+    /// the target, so an external formula is never reindexed.
+    #[must_use]
+    pub fn of_text(target: CellPos, text: &str) -> Option<Self> {
+        let normalized = text.replace('\r', "");
+        let mut payload = Self {
+            src_row: target.row,
+            src_col: target.col,
+            ..Self::default()
+        };
+        for (dr, line) in normalized.trim_end_matches('\n').split('\n').enumerate() {
+            let dr = Len::<Row>::of(dr);
+            payload.rows = payload.rows.max(dr + Len::<Row>::ONE);
+            for (dc, field) in line.split('\t').enumerate() {
+                let dc = Len::<Col>::of(dc);
+                payload.cols = payload.cols.max(dc + Len::<Col>::ONE);
+                if field.is_empty() {
+                    continue;
+                }
+                payload.cells.push(ClipboardCell {
+                    dr,
+                    dc,
+                    raw: field.to_owned(),
+                    ..Default::default()
+                });
+            }
+        }
+        (!payload.cells.is_empty()).then_some(payload)
+    }
+
     /// Lay the payload out as tab-separated rows (`\t` between columns, `\n`
     /// between rows), the lingua-franca a spreadsheet writes to the OS clipboard
     /// for cross-application paste. Cells are placed by their `(dr, dc)` offset;

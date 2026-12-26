@@ -1,8 +1,14 @@
 use super::*;
+use crate::logic::document::PageFormat;
 
-/// The subtitle counts the words of a text selection (`CHROME-241`).
+/// The subtitle counts the words of a text selection (`CHROME-241`), in the
+/// language of the interface.
 #[test]
 fn the_subtitle_counts_the_selected_words() {
+    ambre_commands::show_locale(ambre_commands::Locale::Fr);
+    let four = PanelKind::Text.subtitle(Some(Count::of(4)), None, TableFocus::Outside);
+    ambre_commands::show_locale(ambre_commands::Locale::En);
+    assert_eq!(four, "4 mots");
     assert_eq!(
         PanelKind::Text.subtitle(Some(Count::of(1)), None, TableFocus::Outside),
         "1 word"
@@ -13,7 +19,8 @@ fn the_subtitle_counts_the_selected_words() {
     );
     assert_eq!(
         PanelKind::Text.subtitle(None, None, TableFocus::Outside),
-        ""
+        "\u{2026}",
+        "the count is on its way"
     );
 }
 
@@ -153,17 +160,21 @@ fn each_bar_reaches_the_panel_and_holds_no_clipboard() {
 /// which homes in the status bar.
 #[test]
 fn the_suggestion_comes_first_and_no_section_holds_the_mode() {
-    let shown = sections(PanelKind::Caret, CaretSuggestion::Held);
+    let shown = sections(PanelKind::Caret, CaretSuggestion::Held, LostNotes::Absent);
     assert_eq!(shown.first(), Some(&SUGGESTION));
     assert_eq!(shown[1..], *PanelKind::Caret.sections());
     assert_eq!(
-        sections(PanelKind::Caret, CaretSuggestion::Outside),
+        sections(
+            PanelKind::Caret,
+            CaretSuggestion::Outside,
+            LostNotes::Absent
+        ),
         PanelKind::Caret.sections()
     );
     for kind in PanelKind::ALL {
         for at_caret in [CaretSuggestion::Outside, CaretSuggestion::Held] {
             assert!(
-                sections(kind, at_caret)
+                sections(kind, at_caret, LostNotes::Absent)
                     .iter()
                     .all(|key| key.as_str() != "prose.review"),
                 "{kind:?} {at_caret:?}"
@@ -219,6 +230,35 @@ fn the_bar_list_names_the_style_of_the_selection() {
     assert_eq!(bar_kind(Mixed), None);
 }
 
+/// `PROSE-UI-683`: a code block names itself in the style lists. A selection
+/// that also holds a paragraph reads Mixed, and a paragraph its style.
+#[test]
+fn the_style_lists_name_a_code_block_code() {
+    use crate::message::{BlockInit, DocChar, ProseCommand, ProseEvent, SelectionValues};
+    use ambre_core::index::Pos;
+    let mut state = crate::logic::ProseState::with_peer(ambre_core::PeerId::new(1))
+        .expect("a document is built");
+    let code = crate::ui::tests::append(&mut state, BlockInit::CodeBlock { lang: None }, "a = 1");
+    let text = crate::ui::tests::append(&mut state, BlockInit::Paragraph, "After");
+    let mut read = |from, to| -> SelectionValues {
+        state
+            .handle_command(ProseCommand::ReadMarks {
+                anchor: (from, Pos::<DocChar>::ZERO),
+                focus: (to, Pos::<DocChar>::from_usize(3)),
+            })
+            .display
+            .into_iter()
+            .find_map(|event| match event {
+                ProseEvent::SelectionMarks { marks, .. } => Some(marks.values),
+                _ => None,
+            })
+            .expect("the selection is read")
+    };
+    assert_eq!(style_words(&read(code, code)).en, "Code");
+    assert_eq!(style_words(&read(code, text)).en, "Mixed");
+    assert_eq!(style_words(&read(text, text)).en, "Body");
+}
+
 #[test]
 fn a_paper_keeps_the_orientation_and_a_turn_swaps_the_dimensions() {
     let a4 = PageFormat::default();
@@ -271,8 +311,8 @@ fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     }
 }
 
-/// Cut, copy and paste live in the context menu (`CHROME-178`). Every
-/// formatting command of the page reaches the text section
+/// Cut, copy and paste live in the context menu (`CHROME-178`), as the
+/// entries of a block menu do. Every other formatting command of the page reaches the text section
 /// (`CHROME-166`). The format bar shows the declared list (`CHROME-150`).
 #[test]
 fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command() {
@@ -283,7 +323,7 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
     }
     for command in commands::COMMANDS
         .iter()
-        .filter(|c| c.category.as_str() == "format")
+        .filter(|c| c.category.as_str() == "format" && c.home != Home::ContextMenu)
     {
         assert!(
             TEXT_COMMANDS.contains(&command.id)

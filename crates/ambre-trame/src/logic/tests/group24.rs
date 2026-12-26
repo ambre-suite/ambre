@@ -186,11 +186,7 @@ fn an_unreadable_field_writes_nothing() {
 fn a_rule_change_is_one_undo_item() {
     let mut state = TrameState::new();
     select(&mut state, at(1, 1), at(2, 1));
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "before".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "before".to_owned());
     state.handle_command(form(RuleKind::List, "Paid, Due", ""));
     let undone = state.handle_command(TrameCommand::Undo);
     assert!(undone.update.is_some());
@@ -215,7 +211,6 @@ fn a_rule_change_is_one_undo_item() {
         range: CellRect::spanning(at(1, 1), at(2, 1)),
         rule: crate::message::CondFormatKind::IsEmpty,
         style: crate::ui::data_tools::STYLE_PRESETS[0].style,
-        priority: ambre_core::Rank::new(0),
     });
     let count = |state: &mut TrameState| {
         let out = state.handle_command(TrameCommand::RequestDataRules {

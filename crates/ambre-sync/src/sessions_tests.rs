@@ -235,7 +235,7 @@ fn an_ended_session_leaves_no_key_and_tells_the_page() {
 #[test]
 fn each_act_on_the_sessions_and_the_trash_is_answered() {
     let (sink, rx) = crate::sink::LogicSink::channel();
-    let state = SyncState::new(sink, http::Url::<http::RelayHost>::new(String::new()));
+    let mut state = SyncState::new(sink, http::Url::<http::RelayHost>::new(String::new()));
     let ask = Seq::<Request>::new(7);
     let answer = || {
         let mut told: Vec<LogicEvent> = rx.try_iter().collect();

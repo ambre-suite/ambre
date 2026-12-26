@@ -41,6 +41,8 @@ HELD: set[str] = {
     "ambre-bus",
     "ambre-call",
     "ambre-canvas",
+    "ambre-chart",
+    "ambre-chart-codec",
     "ambre-chrome",
     "ambre-client-core",
     "ambre-commands",

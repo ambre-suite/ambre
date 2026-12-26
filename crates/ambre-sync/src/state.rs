@@ -237,6 +237,9 @@ pub struct SyncState {
     /// The listings of the direct message requests asked, so only the
     /// answer to the latest counts.
     pub(super) direct_requests_asked: ambre_core::Issuer<generation::Listing>,
+    /// The listings of the documents of the user asked. An older one that
+    /// answers last would bring back a document just deleted (`SYNC-405`).
+    pub(super) documents_asked: ambre_core::Issuer<generation::Listing>,
     /// The push subscription the relay stored this device under, which each
     /// socket names after its token (`PUSH-008`). In memory alone: the page
     /// subscribes again at each start.
@@ -415,6 +418,7 @@ impl SyncState {
             socket_opens: Count::ZERO,
             member_channels_asked: ambre_core::Issuer::default(),
             direct_requests_asked: ambre_core::Issuer::default(),
+            documents_asked: ambre_core::Issuer::default(),
             push_device: None,
             listed_keys: HashMap::new(),
             walked_writers: HashMap::new(),

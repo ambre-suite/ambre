@@ -28,11 +28,7 @@ fn sheet() -> TrameState {
 }
 
 fn put(state: &mut TrameState, cell: CellPos, text: &str) -> TrameOutcome {
-    state.handle_command(TrameCommand::SetCellText {
-        row: cell.row,
-        col: cell.col,
-        text: text.to_owned(),
-    })
+    state.enter_text(cell.row, cell.col, text.to_owned())
 }
 
 fn select(state: &mut TrameState, from: CellPos, to: CellPos) {

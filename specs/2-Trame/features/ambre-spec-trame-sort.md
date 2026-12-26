@@ -80,10 +80,10 @@ Two peers, one sheet. The last column joins the example to the test that holds i
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
 | sorts a range ascending | sorts the same range descending | one row order, elected by last-writer-wins | the same order, on both screens | `logic::convergence_tests::two_peers_converge_under_interleaved_ops` |
-| sorts a range | writes into a row of it | the text on its own row, wherever the sort left it | the value travels with its row (`TRAME-004`) | the same property, whose operation set carries `SortRange` and `SetCellText` |
+| sorts a range | writes into a row of it | the text on its own row, wherever the sort left it | the value travels with its row (`TRAME-004`) | the same property, whose operation set carries a sort and a cell write |
 | filters column A | sorts the same range | the filter and the new row order | the same rows hidden, at their new positions | `logic::tests::group5::shared_filter_hidden_follows_sort` |
 | sorts a range under a total | reads the total | the permuted rows | the same total: a range is a positional block (`TRAME-005`) | `logic::tests::group4::sort_range_sum_block_is_stable_under_internal_sort` |
-| sorts a range | deletes a row of it | the remaining rows, ordered | the deleted row gone, the order kept | the same property, whose operation set carries `SortRange` and `DeleteRow` |
+| sorts a range | deletes a row of it | the remaining rows, ordered | the deleted row gone, the order kept | the same property, whose operation set carries a sort and a row delete |
 
 ---
 
@@ -97,8 +97,6 @@ Two peers, one sheet. The last column joins the example to the test that holds i
 
 | Shape | Direction | Carries |
 |---|---|---|
-| `TrameCommand::SortRange { sheet_id, rect, sort_col, order, header }` | UI to Logic | the explicit range and one key |
-| `TrameCommand::SortRangeMulti { sheet_id, rect, sort_keys, header }` | UI to Logic | the explicit range and the ordered keys |
 | `TrameCommand::SortSelectionAsc` / `SortSelectionDesc` | UI to Logic | nothing: the range is the tracked selection, the key its first column |
 | `TrameCommand::SortSheetAsc` / `SortSheetDesc` | UI to Logic | nothing: the range is the used one, the key the active column |
 | `TrameCommand::SortSelectionMulti { sort_keys, has_header }` | UI to Logic | the keys alone, resolved against the tracked selection |

@@ -89,7 +89,8 @@ class Case(unittest.TestCase):
             "crates/ambre-belt/src/trame_tests.rs",
             '#[test]\nfn a_script_acts() { page.script("b.click()"); }\n'
             "#[test]\nfn a_driver_acts() { press(page); }\n"
-            "fn press(page: &Page) { page.browser.perform(json!([])); }\n",
+            "fn press(page: &Page) { page.browser.perform(json!([])); }\n"
+            '#[test]\nfn a_dropped_file_acts() { page.browser.cdp("Input.dispatchDragEvent", at); }\n',
         )
         self.code = ep.TestCode(self.root / "crates")
 
@@ -115,10 +116,41 @@ class Proofs(Case):
         for cited in ("ambre_trame::chrome_ui::a_click_acts",
                       "ambre_trame::chrome_ui::a_page_helper_acts",
                       "ambre_belt::trame::tests::a_driver_acts",
+                      "ambre_belt::trame::tests::a_dropped_file_acts",
                       "ambre_trame::chrome_ui::a_finger_acts",
                       "ambre_trame::view::tests::a_gated_chord_acts"):
             with self.subTest(cited):
                 self.assertEqual(self.proof(f"`{cited}`"), ep.PROVED)
+
+    def test_a_binding_called_after_the_last_press_proves_nothing(self) -> None:
+        self.write("crates/ambre-belt/src/trame_calls_tests.rs", """
+#[test]
+fn a_join_by_binding() { press(page); join(page); wait(page); }
+#[test]
+fn a_press_after_a_binding() { join(page); press(page); // window.wasmBindings.leave()
+}
+fn press(page: &Page) { page.browser.perform(json!([])); }
+fn join(page: &Page) { page.script("window.wasmBindings.join_call()"); }
+fn wait(page: &Page) { if again { wait(page); } }
+""")
+        for test, wanted in (
+            ("a_join_by_binding", ep.COMMAND_ONLY), ("a_press_after_a_binding", ep.PROVED),
+        ):
+            with self.subTest(test):
+                self.assertEqual(self.proof(f"`ambre_belt::trame_calls_tests::{test}`"), wanted)
+
+    def test_a_method_reaches_no_function_of_its_name(self) -> None:
+        self.write("crates/ambre-belt/src/trame_names_tests.rs", """
+#[test]
+fn a_joined_line_acts() { lines.join(","); }
+#[test]
+fn a_method_acts() { page.tap(at); }
+fn join(page: &Page) { page.browser.perform(json!([])); }
+impl Page { fn tap(&self, at: Point) { self.browser.perform(json!([])); } }
+""")
+        for test, wanted in (("a_joined_line_acts", ep.COMMAND_ONLY), ("a_method_acts", ep.PROVED)):
+            with self.subTest(test):
+                self.assertEqual(self.proof(f"`ambre_belt::trame_names_tests::{test}`"), wanted)
 
     def test_an_elided_path_continues_the_one_before(self) -> None:
         cell = "`ambre_trame::view::tests::a_command_acts`; `::a_chord_acts`"
@@ -179,6 +211,20 @@ class Rows(Case):
         for act in ("`Ctrl+Z`", "`F2`", "a press on a cell", "the context menu", "a double-click"):
             with self.subTest(act):
                 self.assertEqual(self.read(f"{act} | (`TRAME-001`)", by_hand, header="Event"), ep.HIDDEN)
+
+    def test_a_verb_of_an_event_names_who_does_it(self) -> None:
+        by_hand = rule("TRAME-001", "`ambre_trame::view::tests::a_command_acts`")
+        for event, wanted in (
+            ("a sheet is renamed", ep.HIDDEN),
+            ("a sign-out", ep.HIDDEN),
+            ("a peer renames a sheet", ep.REFERS),
+            ("a sign-out on another device", ep.REFERS),
+            ("a panel that is open", ep.REFERS),
+        ):
+            with self.subTest(event):
+                row = f"{event} | (`TRAME-001`)"
+                self.assertEqual(self.read(row, by_hand, header="Event"), wanted)
+                self.assertEqual(self.read(row, by_hand, header="State"), ep.REFERS)
 
     def test_an_unknown_header_opens_an_entry_table(self) -> None:
         by_hand = rule("TRAME-001", "`ambre_trame::view::tests::a_command_acts`")

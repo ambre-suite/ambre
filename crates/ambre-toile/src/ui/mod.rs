@@ -17,8 +17,14 @@
 pub mod a11y;
 /// The selection of an arrow, which is no element.
 pub mod arrow;
+/// The changes a burst of the style panel holds back.
+pub mod burst_form_state;
+/// The three ways to make one shape of several.
+pub mod combine;
 /// The command registry: one command per affordance.
 pub mod commands;
+/// The form state of the correction of a comment.
+pub mod comment_edit_form_state;
 /// The comment pins and the pure model of the comments panel.
 pub mod comments;
 /// The pure model of the deck panel.
@@ -43,8 +49,12 @@ pub mod interop;
 pub mod kinetic;
 /// The caption of a connector: its place, its box and its hit test.
 pub mod label;
+/// What the Layout section shows of a frame.
+pub mod layout;
 /// Following a link on an element.
 pub mod link;
+/// The link and the reactions of the selection.
+pub mod marks;
 /// The commands and the selection scope of the context menu.
 pub mod menu;
 /// The board commands that no context-menu entry carries.

@@ -121,7 +121,7 @@ commands! {
     SORT_SHEET_DESC = StaticKey::<Commands>::new("trame.sort.sheet_desc"), words!("Sort sheet by column (desc)"), Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
     SORT_RANGE_MULTI = StaticKey::<Commands>::new("trame.sort.range_multi"), words!("Sort range..."), Some(StaticKey::<Icons>::new("sort-variant")), &[], SORT, ContextPanel;
     CLEAR_FILTER = StaticKey::<Commands>::new("trame.filter.clear"), words!("Remove filter"), Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
-    FIND = StaticKey::<Commands>::new("trame.find.open"), words!("Find and replace"), Some(StaticKey::<Icons>::new("search")), &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
+    FIND = StaticKey::<Commands>::new("trame.find.open"), words!("Find and replace..."), Some(StaticKey::<Icons>::new("search")), &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
     REPLACE = StaticKey::<Commands>::new("trame.find.replace"), words!("Replace"), None, &[KeyBinding::primary(KeyChar::H)], FIND_REPLACE, AmbreMenu;
     IMPORT_CSV = StaticKey::<Commands>::new("trame.interop.import_csv"), words!("Import CSV"), Some(StaticKey::<Icons>::new("import")), &[], INTEROP, AmbreMenu;
     EXPORT_CSV = StaticKey::<Commands>::new("trame.interop.export_csv"), words!("Export CSV"), Some(StaticKey::<Icons>::new("export")), &[], INTEROP, AmbreMenu;
@@ -157,6 +157,8 @@ commands! {
     // selection without a rule (`TRAME-UI-234`, `TRAME-UI-238`).
     DATA_VALIDATION = StaticKey::<Commands>::new("trame.data.validation"), words!("Data validation..."), Some(StaticKey::<Icons>::new("list-checks")), &[], DATA, ContextPanel;
     COND_FORMAT = StaticKey::<Commands>::new("trame.data.cond_format"), words!("Conditional formatting..."), Some(StaticKey::<Icons>::new("paintbrush")), &[], DATA, ContextPanel;
+    PROTECT = StaticKey::<Commands>::new("trame.data.protect"), words!("Protect cells..."), Some(StaticKey::<Icons>::new("lock")), &[], DATA, ContextPanel;
+    NAME_CELLS = StaticKey::<Commands>::new("trame.data.name"), words!("Name the cells..."), Some(StaticKey::<Icons>::new("tag")), &[], DATA, ContextPanel;
     FILTER_VIEW_SAVE = StaticKey::<Commands>::new("trame.filter_view.save"), words!("Save as a filter view"), Some(StaticKey::<Icons>::new("filter-plus")), &[], FILTER, ContextPanel;
     FILTER_VIEW_LEAVE = StaticKey::<Commands>::new("trame.filter_view.leave"), words!("Close the filter view"), Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
     // The field of the comments section, which the cell menu opens
@@ -187,6 +189,8 @@ pub const READS: &[StaticKey<Commands>] = &[
     ZOOM_TO_SELECTION,
     PALETTE,
     OPEN_LINK,
+    // It opens the popover, which offers a reader a view of their own.
+    FILTER_COLUMN,
     FILTER_VIEW_LEAVE,
 ];
 
@@ -234,6 +238,23 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     view_rows: &[],
     setup_rows: &[],
 };
+
+/// The commands whose home region does not show them. The palette names the
+/// home of a command as the place to find it, so it tags none of these
+/// (`CHROME-157`). `just commands` holds the list against the controls
+/// (`ARCH-155`).
+pub const UNTAGGED: &[StaticKey<Commands>] = &[
+    PALETTE,
+    REPLACE,
+    UNDO,
+    REDO,
+    SAVE_FILE,
+    SAVE_SEALED_FILE,
+    IMPORT_CSV,
+    IMPORT_XLSX,
+    IMPORT_ODS,
+    ADD_SHEET,
+];
 
 /// One row of the Export submenu, its words in each language.
 const fn export_row(
@@ -350,7 +371,7 @@ const SORT_GROUP: &[StaticKey<Commands>] = &[
 const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN];
 
 /// The data tools of the cell menu (`TRAME-UI-234`).
-const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT];
+const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT, PROTECT, NAME_CELLS];
 
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];

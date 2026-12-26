@@ -14,6 +14,8 @@ pub(super) mod clipboard;
 pub use clipboard::outlives_its_document;
 /// The keys and the inputs the host hands in, and the command each sends.
 mod dispatch;
+/// What the host hands the view, one input at a time.
+mod event;
 /// The keys the view acts on, read from a key and its modifiers.
 mod keys;
 /// The marker typed at the start of a paragraph, which starts a list.
@@ -29,5 +31,6 @@ mod tab;
 /// The punctuation that takes its typographic form as it is typed.
 mod typeset;
 
-pub use dispatch::{ProseInput, ProseKey};
+pub use event::ProseInput;
+pub use keys::ProseKey;
 pub(crate) use tab::TabKey;

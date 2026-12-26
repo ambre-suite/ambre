@@ -37,7 +37,7 @@ pub use generation::LineGeneration;
 #[cfg(test)]
 pub(crate) use index::generation_owner;
 pub use index::{CellRank, SheetIndex};
-pub use view::AxisView;
+pub use view::{AxisView, Side};
 
 /// The axes of a sheet: the list of each axis, its order and its sweep.
 mod axes;

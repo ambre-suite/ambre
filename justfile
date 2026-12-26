@@ -494,15 +494,15 @@ phone-seed user count="5000":
 # `WASM_BINDGEN_TEST_WEBDRIVER_JSON` already names one. `WASM_BINDGEN_TEST_ONLY_WEB`
 # skips a test module not configured for the browser, so no test runs under Node.
 # The runner stops a suite at 20 s by default, and the one of `ambre-app` takes
-# 20 to 30 s. So the limit is 90 s.
-wasm_test_env := 'RUSTFLAGS="-Awarnings -C debuginfo=0" CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner WASM_BINDGEN_TEST_ONLY_WEB=1 WASM_BINDGEN_TEST_TIMEOUT=90 python3 scripts/wasm_driver.py'
+# up to two minutes on a busy machine. So the limit is 300 s.
+wasm_test_env := 'RUSTFLAGS="-Awarnings -C debuginfo=0" CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner WASM_BINDGEN_TEST_ONLY_WEB=1 WASM_BINDGEN_TEST_TIMEOUT=300 python3 scripts/wasm_driver.py'
 
 # The same runner on the threaded build: no RUSTFLAGS, so the threading flags of
 # `.cargo/config.toml` hold, and the profile drops the debug info instead. The
 # runner of the pinned `wasm-bindgen` serves its page cross-origin isolated
 # unless `WASM_BINDGEN_TEST_NO_ORIGIN_ISOLATION` is set, so a test that spawns
 # `wasm_thread` workers gets its shared memory.
-wasm_threaded_test_env := 'CARGO_PROFILE_DEV_DEBUG=0 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner WASM_BINDGEN_TEST_ONLY_WEB=1 WASM_BINDGEN_TEST_TIMEOUT=90 python3 scripts/wasm_driver.py'
+wasm_threaded_test_env := 'CARGO_PROFILE_DEV_DEBUG=0 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner WASM_BINDGEN_TEST_ONLY_WEB=1 WASM_BINDGEN_TEST_TIMEOUT=300 python3 scripts/wasm_driver.py'
 
 # wasm tier: cfg(wasm32) surfaces under headless Chrome.
 #
@@ -728,11 +728,19 @@ primitives-driver:
 # The command gate (`ARCH-148`): each variant of a command type of Prose, Trame,
 # Toile and Murmure is built by a view, a chrome or the launcher, or excused by
 # one line of `specs/1-Foundations/ambre-commands.tsv`. It runs the driver of
-# the primitive gate over the shipped Wasm build of six crates.
+# the primitive gate over the shipped Wasm build of six crates. The same pass
+# holds each value a sent command carries to a control, and each event the page
+# receives to a view (`ARCH-153`), and refuses a stale page of the ways in to
+# each application (`ARCH-154`).
 
-# each application command has a control that sends it, or a line that says why.
+# each command, and each value it carries, has a control, or a line that says why.
 commands:
     cargo run -q -p ambre-primitives -- commands
+
+# The same run writes the page of the ways in of each application (`ARCH-154`),
+# after a command, its keys, its name or a place that shows it changed.
+ways-in-write:
+    cargo run -q -p ambre-primitives -- commands --write
 
 # Remove the lines that name no site, after a value was typed. No recipe adds
 # a line: a new one is a hand edit a reviewer reads (`ARCH-035`).

@@ -11,7 +11,7 @@ mod insert;
 mod lines;
 
 pub(super) use insert::InsertSide;
-pub(super) use lines::Walk;
+pub(super) use lines::{Walk, may_qualify};
 
 #[cfg(test)]
 pub(super) use lines::StructuralPath;

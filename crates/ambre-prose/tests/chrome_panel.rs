@@ -1,4 +1,4 @@
-//! The Prose comment panel, mounted in headless Chrome
+//! The context panel and the toasts of Prose, mounted in headless Chrome
 //! (`features/ambre-spec-prose-comments.md section 4`).
 //!
 //! The chrome is wasm-only Leptos, so these tests run under
@@ -12,15 +12,15 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+/// The controls that leave the context panel, for the three applications.
+#[path = "../../ambre-chrome/tests/support/panel_edge.rs"]
+mod panel_edge;
+
 use ambre_bus::UiEvent;
 use ambre_bus::{Authored, Instant};
-use ambre_core::id::{Comment, Document, Id, Reply, User};
-use ambre_core::index::Pos;
-use ambre_prose::chrome::{self, ProseCommentsPanel, ProseSignals};
-use ambre_prose::message::{CommentReply, CommentThread, ProseEvent};
-use ambre_prose::message::{DocChar, ProseError, ProseRefusal};
-use ambre_prose::ui::annotate::{LostReply, PanelThread};
-use ambre_prose::ui::state::ProseUiState;
+use ambre_core::id::{Comment, Document, Id};
+use ambre_prose::chrome::{self, ProseSignals};
+use ambre_prose::message::{ProseError, ProseEvent, ProseRefusal};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
@@ -44,156 +44,6 @@ where
     // next test and read disposed signals.
     StoredValue::new_local(mount_to(target, f));
     container
-}
-
-fn thread(id: Id<Comment>, replies: &[&str]) -> CommentThread {
-    CommentThread {
-        comment_id: id,
-        anchor_block: None,
-        anchor_start: Pos::<DocChar>::ZERO,
-        anchor_end: Pos::<DocChar>::new(3),
-        orphaned: ambre_prose::message::AnchorState::Anchored,
-        resolved: ambre_core::ThreadState::Open,
-        replies: replies
-            .iter()
-            .map(|text| CommentReply {
-                reply_id: Id::<Reply>::mint(),
-                author: ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").ok(),
-                user_id: Id::<User>::from_bytes([2; 16]),
-                created_at: Instant::<Authored>::new(0),
-                text: (*text).to_owned(),
-            })
-            .collect(),
-    }
-}
-
-fn input_of(root: &web_sys::Element, nth: u32) -> web_sys::HtmlInputElement {
-    root.query_selector_all(".ambre-prose-thread-input")
-        .unwrap()
-        .item(nth)
-        .expect("a reply field")
-        .dyn_into()
-        .unwrap()
-}
-
-/// `PROSE-UI-231`: half a reply typed in a field, then the thread moves down
-/// and a peer replies. The field is the same element, focused, with its text.
-#[wasm_bindgen_test]
-async fn a_reply_being_typed_survives_its_thread_moving() {
-    let signals = ProseSignals::new();
-    let (first, second) = (Id::<Comment>::mint(), Id::<Comment>::mint());
-    signals.threads.set(vec![
-        PanelThread {
-            thread: thread(first, &["Is this right?"]),
-            y: ambre_core::Px::<ambre_core::View>::new(100.0),
-        },
-        PanelThread {
-            thread: thread(second, &["Typo"]),
-            y: ambre_core::Px::<ambre_core::View>::new(300.0),
-        },
-    ]);
-    let root = mount_in_container(move || view! { <ProseCommentsPanel signals=signals /> });
-
-    let field = input_of(&root, 1);
-    field.focus().unwrap();
-    field.set_value("half a rep");
-    field
-        .dispatch_event(&web_sys::Event::new("input").unwrap())
-        .unwrap();
-
-    // A scroll moves both threads, and a peer's reply grows the first.
-    signals.threads.set(vec![
-        PanelThread {
-            thread: thread(first, &["Is this right?", "Yes"]),
-            y: ambre_core::Px::<ambre_core::View>::new(40.0),
-        },
-        PanelThread {
-            thread: thread(second, &["Typo"]),
-            y: ambre_core::Px::<ambre_core::View>::new(240.0),
-        },
-    ]);
-    // The effects that redraw the cards run on the next tick.
-    leptos::task::tick().await;
-
-    let after = input_of(&root, 1);
-    assert!(after.is_same_node(Some(&field)), "the card was not rebuilt");
-    assert_eq!(after.value(), "half a rep", "the draft is kept");
-    let focused = document().active_element().expect("an element has focus");
-    assert!(
-        focused.is_same_node(Some(&field)),
-        "the field keeps the focus"
-    );
-    let replies = root.query_selector_all(".ambre-prose-reply").unwrap();
-    assert_eq!(replies.length(), 3, "the peer's reply is shown in place");
-    let card: web_sys::HtmlElement = root
-        .query_selector_all(".ambre-prose-thread")
-        .unwrap()
-        .item(1)
-        .unwrap()
-        .dyn_into()
-        .unwrap();
-    assert_eq!(
-        card.style().get_property_value("top").unwrap(),
-        "240px",
-        "the card moved with its anchor"
-    );
-    root.remove();
-}
-
-/// `PROSE-UI-412`: each button of a card shows its label. A macro call left
-/// outside its braces reached the page as source text.
-#[wasm_bindgen_test]
-fn each_button_of_a_card_shows_its_label() {
-    let owner = Owner::new();
-    owner.set();
-    let signals = ProseSignals::new();
-    signals.threads.set(vec![PanelThread {
-        thread: thread(Id::<Comment>::mint(), &["Is this right?"]),
-        y: ambre_core::Px::<ambre_core::View>::new(100.0),
-    }]);
-    let root = mount_in_container(move || view! { <ProseCommentsPanel signals=signals /> });
-    for (class, label) in [
-        (".ambre-prose-thread-send", "Send"),
-        (".ambre-prose-thread-resolve", "Resolve"),
-    ] {
-        let button = root.query_selector(class).unwrap().expect(class);
-        assert_eq!(button.text_content().as_deref(), Some(label));
-    }
-    root.remove();
-}
-
-/// `PROSE-UI-232`: a peer deletes the thread whose field holds text. The
-/// draft goes, and the user is told the reply was not posted.
-#[wasm_bindgen_test]
-fn a_thread_deleted_under_a_draft_is_told() {
-    let owner = Owner::new();
-    owner.set();
-    let signals = ProseSignals::new();
-    let (kept, gone) = (Id::<Comment>::mint(), Id::<Comment>::mint());
-    signals.drafts.update(|drafts| {
-        drafts.insert(kept, "still here".to_owned());
-        drafts.insert(gone, "half a reply".to_owned());
-    });
-    let mut view = ProseUiState::default();
-    view.apply_event(&ProseEvent::CommentsUpdated {
-        threads: vec![thread(kept, &["a"]), thread(gone, &["b"])],
-    });
-    assert!(signals.drop_lost_drafts(&view).is_empty());
-
-    view.apply_event(&ProseEvent::CommentsUpdated {
-        threads: vec![thread(kept, &["a"])],
-    });
-    let lost = signals.drop_lost_drafts(&view);
-    assert_eq!(lost, [LostReply::Deleted]);
-    assert!(
-        lost[0].notice().contains("not posted"),
-        "{}",
-        lost[0].notice()
-    );
-    signals.drafts.with_untracked(|drafts| {
-        assert_eq!(drafts.get(&kept).map(String::as_str), Some("still here"));
-        assert!(!drafts.contains_key(&gone), "the lost draft is dropped");
-    });
 }
 
 /// `PROSE-UI-232`: a reply sent as a peer deleted its thread is refused, and
@@ -227,6 +77,38 @@ fn a_reply_refused_for_its_thread_reaches_the_user() {
         .text_content()
         .unwrap_or_default();
     assert!(text.contains("Your reply was not posted"), "{text}");
+    root.remove();
+}
+
+/// `PROSE-UI-596`, `PROSE-UI-597`: a document a newer version wrote says so on
+/// screen as an error. Text hidden under a merged cell warns once, however many
+/// cells hide some, and names the way back.
+#[wasm_bindgen_test]
+fn a_refused_document_and_a_hidden_text_reach_the_user() {
+    let owner = Owner::new();
+    owner.set();
+    let toasts = ambre_chrome::Toasts::new();
+    let cell_id = ambre_prose::logic::outcome::block_id(loro::TreeID::new(1, 0));
+    let refusal = ambre_core::SchemaRefusal::DocumentTooNew {
+        document: ambre_core::Version::new(9),
+        binary: ambre_core::Version::new(8),
+    };
+    for event in [
+        ProseEvent::DocumentRefused { refusal },
+        ProseEvent::MergeConflictDetected { cell_id },
+        ProseEvent::MergeConflictDetected { cell_id },
+    ] {
+        let document_id = Id::<Document>::mint();
+        chrome::notify_event(&toasts, &Event::Viewport { document_id, event });
+    }
+    let root = mount_in_container(move || view! { <ambre_chrome::ToastHost toasts=toasts /> });
+    let shown = root.query_selector_all(".ambre-toast").unwrap();
+    let text = |at: u32| shown.item(at).and_then(|toast| toast.text_content());
+    assert_eq!(shown.length(), 2);
+    let refused = text(0).unwrap_or_default();
+    assert!(refused.contains("written by a newer client"), "{refused}");
+    let hidden = text(1).unwrap_or_default();
+    assert!(hidden.contains("Unmerge it"), "{hidden}");
     root.remove();
 }
 
@@ -396,6 +278,7 @@ async fn the_format_bar_announces_the_registry_labels() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_in_container(
@@ -638,6 +521,7 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_prose_panel(signals);
@@ -702,6 +586,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_prose_panel(signals);
@@ -1252,6 +1137,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let panel = mount_prose_panel(signals);
@@ -1336,6 +1222,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     leptos::task::tick().await;
@@ -1468,6 +1355,7 @@ fn selection_with(signals: ProseSignals, values: ambre_prose::message::Selection
         }),
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
 }
@@ -2085,7 +1973,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         .filter_map(|e| match e {
             MenuEntry::Item(item) => Some(Some(item.command())),
             MenuEntry::Separator => Some(None),
-            MenuEntry::Note(_) => None,
+            MenuEntry::Note(_) | MenuEntry::Row(_) => None,
         })
         .collect();
     assert_eq!(
@@ -2135,8 +2023,8 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
     ));
 }
 
-/// `PROSE-UI-349`: the lists and the indent steps are two joined groups on
-/// one line, and the superscript and the subscript one joined group.
+/// `PROSE-UI-349`: the lists and the indent steps are two joined groups in
+/// one row, and the superscript and the subscript one joined group.
 #[wasm_bindgen_test]
 async fn the_lists_the_steps_and_the_scripts_join_their_icons() {
     use ambre_prose::ui::panel;
@@ -2249,4 +2137,24 @@ async fn a_caret_reads_the_indents_in_the_unit_of_the_ruler() {
         assert_eq!(unit(), word, "{measure:?}");
     }
     root.remove();
+}
+
+/// `CHROME-720`: no control of the panel leaves it sideways, with text
+/// selected and with none.
+#[wasm_bindgen_test]
+async fn no_row_of_the_panel_leaves_it_sideways() {
+    use ambre_prose::ui::panel::TextSelected;
+    let mut past = Vec::new();
+    for (case, held) in [
+        ("text selected", TextSelected::Held),
+        ("nothing selected", TextSelected::default()),
+    ] {
+        let found = panel_edge::past_the_edge(case, move || {
+            let signals = ProseSignals::new();
+            signals.toolbar.update(|bar| bar.held = held);
+            chrome::prose_panel(signals)
+        });
+        past.extend(found.await);
+    }
+    assert!(past.is_empty(), "{}", past.join("\n"));
 }

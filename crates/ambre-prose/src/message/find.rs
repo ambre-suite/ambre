@@ -4,6 +4,7 @@
 use super::axes::DocChar;
 use super::block::BlockId;
 use ambre_core::index::Span;
+use ambre_core::{CommandNames, StaticKey};
 use std::fmt;
 
 /// The refinements of a Prose search, which a
@@ -68,5 +69,62 @@ ambre_core::define_flag! {
         Nothing,
         /// The user searched or replaced: the current match comes into view.
         Match,
+    }
+}
+
+/// One command of a search. Its debug form prints the length of a
+/// replacement, never the text a user typed.
+#[derive(Clone, PartialEq)]
+pub enum FindCommand {
+    /// Open a search, or replace the one open. It writes nothing
+    /// (`PROSE-FEAT-151`). `None` is the emptied field: it closes the open
+    /// search and the highlight clears (`FIND-005`).
+    FindStart {
+        query: Option<ambre_bus::app::find::FindQuery<FindOptions>>,
+    },
+    FindNext,
+    FindPrev,
+    /// End the session: the query, the matches and the index are dropped
+    /// (`PROSE-FEAT-158`).
+    FindClose,
+    /// Replace the current match with `replacement`.
+    ReplaceOne {
+        replacement: String,
+    },
+    /// Replace every match, as one write and one undo item (`FIND-013`).
+    ReplaceAll {
+        replacement: String,
+    },
+}
+
+impl fmt::Debug for FindCommand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut replace = |name: &'static str, text: &String| {
+            f.debug_struct(name)
+                .field("replacement", &ambre_core::RedactedChars::of(text))
+                .finish()
+        };
+        match self {
+            Self::ReplaceOne { replacement } => replace("ReplaceOne", replacement),
+            Self::ReplaceAll { replacement } => replace("ReplaceAll", replacement),
+            Self::FindStart { query } => f.debug_struct("FindStart").field("query", query).finish(),
+            Self::FindNext => f.write_str("FindNext"),
+            Self::FindPrev => f.write_str("FindPrev"),
+            Self::FindClose => f.write_str("FindClose"),
+        }
+    }
+}
+
+impl FindCommand {
+    /// What the person was doing, as a refusal names it.
+    pub(super) fn name(&self) -> StaticKey<CommandNames> {
+        StaticKey::new(match self {
+            Self::FindStart { .. } => "searching",
+            Self::FindNext => "going to the next match",
+            Self::FindPrev => "going to the previous match",
+            Self::FindClose => "closing the search",
+            Self::ReplaceOne { .. } => "replacing the match",
+            Self::ReplaceAll { .. } => "replacing every match",
+        })
     }
 }

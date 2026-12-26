@@ -1,3 +1,4 @@
+use crate::logic::gestures;
 use crate::message::DocChar;
 use ambre_client_core::docfile::{AMBRE_VERSION, HEADER_LEN};
 use ambre_core::index::{Pos, Span};
@@ -22,12 +23,12 @@ fn populated() -> ProseState {
         pos: Pos::<DocChar>::ZERO,
         text: "hello world".to_owned(),
     });
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "b".into(),
+        None,
+    ));
     state
 }
 

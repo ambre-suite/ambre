@@ -36,17 +36,26 @@ pub(crate) fn open_file_picker(
         };
         let on_bytes = on_bytes.clone();
         wasm_bindgen_futures::spawn_local(async move {
-            match wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await {
-                Ok(buf) => on_bytes(ambre_core::Payload::<ambre_client_core::FileBytes>::new(
-                    js_sys::Uint8Array::new(&buf).to_vec(),
-                )),
-                Err(_) => toasts.warning(unreadable),
+            match file_bytes(&file).await {
+                Some(data) => on_bytes(data),
+                None => toasts.warning(unreadable),
             }
         });
     });
     input.set_onchange(Some(onchange.as_ref().unchecked_ref()));
     onchange.forget();
     input.click();
+}
+
+/// The bytes of a file the user picked or dropped, `None` when the browser
+/// could not read it.
+pub(crate) async fn file_bytes(
+    file: &web_sys::File,
+) -> Option<ambre_core::Payload<ambre_client_core::FileBytes>> {
+    let buf = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await;
+    Some(ambre_core::Payload::new(
+        js_sys::Uint8Array::new(&buf.ok()?).to_vec(),
+    ))
 }
 
 /// Service the toolbar/menu Paste button by reading the OS clipboard with the

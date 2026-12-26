@@ -1,4 +1,5 @@
 use super::*;
+use crate::message::LookEdit;
 
 /// `TOILE-282`: a free anchor reads back as it was written, and a fraction off the
 /// side reads as the middle rather than outside the box.
@@ -69,4 +70,121 @@ fn a_stored_outline_is_read_within_its_bound() {
         read.to_svg(),
         BezPath::from_svg(honest).expect("svg").to_svg()
     );
+}
+
+/// `TOILE-368`: a shape whose tag a newer build wrote paints as a rectangle.
+/// Each edit of this build leaves the stored tag alone, and each copy carries
+/// it on. The newer build still reads its own shape.
+#[test]
+fn a_shape_tag_this_build_cannot_read_outlives_every_edit() {
+    use crate::logic::command::{InitContent, ToileCommand, ToileEvent};
+    use crate::logic::state::ToileState;
+    use crate::message::{DisplayGeom, LockState};
+    use kurbo::{Size, Vec2};
+
+    let mut newer = ToileState::new();
+    let made = newer.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Shape(ShapeKind::Ellipse),
+        at: Point::ZERO,
+        size: Size::new(80.0, 40.0),
+        content: InitContent::None,
+        fill: None,
+        correlate: None,
+    });
+    let id = made
+        .display
+        .iter()
+        .find_map(|event| match event {
+            ToileEvent::ElementCreated { id, .. } => Some(id.clone()),
+            _ => None,
+        })
+        .expect("a shape");
+    let em = newer.element_map(&id).expect("its map");
+    em.insert(ElementKey::Shape, "star").expect("a newer tag");
+    newer.doc.commit();
+
+    let mut st = ToileState::new();
+    st.apply_remote_snapshot(&newer.export_snapshot());
+    let ids = vec![id.clone()];
+    let edits = [
+        ToileCommand::MoveElements {
+            ids: ids.clone(),
+            delta: Vec2::new(5.0, 5.0),
+        },
+        ToileCommand::ResizeElement {
+            id: id.clone(),
+            new: Rect::new(0.0, 0.0, 120.0, 60.0),
+        },
+        ToileCommand::RotateElement {
+            id: id.clone(),
+            radians: ambre_core::Radians::new(0.5),
+        },
+        ToileCommand::RestyleElements {
+            ids: ids.clone(),
+            edits: LookEdit::all_of(&ElementStyle {
+                fill: Some(ambre_core::Rgba::from_bits(0x1122_33FF)),
+                ..ElementStyle::default()
+            }),
+        },
+        ToileCommand::SetText {
+            id: id.clone(),
+            base: String::new().into(),
+            text: "Launch".into(),
+        },
+        ToileCommand::DuplicateElements {
+            ids: ids.clone(),
+            delta: Vec2::new(16.0, 16.0),
+        },
+        ToileCommand::LockElements {
+            ids: ids.clone(),
+            lock: LockState::Locked,
+        },
+        ToileCommand::LockElements {
+            ids: ids.clone(),
+            lock: LockState::Unlocked,
+        },
+        ToileCommand::DeleteElements { ids: ids.clone() },
+        ToileCommand::Undo,
+    ];
+    for edit in edits {
+        let what = format!("{edit:?}");
+        let out = st.handle_command(edit);
+        assert!(out.update.is_some(), "{what} writes");
+    }
+    let copied = st
+        .handle_command(ToileCommand::CopyElements { ids, ticket: None })
+        .display
+        .into_iter()
+        .find_map(|event| match event {
+            ToileEvent::Clipboard(_, payload) => Some(payload),
+            _ => None,
+        })
+        .expect("a payload");
+    st.handle_command(ToileCommand::PasteElements {
+        payload: copied,
+        at: Point::new(300.0, 0.0),
+    });
+
+    let mut reopened = ToileState::new();
+    reopened
+        .import_snapshot(&st.export_snapshot())
+        .expect("a board this build wrote");
+    let shown: Vec<_> = reopened
+        .debug_viewport()
+        .nodes
+        .into_iter()
+        .filter_map(|node| match node {
+            crate::message::DisplayNode::Element(e) => Some(e),
+            crate::message::DisplayNode::Connector(_) => None,
+        })
+        .collect();
+    assert_eq!(shown.len(), 3, "the shape, its duplicate and its paste");
+    for e in shown {
+        let DisplayGeom::Rect(label) = &e.geom else {
+            panic!("an unread tag paints as a rectangle: {:?}", e.geom);
+        };
+        assert_eq!(label.text(), "Launch");
+        let em = reopened.element_map(&e.id).expect("its map");
+        assert_eq!(str_of(&em, ElementKey::Shape).as_deref(), Some("star"));
+    }
 }

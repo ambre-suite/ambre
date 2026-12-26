@@ -6,7 +6,8 @@ use crate::logic::document::sheet::{StyleKind, read_sheet};
 use crate::logic::selection::tests::two_paragraphs;
 use crate::message::{
     Align, BlockId, DocChar, HeadingLevel, MarkAction, ParagraphField, ParagraphStyle,
-    ProseCommand, ProseEvent, SourceLevel, SourceProperty, SourceRow, StyleEdit, StyleId,
+    ProseCommand, ProseEvent, SourceLevel, SourceProperty, SourceRow, StyleCommand, StyleEdit,
+    StyleId,
 };
 use ambre_core::index::Pos;
 use ambre_core::{Opaque, PrintLength, Pt};
@@ -49,12 +50,14 @@ fn format(state: &mut ProseState, anchor: Spot, focus: Spot, root: MarkRoot) {
 }
 
 fn make(state: &mut ProseState, spot: Spot, name: &str) -> StyleId {
-    state.handle_command(ProseCommand::CreateStyleFromSelection {
-        anchor: spot,
-        focus: spot,
-        name: Opaque::new(name.to_owned()),
-        kind: StyleKind::Paragraph,
-    });
+    state.handle_command(ProseCommand::Style(
+        StyleCommand::CreateStyleFromSelection {
+            anchor: spot,
+            focus: spot,
+            name: Opaque::new(name.to_owned()),
+            kind: StyleKind::Paragraph,
+        },
+    ));
     state
         .style_of(&spot.0)
         .expect("the block names the new style")
@@ -76,13 +79,13 @@ fn styled() -> (ProseState, BlockId, BlockId, StyleId, StyleId) {
     });
     let base = make(&mut state, at(first, 0), "Base");
     let lead = make(&mut state, at(first, 0), "Lead");
-    state.handle_command(ProseCommand::EditStyle {
+    state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
         style: lead.clone(),
         edit: StyleEdit::SetParagraph(ParagraphStyle {
             space_after: Some(PrintLength::<Pt>::new(6.0)),
             ..ParagraphStyle::default()
         }),
-    });
+    }));
     format(&mut state, at(first, 0), at(first, 2), MarkRoot::Bold);
     (state, first, second, base, lead)
 }
@@ -172,11 +175,11 @@ fn a_clear_takes_one_direct_property_off_the_selection() {
     });
     let sheet_before = read_sheet(&state.doc, &state.roots);
     let clear = |state: &mut ProseState, property: SourceProperty| {
-        let out = state.handle_command(ProseCommand::ClearSourceProperty {
+        let out = state.handle_command(ProseCommand::Style(StyleCommand::ClearSourceProperty {
             anchor: at(first, 0),
             focus: at(second, 5),
             property,
-        });
+        }));
         assert!(out.update.is_some(), "one commit");
     };
     clear(&mut state, mark(MarkRoot::Underline));

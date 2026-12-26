@@ -298,6 +298,10 @@ pub struct PanelContent {
     pub subtitle: Signal<String>,
     /// The sections, in the order the panel shows them.
     pub sections: Signal<Vec<PanelSection>>,
+    /// The button of a second view of the panel, such as the review of
+    /// Prose. The header of the panel shows it beside the collapse button,
+    /// and so does the top bar of a phone (`CHROME-242`).
+    pub aside: Option<Callback<(), AnyView>>,
 }
 
 impl PanelContent {
@@ -307,6 +311,7 @@ impl PanelContent {
             title: Signal::stored(String::new()),
             subtitle: Signal::stored(String::new()),
             sections: Signal::stored(Vec::new()),
+            aside: None,
         }
     }
 }
@@ -380,7 +385,8 @@ fn is_toggle(chord: KeyBinding) -> bool {
 /// The context panel. `title` names the selection, `subtitle` counts it,
 /// and `sections` lists the sections it shows now; the three follow the
 /// selection. `prefs` holds the side, the width and the fold the shell
-/// keeps. The header holds one control, the collapse button (`CHROME-242`).
+/// keeps. The header holds the collapse button, and before it the button of
+/// a second view when the application has one (`CHROME-242`).
 /// No control of the frame moves the panel to the other side: the shell
 /// hands the side in.
 #[component]
@@ -389,6 +395,9 @@ pub fn ContextPanel(
     #[prop(into)] title: Signal<String>,
     #[prop(into, optional)] subtitle: Signal<String>,
     #[prop(into)] sections: Signal<Vec<PanelSection>>,
+    /// The button of a second view of the panel (`CHROME-242`).
+    #[prop(optional_no_strip)]
+    aside: Option<Callback<(), AnyView>>,
     /// Where the panel publishes the box it covers (`CHROME-171`). A desktop
     /// panel docks beside the canvas and covers none of it; the sheet of a
     /// phone covers its bottom.
@@ -594,6 +603,7 @@ pub fn ContextPanel(
                             <p class="ambre-ctx-subtitle">{move || subtitle.get()}</p>
                         </Show>
                     </div>
+                    {aside.map(|aside| aside.run(()))}
                     {move || {
                         view! {
                             <crate::IconButton

@@ -42,6 +42,7 @@ extern crate rustc_target;
 
 mod bounds;
 mod checks;
+mod choices;
 mod chrome;
 mod commands;
 mod literals;
@@ -52,6 +53,7 @@ mod sites;
 mod types;
 mod unwrap;
 mod views;
+mod ways;
 mod wire;
 mod wiring;
 
@@ -328,6 +330,10 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
         }
         if let hir::ItemKind::Enum(..) = item.kind {
             self.command_variants(tcx, def);
+            self.choices(tcx, def);
+        }
+        if let hir::ItemKind::Const(..) = item.kind {
+            self.way_table(tcx, def);
         }
         match item.kind {
             hir::ItemKind::Struct(..) | hir::ItemKind::Enum(..) => {
@@ -459,6 +465,8 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
         self.event_arms(cx, expr);
         self.chrome_expr(cx, expr);
         self.command_built(cx, expr);
+        self.choice_built(cx, expr);
+        self.way_shown(cx, expr);
         match expr.kind {
             hir::ExprKind::MethodCall(seg, _, args, _) => {
                 let callee = cx.typeck_results().type_dependent_def_id(expr.hir_id);
@@ -545,6 +553,7 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
     }
 
     fn check_pat(&mut self, cx: &LateContext<'tcx>, pat: &'tcx hir::Pat<'tcx>) {
+        self.event_read(cx, pat);
         if let hir::PatKind::Binding(_, _, ident, _) = pat.kind {
             self.name_rules(cx.tcx, ident.as_str(), None, ident.span);
         }

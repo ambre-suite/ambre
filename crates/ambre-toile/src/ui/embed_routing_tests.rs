@@ -9,7 +9,7 @@ fn quad() -> impl Fn(Point) -> bool {
     |p: Point| Rect::new(0.0, 0.0, 100.0, 50.0).contains(p)
 }
 
-fn wheel() -> InputEvent {
+fn wheel_notch() -> InputEvent {
     InputEvent::Wheel {
         delta: ambre_canvas::WheelDelta::pixels(ambre_core::Vector::new(
             ambre_canvas::WheelAmount::new(0.0),
@@ -24,7 +24,7 @@ fn wheel() -> InputEvent {
 #[test]
 fn a_wheel_outside_the_embed_stays_with_the_board() {
     let outside = Point::new(400.0, 400.0);
-    assert!(!routes_to_child(&wheel(), outside, quad()));
+    assert!(!routes_to_child(&wheel_notch(), outside, quad()));
 }
 
 /// And inside it is the child's: scrolling an embedded document works
@@ -32,7 +32,7 @@ fn a_wheel_outside_the_embed_stays_with_the_board() {
 #[test]
 fn a_wheel_inside_the_embed_is_the_childs() {
     let inside = Point::new(50.0, 25.0);
-    assert!(routes_to_child(&wheel(), inside, quad()));
+    assert!(routes_to_child(&wheel_notch(), inside, quad()));
 }
 
 /// `TOILE-UI-331`: `Escape` stays the board's, whatever the pointer is

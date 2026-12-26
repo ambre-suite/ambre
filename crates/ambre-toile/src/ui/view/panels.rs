@@ -177,6 +177,18 @@ impl ToileView {
                     ts: wall_clock(),
                 });
             }
+            CommentIntent::Edit {
+                thread,
+                message,
+                delta,
+            } => {
+                self.send_edit(ToileCommand::EditComment {
+                    thread,
+                    message,
+                    delta,
+                    ts: wall_clock(),
+                });
+            }
             CommentIntent::Resolve { thread, state } => {
                 self.send_edit(ToileCommand::ResolveThread { thread, state });
             }
@@ -448,6 +460,10 @@ impl ToileView {
                 self.send_edit(ToileCommand::EditNotes { frame, base, delta });
                 return;
             }
+            DeckIntent::NewSlide(format) => {
+                self.add_slide(format);
+                return;
+            }
             DeckIntent::Goto(at) => {
                 self.send_edit(ToileCommand::GotoSlide(at));
                 return;
@@ -525,12 +541,18 @@ impl ToileView {
                 self.queue_viewport();
             }
             CommentAnchor::Element(id) => {
-                self.pending_comment_focus = Some(id.clone());
-                self.send_edit(ToileCommand::RequestSelectionStats {
-                    ids: vec![id.clone()],
-                    kind: StatsRequestKind::CommentFocus,
-                });
+                self.recentre_on(id.clone());
             }
         }
+    }
+
+    /// Bring `id` to the middle of the view once Logic answers its box, and
+    /// leave the zoom as it is.
+    pub(super) fn recentre_on(&mut self, id: Id<Element>) {
+        self.pending_recentre = Some(id.clone());
+        self.send_edit(ToileCommand::RequestSelectionStats {
+            ids: vec![id],
+            kind: StatsRequestKind::Recentre,
+        });
     }
 }

@@ -27,11 +27,7 @@ fn select(state: &mut TrameState, r1: u32, c1: u32, r2: u32, c2: u32) {
 }
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
 }
 
 fn style(state: &mut TrameState, patch: StylePatch) -> TrameOutcome {
@@ -58,28 +54,23 @@ fn style_entries(state: &TrameState) -> usize {
 }
 
 fn sort(state: &mut TrameState, rows: (u32, u32), col: u32, ascending: bool) -> TrameOutcome {
-    state.handle_command(TrameCommand::SortRange {
-        sheet_id: default_sheet(),
-        rect: crate::CellRect::spanning(
+    state.sort_rect(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(rows.0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(rows.1), Pos::<Col>::new(1)),
         ),
-        sort_col: Len::<Col>::new(col),
-        order: if ascending {
+        Len::<Col>::new(col),
+        if ascending {
             SortOrder::Ascending
         } else {
             SortOrder::Descending
         },
-        header: HeaderRow::Absent,
-    })
+        HeaderRow::Absent,
+    )
 }
 
 fn filter(state: &mut TrameState, col: u32, kind: FilterKind) -> TrameOutcome {
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: default_sheet(),
-        col: Pos::<Col>::new(col),
-        kind,
-    })
+    state.filter_column(Pos::<Col>::new(col), kind)
 }
 
 fn greater_than(value: &str) -> FilterKind {
@@ -258,12 +249,10 @@ fn the_style_write_resolves_presets_through_the_shared_resolver() {
 #[test]
 fn a_covered_cell_takes_no_style() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
+    ));
     select(&mut state, 0, 0, 2, 2);
     style(
         &mut state,
@@ -444,9 +433,7 @@ fn a_filter_and_its_clear_keep_every_cell() {
     assert!(is_filtered(&mut state, 0, 0));
     assert_eq!(cells(&state), before, "the apply");
     assert_eq!(read_cell(&mut state, 1, 2), total);
-    state.handle_command(TrameCommand::ClearFilter {
-        sheet_id: default_sheet(),
-    });
+    state.unfilter();
     assert!(!is_filtered(&mut state, 0, 0));
     assert_eq!(cells(&state), before, "the clear");
     assert_eq!(read_cell(&mut state, 1, 2), total);
@@ -549,16 +536,15 @@ fn a_sort_of_fewer_than_two_rows_changes_nothing() {
     seed_col_a(&mut state, &["9", "1"]);
     let before = state.doc.len_ops();
     for (row_end, header) in [(0, HeaderRow::Absent), (1, HeaderRow::Present)] {
-        let out = state.handle_command(TrameCommand::SortRange {
-            sheet_id: default_sheet(),
-            rect: crate::CellRect::spanning(
+        let out = state.sort_rect(
+            crate::CellRect::spanning(
                 crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
                 crate::CellPos::new(Pos::<Row>::new(row_end), Pos::<Col>::new(0)),
             ),
-            sort_col: Len::<Col>::new(0),
-            order: SortOrder::Ascending,
+            Len::<Col>::new(0),
+            SortOrder::Ascending,
             header,
-        });
+        );
         assert!(out.update.is_none(), "{row_end} {header:?}");
         assert!(
             !out.display
@@ -577,11 +563,11 @@ fn a_sort_of_fewer_than_two_rows_changes_nothing() {
 fn a_cell_set_to_clip_keeps_its_clip() {
     use crate::message::Wrapping;
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "a label wider than its column".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "a label wider than its column".to_owned(),
+    );
     let out = state.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {
             wrap: Some(Wrapping::Clip),

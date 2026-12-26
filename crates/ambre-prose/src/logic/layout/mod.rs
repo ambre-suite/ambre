@@ -31,6 +31,8 @@ mod band_heights;
 /// The source bans no single call site can hold.
 #[cfg(test)]
 mod belts;
+/// The number a footnote call is drawn as, and its room in the line.
+pub(crate) mod calls;
 /// Measured blocks laid down one continuous column, cut into slices.
 mod column;
 /// The drop cap of a paragraph.

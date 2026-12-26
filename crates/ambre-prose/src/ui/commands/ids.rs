@@ -29,6 +29,8 @@ pub const ACCEPT_SUGGESTION: StaticKey<Commands> =
 /// Reject the suggestion at the caret (`PROSE-UI-273`).
 pub const REJECT_SUGGESTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.review.reject");
+/// Show the review in the context panel (`PROSE-UI-663`).
+pub const SHOW_REVIEW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.show");
 /// Turn suggestion mode on when it is off, and off when it is on
 /// (`PROSE-UI-274`).
 pub const SUGGEST_CHANGES: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.suggest");
@@ -154,6 +156,39 @@ pub const INSERT_TABLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.
 /// Put a separator after the block the caret sits in (`CHROME-254`).
 pub const INSERT_SEPARATOR: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.insert.separator");
+/// Put the caret in the header of the page in view, and show the header when
+/// it is hidden (`PROSE-UI-602`).
+pub const INSERT_HEADER: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.header");
+/// The same in the footer (`PROSE-UI-602`).
+pub const INSERT_FOOTER: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.footer");
+/// Put the page number in the footer, and the caret after it
+/// (`PROSE-FEAT-498`, `PROSE-UI-613`).
+pub const INSERT_PAGE_NUMBER: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.insert.page_number");
+
+/// Add a footnote at the caret, and put the caret in it (`PROSE-UI-621`).
+pub const FOOTNOTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.footnote");
+/// Go from a note back to the place of its number (`PROSE-UI-631`).
+pub const FOOTNOTE_CALL: StaticKey<Commands> = StaticKey::<Commands>::new("prose.footnote.call");
+/// Remove the note that holds the caret, and its number (`PROSE-UI-631`).
+pub const DELETE_FOOTNOTE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.footnote.delete");
+/// The rows the page menu adds in a note.
+pub const NOTE_MENU: [StaticKey<Commands>; 2] = [FOOTNOTE_CALL, DELETE_FOOTNOTE];
+
+/// The members of the Header and footer menu of the creation bar, in its
+/// order.
+pub const BAND_MENU: [StaticKey<Commands>; 3] = [INSERT_HEADER, INSERT_FOOTER, INSERT_PAGE_NUMBER];
+
+/// The side a command puts the caret in, or `None` for any other id.
+#[must_use]
+pub fn band_side(id: StaticKey<Commands>) -> Option<crate::ui::band::BandSide> {
+    match id {
+        INSERT_HEADER => Some(crate::ui::band::BandSide::Header),
+        INSERT_FOOTER => Some(crate::ui::band::BandSide::Footer),
+        _ => None,
+    }
+}
 
 /// Take the document out as a PDF of the pages the screen shows
 /// (`PROSE-IO-033`).
@@ -349,7 +384,9 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
 /// The commands that change no document: the page of a reader keeps these
 /// alone (`CHROME-696`, `CHROME-701`).
 pub const READS: &[StaticKey<Commands>] = &[
+    SHOW_REVIEW,
     COPY,
+    FOOTNOTE_CALL,
     FIND,
     EXPORT_MENU,
     SAVE_FILE,

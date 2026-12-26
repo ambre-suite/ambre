@@ -9,11 +9,11 @@ use super::graphic;
 use super::package::target;
 use super::placeholders::{PlaceholderKind, placeholder};
 use super::state::{Context, Inherited, Reader, SlideOut};
-use super::values::{line_of, name_of, picture_format, shape_id, site_of};
+use super::values::{line_of, name_of, picture_format, shape_id, sites_of};
 use super::xml::{Element, Node, Ns};
 use crate::PptxError;
 use crate::model::{
-    Attachment, Cap, Connector, ConnectorEnd, Geometry, Item, Line, Picture, Route, Shape,
+    Attachment, Cap, Connector, ConnectorEnd, Geometry, Item, Line, Picture, Route, Shape, Site,
 };
 use crate::report::{DeckConstruct, DeckOutcome};
 
@@ -92,7 +92,7 @@ impl Reader<'_> {
         if context.inherited == Inherited::Own
             && let Some(id) = id
         {
-            out.ids.push((id, at));
+            out.ids.push((id, at, sites_of(props)));
         }
         Ok(())
     }
@@ -118,21 +118,47 @@ impl Reader<'_> {
         let Some(preset) = props.child(Ns::A, "prstGeom") else {
             return Geometry::Rect;
         };
+        // The length of the first adjust value: a share of the shorter edge, in
+        // 100 000ths, or the one the preset starts on.
+        let own = preset
+            .child(Ns::A, "avLst")
+            .and_then(|list| list.elements().find(|g| g.attr("name") == Some("adj")))
+            .and_then(|g| g.attr("fmla"))
+            .and_then(|f| f.strip_prefix("val "))
+            .and_then(|v| v.trim().parse::<f32>().ok());
+        let shorter = frame.width.min(frame.height);
+        let adjust =
+            |start: f32| PrintLength::<Pt>::new(shorter.get() * own.unwrap_or(start) / 100_000.0);
+        // A value past the edge of its preset draws at that edge.
+        let held = |length: PrintLength<Pt>, most: PrintLength<Pt>| {
+            length.min(most).max(PrintLength::<Pt>::ZERO)
+        };
         match preset.attr("prst").unwrap_or("rect") {
             "rect" => Geometry::Rect,
-            "roundRect" => {
-                let adjust = preset
-                    .child(Ns::A, "avLst")
-                    .and_then(|list| list.elements().find(|g| g.attr("name") == Some("adj")))
-                    .and_then(|g| g.attr("fmla"))
-                    .and_then(|f| f.strip_prefix("val "))
-                    .and_then(|v| v.trim().parse::<f32>().ok())
-                    .unwrap_or(16_667.0);
-                let shorter = frame.width.min(frame.height);
-                Geometry::RoundRect {
-                    radius: PrintLength::<Pt>::new(shorter.get() * adjust / 100_000.0),
-                }
-            }
+            "roundRect" => Geometry::RoundRect {
+                radius: adjust(16_667.0),
+            },
+            "diamond" | "flowChartDecision" => Geometry::Diamond,
+            "parallelogram" => Geometry::Parallelogram {
+                lean: held(adjust(25_000.0), frame.width),
+            },
+            // The flow chart presets take a fixed share of the box.
+            "flowChartInputOutput" => Geometry::Parallelogram {
+                lean: frame.width * 0.2,
+            },
+            "hexagon" => Geometry::Hexagon {
+                lean: held(adjust(25_000.0), frame.width * 0.5),
+            },
+            "flowChartPreparation" => Geometry::Hexagon {
+                lean: frame.width * 0.2,
+            },
+            // The value is the whole height of the lid.
+            "can" => Geometry::Cylinder {
+                lid: held(adjust(25_000.0), frame.height * 0.5) * 0.5,
+            },
+            "flowChartMagneticDisk" => Geometry::Cylinder {
+                lid: frame.height * (1.0 / 6.0),
+            },
             "ellipse" => Geometry::Ellipse,
             "triangle" => Geometry::Triangle,
             "line" | "straightConnector1" => frame.line(),
@@ -317,22 +343,14 @@ impl Reader<'_> {
             }
             let end = ends?.child(Ns::A, which)?;
             let id = end.attr("id")?;
-            let item = out
-                .ids
-                .iter()
-                .find(|(held, _)| held == id)
-                .map(|(_, at)| *at)?;
+            let (_, item, sites) = out.ids.iter().find(|(held, ..)| held == id)?;
             let index = end
                 .attr("idx")
                 .and_then(|i| i.parse::<u8>().ok())
                 .unwrap_or(0);
-            let geometry = match out.items.get(item.to_usize()) {
-                Some(Item::Shape(shape)) => Some(&shape.geometry),
-                _ => None,
-            };
             Some(Attachment {
-                item,
-                site: site_of(geometry, index),
+                item: *item,
+                site: sites.get(usize::from(index)).copied().unwrap_or(Site::Top),
             })
         };
         let (start, end) = frame.ends();

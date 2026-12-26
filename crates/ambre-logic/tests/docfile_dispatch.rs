@@ -25,6 +25,7 @@ use ambre_core::{
     id::{Document, Id},
 };
 use ambre_toile::ToileState;
+use ambre_trame::logic::gestures;
 use ambre_trame::{Col, Row, TrameState};
 
 fn doc_id(tag: u8) -> Id<Document> {
@@ -36,11 +37,11 @@ fn doc_id(tag: u8) -> Id<Document> {
 
 fn trame_file() -> ambre_core::Payload<ambre_core::PlaintextContainer> {
     let mut state = TrameState::new();
-    state.handle_command(ambre_trame::TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "hello".to_owned(),
-    });
+    state.handle_command(gestures::write(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "hello",
+    ));
     state
         .export_ambre_plaintext(doc_id(1))
         .expect("the document reads")

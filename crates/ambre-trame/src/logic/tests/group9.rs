@@ -5,6 +5,7 @@
 // Once a peer deleted it, it lands nowhere (`TRAME-UI-176`, `TRAME-075`).
 
 use super::*;
+use crate::logic::gestures;
 use crate::logic::test_support::session;
 use ambre_core::index::Pos;
 
@@ -34,11 +35,11 @@ fn cells(state: &mut TrameState) -> Vec<(u32, u32, String)> {
 fn two_peers() -> (TrameState, TrameState) {
     let mut base = TrameState::new();
     for row in 0..4 {
-        base.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(1),
-            text: format!("b{}", row + 1),
-        });
+        base.enter_text(
+            Pos::<Row>::new(row),
+            Pos::<Col>::new(1),
+            format!("b{}", row + 1),
+        );
     }
     let snapshot = base.export_snapshot();
     let mut a = TrameState::new();
@@ -51,11 +52,12 @@ fn two_peers() -> (TrameState, TrameState) {
 }
 
 /// Run `cmd` on `from` and merge its delta into `to`, returning `to`'s events.
-fn relay(from: &mut TrameState, to: &mut TrameState, cmd: TrameCommand) -> Vec<TrameEvent> {
-    let update = from
-        .handle_command(cmd)
-        .update
-        .expect("the command wrote a delta");
+fn relay(
+    from: &mut TrameState,
+    to: &mut TrameState,
+    cmd: impl Into<gestures::Gesture>,
+) -> Vec<TrameEvent> {
+    let update = from.act(cmd).update.expect("the command wrote a delta");
     to.apply_remote(&update)
 }
 
@@ -82,13 +84,7 @@ fn a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above() {
         seen: None,
     });
 
-    relay(
-        &mut b,
-        &mut a,
-        TrameCommand::InsertRow {
-            at: Pos::<Row>::new(1),
-        },
-    );
+    relay(&mut b, &mut a, gestures::insert(Pos::<Row>::new(1)));
     let before = cells(&mut a);
     commit(&mut a, session(1), "typed");
 
@@ -116,20 +112,8 @@ fn a_commit_past_the_used_range_follows_an_insert_above() {
         seen: None,
     });
 
-    relay(
-        &mut b,
-        &mut a,
-        TrameCommand::InsertRow {
-            at: Pos::<Row>::new(0),
-        },
-    );
-    relay(
-        &mut b,
-        &mut a,
-        TrameCommand::InsertColumn {
-            at: Pos::<Col>::new(0),
-        },
-    );
+    relay(&mut b, &mut a, gestures::insert(Pos::<Row>::new(0)));
+    relay(&mut b, &mut a, gestures::insert(Pos::<Col>::new(0)));
     commit(&mut a, session(2), "far");
 
     assert!(
@@ -154,13 +138,12 @@ fn a_commit_past_the_used_range_stays_below_a_sort() {
     relay(
         &mut b,
         &mut a,
-        TrameCommand::SortRange {
-            sheet_id: default_sheet(),
-            rect: crate::CellRect::spanning(CellPos::new(Pos::ZERO, Pos::ZERO), end),
-            sort_col: ambre_core::index::Len::<Col>::new(1),
-            order: SortOrder::Descending,
-            header: HeaderRow::Absent,
-        },
+        gestures::sort(
+            crate::CellRect::spanning(CellPos::new(Pos::ZERO, Pos::ZERO), end),
+            ambre_core::index::Len::<Col>::new(1),
+            SortOrder::Descending,
+            HeaderRow::Absent,
+        ),
     );
     commit(&mut a, session(2), "new");
 
@@ -171,12 +154,8 @@ fn a_commit_past_the_used_range_stays_below_a_sort() {
 #[test]
 fn a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write() {
     for delete in [
-        TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(2),
-        },
-        TrameCommand::DeleteColumn {
-            at: Pos::<Col>::new(1),
-        },
+        gestures::delete(Pos::<Row>::new(2)),
+        gestures::delete(Pos::<Col>::new(1)),
     ] {
         let (mut a, mut b) = two_peers();
         a.handle_command(TrameCommand::BeginCellEdit {

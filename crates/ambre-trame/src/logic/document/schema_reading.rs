@@ -458,11 +458,7 @@ fn sheet_reading(
         }
         SheetRoot::Comments => comment_reading(reader, stored, sheet),
         SheetRoot::Validations => {
-            let top_left = at()?;
-            let rule = reader
-                .validations_of(sheet, index)
-                .into_iter()
-                .find(|rule| rule.rect.top_left == top_left)?;
+            let rule = reader.validation_at(sheet, index, key)?;
             let admits = match &rule.kind {
                 crate::message::ValidationKind::List(values) => {
                     format!("one of {}", values.join(", "))
@@ -481,13 +477,31 @@ fn sheet_reading(
                 .cond_formats_of(sheet, index)
                 .into_iter()
                 .find(|rule| rule.id.as_str() == key)?;
+            let (_, record) = reader
+                .cond_format_records(sheet)
+                .into_iter()
+                .find(|(id, _)| id.as_str() == key)?;
             Some(format!(
                 "{}:{} at priority {} draws {:?} on {:?}",
                 cell(rule.rect.top_left),
                 cell(rule.rect.bottom_right),
-                rule.priority.get(),
+                record.priority,
                 rule.style,
                 rule.rule
+            ))
+        }
+        SheetRoot::Protections => {
+            let held = reader
+                .protections_of(sheet, index)
+                .into_iter()
+                .find(|held| held.id.as_str() == key)?;
+            Some(format!(
+                "{}:{} is held by {:?}, with {:?} beside, for {:?}",
+                cell(held.rect.top_left),
+                cell(held.rect.bottom_right),
+                held.author,
+                held.terms.allowed,
+                held.terms.description
             ))
         }
         SheetRoot::FilterViews => {

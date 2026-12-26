@@ -393,7 +393,7 @@ impl TrameState {
 
     /// Apply a single cell write to the CRDT and the formula engine, without
     /// committing, recomputing, or touching the undo group. Shared by the
-    /// single-cell [`SetCellText`](TrameCommand::SetCellText) path and the
+    /// single-cell [`CommitCellEdit`](TrameCommand::CommitCellEdit) path and the
     /// multi-cell [`SetCellsBatch`](TrameCommand::SetCellsBatch) path so a batch
     /// can wrap many writes in one undo group. An empty `text` clears the cell; a
     /// write beyond the materialization cap is silently dropped.
@@ -494,7 +494,9 @@ impl TrameState {
     }
 
     /// Write each text of `cells` on the active sheet, as one undo item.
-    pub(super) fn write_cells(&mut self, cells: Vec<(CellPos, String)>) -> TrameOutcome {
+    pub(super) fn write_cells(&mut self, mut cells: Vec<(CellPos, String)>) -> TrameOutcome {
+        let gate = self.gate();
+        cells.retain(|(at, _)| self.opens(&gate, CellRect::cell(*at)));
         // Pre-materialize every written cell so all the excluded-origin
         // `materialize` commits happen up front. Interleaving them between
         // the value commits would split the batch into one undo item per
@@ -557,7 +559,7 @@ impl TrameState {
         let mut display: Vec<TrameEvent> = self.repaint_event(repaint).into_iter().collect();
         display.extend(refusals);
         display.extend(conflicts);
-        display.extend(self.write_warning.take());
+        display.extend(self.take_notice());
         TrameOutcome {
             display,
             update,
@@ -567,7 +569,7 @@ impl TrameState {
 
     /// One [`TrameEvent::Error`] per kind of refused write since the last call,
     /// the refusals cleared.
-    fn take_write_refusals(&mut self) -> Vec<TrameEvent> {
+    pub(super) fn take_write_refusals(&mut self) -> Vec<TrameEvent> {
         let refusals = std::mem::take(&mut self.write_refusals);
         let beyond_cap = refusals
             .iter()
@@ -586,6 +588,18 @@ impl TrameState {
             }),
             _ => None,
         });
+        // The first protection names the range, with the count of every cell
+        // left (`TRAME-FEAT-102`).
+        let left = ambre_core::Count::of(
+            refusals
+                .iter()
+                .filter(|r| matches!(r, WriteRefusal::Protected { .. }))
+                .count(),
+        );
+        let denied = refusals.iter().find_map(|r| match r {
+            WriteRefusal::Protected { at, by } => Some(self.denied(*at, by, left)),
+            _ => None,
+        });
         let mut unknown: Vec<SheetName> = refusals
             .into_iter()
             .filter_map(|r| match r {
@@ -594,7 +608,8 @@ impl TrameState {
                 | WriteRefusal::IdsExhausted
                 | WriteRefusal::Unwritten
                 | WriteRefusal::PastLargestNumber
-                | WriteRefusal::Invalid { .. } => None,
+                | WriteRefusal::Invalid { .. }
+                | WriteRefusal::Protected { .. } => None,
             })
             .collect();
         unknown.sort_unstable();
@@ -620,6 +635,7 @@ impl TrameState {
             refusal: crate::message::TrameRefusal::UnknownSheet(name),
         }));
         events.extend(invalid);
+        events.extend(denied);
         events
     }
 }

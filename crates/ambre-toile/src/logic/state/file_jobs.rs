@@ -351,7 +351,7 @@ impl ToileState {
             }
             owed.extend(self.take_file_requests());
         }
-        outcome
+        self.answer_decode(outcome)
     }
 }
 

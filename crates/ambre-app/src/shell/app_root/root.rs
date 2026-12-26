@@ -14,10 +14,11 @@ use super::shell_header::HeaderTitle;
 #[cfg(test)]
 use super::shell_header::expiry_chip;
 use super::shell_header::shell_rows;
-use super::shell_header::{ShellHeader, sheet_lead};
+use super::shell_header::{ShellHeader, rename_document, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
 use super::tables::{
-    creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
+    creation_bar, creation_bar_with, history_reach, palette_command, palette_icon, palette_shell,
+    palette_table, palette_untagged,
 };
 use ambre_bus::DocType;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
@@ -69,6 +70,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         theme_ctl,
         account_settings,
         toile_toggles,
+        trame_toggles,
         style_state,
         toasts,
         username,
@@ -118,11 +120,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         toile_active_tool,
         toile_cursor,
         toile_style_model,
-        toile_restyle,
-        toile_place,
+        toile_panel_edits,
         toile_board,
         toile_float_bar,
-        toile_quick_style,
         shell_cover,
         toile_comments,
         toile_deck,
@@ -150,11 +150,35 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let known = current_doc
                 .get()
                 .map(|document_id| to_logic.writing(document_id));
-            commands
-                .access
-                .set(known.unwrap_or(ambre_chrome::Writing::Allowed));
+            let writing = known.unwrap_or(ambre_chrome::Writing::Allowed);
+            commands.access.set(writing);
+            prose_signals.writing.set(writing);
         });
     }
+
+    // The title field of a header draws the name of the document, which the
+    // shell alone knows.
+    let name = Memo::new(move |_| {
+        let here = current_doc.get()?;
+        docs.with(|docs| docs.iter().find(|d| d.document_id == here)?.name.clone())
+    });
+    Effect::new(move |_| prose_signals.name.set(name.get()));
+    // The title of a file names a document that has no name.
+    Effect::new({
+        let to_logic = to_logic.clone();
+        move |_| {
+            let Some(title) = prose_signals.file_title.get() else {
+                return;
+            };
+            prose_signals.file_title.set(None);
+            if let Some(here) = current_doc
+                .get_untracked()
+                .filter(|_| name.with_untracked(Option::is_none))
+            {
+                rename_document(&to_logic, docs, here, title);
+            }
+        }
+    });
 
     // The reactive client route, used only to show/hide the landing overlay.
     let location = use_location();
@@ -243,6 +267,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let cursor = match prose_signals.cursor.get() {
                 PageCursor::Link => "pointer",
                 PageCursor::CopyFormat => "copy",
+                PageCursor::ColumnEdge => "col-resize",
                 PageCursor::Text => "text",
             };
             if let Some(doc) = web_sys::window().and_then(|w| w.document())
@@ -394,6 +419,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
     if boot_is_murmure {
         crate::platform::install_murmure_file_drop(murmure_relay);
     }
+    if boot_is_prose {
+        crate::shell::prose_file_drop::install_page_file_drop(commands.clone(), prose_signals);
+    }
+    crate::shell::file_drop::install_file_drop_guard();
 
     // Toile cursor feedback (toile-tools): reflect the active tool on the
     // canvas element as a CSS cursor. That is crosshair while a creation
@@ -490,6 +519,17 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |kind| trame(TrameIntent::Filter(kind))
     });
+    // "Only for me" opens a view of the sheet the popover stands on,
+    // and writes nothing.
+    let on_filter_own = Callback::new({
+        let trame = trame.clone();
+        move |criterion| {
+            trame(TrameIntent::FilterOwn(
+                active_sheet.get_untracked(),
+                criterion,
+            ))
+        }
+    });
     // A pick in the dropdown of a list cell writes its value on the shared
     // command path (`trame-cell-editing`).
     let on_cell_pick = Callback::new({
@@ -533,28 +573,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // sheet from the cell/header scope (`trame-context-menu`). Both return
     // `ambre_chrome::MenuEntry` rows, so one `<ContextMenu>` renders either.
     // The inserts of a sheet count the lines selected (`UI-THREAD-036`).
-    let counted_title = Callback::new(move |id| selection_ref.with(|now| now.counted_title(id)));
+    // The Live switch of a board says its choice in its title.
+    let counted_title = Callback::new(move |id| {
+        toile_chrome::live_title(id, live_start_toile)
+            .or_else(|| selection_ref.with(|now| now.counted_title(id)))
+    });
     let ctx_entries = Memo::new(move |_| {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
         } else if boot_is_prose {
-            // The rows and the note follow whether text is selected
-            // (`CHROME-214`, `CHROME-355`).
-            // A misspelled word under the pointer or the caret heads the
-            // menu with its spelling group (`CHROME-634`).
-            let selection = if prose_signals.toolbar.with(|t| t.visible()) {
-                ambre_prose::chrome::MenuSelection::Text
-            } else {
-                ambre_prose::chrome::MenuSelection::Caret
-            };
-            // In a cell, the commands of the table follow the clipboard.
-            if prose_signals.table_focus.get() == ambre_prose::ui::panel::TableFocus::Outside {
-                prose_signals.spelling.with(|spelling| {
-                    ambre_prose::chrome::context_entries(selection, spelling.as_ref())
-                })
-            } else {
-                ambre_prose::chrome::cell_entries(selection)
-            }
+            ambre_prose::chrome::page_entries(prose_signals)
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -674,11 +702,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             model: toile_style_model,
             scope: toile_ctx_scope,
             on_command,
-            restyle: toile_restyle,
-            on_text: Callback::new(move |edit| {
-                toile_quick_style.set(Some(toile_chrome::StyleEdit::Text(edit)));
-            }),
-            place: toile_place,
+            edits: toile_panel_edits,
             board: toile_board,
             deck: toile_deck,
             stats: sel_stats_toile,
@@ -756,24 +780,24 @@ pub(crate) fn AppRoot() -> impl IntoView {
     let ctx_title = (!boot_is_murmure).then_some(panel_content.title);
     let ctx_count = (!boot_is_murmure).then_some(panel_content.subtitle);
 
-    // The rows of the Ambre menu the page holds unavailable: the undo and the
-    // redo of a board report what the Logic thread holds (`UNDO-006`).
-    let ambre_menu_disabled = Signal::derive(move || {
-        if !boot_is_toile {
-            return Vec::new();
-        }
-        let off = |a: RwSignal<ambre_chrome::Availability>| {
-            a.get() == ambre_chrome::Availability::Disabled
-        };
-        [
-            (toile_chrome::UNDO, toile_toggles.undo_enabled),
-            (toile_chrome::REDO, toile_toggles.redo_enabled),
-        ]
-        .into_iter()
-        .filter(|(_, a)| off(*a))
-        .map(|(id, _)| id)
-        .collect()
-    });
+    // Whether the header of a phone offers an undo and a redo: what the Logic
+    // thread holds for the document of the page (`UNDO-006`).
+    let held = move |step: fn(&ambre_prose::chrome::History) -> ambre_chrome::Availability| {
+        Signal::derive(move || {
+            step(&match booted {
+                DocType::Toile => ambre_prose::chrome::History {
+                    undo: toile_toggles.undo_enabled.get(),
+                    redo: toile_toggles.redo_enabled.get(),
+                },
+                DocType::Trame => ambre_prose::chrome::History {
+                    undo: trame_toggles.undo_enabled.get(),
+                    redo: trame_toggles.redo_enabled.get(),
+                },
+                _ => prose_signals.history.get(),
+            })
+        })
+    };
+    let history = history_reach(booted, held(|h| h.undo), held(|h| h.redo));
     // A board's header offers Present, and a co-editor who presents live
     // by the name the member list holds.
     let presenter_name = Signal::derive(move || {
@@ -831,9 +855,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     palette=palette_command(booted)
                     table=palette_table(booted)
                     on_command=on_command
-                    disabled=ambre_menu_disabled
                     booted=booted
                     properties=properties
+                    aside=panel_content.aside
+                    history=history
                     app_actions=app_actions.clone()
                 />
             }
@@ -891,6 +916,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             title=panel_content.title
                             subtitle=panel_content.subtitle
                             sections=panel_content.sections
+                            aside=panel_content.aside
                             cover=shell_cover
                             sheet=Some(phone_sheet)
                             lead=sheet_lead()
@@ -917,12 +943,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 } else {
                     // The table entry of Prose opens the size picker.
                     let slots = if boot_is_prose {
-                        vec![ambre_prose::chrome::table_entry(prose_signals)]
+                        std::iter::once(ambre_prose::chrome::table_entry(prose_signals))
+                            .chain(ambre_prose::chrome::band_entries(on_command))
+                            .collect()
                     } else {
                         Vec::new()
                     };
                     view! {
-                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots)}
+                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots, Some(ambre_prose::chrome::creation_off(prose_signals)))}
                         {phone_surfaces.run()}
                     }
                     .into_any()
@@ -935,8 +963,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <Toolbar slot>""</Toolbar>
             <FormulaBar slot>
                 {boot_is_trame.then(|| view! {
-                    <trame_chrome::FormulaBar
+                    <trame_chrome::NameBox
                         cell_ref=formula_ref
+                        names=trame_relay.data.names
+                        sheet=active_sheet
+                        on_command=on_view_data
+                        on_leave=Callback::new(move |()| {
+                            formula_action.set(Some(ambre_trame::render::FormulaAction::Leave));
+                        })
+                    />
+                    <trame_chrome::FormulaBar
                         content=formula_text
                         on_action=Callback::new(move |action| formula_action.set(Some(action)))
                         locale=trame_locale
@@ -1166,14 +1202,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ContextMenu pos=ctx_menu entries=ctx_entries on_command=on_command title=ctx_title count=ctx_count />
 
         // Shared filter popover (`trame-shared-filter`), under the active column.
-        <WriterOnly>
-            <trame_chrome::FilterPopover
-                state=filter_popover
-                values=filter_values
-                on_apply=on_filter_apply
-                on_command=on_command
-            />
+        // A reader filters for themselves alone.
+        <trame_chrome::FilterPopover
+            state=filter_popover
+            values=filter_values
+            on_apply=on_filter_apply
+            on_own=on_filter_own
+            on_command=on_command
+        />
 
+        <WriterOnly>
             // The dropdown of a list cell (`trame-cell-editing`), under the cell
             // on a desktop and a sheet on a phone. A pick writes its value.
             <trame_chrome::CellListPopover list=trame_relay.data.list on_data=on_cell_pick />
@@ -1186,6 +1224,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ambre_chrome::CommandPalette
             open=palette_open
             table=palette_table(booted)
+            untagged=palette_untagged(booted)
             counted=Some(counted_title)
             icon=palette_icon(booted)
             on_command=on_command
@@ -1193,6 +1232,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             on_entry=on_palette_entry
             shell=palette_shell(booted)
             on_shell=on_shell_row
+            on_find=find.map(|port| Callback::new(move |text: ambre_core::search::FindText| {
+                port.open(ambre_chrome::FindMode::Find, Some(text.as_str().to_owned()));
+            }))
         />
         // Toile presenter overlay panel (toile-presentation): speaker notes +
         // navigation, shown while presentation mode is active. Visibility is
@@ -1251,9 +1293,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // client anchor into `toile_float_bar` each frame). Its command buttons
         // reuse the shared `on_command` path, a strict subset of the context menu.
         // The style controls (fill, text colour, font, size, bold, italic) seed from
-        // the inspector `toile_style_model`. They write single-field `StyleEdit`
-        // edits the view turns into a live-based `RestyleElements` over the
-        // selection.
+        // the inspector `toile_style_model`. Each writes the one field it
+        // changed, as the panel does.
         {boot_is_toile.then(|| view! {
             <toile_chrome::EditingSurfaces present=present_toile>
                 <WriterOnly>
@@ -1263,9 +1304,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         sheet=phone_sheet
                         model=toile_style_model
                         on_command=on_command
-                        on_style=Callback::new(move |s: toile_chrome::StyleEdit| {
-                            toile_quick_style.set(Some(s))
-                        })
+                        edits=toile_panel_edits
                     />
                 </WriterOnly>
             </toile_chrome::EditingSurfaces>
@@ -1312,18 +1351,22 @@ pub(crate) fn AppRoot() -> impl IntoView {
             </WriterOnly>
         })}
 
-        // Prose annotations: the comment panel and the suggestion popover,
-        // both DOM chrome (`PROSE-UI-050`, `PROSE-UI-052`).
+        // Prose annotations: the suggestion popover, which is DOM chrome
+        // (`PROSE-UI-052`).
         {boot_is_prose.then(|| view! {
-            <ambre_prose::chrome::ProseCommentsPanel signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
+            <ambre_prose::chrome::ProseNoteTip signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
+            <ambre_prose::chrome::ProseCodeNames signals=prose_signals />
             <WriterOnly>
+                <ambre_prose::chrome::ProseCodeList signals=prose_signals />
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
+                <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
+                <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
                 <ambre_prose::chrome::ProseTextBar signals=prose_signals />
             </WriterOnly>

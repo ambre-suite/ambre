@@ -195,6 +195,8 @@ fn busy_node(i: usize) -> DisplayNode {
         geom,
         link: None,
         group: None,
+        laid: None,
+        placed_by: Default::default(),
         frame: None,
     })
 }

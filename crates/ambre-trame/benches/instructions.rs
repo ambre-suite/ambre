@@ -46,11 +46,11 @@ fn sheet() -> TrameState {
     let mut st = TrameState::with_peer(ambre_core::PeerId::new(1));
     // One write on the last row materializes every row at once. A paste that
     // grows the sheet one row at a time costs far more under `callgrind`.
-    st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(FORMULAS - 1),
-        col: Pos::<Col>::new(1),
-        text: "0".to_owned(),
-    });
+    st.enter_text(
+        Pos::<Row>::new(FORMULAS - 1),
+        Pos::<Col>::new(1),
+        "0".to_owned(),
+    );
     st.handle_command(TrameCommand::PasteRange {
         target_row: Pos::<Row>::new(0),
         target_col: Pos::<Col>::new(0),
@@ -70,9 +70,7 @@ fn sheet() -> TrameState {
 /// removed cells alone.
 #[inline(never)]
 fn ambre_budget_trame_structural_edit(st: &mut TrameState) {
-    black_box(st.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(FORMULAS / 2),
-    }));
+    black_box(st.delete_line(Pos::<Row>::new(FORMULAS / 2)));
 }
 
 /// One step of the history, tagged. Each operation counts its step in a
@@ -127,9 +125,7 @@ fn ambre_budget_trame_block_redo(st: &mut TrameState) {
 #[inline(never)]
 fn ambre_budget_trame_line_delete_after_block(st: &mut TrameState) {
     black_box(9u8);
-    black_box(st.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(FORMULAS / 2),
-    }));
+    black_box(st.delete_line(Pos::<Row>::new(FORMULAS / 2)));
 }
 
 /// One slice of the sweep of the `MANY` rows another session hid, from the
@@ -153,18 +149,16 @@ fn ambre_budget_trame_cell_write_redo(st: &mut TrameState) {
 
 /// Insert a row in the middle of the sheet: the edit the next two undo.
 fn insert_middle_row(st: &mut TrameState) {
-    st.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(FORMULAS / 2),
-    });
+    st.insert_line(Pos::<Row>::new(FORMULAS / 2));
 }
 
 /// Write a number into column A of the middle row, as one edit.
 fn write_middle_cell(st: &mut TrameState) {
-    st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(FORMULAS / 2),
-        col: Pos::<Col>::new(0),
-        text: "7".to_owned(),
-    });
+    st.enter_text(
+        Pos::<Row>::new(FORMULAS / 2),
+        Pos::<Col>::new(0),
+        "7".to_owned(),
+    );
     st.handle_command(TrameCommand::CommitEdit);
 }
 
@@ -253,14 +247,12 @@ fn checked(st: &mut TrameState) {
 /// then one row delete. The edit writes a number into the column the
 /// formulas read, so one formula recomputes.
 fn remote_batch(author: &mut TrameState) -> Vec<ambre_core::Payload<ambre_core::DeltaBytes>> {
-    let edit = author.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(FORMULAS / 4),
-        col: Pos::<Col>::new(0),
-        text: "7".to_owned(),
-    });
-    let delete = author.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(FORMULAS / 2),
-    });
+    let edit = author.enter_text(
+        Pos::<Row>::new(FORMULAS / 4),
+        Pos::<Col>::new(0),
+        "7".to_owned(),
+    );
+    let delete = author.delete_line(Pos::<Row>::new(FORMULAS / 2));
     [edit.update, delete.update].into_iter().flatten().collect()
 }
 

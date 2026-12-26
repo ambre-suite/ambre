@@ -89,7 +89,7 @@ impl Axis for ZOrder {
         ambre_core::StaticKey::new("ZOrder");
 }
 
-/// Z-order target for `Reorder` (`toile-z-order`).
+/// Z-order target for `ReorderAll` (`toile-z-order`).
 #[derive(Clone, Copy, Debug)]
 pub enum ZTarget {
     Front,
@@ -100,7 +100,7 @@ pub enum ZTarget {
 }
 
 /// Which endpoint of a connector to retarget.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum End {
     From,
     To,

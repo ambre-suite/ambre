@@ -1,46 +1,62 @@
 //! Raster image import (`toile-import-export`).
 //!
-//! Decodes PNG bytes with the pure-Rust `image` crate, bounds the decoded
-//! dimensions against [`Limits`], and builds a small placeholder thumbnail for
-//! the first paint. A JPEG picture reaches here decoded: the images module
-//! wrote its thumbnail on the converter thread, since Main links no JPEG
-//! decoder (`TOILE-IO-131`). It then emits a single `image` `CreateElement` plus the
-//! plaintext [`MediaBlob`] the Sync layer will encrypt/upload. Interop never
-//! hashes: the blob is named by its **import slot** until Phase 1 rewrites it
-//! to the real blake2b once Sync returns `MediaUploaded { content_hash }`.
+//! No picture a user brings decodes here: Main links no picture decoder. The
+//! header alone is read, and held to [`Limits`]. The images module decodes the
+//! thumbnail on the converter thread (`TOILE-IO-131`). This module then emits
+//! a single `image` `CreateElement` plus the plaintext [`MediaBlob`] the Sync
+//! layer will encrypt/upload. Interop never hashes: the blob is named by its
+//! **import slot** until Phase 1 rewrites it to the real blake2b once Sync
+//! returns `MediaUploaded { content_hash }`.
 
-use ambre_core::index::Pos;
-use ambre_core::{Count, Image, Px};
-use std::io::Cursor;
-
-use image::{GenericImageView, ImageFormat};
+use ambre_convert::images::Pixels;
+use ambre_core::{Image, Px};
+use ambre_draw::EncodedFormat;
 use kurbo::{Point, Size};
 
-use super::{ImportBatch, ImportError, Limits, MediaBlob};
-use crate::logic::command::{ImportSlot, InitContent, MediaRef, ToileCommand};
+use super::{ImportBatch, ImportError, Limits, MediaBlob, picture_png};
+use crate::logic::command::{InitContent, MediaRef, ToileCommand};
 use crate::logic::document::values::ElementKind;
 
-/// Largest edge (px) of the placeholder thumbnail stored inline in the media
-/// entry. Small enough to paint instantly, large enough to preview. The images
-/// module writes the thumbnail of a JPEG at the same edge.
-const THUMB_MAX_EDGE: Px<Image> = ambre_convert::images::THUMB_EDGE;
+/// The format of a picture a board stores, and the size its header declares.
+/// `None` for a file that is neither a PNG nor a JPEG, or whose header does
+/// not read. No pixel is expanded (`TOILE-IO-052`).
+pub(crate) fn stored_header<K: ambre_core::PayloadKind>(
+    file: &ambre_core::Payload<K>,
+) -> Option<(EncodedFormat, ambre_core::Size<Px<Image>>)> {
+    if ambre_convert::jpeg::is_jpeg(file) {
+        return Some((EncodedFormat::Jpeg, ambre_convert::jpeg::stored_size(file)?));
+    }
+    Some((EncodedFormat::Png, ambre_convert::raster::png_size(file)?))
+}
 
-/// Import a single raster file: decode, bound, thumbnail, and place one
-/// `image` element at the origin sized to the native (clamped) resolution. The
-/// full-res plaintext rides in the returned [`MediaBlob`]; the element references
-/// it by its import slot.
-///
-/// # Errors
-///
-/// [`ImportError::Decode`] when the decoder refuses `bytes`, and
-/// [`ImportError::ImageTooLarge`] when the decoded image exceeds `limits`.
-pub fn import_raster(
-    bytes: &ambre_core::Payload<ambre_client_core::FileBytes>,
+/// The decode the images module runs for `file`, a picture of `size` by its
+/// header, scaled to `to`.
+pub(crate) fn decode_request(
+    file: ambre_core::Payload<ambre_client_core::FileBytes>,
+    format: EncodedFormat,
+    to: ambre_core::Size<Px<Image>>,
     limits: &Limits,
-) -> Result<ImportBatch, ImportError> {
-    let media = MediaRef::Pending(Pos::<ImportSlot>::ZERO);
-    let blob = decode_media(bytes, limits, media)?;
-    Ok(raster_batch(blob))
+) -> ambre_convert::Conversion {
+    let turn = ambre_convert::jpeg::JpegTurn::Stored;
+    let bound = limits.max_image;
+    match format {
+        EncodedFormat::Jpeg => {
+            ambre_convert::Conversion::DecodeJpeg(ambre_convert::jpeg::JpegDecode {
+                data: file,
+                bound,
+                size: to,
+                turn,
+            })
+        }
+        EncodedFormat::Png => {
+            ambre_convert::Conversion::DecodePng(ambre_convert::raster::PngDecode {
+                data: file,
+                bound,
+                size: to,
+                turn,
+            })
+        }
+    }
 }
 
 /// The batch of one picture: one `image` element at the origin, sized to the
@@ -64,182 +80,67 @@ pub fn raster_batch(blob: MediaBlob) -> ImportBatch {
     batch
 }
 
-/// The blob of a JPEG picture. It holds the file without its metadata
-/// blocks, and the size its header declares. Its thumbnail is the one the images module decoded,
-/// encoded as PNG.
+/// The blob of a PNG or a JPEG picture: the file and the size its header
+/// declares. The thumbnail the images module decoded joins it as PNG. A
+/// JPEG leaves its camera blocks behind, the place of the photograph among
+/// them (`TOILE-IO-206`).
 ///
 /// # Errors
 ///
-/// [`ImportError::ImageTooLarge`] when the header exceeds `limits`, and
-/// [`ImportError::Decode`] when the thumbnail samples do not encode.
-pub fn jpeg_blob(
-    bytes: ambre_core::Payload<ambre_client_core::FileBytes>,
-    size: ambre_core::Size<Px<Image>>,
-    thumb: &ambre_convert::images::Pixels,
-    limits: &Limits,
-    media: MediaRef,
-) -> Result<MediaBlob, ImportError> {
-    limits.check_image_dims(size)?;
-    let thumb = png_of(thumb)?;
-    Ok(MediaBlob {
-        media,
-        plaintext: jpeg_without_metadata(&bytes).into_role(),
-        mime: mime_of(ImageFormat::Jpeg),
-        size,
-        thumb: thumb.into_role(),
-    })
-}
-
-/// The most pixels one import decodes on the Logic thread, over all its
-/// pictures: four pictures at the edge bound. A file names any count of
-/// pictures, and each decode inflates one whole (`TOILE-325`,
-/// `ambre-spec-budgets.md section 6`).
-pub(crate) const IMPORT_MAX_DECODED_PIXELS: Count<DecodedPixels> =
-    Count::<DecodedPixels>::new(4 * 8_192 * 8_192);
-
-/// The pixels the pictures of one import decode to.
-pub(crate) enum DecodedPixels {}
-
-impl ambre_core::NarrowCount for DecodedPixels {
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("DecodedPixels");
-}
-
-/// Refuse a further decode once the pictures `media` already holds take the
-/// decode budget of one import (`TOILE-325`, audit `W468`).
-///
-/// # Errors
-///
-/// [`ImportError::Decode`] when the budget is spent.
-pub(crate) fn within_decode_budget(media: &[MediaBlob]) -> Result<(), ImportError> {
-    let spent = media
-        .iter()
-        .map(|blob| u64::from(blob.size.width.get()) * u64::from(blob.size.height.get()))
-        .fold(0_u64, u64::saturating_add);
-    if spent >= u64::from(IMPORT_MAX_DECODED_PIXELS.get()) {
-        return Err(ImportError::Decode(
-            "the pictures of this file pass the decode budget of one import".to_owned(),
-        ));
-    }
-    Ok(())
-}
-
-/// Decode raster bytes into a [`MediaBlob`] named `media`, enforcing the image
-/// dimension bound. Shared by [`import_raster`] and the SVG `<image>` path.
-pub(super) fn decode_media(
+/// [`ImportError::ImageTooLarge`] when the header exceeds `limits`.
+/// [`ImportError::Decode`] when the thumbnail samples do not encode, or when
+/// the file is neither a PNG nor a JPEG.
+pub fn picture_blob(
     file: &ambre_core::Payload<ambre_client_core::FileBytes>,
+    thumb: &Pixels,
     limits: &Limits,
     media: MediaRef,
 ) -> Result<MediaBlob, ImportError> {
-    let bytes = file.as_bytes();
-    let format = image::guess_format(bytes).map_err(|e| ImportError::Decode(e.to_string()))?;
-    // The header first (`TOILE-IO-052`). A decoded picture is four bytes per
-    // pixel, so measuring one after expanding it bounds the document and not
-    // the heap. A file declaring 40 000 squared costs six gigabytes before the
-    // bound is read. Reading the dimensions off the header costs the header.
-    let reader = image::ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .map_err(|e| ImportError::Decode(e.to_string()))?;
-    let (width, height) = reader
-        .into_dimensions()
-        .map_err(|e| ImportError::Decode(e.to_string()))?;
-    limits.check_image_dims(ambre_core::Size::new(Px::new(width), Px::new(height)))?;
-
-    // A header that lies about its size is the second way in, so the decoder
-    // carries the same bound and refuses to allocate past it.
-    let mut reader = image::ImageReader::new(Cursor::new(bytes))
-        .with_guessed_format()
-        .map_err(|e| ImportError::Decode(e.to_string()))?;
-    let mut alloc = image::Limits::default();
-    alloc.max_image_width = Some(limits.max_image.width.get());
-    alloc.max_image_height = Some(limits.max_image.height.get());
-    reader.limits(alloc);
-    let decoded = reader
-        .decode()
-        .map_err(|e| ImportError::Decode(e.to_string()))?;
-    let (width, height) = decoded.dimensions();
-    let size = ambre_core::Size::new(Px::new(width), Px::new(height));
+    let (format, size) = stored_header(file)
+        .ok_or_else(|| ImportError::Decode("the file is no PNG and no JPEG".to_owned()))?;
     limits.check_image_dims(size)?;
-
-    // Downscale to a placeholder thumbnail (preserves aspect ratio). PNG-encoded
-    // so it round-trips losslessly and the UI can paint it before the full-res
-    // blob arrives. A picture already within the edge keeps its size rather
-    // than being inflated in the document.
-    //
-    // The scale and the encoder are those Murmure's preview and the WebP path
-    // already run, over RGBA. So the Main instance links one resize path and
-    // one PNG encoder: `thumbnail` cost it 18 KB of code
-    // (`ambre-spec-budgets.md section 5`).
-    let rgba = decoded.to_rgba8();
-    let thumb_img = if size.width.max(size.height) > THUMB_MAX_EDGE {
-        let edge = f64::from(THUMB_MAX_EDGE.get());
-        let scale = (edge / f64::from(width)).min(edge / f64::from(height));
-        let fit = |side: u32| ((f64::from(side) * scale).round() as u32).max(1);
-        image::imageops::resize(
-            &rgba,
-            fit(width),
-            fit(height),
-            image::imageops::FilterType::Triangle,
-        )
-    } else {
-        rgba
-    };
-    let mut thumb = Vec::new();
-    thumb_img
-        .write_to(&mut Cursor::new(&mut thumb), ImageFormat::Png)
-        .map_err(|e| ImportError::Decode(e.to_string()))?;
-
-    // A JPEG leaves its camera blocks behind: the place of the photograph
-    // among them (`TOILE-IO-206`).
-    let plaintext = if format == ImageFormat::Jpeg {
-        jpeg_without_metadata(file).into_role()
-    } else {
-        file.clone().into_role()
-    };
     Ok(MediaBlob {
         media,
-        plaintext,
+        plaintext: without_metadata(file, format),
         mime: mime_of(format),
         size,
-        thumb: ambre_core::Payload::<ambre_core::ThumbnailPng>::new(thumb),
+        thumb: png_of(thumb)?.into_role(),
     })
 }
 
-/// The PNG file of the pixels the images module decoded from a WebP picture.
-/// Main decodes PNG and JPEG alone, so the picture reaches the board, the
-/// store and the renderer as PNG, lossless.
+/// The PNG file of the pixels the images module decoded: a thumbnail, or a
+/// whole WebP picture. The board stores PNG and JPEG alone, so a WebP picture
+/// reaches the board, the store and the renderer as PNG, lossless.
 ///
 /// # Errors
 ///
 /// [`ImportError::Decode`] when the samples do not fill the size the module
-/// gave, or when the encoder refuses them.
+/// gave.
 pub fn png_of(
-    pixels: &ambre_convert::images::Pixels,
+    pixels: &Pixels,
 ) -> Result<ambre_core::Payload<ambre_client_core::FileBytes>, ImportError> {
-    let picture = image::RgbaImage::from_raw(
-        pixels.size.width.get(),
-        pixels.size.height.get(),
-        pixels.rgba.as_bytes().to_vec(),
-    )
-    .ok_or_else(|| ImportError::Decode("the decoded samples do not fill the picture".to_owned()))?;
-    let mut png = Vec::new();
-    picture
-        .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
-        .map_err(|e| ImportError::Decode(e.to_string()))?;
-    Ok(ambre_core::Payload::new(png))
+    picture_png::encode(pixels).ok_or_else(|| {
+        ImportError::Decode("the decoded samples do not fill the picture".to_owned())
+    })
 }
 
-/// Map a decoded [`ImageFormat`] to its MIME string for the media entry.
-fn mime_of(format: ImageFormat) -> ambre_core::MediaType {
+/// The MIME type of a stored picture, for its media entry.
+fn mime_of(format: EncodedFormat) -> ambre_core::MediaType {
     ambre_core::MediaType::from(match format {
-        ImageFormat::Png => "image/png",
-        ImageFormat::Jpeg => "image/jpeg",
-        ImageFormat::Gif => "image/gif",
-        ImageFormat::WebP => "image/webp",
-        // Only png/jpeg are compiled in (Cargo feature set); anything else that
-        // slips through guess_format is labeled generically.
-        _ => "application/octet-stream",
+        EncodedFormat::Png => "image/png",
+        EncodedFormat::Jpeg => "image/jpeg",
     })
+}
+
+/// The file a board stores for `file`: a JPEG loses its metadata blocks.
+fn without_metadata(
+    file: &ambre_core::Payload<ambre_client_core::FileBytes>,
+    format: EncodedFormat,
+) -> ambre_core::Payload<ambre_core::MediaBytes> {
+    match format {
+        EncodedFormat::Png => file.clone().into_role(),
+        EncodedFormat::Jpeg => jpeg_without_metadata(file).into_role(),
+    }
 }
 
 /// A JPEG file without the blocks a camera or an editor writes beside the
@@ -278,39 +179,14 @@ pub(crate) fn jpeg_without_metadata(
 }
 
 /// The pixels of a stored thumbnail, or `None` when its bytes do not decode,
-/// or when it is larger than a thumbnail.
-///
-/// A peer writes the thumbnail, and a small PNG may declare a huge picture.
-/// So the header is read first, and a side past the thumbnail edge decodes
-/// nothing. The decoder carries the same bound, against a header that lies
-/// (`TOILE-307`, `ambre-spec-budgets.md section 6`).
+/// or when it is larger than a thumbnail (`TOILE-307`).
 pub(crate) fn decode_thumbnail(
     thumb: &ambre_core::Payload<ambre_core::ThumbnailPng>,
 ) -> Option<crate::ui::walk::DecodedImage> {
-    let edge = ambre_convert::images::THUMB_EDGE.get();
-    let reader = || {
-        image::ImageReader::with_format(
-            std::io::Cursor::new(thumb.as_bytes()),
-            image::ImageFormat::Png,
-        )
-    };
-    let (width, height) = reader().into_dimensions().ok()?;
-    if width > edge || height > edge {
-        return None;
-    }
-    let mut bound = image::Limits::default();
-    bound.max_image_width = Some(edge);
-    bound.max_image_height = Some(edge);
-    let mut decoder = reader();
-    decoder.limits(bound);
-    let rgba = decoder.decode().ok()?.to_rgba8();
-    let size = ambre_core::Size::new(
-        ambre_core::Px::new(rgba.width()),
-        ambre_core::Px::new(rgba.height()),
-    );
+    let pixels = picture_png::decode_thumbnail(thumb)?;
     Some(crate::ui::walk::DecodedImage {
-        pixels: rgba.into_raw().into(),
-        size,
+        pixels: pixels.rgba,
+        size: pixels.size,
     })
 }
 
@@ -319,11 +195,7 @@ pub(crate) fn decode_thumbnail(
 pub(crate) fn clean_thumbnail(
     thumb: &ambre_core::Payload<ambre_core::ThumbnailPng>,
 ) -> Option<ambre_core::Payload<ambre_core::ThumbnailPng>> {
-    let decoded = decode_thumbnail(thumb)?;
-    let pixels = ambre_convert::images::Pixels {
-        size: decoded.size,
-        rgba: decoded.pixels,
-    };
+    let pixels = picture_png::decode_thumbnail(thumb)?;
     png_of(&pixels).ok().map(ambre_core::Payload::into_role)
 }
 
@@ -341,19 +213,10 @@ pub(crate) fn pasted_picture(
     file: &ambre_core::Payload<ambre_client_core::FileBytes>,
     limits: &Limits,
 ) -> Option<PastedPicture> {
-    let (size, format, file) = if ambre_convert::jpeg::is_jpeg(file) {
-        let size = ambre_convert::jpeg::stored_size(file)?;
-        (size, ImageFormat::Jpeg, jpeg_without_metadata(file))
-    } else {
-        let bytes = Cursor::new(file.as_bytes());
-        let reader = image::ImageReader::with_format(bytes, ImageFormat::Png);
-        let (width, height) = reader.into_dimensions().ok()?;
-        let size = ambre_core::Size::new(Px::new(width), Px::new(height));
-        (size, ImageFormat::Png, file.clone())
-    };
+    let (format, size) = stored_header(file)?;
     limits.check_image_dims(size).ok()?;
     Some(PastedPicture {
-        file: file.into_role(),
+        file: without_metadata(file, format),
         size,
         mime: mime_of(format),
     })

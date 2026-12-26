@@ -52,11 +52,7 @@ fn type_in(
     text: &str,
 ) -> Option<Payload<ambre_core::DeltaBytes>> {
     state
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(col),
-            text: text.to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned())
         .update
 }
 
@@ -182,9 +178,7 @@ fn a_comment_follows_its_cell_through_a_sort_and_a_move() {
     });
     assert_eq!(state.cell_text(cell(0, 0)), "c");
     assert_eq!(the_cell(&state), Some(cell(0, 0)));
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
+    state.insert_line(Pos::<Row>::new(0));
     assert_eq!(the_cell(&state), Some(cell(1, 0)));
 }
 
@@ -194,9 +188,7 @@ fn a_comment_follows_its_cell_through_a_sort_and_a_move() {
 fn a_comment_whose_row_is_deleted_stays_without_a_cell() {
     let mut state = workbook(Id::<User>::mint(), "Ada");
     comment(&mut state, 4, 1, "orphan");
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(4),
-    });
+    state.delete_line(Pos::<Row>::new(4));
     assert_eq!(the_cell(&state), None);
     let id = threads(&state)[0].id.clone();
     let outcome = state.handle_command(TrameCommand::DeleteComment { thread: id });
@@ -393,9 +385,7 @@ fn a_window_answer_sends_the_threads_only_after_a_change() {
     assert!(scroll(&mut state));
     assert!(!scroll(&mut state));
     comment(&mut state, 0, 0, "new");
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
+    state.insert_line(Pos::<Row>::new(0));
     assert!(scroll(&mut state));
     assert!(!scroll(&mut state));
 }
@@ -421,12 +411,7 @@ fn a_peer_change_sends_the_threads_again() {
     assert_eq!(on_b[0].at, Some(cell(0, 0)));
     let edit = type_in(&mut a, 0, 0, "y").expect("an edit");
     assert!(sent(&b.apply_remote(&edit)).is_none());
-    let insert = a
-        .handle_command(TrameCommand::InsertRow {
-            at: Pos::<Row>::new(0),
-        })
-        .update
-        .expect("an insert");
+    let insert = a.insert_line(Pos::<Row>::new(0)).update.expect("an insert");
     let moved = sent(&b.apply_remote(&insert)).expect("the threads");
     assert_eq!(moved[0].at, Some(cell(1, 0)));
 }

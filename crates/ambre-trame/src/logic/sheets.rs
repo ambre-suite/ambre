@@ -94,23 +94,9 @@ impl TrameState {
         }
     }
 
-    /// Every live sheet id, unordered. It is each id the `sheets` CRDT map
-    /// holds. A map with none reads the default sheet, so the workbook always
-    /// has one (`TRAME-022`).
+    /// Every live sheet id, unordered ([`document::live_sheets`]).
     pub(super) fn all_sheet_ids(&self) -> Vec<Id<Sheet>> {
-        let stored = self.stored_sheet_ids();
-        if stored.is_empty() {
-            return vec![default_sheet()];
-        }
-        stored
-    }
-
-    /// Every sheet id the `sheets` CRDT map holds, unordered.
-    fn stored_sheet_ids(&self) -> Vec<Id<Sheet>> {
-        match self.doc.get_map(Root::Sheets.as_str()).get_value() {
-            LoroValue::Map(sheets) => sheets.keys().cloned().map(Id::<Sheet>::from_text).collect(),
-            _ => Vec::new(),
-        }
+        document::live_sheets(&self.doc)
     }
 
     /// The sheets whose tab the strip leaves out (`TRAME-IO-015`,
@@ -169,7 +155,7 @@ impl TrameState {
     /// storing it at once write one key with one value. It returns whether it
     /// wrote, and the caller commits.
     pub(super) fn hold_default_sheet(&mut self) -> bool {
-        if !self.stored_sheet_ids().is_empty() {
+        if !document::stored_sheets(&self.doc).is_empty() {
             return false;
         }
         let _ = self
@@ -179,52 +165,10 @@ impl TrameState {
         true
     }
 
-    /// Canonical tab-strip order, deterministic on every peer. The implicit
-    /// default sheet comes first. Then any sheet not yet present in
-    /// `sheet_order`, sorted by id -- which covers a create whose order op has
-    /// not merged. Then the explicit `sheet_order` entries that still correspond
-    /// to a live sheet.
+    /// Canonical tab-strip order, deterministic on every peer
+    /// ([`document::tab_order`]).
     pub(super) fn sheet_order_ids(&self) -> Vec<Id<Sheet>> {
-        let listed: Vec<Id<Sheet>> = match self
-            .doc
-            .get_movable_list(Root::SheetOrder.as_str())
-            .get_value()
-        {
-            LoroValue::List(items) => items
-                .iter()
-                .filter_map(|v| match v {
-                    LoroValue::String(s) => Some(Id::<Sheet>::from_text(s.to_string())),
-                    _ => None,
-                })
-                .collect(),
-            _ => Vec::new(),
-        };
-        // Two peers materializing the order at once can both list one id: the
-        // first occurrence is its position, every later one is ignored.
-        let mut seen = HashSet::default();
-        let listed: Vec<Id<Sheet>> = listed
-            .into_iter()
-            .filter(|id| seen.insert(id.clone()))
-            .collect();
-        let in_list: HashSet<&Id<Sheet>> = listed.iter().collect();
-        let mut unlisted: Vec<Id<Sheet>> = self
-            .all_sheet_ids()
-            .into_iter()
-            .filter(|id| !in_list.contains(id))
-            .collect();
-        // Default sheet first, the rest by id for a stable, peer-independent order.
-        let default = default_sheet();
-        unlisted.sort_by(|a, b| {
-            let a_def = *a == default;
-            let b_def = *b == default;
-            b_def.cmp(&a_def).then_with(|| a.cmp(b))
-        });
-        let existing: HashSet<Id<Sheet>> = self.all_sheet_ids().into_iter().collect();
-        drop(in_list);
-        unlisted
-            .into_iter()
-            .chain(listed.into_iter().filter(|id| existing.contains(id)))
-            .collect()
+        document::tab_order(&self.doc)
     }
 
     /// Build the [`TrameEvent::SheetList`] the tab strip consumes, in canonical

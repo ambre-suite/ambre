@@ -15,6 +15,8 @@ fn elem(style: ElementStyle, kind: ElementKind) -> DisplayElement {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     }
 }
 

@@ -14,11 +14,7 @@ use loro::LoroValue;
 /// is not the gesture under test.
 fn with_one_edit() -> TrameState {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "kept".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "kept".to_owned());
     state
 }
 
@@ -50,11 +46,11 @@ const NOT_FINITE: [&str; 8] = [
 fn numbers_in_col_a(state: &mut TrameState, rows: u32) -> Vec<String> {
     (0..rows)
         .map(|r| {
-            state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(r),
-                col: Pos::<Col>::new(2),
-                text: format!("=ISNUMBER(A{})", r + 1),
-            });
+            state.enter_text(
+                Pos::<Row>::new(r),
+                Pos::<Col>::new(2),
+                format!("=ISNUMBER(A{})", r + 1),
+            );
             read_cell(state, r, 2)
         })
         .collect()
@@ -79,9 +75,7 @@ fn a_typed_number_that_is_not_finite_stays_text() {
 #[test]
 fn a_pasted_number_that_is_not_finite_stays_text() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::PasteText {
-        text: NOT_FINITE.join("\n"),
-    });
+    state.paste_plain(NOT_FINITE.join("\n"));
     assert_eq!(read_cell(&mut state, 7, 0), "-1e999");
     assert_eq!(numbers_in_col_a(&mut state, 8), no_numbers(8));
 }
@@ -192,11 +186,11 @@ fn a_step_past_the_largest_number_stops_at_once() {
 fn an_unknown_function_reads_as_an_error() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["1", "2"]);
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=SUMM(A1:A2)".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=SUMM(A1:A2)".to_owned(),
+    );
     assert_eq!(read_cell(&mut state, 0, 1), "#N/A");
 }
 
@@ -206,11 +200,7 @@ fn a_function_name_is_read_whatever_its_case() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["1", "2", "4"]);
     for (col, text) in [(1, "=sum(A1:A3)"), (2, "=Sum(A1:A3)"), (3, "=SUM(A1:A3)")] {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(col),
-            text: text.to_owned(),
-        });
+        state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(col), text.to_owned());
         assert_eq!(read_cell(&mut state, 0, col), "7", "{text}");
     }
 }
@@ -221,11 +211,11 @@ fn a_function_name_is_read_whatever_its_case() {
 #[test]
 fn today_reads_the_clock_of_the_recomputation() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "=TODAY()".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "=TODAY()".to_owned(),
+    );
     let shown: f64 = read_cell(&mut state, 0, 0).parse().expect("a serial");
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -268,11 +258,11 @@ fn a_paste_and_a_fill_leave_a_name_in_place() {
         },
     });
     assert_eq!(read_raw(&mut state, 2, 1), "=SUM(TOTAL)+B3");
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(2),
-        text: "=SUM(TOTAL)*A1".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(2),
+        "=SUM(TOTAL)*A1".to_owned(),
+    );
     state.handle_command(TrameCommand::FillRange {
         sheet_id: crate::logic::default_sheet(),
         src: crate::CellRect::spanning(
@@ -527,11 +517,11 @@ fn a_separator_outside_the_three_is_named_by_the_caller() {
 #[test]
 fn a_csv_export_writes_nothing() {
     let mut state = with_one_edit();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "=LEN(A1)".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(1),
+        Pos::<Col>::new(0),
+        "=LEN(A1)".to_owned(),
+    );
     let before = state.doc.len_ops();
     let version = state.doc.oplog_vv();
     for cmd in [
@@ -573,16 +563,16 @@ fn a_save_leaves_the_document_alone() {
 #[test]
 fn a_computed_value_stays_out_of_the_document() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "=1111*2+2020".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=A1&\"x\"".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "=1111*2+2020".to_owned(),
+    );
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=A1&\"x\"".to_owned(),
+    );
     assert_eq!(read_cell(&mut state, 0, 0), "4242");
     assert_eq!(read_cell(&mut state, 0, 1), "4242x");
     let LoroValue::Map(cells) = state
@@ -637,11 +627,11 @@ fn a_csv_field_that_opens_with_an_equals_sign_lands_as_text() {
         ]
     );
     for (r, is_text) in [(0, "true"), (1, "true"), (2, "true"), (3, "false")] {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r),
-            col: Pos::<Col>::new(1),
-            text: format!("=ISTEXT(A{})", r + 1),
-        });
+        state.enter_text(
+            Pos::<Row>::new(r),
+            Pos::<Col>::new(1),
+            format!("=ISTEXT(A{})", r + 1),
+        );
         assert_eq!(read_cell(&mut state, r, 1), is_text, "row {r}");
     }
 }

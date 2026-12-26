@@ -203,7 +203,7 @@ These rows start from an answer, a peer or the browser, and from no act of the u
 |---|---|
 | the recipient is unknown to this browser | a modal shows their name and their fingerprint, and the invitation waits (`CHROME-050`) |
 | the key differs from the remembered one | a modal states the divergence as an alert, refusing by default (`CHROME-051`, `CHROME-054`, `CHROME-077`) |
-| the key changes between the two phases | the invitation fails with a conflict, and no key is wrapped (`SYNC-036`) |
+| the relay answers another key in the second phase | the invitation fails with a conflict, and no key is wrapped (`SYNC-036`) |
 | any modal here is open | the content surface is frozen behind it (`CHROME-011`) |
 
 ---

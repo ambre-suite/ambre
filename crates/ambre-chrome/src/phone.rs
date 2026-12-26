@@ -227,6 +227,10 @@ pub fn QuickSheet(
     entries: Signal<Vec<QuickEntry>>,
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
+    /// What the application shows above the entries, such as the emoji a user
+    /// reacts with.
+    #[prop(optional_no_strip)]
+    head: Option<ViewFn>,
 ) -> impl IntoView {
     let show_all = Callback::new(move |()| panel.set(PhoneSheet::Selection));
     let hidden = move || {
@@ -252,6 +256,7 @@ pub fn QuickSheet(
                     on_press=show_all
                 />
             </header>
+            {head.map(|head| head.run())}
             <div class="ambre-quick-row">
                 <For
                     each=move || entries.get()

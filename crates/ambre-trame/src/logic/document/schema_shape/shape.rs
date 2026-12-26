@@ -1,18 +1,12 @@
 //! The shape of a workbook, its frozen copies and its walk.
 
+use super::layouts::postcard_layouts;
 use crate::logic::TrameState;
-use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
-use crate::logic::document::Uid;
 use crate::logic::document::schema::{
-    FilterKey, FilterRecord, FilterViewRecord, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION,
-    SheetContainer, SheetRoot, default_sheet,
+    FilterKey, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer, SheetRoot,
+    default_sheet,
 };
-use crate::logic::styles::StyleRecord;
-use crate::logic::validations::{StoredEnds, StoredOnInvalid, StoredRule, ValidationRecord};
-use crate::message::{
-    BorderLine, BorderPen, Borders, CellFormat, CellHAlign, CellStyle, CellVAlign, FilterKind,
-    FilterOp, SelectionKind, StylePatch, TrameCommand,
-};
+use crate::message::{CellFormat, FilterKind, FilterOp, SelectionKind, StylePatch, TrameCommand};
 use crate::{Col, Row};
 use ambre_core::Rgb;
 use ambre_core::crdt::CrdtName;
@@ -192,174 +186,6 @@ fn shape_of(doc: &LoroDoc) -> Shape {
     shape
 }
 
-/// The `postcard` layout of each binary register, as the encoding of one
-/// canonical value.
-///
-/// Every field is set, and to a value of its own. A reordering of two
-/// same-typed fields then moves the bytes like any other layout change. Nothing
-/// here is spelled with `..Default::default()`: a field added to one of these
-/// records must fail to compile rather than encode silently.
-fn postcard_layouts() -> Vec<(String, String)> {
-    let style = StyleRecord {
-        bold: ambre_core::Weight::Bold,
-        italic: ambre_core::Slant::Italic,
-        style: CellStyle {
-            underline: ambre_core::Underline::Underlined,
-            strikethrough: ambre_core::Strikethrough::Struck,
-            h_align: CellHAlign::Right,
-            v_align: CellVAlign::Bottom,
-            wrap: ambre_core::Wrapping::Clip,
-            fg: Some(Rgb::from_bits(0x01_02_03)),
-            bg: Some(Rgb::from_bits(0x04_05_06)),
-            font: Some(ambre_core::FontFamily::Other("f".to_owned())),
-            size: Some(ambre_core::FontSize::from_whole_points(7)),
-            format: CellFormat::Time,
-            decimals: ambre_core::Bounded::new(8),
-            borders: Borders {
-                top: Some(BorderPen {
-                    line: BorderLine::Double,
-                    colour: Some(Rgb::from_bits(0x0a_0b_0c)),
-                }),
-                right: None,
-                bottom: Some(BorderPen {
-                    line: BorderLine::Dotted,
-                    colour: None,
-                }),
-                left: None,
-            },
-            grouping: Some(ambre_core::Grouping::Grouped),
-            currency: ambre_core::Validated::parse("CHF").ok(),
-        },
-    };
-    // A fixed uid, so the layout holds the column's key part bytes.
-    let col = Uid {
-        peer: ambre_core::PeerId::new(1),
-        counter: ambre_core::IdCounter::new(1),
-    };
-    let condition = FilterRecord {
-        col,
-        kind: FilterKind::Condition {
-            op: FilterOp::Ne,
-            value: "v".to_owned(),
-        },
-    };
-    let values = FilterRecord {
-        col,
-        kind: FilterKind::Values(vec!["v".to_owned()]),
-    };
-    let rule = |rule| ValidationRecord {
-        rows: ambre_core::index::Len::new(2),
-        cols: ambre_core::index::Len::new(3),
-        rule,
-        on_invalid: StoredOnInvalid::Warn,
-        message: "m".to_owned(),
-    };
-    let limit = |n: f64| ambre_core::Bounded::new(n).unwrap_or(ambre_core::Bounded::MIN);
-    let length = |n: usize| Some(ambre_core::index::Len::<ambre_core::Char>::of(n));
-    let validations = [
-        ("list", rule(StoredRule::List(vec!["v".to_owned()]))),
-        (
-            "decimal",
-            rule(StoredRule::Decimal {
-                min: limit(1.5),
-                max: limit(2.5),
-                ends: StoredEnds::Inclusive,
-            }),
-        ),
-        (
-            "whole",
-            rule(StoredRule::Whole {
-                min: limit(3.0),
-                max: limit(4.0),
-                ends: StoredEnds::Exclusive,
-            }),
-        ),
-        (
-            "length",
-            rule(StoredRule::TextLength {
-                min: length(5),
-                max: length(6),
-            }),
-        ),
-        (
-            "date",
-            rule(StoredRule::Date {
-                min: Some(ambre_core::Instant::new(46_000.0)),
-                max: None,
-            }),
-        ),
-        (
-            "list_range",
-            rule(StoredRule::ListRange {
-                source: "=#s0!A1:A2".to_owned(),
-            }),
-        ),
-    ];
-    let mut layouts = vec![
-        (format!("cellstyle_{ANY}/{ANY}"), hex_of(&style)),
-        (
-            format!("filters_{ANY}/active#condition"),
-            hex_of(&condition),
-        ),
-        (format!("filters_{ANY}/active#values"), hex_of(&values)),
-        (
-            format!("filter_views_{ANY}/{ANY}"),
-            hex_of(&FilterViewRecord {
-                name: "n".to_owned(),
-                col,
-                kind: FilterKind::Values(vec!["v".to_owned()]),
-            }),
-        ),
-    ];
-    let cond = |rule| CondFormatRecord {
-        top_left: "k".to_owned(),
-        rows: ambre_core::index::Len::new(2),
-        cols: ambre_core::index::Len::new(3),
-        priority: -4,
-        rule,
-        style: crate::message::CondStyle {
-            fg: Some(Rgb::from_bits(0x01_02_03)),
-            bg: Some(Rgb::from_bits(0x04_05_06)),
-            bold: ambre_core::Weight::Bold,
-        },
-    };
-    let conditions = [
-        ("greater", cond(StoredCondRule::GreaterThan("g".to_owned()))),
-        ("less", cond(StoredCondRule::LessThan("l".to_owned()))),
-        (
-            "between",
-            cond(StoredCondRule::Between {
-                low: "a".to_owned(),
-                high: "b".to_owned(),
-            }),
-        ),
-        ("equal", cond(StoredCondRule::Equal("e".to_owned()))),
-        ("contains", cond(StoredCondRule::Contains("c".to_owned()))),
-        ("starts", cond(StoredCondRule::StartsWith("s".to_owned()))),
-        ("formula", cond(StoredCondRule::Formula("=f".to_owned()))),
-        ("empty", cond(StoredCondRule::IsEmpty)),
-        ("filled", cond(StoredCondRule::IsNotEmpty)),
-        ("error", cond(StoredCondRule::IsError)),
-    ];
-    layouts.extend(
-        conditions
-            .iter()
-            .map(|(name, record)| (format!("cond_formats_{ANY}/{ANY}#{name}"), hex_of(record))),
-    );
-    layouts.extend(
-        validations
-            .iter()
-            .map(|(name, record)| (format!("validations_{ANY}/{ANY}#{name}"), hex_of(record))),
-    );
-    layouts
-}
-
-/// One record's `postcard` encoding, as lower-case hex.
-fn hex_of<T: serde::Serialize>(record: &T) -> String {
-    let bytes = postcard::to_allocvec(record).unwrap_or_default();
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
 /// Render a shape as the freeze holds it: one line per path, sorted.
 fn render(shape: &Shape) -> String {
     let mut out = String::new();
@@ -436,25 +262,13 @@ pub(in crate::logic::document) fn declared_string_consts(source: &str) -> Vec<St
 /// width, and the coverage assertion fails when it stops having it.
 pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     let mut state = TrameState::with_peer(ambre_core::PeerId::new(1));
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "hello".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        // An anchored reference, so the reading belt freezes how a build
-        // reads one (`TRAME-370`).
-        text: "=$A$1&1+1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "hello".to_owned());
+    // An anchored reference, so the reading belt freezes how a build reads one
+    // (`TRAME-370`).
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "=$A$1&1+1");
     // A text behind its quote prefix reads as the text, never as a formula
     // (`TRAME-IO-110`).
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "'=1+1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "'=1+1".to_owned());
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
@@ -489,24 +303,21 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
         row: Pos::<Row>::new(0),
         height: ambre_core::Px::<ambre_core::Doc>::new(33.0),
     });
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(1)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(1)),
+    ));
     // A list rule over C1:C4, which rejects a value it does not hold
     // (`TRAME-FEAT-020`).
-    state.handle_command(TrameCommand::AddValidation {
-        sheet_id: default_sheet(),
-        range: crate::CellRect::spanning(
+    state.validate(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(2)),
             crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(2)),
         ),
-        kind: crate::message::ValidationKind::List(vec!["a".to_owned(), "b".to_owned()]),
-        on_invalid: crate::message::ValidationOnInvalid::Reject,
-        message: "a or b".to_owned(),
-    });
+        crate::message::ValidationKind::List(vec!["a".to_owned(), "b".to_owned()]),
+        crate::message::ValidationOnInvalid::Reject,
+        "a or b".to_owned(),
+    );
     // A rule that fills D1:D3 where the cell reads past 5 (`TRAME-FEAT-018`).
     state.handle_command(TrameCommand::AddCondFormat {
         sheet_id: default_sheet(),
@@ -520,20 +331,23 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
             bg: Some(Rgb::from_bits(0xff_ee_dd)),
             bold: ambre_core::Weight::Bold,
         },
-        priority: ambre_core::Rank::new(2),
     });
+    // The frozen texts hold a rank the engine gives no first rule.
+    for (id, mut record) in state.cond_format_records(&state.active_sheet) {
+        record.priority = 2;
+        state.insert_cond_format(&id, &record);
+    }
     state.handle_command(TrameCommand::DefineName {
         name: crate::logic::test_support::name("N"),
         reference: "A1".to_owned(),
     });
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: default_sheet(),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Eq,
             value: "hello".to_owned(),
         },
-    });
+    );
     // The shared filter, saved as a view of the workbook (`TRAME-FEAT-090`).
     state.handle_command(TrameCommand::SaveFilterView {
         name: "greetings".to_owned(),
@@ -567,11 +381,7 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
         .insert(super::super::schema::DefaultsKey::VAlign.as_str(), 1_i64);
     state.doc.commit();
     // A block delete hides its two rows under one register (`TRAME-302`).
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(7),
-        col: Pos::<Col>::new(0),
-        text: "hidden".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(7), Pos::<Col>::new(0), "hidden".to_owned());
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(7),
         col: Pos::<Col>::new(0),
@@ -628,6 +438,20 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetCellLink {
         link: Some(ambre_core::LinkUrl::from("https://example.com")),
     });
+    // A range of this user, open to a second one (`TRAME-FEAT-104`).
+    state.handle_command(TrameCommand::Protection(
+        crate::message::ProtectionWrite::Add {
+            sheet_id: default_sheet(),
+            range: crate::CellRect::spanning(
+                crate::CellPos::new(Pos::new(0), Pos::new(0)),
+                crate::CellPos::new(Pos::new(1), Pos::new(1)),
+            ),
+            terms: crate::message::ProtectionTerms {
+                allowed: vec![ambre_core::Id::from_bytes([2; 16])],
+                description: "agreed".to_owned(),
+            },
+        },
+    ));
     state
 }
 
@@ -692,11 +516,11 @@ fn every_declared_key_appears_in_the_shape() {
 fn a_value_changing_leaves_the_shape_alone() {
     let first = workbook_of_every_key();
     let mut second = workbook_of_every_key();
-    second.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "a different cell entirely".to_owned(),
-    });
+    second.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "a different cell entirely".to_owned(),
+    );
     assert_eq!(
         render(&shape_of(&first.doc)),
         render(&shape_of(&second.doc)),

@@ -98,11 +98,7 @@ fn a_size_out_of_range_is_refused_and_keeps_the_sizes() {
 #[test]
 fn a_typed_size_leaves_the_content_of_the_cells() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(1),
-        text: "kept".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(1), "kept".to_owned());
     select(&mut state, (0, 0), (2, 2), vec![]);
     state.handle_command(TrameCommand::SizeSelection { size: width(200.0) });
     state.handle_command(TrameCommand::SizeSelection { size: height(50.0) });

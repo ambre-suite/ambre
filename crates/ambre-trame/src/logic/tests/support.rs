@@ -127,11 +127,11 @@ pub(super) fn is_filtered(state: &mut TrameState, row: u32, col: u32) -> bool {
 /// Seed column A (col 0) with one value per row, top to bottom.
 pub(super) fn seed_col_a(state: &mut TrameState, values: &[&str]) {
     for (r, v) in values.iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: (*v).to_owned(),
-        });
+        state.enter_text(
+            Pos::<Row>::new(r as u32),
+            Pos::<Col>::new(0),
+            (*v).to_owned(),
+        );
     }
 }
 
@@ -146,26 +146,14 @@ pub(super) fn find_query(
 
 /// Seed a few cells on the active sheet for the find/replace tests.
 pub(super) fn seed_find(state: &mut TrameState) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "apple".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "Apple pie".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "banana".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(3),
-        col: Pos::<Col>::new(0),
-        text: "APPLE".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "apple".to_owned());
+    state.enter_text(
+        Pos::<Row>::new(1),
+        Pos::<Col>::new(0),
+        "Apple pie".to_owned(),
+    );
+    state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "banana".to_owned());
+    state.enter_text(Pos::<Row>::new(3), Pos::<Col>::new(0), "APPLE".to_owned());
 }
 
 pub(super) fn find_result(out: &TrameOutcome) -> (Vec<(u32, u32)>, Option<usize>) {

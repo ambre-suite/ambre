@@ -28,6 +28,9 @@ use crate::place;
 /// The command types, each with the crate that declares it.
 const COMMANDS: &[(&str, &str)] = &[
     ("ambre_prose", "ProseCommand"),
+    ("ambre_prose", "FindCommand"),
+    ("ambre_prose", "SpellingCommand"),
+    ("ambre_prose", "StyleCommand"),
     ("ambre_trame", "TrameCommand"),
     ("ambre_toile", "ToileCommand"),
     ("ambre_murmure", "MurmureCommand"),
@@ -65,7 +68,7 @@ fn command(tcx: TyCtxt<'_>, variant: DefId) -> Option<String> {
 }
 
 /// Whether a type is one [`COMMANDS`] names.
-fn is_command(tcx: TyCtxt<'_>, ty: DefId) -> bool {
+pub fn is_command(tcx: TyCtxt<'_>, ty: DefId) -> bool {
     let krate = tcx.crate_name(ty.krate);
     tcx.opt_item_name(ty).is_some_and(|name| {
         COMMANDS

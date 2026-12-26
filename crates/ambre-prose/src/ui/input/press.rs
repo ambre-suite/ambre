@@ -23,6 +23,9 @@ pub(crate) struct Press {
     at: Point<Px<View>>,
     pressed_at: Instant<PageLoad>,
     clicks: Clicks,
+    /// The caret before the first press of the run, which a band entered by
+    /// the second one goes back to (`PROSE-UI-604`).
+    before: Option<crate::message::CursorPosition>,
 }
 
 /// Where a press stands in a run of presses in one place. A fourth press
@@ -128,15 +131,21 @@ impl ProseUiState {
             }
             _ => Clicks::Single,
         };
+        let before = match (clicks, self.last_press) {
+            (Clicks::Double | Clicks::Triple, Some(last)) => last.before,
+            _ => self.cursor,
+        };
         self.last_press = Some(Press {
+            before,
             at,
             pressed_at: now,
             clicks,
         });
+        let margin = self.margin_at(at);
         // A caret in a header or a footer shows on the page it was placed
         // on, since every page draws the band (`PROSE-UI-033`).
         if self.is_band(spot.0) {
-            self.band_page = self.page_under(at);
+            self.band.page = self.page_under(at);
         }
         let anchor = self
             .cursor
@@ -153,6 +162,14 @@ impl ProseUiState {
                 // A plain press collapses the selection (`PROSE-UI-154`).
                 self.set_caret(spot);
                 self.start_drag(spot);
+            }
+            Clicks::Double | Clicks::Triple if margin.is_some() => {
+                // A second press in the margin of a page puts the caret in
+                // its header or its footer (`PROSE-UI-620`).
+                if let (Clicks::Double, Some((side, page))) = (clicks, margin) {
+                    self.cursor = before.filter(|c| !self.is_band(c.block_id)).or(self.cursor);
+                    self.enter_band(side, Some(page), send);
+                }
             }
             Clicks::Double | Clicks::Triple => {
                 let unit = if clicks == Clicks::Double {

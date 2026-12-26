@@ -18,7 +18,7 @@ mod strings;
 mod validation;
 
 pub(crate) use layout::{column_width_attr, row_height_attr, row_height_px};
-pub(crate) use package::read;
+pub(crate) use package::{is_kind, malformed, part, read};
 pub(crate) use sheet::iso_to_serial;
 
 /// The tests of the xlsx reader.

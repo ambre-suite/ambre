@@ -1072,6 +1072,17 @@ fn deck_with_picture() -> (
         ambre_core::Payload::<ambre_client_core::FileBytes>::new(file.clone()),
         kurbo::Point::new(10.0, 10.0),
     ));
+    // The thumbnail comes from the converter thread, then the file leaves.
+    let Some(ambre_toile::logic::command::ToileRequest::DecodePicture { id, .. }) =
+        out.requests.first()
+    else {
+        panic!("a picture import asks for its thumbnail");
+    };
+    let thumb = ambre_convert::images::Pixels {
+        size: ambre_core::Size::new(ambre_core::Px::new(60), ambre_core::Px::new(40)),
+        rgba: ambre_core::Payload::new([10, 20, 30, 255].repeat(60 * 40)),
+    };
+    let out = board.handle_decoded(*id, Ok(thumb));
     let Some(ambre_toile::logic::command::ToileRequest::UploadMedia { id, .. }) =
         out.requests.first()
     else {

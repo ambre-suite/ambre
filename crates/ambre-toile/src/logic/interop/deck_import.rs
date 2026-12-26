@@ -31,19 +31,19 @@ use ambre_core::hash::HashMap;
 use ambre_core::index::Pos;
 use ambre_core::{Body, Count, Elements, FontSize, PrintLength, Pt, Px, Rgba, StoredBoard};
 use ambre_pptx::model::{
-    Cap, Connector, Geometry, ImportedDeck, Item, Line, PathSegment, Picture, PictureFormat,
-    Placement, Route, Shape, Site, SlidePoint, TextBody,
+    Cap, Connector, Geometry, ImportedDeck, Item, Line, PathSegment, Picture, Placement, Route,
+    Shape, Site, SlidePoint, TextBody,
 };
 use ambre_pptx::report::DeckOutcome;
 use kurbo::{BezPath, Point, Rect, Shape as _, Size};
 
-use super::raster::{decode_media, jpeg_blob};
+use super::raster::picture_blob;
 use super::{
     ImportBatch, ImportConnector, ImportElement, ImportError, ImportFrame, ImportRef, Limits,
 };
 use crate::logic::command::{ImportSlot, InitContent, MediaRef, ToileCommand};
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, PathType, ShapeKind,
 };
 use crate::message::{Cap as EndCap, FontSizeChoice, ToileConstruct};
 use crate::ui::walk::TextHost;
@@ -221,9 +221,28 @@ impl<'a> DeckMap<'a> {
                 Geometry::RoundRect { radius } => (ShapeKind::Rect, Some(radius.get())),
                 Geometry::Ellipse => (ShapeKind::Ellipse, None),
                 Geometry::Triangle => (ShapeKind::Triangle, None),
+                Geometry::Diamond => (ShapeKind::Flow(FlowShape::Diamond), None),
+                Geometry::Parallelogram { .. } => (ShapeKind::Flow(FlowShape::Parallelogram), None),
+                Geometry::Hexagon { .. } => (ShapeKind::Flow(FlowShape::Hexagon), None),
+                Geometry::Cylinder { .. } => (ShapeKind::Flow(FlowShape::Cylinder), None),
                 Geometry::Line => (ShapeKind::Line, None),
                 Geometry::Freeform(_) => (ShapeKind::Path, None),
             };
+            // The board draws one slant and one lid. A file that sets another
+            // lands on the nearest shape, and the report says so.
+            let set = match &shape.geometry {
+                Geometry::Parallelogram { lean } | Geometry::Hexagon { lean } => {
+                    Some((*lean, FlowShape::lean(rect)))
+                }
+                Geometry::Cylinder { lid } => Some((*lid, FlowShape::half_lid(rect))),
+                _ => None,
+            };
+            if set.is_some_and(|(file, ours)| (f64::from(file.get()) - ours.get()).abs() > 0.5) {
+                self.batch.report.record(
+                    ToileConstruct::Deck(ambre_pptx::report::DeckConstruct::PresetShape),
+                    Outcome::Approximated,
+                );
+            }
             let content = match &shape.geometry {
                 Geometry::Freeform(steps) => InitContent::Path(self.path(steps, origin)),
                 _ => InitContent::None,
@@ -302,13 +321,15 @@ impl<'a> DeckMap<'a> {
     }
 
     /// A picture and its blob. A blob the batch already holds is shared. A
-    /// JPEG whose thumbnail the module could not decode lands as nothing.
+    /// picture whose thumbnail the module could not decode lands as nothing.
     fn picture(
         &mut self,
         picture: &'a Picture,
         origin: Point,
     ) -> Result<Option<Pos<ImportElement>>, ImportError> {
-        let thumb = self.thumbs.next().and_then(Option::as_ref);
+        let Some(thumb) = self.thumbs.next().and_then(Option::as_ref) else {
+            return Ok(self.unread());
+        };
         let bytes = &picture.bytes;
         let media = match self.media.get(bytes) {
             Some(slot) => *slot,
@@ -317,17 +338,7 @@ impl<'a> DeckMap<'a> {
                 let file: ambre_core::Payload<ambre_client_core::FileBytes> =
                     picture.bytes.clone().into_role();
                 let reference = MediaRef::Pending(slot);
-                super::raster::within_decode_budget(&self.batch.media)?;
-                let blob = match (picture.format, thumb) {
-                    (PictureFormat::Png, _) => decode_media(&file, self.limits, reference)?,
-                    (PictureFormat::Jpeg, Some(thumb)) => {
-                        let Some(size) = ambre_convert::jpeg::stored_size(&file) else {
-                            return Ok(self.unread());
-                        };
-                        jpeg_blob(file, size, thumb, self.limits, reference)?
-                    }
-                    (PictureFormat::Jpeg, None) => return Ok(self.unread()),
-                };
+                let blob = picture_blob(&file, thumb, self.limits, reference)?;
                 self.batch.media.push(blob);
                 self.media.insert(bytes, slot);
                 slot

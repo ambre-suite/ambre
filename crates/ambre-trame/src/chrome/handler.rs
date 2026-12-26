@@ -131,7 +131,10 @@ impl CommandHandler for TrameHandler {
             }
             // Each opens its section in the panel, empty when the selection
             // holds no rule (`TRAME-UI-234`).
-            crate::ui::commands::DATA_VALIDATION | crate::ui::commands::COND_FORMAT => {
+            crate::ui::commands::DATA_VALIDATION
+            | crate::ui::commands::COND_FORMAT
+            | crate::ui::commands::PROTECT
+            | crate::ui::commands::NAME_CELLS => {
                 self.data.open(id);
                 return Vec::new();
             }

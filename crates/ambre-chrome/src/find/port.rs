@@ -29,7 +29,8 @@ impl FindPort {
         }
     }
 
-    /// Open the panel in `mode`. A `text` fills the query field.
+    /// Open the panel in `mode`. A `text` fills the query field and is
+    /// searched at once.
     pub fn open(self, mode: FindMode, text: Option<String>) {
         self.send(FindMsg::Open(mode, text));
         self.opened.notify();

@@ -21,7 +21,7 @@ use loro::{ExportMode, LoroDoc, LoroValue};
 use serde::{Deserialize, Serialize};
 
 use crate::message::FilterKind;
-use ambre_bus::{CellRect, Col, Row};
+use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::schema::{
     SCHEMA_VERSION_ABSENT, Schema, SchemaError, SchemaMigration, SchemaVerdict, migrate_schema,
     migration_peer, verdict,
@@ -35,7 +35,8 @@ pub(crate) use super::comment_keys::{ReplyKey, ThreadKey};
 use super::schema_steps::{
     absolute_references_v17, clip_v8, comments_v13, currency_v11, data_tools_v15,
     document_locale_v3, filter_views_v16, frozen_v7, grouping_v10, hidden_lines_v5,
-    hidden_sheets_v4, line_elements_v2, links_v14, middle_base_v9, page_setup_v6, quote_prefix_v12,
+    hidden_sheets_v4, line_elements_v2, links_v14, middle_base_v9, page_setup_v6,
+    protected_ranges_v18, quote_prefix_v12,
 };
 
 /// Stable id of the implicit default sheet created by [`TrameState::new`].
@@ -211,6 +212,12 @@ ambre_core::crdt_names! {
         /// as one unit. Which view a user has open is never stored
         /// (`TRAME-FEAT-014`).
         FilterViews = "filter_views",
+        /// The protections of the sheet (`trame-cell-editing`): one register
+        /// per protection, keyed by its minted id. The value is the range,
+        /// named by its lines, the author, the users allowed beside them and
+        /// the reason. It is postcard-encoded whole, so a protection
+        /// converges as one unit.
+        Protections = "protections",
     }
 }
 
@@ -395,6 +402,9 @@ pub(crate) trait SheetLine: AxisOrder {
 
     /// The first and the last line `rect` covers on this axis.
     fn bounds(rect: CellRect) -> (Pos<Self>, Pos<Self>);
+
+    /// `rect` from the line `first` through the line `last` on this axis.
+    fn over(rect: CellRect, first: Pos<Self>, last: Pos<Self>) -> CellRect;
 }
 
 impl SheetLine for Row {
@@ -407,6 +417,12 @@ impl SheetLine for Row {
     }
     fn bounds(rect: CellRect) -> (Pos<Self>, Pos<Self>) {
         (rect.top_left.row, rect.bottom_right.row)
+    }
+    fn over(rect: CellRect, first: Pos<Self>, last: Pos<Self>) -> CellRect {
+        CellRect::spanning(
+            CellPos::new(first, rect.top_left.col),
+            CellPos::new(last, rect.bottom_right.col),
+        )
     }
 }
 
@@ -421,6 +437,12 @@ impl SheetLine for Col {
     fn bounds(rect: CellRect) -> (Pos<Self>, Pos<Self>) {
         (rect.top_left.col, rect.bottom_right.col)
     }
+    fn over(rect: CellRect, first: Pos<Self>, last: Pos<Self>) -> CellRect {
+        CellRect::spanning(
+            CellPos::new(rect.top_left.row, first),
+            CellPos::new(rect.bottom_right.row, last),
+        )
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -433,7 +455,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(17);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(18);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -567,6 +589,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(16),
         to: Version::new(17),
         apply: absolute_references_v17,
+    },
+    SchemaMigration {
+        from: Version::new(17),
+        to: Version::new(18),
+        apply: protected_ranges_v18,
     },
 ];
 

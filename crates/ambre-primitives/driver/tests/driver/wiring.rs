@@ -776,8 +776,11 @@ fn a_frame_relay_that_does_not_drain_the_sync_queue_is_refused() {
             "crates/ambre-app/src/other.rs:2: the frame loop runs no relay the launcher passes in",
         ],
     );
+    let mut facts = of(&app, "fact");
+    // The facts of `choices.rs` name the functions a view uses.
+    facts.retain(|fact| !fact.starts_with("choice"));
     assert_eq!(
-        of(&app, "fact"),
-        vec!["frame-relay\tdrains\tcrates/ambre-app/src/lib.rs:10".to_owned()]
+        facts,
+        ["frame-relay\tdrains\tcrates/ambre-app/src/lib.rs:10"]
     );
 }

@@ -52,6 +52,25 @@ const SYNC_UNREACHABLE: &[&str] = &[
     "ambre-logic",
 ];
 
+/// What the charts reach by no edge: a CRDT, the graphics and every
+/// application (`CHART-001`). The Logic thread and the PDF link them too.
+const CHART_UNREACHABLE: &[&str] = &[
+    "loro",
+    "wgpu",
+    "vello",
+    "leptos",
+    "ambre-bus",
+    "ambre-canvas",
+    "ambre-chrome",
+    "ambre-crdt",
+    "ambre-trame",
+    "ambre-toile",
+    "ambre-prose",
+    "ambre-murmure",
+    "ambre-logic",
+    "ambre-app",
+];
+
 /// The crate of the core types that the client alone uses (`ARCH-117`).
 const CLIENT_CORE: &str = "ambre-client-core";
 
@@ -360,6 +379,7 @@ pub(crate) fn manifests(graph: &Graph, read: &dyn Fn(&str) -> Option<String>) ->
     let call = need("ambre-call");
     let logic = need("ambre-logic");
     let canvas = need("ambre-canvas");
+    let chart = need("ambre-chart");
     let sfu = need("ambre-sfu");
     let relay_side: Vec<Option<String>> = RELAY_SIDE.iter().map(|name| need(name)).collect();
     let client_core = need(CLIENT_CORE);
@@ -505,6 +525,16 @@ pub(crate) fn manifests(graph: &Graph, read: &dyn Fn(&str) -> Option<String>) ->
         for (from, to) in graph.reached(&closure, SYNC_UNREACHABLE) {
             refusals.push(format!(
                 "the Sync worker reaches {to} through {from} (SYNC-096, ARCH-070)"
+            ));
+        }
+    }
+
+    // CHART-001: the charts reach no CRDT, no graphics and no application.
+    if let Some(chart) = &chart {
+        let closure = graph.closure(&[chart], Edges::Linked);
+        for (from, to) in graph.reached(&closure, CHART_UNREACHABLE) {
+            refusals.push(format!(
+                "ambre-chart reaches {to} through {from} (CHART-001)"
             ));
         }
     }

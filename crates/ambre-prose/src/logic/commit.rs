@@ -171,6 +171,16 @@ impl ProseState {
         self.outcome_of(display)
     }
 
+    /// Commit the command's writes, then answer the event `read` builds.
+    ///
+    /// An author is known once the write is committed. A list read before
+    /// the commit misses what the command just wrote (`PROSE-FEAT-502`).
+    pub(super) fn commit_then(&mut self, read: impl FnOnce(&Self) -> ProseEvent) -> ProseOutcome {
+        let mut outcome = self.commit_with(Vec::new());
+        outcome.display.push(read(self));
+        outcome
+    }
+
     /// The outcome of a committed change: the delta it exports, first in
     /// `display`, then the moves of the text, then those of the peers' carets.
     fn outcome_of(&mut self, mut display: Vec<ProseEvent>) -> ProseOutcome {
@@ -208,8 +218,11 @@ impl ProseState {
         source: catchup::ChangeSource,
         before: Option<&loro::Frontiers>,
     ) -> Option<ProseEvent> {
-        let moves = self.touched.take_moves();
-        let removed = self.gone(moves.removed);
+        let mut moves = self.touched.take_moves();
+        let removed = self.gone(std::mem::take(&mut moves.removed));
+        if let Some(before) = before.filter(|_| !removed.is_empty()) {
+            self.keep_unseen(before, &mut moves, &removed);
+        }
         let edits: Vec<crate::message::TextEdit> = moves
             .edits
             .into_iter()
@@ -244,6 +257,47 @@ impl ProseState {
             edits,
             removed: removed.into_iter().map(block_id).collect(),
         })
+    }
+
+    /// Move the letters this session wrote in a paragraph a peer hid without
+    /// seeing them (`PROSE-UI-598`). `moves` takes what that wrote, so the
+    /// view hears one change.
+    fn keep_unseen(
+        &mut self,
+        before: &loro::Frontiers,
+        moves: &mut super::touched::TextMoves,
+        removed: &[TreeID],
+    ) {
+        let turnover = super::carried::Turnover {
+            created: &moves.created,
+            shown: &moves.shown,
+            removed,
+        };
+        let kept = super::unseen::keep(&self.doc, before, &turnover);
+        if !kept.is_empty() {
+            self.doc.commit();
+            moves.edits.extend(self.touched.take_moves().edits);
+            self.kept.extend(kept);
+        }
+    }
+
+    /// The write that put a letter back after an import, for the relay. `None`
+    /// when no import made one. The caller sends it at once: the user may type
+    /// nothing more (`PROSE-UI-598`).
+    #[must_use]
+    pub fn take_kept_text(&mut self) -> ProseOutcome {
+        if std::mem::take(&mut self.kept).is_empty() {
+            return ProseOutcome::nothing();
+        }
+        let update = self.flush_delta();
+        let display = update.clone().map(|delta| ProseEvent::DocUpdated {
+            payload: ambre_core::LoroPayload::Delta(delta),
+        });
+        ProseOutcome {
+            display: display.into_iter().collect(),
+            update,
+            ephemeral: None,
+        }
     }
 
     /// The blocks a change deleted, out of those it reported, with every

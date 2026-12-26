@@ -19,6 +19,7 @@ use super::{Root, ToileState};
 use crate::logic::command::{Request, ToileOutcome, ToileRequest};
 use crate::logic::interop::{
     Limits, MediaCache, MediaCacheCapacity, RequestOutcome, SHARP_EDGE, SHARP_SLOTS,
+    decode_request, stored_header,
 };
 use crate::message::{MediaResolution, ToileEvent};
 use crate::ui::render::DecodedImage;
@@ -203,27 +204,15 @@ fn full_answer(hash: &Validated<ContentHash>, held: &DecodedImage) -> ToileEvent
 /// that is neither a JPEG nor a PNG, the two kinds a board stores. `None`
 /// too for a header past the bound or broken.
 fn sharp_decode(data: Payload<MediaBytes>) -> Option<ambre_convert::Conversion> {
-    use ambre_convert::jpeg::{JpegDecode, JpegTurn};
-    use ambre_convert::raster::PngDecode;
-    let bound = Limits::default().max_image;
-    let within = |size: Size<Px<Image>>| {
-        (size.width <= bound.width && size.height <= bound.height).then(|| sharp_size(size))
-    };
-    if let Some(stored) = ambre_convert::jpeg::stored_size(&data) {
-        return Some(ambre_convert::Conversion::DecodeJpeg(JpegDecode {
-            size: within(stored)?,
-            data: data.into_role(),
-            bound,
-            turn: JpegTurn::Stored,
-        }));
-    }
-    let stored = ambre_convert::raster::png_size(&data)?;
-    Some(ambre_convert::Conversion::DecodePng(PngDecode {
-        size: within(stored)?,
-        data: data.into_role(),
-        bound,
-        turn: JpegTurn::Stored,
-    }))
+    let limits = Limits::default();
+    let (format, stored) = stored_header(&data)?;
+    limits.check_image_dims(stored).ok()?;
+    Some(decode_request(
+        data.into_role(),
+        format,
+        sharp_size(stored),
+        &limits,
+    ))
 }
 
 /// The size `size` takes within [`SHARP_EDGE`], its ratio kept. A picture

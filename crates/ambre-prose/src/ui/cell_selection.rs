@@ -233,13 +233,32 @@ impl ProseUiState {
                 }
             };
         }
-        match self.cursor {
-            Some(cursor)
-                if self.selection().is_none() && self.cell_place(cursor.block_id).is_some() =>
-            {
-                TableFocus::Caret
-            }
-            _ => TableFocus::Outside,
+        match (self.focused_cell(), self.selection()) {
+            (Some(_), None) => TableFocus::Caret,
+            (Some(_), Some(_)) => TableFocus::Text,
+            (None, _) => TableFocus::Outside,
+        }
+    }
+
+    /// A block of the cell that holds the caret, or the whole of a selection.
+    ///
+    /// A merge covers the cells after its first one, and the selection that
+    /// made it keeps an end in one of them. No layout places that end, so the
+    /// other one names the cell.
+    pub(super) fn focused_cell(&self) -> Option<BlockId> {
+        let cursor = self.cursor?;
+        let at = cursor.block_id;
+        let from = cursor.anchor.map_or(at, |(block, _)| block);
+        let cell = |block| {
+            let (table, _, cell, _) = self.cell_place(block)?;
+            Some((table, cell))
+        };
+        let covered = |block| self.reading_rank(block).is_none();
+        match (cell(at), cell(from)) {
+            (Some(one), Some(other)) if one == other => Some(at),
+            (Some(_), None) if covered(from) => Some(at),
+            (None, Some(_)) if covered(at) => Some(from),
+            _ => None,
         }
     }
 }

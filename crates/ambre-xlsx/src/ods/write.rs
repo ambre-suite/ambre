@@ -11,6 +11,7 @@ use std::fmt::Write as _;
 
 use ambre_core::{Count, Doc, Payload, Px};
 
+use super::frames::Frames;
 use super::{escaped, formula, length_pt, push_escaped, styles};
 use crate::cellref::CellRange;
 use crate::formula::Formula;
@@ -84,6 +85,8 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
 
     let mut layout = Layout::default();
     let mut tables = String::new();
+    let mut package = OdfWriter::new(OdfType::SPREADSHEET);
+    let mut charts = Count::ZERO;
     for (n, sheet) in workbook.sheets.iter().enumerate() {
         let shown = if sheet.visibility == Visibility::Hidden && n != active {
             report.record(XlsxConstruct::HiddenSheet, Outcome::Carried);
@@ -91,7 +94,12 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         } else {
             Visibility::Visible
         };
-        table_xml(&mut tables, sheet, shown, &styles, &mut layout, &mut report);
+        let frames = Frames::of(sheet, &mut package, &mut charts, &mut report)?;
+        let look = Look {
+            styles: &styles,
+            frames: &frames,
+        };
+        table_xml(&mut tables, sheet, shown, look, &mut layout, &mut report);
         // The OpenDocument writer spells no validation yet: each is counted.
         report.record_count(
             XlsxConstruct::DataValidation,
@@ -150,7 +158,6 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         written.fonts, written.named
     );
 
-    let mut package = OdfWriter::new(OdfType::SPREADSHEET);
     package.part(
         part("content.xml")?,
         OdfType::XML,
@@ -233,7 +240,7 @@ fn settings_xml(workbook: &Workbook, report: &mut Report) -> Option<String> {
     ))
 }
 
-fn part(name: &str) -> Result<PartName, XlsxError> {
+pub(super) fn part(name: &str) -> Result<PartName, XlsxError> {
     PartName::new(name).ok_or(XlsxError::NotAWorkbook)
 }
 
@@ -276,12 +283,19 @@ enum Covered {
     Yes,
 }
 
+/// What every cell of a table may need beside itself.
+#[derive(Clone, Copy)]
+struct Look<'a> {
+    styles: &'a [crate::model::CellStyle],
+    frames: &'a Frames,
+}
+
 /// Write the table of `sheet`.
 fn table_xml(
     out: &mut String,
     sheet: &Sheet,
     shown: Visibility,
-    styles: &[crate::model::CellStyle],
+    look: Look<'_>,
     layout: &mut Layout,
     report: &mut Report,
 ) {
@@ -295,6 +309,7 @@ fn table_xml(
             Visibility::Visible => "ta1",
         }
     );
+    out.push_str(look.frames.of_sheet());
     // The columns: each sized run, the runs between them at the default.
     let mut col = 0u32;
     for width in &sheet.column_widths {
@@ -325,6 +340,7 @@ fn table_xml(
     let mut rows: BTreeSet<u32> = BTreeSet::new();
     rows.extend(sheet.cells.iter().map(|c| c.at.row.get()));
     rows.extend(sheet.row_heights.iter().map(|h| h.row.get()));
+    rows.extend(look.frames.cells().map(|at| at.row.get()));
     for m in &sheet.merges {
         rows.insert(m.first().row.get());
         rows.insert(m.first().row.get().saturating_add(1));
@@ -335,6 +351,7 @@ fn table_xml(
         .iter()
         .map(|c| c.at.row.get())
         .chain(sheet.row_heights.iter().map(|h| h.row.get()))
+        .chain(look.frames.cells().map(|at| at.row.get()))
         .chain(sheet.merges.iter().map(|m| m.last().row.get()))
         .max();
     let Some(last_row) = last_cell_row else {
@@ -342,7 +359,9 @@ fn table_xml(
         return;
     };
     let rows: Vec<u32> = rows.into_iter().filter(|r| *r <= last_row).collect();
-    let mut cells = sheet.cells.iter().peekable();
+    // A cell that holds a chart alone is written too.
+    let with_charts = look.frames.with_cells(&sheet.cells);
+    let mut cells = with_charts.iter().peekable();
     let mut written = 0u32;
     for (at, &row) in rows.iter().enumerate() {
         if row > written {
@@ -357,7 +376,7 @@ fn table_xml(
         if height.is_some() {
             report.record(XlsxConstruct::RowHeight, Outcome::Carried);
         }
-        row_xml(out, row, style, &row_cells, sheet, styles, report);
+        row_xml(out, row, style, &row_cells, sheet, look, report);
         written = row + 1;
         // The rows up to the next one that holds something repeat this
         // row's merges, and nothing else.
@@ -483,7 +502,7 @@ fn row_xml(
     height_style: Option<usize>,
     cells: &[&Cell],
     sheet: &Sheet,
-    styles: &[crate::model::CellStyle],
+    look: Look<'_>,
     report: &mut Report,
 ) {
     out.push_str("<table:table-row");
@@ -502,7 +521,7 @@ fn row_xml(
                 cell,
                 span,
                 covered,
-            } => cell_xml(out, cell, span, covered, styles, report),
+            } => cell_xml(out, cell, span, covered, look, report),
         }
     }
     out.push_str("</table:table-row>");
@@ -514,7 +533,7 @@ fn cell_xml(
     cell: Option<&Cell>,
     span: Option<CellRange>,
     covered: Covered,
-    styles: &[crate::model::CellStyle],
+    look: Look<'_>,
     report: &mut Report,
 ) {
     let element = match covered {
@@ -535,9 +554,12 @@ fn cell_xml(
         out.push_str("/>");
         return;
     };
-    report.record(XlsxConstruct::Cell, Outcome::Carried);
+    let frames = look.frames.at(cell.at);
+    if frames.is_none() || !matches!(cell.content, Content::Value(Value::Empty)) {
+        report.record(XlsxConstruct::Cell, Outcome::Carried);
+    }
     let style = cell.style.slot().to_usize();
-    if style != 0 && style < styles.len() {
+    if style != 0 && style < look.styles.len() {
         let _ = write!(out, " table:style-name=\"ce{style}\"");
     }
     let (value, formula) = match &cell.content {
@@ -605,14 +627,16 @@ fn cell_xml(
             Some(e.code().to_owned())
         }
     };
-    match text {
-        Some(text) => {
-            out.push('>');
-            paragraphs(out, &text);
-            let _ = write!(out, "</{element}>");
-        }
-        None => out.push_str("/>"),
+    if text.is_none() && frames.is_none() {
+        out.push_str("/>");
+        return;
     }
+    out.push('>');
+    if let Some(text) = text {
+        paragraphs(out, &text);
+    }
+    out.push_str(frames.unwrap_or_default());
+    let _ = write!(out, "</{element}>");
 }
 
 /// Write `text` as paragraphs, one per line, each space a reader would

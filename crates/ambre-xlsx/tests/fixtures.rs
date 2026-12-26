@@ -13,12 +13,14 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+use ambre_chart::ChartKind;
 use ambre_client_core::FileBytes;
 use ambre_core::index::Pos;
 use ambre_core::{
     FontFamily, FontSize, Payload, Rgb, Slant, Underline, Validated, Weight, Wrapping,
 };
 use ambre_xlsx::cellref::{CellRange, CellRef};
+use ambre_xlsx::floating::FloatingKind;
 use ambre_xlsx::formula::Formula;
 use ambre_xlsx::model::{
     BorderStyle, Cell, CellStyle, ColumnWidth, Content, ErrorValue, HAlign, NumberFormat,
@@ -882,4 +884,58 @@ fn the_ods_sample_writes_where_asked() {
         let exported = ambre_xlsx::write_ods(&sample()).unwrap_or_else(|e| panic!("{e}"));
         std::fs::write(&path, exported.bytes.as_bytes()).unwrap_or_else(|e| panic!("{path}: {e}"));
     }
+}
+
+/// Write the two files LibreOffice resaves into `charts_resaved`, when
+/// `AMBRE_CHART_SAMPLES` names the folder. A run without it writes nothing.
+#[test]
+fn the_charts_write_where_asked() {
+    let Ok(folder) = std::env::var("AMBRE_CHART_SAMPLES") else {
+        return;
+    };
+    let charts = read("generated/charts.xlsx").workbook;
+    let xlsx = ambre_xlsx::write(&charts).unwrap_or_else(|e| panic!("{e}"));
+    let ods = ambre_xlsx::write_ods(&charts).unwrap_or_else(|e| panic!("{e}"));
+    for (file, kind) in [(xlsx, "xlsx"), (ods, "ods")] {
+        let path = format!("{folder}/charts_resaved.{kind}");
+        std::fs::write(&path, file.bytes.as_bytes()).unwrap_or_else(|e| panic!("{path}: {e}"));
+    }
+}
+
+/// The charts of `book`: each kind, its title and the cells of its series.
+fn charts_of(book: &Imported) -> Vec<(ChartKind, Option<String>, Vec<Option<String>>)> {
+    let floating = book.workbook.sheets.iter().flat_map(|s| &s.floating);
+    let charts = floating.map(|one| {
+        let FloatingKind::Chart(chart) = &one.kind;
+        let cells = chart
+            .series
+            .iter()
+            .flat_map(|series| [&series.values, &series.across]);
+        let ranges = cells.map(|cells| {
+            let range = cells.range.as_ref();
+            range.map(|range| range.as_str().replace('$', ""))
+        });
+        let title = chart
+            .look
+            .title
+            .as_ref()
+            .map(|title| title.as_str().to_owned());
+        (chart.look.kind, title, ranges.collect())
+    });
+    charts.collect()
+}
+
+/// `CHART-054`: LibreOffice opened each chart the codec wrote, drew it as its
+/// kind and linked it to its cells, since it wrote all three back.
+#[test]
+fn libreoffice_links_the_charts_the_codec_writes_to_their_cells() {
+    let was = charts_of(&read("generated/charts.xlsx"));
+    assert_eq!(was.len(), 15);
+    assert!(
+        was.iter()
+            .all(|(_, _, ranges)| ranges.iter().all(Option::is_some))
+    );
+    assert_eq!(charts_of(&read("generated/charts_resaved.xlsx")), was);
+    let ods = ambre_xlsx::read_ods(&fixture("generated/charts_resaved.ods"));
+    assert_eq!(charts_of(&ods.unwrap_or_else(|e| panic!("{e}"))), was);
 }

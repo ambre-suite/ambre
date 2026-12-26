@@ -76,6 +76,8 @@ fn mockup_note(family: FontFamily) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 

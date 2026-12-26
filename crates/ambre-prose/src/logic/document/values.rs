@@ -1,5 +1,5 @@
 //! The typed reads of one field, and the reads of the document register:
-//! the title, the locale and the last update.
+//! the locale and the last update.
 
 use super::Fields;
 use super::containers::meta_read;
@@ -15,14 +15,6 @@ pub fn read_updated_at(doc: &LoroDoc, roots: &Roots) -> Option<Instant<Authored>
     meta_read(doc, roots)
         .and_then(|meta| read_i64(&meta, MetaKey::UpdatedAt))
         .map(Instant::<Authored>::from_i64)
-}
-
-/// The document title, empty when none was set.
-#[must_use]
-pub fn read_title(doc: &LoroDoc, roots: &Roots) -> String {
-    meta_read(doc, roots)
-        .and_then(|meta| read_string(&meta, MetaKey::Title))
-        .unwrap_or_default()
 }
 
 /// The document locale, or `None` when the register is absent or holds no

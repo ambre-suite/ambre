@@ -34,6 +34,9 @@ const WORKSHEET_REL: RelKind =
     RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet");
 const STYLES_REL: RelKind =
     RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles");
+const THEME_TYPE: &str = "application/vnd.openxmlformats-officedocument.theme+xml";
+const THEME_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme");
 const STRINGS_REL: RelKind = RelKind::new(
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings",
 );
@@ -103,6 +106,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
 
     let mut strings = Strings::default();
     let mut dxfs: Vec<Highlight> = Vec::new();
+    let mut charts = Count::ZERO;
     let mut sheet_entries = String::new();
     for (n, sheet) in workbook.sheets.iter().enumerate() {
         let name = part(&format!("xl/worksheets/sheet{}.xml", n + 1))?;
@@ -113,7 +117,18 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         };
         let drawing = notes_parts(&mut package, &name, sheet, n + 1, &mut report)?;
         let links = link_rels(&mut package, &name, sheet, &mut report);
-        let related = Related { drawing, links };
+        let floating = crate::drawing::write(
+            &mut package,
+            &name,
+            &sheet.floating,
+            &mut charts,
+            &mut report,
+        )?;
+        let related = Related {
+            drawing,
+            floating,
+            links,
+        };
         let written = Written {
             strings: &mut strings,
             dxfs: &mut dxfs,
@@ -157,6 +172,13 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         Count::of(styles.len().saturating_sub(1)),
     );
 
+    if charts > Count::ZERO {
+        let theme = part("xl/theme/theme1.xml")?;
+        let bytes = ambre_chart_codec::THEME.as_bytes().to_vec();
+        package.part(theme.clone(), Some(THEME_TYPE), Payload::new(bytes));
+        package.relate(&main, THEME_REL, RelTarget::Part(theme));
+    }
+
     if !strings.list.is_empty() {
         let strings_part = part("xl/sharedStrings.xml")?;
         package.part(
@@ -192,7 +214,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
     })
 }
 
-fn part(name: &str) -> Result<PartName, XlsxError> {
+pub(crate) fn part(name: &str) -> Result<PartName, XlsxError> {
     PartName::new(name).ok_or(XlsxError::NotAWorkbook)
 }
 
@@ -284,6 +306,8 @@ fn notes_parts(
 struct Related {
     /// The VML drawing of its notes, when it holds any.
     drawing: Option<opc::RelId>,
+    /// The drawing of the charts over its cells, when it holds any.
+    floating: Option<opc::RelId>,
     /// Each link, and the relationship that holds its address.
     links: Vec<(crate::cellref::CellRef, opc::RelId)>,
 }
@@ -424,6 +448,9 @@ fn sheet_xml(
     out.push_str(
         "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>",
     );
+    if let Some(id) = &related.floating {
+        let _ = write!(out, "<drawing r:id=\"{}\"/>", id.as_str());
+    }
     if let Some(id) = &related.drawing {
         let _ = write!(out, "<legacyDrawing r:id=\"{}\"/>", id.as_str());
     }

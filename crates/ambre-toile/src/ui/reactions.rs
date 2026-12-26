@@ -9,8 +9,8 @@
 // One chip per distinct emoji shows the color emoji glyph followed by its count,
 // such as "thumbs-up 3". The emoji renders in full color through the shared
 // color atlas (ambre-canvas), the digits as ordinary text, both in one layout.
-// Votes collapse into one trailing badge: the signed weight sum and the
-// voter count.
+// Votes collapse into one trailing badge: an arrow up, then the number of
+// voters. It takes the accent when the vote of the user is in it.
 //
 // Chips are a constant screen size regardless of Toile zoom, like presence
 // chips. The element rect is mapped to screen, but the chip metrics are in
@@ -18,13 +18,13 @@
 // `RecordingSurface` with no GPU.
 // ============================================================================
 
-use crate::message::{DisplayNode, DisplayViewport, ReactionCounts, VoteTotal, Votes};
+use crate::message::{DisplayNode, DisplayViewport, ReactionCounts, Reactions, Voted, Votes};
 use ambre_canvas::{Palette, TextCache};
 use ambre_core::Count;
 use ambre_draw::{
     Affine, Brush, Color, DrawSurface, FontContext, Point, PositionedLayoutItem, Rect,
 };
-use kurbo::{RoundedRect, Shape, Vec2};
+use kurbo::{BezPath, RoundedRect, Shape, Vec2};
 
 use super::viewport::ViewportTransform;
 
@@ -39,6 +39,18 @@ const CHIP_GAP: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::
 const ROW_MARGIN: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::View>::new(6.0);
 /// Corner radius of a chip pill, in logical pixels.
 const CHIP_RADIUS: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::View>::new(8.0);
+
+/// The side of the box the arrow of a vote chip is drawn in, in logical
+/// pixels.
+const VOTE_SIGN: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::View>::new(10.0);
+
+/// What one chip shows.
+enum Chip<'a> {
+    /// An emoji, then how many chose it.
+    Emoji(&'a ambre_bus::Emoji, Count<Reactions>),
+    /// How many voted, behind an arrow up (`TOILE-UI-304`).
+    Votes(Count<Votes>, Voted),
+}
 
 /// Paint the reaction badge row for every element with a count. Pure over
 /// `DrawSurface`: host-testable. Called from the overlay pass, unconditionally
@@ -83,10 +95,9 @@ fn paint_chip_row<S: DrawSurface>(
 
     // Emoji chips first, in the count's stable sorted order.
     for (emoji, count) in &counts.emoji {
-        let label = format!("{} {count}", emoji.as_str());
         let edge = paint_chip(
             surface,
-            &label,
+            Chip::Emoji(emoji, *count),
             Point::new(x, y),
             font_cx,
             text_cache,
@@ -95,13 +106,12 @@ fn paint_chip_row<S: DrawSurface>(
         x = f64::from((edge + CHIP_GAP).get());
     }
 
-    // A single trailing vote badge when any vote exists: signed weight sum
-    // and voter count, for example "+3 (5)".
+    // A single trailing vote badge when any vote exists: an arrow up, then the
+    // number of voters.
     if counts.vote_count > Count::<Votes>::ZERO {
-        let label = vote_label(counts.vote_total, counts.vote_count);
         paint_chip(
             surface,
-            &label,
+            Chip::Votes(counts.vote_count, counts.own_vote),
             Point::new(x, y),
             font_cx,
             text_cache,
@@ -110,26 +120,27 @@ fn paint_chip_row<S: DrawSurface>(
     }
 }
 
-/// The trailing vote chip's label: the signed total, then the number of
-/// voters in parentheses (`TOILE-UI-304`).
-fn vote_label(total: VoteTotal, count: Count<Votes>) -> String {
-    format!("{total:+} ({count})")
-}
-
 /// Paint one chip (rounded pill + label) with its top-left at `at`.
 /// Returns the chip's right edge x, a view coordinate, so the caller can place
 /// the next one.
 fn paint_chip<S: DrawSurface>(
     surface: &mut S,
-    label: &str,
+    chip: Chip<'_>,
     at: Point,
     font_cx: &mut FontContext,
     text_cache: &mut TextCache,
     palette: &Palette,
 ) -> ambre_core::Px<ambre_core::View> {
+    let (label, lead, voted) = match chip {
+        Chip::Emoji(emoji, count) => (format!("{} {count}", emoji.as_str()), 0.0, Voted::No),
+        Chip::Votes(count, voted) => {
+            let sign = f64::from((VOTE_SIGN + CHIP_GAP).get());
+            (count.to_string(), sign, voted)
+        }
+    };
     let layout = text_cache.get_or_build(
         font_cx,
-        label,
+        &label,
         ambre_canvas::Look::body(
             CHIP_FONT_SIZE,
             ambre_core::Px::<ambre_core::View>::new(1000.0),
@@ -137,41 +148,66 @@ fn paint_chip<S: DrawSurface>(
     );
     let text_w = layout.width() as f64;
     let text_h = layout.height() as f64;
-    let chip_w = text_w + 2.0 * CHIP_PAD.x;
+    let chip_w = lead + text_w + 2.0 * CHIP_PAD.x;
     let chip_h = text_h + 2.0 * CHIP_PAD.y;
 
-    // Rounded pill background + hairline border, in the theme's header colours.
+    // Rounded pill background + hairline border, in the theme's header
+    // colours, or on the accent for the vote of the user.
+    let (ground, edge) = match voted {
+        Voted::Yes => (palette.header_active, palette.selection),
+        Voted::No => (palette.header_bg, palette.header_border),
+    };
     let pill = RoundedRect::from_rect(
         Rect::new(at.x, at.y, at.x + chip_w, at.y + chip_h),
         f64::from(CHIP_RADIUS.get()),
     );
     let path = pill.to_path(0.1);
-    surface.fill_path(&path, &Brush::Solid(palette.header_bg));
-    surface.stroke_path(
-        &path,
-        &Brush::Solid(palette.header_border),
-        &ambre_draw::Stroke::new(1.0),
-    );
+    surface.fill_path(&path, &Brush::Solid(ground));
+    surface.stroke_path(&path, &Brush::Solid(edge), &ambre_draw::Stroke::new(1.0));
 
     // Label: color emoji glyphs route to the color atlas, digits to the mask
     // atlas -- both from a single layout via the shared `draw_glyphs` chokepoint.
     let brush = Brush::Solid(text_color(palette));
+    if let Chip::Votes(..) = chip {
+        let sign = vote_sign(Point::new(at.x + CHIP_PAD.x, at.y + chip_h / 2.0));
+        surface.fill_path(&sign, &brush);
+    }
     for line in layout.lines() {
         for item in line.items() {
             let PositionedLayoutItem::GlyphRun(run) = item else {
                 continue;
             };
-            let tx = at.x + CHIP_PAD.x + run.offset() as f64;
+            let tx = at.x + CHIP_PAD.x + lead + run.offset() as f64;
             let ty = at.y + CHIP_PAD.y + run.baseline() as f64;
             surface.draw_glyphs(
                 &run,
-                ambre_draw::LayoutText::whole(label),
+                ambre_draw::LayoutText::whole(&label),
                 &brush,
                 Affine::translate((tx, ty)),
             );
         }
     }
     ambre_core::Px::<ambre_core::View>::new((at.x + chip_w) as f32)
+}
+
+/// The arrow up of a vote chip, from the middle of its left side.
+fn vote_sign(at: Point) -> BezPath {
+    let side = f64::from(VOTE_SIGN.get());
+    let to = |x: f64, y: f64| Point::new(at.x + x * side, at.y + (y - 0.5) * side);
+    let mut path = BezPath::new();
+    path.move_to(to(0.5, 0.0));
+    for (x, y) in [
+        (1.0, 0.55),
+        (0.7, 0.55),
+        (0.7, 1.0),
+        (0.3, 1.0),
+        (0.3, 0.55),
+        (0.0, 0.55),
+    ] {
+        path.line_to(to(x, y));
+    }
+    path.close_path();
+    path
 }
 
 /// The non-emoji label colour (vote badges, counts). Emoji ignore it (they carry

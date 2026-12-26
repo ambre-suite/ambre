@@ -33,6 +33,19 @@ pub fn notify_event<S: Embed<ProseEvent>, P: ambre_bus::ChannelPlane>(
                 }
             }
         }
+        // A newer version wrote the document (`PROSE-UI-596`). An error, as in
+        // a sheet: nothing opened, and nothing on the page can help.
+        ProseEvent::DocumentRefused { refusal } => {
+            toasts.error(ambre_commands::failure::schema(refusal));
+        }
+        // A text a peer typed as its cell was merged (`PROSE-UI-597`). One
+        // merge can hide several cells, and the words are the same for each.
+        ProseEvent::MergeConflictDetected { .. } => toasts.raise_once(
+            ambre_chrome::ToastKind::Warning,
+            ambre_commands::tr!(
+                "Some text is hidden under a merged cell. Unmerge it to see the text."
+            ),
+        ),
         // A reply sent as a peer deleted its thread (`PROSE-UI-232`).
         ProseEvent::Error(error) if is_refused_reply(error) => {
             toasts.warning(LostReply::Deleted.notice());

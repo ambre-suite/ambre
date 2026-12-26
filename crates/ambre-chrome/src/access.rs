@@ -100,6 +100,7 @@ impl PageAccess {
                 ));
                 sections
             }),
+            aside: written.aside,
         }
     }
 }

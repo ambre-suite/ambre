@@ -364,13 +364,13 @@ impl Reader {
     }
 
     /// Text outside a `pre` collapses its white space as a browser lays it
-    /// out; inside one it is kept. Control characters never land.
+    /// out. Inside one it is kept, tabs included (`PROSE-IO-195`). No other control character lands.
     fn text(&mut self, text: &str) {
         let mut buffer = String::new();
         let mut blank = self.ends_blank();
         for c in text.chars() {
             if self.pre > 0 {
-                if c == '\n' || !c.is_control() {
+                if matches!(c, '\n' | '\t') || !c.is_control() {
                     buffer.push(c);
                 }
             } else if c.is_ascii_whitespace() {
@@ -391,12 +391,19 @@ impl Reader {
     /// Close the block being written. A block with no text is kept only when
     /// `empty` says an element asked for it. Answers whether one landed.
     /// Trailing spaces go, the no-break one Word writes into an empty
-    /// paragraph included.
+    /// paragraph included. A code loses one line end alone, which a browser
+    /// does not draw: the empty lines over it are lines of the code.
     pub(super) fn flush(&mut self, empty: EmptyBlock) -> bool {
         let code = matches!(self.kind(), ClipKind::Code(_));
+        if code
+            && let Some(run) = self.runs.last_mut()
+            && run.text.ends_with('\n')
+        {
+            run.text.pop();
+        }
         while let Some(run) = self.runs.last_mut() {
             let trimmed = if code {
-                run.text.trim_end_matches('\n')
+                run.text.as_str()
             } else {
                 run.text.trim_end_matches([' ', '\u{a0}'])
             };

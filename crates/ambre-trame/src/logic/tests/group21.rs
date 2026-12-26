@@ -8,11 +8,7 @@ use crate::message::{FilterViewEntry, ViewCriterion};
 use ambre_core::id::FilterView;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) -> TrameOutcome {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    })
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned())
 }
 
 fn sheet() -> Id<Sheet> {
@@ -136,11 +132,7 @@ fn a_view_replaces_the_shared_filter_until_it_is_left() {
 
     // A peer filters the column: what this user sees does not move.
     let delta = peer
-        .handle_command(TrameCommand::ApplyFilter {
-            sheet_id: sheet(),
-            col: Pos::<Col>::new(0),
-            kind: above("1"),
-        })
+        .filter_column(Pos::<Col>::new(0), above("1"))
         .update
         .expect("the shared filter");
     me.apply_remote(&delta);
@@ -172,9 +164,7 @@ fn a_view_whose_column_is_gone_is_refused() {
     seed_col_a(&mut state, &["1", "2", "3"]);
     set(&mut state, 0, 1, "x");
     let id = save(&mut state, "b", 1, above("a"));
-    state.handle_command(TrameCommand::DeleteColumn {
-        at: Pos::<Col>::new(1),
-    });
+    state.delete_line(Pos::<Col>::new(1));
     let out = activate(&mut state, &id);
     assert!(out.display.iter().any(|e| matches!(
         e,

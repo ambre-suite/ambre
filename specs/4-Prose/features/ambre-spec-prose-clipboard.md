@@ -324,6 +324,7 @@ the paste),
 | a paste over a selection | deletes it first, and one undo takes back both (`PROSE-UI-030`, `CHROME-184`) |
 | the paste-as-plain-text chord, or its menu entry | inserts the plain text alone, the kept copy ignored too (`PROSE-UI-227`) |
 | dropping text into the page | inserts at the drop point (`PROSE-UI-204`) |
+| dropping a file on the page | a picture lands under the pointer (`PROSE-UI-601`), and a document is imported (`PROSE-IO-193`) |
 | the context-menu key, or `Shift+F10` | opens the page menu beside the selection, or under the caret (`PROSE-UI-237`, `PROSE-UI-238`) |
 
 The legacy chords and the fold of `Ctrl` and `Cmd` are decided for every application in
@@ -374,5 +375,3 @@ their chord lists, and decodes none of them itself.
 * **Firefox carries no picture to another tab.** It refuses the private types (`UI-THREAD-055`), so
   another tab reads the text and the HTML alone. Each picture lands there as its caption, or its
   alternative text without one. In one tab the kept copy serves.
-* **A dropped file has no design.** Dropped text is `PROSE-UI-204`; a dropped document is an
-  import (`features/ambre-spec-prose-import-export.md`).

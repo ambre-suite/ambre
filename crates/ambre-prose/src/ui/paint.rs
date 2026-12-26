@@ -27,6 +27,7 @@ use crate::ui::walk::{
 };
 pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, ThemeInks};
 
+use super::paint_code::{code_ground, fill_code};
 #[cfg(test)]
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
@@ -71,13 +72,13 @@ enum RemoteCarets {
 
 /// The content box of a page, on the surface: where its runs are placed.
 #[derive(Clone, Copy, Debug)]
-struct ContentBox {
+pub(super) struct ContentBox {
     /// The left edge of the content, from the sheet's.
-    left: Px<Surface>,
+    pub(super) left: Px<Surface>,
     /// The top of the body, under the header band.
-    body_top: Px<Surface>,
+    pub(super) body_top: Px<Surface>,
     /// The width the text wraps at.
-    width: Px<Surface>,
+    pub(super) width: Px<Surface>,
 }
 
 /// The caret of the paragraph a split opens, before the document names its
@@ -100,6 +101,8 @@ pub(super) struct Frame {
     /// The caret of the paragraph a split opens, before the document names
     /// its block.
     ghost_carets: Vec<GhostCaret>,
+    /// The call of the note that holds the caret (`PROSE-UI-628`).
+    lit_call: Option<(BlockId, Span<RunChar>)>,
     /// The page breaks the pages show, for their formatting mark
     /// (`PROSE-UI-434`).
     pub(super) breaks: Vec<BreakLine>,
@@ -358,7 +361,10 @@ impl ProseUiState {
         let camera = self.camera();
         let width = Px::<Surface>::new(f64::from(self.shaped.layout.page_width.get()));
         let height = Px::<Surface>::new(f64::from(self.shaped.layout.page_height.get()));
-        let mut frame = Frame::default();
+        let mut frame = Frame {
+            lit_call: self.lit_call(),
+            ..Frame::default()
+        };
         for page in pages {
             let top = Px::<Surface>::new(f64::from(self.column.page_top_y(page).get()));
             self.resolve_page(&mut frame, page, top);
@@ -388,6 +394,7 @@ impl ProseUiState {
         // hides them (`PROSE-UI-283`).
         for page in &frame.pages {
             surface.push_transform(Affine::translate((0.0, page.top.get())));
+            fill_code(surface, page);
             fill_cells(surface, page);
             tint_cells(surface, page, palette.accent.multiply_alpha(0.2));
             surface.pop_transform();
@@ -397,6 +404,7 @@ impl ProseUiState {
             surface.push_transform(Affine::translate((0.0, block.top.get())));
             surface.push_clip(block.placed.clip);
             fill_marks(surface, &block.run, &block.placed);
+            self.paint_fields(surface, palette, block);
             self.paint_selections(surface, palette, block, cells.as_ref());
             surface.pop_clip();
             surface.pop_transform();
@@ -442,6 +450,8 @@ impl ProseUiState {
         }
         self.paint_picture_handles(surface, palette);
         self.paint_table_handle(surface, palette);
+        self.paint_column_edge(surface, palette);
+        self.paint_file_place(surface, palette);
         // Last, so a collaborator's caret never hides the text under it.
         for block in frame
             .blocks
@@ -590,6 +600,9 @@ impl ProseUiState {
             };
             let id = block_id(block.block_id);
             let placed = place(content, &run, fragment);
+            if self.shaped.codes.contains_key(&block.block_id) {
+                items.push(PageItem::CodeGround(code_ground(content, &run, fragment)));
+            }
             // A list item draws its marker in the step before its text, on
             // its first line alone.
             if fragment.run_top.get() <= 0.0
@@ -649,7 +662,7 @@ impl ProseUiState {
         // The header and the footer, from their own runs. They draw like body
         // text: the local caret and selection show on the page the caret was
         // placed on (`PROSE-UI-033`).
-        let local = if self.band_page == Some(page) {
+        let local = if self.band.page == Some(page) {
             LocalCaret::Shown
         } else {
             LocalCaret::Hidden
@@ -658,7 +671,8 @@ impl ProseUiState {
             // A band that holds a field draws its text as this page resolves
             // it (`PROSE-UI-047`).
             let page_run = self.shaped.band_pages.get(&(slot.block, page));
-            let Some(run) = page_run.or_else(|| self.drawn_of(slot.block)).cloned() else {
+            let drawn = page_run.map(|band| &band.run);
+            let Some(run) = drawn.or_else(|| self.drawn_of(slot.block)).cloned() else {
                 continue;
             };
             let (from, to) = (f64::from(slot.top.get()), f64::from(slot.bottom.get()));
@@ -750,6 +764,11 @@ impl ProseUiState {
                 x: Px::<Surface>::new(caret.x0),
                 width,
             });
+        let mut highlights = self.highlights.get(&id).cloned().unwrap_or_default();
+        if let Some((_, span)) = frame.lit_call.filter(|(holder, _)| *holder == id) {
+            let kind = crate::ui::highlight::HighlightKind::NoteCall;
+            highlights.push(crate::ui::highlight::Highlight { kind, span });
+        }
         frame.blocks.push(ScreenBlock {
             id,
             run: run.clone(),
@@ -763,7 +782,7 @@ impl ProseUiState {
             run,
             placed,
             insertion,
-            highlights: self.highlights.get(&id).cloned().unwrap_or_default(),
+            highlights,
         }
     }
 }
@@ -772,4 +791,4 @@ impl ProseUiState {
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "paint_tests.rs"]
-mod tests;
+pub(in crate::ui) mod tests;

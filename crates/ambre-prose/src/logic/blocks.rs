@@ -267,7 +267,9 @@ impl ProseState {
         self.commit_with(Vec::new())
     }
 
-    /// Move one block to another parent, after a sibling.
+    /// Move one block to another parent, after a sibling, or first when no
+    /// sibling is named (`PROSE-178`). A block named as its own sibling stays
+    /// where it is (`PROSE-179`).
     ///
     /// The block keeps its identity, so every reference to it still resolves:
     /// a comment anchor, a cross reference target, a band's block id
@@ -310,13 +312,12 @@ impl ProseState {
         if !document::nesting_allows(&tree, new_parent, block_type) {
             return Self::err_nesting();
         }
-        let parent: TreeParentId = new_parent.into();
-        if let Err(e) = tree.mov(*id, parent) {
-            return Self::err_write(e);
-        }
-        if let Some(after) = after_id
-            && let Err(e) = tree.mov_after(*id, after)
-        {
+        let moved = match after_id {
+            Some(after) if after == *id => Ok(()),
+            Some(after) => tree.mov_after(*id, after),
+            None => tree.mov_to(*id, TreeParentId::from(new_parent), 0),
+        };
+        if let Err(e) = moved {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())

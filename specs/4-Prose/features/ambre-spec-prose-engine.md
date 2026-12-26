@@ -46,7 +46,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-023` | `POST` | The confirmed-change event of a local command MUST carry the delta that command exported, never a re-export of the current state. | this spec section 3 | `ambre_prose::logic::convergence_tests::the_confirmed_change_carries_the_bytes_that_were_applied` | none | verified |
 | `PROSE-105` | `POST` | A refusal MUST name the command that drew it. | this spec section 3 | `ambre_prose::logic::tests::a_refusal_names_the_command_it_refused`; `ambre_prose::logic::tests::two_commands_refused_for_one_reason_name_themselves_apart` -- the second refuses two commands for one reason and requires the two names to differ, so a refusal that named the reason alone fails it; `ambre_prose::message::tests::each_refused_action_keeps_its_label` -- each refused action prints the words it printed as a string | none | verified |
 | `PROSE-106` | `POST` | A refusal MUST carry its reason as a value the view can tell from every other reason. | this spec section 3 | `ambre_prose::logic::tests::a_mark_value_the_grammar_refuses_is_not_a_range_failure` -- it requires the mark-value refusal, which used to travel as the range failure, so a reason folded into a neighbour fails it | none | verified |
+| `PROSE-178` | `POST` | A block moved without a sibling named MUST become the first block of the parent it lands under. | this spec section 3 | `ambre_prose::logic::blocks::tests::a_move_that_names_no_sibling_puts_the_block_first` | none | verified |
 | `PROSE-047` | `FRAME` | A command that does not mutate the document MUST NOT produce a delta. | this spec section 3 | `ambre_prose::logic::tests::a_command_that_changes_nothing_exports_no_delta`; `ambre_prose::logic::blocks::tests::a_paragraph_style_naming_no_property_writes_nothing` | none | verified |
+| `PROSE-179` | `FRAME` | A block moved after itself MUST NOT change its place. | this spec section 3; `PROSE-047` | `ambre_prose::logic::blocks::tests::a_move_after_itself_leaves_the_block_where_it_was` | none | verified |
 
 ### 1.3 Take in a change from a collaborator
 
@@ -82,6 +84,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-055` | `POST` | A root paragraph the reading peer grew and the snapshot does not carry MUST NOT survive the import, while it is still empty, childless and the only root. | this spec section 3 | `ambre_prose::logic::tests::an_imported_snapshot_drops_the_paragraph_the_reader_grew` -- it imports a document scaffolded under its author's own identity, reads the grown id out of the reader's roots and requires it gone | none | verified |
 | `PROSE-104` | `POST` | Every other root the reading peer holds MUST survive an imported snapshot. | this spec section 3 | `ambre_prose::logic::tests::an_imported_snapshot_keeps_a_root_the_reader_wrote_in` -- the reader types into its root before importing, and both the block and its text are required afterwards | none | verified |
 | `PROSE-056` | `FRAME` | Importing a snapshot MUST NOT produce a delta. | this spec section 3 | type-level -- `ambre_prose::logic::ProseState::import_snapshot` answers display events and no outcome; `ambre_prose::logic::tests::importing_a_snapshot_produces_no_delta`; `::the_first_edit_after_an_import_exports_only_what_this_peer_wrote` | none | verified |
+| `PROSE-UI-596` | `FAIL` | A document the schema gate refuses MUST be told to the user as an error, in the words every application shares. | this spec section 3; `SCHEMA-008` | `ambre_prose::tests::chrome_panel::a_refused_document_and_a_hidden_text_reach_the_user` -- wasm tier, a document of a newer version | none | verified |
 
 ### 1.7 Take in a peer's cursor
 
@@ -123,7 +126,7 @@ status values are normative in `ambre-spec-template.md`.
   No benchmark runs.
 * **Boundary.** none of its own. `PROSE-025` bans a network call, and `PROSE-043` refuses this
   crate a dependency on `ambre-crypto` or `ambre-sync`. It holds no key and opens no socket.
-* **Verification.** 50 `verified`. Seven rows are compiler-held: the crate graph,
+* **Verification.** 53 `verified`. Seven rows are compiler-held: the crate graph,
   the lint wall, the closed command enum, the one return type. Two rows bind a shape no command
   builds yet: the image block, and the block under a table cell. Each is read through the format
   rather than through a gesture. The fan-out is driven across the real dispatcher.
@@ -356,10 +359,9 @@ pub enum ProseCommand {
     // -- Inline marks (`features/ambre-spec-prose-inline-styles.md`) --
     /// `value` is the mark's payload, a `MarkValue` checked by the value grammar of the registry
     /// of `ambre-spec-prose-schema.md section 3` (`PROSE-008`), which interop parses and emits
-    /// unchanged. `None` is the value of a key whose presence alone is meaningful. The handler
-    /// checks the value again under `key`.
-    ApplyMark     { block_id: BlockId, range: Span<DocChar>, key: MarkKey, value: Option<MarkValue> },
-    RemoveMark    { block_id: BlockId, range: Span<DocChar>, key: MarkKey },
+    /// unchanged. `None` removes the mark. The handler checks the value again under `key`.
+    MarkSelection { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>), key: MarkKey,
+                    value: Option<MarkValue> },
     /// Reading the styles of a selection for the format bar. It writes nothing; the answer is
     /// `SelectionMarks` (`features/ambre-spec-prose-toolbar.md`).
     ReadMarks     { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
@@ -375,6 +377,8 @@ pub enum ProseCommand {
     InsertBlock   { parent_id: Option<BlockId>, after_id: Option<BlockId>,
                     init: BlockInit, style_id: Option<StyleId> },
     DeleteBlock   { block_id: BlockId },
+    /// `after_id` is the sibling the block lands after. `None` puts it first (`PROSE-178`), and
+    /// the block itself leaves it in place (`PROSE-179`), as a drag dropped where it began does.
     MoveBlock     { block_id: BlockId, new_parent: Option<BlockId>, after_id: Option<BlockId> },
     /// `features/ambre-spec-prose-headings.md`; the level is clamped to 1..=6.
     SetHeadingLevel { block_id: BlockId, level: Option<HeadingLevel> },
@@ -395,24 +399,22 @@ pub enum ProseCommand {
     /// A table of `rows` by `cols`, one empty paragraph per cell.
     InsertTable      { parent_id: Option<BlockId>, after_id: Option<BlockId>, rows: Len<Row>,
                        cols: Len<Col> },
-    InsertTableRow   { table_id: BlockId, after_row: Option<BlockId> },
-    DeleteTableRow   { row_id: BlockId },
-    /// `at_col` is the index the new column takes; `None` width takes the document default
-    /// (`PROSE-FEAT-232`).
-    InsertTableCol   { table_id: BlockId, at_col: Pos<Col>, width: Option<PrintLength<Pt>> },
-    DeleteTableCol   { table_id: BlockId, col_index: Pos<Col> },
+    /// One line for each line the selection spans. A new column takes the document default
+    /// width (`PROSE-FEAT-232`).
+    InsertTableLines { table_id: BlockId, start: CellPos, end: CellPos, side: LineSide },
+    DeleteTableLines { table_id: BlockId, start: CellPos, end: CellPos, axis: LineAxis },
     ResizeTableCol   { table_id: BlockId, col_index: Pos<Col>, width: PrintLength<Pt> },
     MergeTableCells  { table_id: BlockId, start: CellPos, end: CellPos },
     UnmergeTableCell { cell_id: BlockId },
-    SetCellStyle     { cell_id: BlockId, bg: Option<Rgb>, valign: Option<VAlign>,
-                       border: Option<CellBorder>, padding: Option<PrintLength<Pt>> },
+    FormatTableCells { table_id: BlockId, start: CellPos, end: CellPos, format: CellFormat },
+    DrawTableBorders(TableBorders),
     /// Tab and Shift-Tab; past the last cell, a row is appended (`PROSE-FEAT-251`).
     StepTableCell    { cell_id: BlockId, direction: StepDirection },
 
     // -- Table of contents (`features/ambre-spec-prose-table-of-contents.md`) --
     InsertToc       { parent_id: Option<BlockId>, after_id: Option<BlockId>,
                       max_level: HeadingLevel, numbered: TocNumbering },
-    UpdateTocConfig { block_id: BlockId, max_level: HeadingLevel, numbered: TocNumbering },
+    UpdateTocConfig { block_id: BlockId, max_level: Option<HeadingLevel>, numbered: Option<TocNumbering> },
 
     // -- The pages the view holds (`features/ambre-spec-prose-viewport.md`). Neither writes. --
     ShowPages { first: Pos<Page>, last: Pos<Page> },
@@ -421,10 +423,13 @@ pub enum ProseCommand {
     // -- Word count (`features/ambre-spec-prose-word-count.md`) --
     /// The view sends it once a run of changes stops; it writes nothing.
     CountWords,
+    /// The view sends it once a selected text rests; it writes nothing (`PROSE-FEAT-516`).
+    CountSelection { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
 
     // -- Styles (`features/ambre-spec-prose-style-management.md`) --
-    /// The view sends it with nothing in focus; it writes nothing (`PROSE-STYLE-084`).
-    ListStyles,
+    /// `ListStyles`, which the view sends with nothing in focus and which writes nothing
+    /// (`PROSE-STYLE-084`), and every command on a named style.
+    Style(StyleCommand),
     /// Reading the kind of a block, for a Tab the layout may answer late (`PROSE-UI-503`).
     ReadBlockKind { block_id: BlockId },
 
@@ -447,19 +452,16 @@ pub enum ProseCommand {
     InsertFooterField     { field: HeaderField, target: HfTarget, pos: Pos<DocChar> },
     SetBandAlign          { block_id: BlockId, align: Align },
     /// The view's wall clock, once a run of local changes stops (`PROSE-FEAT-066`).
+    InsertPageNumber      { target: HfTarget },
+    SetDocumentName       { name: Option<Validated<Name>> },
     StampModified         { now: Instant<Authored> },
 
     // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --
-    FindStart  { query: FindQuery<FindOptions> },
-    FindNext,
-    FindPrev,
-    FindClose,
-    ReplaceOne { replacement: String },
-    ReplaceAll { replacement: String },
+    /// `FindStart`, `FindNext`, `FindPrev`, `FindClose`, `ReplaceOne` and `ReplaceAll`.
+    Find(FindCommand),
 
     // -- Footnotes --
     InsertFootnote  { block_id: BlockId, pos: Pos<DocChar>, note_text: String },
-    EditFootnote    { footnote_id: Id<Footnote>, new_text: String },
     DeleteFootnote  { footnote_id: Id<Footnote> },
 
     // -- Comments (`features/ambre-spec-prose-comments.md`) --
@@ -507,8 +509,6 @@ pub enum ProseCommand {
     Interop(InteropRequest<ProseImport, ExportFormat>),
 
     // -- Pictures (`features/ambre-spec-prose-images.md`) --
-    InsertImage      { parent_id: Option<BlockId>, after_id: Option<BlockId>,
-                       content_hash: Validated<ContentHash>, alt: String, size: DisplaySize },
     /// Stored through the media flow first; the block is written once the address answers
     /// (`PROSE-FEAT-316`). No place named takes the caret's block.
     InsertImageFile  { parent_id: Option<BlockId>, after_id: Option<BlockId>,
@@ -584,7 +584,8 @@ pub enum ProseEvent {
     PictureState  { content_hash: Validated<ContentHash>, shown: PictureShown,
                     blocks: Vec<BlockId> },
     /// A full-state read the schema gate refused (`SCHEMA-008`, `PROSE-097`).
-    DocumentRefused { reason: String },
+    /// The user reads it as an error (`PROSE-UI-596`).
+    DocumentRefused { refusal: SchemaRefusal },
     /// The clipboard payload built from the selection: a plain-text mirror, its HTML for
     /// another editor, and the opaque Ambre bytes. The host performs the write
     /// (`features/ambre-spec-prose-clipboard.md`).
@@ -602,6 +603,9 @@ pub enum ProseEvent {
     // -- Features --
     TocUpdated         { block_id: BlockId, toc: TableOfContents },
     WordCountUpdated   { count: WordCount },
+    /// The answer to `CountSelection`, with the selection it was asked for (`PROSE-FEAT-517`).
+    SelectionCounted   { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>),
+                         count: SelectionCount },
     FindResults        { reveal: FindReveal, matches: Vec<FindMatch>,
                          current: Option<Pos<Match>> },
     FindUpdated        { current: Option<Pos<Match>> },
@@ -894,7 +898,7 @@ must swallow the event. The Prose view is an arm of the frame host's application
 
 | Event | What the view does |
 |---|---|
-| the confirmed change | clears the draft echo it covers (`features/ambre-spec-prose-text-editing.md`) (`PROSE-UI-005`) |
+| the engine confirms a change | clears the draft echo it covers (`features/ambre-spec-prose-text-editing.md`) (`PROSE-UI-005`) |
 | the layout | rebuilds the page column and marks the frame dirty (`features/ambre-spec-prose-viewport.md`) (`PROSE-UI-131`) |
 | the shaped runs | fills the run cache for the blocks named (`features/ambre-spec-prose-page-rendering.md`) (`PROSE-UI-019`) |
 | the peer set | replaces the remote cursors and repaints the overlay (`1-Foundations/ambre-spec-presence.md`) (`PROSE-UI-118`) |

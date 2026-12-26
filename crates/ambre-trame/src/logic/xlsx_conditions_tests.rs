@@ -18,7 +18,6 @@ fn placed(rule: CondFormatKind) -> Conditional {
             super::super::CellPos::new(Pos::new(1), Pos::new(1)),
             super::super::CellPos::new(Pos::new(4), Pos::new(1)),
         ),
-        priority: Rank::new(0),
         rule,
         style: CondStyle {
             fg: None,

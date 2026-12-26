@@ -24,6 +24,8 @@ mod composer_bar;
 mod deletion_dialog;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The files dropped where no application takes them.
+pub(crate) mod file_drop;
 /// The browser-tier tests of the find panel of a sheet and of a board.
 #[cfg(test)]
 #[path = "find_panel_tests.rs"]
@@ -56,10 +58,24 @@ mod parts;
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]
 mod phone_sheets;
+/// The browser-tier tests of the headers and footers of a text document.
+#[cfg(test)]
+#[path = "prose_band_tests.rs"]
+mod prose_band;
+/// The browser-tier tests of the language of a code block.
+#[cfg(test)]
+#[path = "prose_code_tests.rs"]
+mod prose_code;
+/// The browser-tier tests of the table of contents of a text document.
+#[cfg(test)]
+#[path = "prose_contents_tests.rs"]
+mod prose_contents;
 /// The browser-tier tests of each entry of a text document, from its press.
 #[cfg(test)]
 #[path = "prose_entries_tests.rs"]
 mod prose_entries;
+/// The files dropped on the page of a text document.
+mod prose_file_drop;
 /// The browser-tier tests of the find panel of a text document.
 #[cfg(test)]
 #[path = "prose_find_tests.rs"]
@@ -68,6 +84,10 @@ mod prose_find;
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// The browser-tier tests of the footnotes of a text document.
+#[cfg(test)]
+#[path = "prose_note_tests.rs"]
+mod prose_note;
 /// A text document as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "prose_page_tests.rs"]
@@ -76,6 +96,18 @@ mod prose_page;
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]
 mod prose_phone;
+/// The browser-tier tests of the selected picture of a text document.
+#[cfg(test)]
+#[path = "prose_picture_tests.rs"]
+mod prose_picture;
+/// The browser-tier tests of the review of a text document.
+#[cfg(test)]
+#[path = "prose_review_tests.rs"]
+mod prose_review;
+/// The browser-tier tests of the spaces and the column widths of a document.
+#[cfg(test)]
+#[path = "prose_space_tests.rs"]
+mod prose_space;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
 /// The settings dialog the avatar menu opens.
@@ -87,6 +119,18 @@ mod sync_badge;
 /// A mount for the wasm tests of the shell that cleans all it mounted.
 #[cfg(test)]
 mod test_mount;
+/// The browser-tier tests of each entry of a board, from its press.
+#[cfg(test)]
+#[path = "toile_entries_tests.rs"]
+mod toile_entries;
+/// The browser-tier tests of a file dropped on a board, and of its show.
+#[cfg(test)]
+#[path = "toile_files_tests.rs"]
+mod toile_files;
+/// A board as its page mounts it, for the tests of its entries.
+#[cfg(test)]
+#[path = "toile_page_tests.rs"]
+mod toile_page;
 /// The snap of a Toile user, kept in the account.
 pub(crate) mod toile_snap;
 /// The browser-tier tests of the bar over a text of Toile under edit.

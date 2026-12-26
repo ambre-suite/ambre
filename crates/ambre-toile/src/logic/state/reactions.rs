@@ -1,14 +1,16 @@
 //! Reactions / votes for [`ToileState`](super::ToileState) (`toile-reactions`).
 //! Placing an emoji reaction or a vote on an element or frame is shared,
-//! persisted state, keyed by target + canonical `Id<User>`. One user has exactly
-//! one entry per target (a re-vote is LWW on their own key), and counts are
+//! persisted state, keyed by target + canonical `Id<User>`. One user has at most
+//! one emoji and one vote per target, each LWW on its own key, and counts are
 //! convergent.
 //!
 //! **Physical layout.** A single `reactions` root `LoroMap`, keyed by the
-//! composite `"{target_id}/{user_id}"` and holding `Binary(postcard(Reaction))`:
+//! composite `"{target_id}/{user_id}"` for an emoji and `"{target_id}/{user_id}/vote"`
+//! for a vote. Each holds `Binary(postcard(Reaction))`:
 //!
 //! ```text
-//! reactions (LoroMap) +-- "{target_id}/{user_id}" : Binary(postcard(Reaction))
+//! reactions (LoroMap) +-- "{target_id}/{user_id}"      : an emoji
+//!                     +-- "{target_id}/{user_id}/vote" : a vote
 //! ```
 //!
 //! This is a flat map, not a sub-`LoroMap` per target, on purpose: a per-target
@@ -36,8 +38,9 @@ use loro::LoroValue;
 
 use crate::ToileError;
 use crate::logic::command::{Reaction, ReactionCounts, ReactionKind, ToileEvent, ToileOutcome};
-use crate::message::Reactions;
+use crate::message::{OwnReactions, Reactions, VoteWeight, Voted};
 use ambre_core::id::{Element, Id};
+use ambre_core::{Authored, Instant};
 
 use super::ToileState;
 use super::names::{ReactionKey, Root};
@@ -76,27 +79,37 @@ fn accumulate(
     }
 }
 
-/// Whether the reaction under `key` binds to the user the key names: its
-/// last write resolves to that user (`TOILE-FEAT-116`, `AUTHOR-039`). An
-/// entry another member wrote under the key of someone else counts for
-/// nobody.
-fn owned(binder: &ambre_crdt::authored::Binder<'_>, map: &loro::LoroMap, key: &str) -> bool {
-    ReactionKey::user_of(key).is_some_and(|user| binder.writer(map, key) == Some(user))
+/// What the entry under `key` counts as, or `None` when it counts for nobody.
+/// It binds to the user the key names: its last write resolves to that user
+/// (`TOILE-FEAT-116`, `AUTHOR-039`). An entry another member wrote under the
+/// key of someone else counts for nobody. Nor does an entry whose kind is not
+/// the one its key is for.
+fn counted(
+    binder: &ambre_crdt::authored::Binder<'_>,
+    map: &loro::LoroMap,
+    key: &str,
+    value: &LoroValue,
+) -> Option<ReactionKind> {
+    let LoroValue::Binary(bytes) = value else {
+        return None;
+    };
+    let Reaction { kind, .. } = postcard::from_bytes(bytes).ok()?;
+    let user = ReactionKey::user_of(key)?;
+    (ReactionKey::holds(key, &kind) && binder.writer(map, key) == Some(user)).then_some(kind)
 }
 
 impl ToileState {
-    /// Place, change or remove the local user's reaction on each of
-    /// `targets`. Keyed by the canonical `Id<User>`, so a re-vote is LWW on
-    /// this peer's own key. `reaction: None` deletes the user's own entry. A
-    /// target the board no longer holds refuses the whole command, and nothing
-    /// is written. The targets share one `doc.commit()`, which the undo
-    /// history excludes, as it excludes a comment (`TOILE-FEAT-023`). A pure
-    /// no-op (removing an absent entry, or re-writing a byte-identical value)
-    /// produces neither a commit nor a delta.
-    pub(super) fn react(
+    /// Place `kind` for the local user on each of `targets` that lacks it.
+    /// When each holds it, take it back from all of them (`TOILE-FEAT-133`).
+    /// Keyed by the canonical `Id<User>`, so another emoji is LWW on this
+    /// user's own key. A target the board no longer holds refuses the whole
+    /// command, and nothing is written. The targets share one `doc.commit()`,
+    /// which the undo history excludes, as it excludes a comment
+    /// (`TOILE-FEAT-023`).
+    pub(super) fn toggle_reaction(
         &mut self,
         targets: &[Id<Element>],
-        reaction: Option<Reaction>,
+        kind: ReactionKind,
     ) -> ToileOutcome {
         // Without an authenticated identity there is no key to write the per-user
         // entry under. The UI cannot reach this pre-`SessionReady`; guard anyway.
@@ -107,35 +120,36 @@ impl ToileState {
         if let Some(gone) = targets.iter().find(|t| self.element_map(t).is_none()) {
             return self.err_no_element(gone);
         }
-        let bytes = match reaction.as_ref().map(encode).transpose() {
-            Ok(bytes) => bytes,
-            Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
-        };
+        let lacking: Vec<&Id<Element>> = targets
+            .iter()
+            .filter(|target| self.my_entry(target, &kind).as_ref() != Some(&kind))
+            .collect();
         let map = self.doc.get_map(Root::Reactions.as_str());
         let mut touched = Vec::new();
-        for target in targets {
-            let key = ReactionKey::of(target, &user_id);
-            let current = map.get(key.as_str()).and_then(|v| v.into_value().ok());
-            let changed = match &bytes {
-                // Skip a byte-identical re-write so an unchanged reaction is not
-                // a spurious commit / undo item.
-                Some(bytes) => {
-                    let same = matches!(&current, Some(LoroValue::Binary(cur)) if cur.as_slice() == bytes.as_slice());
-                    if !same {
-                        let _ = map.insert(key.as_str(), bytes.clone());
-                    }
-                    !same
-                }
-                // Nothing to remove if the user has no entry on this target.
-                None => {
-                    let present = current.is_some();
-                    if present {
-                        let _ = map.delete(key.as_str());
-                    }
-                    present
-                }
+        if lacking.is_empty() {
+            for target in targets {
+                let _ = map.delete(ReactionKey::of(target, &user_id, &kind).as_str());
+                touched.push(ToileEvent::ReactionsUpdated(target.clone()));
+            }
+        } else {
+            let entry = |ts| {
+                encode(&Reaction {
+                    kind: kind.clone(),
+                    ts: Instant::<Authored>::new(ts),
+                })
             };
-            if changed {
+            let (bytes, other) = match entry(0).and_then(|bytes| Ok((bytes, entry(1)?))) {
+                Ok(entries) => entries,
+                Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
+            };
+            for target in lacking {
+                let key = ReactionKey::of(target, &user_id, &kind);
+                // Another member may have written these same bytes under this
+                // key. Loro keeps the writer of a value that does not change,
+                // here and on a peer, so the entry must differ from theirs.
+                let stored = map.get(key.as_str()).and_then(|v| v.into_value().ok());
+                let taken = matches!(&stored, Some(LoroValue::Binary(b)) if b.as_slice() == bytes.as_slice());
+                let _ = map.insert(key.as_str(), if taken { &other } else { &bytes }.clone());
                 touched.push(ToileEvent::ReactionsUpdated(target.clone()));
             }
         }
@@ -167,16 +181,12 @@ impl ToileState {
         let binder = self.binder();
         if let LoroValue::Map(entries) = map.get_deep_value() {
             for (k, value) in entries.iter() {
-                if !ReactionKey::names_target(k, target) || !owned(&binder, &map, k) {
-                    continue;
+                if ReactionKey::names_target(k, target)
+                    && let Some(kind) = counted(&binder, &map, k, value)
+                {
+                    self.mark_own(k, &kind, &mut counts);
+                    accumulate(kind, &mut emoji, &mut counts);
                 }
-                let LoroValue::Binary(bytes) = value else {
-                    continue;
-                };
-                let Ok(Reaction { kind, .. }) = postcard::from_bytes::<Reaction>(bytes) else {
-                    continue;
-                };
-                accumulate(kind, &mut emoji, &mut counts);
             }
         }
         counts.emoji = emoji.into_iter().collect();
@@ -204,20 +214,16 @@ impl ToileState {
                 let Some(target) = ReactionKey::target_of(k) else {
                     continue;
                 };
-                if !visible.contains(&target) || !owned(&binder, &map, k) {
+                if !visible.contains(&target) {
                     continue;
                 }
-                let LoroValue::Binary(bytes) = value else {
+                let Some(kind) = counted(&binder, &map, k, value) else {
                     continue;
                 };
-                let Ok(Reaction { kind, .. }) = postcard::from_bytes::<Reaction>(bytes) else {
-                    continue;
-                };
-                accumulate(
-                    kind,
-                    emoji.entry(target.clone()).or_default(),
-                    by_target.entry(target).or_default(),
-                );
+                let emoji = emoji.entry(target.clone()).or_default();
+                let counts = by_target.entry(target).or_default();
+                self.mark_own(k, &kind, counts);
+                accumulate(kind, emoji, counts);
             }
         }
         // Flush the per-target sorted emoji maps into their count vectors.
@@ -229,22 +235,37 @@ impl ToileState {
         by_target
     }
 
-    /// The local user's own reaction on `target`, if any. UI toggle / test
-    /// accessor.
-    pub fn my_reaction(&self, target: &Id<Element>) -> Option<Reaction> {
-        let user_id = self.my_user_id?;
-        let key = ReactionKey::of(target, &user_id);
-        let map = self.doc.get_map(Root::Reactions.as_str());
-        // The entry under this user's key is theirs only when they wrote it
-        // last (`TOILE-FEAT-116`).
-        let writer = map.get_last_editor(key.as_str())?;
-        if self.binder().user_of(ambre_core::PeerId::new(writer)) != Some(user_id) {
-            return None;
+    /// Say in `counts` that the vote under `key` is the one of the local user.
+    fn mark_own(&self, key: &str, kind: &ReactionKind, counts: &mut ReactionCounts) {
+        if matches!(kind, ReactionKind::Vote(_)) && ReactionKey::user_of(key) == self.my_user_id {
+            counts.own_vote = Voted::Yes;
         }
-        let LoroValue::Binary(bytes) = map.get(key.as_str())?.into_value().ok()? else {
-            return None;
-        };
-        postcard::from_bytes(&bytes).ok()
+    }
+
+    /// What the local user has on every one of `targets` (`TOILE-UI-563`).
+    pub(super) fn own_reactions(&self, targets: &[Id<Element>]) -> OwnReactions {
+        let any = ReactionKind::Emoji(ambre_bus::Emoji::from_static(""));
+        let mut held = targets.iter().map(|t| match self.my_entry(t, &any)? {
+            ReactionKind::Emoji(emoji) => Some(emoji),
+            ReactionKind::Vote(_) => None,
+        });
+        let first = held.next().flatten();
+        let vote = ReactionKind::Vote(VoteWeight::ONE);
+        let mut votes = targets.iter().map(|t| self.my_entry(t, &vote));
+        let voted = !targets.is_empty() && votes.all(|held| held.as_ref() == Some(&vote));
+        OwnReactions {
+            vote: <Voted as ambre_core::Flag>::from_bool(voted),
+            emoji: first.filter(|first| held.all(|emoji| emoji.as_ref() == Some(first))),
+        }
+    }
+
+    /// What the local user has on `target` under the key of `kind`, if any:
+    /// their emoji for an emoji, their vote for a vote.
+    fn my_entry(&self, target: &Id<Element>, kind: &ReactionKind) -> Option<ReactionKind> {
+        let key = ReactionKey::of(target, &self.my_user_id?, kind);
+        let map = self.doc.get_map(Root::Reactions.as_str());
+        let value = map.get(key.as_str())?.into_value().ok()?;
+        counted(&self.binder(), &map, key.as_str(), &value)
     }
 }
 

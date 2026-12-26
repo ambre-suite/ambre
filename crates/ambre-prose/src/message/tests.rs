@@ -183,15 +183,15 @@ fn an_authored_text_prints_its_length_alone() {
         ),
         format!(
             "{:?}",
-            ProseCommand::ReplaceOne {
+            ProseCommand::Find(FindCommand::ReplaceOne {
                 replacement: secret.clone(),
-            }
+            })
         ),
         format!(
             "{:?}",
-            ProseCommand::ReplaceAll {
+            ProseCommand::Find(FindCommand::ReplaceAll {
                 replacement: secret.clone(),
-            }
+            })
         ),
         format!(
             "{:?}",
@@ -199,13 +199,6 @@ fn an_authored_text_prints_its_length_alone() {
                 block_id,
                 pos,
                 note_text: secret.clone(),
-            }
-        ),
-        format!(
-            "{:?}",
-            ProseCommand::EditFootnote {
-                footnote_id,
-                new_text: secret.clone(),
             }
         ),
         format!(
@@ -265,6 +258,7 @@ fn an_authored_text_prints_its_length_alone() {
                 reply_id,
                 author: None,
                 user_id: Id::<User>::mint(),
+                owner: crate::message::ReplyOwner::Me,
                 created_at: now,
                 text: secret.clone(),
             }

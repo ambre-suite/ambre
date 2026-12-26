@@ -1,11 +1,13 @@
 // ambre-toile/src/chrome/palette.rs
 // ============================================================================
 // The board's creation bar (`toile-tools`, `CHROME-152`), wasm-only. The board
-// lays out the shared `ambre_chrome::CreationBar` over its own table. The eight
-// modes of the mockup come first, then Insert, a rule, Draw and the comment
-// (`CHROME-288`, `CHROME-289`). Insert opens a menu of the picture and the two
-// embeds, and Draw a menu of the pen and the highlighter (`CHROME-389`,
-// `CHROME-390`). Exactly one tool reads pressed: the shared `RwSignal<Tool>`
+// lays out the shared `ambre_chrome::CreationBar` over its own table. The modes
+// come first, then Insert, a rule, Draw and the comment (`CHROME-288`,
+// `CHROME-289`).
+//
+// Shapes arms the last shape used, and its arrow opens the nine (`CHROME-291`).
+// Insert opens a menu of the slide, the picture and the two embeds, and Draw a
+// menu of the pen and the highlighter (`CHROME-389`, `CHROME-390`). Exactly one tool reads pressed: the shared `RwSignal<Tool>`
 // names it, and Draw reads pressed for either of its tools. A press on a tool
 // arms it, and a press on an insert runs its command.
 //
@@ -33,11 +35,14 @@ use leptos::html;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
+use crate::message::{DrawnShape, PathType};
 use crate::ui::Tool;
 use crate::ui::commands as registry;
 use crate::ui::palette::{
-    CreationMenu, STICKY_SWATCHES, TOOL_PEN, TOOL_STICKY, command_for_tool, tool_for_command,
+    CreationMenu, STICKY_SWATCHES, TOOL_CONNECTOR, TOOL_PEN, TOOL_STICKY, arrow_offered,
+    command_for_tool, shape_offered, tool_for_command,
 };
+use crate::ui::tool::ArrowPick;
 
 use super::icons;
 
@@ -116,14 +121,26 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
     }
 }
 
+/// The last shape and the last arrow used, which the two split buttons show.
+#[derive(Clone, Copy)]
+struct LastUsed {
+    shape: RwSignal<DrawnShape>,
+    arrow: RwSignal<PathType>,
+}
+
 /// One menu of the bar: its button, and the list of its members above it
 /// (`CHROME-389`, `CHROME-390`). A press on the button opens or closes the
 /// list; a press on an item runs its command through `run` and closes it.
 /// Escape and a press outside close it too, and the keys of every menu drive
 /// it (`CHROME-026`).
+///
+/// Shapes and Arrows are split in two (`CHROME-291`, `TOILE-UI-558`). The
+/// button shows the last one used and arms it. The arrow beside it opens the
+/// list.
 fn menu_button(
     menu: CreationMenu,
     active: RwSignal<Tool>,
+    last: LastUsed,
     run: Callback<StaticKey<Commands>>,
 ) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
@@ -163,17 +180,37 @@ fn menu_button(
         [command] => command.icon.and_then(icons::resolve),
         _ => None,
     };
+    // The Shapes and the Arrows buttons are split: a press arms the last one
+    // used, and the arrow beside it opens the list.
+    let split = matches!(menu, CreationMenu::Shapes | CreationMenu::Arrows);
     let icon = alone.unwrap_or(match menu {
         CreationMenu::Draw => icondata::LuPenTool,
         CreationMenu::Insert => icondata::LuPlus,
+        CreationMenu::Shapes => icondata::LuShapes,
+        CreationMenu::Arrows => icondata::LuArrowUpRight,
     });
-    // Draw is a mode: it reads pressed while one of its tools is armed.
-    // Insert arms nothing, so it sets no `aria-pressed`.
-    let pressed = (menu == CreationMenu::Draw).then(|| {
+    // The command of the shape or of the arrow a split button shows.
+    let offered = Memo::new(move |_| {
+        command_for_tool(if menu == CreationMenu::Arrows {
+            Tool::Connector(ArrowPick::Kind(arrow_offered(
+                active.get(),
+                last.arrow.get(),
+            )))
+        } else {
+            Tool::Shape(shape_offered(active.get(), last.shape.get()))
+        })
+    });
+    // Shapes and Draw are modes: each reads pressed while one of its tools is
+    // armed. Insert arms nothing, so it sets no `aria-pressed`.
+    let pressed = (menu != CreationMenu::Insert).then(|| {
         Signal::derive(move || ambre_chrome::Pressed::from_bool(menu.holds(active.get())))
     });
+    // The one in hand, marked in the list.
+    let armed = Memo::new(move |_| split.then(|| offered.get()).flatten());
     let items = commands
         .into_iter()
+        // The button of Arrows is the home of the tool its key arms.
+        .filter(|command| command.id != TOOL_CONNECTOR)
         .map(|command| {
             let id = command.id;
             let chord = command.chord();
@@ -182,6 +219,7 @@ fn menu_button(
                 <button
                     role="menuitem"
                     class="ambre-menu-item"
+                    data-current=move || (armed.get() == Some(id)).then_some("true")
                     data-reach=ambre_commands::Reach::Command(id).marker()
                     aria-keyshortcuts=chord.map(|c| c.to_string())
                     on:click=move |_| {
@@ -196,8 +234,51 @@ fn menu_button(
             }
         })
         .collect_view();
-    view! {
-        <span class="ambre-creation-menu" node_ref=root_ref>
+    // The arrow of a split button: the entry opens a menu, as the mockup
+    // draws Insert and Draw (`CHROME-501`).
+    let arrow = || {
+        view! {
+            <span class="ambre-creation-arrow" aria-hidden="true">
+                <leptos_icons::Icon icon=icondata::LuChevronDown />
+            </span>
+        }
+    };
+    let toggle = Callback::new(move |()| open.update(|o| *o = o.toggled()));
+    let button = if split {
+        view! {
+            {move || offered.get().and_then(|id| ambre_commands::find(registry::COMMANDS, id)).map(|command| {
+                // Arrows keeps the name and the key of its tool, whatever the kind.
+                let named = (menu == CreationMenu::Arrows)
+                    .then(|| ambre_commands::find(registry::COMMANDS, TOOL_CONNECTOR))
+                    .flatten();
+                let run_id = named.map_or(command.id, |named| named.id);
+                let tip = ambre_chrome::CommandTip::of(named.unwrap_or(command));
+                view! {
+                    <ambre_chrome::IconButton
+                        icon=command.icon.and_then(icons::resolve).unwrap_or(icon)
+                        label=tip.title().as_str().to_owned()
+                        chord=tip.chord()
+                        description=tip.description().cloned()
+                        reach=named.map(|named| ambre_commands::Reach::Command(named.id))
+                        pressed=pressed
+                        size=ambre_chrome::ControlSize::Large
+                        look=ambre_chrome::IconLook::Ghost
+                        on_press=Callback::new(move |()| run.run(run_id))
+                    />
+                }
+            })}
+            <ambre_chrome::IconButton
+                icon=icondata::LuChevronDown
+                label=label.clone()
+                expanded=Some(open.into())
+                size=ambre_chrome::ControlSize::Large
+                look=ambre_chrome::IconLook::Ghost
+                on_press=toggle
+            />
+        }
+        .into_any()
+    } else {
+        view! {
             <ambre_chrome::IconButton
                 icon=icon
                 label=label.clone()
@@ -205,14 +286,20 @@ fn menu_button(
                 expanded=Some(open.into())
                 size=ambre_chrome::ControlSize::Large
                 look=ambre_chrome::IconLook::Ghost
-                on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
+                on_press=toggle
             >
-                // The arrow of a split button: the entry opens a menu,
-                // as the mockup draws Insert and Draw (`CHROME-501`).
-                <span class="ambre-creation-arrow" aria-hidden="true">
-                    <leptos_icons::Icon icon=icondata::LuChevronDown />
-                </span>
+                {arrow()}
             </ambre_chrome::IconButton>
+        }
+        .into_any()
+    };
+    view! {
+        <span
+            class="ambre-creation-menu"
+            data-split=split.then_some("true")
+            node_ref=root_ref
+        >
+            {button}
             <div
                 class="ambre-creation-menu-list"
                 role="menu"
@@ -261,6 +348,21 @@ pub fn ToolPalette(
 ) -> impl IntoView {
     let run = creation_run(active, on_command);
     let armed = Signal::derive(move || command_for_tool(active.get()));
+    // A key, the palette or the picker arms one: each is the last used.
+    let last = LastUsed {
+        shape: RwSignal::new(DrawnShape::default()),
+        arrow: RwSignal::new(PathType::default()),
+    };
+    Effect::new(move |_| {
+        let shape = shape_offered(active.get(), last.shape.get_untracked());
+        if shape != last.shape.get_untracked() {
+            last.shape.set(shape);
+        }
+        let arrow = arrow_offered(active.get(), last.arrow.get_untracked());
+        if arrow != last.arrow.get_untracked() {
+            last.arrow.set(arrow);
+        }
+    });
     let sticky = ambre_chrome::CreationSlot {
         command: TOOL_STICKY,
         view: ViewFn::from(move || sticky_button(active)),
@@ -282,7 +384,7 @@ pub fn ToolPalette(
                 command,
                 view: ViewFn::from(move || {
                     let first = menu.members().iter().find(|&&id| access.offers(id));
-                    (first == Some(&command)).then(|| menu_button(menu, active, run))
+                    (first == Some(&command)).then(|| menu_button(menu, active, last, run))
                 }),
             })
     });

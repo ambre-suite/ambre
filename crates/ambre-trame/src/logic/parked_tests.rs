@@ -12,6 +12,7 @@
 // each formula again.
 // ============================================================================
 
+use crate::logic::gestures;
 use ambre_core::index::Pos;
 use proptest::prelude::*;
 
@@ -96,9 +97,7 @@ fn a_formula_whose_line_went_meanwhile_compiles_on_the_undo() {
     let delete = delete_rows(&mut alice, 3, 4).expect("the delete writes");
     bob.apply_remote(&delete);
     let gone = bob
-        .handle_command(TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(0),
-        })
+        .delete_line(Pos::<Row>::new(0))
         .update
         .expect("the delete writes");
     alice.apply_remote(&gone);
@@ -277,7 +276,7 @@ fn peer_commands(step: &Parking) -> Vec<TrameCommand> {
         }
         Parking::PeerUndoes => vec![TrameCommand::Undo],
         Parking::Local(Step::Remote { row, col, text }) => vec![write(*row, *col, text)],
-        other => peer_command(other).into_iter().collect(),
+        other => peer_command(other).map_or_else(Vec::new, Vec::from),
     }
 }
 
@@ -300,18 +299,17 @@ fn local_commands(st: &TrameState, step: &Parking) -> Vec<TrameCommand> {
 }
 
 /// The peer's command of one step that moves or deletes one line.
-fn peer_command(step: &Parking) -> Option<TrameCommand> {
+fn peer_command(step: &Parking) -> Option<gestures::Gesture> {
     match step {
-        Parking::PeerDeletesRow { at } => Some(TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(*at),
-        }),
-        Parking::PeerDeletesColumn { at } => Some(TrameCommand::DeleteColumn {
-            at: Pos::<Col>::new(*at),
-        }),
-        Parking::PeerMovesRow { from, to } => Some(TrameCommand::MoveRow {
-            from: Pos::<Row>::new(*from),
-            to: Pos::<Row>::new(*to),
-        }),
+        Parking::PeerDeletesRow { at } => Some(gestures::delete(Pos::<Row>::new(*at))),
+        Parking::PeerDeletesColumn { at } => Some(gestures::delete(Pos::<Col>::new(*at))),
+        Parking::PeerMovesRow { from, to } => Some(
+            TrameCommand::MoveRow {
+                from: Pos::<Row>::new(*from),
+                to: Pos::<Row>::new(*to),
+            }
+            .into(),
+        ),
         _ => None,
     }
 }
@@ -427,8 +425,8 @@ fn a_formula_held_under_a_removed_row_shows_again_for_everyone() {
             .expect("a snapshot this build wrote reads back");
         members.push(member);
     }
-    let mut act = |who: usize, command: TrameCommand| {
-        if let Some(delta) = members[who].handle_command(command).update {
+    let mut act = |who: usize, command: gestures::Gesture| {
+        if let Some(delta) = members[who].act(command).update {
             for (i, member) in members.iter_mut().enumerate() {
                 if i != who {
                     member.apply_remote(&delta);
@@ -436,19 +434,14 @@ fn a_formula_held_under_a_removed_row_shows_again_for_everyone() {
             }
         }
     };
-    act(
-        1,
-        TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(3),
-        },
-    );
-    act(0, TrameCommand::Redo);
-    act(0, TrameCommand::Redo);
+    act(1, gestures::delete(Pos::<Row>::new(3)));
+    act(0, TrameCommand::Redo.into());
+    act(0, TrameCommand::Redo.into());
     for command in commands(&Step::DeleteRows { from: 0, to: 0 }) {
-        act(2, command);
+        act(2, command.into());
     }
-    act(1, TrameCommand::Undo);
-    act(0, TrameCommand::Undo);
+    act(1, TrameCommand::Undo.into());
+    act(0, TrameCommand::Undo.into());
     for member in &members {
         assert_eq!(column_b(member, 3), ["4", "6", "8"]);
     }

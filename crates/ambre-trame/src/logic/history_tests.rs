@@ -276,9 +276,7 @@ fn an_undone_line_delete_keeps_a_later_write_of_a_peer() {
     bob.import_snapshot(&alice.export_snapshot())
         .expect("a snapshot this build wrote reads back");
     let delete = alice
-        .handle_command(TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(1),
-        })
+        .delete_line(Pos::<Row>::new(1))
         .update
         .expect("the delete writes");
     bob.apply_remote(&delete);
@@ -365,10 +363,10 @@ fn a_commit_over_a_container_ends_the_history() {
 }
 
 /// A row whose cell holds a container, as a peer's write can leave it. Its
-/// delete cannot record the purge of that cell, so it ends the history, and
-/// an undo then writes nothing (`TRAME-290`).
+/// delete hides the row and writes no cell. So the history stands, and an
+/// undo brings the row back with the container (`TRAME-290`).
 #[test]
-fn a_line_delete_over_a_container_ends_the_history() {
+fn a_line_delete_over_a_container_keeps_the_history() {
     let mut st = TrameState::with_peer(ambre_core::PeerId::new(1));
     for (row, text) in [(0, "1"), (1, "2"), (2, "3")] {
         st.handle_command(write(row, 0, text));
@@ -393,21 +391,12 @@ fn a_line_delete_over_a_container_ends_the_history() {
         1,
         "the write after the container is a step"
     );
-    st.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
-    assert_eq!(st.undo_depth(), 0, "the delete ended the history");
-    assert_eq!(shows(&st, 1, 0), "3", "the row below moved up");
     let before = content(&st);
-    assert!(
-        st.handle_command(TrameCommand::Undo).update.is_none(),
-        "an undo writes nothing"
-    );
-    assert_eq!(
-        content(&st),
-        before,
-        "the document stays as the delete left it"
-    );
+    st.delete_line(Pos::<Row>::new(1));
+    assert_eq!(st.undo_depth(), 2, "the delete is a step");
+    assert_eq!(shows(&st, 1, 0), "3", "the row below moved up");
+    st.handle_command(TrameCommand::Undo);
+    assert_eq!(content(&st), before, "the undo brings the row back");
 }
 
 /// Alice writes a cell, Bob types over it, and Alice undoes. Bob's value

@@ -221,6 +221,7 @@ impl ProseState {
             &document::sheet::read_sheet(&self.doc, &self.roots),
         );
         styles.page = ir.meta.page;
+        styles.title = ir.meta.title.clone();
         // A file that gives its page lays its lines out as an office suite
         // does. Where its defaults say nothing, a paragraph that sets no
         // spacing is spaced single (`PROSE-IO-170`).
@@ -496,6 +497,19 @@ impl ProseState {
             }
         }
         Ok(std::mem::take(&mut writer.anchors))
+    }
+
+    /// The name a document with none takes from the file that became it: its
+    /// title, when it reads as a name (`PROSE-IO-191`). A file brought into a
+    /// document of its own names nothing.
+    pub(in crate::logic) fn file_title(
+        &self,
+        writer: &ImportWriter,
+    ) -> Option<ambre_core::Validated<ambre_core::Name>> {
+        if writer.hidden.is_none() || self.document_name.is_some() {
+            return None;
+        }
+        ambre_core::Validated::parse(writer.styles.title.as_deref()?.trim()).ok()
     }
 
     /// Take back what `writer` wrote, uncommitted, from the record it kept

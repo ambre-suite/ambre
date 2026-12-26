@@ -98,6 +98,8 @@ pub struct Sheet {
     pub validations: Vec<crate::rules::DataValidation>,
     /// The conditional formats, in the order the file holds them.
     pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
+    /// The charts over the cells, the one at the back first.
+    pub floating: Vec<crate::floating::Floating>,
 }
 
 /// A link on a cell, what Excel calls a hyperlink: the address outside the
@@ -135,6 +137,7 @@ impl Sheet {
             links: Vec::new(),
             validations: Vec::new(),
             conditional_formats: Vec::new(),
+            floating: Vec::new(),
         }
     }
 }

@@ -8,10 +8,12 @@
 // result into the shared live region.
 // ============================================================================
 
-use crate::message::{Body, DisplayElement, DisplayGeom, ElementKind, ShapeKind};
+use crate::message::{
+    Body, DisplayElement, DisplayGeom, DisplayViewport, ElementKind, FlowShape, ShapeKind,
+};
 use ambre_bus::DocType;
 use ambre_core::Validated;
-use ambre_core::id::{Element, Id};
+use ambre_core::id::{Connector, Element, Id};
 use ambre_core::index::Len;
 
 /// The longest text an announcement carries. A sticky holding a page of notes
@@ -33,6 +35,22 @@ pub fn selection_announcement(
     }
 }
 
+/// The announcement for selected arrows alone (`TOILE-UI-562`), or `None` when
+/// the board shows none of them. One arrow is read with its caption.
+#[must_use]
+pub fn arrows_announcement(arrows: &[Id<Connector>], display: &DisplayViewport) -> Option<String> {
+    let [id] = arrows else {
+        return Some(ambre_commands::trf!("{} arrows selected", arrows.len()));
+    };
+    let arrow = super::arrow::shown(display, id)?;
+    let mut out = ambre_commands::tr!("Arrow").to_owned();
+    if !arrow.label.trim().is_empty() {
+        out.push_str(", ");
+        out.extend(arrow.label.trim().chars().take(TEXT_LIMIT.to_usize()));
+    }
+    Some(out)
+}
+
 /// One element: its kind, its text when it carries one, and its lock.
 fn element_announcement(element: &DisplayElement) -> String {
     let mut out = kind_name(element).to_owned();
@@ -52,6 +70,12 @@ fn kind_name(element: &DisplayElement) -> &'static str {
         ElementKind::Shape(ShapeKind::Rect) => ambre_commands::tr!("Rectangle"),
         ElementKind::Shape(ShapeKind::Ellipse) => ambre_commands::tr!("Ellipse"),
         ElementKind::Shape(ShapeKind::Triangle) => ambre_commands::tr!("Triangle"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Diamond)) => ambre_commands::tr!("Diamond"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Parallelogram)) => {
+            ambre_commands::tr!("Parallelogram")
+        }
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Cylinder)) => ambre_commands::tr!("Cylinder"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Hexagon)) => ambre_commands::tr!("Hexagon"),
         ElementKind::Shape(ShapeKind::Line) => ambre_commands::tr!("Line"),
         ElementKind::Shape(ShapeKind::Path) => ambre_commands::tr!("Path"),
         ElementKind::Text => ambre_commands::tr!("Text"),

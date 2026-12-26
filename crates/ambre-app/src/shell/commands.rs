@@ -214,7 +214,7 @@ impl CommandPath {
     /// command stops here. The page of a deleted document says the words of
     /// its card (`CHROME-685`). The page of a reader says that they can only
     /// read (`CHROME-700`).
-    fn refuses(&self, id: StaticKey<Commands>) -> bool {
+    pub(super) fn refuses(&self, id: StaticKey<Commands>) -> bool {
         self.refuses_gone(id) || self.refuses_read_only(id)
     }
 
@@ -367,24 +367,50 @@ impl CommandPath {
             }
             ShellAction::AskOptions(ask) => self.options.set(Some(ask)),
             ShellAction::PickFile(pick) => {
-                // The document is the one open when the picker opened, not
-                // whichever is open once the user has chosen.
-                let Some(document_id) = self.current_doc.get_untracked() else {
-                    return;
-                };
-                let tx = self.to_logic.clone();
-                let toasts = self.toasts;
-                let read = Rc::new(pick.read);
-                open_file_picker(pick.accept, pick.unreadable, toasts, move |data| {
-                    let command = read(data);
-                    // A full queue holds the file. Past the outbox's bound it
-                    // is lost, and the relay tells the user to try again.
-                    tx.send(LogicCommand::App {
-                        document_id,
-                        command,
-                    });
-                });
+                let (accept, unreadable) = (pick.accept, pick.unreadable);
+                if let Some(take) = self.file_taker(pick) {
+                    open_file_picker(accept, unreadable, self.toasts, take);
+                }
             }
+        }
+    }
+
+    /// What sends the file of a picker to the document. The document is the
+    /// one open now, not whichever is open once the file is chosen and read.
+    fn file_taker(
+        &self,
+        pick: ambre_chrome::FilePick<AppCommand>,
+    ) -> Option<impl Fn(ambre_core::Payload<ambre_client_core::FileBytes>) + Clone + 'static> {
+        let document_id = self.current_doc.get_untracked()?;
+        let tx = self.to_logic.clone();
+        let read = Rc::new(pick.read);
+        Some(move |data| {
+            // A full queue holds the file. Past the outbox's bound it is
+            // lost, and the relay tells the user to try again.
+            tx.send(LogicCommand::App {
+                document_id,
+                command: read(data),
+            });
+        })
+    }
+
+    /// Give `file` to the command `id`, as if the picker it opens had chosen
+    /// it.
+    pub(super) fn give_file(&self, id: StaticKey<Commands>, file: &web_sys::File) {
+        for action in self.handler.get().on_command(id) {
+            let ShellAction::PickFile(pick) = action else {
+                continue;
+            };
+            let (unreadable, toasts, file) = (pick.unreadable, self.toasts, file.clone());
+            let Some(take) = self.file_taker(pick) else {
+                continue;
+            };
+            wasm_bindgen_futures::spawn_local(async move {
+                match crate::platform::file_bytes(&file).await {
+                    Some(data) => take(data),
+                    None => toasts.warning(unreadable),
+                }
+            });
         }
     }
 }

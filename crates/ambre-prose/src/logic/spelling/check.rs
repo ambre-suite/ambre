@@ -4,7 +4,7 @@ use super::super::ProseState;
 use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::DocChar;
-use crate::message::{BlockId, ProseEvent};
+use crate::message::{BlockId, BlockType, ProseEvent};
 use ambre_bus::rest::Request;
 use ambre_client_core::PersonalDictionary;
 use ambre_convert::spelling::{
@@ -264,7 +264,16 @@ impl ProseState {
                 break;
             }
             self.spelling.stale.remove(&block);
-            let Some(text) = self.body_of(&block).map(|body| body.to_string()) else {
+            // The words of a code block are no words of a language
+            // (`PROSE-FEAT-515`).
+            let text = self
+                .body_of(&block)
+                .filter(|_| {
+                    document::block_type_of(&document::blocks(&self.doc), &block)
+                        != Some(BlockType::CodeBlock)
+                })
+                .map(|body| body.to_string());
+            let Some(text) = text else {
                 display.extend(self.set_errors(block, Vec::new()));
                 continue;
             };

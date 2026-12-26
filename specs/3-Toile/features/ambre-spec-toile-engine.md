@@ -148,7 +148,7 @@ document restates no part of the format.
 | `rstar` | the element R-tree | the visible set in O(log N + k), and the first pass of a pick |
 | `kurbo` | the plane geometry | a rectangle, an affine transform and a path, shared with the render side through `ambre-draw` |
 | `foldhash`, `getrandom`, through `ambre_core::hash` | the hasher of every hash table (`TOILE-293`), and its key drawn once per process | the hasher Trame holds (`TRAME-292`). SipHash, the std default, was 61 % of the undo of a move on 2 000 stickies on 2026-11-09. A peer writes the element ids, so the key stays secret per process |
-| `postcard` | the style register, the clipboard payload and the presence sample | compact, and the encoding the Logic-to-Sync hop already uses |
+| `postcard` | the shadow of a style, the clipboard payload and the presence sample | compact, and the encoding the Logic-to-Sync hop already uses |
 
 **There is no dependency graph.** An element carries its own coordinates and nothing derives from
 another element's value, so a write invalidates no one else. That is the whole difference from a
@@ -408,16 +408,16 @@ error rather than a silent drop (`TOILE-UI-101`).
 
 | Event | Canvas effect |
 |---|---|
-| the visible set | cache the payload, mark the frame dirty |
-| an element was created | select it, and arm the tool that made it (`features/ambre-spec-toile-tools.md`) |
-| a clipboard payload | build the transport blob and mark it pending for the host (`features/ambre-spec-toile-clipboard.md`) |
-| the find hits | set the highlight set and recenter on the first one (`features/ambre-spec-toile-find.md`) |
-| the selection aggregates | refresh the status band (`features/ambre-spec-toile-status-bar.md`) |
-| a peer's presence | store it under its user id and repaint the overlay (`features/ambre-spec-toile-presence.md`) |
-| a slide change, a mode change | drive the camera pass (`features/ambre-spec-toile-presentation.md`) |
-| a reaction change | re-request the visible set, which carries the counts |
-| an import report, an import failure | surface the count and the dropped constructs (`features/ambre-spec-toile-import-export.md`) |
-| a dangling connector, the undo availability, the two presenter roles | an explicit no-op on the canvas -- the chrome relay owns them |
+| the visible set | cache the payload, mark the frame dirty (`TOILE-UI-271`) |
+| an element was created | open the editor of a note or a text just placed (`TOILE-UI-259`) |
+| a clipboard payload | build the transport blob and mark it pending for the host (`UI-THREAD-087`, `features/ambre-spec-toile-clipboard.md`) |
+| the find hits | set the highlight set and recenter on the first one (`TOILE-UI-111`, `TOILE-UI-117`, `features/ambre-spec-toile-find.md`) |
+| the selection aggregates | refresh the status band (`TOILE-UI-055`, `features/ambre-spec-toile-status-bar.md`) |
+| a peer's presence | store it under its user id and repaint the overlay (`TOILE-UI-219`, `features/ambre-spec-toile-presence.md`) |
+| the engine reports a change of slide or of mode | drive the camera pass (`TOILE-UI-474`, `features/ambre-spec-toile-presentation.md`) |
+| the engine reports a change of reactions | re-request the visible set, which carries the counts (`TOILE-FEAT-067`) |
+| an import report, an import failure | surface the count and the dropped constructs (`TOILE-IO-022`, `features/ambre-spec-toile-import-export.md`) |
+| a dangling connector, the undo availability, the two presenter roles | an explicit no-op on the canvas -- the chrome relay owns them (`TOILE-166`, `TOILE-UI-089`) |
 | an error | log it, and nothing else: the user is never told (`TOILE-214`) |
 
 ---

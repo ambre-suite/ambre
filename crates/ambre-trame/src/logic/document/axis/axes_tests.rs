@@ -44,10 +44,10 @@ fn a_repeated_uid_reads_as_one_line_at_its_smallest_element() {
     assert_eq!(view.pos_of_element(&gone), None);
 }
 
-/// A delete removes every element of the uid, and a move moves the
+/// A delete hides every element of the uid, and a move moves the
 /// visible one alone.
 #[test]
-fn a_delete_drops_every_element_and_a_move_moves_the_visible_one() {
+fn a_delete_hides_every_element_and_a_move_moves_the_visible_one() {
     let line = uid(7, 1);
     let late = Element::derived(line, ElementId::minted(uid(9, 4)));
     let early = Element::derived(line, ElementId::minted(uid(3, 8)));
@@ -61,10 +61,9 @@ fn a_delete_drops_every_element_and_a_move_moves_the_visible_one() {
     let index = axes.index();
     assert_eq!(index.row_ids().as_slice(), &[line, uid(1, 0), uid(1, 1)]);
     assert_eq!(index.rows().hidden(), Len::<Slot>::new(1));
-    axes.delete::<Row>(&mut None, Pos::new(0)).unwrap();
-    let index = axes.index();
-    assert_eq!(index.row_ids().as_slice(), &[uid(1, 0), uid(1, 1)]);
-    assert_eq!(index.rows().hidden(), Len::<Slot>::ZERO);
+    let gone = axes.hide_lines::<Row>(&mut None, Span::new(Pos::ZERO, Pos::new(1)));
+    assert_eq!(gone.len(), 1);
+    assert_eq!(axes.index().row_ids().as_slice(), &[uid(1, 0), uid(1, 1)]);
 }
 
 /// A derived element reads back from its canonical spelling alone.

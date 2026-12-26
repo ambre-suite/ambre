@@ -16,7 +16,7 @@ use crate::{
     ChoiceRow, ChoiceView, ColorPopover, ColourFace, IconButton, Openness, SegmentBar, Show,
 };
 
-/// The grid of borders: one icon button that opens the eight presets
+/// The grid of borders: one icon button that opens the ten presets
 /// (`CHROME-416`). A preset hands the pen the row shows beside it
 /// (`CHROME-646`). The pen stays on the panel, so a cell can take a
 /// different line on each edge, one click after another.

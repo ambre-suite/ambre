@@ -180,13 +180,13 @@ fn a_picture_takes_its_new_address() {
     let [old, new] = ['a', 'b'].map(crate::logic::tests::hash_of);
     let mut alice = signed_in(1, ALICE, "Alice");
     let first = alice.root_blocks()[0];
-    alice.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: old.clone(),
-        alt: Validated::new("a red square"),
-        size: Size::new(Px::new(20.0), Px::new(10.0)),
-    });
+    alice.insert_picture(
+        None,
+        Some(first),
+        &old,
+        &Validated::new("a red square"),
+        Size::new(Px::new(20.0), Px::new(10.0)),
+    );
     assert_eq!(alice.picture_addresses(), std::slice::from_ref(&old));
     let mut pictures = Pictures::default();
     pictures.moved(old, new.clone());

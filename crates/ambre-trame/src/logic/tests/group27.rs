@@ -10,11 +10,7 @@ use crate::message::{CellFormat, Overwide, StylePatch};
 /// A sheet whose A1 holds `text` in `format`.
 fn cell_in(text: &str, format: CellFormat) -> TrameState {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::ZERO,
-        col: Pos::<Col>::ZERO,
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::ZERO, Pos::<Col>::ZERO, text.to_owned());
     state.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {
             format: Some(format),

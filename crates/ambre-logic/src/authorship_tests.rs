@@ -3,10 +3,10 @@
 //! every operation a delta carries.
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Pos;
+use ambre_trame::logic::gestures;
 
 use super::*;
 use ambre_bus::{Col, Row};
-use ambre_trame::message::TrameCommand;
 use loro::{ExportMode, LoroDoc, LoroValue, VersionVector};
 
 const ALICE: ambre_core::PeerId = ambre_core::PeerId::new(0xA11CE);
@@ -48,11 +48,7 @@ fn written_by(peer: ambre_core::PeerId, text: &str) -> ambre_core::Payload<ambre
     let mut author = TrameState::new();
     assert!(author.adopt_session(peer, crate::test_entry(peer)));
     author
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: text.to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), text.to_owned())
         .update
         .expect("an edit writes a delta")
 }
@@ -103,11 +99,11 @@ fn held(rig: &Rig) -> VersionVector {
 fn edit(rig: &mut Rig, text: &str) -> ambre_core::Payload<ambre_core::DeltaBytes> {
     rig.state.handle_logic_command(LogicCommand::App {
         document_id: rig.document_id,
-        command: AppCommand::Trame(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(1),
-            text: text.to_owned(),
-        }),
+        command: AppCommand::Trame(gestures::write(
+            Pos::<Row>::new(1),
+            Pos::<Col>::new(1),
+            text,
+        )),
     });
     rig.state.answer_pass();
     rig.sync
@@ -186,11 +182,7 @@ fn two_by(peer: ambre_core::PeerId) -> [ambre_core::Payload<ambre_core::DeltaByt
     assert!(author.adopt_session(peer, crate::test_entry(peer)));
     ["first", "second"].map(|text| {
         author
-            .handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(0),
-                col: Pos::<Col>::new(0),
-                text: text.to_owned(),
-            })
+            .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), text.to_owned())
             .update
             .expect("an edit writes a delta")
     })
@@ -757,11 +749,7 @@ fn a_relay_that_hides_a_snapshot_and_renumbers_is_caught() {
     assert!(author.adopt_session(ALICE, crate::test_entry(ALICE)));
     let mut cell = |row: u32| {
         author
-            .handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(0),
-                text: "word".to_owned(),
-            })
+            .enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), "word".to_owned())
             .update
             .expect("an edit writes a delta")
     };
@@ -839,11 +827,11 @@ fn an_edit_before_the_identity_is_applied_under_it() {
     let before = held(&rig);
     rig.state.handle_logic_command(LogicCommand::App {
         document_id: rig.document_id,
-        command: AppCommand::Trame(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(1),
-            text: "early".to_owned(),
-        }),
+        command: AppCommand::Trame(gestures::write(
+            Pos::<Row>::new(1),
+            Pos::<Col>::new(1),
+            "early",
+        )),
     });
     assert_eq!(held(&rig), before, "a held edit reached the document");
     assert!(rig.sync.try_recv().is_err(), "a held edit was sent");
@@ -953,11 +941,7 @@ fn session_wrote(
         .iter()
         .map(|text| {
             author
-                .handle_command(TrameCommand::SetCellText {
-                    row: Pos::<Row>::new(0),
-                    col: Pos::<Col>::new(0),
-                    text: (*text).to_owned(),
-                })
+                .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), (*text).to_owned())
                 .update
                 .expect("an edit writes a delta")
         })
@@ -1095,11 +1079,11 @@ fn an_edit_the_trash_caught_travels_after_the_restore() {
     let write = |rig: &mut Rig, text: &str| {
         rig.state.handle_logic_command(LogicCommand::App {
             document_id,
-            command: AppCommand::Trame(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(1),
-                col: Pos::<Col>::new(1),
-                text: text.to_owned(),
-            }),
+            command: AppCommand::Trame(gestures::write(
+                Pos::<Row>::new(1),
+                Pos::<Col>::new(1),
+                text,
+            )),
         });
     };
     let told = |rig: &mut Rig, state| {
@@ -1186,11 +1170,11 @@ fn a_removed_member_writes_no_more_of_an_open_document() {
     let write = |rig: &mut Rig, text: &str| {
         rig.state.handle_logic_command(LogicCommand::App {
             document_id,
-            command: AppCommand::Trame(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(1),
-                col: Pos::<Col>::new(1),
-                text: text.to_owned(),
-            }),
+            command: AppCommand::Trame(gestures::write(
+                Pos::<Row>::new(1),
+                Pos::<Col>::new(1),
+                text,
+            )),
         });
     };
     let empty = held(&rig);
@@ -1255,11 +1239,11 @@ fn a_role_changed_during_the_session_gates_the_next_command() {
     role(&mut rig, Role::Viewer);
     rig.state.handle_logic_command(LogicCommand::App {
         document_id: rig.document_id,
-        command: AppCommand::Trame(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(1),
-            text: "as a viewer".to_owned(),
-        }),
+        command: AppCommand::Trame(gestures::write(
+            Pos::<Row>::new(1),
+            Pos::<Col>::new(1),
+            "as a viewer",
+        )),
     });
     rig.state.answer_pass();
     assert!(
@@ -1296,11 +1280,11 @@ fn a_right_given_back_after_a_refusal_reopens_the_document_first() {
     ready(&mut rig);
     rig.state.handle_logic_command(LogicCommand::App {
         document_id,
-        command: AppCommand::Trame(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(1),
-            text: "refused".to_owned(),
-        }),
+        command: AppCommand::Trame(gestures::write(
+            Pos::<Row>::new(1),
+            Pos::<Col>::new(1),
+            "refused",
+        )),
     });
     rig.state.answer_pass();
     rig.state.handle_logic_event(LogicEvent::SyncWarning {

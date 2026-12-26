@@ -6,7 +6,7 @@ use loro::LoroValue;
 
 use super::super::cells::SheetLines;
 use super::super::formula::relocate::{Relocation, covers};
-use super::super::validations::Verdict;
+use super::super::validations::{Verdict, hold_notice};
 use super::super::*;
 use super::cells::used_part;
 use super::held::Placed;
@@ -145,10 +145,16 @@ impl TrameState {
             }
             // The rules of the block move with it, so none of them judges it.
             let mut gate = self.gate();
+            // The block leaves its cells and lands on others: both must be
+            // open to this user.
+            let left = self.gate_of(&placed.sheet, from_index);
+            if let Some(by) = left.closing(from).or_else(|| gate.closing(to)) {
+                return Some(self.deny_write(to.top_left, by));
+            }
             if within {
                 gate.leave_out(from);
             }
-            if gate.is_open() {
+            if !gate.has_rules() {
                 None
             } else {
                 let mut warning = None;
@@ -163,15 +169,14 @@ impl TrameState {
                     match self.judge(&gate, at, &text) {
                         Verdict::Pass => {}
                         Verdict::Reject(message) => return Some(self.refuse_write(at, message)),
-                        Verdict::Warn(message) => {
-                            warning.get_or_insert((at, message));
-                        }
+                        Verdict::Closed(by) => return Some(self.deny_write(at, &by)),
+                        Verdict::Warn(notice) => hold_notice(&mut warning, at, notice),
                     }
                 }
                 warning
             }
         };
-        self.write_warning = warning.map(|(at, message)| self.warn_write(at, message));
+        self.write_warning = warning;
         None
     }
 
@@ -196,7 +201,7 @@ impl TrameState {
         if written.rules_of(&self.active_sheet) {
             display.push(self.data_rules_event());
         }
-        display.extend(self.write_warning.take());
+        display.extend(self.take_notice());
         TrameOutcome {
             display,
             update: self.flush_delta(),

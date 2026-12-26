@@ -39,6 +39,8 @@ use ambre_core::crdt::CrdtName;
 use ambre_core::schema::{migration_peer, step_fingerprint};
 use loro::{ExportMode, LoroDoc};
 
+/// The layout of each binary register.
+mod layouts;
 /// The steps of the schema migrations, checked against what each version froze.
 mod migration;
 /// The shape of a workbook, its frozen copies and its walk.

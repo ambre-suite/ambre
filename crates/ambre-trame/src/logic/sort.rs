@@ -189,7 +189,7 @@ impl TrameState {
         if self.axes().reorder_rows(sort_start, &target).is_none() {
             return TrameOutcome::display_only(vec![TrameEvent::SortComplete]);
         }
-        let edit = AxisEdit::Rows(LineEdit::Reorder);
+        let edit = AxisEdit::Rows(LineEdit::Sort);
         let walk = self.reanchor_formulas(edit, &[], self.next_index(edit, None));
         self.doc.commit();
 

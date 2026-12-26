@@ -317,13 +317,13 @@ fn with_picture(bytes_alt: &str) -> ProseState {
         pos: ambre_core::index::Pos::new(0),
         text: "Text before.".to_owned(),
     });
-    state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: hash_of('a'),
-        alt: ambre_core::Validated::new(bytes_alt),
-        size: ambre_core::Size::new(ambre_core::Px::new(200.0), ambre_core::Px::new(100.0)),
-    });
+    state.insert_picture(
+        None,
+        Some(first),
+        &hash_of('a'),
+        &ambre_core::Validated::new(bytes_alt),
+        ambre_core::Size::new(ambre_core::Px::new(200.0), ambre_core::Px::new(100.0)),
+    );
     let image = state.root_blocks()[1];
     state.handle_command(ProseCommand::SetImageAlign {
         block_id: image,
@@ -667,13 +667,13 @@ fn a_picture_that_did_not_come_back_is_a_placeholder_and_a_report_line() {
 fn an_export_waits_for_its_pictures_and_serves_other_commands() {
     let mut state = with_picture("waited");
     let first = state.root_blocks()[0];
-    state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: hash_of('a'),
-        alt: ambre_core::Validated::new("same bytes"),
-        size: ambre_core::Size::new(ambre_core::Px::new(10.0), ambre_core::Px::new(10.0)),
-    });
+    state.insert_picture(
+        None,
+        Some(first),
+        &hash_of('a'),
+        &ambre_core::Validated::new("same bytes"),
+        ambre_core::Size::new(ambre_core::Px::new(10.0), ambre_core::Px::new(10.0)),
+    );
     let before = state.export_snapshot();
     let started = state
         .handle_converted_in_family(ProseCommand::Interop(InteropRequest::Export(word_export())));
@@ -706,13 +706,13 @@ fn a_picture_added_during_the_wait_is_a_placeholder() {
     assert!(started.update.is_none());
     let asked = downloads(&mut state);
     let first = state.root_blocks()[0];
-    state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: hash_of('e'),
-        alt: ambre_core::Validated::new("late"),
-        size: ambre_core::Size::new(ambre_core::Px::new(10.0), ambre_core::Px::new(10.0)),
-    });
+    state.insert_picture(
+        None,
+        Some(first),
+        &hash_of('e'),
+        &ambre_core::Validated::new("late"),
+        ambre_core::Size::new(ambre_core::Px::new(10.0), ambre_core::Px::new(10.0)),
+    );
     let mut events = Vec::new();
     for (id, address) in asked {
         events.extend(

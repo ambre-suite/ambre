@@ -41,6 +41,8 @@ async fn each_scope_opens_its_own_entries() {
             "Merge cells",
             "Data validation...",
             "Conditional formatting...",
+            "Protect cells...",
+            "Name the cells...",
             "Comment",
         ]
     );
@@ -240,7 +242,7 @@ async fn the_filter_entries_hide_rows_and_show_them_again() {
         .unwrap_or_else(|| panic!("{boxes:?}"));
     page.all(".ambre-filter-value input")[at].click();
     page.settle().await;
-    page.press_labelled(".ambre-filter-popover button", "Apply")
+    page.press_labelled(".ambre-filter-popover button", "For everyone")
         .await;
     assert_eq!(hidden(&mut page), [false, false, true, false]);
     // The button of the header row opens the same popover.
@@ -650,6 +652,28 @@ async fn undo_and_redo_walk_the_edits_from_each_way_in() {
     }
 }
 
+/// `CHROME-713`: Undo and Redo of the header walk the edits of the workbook.
+/// Each is off while the history holds no step for it, and a reader has none.
+#[wasm_bindgen_test]
+async fn undo_and_redo_of_the_header_walk_the_workbook() {
+    const UNDO: &str = ".ambre-header-history [aria-label='Undo']";
+    const REDO: &str = ".ambre-header-history [aria-label='Redo']";
+    let mut page = Page::open().await;
+    let off = |page: &Page, selector: &str| page.el(selector).has_attribute("disabled");
+    assert!(off(&page, UNDO) && off(&page, REDO), "a fresh workbook");
+    page.type_in(".ambre-input", "x").await;
+    page.press_key("Enter", NONE).await;
+    assert_eq!(page.text(0, 0), "x");
+    assert!(!off(&page, UNDO));
+    page.press_on(UNDO).await;
+    assert_eq!(page.text(0, 0), "");
+    assert!(off(&page, UNDO) && !off(&page, REDO));
+    page.press_on(REDO).await;
+    assert_eq!(page.text(0, 0), "x");
+    page.give_role(ambre_bus::Role::Viewer).await;
+    assert!(page.all(".ambre-header-history").is_empty(), "a reader");
+}
+
 /// `TRAME-UI-155`, `TRAME-UI-169`, `TRAME-UI-161`, `TRAME-UI-171`,
 /// `TRAME-UI-165` and `TRAME-UI-092`: the formula bar, from its keys to the
 /// workbook.
@@ -870,20 +894,42 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     page.choose_at(cell(1, 0), "Conditional formatting...")
         .await;
     page.settle_later().await;
-    page.type_in(
-        "[data-section=\"trame.cond_formats\"] input.ambre-kit-text",
-        "3",
-    )
-    .await;
-    page.press_on("[aria-label=\"Add the format\"]").await;
-    assert_eq!(page.all(LINE).len(), 1, "the format is stored");
+    const VALUE: &str = "[data-section=\"trame.cond_formats\"] input[aria-label=\"Value\"]";
+    const ADD: &str = "[data-section=\"trame.cond_formats\"] .ambre-trame-protect-add";
+    const SAVE: &str = "[aria-label=\"Save the format\"]";
+    for value in ["3", "4"] {
+        page.press_on(ADD).await;
+        page.type_in(VALUE, value).await;
+        page.press_on(SAVE).await;
+    }
+    let lines = |page: &Page| page.texts("[data-rule] .ambre-trame-name-go > span");
+    let both = lines(&page);
+    assert_eq!(both.len(), 2, "the formats are stored: {both:?}");
+    // The last goes first, and its other arrow takes the focus (`TRAME-UI-318`).
+    page.all(".ambre-trame-rule-up")[1].click();
+    page.settle().await;
+    let moved = lines(&page);
+    assert_eq!([&moved[0], &moved[1]], [&both[1], &both[0]]);
+    page.settle_later().await;
+    let held = document().active_element().map(|e| e.class_name());
+    let held = held.unwrap_or_default();
+    assert!(held.contains("ambre-trame-rule-down"), "the focus: {held}");
+    // A press opens the first in its place (`TRAME-UI-316`).
+    page.press_on("[data-rule] .ambre-trame-name-go").await;
+    page.type_in(VALUE, "5").await;
+    page.press_on(SAVE).await;
+    let changed = lines(&page);
+    assert!(changed[0].contains('5'), "changed in place: {changed:?}");
+    assert_eq!(changed[1], both[0]);
+    page.press_on("[aria-label=\"Remove the format\"]").await;
+    assert_eq!(page.all(LINE).len(), 1, "one format left");
     page.press_on("[aria-label=\"Remove the format\"]").await;
     assert!(page.all(LINE).is_empty(), "the format is gone");
 
     page.choose_at(cell(1, 0), "Filter the column").await;
     page.press_labelled(".ambre-filter-popover .mode", "By values")
         .await;
-    page.press_labelled(".ambre-filter-popover button", "Apply")
+    page.press_labelled(".ambre-filter-popover button", "For everyone")
         .await;
     page.type_in(NAME, "Mine").await;
     let field = page.el(NAME);
@@ -891,4 +937,44 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     assert_eq!(page.all(LINE).len(), 1, "the view is stored");
     page.press_on("[aria-label=\"Delete the view\"]").await;
     assert!(page.all(LINE).is_empty(), "the view is gone");
+}
+
+/// `TRAME-UI-320`, `TRAME-UI-244`, `TRAME-UI-321`: a filter for this user
+/// alone writes nothing until it is saved for everyone, and the saved view
+/// takes another name. A reader gets the first gesture alone.
+#[wasm_bindgen_test]
+async fn a_user_filters_for_their_eyes_alone() {
+    const FILTER: &str = ".ambre-filter-popover";
+    const BAR: &str = ".ambre-trame-view-bar";
+    let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
+    page.choose_at(cell(1, 0), "Filter the column").await;
+    page.writes();
+    page.press_labelled(".ambre-filter-popover button", "Only for me")
+        .await;
+    assert!(page.all(FILTER).is_empty(), "the popover closed");
+    assert_eq!(page.all(BAR).len(), 1, "the bar names the view");
+    let sent = page.writes();
+    assert!(sent.iter().all(|c| !c.is_mutating()), "{sent:?}");
+
+    page.press_on(".ambre-trame-view-save").await;
+    page.press_on(".ambre-trame-view-leave").await;
+    assert!(page.all(BAR).is_empty(), "the view is left");
+    page.press_on("[aria-label=\"Rename the view\"]").await;
+    let field = "[aria-label=\"New name of the view\"]";
+    page.type_in(field, "Late only").await;
+    let input = page.el(field);
+    page.press_key_on(&input, "Enter", NONE).await;
+    assert_eq!(
+        page.texts(".ambre-trame-views .ambre-trame-rule > span"),
+        ["Late only"]
+    );
+
+    page.give_role(ambre_bus::Role::Viewer).await;
+    page.choose_in_palette("Filter the column").await;
+    let offered = page.texts(".ambre-filter-actions button");
+    assert_eq!(offered, ["Only for me", "Cancel"]);
+    page.press_labelled(".ambre-filter-popover button", "Only for me")
+        .await;
+    assert_eq!(page.all(BAR).len(), 1, "a reader has a view");
+    assert!(page.all(".ambre-trame-view-save").is_empty());
 }

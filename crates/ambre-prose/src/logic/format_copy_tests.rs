@@ -1,5 +1,6 @@
 use crate::logic::ProseState;
 use crate::logic::document::mark::MarkRoot;
+use crate::logic::gestures;
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::logic::selection::tests::{two_paragraphs, values};
 use crate::logic::styles::tests::made_style;
@@ -7,7 +8,7 @@ use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, 
 use crate::message::{
     Align, BlockId, BlockInit, BlockType, DocChar, EditMode, FormatStep, HeadingLevel, ListStyle,
     MarkAction, OrderedStyle, ParagraphKind, ParagraphStyle, ProseCommand, ProseEvent,
-    ProseRefusal, TabAlignment, TabLeader, TabStop, TodoMark,
+    ProseRefusal, StyleCommand, TabAlignment, TabLeader, TabStop, TodoMark,
 };
 use ambre_core::index::{Pos, Span};
 use ambre_core::{PrintLength, Pt};
@@ -27,12 +28,14 @@ fn copy(state: &mut ProseState, anchor: Spot, focus: Spot, step: FormatStep) -> 
 }
 
 fn mark(state: &mut ProseState, from: Spot, to: Spot, key: MarkRoot, raw: Option<&str>) {
-    let out = state.handle_command(ProseCommand::ApplyMark {
-        block_id: from.0,
-        range: Span::<DocChar>::new(from.1, to.1),
-        key: key.key(),
-        value: crate::logic::document::mark::validate_value(&key.key(), raw).ok(),
-    });
+    let out = state.handle_command(gestures::mark(
+        from.0,
+        Span::<DocChar>::new(from.1, to.1),
+        key.key(),
+        raw.and_then(|raw| {
+            crate::logic::document::mark::validate_value(&key.key(), Some(raw)).ok()
+        }),
+    ));
     assert!(out.update.is_some(), "the mark is written");
 }
 
@@ -435,7 +438,9 @@ fn a_style_deleted_after_the_take_is_not_named() {
     let (mut state, first, second) = fresh();
     let named = made_style(&mut state, at(first, 0), at(first, 5), "Centred");
     copy(&mut state, at(first, 0), at(first, 5), FormatStep::Take);
-    state.handle_command(ProseCommand::DeleteStyle { style: named });
+    state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: named,
+    }));
     copy(&mut state, at(second, 0), at(second, 5), FormatStep::Lay);
     assert_eq!(state.style_of(&second), None);
 }

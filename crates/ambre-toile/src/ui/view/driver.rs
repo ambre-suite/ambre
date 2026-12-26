@@ -4,8 +4,8 @@ use super::super::arrow;
 use super::super::comments;
 use super::super::label;
 use super::super::tool::{PressMode, Preview, Tool, ToolOutcome, is_group, resolve_group_target};
-use super::state::ToileView;
-use crate::message::{End, ToileCommand};
+use super::state::{ReAim, ToileView};
+use crate::message::{End, PathType, ToileCommand};
 use ambre_bus::{LogicCommand, Outbox, SendOutcome};
 use ambre_canvas::{PointerButton, WheelDelta};
 use ambre_commands::ModifierKeys;
@@ -41,6 +41,14 @@ pub(super) const NO_FRAME_CONTAINS: ambre_commands::TitleWords =
     ambre_commands::words!("No frame contains the selection, so nothing was added.");
 /// What the user is told when the selection is no note a split can cut
 /// (`TOILE-UI-531`).
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(super) const NO_ARROW: ambre_commands::TitleWords =
+    ambre_commands::words!("Select an arrow first.");
+/// What the user is told when no two shapes can combine (`TOILE-UI-573`).
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(super) const NO_SHAPES: ambre_commands::TitleWords =
+    ambre_commands::words!("Select two closed and unlocked shapes or more first.");
+/// What the user is told when no note can split into its lines.
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(super) const NO_LINES: ambre_commands::TitleWords =
     ambre_commands::words!("Select one unlocked note of two lines or more first.");
@@ -352,6 +360,7 @@ impl ToileView {
         // A press that the tool takes changes the selection. A select-all
         // answer that comes after it must not overwrite it (`TOILE-UI-396`).
         self.select_all_pending = false;
+        self.select_new_arrow = false;
         let prev_selection = self.selection.clone();
         let out = self.machine.pointer_down(
             world,
@@ -445,31 +454,37 @@ impl ToileView {
         let Some(end) = arrow::handle_at(path, world, tol) else {
             return false;
         };
-        // The preview runs from the end that stays put to the pointer, which is
-        // the same rubber band the connector tool draws.
-        let anchored = match arrow::endpoints(path) {
-            Some((from, to)) => match end {
-                End::From => to,
-                End::To => from,
-            },
-            None => world,
+        let stays = match end {
+            End::From => End::To,
+            End::To => End::From,
         };
-        self.preview = Some(Preview::Connector {
-            from: anchored,
-            to: world,
+        let Some(held) = super::super::tool::leaving(path, stays) else {
+            return false;
+        };
+        let kind = arrow::shown(&self.display, &id).map_or(PathType::Straight, |c| c.path_type);
+        self.arrow_drag = Some(ReAim {
+            id,
+            end,
+            held,
+            kind,
         });
-        self.arrow_drag = Some((id, end));
-        true
+        self.drag_arrow_handle(world)
     }
 
     /// Drag the grabbed endpoint. Returns whether a re-aim is in flight.
     fn drag_arrow_handle(&mut self, world: Point) -> bool {
-        if self.arrow_drag.is_none() {
+        let Some(aim) = &self.arrow_drag else {
             return false;
-        }
-        if let Some(Preview::Connector { to, .. }) = self.preview.as_mut() {
-            *to = world;
-        }
+        };
+        // The line of the arrow, from the end that stays put to the pointer.
+        self.preview = Some(Preview::Connector(super::super::tool::wire_shown(
+            &self.display,
+            aim.kind,
+            |_| aim.held,
+            world,
+            self.pick(),
+            None,
+        )));
         self.needs_full = true;
         true
     }
@@ -478,7 +493,7 @@ impl ToileView {
     /// release over empty board leaves the arrow where it was rather than
     /// breaking it. Returns whether a re-aim was in flight.
     fn release_arrow_handle(&mut self, world: Point) -> bool {
-        let Some((id, end)) = self.arrow_drag.take() else {
+        let Some(ReAim { id, end, .. }) = self.arrow_drag.take() else {
             return false;
         };
         self.preview = None;

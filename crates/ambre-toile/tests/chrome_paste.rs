@@ -47,7 +47,7 @@ async fn the_split_leads_the_bar_with_its_label() {
                 bar=shown
                 model=RwSignal::new(None)
                 on_command=Callback::new(move |id| fired.set(Some(id)))
-                on_style=Callback::new(|_| {})
+                edits=RwSignal::new(Vec::new())
                 cover=RwSignal::default()
             />
         }
@@ -91,14 +91,19 @@ fn the_split_leads_the_quick_sheet() {
     Owner::new().set();
     let shown = RwSignal::new(Some(bar(Some(menu::SPLIT_LINES))));
     let mut model = ambre_toile::ui::style::StyleModel {
+        wire: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: Default::default(),
-        kind: ambre_toile::ui::style::Styled::Elements,
+        on: ambre_toile::ui::style::Styled::Elements(Vec::new()),
         placement: None,
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
         text: None,
+        marks: Default::default(),
+        layout: None,
+        combines: Default::default(),
+        locks: Default::default(),
     };
     model.kinds.push(ambre_toile::message::ElementKind::Sticky);
     let entries = quick_entries(shown, RwSignal::new(Some(model)));

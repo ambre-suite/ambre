@@ -320,7 +320,8 @@ impl ProseUiState {
             });
         }
         let cursor = self.cursor?;
-        let (table, shape, cell, _) = self.cell_place(cursor.block_id)?;
+        let block = self.focused_cell().unwrap_or(cursor.block_id);
+        let (table, shape, cell, _) = self.cell_place(block)?;
         let held = shape.cells.get(cell)?;
         let rect = CellRect::spanning(
             CellPos::new(held.rows.start, held.cols.start),

@@ -6,7 +6,7 @@ use ambre_core::id::{Element, Id};
 use kurbo::Vec2;
 
 use super::ToileState;
-use super::codec::{has_type, kind_of, rotation_of, store_corner, stored_rect};
+use super::codec::{has_type, kind_of, rotation_of, store_corner, stored_box};
 use crate::logic::document::values::{ElementKind, NodeId};
 use crate::message::{Placed, Side};
 
@@ -79,6 +79,7 @@ impl ToileState {
         delta: Vec2,
         moved: &mut HashSet<Id<Element>>,
     ) {
+        self.store_as_drawn(root);
         let mut content = HashSet::default();
         self.collect_content(root, &mut content);
         for id in content {
@@ -86,7 +87,10 @@ impl ToileState {
                 && moved.insert(id.clone())
                 && !has_type(&em, ElementKind::Group)
             {
-                store_corner(&em, stored_rect(&em).origin() + delta);
+                store_corner(&em, stored_box(&em).as_stored().origin() + delta);
+                if let Some(solved) = self.solved.get_mut(&id) {
+                    *solved = *solved + delta;
+                }
                 self.update_bounds(&id, &em);
             }
         }
@@ -103,7 +107,7 @@ impl ToileState {
             }
         } else {
             Placed {
-                bounds: stored_rect(&em),
+                bounds: self.drawn_box(id, &em),
                 turn: rotation_of(&em),
             }
         };
@@ -158,6 +162,10 @@ impl ToileState {
             })
             .collect();
 
+        let dropped: Vec<_> = joins
+            .iter()
+            .filter_map(|(root, frame)| Some((root.clone(), frame.clone()?)))
+            .collect();
         let mut taken: Vec<(Id<Element>, Vec<Id<Element>>)> = Vec::new();
         for (root, frame) in joins {
             let mut held = false;
@@ -179,6 +187,7 @@ impl ToileState {
         for (frame, members) in &taken {
             self.frame_children_inner(frame, members, &[]);
         }
+        self.rank_in_frames(&dropped);
         if !taken.is_empty() {
             self.rematerialize_layers();
         }

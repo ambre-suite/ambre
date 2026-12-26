@@ -1,5 +1,5 @@
 use super::*;
-use crate::message::{ElementKind, ElementStyle, ShapeKind};
+use crate::message::{ElementKind, ElementStyle, FlowShape, ShapeKind};
 use ambre_core::StoredBoard;
 use ambre_draw::Affine;
 
@@ -25,6 +25,8 @@ fn elem(geom: DisplayGeom, bounds: Rect, transform: Affine) -> DisplayElement {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     }
 }
 
@@ -70,6 +72,28 @@ fn triangle_fill() {
     );
     assert!(hit(&e, Point::new(50.0, 80.0))); // near the base center
     assert!(!hit(&e, Point::new(5.0, 5.0))); // top corner, outside apex
+}
+
+/// `TOILE-UI-005`: a flow shape is hit inside its outline, and missed in the
+/// corner of its box the outline leaves out.
+#[test]
+fn a_flow_shape_is_hit_inside_its_outline_alone() {
+    let bounds = Rect::new(0.0, 0.0, 100.0, 60.0);
+    for (shape, inside, outside) in [
+        (FlowShape::Diamond, (50.0, 2.0), (20.0, 5.0)),
+        (FlowShape::Parallelogram, (98.0, 2.0), (2.0, 2.0)),
+        (FlowShape::Cylinder, (50.0, 1.0), (2.0, 2.0)),
+        (FlowShape::Hexagon, (1.0, 30.0), (3.0, 3.0)),
+    ] {
+        let e = elem(
+            DisplayGeom::Flow(shape, String::new().into()),
+            bounds,
+            Affine::IDENTITY,
+        );
+        assert!(hit(&e, bounds.center()), "{shape:?} at its centre");
+        assert!(hit(&e, inside.into()), "{shape:?} at {inside:?}");
+        assert!(!hit(&e, outside.into()), "{shape:?} at {outside:?}");
+    }
 }
 
 #[test]

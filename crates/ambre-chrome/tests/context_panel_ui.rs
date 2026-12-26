@@ -613,10 +613,11 @@ async fn the_subtitle_counts_the_selection_under_the_title() {
     );
 }
 
-/// The header of the panel holds one control, the collapse button: no
-/// control moves the panel to the other side (`CHROME-242`).
+/// The header of the panel holds the collapse button, after the button of a
+/// second view when the application has one. No control moves the panel to
+/// the other side (`CHROME-242`).
 #[wasm_bindgen_test]
-async fn the_panel_header_holds_the_collapse_button_alone() {
+async fn the_panel_header_holds_the_collapse_button_and_the_second_view() {
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
     let root = mount_panel(prefs);
     leptos::task::tick().await;
@@ -630,4 +631,12 @@ async fn the_panel_header_holds_the_collapse_button_alone() {
     leptos::task::tick().await;
     assert_eq!(prefs.fold.get_untracked(), Fold::Rail);
     assert_eq!(prefs.side.get_untracked(), DockSide::Right);
+    let aside = Callback::new(|()| view! { <button aria-label="Review"></button> }.into_any());
+    let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+    let root = mount_in_container(move || {
+        view! { <ContextPanel prefs=prefs title="Caret" sections=two_sections() aside=Some(aside) cover=cover /> }
+    });
+    leptos::task::tick().await;
+    let head = labels(&root, ".ambre-ctx-head button");
+    assert_eq!(head, ["Review", "Collapse the panel"]);
 }

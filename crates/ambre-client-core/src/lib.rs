@@ -7,6 +7,8 @@
 
 #![forbid(unsafe_code)]
 
+/// The number a cell holds and a chart draws.
+pub mod cell_float;
 /// The settings of the user that each name one channel: its level and its visibility.
 pub mod channel_settings;
 /// The files a copy of pictures still owes, and the bound they share.
@@ -32,6 +34,7 @@ pub mod locale;
 /// The typed catalogue of the user settings, and the boot hint.
 pub mod settings;
 
+pub use cell_float::CellFloat;
 pub use channel_settings::{
     ChannelPrefs, ChannelSetting, ChannelSettingKey, ChannelValue, ChannelVisibility, Muting,
     NotifyLevel,

@@ -3,11 +3,10 @@
 //! this device first. Each end passes through a question.
 
 use ambre_bus::{Browser, DeviceName, OpenSession, SessionAsk, SessionPlace, System};
-use ambre_chrome::Openness;
 use ambre_chrome::commands::{tr, trf};
-use ambre_core::{Flag as _, Instant, Relayed, StaticKey};
+use ambre_chrome::{Openness, day_of};
+use ambre_core::{Flag as _, StaticKey};
 use leptos::prelude::*;
-use wasm_bindgen::JsValue;
 
 use super::parts::{self, Look, Voice};
 use crate::devices::{Asked, Devices, List, Listed};
@@ -39,35 +38,11 @@ fn device_label(device: Option<DeviceName>) -> String {
     trf!("{browser} on {system}", browser = browser, system = system)
 }
 
-/// The day of `at` in the reader's zone and the interface language, with its
-/// year when it is not this one. `None` for today.
-fn day(at: Instant<Relayed>) -> Option<String> {
-    let now = js_sys::Date::new_0();
-    let date = js_sys::Date::new(&JsValue::from_f64(at.get() as f64));
-    let same_year = date.get_full_year() == now.get_full_year();
-    if same_year && date.get_month() == now.get_month() && date.get_date() == now.get_date() {
-        return None;
-    }
-    let options = js_sys::Object::new();
-    let year = (!same_year).then_some(("year", "numeric"));
-    for (key, value) in [("day", "numeric"), ("month", "long")]
-        .into_iter()
-        .chain(year)
-    {
-        let _ = js_sys::Reflect::set(&options, &key.into(), &value.into());
-    }
-    let tag = match ambre_chrome::language() {
-        ambre_chrome::commands::Locale::En => "en-GB",
-        ambre_chrome::commands::Locale::Fr => "fr",
-    };
-    Some(date.to_locale_date_string(tag, &options).into())
-}
-
 /// When the device signed in and when it was last used. The last use of this
 /// device is now, so its row leaves it out.
 fn times(session: &OpenSession) -> String {
     let signed_in = session.signed_in_at.map(|at| {
-        day(at).map_or_else(
+        day_of(at).map_or_else(
             || tr!("Signed in today").to_owned(),
             |day| trf!("Signed in {}", day),
         )
@@ -75,7 +50,7 @@ fn times(session: &OpenSession) -> String {
     if session.place == SessionPlace::Here {
         return signed_in.unwrap_or_default();
     }
-    let used = day(session.last_used_at);
+    let used = day_of(session.last_used_at);
     match (signed_in, used) {
         (Some(signed_in), None) => trf!("{}, used today", signed_in),
         (Some(signed_in), Some(used)) => trf!(

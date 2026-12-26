@@ -9,6 +9,8 @@
 pub(in crate::engine) mod jpeg;
 /// The pixel work the decoders share: the scale, the turn and the EXIF orientation.
 pub(super) mod pixels;
-/// The PNG and GIF decoders.
+/// The PNG decoder, and the bounds the GIF decoder shares.
+pub(in crate::engine) mod png;
+/// The GIF decoder.
 #[cfg(feature = "images")]
 pub(in crate::engine) mod raster;

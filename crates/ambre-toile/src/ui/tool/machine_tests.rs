@@ -13,6 +13,8 @@ use super::super::select::ROTATE_OFFSET;
 use super::super::select::SelectOutcome;
 use super::*;
 use crate::message::{DisplayElement, DisplayGeom, DisplayNode, ElementKind, ElementStyle};
+use crate::ui::tool::drawn::CLICK_SHAPE_SIZE;
+use crate::ui::tool::geometry::nearest_anchor;
 use ambre_core::StoredBoard;
 use ambre_draw::{Affine, Vec2};
 
@@ -41,6 +43,8 @@ fn rect_elem(id: &str, bounds: Rect) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -58,6 +62,8 @@ fn frame_elem(id: &str, bounds: Rect, title: &str) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -83,6 +89,8 @@ fn group_node(id: &str, bounds: Rect, parent: Option<&str>) -> DisplayNode {
         link: None,
         group: parent.map(|p| Id::<Element>::from_text(p.to_owned())),
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -486,18 +494,16 @@ fn draw_rect(
     let mut m = ToolMachine::new();
     m.set_snap(snap);
     m.set_grid(grid);
-    m.set_tool(Tool::Shape(ShapeKind::Rect));
+    m.set_tool(Tool::Shape(DrawnShape::Rectangle));
     let _ = m.pointer_down(from, to_screen(&cam, from), &[], &disp, &cam, None);
     let _ = m.pointer_move(to);
     let preview = match m.preview() {
-        Some(Preview::Shape { rect, .. }) => Some(rect),
+        Some(Preview::Shape { area, .. }) => Some(area.rect),
         _ => None,
     };
     match m.pointer_up(to, &disp) {
-        ToolOutcome::Command(ToileCommand::CreateElement { at, size, .. }) => {
-            (preview, Rect::from_origin_size(at, size))
-        }
-        other => panic!("expected CreateElement, got {other:?}"),
+        ToolOutcome::Command(ToileCommand::DrawShape { area, .. }) => (preview, area.rect),
+        other => panic!("expected DrawShape, got {other:?}"),
     }
 }
 
@@ -733,7 +739,7 @@ fn hover_handle_only_for_a_single_select_at_rest() {
     ];
     assert_eq!(m.hover_handle(&sel_ab, &disp, &cam, se), None);
     // A creation tool is armed -> never a resize hover.
-    m.set_tool(Tool::Shape(ShapeKind::Rect));
+    m.set_tool(Tool::Shape(DrawnShape::Rectangle));
     assert_eq!(m.hover_handle(&sel_a, &disp, &cam, se), None);
     // Mid-drag -> the hover query is silent (the drag cursor takes over).
     m.set_tool(Tool::Select);
@@ -853,7 +859,7 @@ fn empty_display() -> DisplayViewport {
 #[test]
 fn shape_drag_emits_create_at_drag_rect() {
     let mut m = ToolMachine::new();
-    m.set_tool(Tool::Shape(ShapeKind::Ellipse));
+    m.set_tool(Tool::Shape(DrawnShape::Ellipse));
     let disp = empty_display();
     let cam = cam();
     let start = Point::new(20.0, 30.0);
@@ -863,15 +869,15 @@ fn shape_drag_emits_create_at_drag_rect() {
     assert!(matches!(
         m.preview(),
         Some(Preview::Shape {
-            kind: ShapeKind::Ellipse,
+            shape: DrawnShape::Ellipse,
             ..
         })
     ));
     match m.pointer_up(Point::new(120.0, 130.0), &disp) {
-        ToolOutcome::Command(ToileCommand::CreateElement { kind, at, size, .. }) => {
-            assert_eq!(kind, ElementKind::Shape(ShapeKind::Ellipse));
-            assert_eq!(at, Point::new(20.0, 30.0));
-            assert_eq!(size, ambre_draw::Size::new(100.0, 100.0));
+        ToolOutcome::Command(ToileCommand::DrawShape { shape, area, .. }) => {
+            assert_eq!(shape, DrawnShape::Ellipse);
+            let drawn = Rect::new(20.0, 30.0, 120.0, 130.0);
+            assert_eq!(area, DrawnArea::upright(drawn));
         }
         other => panic!("expected CreateElement, got {other:?}"),
     }
@@ -969,17 +975,58 @@ fn the_highlighter_streams_a_point_and_writes_nothing() {
     assert!(!m.is_active());
 }
 
+/// `TOILE-UI-554`: a line runs from the press to the release, along an axis too,
+/// and its preview is the commit. A click draws a level line of the default
+/// width, and a snapping grid takes its two ends.
+#[test]
+fn a_line_runs_from_the_press_to_the_release() {
+    let draw = |from: Point, to: Point| {
+        let mut m = ToolMachine::new();
+        m.set_tool(Tool::Shape(DrawnShape::Line));
+        let (disp, cam) = (empty_display(), cam());
+        m.pointer_down(from, to_screen(&cam, from), &[], &disp, &cam, None);
+        m.pointer_move(to);
+        let shown = match m.preview() {
+            Some(Preview::Shape { area, .. }) => Some(area),
+            _ => None,
+        };
+        match m.pointer_up(to, &disp) {
+            ToolOutcome::Command(ToileCommand::DrawShape { area, .. }) => (shown, area),
+            other => panic!("expected DrawShape, got {other:?}"),
+        }
+    };
+    let from = Point::new(20.0, 30.0);
+    for to in [(140.0, 30.0), (20.0, 110.0), (90.0, -40.0), (-60.0, 100.0)] {
+        let (shown, area) = draw(from, to.into());
+        assert_eq!(area, DrawnArea::line(from, to.into()));
+        assert_eq!(shown, Some(area));
+    }
+    let (_, clicked) = draw(from, from);
+    let far = from + ambre_draw::Vec2::new(CLICK_SHAPE_SIZE.width, 0.0);
+    assert_eq!(clicked, DrawnArea::line(from, far));
+    let step = Some(Px::<Board>::new(40.0));
+    let snapped = crate::ui::tool::drawn::dragged_shape(
+        DrawnShape::Line,
+        from,
+        Point::new(141.0, 33.0),
+        step,
+        Px::<Board>::new(3.0),
+    );
+    let ends = (Point::new(40.0, 40.0), Point::new(160.0, 40.0));
+    assert_eq!(snapped, Some(DrawnArea::line(ends.0, ends.1)));
+}
+
 #[test]
 fn shape_click_uses_default_size() {
     let mut m = ToolMachine::new();
-    m.set_tool(Tool::Shape(ShapeKind::Rect));
+    m.set_tool(Tool::Shape(DrawnShape::Rectangle));
     let disp = empty_display();
     let cam = cam();
     let at = Point::new(5.0, 5.0);
     m.pointer_down(at, to_screen(&cam, at), &[], &disp, &cam, None);
     match m.pointer_up(at, &disp) {
-        ToolOutcome::Command(ToileCommand::CreateElement { size, .. }) => {
-            assert_eq!(size, CLICK_SHAPE_SIZE);
+        ToolOutcome::Command(ToileCommand::DrawShape { area, .. }) => {
+            assert_eq!(area.rect.size(), CLICK_SHAPE_SIZE);
         }
         other => panic!("expected CreateElement, got {other:?}"),
     }
@@ -1070,11 +1117,11 @@ fn connector_anchor_to_anchor_emits_create_connector() {
     let disp = viewport(vec![a, b]);
     let cam = cam();
     let mut m = ToolMachine::new();
-    m.set_tool(Tool::Connector);
+    m.set_tool(Tool::Connector(ArrowPick::LastUsed));
     // Press near the right edge of a (nearest anchor = Right), release inside b.
     let down = Point::new(95.0, 50.0);
     m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
-    assert!(matches!(m.preview(), Some(Preview::Connector { .. })));
+    assert!(matches!(m.wire_shown(&disp), Some(Preview::Connector(_))));
     match m.pointer_up(Point::new(350.0, 50.0), &disp) {
         ToolOutcome::Command(ToileCommand::CreateConnector {
             from, to, arrows, ..
@@ -1090,13 +1137,35 @@ fn connector_anchor_to_anchor_emits_create_connector() {
     }
 }
 
+/// `TOILE-370`: the preview of an arrow starts on the outline of the shape,
+/// where the arrow will, and not on its box.
+#[test]
+fn a_connector_preview_starts_on_the_outline() {
+    let mut a = rect_elem("a", Rect::new(0.0, 0.0, 100.0, 100.0));
+    if let DisplayNode::Element(e) = &mut a {
+        e.kind = ElementKind::Shape(ShapeKind::Triangle);
+        e.geom = DisplayGeom::Triangle(Default::default());
+    }
+    let disp = viewport(vec![a]);
+    let cam = cam();
+    let mut m = ToolMachine::new();
+    m.set_tool(Tool::Connector(ArrowPick::LastUsed));
+    let down = Point::new(70.0, 60.0);
+    m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
+    let Some(Preview::Connector(shown)) = m.wire_shown(&disp) else {
+        panic!("a drag from a shape previews an arrow");
+    };
+    let from = crate::ui::arrow::endpoints(&shown.line).expect("a line").0;
+    assert!(from.distance(Point::new(75.0, 50.0)) < 1e-6, "{from:?}");
+}
+
 #[test]
 fn connector_release_on_empty_emits_nothing() {
     let a = rect_elem("a", Rect::new(0.0, 0.0, 100.0, 100.0));
     let disp = viewport(vec![a]);
     let cam = cam();
     let mut m = ToolMachine::new();
-    m.set_tool(Tool::Connector);
+    m.set_tool(Tool::Connector(ArrowPick::LastUsed));
     let down = Point::new(50.0, 50.0);
     m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
     assert!(matches!(
@@ -1136,7 +1205,7 @@ fn an_arrow_end_binds_the_outline_under_it_not_the_box() {
         let cam = cam();
         let bound = |release: Point| {
             let mut m = ToolMachine::new();
-            m.set_tool(Tool::Connector);
+            m.set_tool(Tool::Connector(ArrowPick::LastUsed));
             let down = Point::new(95.0, 50.0);
             m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
             match m.pointer_up(release, &disp) {
@@ -1214,7 +1283,7 @@ fn escape_on_the_select_tool_reports_no_tool_change() {
 #[test]
 fn switching_tools_cancels_in_flight_gesture() {
     let mut m = ToolMachine::new();
-    m.set_tool(Tool::Shape(ShapeKind::Rect));
+    m.set_tool(Tool::Shape(DrawnShape::Rectangle));
     let disp = empty_display();
     let cam = cam();
     let p = Point::new(10.0, 10.0);

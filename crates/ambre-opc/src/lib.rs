@@ -18,6 +18,8 @@
 //! alone, the zip and its bounds. Its own index, a `mimetype` entry and a
 //! manifest, is the [`odf`] module's.
 
+/// The tree of one part, each name with its namespace.
+pub mod dom;
 /// The bound on the XML tree a reader builds from one part.
 pub mod tree;
 /// The XML reader and writer of the package's own parts.
@@ -37,3 +39,4 @@ pub use package::{
     RelType, Relationship, odf, root,
 };
 pub use tree::{MAX_ATTR_BYTES, MAX_TREE_NODES, TreeBudget, TreeTooLarge};
+pub use xml::XmlWriter;

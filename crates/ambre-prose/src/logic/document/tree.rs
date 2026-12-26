@@ -221,7 +221,7 @@ pub(super) fn block_fields(tree: &LoroTree, id: &impl BlockRef) -> Option<Fields
 }
 
 /// Whether the block itself carries the hiding marker.
-fn carries_hiding(tree: &LoroTree, id: &TreeID) -> bool {
+pub(crate) fn carries_hiding(tree: &LoroTree, id: &TreeID) -> bool {
     #[cfg(test)]
     CHECKS.with(|checks| checks.set(checks.get() + 1));
     tree.get_meta(*id)
@@ -279,6 +279,22 @@ pub(crate) fn heading_level_of(tree: &LoroTree, id: &impl BlockRef) -> Option<St
     u8::try_from(read_i64(&attrs, AttrKey::Level)?)
         .ok()
         .map(StoredLevel::from_stored)
+}
+
+/// The language a live code block carries. `None` for any other block, and for
+/// a plain one.
+#[must_use]
+pub(crate) fn code_lang_of(
+    tree: &LoroTree,
+    id: &impl BlockRef,
+) -> Option<ambre_core::Validated<crate::message::CodeLang>> {
+    if block_type_of(tree, id) != Some(BlockType::CodeBlock) {
+        return None;
+    }
+    match attrs_read(tree, id)?.get(AttrKey::Lang)?.into_value() {
+        Ok(loro::LoroValue::String(tag)) => ambre_core::Validated::parse(tag.to_string()).ok(),
+        _ => None,
+    }
 }
 
 /// The marker a live list item carries.
@@ -475,7 +491,6 @@ pub(crate) fn nesting_allows(tree: &LoroTree, parent: Option<TreeID>, child: Blo
 /// scaffolding. A caller that meets `None` holds a document it must not open.
 pub(crate) fn seed(doc: &LoroDoc) -> Option<TreeID> {
     let meta = meta(doc);
-    meta.insert(MetaKey::Title, "").ok()?;
     meta.insert(MetaKey::Pageless, false).ok()?;
     if !write_page_format(doc, Orientation::Portrait, A4_WIDTH, A4_HEIGHT) {
         return None;

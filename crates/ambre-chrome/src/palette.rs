@@ -18,6 +18,7 @@
 use ambre_commands::{Chip, Command, CountedTitle, Home, KeyBinding, Locale, TitleWords, shared};
 use ambre_core::id::{Channel, Id, User};
 use ambre_core::index::{Axis, Circular, Delta, Len, Pos};
+use ambre_core::search::FindText;
 use ambre_core::{Commands, StaticKey};
 use leptos::html;
 use leptos::prelude::*;
@@ -212,6 +213,14 @@ pub fn rows<'a>(
         .collect()
 }
 
+/// The text the find row offers to find: what the user typed, trimmed.
+/// `None` for a blank query, and for one that asks for commands alone
+/// (`CHROME-094`).
+fn sought(query: &str) -> Option<FindText> {
+    let text = query.trim();
+    FindText::new(text.to_owned()).filter(|_| !text.starts_with('>'))
+}
+
 /// The glyph resolver of a table that declares none.
 fn no_icon(_: &Command) -> Option<icondata::Icon> {
     None
@@ -235,6 +244,8 @@ enum Chosen {
     Entry(PaletteKey),
     Command(StaticKey<Commands>),
     Shell(ShellRow),
+    /// Find the typed text in the document.
+    Find,
 }
 
 /// The command palette overlay.
@@ -276,6 +287,14 @@ pub fn CommandPalette(
     /// Runs the row of the shell chosen.
     #[prop(optional)]
     on_shell: Option<Callback<ShellRow>>,
+    /// The commands whose home region does not show them. Their rows name no
+    /// region (`CHROME-157`).
+    #[prop(default = &[])]
+    untagged: &'static [StaticKey<Commands>],
+    /// Finds a text in the document. A page that hands it gets the find row,
+    /// last under the rows that match (`CHROME-718`).
+    #[prop(optional_no_strip)]
+    on_find: Option<Callback<FindText>>,
 ) -> impl IntoView {
     let query = RwSignal::new(String::new());
     let focused = RwSignal::new(Pos::<PaletteLine>::ZERO);
@@ -298,49 +317,55 @@ pub fn CommandPalette(
     let rows = Memo::new(move |_| {
         let entries = entries.map(|e| e.get()).unwrap_or_default();
         let counted = |id| counted.and_then(|title| title.run(id));
-        self::rows(
-            &entries,
-            table,
-            &counted,
-            shell,
-            &query.get(),
-            &crate::language(),
-        )
-        .into_iter()
-        // The rows a reader gets change no document (`CHROME-696`).
-        .filter(|row| match row {
-            PaletteRow::Command(c) => access.offers(c.id),
-            _ => true,
-        })
-        .map(|row| match row {
-            PaletteRow::Entry(e) => Drawn {
-                chosen: Chosen::Entry(e.key),
-                label: e.label.clone(),
-                hint: e.hint,
-                icon: None,
-                home: None,
-                chord: None,
-            },
-            PaletteRow::Command(c) => Drawn {
-                chosen: Chosen::Command(c.id),
-                label: counted(c.id)
-                    .unwrap_or_else(|| c.title.pick(&crate::language()))
-                    .into_string(),
-                hint: None,
-                icon: icon(c),
-                home: Some(c.home),
-                chord: c.chip(),
-            },
-            PaletteRow::Shell(row) => Drawn {
-                chosen: Chosen::Shell(row),
-                label: row.title().pick(&crate::language()).into_string(),
-                hint: None,
-                icon: Some(row.icon()),
-                home: Some(row.home()),
-                chord: row.chord().map(Chip::Chord),
-            },
-        })
-        .collect::<Vec<_>>()
+        let query = query.get();
+        let find = on_find.and_then(|_| sought(&query)).map(|text| Drawn {
+            chosen: Chosen::Find,
+            label: ambre_commands::trf!(
+                "Find \u{201c}{text}\u{201d} in the document",
+                text = text.as_str()
+            ),
+            hint: None,
+            icon: Some(icondata::LuTextSearch),
+            home: None,
+            chord: None,
+        });
+        self::rows(&entries, table, &counted, shell, &query, &crate::language())
+            .into_iter()
+            // The rows a reader gets change no document (`CHROME-696`).
+            .filter(|row| match row {
+                PaletteRow::Command(c) => access.offers(c.id),
+                _ => true,
+            })
+            .map(|row| match row {
+                PaletteRow::Entry(e) => Drawn {
+                    chosen: Chosen::Entry(e.key),
+                    label: e.label.clone(),
+                    hint: e.hint,
+                    icon: None,
+                    home: None,
+                    chord: None,
+                },
+                PaletteRow::Command(c) => Drawn {
+                    chosen: Chosen::Command(c.id),
+                    label: counted(c.id)
+                        .unwrap_or_else(|| c.title.pick(&crate::language()))
+                        .into_string(),
+                    hint: None,
+                    icon: icon(c),
+                    home: (!untagged.contains(&c.id)).then_some(c.home),
+                    chord: c.chip(),
+                },
+                PaletteRow::Shell(row) => Drawn {
+                    chosen: Chosen::Shell(row),
+                    label: row.title().pick(&crate::language()).into_string(),
+                    hint: None,
+                    icon: Some(row.icon()),
+                    home: Some(row.home()),
+                    chord: row.chord().map(Chip::Chord),
+                },
+            })
+            .chain(find)
+            .collect::<Vec<_>>()
     });
 
     let run = move |chosen: Chosen| {
@@ -355,6 +380,12 @@ pub fn CommandPalette(
             Chosen::Shell(row) => {
                 if let Some(on_shell) = on_shell {
                     on_shell.run(row);
+                }
+            }
+            Chosen::Find => {
+                let typed = query.get_untracked();
+                if let (Some(on_find), Some(text)) = (on_find, sought(&typed)) {
+                    on_find.run(text);
                 }
             }
         }

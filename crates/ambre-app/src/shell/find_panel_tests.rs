@@ -113,6 +113,7 @@ async fn the_find_keys_of_the_board_open_step_both_ways_and_close() {
         toasts: ambre_chrome::Toasts::new(),
         dialogs: ToileDialogs::new(),
         scope: RwSignal::new(Default::default()),
+        live_start: RwSignal::new(ambre_toile::message::Broadcast::Broadcasting),
     };
     let mut keymap = Keymap::new();
     ambre_toile::chrome::bind_keys(&mut keymap);
@@ -254,4 +255,39 @@ async fn the_panel_and_its_controls_stay_inside_the_page() {
         drop(mounted);
         frame.remove();
     }
+}
+
+/// `CHROME-704`: a press on the entry of the Ambre menu opens the find panel
+/// of a sheet.
+#[wasm_bindgen_test]
+async fn the_ambre_menu_opens_the_find_panel_of_a_sheet() {
+    let mut page = Page::with(FRUIT).await;
+    page.press_on(".ambre-brand .ambre-header-menu-button")
+        .await;
+    let entry = page.texts(".ambre-menu-find");
+    assert_eq!(entry, ["Find and replace...Ctrl+F"]);
+    page.press_on(".ambre-menu-find").await;
+    assert_eq!(page.all(FIELD).len(), 1);
+}
+
+/// `CHROME-718`, `CHROME-719`: a text typed in the palette of a sheet that
+/// names no command leaves the find row alone. Enter opens the panel on that
+/// text, and the cell of the first match is active.
+#[wasm_bindgen_test]
+async fn the_palette_finds_a_typed_text_in_the_sheet() {
+    const PALETTE: &str = ".ambre-palette-query";
+    let mut page = Page::with(FRUIT).await;
+    page.press_key("k", PRIMARY).await;
+    page.type_in(PALETTE, "apple").await;
+    assert_eq!(
+        page.texts(".ambre-palette-row"),
+        ["Find \u{201c}apple\u{201d} in the document"]
+    );
+    let query = page.el(PALETTE);
+    let _ = page.press_key_on(&query, "Enter", NONE).await;
+    assert!(page.all(".ambre-palette-modal[open]").is_empty());
+    let field: web_sys::HtmlInputElement = page.el(FIELD).unchecked_into();
+    assert_eq!(field.value(), "apple");
+    assert_eq!(page.range(), "A2");
+    assert_eq!(page.texts(".ambre-find-count"), ["1 of 3"]);
 }

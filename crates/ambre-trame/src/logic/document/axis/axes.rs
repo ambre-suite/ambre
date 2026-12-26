@@ -326,57 +326,6 @@ impl<'a> Axes<'a> {
         Some(())
     }
 
-    /// Delete the line at `at`: every element of its uid this peer holds, the
-    /// hidden ones too (`TRAME-269`). Returns what it removed, `None` past the
-    /// end.
-    ///
-    /// `layout` is the layout of the lists before the call, when the caller
-    /// holds one. The slots are then read from it, not from the list. The call
-    /// removes the line from `layout` too, so the next delete of one commit
-    /// reads the layout after this one. `layout` turns `None` where the view
-    /// cannot follow the list, and a later delete then reads the list.
-    pub(crate) fn delete<L: AxisOrder>(
-        &self,
-        layout: &mut Option<SheetIndex>,
-        at: Pos<L>,
-    ) -> Option<Removed> {
-        let list = self.list::<L>();
-        let cached = layout
-            .as_ref()
-            .map(L::view)
-            .filter(|view| view.read_state() == LineRead::Clean);
-        #[cfg(test)]
-        if let Some(view) = cached {
-            assert_eq!(*view, self.read_view::<L>(), "the layout is the list's");
-        }
-        let read;
-        let view = match cached {
-            Some(view) => view,
-            None => {
-                read = self.read_view::<L>();
-                &read
-            }
-        };
-        let uid = view.uid(at)?;
-        let slots = view.slots_of(&uid);
-        // An undo that puts an element back while a peer moved it leaves the
-        // list holding it twice: the purge names each element once.
-        let mut elements: Vec<Element> = Vec::with_capacity(slots.len());
-        for element in slots.iter().filter_map(|slot| view.elements.get(*slot)) {
-            if !elements.contains(element) {
-                elements.push(*element);
-            }
-        }
-        let next = layout
-            .take()
-            .and_then(|index| index.without_line::<L>(&uid));
-        for slot in slots {
-            list.delete(slot.to_index()?, 1).ok()?;
-        }
-        *layout = next;
-        Some(Removed { uid, elements })
-    }
-
     /// Remove for good up to `budget` elements of axis `L` that a register of
     /// an ended session hides, in list order. Remove each register left with
     /// nothing to hide too (`TRAME-305`). An element a register of a running

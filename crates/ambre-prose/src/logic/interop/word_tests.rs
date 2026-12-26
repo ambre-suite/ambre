@@ -19,6 +19,22 @@ use crate::message::{
 const IMPORTED_AT: ambre_core::Instant<ambre_core::Authored> =
     ambre_core::Instant::<ambre_core::Authored>::new(1_800_000_000_000);
 
+/// The file `state` writes in the format `export`.
+fn exported(
+    state: &mut ProseState,
+    export: ExportFormat,
+) -> ambre_core::Payload<ambre_client_core::FileBytes> {
+    state
+        .handle_converted_in_family(ProseCommand::Interop(InteropRequest::Export(export)))
+        .display
+        .into_iter()
+        .find_map(|event| match event {
+            ProseEvent::Interop(InteropAnswer::ExportReady { file, .. }) => Some(file.data),
+            _ => None,
+        })
+        .expect("the export answers with a file")
+}
+
 /// The document `state` holds, written as `package` and read into a fresh
 /// document.
 pub(super) fn round_trip(state: &mut ProseState, package: TextPackage) -> ProseState {
@@ -33,20 +49,11 @@ pub(super) fn round_trip(state: &mut ProseState, package: TextPackage) -> ProseS
             ImportFormat::OpenDocument,
         ),
     };
-    let outcome =
-        state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Export(export)));
-    let file = outcome
-        .display
-        .into_iter()
-        .find_map(|event| match event {
-            ProseEvent::Interop(InteropAnswer::ExportReady { file, .. }) => Some(file),
-            _ => None,
-        })
-        .expect("the export answers with a file");
+    let data = exported(state, export);
     let mut again = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document is built");
     again.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Import(ProseImport {
         format: import,
-        data: file.data,
+        data,
         now: IMPORTED_AT,
         zone: TimeZone::UTC,
     })));
@@ -232,5 +239,41 @@ fn a_round_trip_returns_the_fill_of_a_cell() {
         assert_eq!(fill(1, 0), Some(peach), "{package:?}");
         assert_eq!(fill(1, 1), Some(peach), "{package:?}");
         assert_eq!(fill(0, 0), None, "{package:?}");
+    }
+}
+
+/// `PROSE-IO-191`, `PROSE-FEAT-487`: a file carries the name of its document
+/// as its title. A new document with no name is told that title, and one with
+/// a name is told nothing.
+#[test]
+fn the_title_of_a_file_names_a_new_document_with_no_name() {
+    let name = |text| ambre_core::Validated::<ambre_core::Name>::parse(text).ok();
+    let mut source = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
+    source.handle_command(ProseCommand::SetDocumentName {
+        name: name("Workshop handbook"),
+    });
+    for (own, told) in [(None, name("Workshop handbook")), (name("Mine"), None)] {
+        let file = exported(
+            &mut source,
+            ExportFormat::Word(WordExport {
+                review: ReviewExport::Included,
+                zone: TimeZone::UTC,
+            }),
+        );
+        let mut again = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
+        again.handle_command(ProseCommand::SetDocumentName { name: own });
+        let outcome = again.handle_converted_in_family(ProseCommand::Interop(
+            InteropRequest::Import(ProseImport {
+                format: ImportFormat::Word,
+                data: file,
+                now: IMPORTED_AT,
+                zone: TimeZone::UTC,
+            }),
+        ));
+        let title = outcome.display.into_iter().find_map(|event| match event {
+            ProseEvent::FileTitled { title } => Some(title),
+            _ => None,
+        });
+        assert_eq!(title, told);
     }
 }

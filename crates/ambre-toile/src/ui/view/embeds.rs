@@ -146,7 +146,7 @@ impl ToileView {
 
     /// Close every child session this view opened (`toile-embeds`:
     /// "Closing the Toile closes every child immediately, no debounce").
-    pub(super) fn close_all_embeds(&mut self) {
+    pub fn close_all_embeds(&mut self) {
         let (outbox, fatal) = (&mut self.outbox, self.fatal);
         self.embed_sessions
             .close_all(|cmd| send_session(outbox, fatal, cmd));

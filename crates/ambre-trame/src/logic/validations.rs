@@ -7,8 +7,10 @@
 
 use super::*;
 use crate::logic::document::CellKey;
+use crate::logic::following::FollowingRange;
 use crate::message::{
     CellFloat, NumberBounds, RangeBounds, TrameRefusal, ValidationKind, ValidationOnInvalid,
+    ValidationTone,
 };
 use ambre_core::index::Len;
 use ambre_core::{Char, Instant, SheetDateTime};
@@ -16,15 +18,14 @@ use serde::{Deserialize, Serialize};
 
 /// The sheet and the range a stored list reference names today, or `None`
 /// once it names no cell.
-pub(super) type ListPlace<'a> = &'a dyn Fn(&str) -> Option<(Id<Sheet>, CellRect)>;
+pub(super) type ListPlace<'a> = &'a dyn Fn(&FollowingRange) -> Option<(Id<Sheet>, CellRect)>;
 
 /// What the register of one validation holds, postcard-encoded whole. The map
-/// key is the key of its top-left cell, and the extent counts lines from
-/// there. A rule over a whole column materializes one cell, never the column.
+/// key is its minted id. A key of version 17 is the key of a cell and names
+/// nothing more. The range follows its cells (`TRAME-407`).
 #[derive(Serialize, Deserialize)]
 pub(in crate::logic) struct ValidationRecord {
-    pub(in crate::logic) rows: Len<Row>,
-    pub(in crate::logic) cols: Len<Col>,
+    pub(in crate::logic) range: FollowingRange,
     pub(in crate::logic) rule: StoredRule,
     pub(in crate::logic) on_invalid: StoredOnInvalid,
     pub(in crate::logic) message: String,
@@ -54,10 +55,9 @@ pub(in crate::logic) enum StoredRule {
         min: Option<Instant<SheetDateTime>>,
         max: Option<Instant<SheetDateTime>>,
     },
-    /// The values of a range, named by the canonical text of its reference:
-    /// the sheet id and the lines of both corners (`TRAME-FEAT-085`).
+    /// The values of a range, which names its sheet (`TRAME-FEAT-085`).
     ListRange {
-        source: String,
+        source: FollowingRange,
     },
 }
 
@@ -90,10 +90,30 @@ pub(super) struct Validation {
 pub(super) enum Verdict {
     /// No rule covers the cell, or the value meets the rule.
     Pass,
-    /// A `Warn` rule refuses the value: write it, and say so.
-    Warn(String),
+    /// A `Warn` or an `Info` rule refuses the value: write it, and say so.
+    Warn(Notice),
     /// A `Reject` rule refuses the value: write nothing, and say so.
     Reject(String),
+    /// The cell is closed to this user, whatever the value.
+    Closed(super::protections::Protected),
+}
+
+/// What a rule says of a value it lets in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Notice {
+    pub(super) tone: ValidationTone,
+    pub(super) message: String,
+}
+
+/// Keep in `held` the one notice a batch of writes shows (`TRAME-FEAT-082`):
+/// the first one, unless a louder one comes.
+pub(super) fn hold_notice(held: &mut Option<(CellPos, Notice)>, at: CellPos, notice: Notice) {
+    if held
+        .as_ref()
+        .is_none_or(|(_, kept)| kept.tone < notice.tone)
+    {
+        *held = Some((at, notice));
+    }
 }
 
 /// The most entries a sheet's validation map is read for. A peer writes
@@ -118,14 +138,9 @@ impl TrameState {
         let Some(rule) = self.stored_rule(&kind) else {
             return refusal(TrameRefusal::RuleNotSupported);
         };
-        let record = ValidationRecord {
-            rows: range.row_count(),
-            cols: range.col_count(),
-            rule,
-            on_invalid: StoredOnInvalid::of(on_invalid),
-            message,
-        };
-        if let Err(why) = self.insert_validation(range, &record) {
+        if let Err(why) =
+            self.insert_validation(range, rule, StoredOnInvalid::of(on_invalid), message)
+        {
             return TrameOutcome::display_only(
                 why.map(Unmaterialized::notice).into_iter().collect(),
             );
@@ -146,33 +161,38 @@ impl TrameState {
         let Some(stored) = self.stored_rule(&rule.kind) else {
             return;
         };
-        let record = ValidationRecord {
-            rows: rule.rect.row_count(),
-            cols: rule.rect.col_count(),
-            rule: stored,
-            on_invalid: StoredOnInvalid::of(rule.on_invalid),
-            message: rule.message,
-        };
-        let _ = self.insert_validation(rule.rect, &record);
+        let _ = self.insert_validation(
+            rule.rect,
+            stored,
+            StoredOnInvalid::of(rule.on_invalid),
+            rule.message,
+        );
     }
 
-    /// Write `record` under the key of the top-left cell of `range`,
-    /// uncommitted, once every entry `range` overlaps is gone. The error is
-    /// why the cell could not be placed, if that is why.
+    /// Write a rule over `range`, uncommitted, once every entry `range`
+    /// overlaps is gone. Its first cell gets its lines, so an insert a peer
+    /// makes at once above it moves the rule. The error is why that cell could
+    /// not be placed, if that is why.
     fn insert_validation(
         &mut self,
         range: CellRect,
-        record: &ValidationRecord,
+        rule: StoredRule,
+        on_invalid: StoredOnInvalid,
+        message: String,
     ) -> Result<(), Option<Unmaterialized>> {
         self.materialize(range.top_left).map_err(Some)?;
-        let key = self
-            .index
-            .key_at(range.top_left)
-            .ok_or(Some(Unmaterialized::Unwritten))?;
-        let bytes = postcard::to_allocvec(record).map_err(|_| None)?;
+        let uid = self.mint_uid().ok_or(Some(Unmaterialized::Unwritten))?;
+        let id = Id::<ambre_core::id::Validation>::mint_from(uid.peer, uid.counter);
+        let record = ValidationRecord {
+            range: FollowingRange::over(range, &self.index),
+            rule,
+            on_invalid,
+            message,
+        };
+        let bytes = postcard::to_allocvec(&record).map_err(|_| None)?;
         let map = self.validation_map(&self.active_sheet.clone());
         self.delete_validations_over(&map, range);
-        let _ = map.insert(key.as_str(), LoroValue::Binary(bytes.into()));
+        let _ = map.insert(id.as_str(), LoroValue::Binary(bytes.into()));
         Ok(())
     }
 
@@ -218,14 +238,26 @@ impl TrameState {
         keyed
             .into_iter()
             .take(VALIDATION_MAX_ENTRIES)
-            .filter_map(|(key, value)| {
-                let read = read_validation(index, key, value, &|s| self.list_place(s));
-                if read.is_none() && parse_cell_key(key).is_none() {
+            .filter_map(|(_, value)| {
+                let Some(record) = ValidationRecord::read(value) else {
                     self.note_unreadable_key();
-                }
-                read
+                    return None;
+                };
+                record.placed(index, &|s| self.list_place(s))
             })
             .collect()
+    }
+
+    /// The validation `key` holds in the map of `sheet`, laid out by `index`.
+    #[cfg(test)]
+    pub(super) fn validation_at(
+        &self,
+        sheet: &Id<Sheet>,
+        index: &SheetIndex,
+        key: &str,
+    ) -> Option<Validation> {
+        let value = self.validation_map(sheet).get(key)?.into_value().ok()?;
+        ValidationRecord::read(&value)?.placed(index, &|s| self.list_place(s))
     }
 
     /// Judge a local write of `text` at `at` against the validation that
@@ -246,7 +278,8 @@ impl TrameState {
     ) -> TrameOutcome {
         let warning = match self.validate_write(at, typed.text.as_str()) {
             Verdict::Reject(message) => return self.refuse_write(at, message),
-            Verdict::Warn(message) => Some(self.warn_write(at, message)),
+            Verdict::Closed(by) => return self.deny_write(at, &by),
+            Verdict::Warn(notice) => Some(self.warn_write(at, notice)),
             Verdict::Pass => None,
         };
         if typed.kind == super::locale::TypedKind::Date {
@@ -275,10 +308,12 @@ impl TrameState {
         TrameOutcome::display_only(display)
     }
 
-    /// The warning a local write that broke a `Warn` rule adds to its reply
-    /// (`TRAME-FEAT-021`).
-    pub(super) fn warn_write(&self, at: CellPos, message: String) -> TrameEvent {
+    /// What a local write that broke a `Warn` or an `Info` rule adds to its
+    /// reply (`TRAME-FEAT-021`, `TRAME-FEAT-101`).
+    pub(super) fn warn_write(&self, at: CellPos, notice: Notice) -> TrameEvent {
+        let Notice { tone, message } = notice;
         TrameEvent::ValidationWarning {
+            tone,
             version: self.served_version,
             row: at.row,
             col: at.col,
@@ -286,16 +321,22 @@ impl TrameState {
         }
     }
 
+    /// Take the notice the last batch of writes held.
+    pub(super) fn take_notice(&mut self) -> Option<TrameEvent> {
+        let (at, notice) = self.write_warning.take()?;
+        Some(self.warn_write(at, notice))
+    }
+
     /// The warning for the first cell of `keys` whose value a peer wrote
     /// against a local rule (`TRAME-FEAT-050`). The write stays applied
-    /// (`TRAME-FEAT-022`). An `Info` rule warns too: the peer's value is
-    /// out of the rule, and the reader is told once.
+    /// (`TRAME-FEAT-022`). The reader is told once, in the tone of the
+    /// rule. A `Reject` rule warns: the value is there already.
     pub(super) fn remote_validation_warning<'a>(
         &self,
         keys: impl IntoIterator<Item = &'a CellKey>,
     ) -> Option<TrameEvent> {
         let gate = self.gate();
-        if gate.is_open() {
+        if !gate.has_rules() {
             return None;
         }
         keys.into_iter()
@@ -306,7 +347,7 @@ impl TrameState {
                     return None;
                 }
                 let rule = self.broken_rule(&gate, at, raw.literal())?;
-                Some(self.warn_write(at, rule.message_or_rule()))
+                Some(self.warn_write(at, rule.notice()))
             })
     }
 
@@ -323,9 +364,10 @@ impl TrameState {
         };
         let gone: Vec<String> = entries
             .iter()
-            .filter(|(key, value)| {
-                read_validation(&self.index, key, value, &|s| self.list_place(s))
-                    .is_some_and(|v| v.rect.overlaps(range))
+            .filter(|(_, value)| {
+                ValidationRecord::read(value)
+                    .and_then(|record| record.range.place(&self.index))
+                    .is_some_and(|held| held.overlaps(range))
             })
             .map(|(key, _)| key.clone())
             .collect();
@@ -361,6 +403,19 @@ impl Validation {
             // The gate reads the values of a range; a kind the store cannot
             // hold never reaches here. Admit both.
             _ => true,
+        }
+    }
+
+    /// What this rule says of a value it lets in, in its own tone. A `Reject`
+    /// rule warns: a peer wrote the value already.
+    pub(super) fn notice(&self) -> Notice {
+        let tone = match self.on_invalid {
+            ValidationOnInvalid::Info => ValidationTone::Information,
+            ValidationOnInvalid::Warn | ValidationOnInvalid::Reject => ValidationTone::Warning,
+        };
+        Notice {
+            tone,
+            message: self.message_or_rule(),
         }
     }
 
@@ -409,33 +464,25 @@ impl Validation {
     }
 }
 
-/// The validation `key` and `value` hold, placed through `index`. `None` for
-/// a top-left cell no longer placed, or a value no build writes.
-/// `place` finds the range a stored list reference names today.
-fn read_validation(
-    index: &SheetIndex,
-    key: &str,
-    value: &LoroValue,
-    place: ListPlace<'_>,
-) -> Option<Validation> {
-    let LoroValue::Binary(bytes) = value else {
-        return None;
-    };
-    let record: ValidationRecord = postcard::from_bytes(bytes).ok()?;
-    let (top_left, _) = index.place(key)?;
-    let rect = CellRect::spanning(
-        top_left,
-        CellPos::new(
-            top_left.row + record.rows.saturating_sub(Len::<Row>::ONE),
-            top_left.col + record.cols.saturating_sub(Len::<Col>::ONE),
-        ),
-    );
-    Some(Validation {
-        rect,
-        kind: record.rule.kind(place)?,
-        on_invalid: record.on_invalid.into(),
-        message: record.message,
-    })
+impl ValidationRecord {
+    /// The record `value` holds, or `None` for a value no build writes.
+    pub(in crate::logic) fn read(value: &LoroValue) -> Option<Self> {
+        match value {
+            LoroValue::Binary(bytes) => postcard::from_bytes(bytes).ok(),
+            _ => None,
+        }
+    }
+
+    /// The validation, placed through `index`. `None` once a corner line of
+    /// it is gone. `place` finds the range a list source names today.
+    fn placed(self, index: &SheetIndex, place: ListPlace<'_>) -> Option<Validation> {
+        Some(Validation {
+            rect: self.range.place(index)?,
+            kind: self.rule.kind(place)?,
+            on_invalid: self.on_invalid.into(),
+            message: self.message,
+        })
+    }
 }
 
 /// The ISO date of the day of `serial`, as a rule names it in any language.

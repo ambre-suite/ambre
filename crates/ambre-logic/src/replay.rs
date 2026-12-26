@@ -172,7 +172,13 @@ impl LogicState {
         for (peer, entry) in entries {
             doc.state.admit_vouched(*peer, entry);
         }
-        for event in doc.state.authored_lists() {
+        let events = doc.state.authored_lists();
+        self.tell_app(document_id, events);
+    }
+
+    /// Hand the view of `document_id` the events of its application.
+    pub(crate) fn tell_app(&mut self, document_id: Id<Document>, events: Vec<AppEvent>) {
+        for event in events {
             self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
     }

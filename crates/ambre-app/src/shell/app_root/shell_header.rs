@@ -37,9 +37,6 @@ pub(super) fn ShellHeader(
     table: &'static [ambre_chrome::commands::Command],
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
-    /// The rows of the Ambre menu the page holds unavailable.
-    #[prop(optional, into)]
-    disabled: Option<Signal<Vec<StaticKey<Commands>>>>,
     /// The application the page booted, which names itself after the mark on a page that
     /// binds no document (the Murmure layout spec).
     #[prop(optional)]
@@ -53,6 +50,14 @@ pub(super) fn ShellHeader(
         Signal<ambre_chrome::Selection>,
         RwSignal<ambre_chrome::Fold>,
     )>,
+    /// The button of a second view of the context panel. The stylesheet shows
+    /// it here on a phone alone, where the panel is a sheet (`CHROME-242`).
+    #[prop(optional_no_strip)]
+    aside: Option<Callback<(), AnyView>>,
+    /// Undo and Redo, which the header of a phone shows (`CHROME-713`). A page
+    /// that binds no document passes none.
+    #[prop(optional_no_strip)]
+    history: Option<ambre_chrome::HistoryReach>,
     /// The actions of the booted application, before the collaborators: on
     /// a board, Present and the chip that offers to follow a presenter.
     #[prop(optional_no_strip)]
@@ -79,29 +84,9 @@ pub(super) fn ShellHeader(
     // The entry ends the session as the control of the home screen does
     // (`CHROME-312`).
     let sign_out = move |_| to_logic.with_value(sign_out);
-    // A rename from the name field takes the path of the document list
-    // (`CHROME-263`). The list follows at once, and again on the relay's
-    // `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
-    let rename = Callback::new(
-        move |(document_id, name): (Id<Document>, ambre_core::Validated<ambre_core::Name>)| {
-            let sent = to_logic.with_value(|outbox| {
-                outbox.send(LogicCommand::Rest {
-                    id: ambre_bus::next_request(),
-                    cmd: RestCommand::RenameDocument {
-                        document_id,
-                        name: name.clone(),
-                    },
-                })
-            });
-            if sent.accepted() {
-                docs.update(|list| {
-                    if let Some(item) = list.iter_mut().find(|d| d.document_id == document_id) {
-                        item.name = Some(name);
-                    }
-                });
-            }
-        },
-    );
+    let rename = Callback::new(move |(document_id, name)| {
+        to_logic.with_value(|outbox| rename_document(outbox, docs, document_id, name));
+    });
     // The copy opens nothing: the page stays, and a toast says when the copy
     // is ready (`CHROME-663`, `CHROME-664`).
     let duplicate = Callback::new(move |()| {
@@ -120,7 +105,7 @@ pub(super) fn ShellHeader(
         let _ = to_logic.with_value(|outbox| crate::home::send(trash, outbox, ask));
     });
     view! {
-        <HeaderTitle duplicate=Some((duplicate, chrome_status.into())) docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) booted=booted.unwrap_or(DocType::Prose) />
+        <HeaderTitle duplicate=Some((duplicate, chrome_status.into())) docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) booted=booted.unwrap_or(DocType::Prose) />
         // Murmure shows the sync state only when it is in trouble (`CHROME-397`).
         <SyncBadge
             status=chrome_status.into()
@@ -128,7 +113,11 @@ pub(super) fn ShellHeader(
         />
         {expiry_chip(docs, current_doc)}
         {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
+        {aside.map(|aside| view! { <span class="ambre-header-aside">{aside.run(())}</span> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
+        // After the properties button, so its coming and going moves neither
+        // Undo nor Redo (`CHROME-713`).
+        {history.map(|history| view! { <ambre_chrome::HistoryButtons history=history on_command=on_command /> })}
         <div class="ambre-header-end">
             {app_actions.map(|actions| actions.run())}
             <HeaderPeers peers=peers members=members me=me current_doc=current_doc />
@@ -436,9 +425,6 @@ pub(crate) fn HeaderTitle(
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
     about_open: RwSignal<ambre_chrome::Openness>,
-    /// The rows the page holds unavailable.
-    #[prop(optional_no_strip)]
-    disabled: Option<Signal<Vec<StaticKey<Commands>>>>,
     /// The name of the application after the mark, on a page that binds no document
     /// (the Murmure layout spec).
     #[prop(optional_no_strip)]
@@ -472,7 +458,6 @@ pub(crate) fn HeaderTitle(
     if let Some(menu) = file_menu {
         super::super::header::listen_to_file_chords(menu, on_command, shortcuts_open, toasts);
     }
-    let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
     let navigate = leptos_router::hooks::use_navigate();
     let go_home = Callback::new(move |ev: web_sys::MouseEvent| {
         let modified =
@@ -534,7 +519,6 @@ pub(crate) fn HeaderTitle(
                             region=ambre_chrome::commands::Home::AmbreMenu
                             skip=skip
                             on_command=on_command
-                            disabled=disabled
                         />
                         <button
                             role="menuitem"
@@ -646,6 +630,31 @@ fn DocProperties(
                 />
             }
         })
+    }
+}
+
+/// Give a document its name. A rename from the page takes the path of the
+/// document list (`CHROME-263`). The list follows at once, and again on the
+/// relay's `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
+pub(super) fn rename_document(
+    to_logic: &crate::outbox::ShellOutbox,
+    docs: RwSignal<Vec<crate::landing::DocItem>>,
+    document_id: Id<Document>,
+    name: ambre_core::Validated<ambre_core::Name>,
+) {
+    let sent = to_logic.send(LogicCommand::Rest {
+        id: ambre_bus::next_request(),
+        cmd: RestCommand::RenameDocument {
+            document_id,
+            name: name.clone(),
+        },
+    });
+    if sent.accepted() {
+        docs.update(|list| {
+            if let Some(item) = list.iter_mut().find(|d| d.document_id == document_id) {
+                item.name = Some(name);
+            }
+        });
     }
 }
 

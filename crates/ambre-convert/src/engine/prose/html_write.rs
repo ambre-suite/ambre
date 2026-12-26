@@ -258,7 +258,10 @@ impl Writer<'_> {
                 if let Some(lang) = lang {
                     let _ = write!(self.out, " class=\"language-{}\"", escape(lang.as_str()));
                 }
-                let _ = writeln!(self.out, ">{}</code></pre>", escape_pre(text));
+                // A reader drops the last line end, so an empty last line
+                // takes one more (`PROSE-IO-195`).
+                let end = if text.ends_with('\n') { "\n" } else { "" };
+                let _ = writeln!(self.out, ">{}{end}</code></pre>", escape_pre(text));
             }
             IrBlock::Image(image) => self.image(image),
             IrBlock::PageBreak => self.out.push_str("<hr class=\"page-break\">\n"),
@@ -573,7 +576,7 @@ fn base64(picture: &ambre_core::Payload<ambre_prose_form::ImageBytes>) -> String
 }
 
 /// `text` with every character that could open markup or end an attribute
-/// value escaped, and every control character dropped.
+/// value escaped, and every control character dropped but the tab.
 fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -583,7 +586,7 @@ fn escape(text: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&#39;"),
-            c if c.is_control() => {}
+            c if c.is_control() && c != '\t' => {}
             c => out.push(c),
         }
     }

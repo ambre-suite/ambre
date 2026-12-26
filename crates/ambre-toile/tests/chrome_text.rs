@@ -12,15 +12,17 @@
 use ambre_chrome::commands::{Reach, Reading};
 use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
 use ambre_core::cell::CellVAlign;
+use ambre_core::id::Id;
 use ambre_core::index::Len;
 use ambre_core::{
     Count, OrderedStyle, Properties, StaticKey, StepDirection, TextAlign, Underline, Weight,
 };
 use ambre_toile::chrome::{DeckSignals, SelectionToolbar, ToilePanelSignals, toile_panel};
-use ambre_toile::message::{ElementKind, ElementStyle, ListKind, ShapeKind, TextEdit};
-use ambre_toile::ui::floatbar::{FloatBar, StyleEdit};
+use ambre_toile::message::{ElementKind, ElementStyle, ListKind, LookEdit, ShapeKind, TextEdit};
+use ambre_toile::ui::floatbar::FloatBar;
 use ambre_toile::ui::menu::{GroupHeld, LockMix};
 use ambre_toile::ui::panel;
+use ambre_toile::ui::panel::PanelEdit;
 use ambre_toile::ui::style::{Mix, StyleModel, Styled};
 use ambre_toile::ui::text_shown::TextShown;
 use leptos::mount::mount_to;
@@ -34,37 +36,34 @@ wasm_bindgen_test_configure!(run_in_browser);
 struct Rig {
     root: web_sys::Element,
     model: RwSignal<Option<StyleModel>>,
-    sent: RwSignal<Vec<TextEdit>>,
+    edits: RwSignal<Vec<PanelEdit>>,
 }
 
 impl Rig {
     /// Mount what `f` builds on the model and on the sink of the writes.
     async fn mount<N: IntoView + 'static>(
         model: StyleModel,
-        f: impl FnOnce(RwSignal<Option<StyleModel>>, Callback<TextEdit>) -> N + 'static,
+        f: impl FnOnce(RwSignal<Option<StyleModel>>, RwSignal<Vec<PanelEdit>>) -> N + 'static,
     ) -> Self {
         Owner::new().set();
         let document = web_sys::window().unwrap().document().unwrap();
         let root = document.create_element("div").unwrap();
         document.body().unwrap().append_child(&root).unwrap();
         let model = RwSignal::new(Some(model));
-        let sent = RwSignal::new(Vec::new());
-        let write = Callback::new(move |edit| sent.update(|all| all.push(edit)));
+        let edits = RwSignal::new(Vec::new());
         let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
-        StoredValue::new_local(mount_to(target, move || f(model, write)));
+        StoredValue::new_local(mount_to(target, move || f(model, edits)));
         leptos::task::tick().await;
-        Self { root, model, sent }
+        Self { root, model, edits }
     }
 
     async fn panel(model: StyleModel) -> Self {
-        Self::mount(model, |model, on_text| {
+        Self::mount(model, |model, edits| {
             let content = toile_panel(ToilePanelSignals {
                 model,
                 scope: RwSignal::default(),
                 on_command: Callback::new(|_| {}),
-                restyle: RwSignal::new(None),
-                on_text,
-                place: RwSignal::new(None),
+                edits,
                 board: RwSignal::default(),
                 deck: DeckSignals {
                     panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
@@ -94,7 +93,7 @@ impl Rig {
     }
 
     async fn bar(model: StyleModel) -> Self {
-        Self::mount(model, |model, on_text| {
+        Self::mount(model, |model, edits| {
             let bar = RwSignal::new(Some(FloatBar {
                 at: ambre_core::Point::new(ambre_core::Px::new(200.0), ambre_core::Px::new(100.0)),
                 count: Count::new(1),
@@ -104,17 +103,12 @@ impl Rig {
                 mixed: Default::default(),
                 lead: None,
             }));
-            let on_style = Callback::new(move |edit| {
-                if let StyleEdit::Text(edit) = edit {
-                    on_text.run(edit);
-                }
-            });
             view! {
                 <SelectionToolbar
                     bar=bar
                     model=model
                     on_command=Callback::new(|_| {})
-                    on_style=on_style
+                    edits=edits
                     cover=RwSignal::default()
                 />
             }
@@ -151,7 +145,11 @@ impl Rig {
     }
 
     fn sent(&self) -> Vec<TextEdit> {
-        self.sent.get_untracked()
+        let texts = self.edits.get_untracked().into_iter().map(|e| match e {
+            PanelEdit::Text(_, edit) => edit,
+            other => panic!("a text control wrote {other:?}"),
+        });
+        texts.collect()
     }
 
     /// Change what the controls show, and let them follow.
@@ -171,6 +169,7 @@ impl Drop for Rig {
 fn shape() -> StyleModel {
     let kind = ElementKind::Shape(ShapeKind::Rect);
     StyleModel {
+        wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Center),
             place: Reading::Uniform(CellVAlign::Middle),
@@ -179,7 +178,7 @@ fn shape() -> StyleModel {
         }),
         base: ElementStyle::default(),
         mixed: Default::default(),
-        kind: Styled::Elements,
+        on: Styled::Elements(Vec::new()),
         placement: None,
         lone: Some(panel::Lone {
             kind,
@@ -187,6 +186,10 @@ fn shape() -> StyleModel {
         }),
         kinds: vec![kind],
         drawn_size: None,
+        marks: Default::default(),
+        layout: None,
+        combines: Default::default(),
+        locks: Default::default(),
     }
 }
 
@@ -194,7 +197,72 @@ fn shape() -> StyleModel {
 fn edited(letters: u32) -> StyleModel {
     let mut model = shape();
     model.text.as_mut().unwrap().letters = Some(Len::new(letters));
+    model.on = Styled::Letters(Id::from_text("e".to_owned()));
     model
+}
+
+/// Wait for the next frame of the page.
+async fn frame() {
+    let drawn = js_sys::Promise::new(&mut |resolve, _| {
+        let window = web_sys::window().unwrap();
+        window.request_animation_frame(&resolve).unwrap();
+    });
+    wasm_bindgen_futures::JsFuture::from(drawn).await.unwrap();
+}
+
+/// `TOILE-UI-540`: one shape gets a swatch and a drag in the colour wheel, then
+/// a press selects another before the first write leaves. The writes name the
+/// shape they were made on, and a swatch pressed next names the new one.
+#[wasm_bindgen_test]
+async fn a_held_look_names_the_shape_it_was_made_on() {
+    let on = |id: &str| Styled::Elements(vec![Id::from_text(id.to_owned())]);
+    let mut model = shape();
+    model.on = on("a");
+    let rig = Rig::panel(model).await;
+    let swatch = |at: u32| {
+        rig.root
+            .query_selector_all(".toile-swatches .ambre-swatch")
+            .unwrap()
+            .item(at)
+            .unwrap()
+            .dyn_into::<web_sys::HtmlElement>()
+            .unwrap()
+            .click();
+    };
+    swatch(0);
+    let stroke = rig.control(panel::STROKE);
+    let dot = stroke.query_selector("button").unwrap().unwrap();
+    dot.dyn_into::<web_sys::HtmlElement>().unwrap().click();
+    leptos::task::tick().await;
+    let wheel = stroke
+        .query_selector("input[type=color]")
+        .unwrap()
+        .unwrap()
+        .dyn_into::<web_sys::HtmlInputElement>()
+        .unwrap();
+    wheel.set_value("#112233");
+    wheel
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    let press = web_sys::PointerEvent::new("pointerdown").unwrap();
+    web_sys::window().unwrap().dispatch_event(&press).unwrap();
+    rig.show(|m| m.on = on("b")).await;
+    swatch(1);
+    let writes = || rig.edits.with_untracked(Vec::len);
+    let start = js_sys::Date::now();
+    while writes() < 3 && js_sys::Date::now() - start < 5_000.0 {
+        frame().await;
+    }
+    let fill = |at: usize| LookEdit::Fill(panel::FILLS.get(at).map(|f| f.1));
+    let ink = LookEdit::Stroke(Some(ambre_core::Rgba::from_bits(0x1122_33FF)));
+    assert_eq!(
+        rig.edits.get_untracked(),
+        [
+            PanelEdit::Look(on("a"), vec![fill(0)]),
+            PanelEdit::Look(on("a"), vec![ink]),
+            PanelEdit::Look(on("b"), vec![fill(1)]),
+        ]
+    );
 }
 
 /// `TOILE-UI-515`: the Text section holds the alignment, the vertical place
@@ -244,6 +312,48 @@ async fn the_text_section_sets_the_alignment_the_place_and_the_lists() {
     assert_eq!(checked(&rig), ["Justify"], "a mixed place checks no seat");
     assert_eq!(rig.pressed(panel::BULLETS).as_deref(), Some("true"));
     assert_eq!(rig.pressed(panel::NUMBERS).as_deref(), Some("false"));
+}
+
+/// `TOILE-UI-580`: the arrow beside Numbers opens the five ways to count, the
+/// one of the list checked. A pick writes it and closes them. Escape closes
+/// them and writes nothing.
+#[wasm_bindgen_test]
+async fn the_arrow_beside_the_numbers_opens_the_ways_to_count() {
+    let mut model = shape();
+    model.text.as_mut().unwrap().list =
+        Reading::Uniform(Some(ListKind::Ordered(OrderedStyle::LowerRoman)));
+    let rig = Rig::panel(model).await;
+    let row = || rig.find(panel::NUMBERING);
+    assert!(row().is_none(), "the list starts closed");
+    rig.press("Kinds of number");
+    leptos::task::tick().await;
+    let seats = row().unwrap().query_selector_all("[role=radio]").unwrap();
+    let seats: Vec<web_sys::HtmlElement> = (0..seats.length())
+        .map(|i| seats.item(i).unwrap().dyn_into().unwrap())
+        .collect();
+    let faces: Vec<_> = seats.iter().map(|s| s.text_content().unwrap()).collect();
+    let checked: Vec<_> = seats
+        .iter()
+        .map(|s| s.get_attribute("aria-checked").as_deref() == Some("true"))
+        .collect();
+    assert_eq!(faces, ["1 2 3", "a b c", "i ii iii", "A B C", "I II III"]);
+    assert_eq!(checked, [false, false, true, false, false]);
+    seats.last().unwrap().click();
+    leptos::task::tick().await;
+    let capitals = TextEdit::List(Some(ListKind::Ordered(OrderedStyle::UpperRoman)));
+    assert_eq!(rig.sent(), std::slice::from_ref(&capitals));
+    assert!(row().is_none(), "a pick closes the list");
+
+    rig.press("Kinds of number");
+    leptos::task::tick().await;
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Escape");
+    init.set_bubbles(true);
+    let escape = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
+    row().unwrap().dispatch_event(&escape.unwrap()).unwrap();
+    leptos::task::tick().await;
+    assert!(row().is_none(), "Escape closes the list");
+    assert_eq!(rig.sent(), [capitals]);
 }
 
 /// `TOILE-UI-515`: a level is out of reach until a paragraph is in a list. A
@@ -339,7 +449,11 @@ async fn the_bar_over_a_text_under_edit_formats_the_letters() {
         ]
     );
     // The close of the editor gives the bar of the element back.
-    rig.show(|m| m.text.as_mut().unwrap().letters = None).await;
+    rig.show(|m| {
+        m.text.as_mut().unwrap().letters = None;
+        m.on = Styled::Elements(Vec::new());
+    })
+    .await;
     assert!(rig.find(panel::BOLD).is_none());
     assert!(rig.find(panel::FILL).is_some());
 }

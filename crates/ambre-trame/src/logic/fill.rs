@@ -331,7 +331,7 @@ impl TrameState {
             src_raw.clone()
         };
         // A tile whose value a rule refuses is left as it was.
-        if !self.pass_gate(gate, master, text.as_str()) {
+        if !self.opens(gate, tile) || !self.pass_gate(gate, master, text.as_str()) {
             return;
         }
         // The whole tile needs its lines, its far corner last, once the

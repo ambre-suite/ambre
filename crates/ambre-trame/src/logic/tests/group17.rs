@@ -22,11 +22,7 @@ fn select(state: &mut TrameState, r1: u32, c1: u32, r2: u32, c2: u32) {
 }
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
 }
 
 fn style(state: &mut TrameState, patch: StylePatch) -> TrameOutcome {

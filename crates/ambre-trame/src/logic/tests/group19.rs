@@ -9,11 +9,7 @@ use ambre_core::index::Len;
 use ambre_core::{Instant, SheetDateTime};
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) -> TrameOutcome {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    })
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned())
 }
 
 fn at(row: u32, col: u32) -> CellPos {
@@ -27,13 +23,12 @@ fn validate(
     kind: ValidationKind,
     on_invalid: ValidationOnInvalid,
 ) -> TrameOutcome {
-    state.handle_command(TrameCommand::AddValidation {
-        sheet_id: state.active_sheet.clone(),
-        range: CellRect::spanning(at(r1, col), at(r2, col)),
+    state.validate(
+        CellRect::spanning(at(r1, col), at(r2, col)),
         kind,
         on_invalid,
-        message: String::new(),
-    })
+        String::new(),
+    )
 }
 
 /// The validation errors and warnings of `out`, in order: `true` for an error.
@@ -91,9 +86,7 @@ fn a_paste_a_fill_and_a_replace_pass_the_gate() {
     set(&mut state, 0, 0, "old");
 
     // A paste of three rows: the long word is refused, the others land.
-    let out = state.handle_command(TrameCommand::PasteText {
-        text: "toolong\nok\nyes".to_owned(),
-    });
+    let out = state.paste_plain("toolong\nok\nyes");
     assert_eq!(verdicts(&out), vec![true], "one error for the paste");
     assert!(out.update.is_some(), "the cells that pass are written");
     assert_eq!(
@@ -147,9 +140,7 @@ fn a_paste_a_fill_and_a_replace_pass_the_gate() {
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
-    let out = state.handle_command(TrameCommand::PasteText {
-        text: "toolong\nlonger".to_owned(),
-    });
+    let out = state.paste_plain("toolong\nlonger");
     assert_eq!(verdicts(&out), vec![false], "one warning for two cells");
     assert_eq!(read_cell(&mut state, 0, 1), "toolong");
     assert_eq!(read_cell(&mut state, 1, 1), "longer");
@@ -271,9 +262,7 @@ fn a_list_range_follows_its_lines_and_its_sheet() {
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: lists.clone(),
     });
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(1),
-    });
+    state.insert_line(Pos::<Row>::new(1));
     set(&mut state, 1, 0, "c");
     state.handle_command(TrameCommand::RenameSheet {
         sheet_id: lists.clone(),

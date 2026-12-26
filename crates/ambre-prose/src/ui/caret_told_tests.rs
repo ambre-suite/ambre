@@ -166,6 +166,39 @@ fn the_caret_of_an_opening_reaches_no_peer_before_the_user_takes_it_up() {
     }
 }
 
+/// `PROSE-UI-566`: a page may open before the last text of the document
+/// arrives. The caret of the opening stays at the start under that text, so
+/// the first letters land before it. A caret the user placed there moves with
+/// the text, as any other does.
+#[test]
+fn text_that_arrives_after_the_opening_leaves_the_caret_at_the_start() {
+    let mut pair = Pair::new(&["kept"]);
+    let first = pair.rig.blocks()[0];
+    pair.rig.ui.cursor = None;
+    pair.rig.ui.start_caret();
+    let opened = pair.rig.caret();
+    pair.frame();
+    pair.bob_types(opened.block_id, 0, "one ");
+    pair.frame();
+    assert_eq!(pair.rig.caret(), opened);
+    assert_eq!(pair.samples, 0, "no peer hears of it");
+    pair.rig.type_text("two ");
+    pair.frame();
+    let text = pair
+        .rig
+        .logic
+        .text_of(&opened.block_id)
+        .expect("a paragraph");
+    assert!(text.starts_with("two one "), "{text}");
+
+    let at = pair.rig.point_of(first, 0);
+    pair.rig.press(at, false, Instant::<PageLoad>::new(1_000.0));
+    pair.frame();
+    let placed = pair.rig.caret();
+    pair.bob_types(placed.block_id, placed.offset.get(), "Oh. ");
+    assert_ne!(pair.rig.caret(), placed);
+}
+
 /// `PROSE-FEAT-485`: the Logic thread knows the caret of the opening, so a
 /// picture chosen from a file lands after the first paragraph.
 #[test]

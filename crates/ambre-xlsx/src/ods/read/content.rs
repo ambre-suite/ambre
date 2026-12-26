@@ -14,7 +14,7 @@ use crate::model::{
     Cell, ColumnWidth, Content, RowHeight, Sheet, SheetName, StyleId, Value, Visibility,
 };
 use crate::ods::read::cell::{PendingCell, attributes, count_of, get};
-use crate::ods::read::drawing::{Drawing, SHAPES, end_drawing, read_drawing};
+use crate::ods::read::drawing::{NamedChart, SHAPES, read_frame};
 use crate::ods::styles::{DEFAULT, Styles};
 use crate::ods::{Node, formula, length_px, subtree};
 use crate::report::{Outcome, Report, XlsxConstruct};
@@ -115,6 +115,15 @@ struct Table {
     row_style: Option<String>,
     row_cells: Vec<Cell>,
     col: u64,
+    charts: Vec<NamedChart>,
+}
+
+/// What the content part holds.
+pub(super) struct ReadContent {
+    pub(super) sheets: Vec<Sheet>,
+    /// The charts of each sheet, in the order of `sheets`.
+    pub(super) charts: Vec<Vec<NamedChart>>,
+    pub(super) styles: Vec<crate::model::CellStyle>,
 }
 
 /// Read the content part: every table, and the styles their cells name.
@@ -122,7 +131,7 @@ pub(super) fn read_content(
     data: &[u8],
     styles_root: Option<&Node>,
     report: &mut Report,
-) -> Result<(Vec<Sheet>, Vec<crate::model::CellStyle>), ContentError> {
+) -> Result<ReadContent, ContentError> {
     let mut reader = Reader::from_str(xml::utf8(data)?);
     let mut declared: Vec<Node> = Vec::new();
     // One budget for every subtree of the part, so many style blocks meet
@@ -131,12 +140,12 @@ pub(super) fn read_content(
     let mut layout = Layout::default();
     let mut styles: Option<Styles> = None;
     let mut sheets: Vec<Sheet> = Vec::new();
+    let mut charts: Vec<Vec<NamedChart>> = Vec::new();
     let mut table: Option<Table> = None;
     let mut cell: Option<PendingCell> = None;
-    // Open annotations and drawings inside the cell being read, whose text
-    // is not the cell's.
+    // Open annotations inside the cell being read, whose text is not the
+    // cell's.
     let mut hidden: usize = 0;
-    let mut drawing = Drawing::default();
     let mut cells_read: u64 = 0;
     let mut text_read: Count<Octets> = Count::ZERO;
     loop {
@@ -153,14 +162,30 @@ pub(super) fn read_content(
                     declared.push(node);
                     continue;
                 }
-                if SHAPES.contains(&name.as_str()) || drawing.depth > 0 {
-                    read_drawing(&name, empty, &mut drawing, report);
-                    if cell.is_some() && !empty && SHAPES.contains(&name.as_str()) {
-                        hidden += 1;
+                if SHAPES.contains(&name.as_str()) {
+                    if name != "frame" || empty {
+                        report.record(XlsxConstruct::Shape, Outcome::Dropped);
                     }
-                    if SHAPES.contains(&name.as_str()) || drawing.depth > 0 {
+                    if empty {
                         continue;
                     }
+                    // The text of a shape is not the cell's.
+                    let shape = subtree(&mut reader, e, &mut budget)?;
+                    if name != "frame" {
+                        continue;
+                    }
+                    let at = cell.as_ref().zip(table.as_ref());
+                    let at = at.and_then(|(cell, table)| {
+                        position(Spot {
+                            row: table.row,
+                            col: cell.col,
+                        })
+                    });
+                    let chart = read_frame(&shape, at, report);
+                    if let (Some(chart), Some(table)) = (chart, table.as_mut()) {
+                        table.charts.push(chart);
+                    }
+                    continue;
                 }
                 if styles.is_none() && name == "body" {
                     let mut roots: Vec<&Node> = styles_root.into_iter().collect();
@@ -199,9 +224,11 @@ pub(super) fn read_content(
                             row_style: None,
                             row_cells: Vec::new(),
                             col: 0,
+                            charts: Vec::new(),
                         };
                         if empty {
                             sheets.push(finish_sheet(new));
+                            charts.push(Vec::new());
                         } else {
                             table = Some(new);
                         }
@@ -314,13 +341,6 @@ pub(super) fn read_content(
             }
             Event::End(ref e) => {
                 let name = AsRef::<str>::as_ref(&e.local_name()).to_owned();
-                if drawing.depth > 0 && SHAPES.contains(&name.as_str()) {
-                    end_drawing(&mut drawing, report);
-                    if cell.is_some() {
-                        hidden = hidden.saturating_sub(1);
-                    }
-                    continue;
-                }
                 match name.as_str() {
                     "annotation" => hidden = hidden.saturating_sub(1),
                     "table-cell" | "covered-table-cell" => {
@@ -336,7 +356,8 @@ pub(super) fn read_content(
                         }
                     }
                     "table" => {
-                        if let Some(t) = table.take() {
+                        if let Some(mut t) = table.take() {
+                            charts.push(std::mem::take(&mut t.charts));
                             sheets.push(finish_sheet(t));
                         }
                     }
@@ -369,7 +390,11 @@ pub(super) fn read_content(
     } else {
         list
     };
-    Ok((sheets, list))
+    Ok(ReadContent {
+        sheets,
+        charts,
+        styles: list,
+    })
 }
 
 /// Append the character or the entity `r` stands for. A character

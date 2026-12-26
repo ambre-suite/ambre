@@ -29,7 +29,7 @@ use ambre_convert::boards::{
 use ambre_core::hash::HashMap;
 use ambre_core::index::Pos;
 use ambre_core::{Board, Count, Elements, Px, Radians, Rgba, StoredBoard};
-use kurbo::{BezPath, Point, Rect, Size};
+use kurbo::{Rect, Size};
 
 use super::{
     ImportBatch, ImportConnector, ImportDepth, ImportElement, ImportError, ImportFrame,
@@ -37,7 +37,7 @@ use super::{
 };
 use crate::logic::command::{InitContent, ToileCommand};
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, PathType, ShapeKind,
 };
 use crate::message::{Cap, FontSizeChoice, TEXT_FONT_SIZE_MAX, ToileConstruct};
 
@@ -282,17 +282,17 @@ impl Walk<'_> {
         shape: BoardShape,
         rect: Rect,
     ) -> Result<Option<ImportRef>, ImportError> {
-        let (kind, content) = match shape {
-            BoardShape::Rect | BoardShape::RoundRect => (ShapeKind::Rect, InitContent::None),
-            BoardShape::Ellipse => (ShapeKind::Ellipse, InitContent::None),
-            BoardShape::Triangle => (ShapeKind::Triangle, InitContent::None),
-            BoardShape::Line => (ShapeKind::Line, InitContent::None),
-            BoardShape::Diamond => (ShapeKind::Path, InitContent::Path(diamond(rect))),
+        let kind = match shape {
+            BoardShape::Rect | BoardShape::RoundRect => ShapeKind::Rect,
+            BoardShape::Ellipse => ShapeKind::Ellipse,
+            BoardShape::Triangle => ShapeKind::Triangle,
+            BoardShape::Line => ShapeKind::Line,
+            BoardShape::Diamond => ShapeKind::Flow(FlowShape::Diamond),
             BoardShape::Other => {
                 self.batch
                     .report
                     .record(ToileConstruct::ForeignShape, Outcome::Approximated);
-                (ShapeKind::Rect, InitContent::None)
+                ShapeKind::Rect
             }
         };
         let mut style = self.style(node, ElementKind::Shape(kind));
@@ -319,13 +319,13 @@ impl Walk<'_> {
             self.endpoints.insert(pos, slot);
             return Ok(Some(ImportRef::Slot(slot)));
         }
-        let slot = self.push(shape_kind, rect, content, style, node)?;
+        let slot = self.push(shape_kind, rect, InitContent::None, style, node)?;
         self.endpoints.insert(pos, slot);
         let Some(text) = words else {
             return Ok(Some(ImportRef::Slot(slot)));
         };
-        // A line or an outline holds no label. Its words ride over it in a
-        // group, so they move as the one node the file drew.
+        // A line holds no label. Its words ride over it in a group, so they
+        // move as the one node the file drew.
         let label = self.text(text, rect, node)?;
         Ok(self.group_of(vec![ImportRef::Slot(slot), ImportRef::Slot(label)]))
     }
@@ -546,18 +546,6 @@ fn rect_of(bounds: BoardRect) -> Rect {
 )]
 fn stored(length: Px<Board>) -> Px<StoredBoard> {
     Px::<StoredBoard>::new(length.get() as f32)
-}
-
-/// The diamond inscribed in `rect`.
-fn diamond(rect: Rect) -> BezPath {
-    let c = rect.center();
-    let mut path = BezPath::new();
-    path.move_to(Point::new(c.x, rect.y0));
-    path.line_to(Point::new(rect.x1, c.y));
-    path.line_to(Point::new(c.x, rect.y1));
-    path.line_to(Point::new(rect.x0, c.y));
-    path.close_path();
-    path
 }
 
 /// The unit tests of this module.

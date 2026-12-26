@@ -16,11 +16,7 @@ fn sheet(rows: u32, cols: u32) -> TrameState {
 }
 
 fn put(state: &mut TrameState, cell: CellPos, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: cell.row,
-        col: cell.col,
-        text: text.to_owned(),
-    });
+    state.enter_text(cell.row, cell.col, text.to_owned());
     state.handle_command(TrameCommand::CommitEdit);
 }
 
@@ -222,14 +218,11 @@ fn several_lines_past_the_used_range_write_nothing() {
 #[test]
 fn a_merge_and_a_filter_follow_an_insert_of_several_lines() {
     let mut state = sheet(5, 1);
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: state.active_sheet.clone(),
-        col: Pos::<Col>::ZERO,
-        kind: FilterKind::Values(["r0c0", "r1c0", "r2c0", "r4c0"].map(str::to_owned).to_vec()),
-    });
-    state.handle_command(TrameCommand::MergeCells {
-        rect: CellRect::spanning(at(0, 1), at(2, 1)),
-    });
+    state.filter_column(
+        Pos::<Col>::ZERO,
+        FilterKind::Values(["r0c0", "r1c0", "r2c0", "r4c0"].map(str::to_owned).to_vec()),
+    );
+    state.merge_rect(CellRect::spanning(at(0, 1), at(2, 1)));
     select(&mut state, at(1, 0), at(2, 0), vec![], SelectionKind::Cells);
     state.handle_command(TrameCommand::InsertRowAbove);
     let hidden: Vec<u32> = state.hidden_rows.iter().map(|row| row.get()).collect();

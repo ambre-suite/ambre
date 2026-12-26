@@ -9,12 +9,12 @@ use super::cells::SheetLines;
 use super::find::Replacement;
 use super::structural::InsertSide;
 use super::*;
-use crate::logic::formula::text::CellText;
+use crate::logic::formula::rename::Renaming;
 use crate::message::{FrozenView, TrameExport, TrameImport};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropRequest};
 use ambre_core::Flag as _;
 use ambre_core::HistoryStep;
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::Pos;
 
 impl TrameState {
     /// Handle a UI command and return a typed outcome.
@@ -30,6 +30,9 @@ impl TrameState {
             Ok(cmd) => cmd,
             Err(refusal) => return refusal,
         };
+        if let Some(refusal) = self.shut_out(&cmd) {
+            return refusal;
+        }
         let before = self.before_own_edit();
         let mut outcome = self.run_command(cmd);
         self.after_own_edit(before, &mut outcome.display);
@@ -112,6 +115,8 @@ impl TrameState {
         {
             display.push(self.filter_view_list(&self.active_sheet));
         }
+        // A structural edit moves the cells of a name (`TRAME-403`).
+        display.push(self.names_event());
     }
 
     /// Execute one command and return its raw outcome, before the central
@@ -157,18 +162,6 @@ impl TrameState {
                 // has already closed the edit group, so the whole edit is now one
                 // undo item. No CRDT delta of its own (`trame-cell-editing`).
                 TrameOutcome::display_only(vec![])
-            }
-            TrameCommand::SetCellText { row, col, text } => {
-                // The text is document content: the log holds its length alone.
-                tracing::info!(
-                    "[Logic] SetCellText row={:?} col={:?} text of {} chars",
-                    row,
-                    col,
-                    text.chars().count(),
-                );
-                let at = CellPos::new(row, col);
-                let typed = self.typed_source(CellText::<SourceForm>::new(text));
-                self.write_typed(at, &typed)
             }
             TrameCommand::BeginCellEdit {
                 session,
@@ -271,14 +264,8 @@ impl TrameState {
                 display.extend(self.sheet_comments_if_moved());
                 TrameOutcome::display_only(display)
             }
-            TrameCommand::InsertRow { at } => self.insert_lines(at, Len::ONE),
-            TrameCommand::DeleteRow { at } => self.delete_axis(at),
-            TrameCommand::InsertColumn { at } => self.insert_lines(at, Len::ONE),
-            TrameCommand::DeleteColumn { at } => self.delete_axis(at),
             TrameCommand::MoveRow { from, to } => self.move_axis(from, to),
             TrameCommand::MoveColumn { from, to } => self.move_axis(from, to),
-            TrameCommand::MergeCells { rect } => self.merge_cells(rect),
-            TrameCommand::UnmergeCells { row, col } => self.unmerge_cells(CellPos::new(row, col)),
             TrameCommand::ResizeCol {
                 version: _,
                 sheet_id,
@@ -330,7 +317,13 @@ impl TrameState {
                     Err(refusal) => refusal,
                 }
             }
+            TrameCommand::RenameName { from, to } => self.rename_name(Renaming {
+                from: &from,
+                to: &to,
+            }),
             TrameCommand::DeleteName { name } => self.delete_name(&name),
+            TrameCommand::CountNameUses { name } => self.count_name_uses(name),
+            TrameCommand::GoTo(to) => self.go_to(&to),
             TrameCommand::ActivateSheet { sheet_id } => self.activate_sheet(&sheet_id),
             TrameCommand::CreateSheet { name } => self.create_sheet(&name),
             TrameCommand::RenameSheet { sheet_id, name } => self.rename_sheet(&sheet_id, &name),
@@ -352,25 +345,6 @@ impl TrameState {
                 sheet_id,
                 visibility,
             } => self.set_sheet_visibility(&sheet_id, visibility),
-            TrameCommand::SortRange {
-                sheet_id,
-                rect,
-                sort_col,
-                order,
-                header,
-            } => self.sort_range(&sheet_id, rect, sort_col, order, header),
-            TrameCommand::SortRangeMulti {
-                sheet_id,
-                rect,
-                sort_keys,
-                header,
-            } => self.sort_range_multi(&sheet_id, rect, &sort_keys, header),
-            TrameCommand::ApplyFilter {
-                sheet_id,
-                col,
-                kind,
-            } => self.apply_filter(&sheet_id, col, kind),
-            TrameCommand::ClearFilter { sheet_id } => self.clear_filter(&sheet_id),
             // Parameterless siblings: geometry resolved against the tracked active
             // cell / active sheet (`trame-shared-filter`), like the sorts above.
             TrameCommand::RequestActiveColumnValues => self.active_column_values(),
@@ -400,7 +374,6 @@ impl TrameState {
                 target,
                 payload,
             } => self.paste_cut(ticket, target, payload),
-            TrameCommand::PasteText { text } => self.paste_text(&text),
             TrameCommand::FillRange {
                 sheet_id,
                 src,
@@ -456,19 +429,6 @@ impl TrameState {
                 None => Self::replace_nothing(),
             },
 
-            // Deferred feature surface (`trame-engine`): the command vocabulary
-            // is complete and typed. These handlers land in later phases
-            // (personal views / multi-sort -> Phase 2, conditional formatting &
-            // validation -> Phase 2/3, protection -> Post-MVP). Until then each
-            // is an explicit no-op: no CRDT delta, no display event, so an early
-            // UI build can issue them harmlessly.
-            TrameCommand::AddValidation {
-                sheet_id,
-                range,
-                kind,
-                on_invalid,
-                message,
-            } => self.add_validation(&sheet_id, range, kind, on_invalid, message),
             TrameCommand::WriteValidation { form } => self.write_validation(form),
             TrameCommand::RemoveValidation { sheet_id, range } => {
                 self.remove_validation(&sheet_id, range)
@@ -478,16 +438,20 @@ impl TrameState {
                 range,
                 rule,
                 style,
-                priority,
-            } => self.add_cond_format(&sheet_id, range, &rule, style, priority),
+            } => self.add_cond_format(&sheet_id, range, &rule, style),
             TrameCommand::UpdateCondFormat {
                 sheet_id,
                 id,
                 range,
                 rule,
                 style,
-                priority,
-            } => self.update_cond_format(&sheet_id, &id, range, &rule, style, priority),
+            } => self.update_cond_format(&sheet_id, &id, range, &rule, style),
+            TrameCommand::MoveCondFormat {
+                sheet_id,
+                id,
+                side,
+                other,
+            } => self.move_cond_format(&sheet_id, &id, side, &other),
             TrameCommand::RemoveCondFormat { sheet_id, id } => {
                 self.remove_cond_format(&sheet_id, &id)
             }
@@ -511,7 +475,7 @@ impl TrameState {
             TrameCommand::RequestFilterViews { sheet_id } => {
                 TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
             }
-            TrameCommand::Protection(_) => TrameOutcome::display_only(vec![]),
+            TrameCommand::Protection(write) => self.write_protection(write),
         }
     }
 

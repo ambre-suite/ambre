@@ -8,7 +8,7 @@ use kurbo::{Point, Rect, Size};
 
 use super::*;
 use crate::logic::command::{ToileCommand, ToileRequest};
-use crate::logic::document::values::{ElementStyle, ShapeKind};
+use crate::logic::document::values::ShapeKind;
 use crate::message::{LockState, ToileImportFormat};
 
 const AT: Point = Point::new(400.0, 300.0);
@@ -324,13 +324,10 @@ fn a_split_makes_one_note_per_line_in_one_undo_step() {
     let id = created(&out);
     let whole = body(&st, &id);
     let corner = st.bounds_of(&id).expect("placed").origin();
-    let style = ElementStyle {
-        fill: Some(ambre_core::Rgba::from_bits(0xDFF0_E3FF)),
-        ..ElementStyle::for_kind(ElementKind::Sticky)
-    };
+    let fill = Some(ambre_core::Rgba::from_bits(0xDFF0_E3FF));
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![id.clone()],
-        style: style.clone(),
+        edits: vec![crate::message::LookEdit::Fill(fill)],
     });
 
     let out = split(&mut st, &id);
@@ -352,7 +349,7 @@ fn a_split_makes_one_note_per_line_in_one_undo_step() {
         }
     }
     for note in &notes {
-        assert_eq!(st.style_of(note).fill, style.fill);
+        assert_eq!(st.style_of(note).fill, fill);
         assert!(
             body(&st, note)
                 .paragraphs()

@@ -79,7 +79,7 @@ use ambre_core::{Instant, PageLoad};
 // are leptos signals, so the handles and their access traits are wasm-only.
 use ambre_bus::PasteSource;
 #[cfg(target_arch = "wasm32")]
-use leptos::prelude::{GetUntracked, RwSignal, Set, Update};
+use leptos::prelude::{GetUntracked, RwSignal, Set, Update, UpdateUntracked};
 pub use state::ToileView;
 #[cfg(target_arch = "wasm32")]
 pub use wiring::ToileSignals;
@@ -132,8 +132,6 @@ use driver::NO_FRAME_CONTAINS;
 #[cfg(any(test, target_arch = "wasm32"))]
 use driver::NO_FRAME_HOLDS;
 #[cfg(any(test, target_arch = "wasm32"))]
-use driver::NO_LINES;
-#[cfg(any(test, target_arch = "wasm32"))]
 use driver::NO_TEXT_HERE;
 #[cfg(any(test, target_arch = "wasm32"))]
 use driver::NOTHING_TO_ZOOM;
@@ -147,6 +145,8 @@ use driver::send_session;
 use driver::trigger_download;
 use driver::view_point;
 use driver::wheel_device;
+#[cfg(any(test, target_arch = "wasm32"))]
+use driver::{NO_ARROW, NO_LINES, NO_SHAPES};
 
 #[cfg(target_arch = "wasm32")]
 use driver::canvas_client_offset;

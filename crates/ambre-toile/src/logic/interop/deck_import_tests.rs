@@ -325,8 +325,17 @@ fn a_picture_on_every_slide_is_one_blob() {
         slide(vec![png_picture(0.0)]),
         slide(vec![png_picture(0.0)]),
     ]);
-    let batch = import_deck(&read, &[None, None], FileFormat::Pptx, &Limits::default())
-        .expect("the deck maps");
+    let thumb = Some(ambre_convert::images::Pixels {
+        size: ambre_core::Size::new(ambre_core::Px::new(1), ambre_core::Px::new(1)),
+        rgba: Payload::new(vec![255; 4]),
+    });
+    let batch = import_deck(
+        &read,
+        &[thumb.clone(), thumb],
+        FileFormat::Pptx,
+        &Limits::default(),
+    )
+    .expect("the deck maps");
     assert_eq!(batch.media.len(), 1);
     let pictures = creates(&batch)
         .into_iter()

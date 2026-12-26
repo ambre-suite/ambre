@@ -167,6 +167,8 @@ impl RouteBinding {
             if let Some(sw) = self.switcher.borrow().as_ref() {
                 if let Some(document_id) = step.show {
                     sw.set_document(document_id);
+                } else if step.close.is_some() {
+                    sw.leave_document();
                 }
                 // The open waited for the kept pins, and the view may have
                 // asked for its window before it. The Logic thread dropped

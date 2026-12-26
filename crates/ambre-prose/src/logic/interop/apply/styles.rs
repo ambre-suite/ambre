@@ -46,6 +46,9 @@ pub(in crate::logic) struct ImportStyles {
     /// The page of the file, which becomes the document's beside its
     /// defaults.
     pub(super) page: Option<ambre_prose_form::style_model::PageSetup>,
+    /// The title of the file, which a document with no name takes
+    /// (`PROSE-IO-191`).
+    pub(super) title: Option<String>,
     /// The header and the footer of the file, which become the document's
     /// with its page (`PROSE-IO-165`).
     pub(super) bands: (
@@ -144,6 +147,7 @@ impl ImportStyles {
                 }),
             named,
             page: None,
+            title: None,
             bands: (None, None),
             notes: Vec::new(),
         }

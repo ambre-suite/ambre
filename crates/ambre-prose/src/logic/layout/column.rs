@@ -81,6 +81,7 @@ fn flowed_notes(block: &MeasuredBlock, bottom: Px<Doc>, slice: Px<Doc>) -> Vec<F
                 footnote_id: note.footnote_id,
                 block_id: note.block_id,
                 ordinal: note.ordinal,
+                at: note.at,
                 page,
                 height: note.height,
                 flow_top: Some(top - slice * page.get() as f32),

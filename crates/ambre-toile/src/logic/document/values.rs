@@ -7,6 +7,6 @@
 //! engine names them by one path.
 
 pub use crate::message::{
-    Anchor, ElementKind, ElementStyle, EndCaps, FontSpec, LinkTarget, NodeId, PathType,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, FontSpec, LinkTarget, NodeId, PathType,
     PlaybackState, Shadow, ShapeKind, StrokePoint, UnitFraction,
 };

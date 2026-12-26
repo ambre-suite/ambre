@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prose paragraph panel</title>
+<style>
+/* The tokens are those of shared-chrome.html. Layout: a control strip, the panel today beside the proposal, then the notes. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#8a8174;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --ok:#2f8f5b; --paper:#fffdf9; --sheet-border:#d6d0c4;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --scrim:#1f1b1640;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui);padding:20px 16px 48px}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{margin:4px 0 0;color:var(--muted);max-width:76ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.stage{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.col h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600}
+.panel{width:284px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
+.ph{padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px}
+.ph small{display:block;font-weight:500;font-size:11px;color:var(--faint)}
+.ps{padding:12px 14px;display:grid;gap:10px}
+.ps>b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.f{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.f>label,.f>span.l{color:var(--muted)}
+.from{grid-column:2;font-size:11px;color:var(--faint);margin-top:-6px;display:flex;align-items:center;gap:4px;min-height:20px}
+.sel,.num{height:28px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);padding:0 8px;width:100%;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini small{display:block;font-size:11px;color:var(--faint);margin-bottom:2px}
+.ics{display:flex;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px;width:max-content}
+.ics span{width:28px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--muted);font-size:12px}
+.ics .on{background:var(--accent-soft);color:var(--ink)}
+.fold{border-top:1px solid var(--line);width:100%;display:flex;align-items:center;gap:6px;padding:10px 14px;font-size:13px;font-weight:600;text-align:left}
+.fold small{margin-left:auto;font-weight:500;color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fold i{font-style:normal;color:var(--faint);transition:transform .12s;flex:none}.fold[aria-expanded="true"] i{transform:rotate(90deg)}
+.ck{display:flex;align-items:center;gap:8px;font-size:13px;min-height:24px}
+.ck label{flex:1;display:flex;gap:8px;align-items:center}
+.ck input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+.rst{width:24px;height:24px;border-radius:6px;color:var(--muted);flex:none}.rst:hover{background:var(--sunken);color:var(--ink)}
+.stop{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 24px;gap:6px;align-items:center}
+.stop .sel,.stop .num{padding:0 4px;font-size:12px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 8px}.card ul,.card ol{margin:0;padding-left:18px}.card li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Prose: the paragraph panel</h1>
+    <p class="lead">The engine stores ten paragraph values that no control offers. This page places them without a longer panel. It is a proposal and states no rule: the specs are normative.</p>
+  </header>
+  <div class="controls" id="controls"></div>
+  <div class="stage" id="stage"></div>
+  <p class="lead" id="caption" role="status"></p>
+  <div class="notes">
+    <section class="card"><h2>How it stays short</h2><ul>
+      <li><b>One fold.</b> The rows a writer sets every day stay in sight. The page breaks, the tab stops and the drop cap go under <b>More</b>, closed at first.</li>
+      <li><b>The fold says what it hides.</b> When a value under it is not the default, its head names it, as "Kept with next".</li>
+      <li><b>Line spacing.</b> The list gains "Exactly" and "At least". Only these two show a height in points, under the list.</li>
+      <li><b>Page breaks.</b> Three check boxes take the place of the list "Widows and orphans". A mixed selection shows a dash.</li>
+      <li><b>Tab stops.</b> One line a stop: position, alignment, leader. The ruler still sets and moves them.</li>
+      <li><b>Headings 4 to 6</b> join the style list, after Heading 3.</li>
+    </ul></section>
+    <section class="card"><h2>One cross clears one value</h2><ul>
+      <li>A value set on the paragraph itself shows a cross. The cross removes it, and the style decides again. This is the missing "clear".</li>
+      <li>In the edit view of a style, the same cross removes the value from the style, and its parent decides again.</li>
+      <li>The Format source section keeps its own cross for the text, unchanged.</li>
+    </ul></section>
+    <section class="card"><h2>What the others do</h2><ul>
+      <li><b>Word</b> puts all of it in a dialog of two tabs. A second dialog holds the tab stops and their leaders.</li>
+      <li><b>Google Docs</b> puts the three page break choices in the line spacing menu, and offers no leader and no exact height.</li>
+    </ul></section>
+    <section class="card"><h2>Three questions for the owner</h2><ol>
+      <li>One fold named "More", closed at first? The proposal says yes. The other way is a section of its own named "Page breaks and tabs".</li>
+      <li>Does the drop cap go under the fold too? The proposal says yes: few paragraphs have one.</li>
+      <li>The space before and after stands in sight, above the indents. The story of that space is built apart. Is this its place?</li>
+    </ol></section>
+  </div>
+</div>
+<script>
+{
+const S={view:"text",open:false,sample:"plain",theme:"",mode:"1.1",pt:14,next:null,together:null,lone:null,stops:[]};
+const FRESH={plain:{mode:"1.1",next:null,together:null,lone:null,stops:[]},
+ set:{mode:"Exactly",next:true,together:null,lone:null,stops:[["2.5","Left","None"],["16.0","Right","Dots"]]},
+ mixed:{mode:"1.1",next:"mixed",together:"mixed",lone:null,stops:[]}};
+const CTL=[["View","view",[["text","A paragraph"],["style","Editing a style"]]],["Selection","sample",[["plain","Plain"],["set","With values set"],["mixed","Mixed"]]],["More","open",[[false,"Closed"],[true,"Open"]]],["Theme","theme",[["","Device"],["light","Light"],["dark","Dark"]]]];
+const $=s=>document.querySelector(s);
+const opts=(a,v)=>a.map(o=>`<option${o===v?" selected":""}>${o}</option>`).join("");
+const sel=(label,a,v,k="")=>`<select class="sel" aria-label="${label}" ${k&&`data-k="${k}"`}>${opts(a,v)}</select>`;
+const ics=(label,a,on)=>`<div class="ics" role="img" aria-label="${label}">${a.map((x,i)=>`<span class="${i===on?"on":""}">${x}</span>`).join("")}</div>`;
+const cross=(k,l)=>`<button class="rst" data-clear="${k}" title="Clear: ${l}" aria-label="Clear: ${l}">\u00d7</button>`;
+const mini=(l,v)=>`<div class="mini"><small>${l}</small><input class="num" value="${v}" aria-label="${l}"></div>`;
+const align=`<div class="f"><span class="l">Alignment</span>${ics("Alignment",["\u2261","\u2263","\u2630","\u2262"],0)}</div>`;
+const lists=`<div class="f"><span class="l">Lists</span>${ics("Lists and indent steps",["\u2022","1.","\u2611","\u21e4","\u21e5"],-1)}</div>`;
+const indents=`<div class="f"><span class="l">Indents</span><div class="two">${mini("Left","0 cm")}${mini("First line","0 cm")}</div></div>`;
+const cap=`<div class="f"><span class="l">Drop cap</span>${sel("Drop cap",["None","In the text","In the margin"],"None")}</div>`;
+const head=s=>`<div class="ph">${S.view==="style"?"Editing Quote":"Paragraph"}<small>${S.view==="style"?"based on Body":s}</small></div>`;
+function today(){return `<div class="panel">${head("the panel of today")}<div class="ps"><b>Paragraph</b>
+ <div class="f"><span class="l">Style</span>${sel("Style",["Body","Heading 1","Heading 2","Heading 3"],"Body")}</div>${align}${lists}
+ <div class="f"><span class="l">Line spacing</span>${sel("Line spacing",["Default","1","1.1","1.15","1.5","2"],"1.1")}</div>${indents}
+ <div class="f"><span class="l">Widows and orphans</span>${sel("Widows and orphans",["Avoided","Allowed"],"Avoided")}</div>${cap}</div></div>`;}
+function check(k,l,std){const v=S[k];return `<div class="ck"><label><input type="checkbox" data-c="${k}" ${v==="mixed"?'data-mixed="1"':""} ${(v??std)===true?"checked":""}>${l}</label>${v===null?"":cross(k,l)}</div>`;}
+function hidden(){const o=[];if(S.next)o.push(S.next==="mixed"?"Mixed page breaks":"Kept with next");if(S.together===true)o.push("Lines together");if(S.lone===false)o.push("Lone lines allowed");if(S.stops.length)o.push(`${S.stops.length} tab stop${S.stops.length>1?"s":""}`);return o.join(", ");}
+function next(){
+ const pts=S.mode==="Exactly"||S.mode==="At least",own=S.mode!=="1.1";
+ return `<div class="panel">${head("the proposal")}<div class="ps"><b>Paragraph</b>
+ ${S.view==="style"?"":`<div class="f"><span class="l">Style</span>${sel("Style",["Body","Heading 1","Heading 2","Heading 3","Heading 4","Heading 5","Heading 6"],"Body")}</div>`}${align}${lists}
+ <div class="f"><span class="l">Line spacing</span>${sel("Line spacing",["1","1.1","1.15","1.5","2","Exactly","At least"],S.mode,"mode")}
+ ${pts?`<span></span><input class="num" value="${S.pt} pt" aria-label="Height of a line">`:""}
+ <div class="from">${own?`Set ${S.view==="style"?"in this style":"here"}${cross("mode","Line spacing")}`:`From ${S.view==="style"?"Body":"the document"}`}</div></div>
+ <div class="f"><span class="l">Space</span><div class="two">${mini("Before","0 pt")}${mini("After","8 pt")}</div></div>${indents}</div>
+ <button class="fold" aria-expanded="${S.open}" data-act="fold"><i>\u203a</i>More<small>${S.open?"":hidden()}</small></button>
+ ${S.open?`<div class="ps" style="padding-top:0"><b>Page breaks</b>${check("next","Keep with the next paragraph",false)}${check("together","Keep the lines together",false)}${check("lone","Avoid lone lines",true)}
+ <b>Tab stops</b>${S.stops.map((t,i)=>`<div class="stop"><input class="num" value="${t[0]} cm" aria-label="Position of tab stop ${i+1}">${sel("Alignment",["Left","Centre","Right","Decimal"],t[1])}${sel("Leader",["None","Dots","Dashes","Line"],t[2])}<button class="rst" data-stop="${i}" aria-label="Remove tab stop ${i+1}">\u00d7</button></div>`).join("")}
+ <button data-act="add" style="justify-self:start;color:var(--accent);font-weight:600;font-size:13px">Add a tab stop</button>${cap}</div>`:""}</div>`;}
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ $("#controls").innerHTML=CTL.map(([l,k,o],c)=>`<div class="ctl">${l}<span class="seg">${o.map(([v,t],i)=>`<button data-set="${c}.${i}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</span></div>`).join("");
+ $("#stage").innerHTML=`<div class="col"><h2>Today</h2>${today()}</div><div class="col"><h2>Proposed</h2>${next()}</div>`;
+ document.querySelectorAll("[data-mixed]").forEach(c=>c.indeterminate=true);
+ const h=[...document.querySelectorAll(".panel")].map(p=>p.offsetHeight);
+ $("#caption").textContent=`Today ${h[0]} px high, proposed ${h[1]} px.`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.set){const [c,i]=d.set.split(".");const [,k,o]=CTL[c];S[k]=o[i][0];if(k==="sample")Object.assign(S,structuredClone(FRESH[S.sample]));}
+ else if(d.act==="fold")S.open=!S.open;else if(d.act==="add")S.stops.push([(2.5*(S.stops.length+1)).toFixed(1),"Left","None"]);
+ else if(d.stop)S.stops.splice(+d.stop,1);else if(d.clear)S[d.clear]=d.clear==="mode"?"1.1":null;else return;render();});
+document.addEventListener("change",e=>{const d=e.target.dataset;if(d.c){S[d.c]=e.target.checked;render();}else if(d.k){S[d.k]=e.target.value;render();}});
+for(const [k,v] of new URLSearchParams(location.search))if(k in S)S[k]=k==="open"?v==="1":v;
+if(FRESH[S.sample])Object.assign(S,structuredClone(FRESH[S.sample]));
+render();
+}
+</script>
+</body>
+</html>

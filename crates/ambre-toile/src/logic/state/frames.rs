@@ -62,11 +62,17 @@ impl ToileState {
             return false;
         };
 
+        // Its members lie where the solve put them, and a new one where it is
+        // stored: they agree first.
+        if !add.is_empty() {
+            self.store_as_drawn(frame);
+        }
         let mut changed = false;
         let mut ungrouped = false;
         // Remove first, so a same-id remove+add re-appends at the end. Every
         // entry goes: two concurrent adds leave one id on the list twice.
         for id in remove {
+            self.store_as_drawn(id);
             if self.delete_entries(&list, frame, id) > Count::<Elements>::ZERO {
                 changed = true;
             }
@@ -106,6 +112,9 @@ impl ToileState {
     /// Nothing held writes nothing. One commit, so one undo item.
     pub(super) fn remove_from_frames(&mut self, ids: &[Id<Element>]) -> ToileOutcome {
         let gone: HashSet<&str> = ids.iter().map(Id::<Element>::as_str).collect();
+        for id in ids {
+            self.store_as_drawn(id);
+        }
         let mut changed = false;
         for frame in &self.frame_ids() {
             let Some(list) = self.children_list(frame) else {

@@ -1,4 +1,4 @@
-//! The three footnote commands (`features/ambre-spec-prose-footnotes.md`).
+//! The two footnote commands (`features/ambre-spec-prose-footnotes.md`).
 //!
 //! A note is an entry of `annots` naming the block that holds its text. A
 //! call is one carrier character marked with the entry's identity. The identity is minted once, by
@@ -7,12 +7,12 @@
 use crate::message::DocChar;
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::Pos;
-use loro::{LoroMap, LoroText, TreeID, UpdateOptions};
+use loro::{LoroMap, LoroText, TreeID};
 
 use crate::logic::document;
 use crate::logic::document::mark::MarkRoot;
 use crate::logic::document::note;
-use crate::logic::outcome::ProseOutcome;
+use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{BlockType, ProseEvent, ProseRefusal};
 
 use super::ProseState;
@@ -71,24 +71,22 @@ impl ProseState {
             return Self::err_bad_range();
         }
         let id = self.ids.mint();
-        if let Err(e) = self.write_note(&id, text).map(drop) {
-            return Self::err_write(e);
-        }
+        let note = match self.write_note(&id, text) {
+            Ok(note) => note,
+            Err(e) => return Self::err_write(e),
+        };
         if let Err(e) = Self::write_carrier(&body, at, &OwnedAnchor::Footnote(&id)) {
             return Self::err_write(e);
         }
-        self.commit_notes()
-    }
-
-    /// Rewrite the body of note `id`, and nothing else.
-    pub(super) fn edit_footnote(&mut self, id: &Id<Footnote>, text: &str) -> ProseOutcome {
-        let Some(body) = note::body(&self.doc, &self.roots, id) else {
-            return ProseOutcome::refused(ProseRefusal::NoSuchFootnote(*id));
-        };
-        if let Err(e) = body.update(text, UpdateOptions::default()) {
-            return Self::err_write(e);
-        }
-        self.commit_notes()
+        // The user writes the note next (`PROSE-FEAT-499`).
+        let mut outcome = self.commit_notes();
+        outcome.display.push(ProseEvent::CaretPlaced {
+            block: block_id(note),
+            offset: Pos::<DocChar>::from_usize(
+                document::get_block_text(&self.doc, &note).len_unicode(),
+            ),
+        });
+        outcome
     }
 
     /// Remove note `id` and every call still carrying it (`PROSE-FEAT-070`).
@@ -112,7 +110,9 @@ impl ProseState {
             }
         }
         if let Some(block) = note::block(&self.doc, &self.roots, id)
-            && let Err(e) = document::blocks(&self.doc).delete(block)
+            // Hidden, not removed: an undo raises no removed node (`PROSE-118`).
+            && let Err(e) =
+                document::hide_block(&self.doc, &document::blocks(&self.doc), &block)
         {
             return Self::err_write(e);
         }
@@ -165,8 +165,9 @@ impl ProseState {
 
     /// Commit a footnote command and answer the list it leaves.
     fn commit_notes(&mut self) -> ProseOutcome {
-        let notes = note::entries(&self.doc, &self.roots);
-        self.commit_with(vec![ProseEvent::FootnotesUpdated { notes }])
+        self.commit_then(|state| ProseEvent::FootnotesUpdated {
+            notes: note::entries(&state.doc, &state.roots),
+        })
     }
 }
 

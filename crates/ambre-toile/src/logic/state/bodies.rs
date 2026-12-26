@@ -2,14 +2,13 @@
 //! of whole texts (`toile-text-editing`).
 
 use ambre_core::id::{Element, Id};
-use loro::LoroValue;
 
 use crate::logic::body_merge::merge_body;
 use crate::logic::command::{ToileError, ToileEvent, ToileOutcome};
-use crate::logic::document::body_marks;
+use crate::logic::document::{body_marks, style_keys};
 use crate::message::{Body, TextEdit};
 
-use super::codec::{bin_of, body_text_or_seed, kind_of};
+use super::codec::{body_text_or_seed, kind_of};
 use super::names::ElementKey;
 use super::{ToileState, write_edits};
 
@@ -75,12 +74,11 @@ impl ToileState {
             if held.contains(id) || !kind_of(&em).carries_body() {
                 continue;
             }
-            let held = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
+            let held = self.style_read(&em);
             let mut style = held.clone();
             edit.on_element(&mut style);
             if style != held {
-                let bytes = LoroValue::Binary(style.to_bytes().into());
-                touched |= em.insert(ElementKey::Style, bytes).is_ok();
+                touched |= style_keys::write(&em, &style).is_ok();
             }
             let Some(text) = body_text_or_seed(&em) else {
                 continue;

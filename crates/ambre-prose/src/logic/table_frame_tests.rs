@@ -167,27 +167,17 @@ fn a_header_row_inserted_or_deleted_moves_the_count() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 4, 2);
     repeat(&mut state, table, 1);
     let rows = state.grid_of(&table).expect("a table").rows;
-    state.handle_command(ProseCommand::InsertTableRow {
-        table_id: block_id(table),
-        after_row: Some(block_id(rows[0])),
-    });
+    state.add_table_row(block_id(table), Some(block_id(rows[0])));
     assert_eq!(header_rows(&state, table), 3);
     // A row inserted after the last header row is a body row.
     let rows = state.grid_of(&table).expect("a table").rows;
-    state.handle_command(ProseCommand::InsertTableRow {
-        table_id: block_id(table),
-        after_row: Some(block_id(rows[2])),
-    });
+    state.add_table_row(block_id(table), Some(block_id(rows[2])));
     assert_eq!(header_rows(&state, table), 3);
     let rows = state.grid_of(&table).expect("a table").rows;
-    state.handle_command(ProseCommand::DeleteTableRow {
-        row_id: block_id(rows[1]),
-    });
+    state.remove_table_row(block_id(rows[1]));
     assert_eq!(header_rows(&state, table), 2);
     let rows = state.grid_of(&table).expect("a table").rows;
-    state.handle_command(ProseCommand::DeleteTableRow {
-        row_id: block_id(rows[4]),
-    });
+    state.remove_table_row(block_id(rows[4]));
     assert_eq!(header_rows(&state, table), 2);
     assert_eq!(the_table(&state), table);
 }

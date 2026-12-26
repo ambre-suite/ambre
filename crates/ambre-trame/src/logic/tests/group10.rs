@@ -8,11 +8,7 @@ use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     // Seal the edit as its own undo item, as the UI's cell exit does.
     state.handle_command(TrameCommand::CommitEdit);
 }
@@ -35,12 +31,10 @@ fn fill(state: &mut TrameState, src: crate::CellRect, dest: crate::CellRect) -> 
 }
 
 fn merge(state: &mut TrameState, row: u32, col: u32, row_end: u32, col_end: u32) {
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)),
-            crate::CellPos::new(Pos::<Row>::new(row_end), Pos::<Col>::new(col_end)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)),
+        crate::CellPos::new(Pos::<Row>::new(row_end), Pos::<Col>::new(col_end)),
+    ));
 }
 
 /// A text source with no numeric pattern repeats verbatim on the plain path,
@@ -345,9 +339,7 @@ fn a_merged_tile_short_of_a_line_says_so() {
     let mut state = TrameState::new();
     set(&mut state, 0, 0, "1");
     let at = |row| crate::CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(0));
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(at(0), at(1)),
-    });
+    state.merge_rect(crate::CellRect::spanning(at(0), at(1)));
     state.uid_counter = Some(ambre_core::IdCounter::new(u32::MAX));
     let out = state.handle_command(TrameCommand::FillRange {
         sheet_id: state.active_sheet.clone(),

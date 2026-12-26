@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Ambre shapes, arrows, comments and links</title>
+<meta name="claude:search" content="An interactive mockup of a whiteboard application: a picker of nine shapes, straight, elbow and curved arrows, the edit of a comment, and the entries for a link and a reaction. Desktop and phone, light and dark, with four questions to approve.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* The tokens of shared-chrome.html. A mock takes its own theme from .light or .dark. */
+:root,.light{--bg:#f6f4f0;--surface:#fff;--sunken:#efece6;--line:#e3ddd3;--line-strong:#cfc7ba;--ink:#1f1b16;--muted:#6f675c;--accent:#b4530b;--accent-ink:#fff;--accent-soft:#f6e3d1;--shadow:0 1px 2px #1f1b1614,0 6px 20px #1f1b1617;color-scheme:light}
+.dark,:root[data-theme=dark]{--bg:#13110e;--surface:#1d1a16;--sunken:#171511;--line:#312c25;--line-strong:#453e35;--ink:#eee8df;--muted:#a59a89;--accent:#ec8a3c;--accent-ink:#1d1206;--accent-soft:#3a2614;--shadow:0 1px 2px #0006,0 8px 24px #0008;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#13110e;--surface:#1d1a16;--sunken:#171511;--line:#312c25;--line-strong:#453e35;--ink:#eee8df;--muted:#a59a89;--accent:#ec8a3c;--accent-ink:#1d1206;--accent-soft:#3a2614;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px 60px}
+main{max-width:1240px;margin:auto;display:grid;gap:22px}
+h1{font-size:30px;line-height:1.1;margin:0}h2{font-size:19px;margin:14px 0 0}p{margin:0;max-width:75ch}.muted{color:var(--muted)}
+button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,.board:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+kbd{font:12px system-ui;color:var(--muted);margin-left:auto;padding-left:18px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.mock{position:relative;width:1100px;height:620px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;font-size:13px;display:grid;grid-template:48px 1fr 30px/1fr 272px}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line)}
+.top b{font-size:14px}.top .cmd{margin:auto;width:300px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);color:var(--muted)}
+.top .btn{padding:5px 12px;border:1px solid var(--line-strong);border-radius:8px;font-weight:600}.top .share{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bar{position:absolute;bottom:14px;left:50%;translate:-50%;display:flex;align-items:center;gap:2px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.bar button{height:36px;min-width:36px;display:flex;align-items:center;justify-content:center;border-radius:6px;padding:0 6px}.bar button:hover{background:var(--sunken)}.bar button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.bar hr{width:1px;height:20px;border:0;background:var(--line);margin:0 4px}.sub svg.i:last-child{width:11px;height:11px}
+.pop{position:absolute;z-index:5;min-width:236px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left}.pop button:hover{background:var(--sunken)}.pop button.cur{color:var(--accent);font-weight:600}
+.panel{border-left:1px solid var(--line);padding:12px 14px;overflow:auto;display:grid;align-content:start;gap:10px;position:relative}
+.panel h3{margin:0;font-size:14px}.panel h4{margin:6px 0 0;font-size:12.5px;font-weight:600}
+.row{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:8px;width:100%;text-align:left}.row:hover{background:var(--sunken)}.row.on{background:var(--accent-soft)}
+.status{grid-column:1/-1;border-top:1px solid var(--line);display:flex;gap:16px;align-items:center;padding:0 14px;color:var(--muted);font-size:12px}
+.phones{display:flex;gap:28px;flex-wrap:wrap}
+.phone{position:relative;width:360px;max-width:100%;height:680px;border:9px solid #1a1814;border-radius:40px;overflow:hidden;background:var(--surface);color:var(--ink);font-size:14px;display:grid;grid-template-rows:52px 1fr}
+.phone .top{padding:0 16px}.fab{position:absolute;right:16px;bottom:20px;width:52px;height:52px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.sheet{position:absolute;inset:auto 0 0;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:0 -6px 24px #0003;padding:10px 14px 22px;border-top:1px solid var(--line)}
+.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:8px;background:var(--line-strong);margin:0 auto 10px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tiles button{min-height:66px;display:grid;place-items:center;align-content:center;gap:5px;font-size:12px;border-radius:10px;background:var(--sunken)}.tiles .new{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.sheet .row,.sheet .split button{min-height:44px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 34px;margin:0}dt{font-weight:650}dd{margin:3px 0 0;color:var(--muted)}dd b{color:var(--accent)}
+.board{position:relative;overflow:hidden;background:var(--sunken) radial-gradient(var(--line-strong) 1px,transparent 1.2px) 0 0/16px 16px;touch-action:none;outline-offset:-3px!important}
+.board.cross{cursor:crosshair}.board>svg{position:absolute;inset:0;width:100%;height:100%}
+.shape{stroke-width:1.6;stroke-linejoin:round}.cap{font:500 12px "Noto Sans",sans-serif;fill:#33291c;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.cap.on-line{fill:var(--ink);paint-order:stroke;stroke:var(--sunken);stroke-width:6px}
+.wire{fill:none;stroke:var(--ink);stroke-width:1.8}.wire.on{stroke:var(--accent);stroke-width:2.6}.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.box{fill:none;stroke:var(--accent);stroke-width:1.5}.knob{fill:var(--surface);stroke:var(--accent);stroke-width:2}.knob.near{fill:var(--accent)}
+.scene{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.scene button{padding:6px 14px;border:1px solid var(--line-strong);border-radius:20px;background:var(--surface);font-size:13.5px}.scene button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ctx{position:absolute;z-index:4;translate:-50% -100%;display:flex;gap:1px;align-items:center;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.ctx button,.seg button{height:32px;min-width:32px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:6px}.ctx button:hover,.seg button:hover{background:var(--sunken)}
+.ctx button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}.ctx hr{width:1px;height:18px;border:0;background:var(--line);margin:0 3px}
+.dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-strong)}.dot.ring{background:none!important;border-width:4px}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:8px;padding:2px;gap:2px}.seg button{flex:1;font-size:12.5px}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.pop .grid9 button,.grid9 button{display:grid;place-items:center;gap:5px;padding:9px 4px;font-size:12px;border-radius:8px;text-align:center}
+.grid9 svg.i{width:26px;height:26px;stroke-width:1.5}.grid9 button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pop hr{border:0;border-top:1px solid var(--line);margin:5px 8px}.pop button[disabled]{opacity:.45}.pop .emo,.emo{display:flex;gap:4px;align-items:center}.pop .emo{padding:4px 10px}.pop .emo span{margin-right:auto}
+.emo button{width:auto!important;min-width:36px;height:34px;padding:0 7px!important;border-radius:8px;font-size:17px;justify-content:center;border:1px solid transparent}.emo button[aria-pressed=true]{background:var(--accent-soft)!important;border-color:var(--accent)}
+.badge{position:absolute;display:flex;gap:4px}.badge span{background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;padding:0 7px;font-size:12px;line-height:22px}.badge .me{border-color:var(--accent);background:var(--accent-soft)}
+.lk{position:absolute;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}.lk svg.i{width:13px;height:13px}
+.pin{position:absolute;translate:0 -100%;width:28px;height:28px;border-radius:14px 14px 14px 3px;background:var(--accent);color:var(--accent-ink);font-weight:700;display:grid;place-items:center}
+.lab{display:flex;align-items:center;gap:8px;font-size:12.5px;min-height:32px}.lab>span{margin-right:auto;color:var(--muted)}
+.act{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;width:100%}.act:hover{background:var(--sunken)}
+.msg{padding:9px 10px;border-radius:9px}.msg header{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--muted);min-height:28px}.msg header b{color:var(--ink);font-size:13px}.msg p{margin:2px 0 0}.msg.mine{background:var(--sunken)}
+.msg header button{margin-left:auto;padding:5px 7px;border-radius:6px;display:flex;gap:5px;align-items:center}.msg header button:hover{background:var(--line)}
+input,textarea{font:inherit;color:inherit;width:100%;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);resize:none}input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.go{padding:7px 14px;border-radius:8px;font-weight:600;border:1px solid var(--line-strong)}.go.p{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.float{position:absolute;z-index:6;top:8px;right:8px;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px;display:grid;gap:8px}
+.dlg{position:absolute;z-index:7;left:50%;top:70px;translate:-50%;width:360px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:16px;display:grid;gap:10px}
+.sheet h3{margin:0 0 10px;font-size:15px}.sheet .quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.sheet .quick button{min-height:56px;display:grid;place-items:center;align-content:center;gap:4px;font-size:11.5px;border-radius:10px;background:var(--sunken)}
+.sheet .seg button,.sheet .emo button{min-height:44px;flex:1}.sheet .grid9 button{min-height:76px;background:var(--sunken)}.sheet .go{min-height:44px}
+.ask{border:1px solid var(--line-strong);border-radius:12px;padding:16px 18px;background:var(--surface);display:grid;gap:4px}.ask b{color:var(--accent)}.qs{display:grid;gap:12px;counter-reset:q}.phones .phone{flex:none}
+</style></head><body><main>
+<header><h1>Shapes, arrows, comments and links</h1><p class="muted" style="margin-top:8px">Pick a scene above each board, then use it: draw a shape, drag an arrow from one shape to another, right-click a shape or an arrow, press Edit on your comment. The content is a sample. The Frame tool is the one of the previous mockup, not yet approved.</p></header>
+<h2>Four questions</h2><div class="qs" id="q"></div>
+<h2>Desktop, light</h2><div><div class="scroll"><div class="mock light" data-mock="shapes"></div></div></div>
+<h2>Desktop, dark</h2><div><div class="scroll"><div class="mock dark" data-mock="arrow"></div></div></div>
+<h2>Phone</h2><p class="muted">The insert button opens the shapes in their sheet. A selected arrow or shape raises the first sheet, with the kinds or the reactions on top.</p>
+<div class="phones"><div class="phone light" data-phone="shapes"></div><div class="phone dark" data-phone="arrow"></div><div class="phone light" data-phone="mark"></div><div class="phone dark" data-phone="comment"></div></div>
+<h2>Choices made here</h2><dl id="n"></dl>
+</main>
+<script>{
+const NS="http://www.w3.org/2000/svg";
+const P={cursor:"M4 4l7 17 2.5-7.5L21 11z",hand:"M18 11V6a2 2 0 0 0-4 0v5 M14 10V4a2 2 0 0 0-4 0v6 M10 10.5V6a2 2 0 0 0-4 0v8 M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15",rect:"M3 5h18v14H3z",round:"M8 5h8a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-4a5 5 0 0 1 5-5z",ell:"M12 4c5 0 9 3.600 9 8s-4 8-9 8-9-3.600-9-8 4-8 9-8z",tri:"M12 4l9 16H3z",dia:"M12 3l9 9-9 9-9-9z",para:"M7 5h14l-4 14H3z",cyl:"M4 6c0-1.700 3.600-3 8-3s8 1.300 8 3v12c0 1.700-3.600 3-8 3s-8-1.300-8-3z M4 6c0 1.700 3.600 3 8 3s8-1.300 8-3",hex:"M7 5h10l4 7-4 7H7l-4-7z",line:"M4 20L20 4",frame:"M22 6H2 M22 18H2 M6 2v20 M18 2v20",arrow:"M5 19L19 5 M9 5h10v10",straight:"M4 19L20 5 M13 5h7v7",elbow:"M4 19h8V6h8 M16 2l4 4-4 4",curved:"M4 19c12 0 4-13 16-13 M16 2l4 4-4 4",pen:"M12 20h9 M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4z",type:"M4 7V4h16v3 M9 20h6 M12 4v16",sticky:"M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2z M14 21v-5a2 2 0 0 1 2-2h5",plus:"M12 5v14 M5 12h14",comment:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",chev:"M6 9l6 6 6-6",link:"M10 13a5 5 0 0 0 7.500.500l3-3a5 5 0 0 0-7-7l-1.700 1.700 M14 11a5 5 0 0 0-7.500-.500l-3 3a5 5 0 0 0 7 7l1.700-1.700",smile:"M12 3a9 9 0 1 0 .010 0 M8 14s1.500 2 4 2 4-2 4-2 M9 9h.010 M15 9h.010",copy:"M9 9h12v12H9z M5 15H3V3h12v2",front:"M8 8h8v8H8z M4 12V4h8 M20 12v8h-8",back:"M4 4h8v8H4z M12 12h8v8h-8z",lock:"M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",trash:"M3 6h18 M8 6V4h8v2 M6 6l1 15h10l1-15",cut:"M6 6a3 3 0 1 0 .010 0 M6 18a3 3 0 1 0 .010 0 M20 4L8.500 15.500 M20 20L8.500 8.500",paste:"M8 4h8v4H8z M16 6h4v15H4V6h4",group:"M3 3h10v10H3z M11 11h10v10H11z",x:"M6 6l12 12 M18 6L6 18"};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const SHAPES=[["rect","Rectangle","R"],["round","Rounded",""],["ell","Ellipse","O"],["tri","Triangle",""],["dia","Diamond",""],["para","Parallelogram",""],["cyl","Cylinder",""],["hex","Hexagon",""],["line","Line",""]];
+const KINDS=[["straight","Straight"],["elbow","Elbow"],["curved","Curved"]];
+const name=k=>(SHAPES.find(s=>s[0]===k)||["","Shape"])[1]+(k==="round"?" rectangle":"");
+const EMO=["\u{1F44D}","\u2764\uFE0F","\u2705","\u{1F389}"],EN=["Agree","Heart","Done","Applause"];
+const BASE=()=>({els:[
+ {k:"round",x:36,y:96,w:112,h:54,t:"Request",c:"#d8ecd9",s:"#4f8a55"},{k:"para",x:206,y:92,w:134,h:62,t:"Write a brief",c:"#fbe7d2",s:"#d98a3d"},
+ {k:"dia",x:398,y:72,w:136,h:102,t:"Approved?",c:"#fff3a8",s:"#b89b1c",r:[2,0,1,0],me:-1},{k:"cyl",x:612,y:80,w:104,h:86,t:"Archive",c:"#d7e6f7",s:"#4577ab",l:"example.org/archive"},
+ {k:"hex",x:400,y:268,w:132,h:66,t:"Rework",c:"#f7dada",s:"#b5534f"},{k:"tri",x:44,y:252,w:108,h:92,t:"Risk",c:"#efe1f6",s:"#8557a3"},{k:"ell",x:613,y:266,w:102,h:62,t:"Done",c:"#d8ecd9",s:"#4f8a55"}],
+ ars:[{a:0,b:1,p:"r",q:"l",k:"straight"},{a:1,b:2,p:"r",q:"l",k:"straight"},{a:2,b:3,p:"r",q:"l",k:"straight",t:"Yes"},{a:2,b:4,p:"b",q:"t",k:"straight",t:"No"},{a:4,b:1,p:"l",q:"b",k:"elbow"},{a:3,b:6,p:"b",q:"t",k:"straight"}]});
+function outline(k,x,y,w,h){const X=x+w,Y=y+h,cx=x+w/2,cy=y+h/2,i=w*.18,r=Math.min(16,w/2,h/2),e=Math.min(h*.13,12);return{
+ rect:`M${x} ${y}H${X}V${Y}H${x}z`,round:`M${x+r} ${y}H${X-r}a${r} ${r} 0 0 1 ${r} ${r}V${Y-r}a${r} ${r} 0 0 1-${r} ${r}H${x+r}a${r} ${r} 0 0 1-${r}-${r}V${y+r}a${r} ${r} 0 0 1 ${r}-${r}z`,
+ ell:`M${x} ${cy}a${w/2} ${h/2} 0 1 0 ${w} 0a${w/2} ${h/2} 0 1 0-${w} 0z`,tri:`M${cx} ${y}L${X} ${Y}H${x}z`,dia:`M${cx} ${y}L${X} ${cy}L${cx} ${Y}L${x} ${cy}z`,para:`M${x+i} ${y}H${X}L${X-i} ${Y}H${x}z`,
+ cyl:`M${x} ${y+e}a${w/2} ${e} 0 0 1 ${w} 0V${Y-e}a${w/2} ${e} 0 0 1-${w} 0z M${x} ${y+e}a${w/2} ${e} 0 0 1 ${w} 0a${w/2} ${e} 0 0 1-${w} 0z`,hex:`M${x+i} ${y}H${X-i}L${X} ${cy}L${X-i} ${Y}H${x+i}L${x} ${cy}z`,line:`M${x} ${Y}L${X} ${y}`}[k];}
+const DIR={t:[0,-1],b:[0,1],l:[-1,0],r:[1,0]};
+/* A slanted side is met on its line, so an arrow touches a parallelogram and a triangle. */
+const inset=e=>e.k==="para"?e.w*.09:e.k==="tri"?e.w/4:0;
+const anchor=(e,s)=>Array.isArray(s)?[e.x+s[0]*e.w,e.y+s[1]*e.h]:({t:[e.x+e.w/2,e.y],b:[e.x+e.w/2,e.y+e.h],l:[e.x+inset(e),e.y+e.h/2],r:[e.x+e.w-inset(e),e.y+e.h/2],c:[e.x+e.w/2,e.y+e.h/2]})[s];
+const dir=(s,from,to)=>{if(DIR[s])return DIR[s];if(Array.isArray(s)){const[u,v]=s,m=Math.min(u,1-u,v,1-v);return m===u?DIR.l:m===1-u?DIR.r:m===v?DIR.t:DIR.b;}const dx=to[0]-from[0],dy=to[1]-from[1];return Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];};
+function route(k,a,b,n,m){const[ax,ay]=a,[bx,by]=b;if(k==="straight")return`M${ax} ${ay}L${bx} ${by}`;
+ if(k==="curved"){const d=Math.max(36,Math.hypot(bx-ax,by-ay)/2);return`M${ax} ${ay}C${ax+n[0]*d} ${ay+n[1]*d} ${bx+m[0]*d} ${by+m[1]*d} ${bx} ${by}`;}
+ const h=n[0]!==0,g=m[0]!==0,mx=(ax+bx)/2,my=(ay+by)/2;return h&&g?`M${ax} ${ay}H${mx}V${by}H${bx}`:!h&&!g?`M${ax} ${ay}V${my}H${bx}V${by}`:h?`M${ax} ${ay}H${bx}V${by}`:`M${ax} ${ay}V${by}H${bx}`;}
+const wire=(s,r)=>{const A=s.els[r.a],B=s.els[r.b],a=anchor(A,r.p),b=anchor(B,r.q);return route(r.k,a,b,dir(r.p,a,b),dir(r.q,b,a));};
+let uid=0;
+function picture(s,sel,drag){const id="h"+uid++;const head=(c,n)=>`<marker id="${id+n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`;
+ let o=`<svg aria-hidden="true"><defs>${head("var(--ink)","n")}${head("var(--accent)","o")}</defs>`;
+ s.els.forEach((e,i)=>{const cy=e.y+e.h/2+(e.k==="tri"?e.h*.17:e.k==="cyl"?5:0);o+=`<g data-el="${i}"><path class="shape" d="${outline(e.k,e.x,e.y,e.w,e.h)}" fill="${e.k==="line"?"none":e.c}" stroke="${e.s}"/>${e.k==="line"?`<path class="hit" d="${outline("line",e.x,e.y,e.w,e.h)}"/>`:`<text class="cap" x="${e.x+e.w/2}" y="${cy}">${e.t}</text>`}</g>`;});
+ s.ars.forEach((r,i)=>{const on=sel&&sel.t==="ar"&&sel.i===i,d=wire(s,r);o+=`<g data-ar="${i}"><path class="hit" d="${d}"/><path class="wire${on?" on":""}" d="${d}" marker-end="url(#${id}${on?"o":"n"})"/>${r.t?`<text class="cap on-line" data-cap>${r.t}</text>`:""}</g>`;});
+ if(sel&&sel.t==="el"){const e=s.els[sel.i];o+=`<rect class="box" x="${e.x-5}" y="${e.y-5}" width="${e.w+10}" height="${e.h+10}"/>`;}
+ if(sel&&sel.t==="ar"){const r=s.ars[sel.i];for(const p of[anchor(s.els[r.a],r.p),anchor(s.els[r.b],r.q)])o+=`<circle class="knob" cx="${p[0]}" cy="${p[1]}" r="5.500"/>`;}
+ if(drag)o+=drag;return o+"</svg>";}
+function caps(el){el.querySelectorAll("[data-cap]").forEach(t=>{const p=t.parentNode.querySelector(".wire"),q=p.getPointAtLength(p.getTotalLength()/2);t.setAttribute("x",q.x);t.setAttribute("y",q.y);});}
+const marks=s=>s.els.map((e,i)=>(e.r&&e.r.some(Boolean)?`<div class="badge" style="left:${e.x+e.w/2-30}px;top:${e.y+e.h+6}px">${e.r.map((n,j)=>n?`<span class="${e.me===j?"me":""}">${EMO[j]} ${n}</span>`:"").join("")}</div>`:"")+(e.l?`<button class="lk" style="left:${e.x+e.w+3}px;top:${e.y-15}px" title="${e.l}" aria-label="Follow the link">${ic("link")}</button>`:"")).join("");
+const kinds=(cur,words)=>KINDS.map(([k,t])=>`<button data-kind="${k}" title="${t}" aria-label="${t}" aria-pressed="${cur===k}">${ic(k)}${words?t:""}</button>`).join("");
+const emoji=e=>EMO.map((g,j)=>`<button data-emo="${j}" title="${EN[j]}" aria-label="${EN[j]}" aria-pressed="${!!e&&e.me===j}">${g}</button>`).join("");
+const picker=cur=>`<div class="grid9">${SHAPES.map(([k,t,key])=>`<button data-shape="${k}" title="${t}${key?` (${key})`:""}" aria-pressed="${cur===k}">${ic(k)}${t}</button>`).join("")}</div>`;
+const thread=(s,phone)=>`${s.msgs.map((m,i)=>s.edit===i?`<div class="msg mine"><header><b>${m.w}</b>${m.d}</header><textarea rows="3" aria-label="Edit your comment">${m.b}</textarea><div class="foot"><button class="go" data-edit="-1">Cancel</button><button class="go p" data-save="${i}">Save</button></div></div>`:`<div class="msg${m.me?" mine":""}"><header><b>${m.w}</b>${m.d}${m.e?" - edited":""}${m.me?`<button data-edit="${i}" title="Edit your comment">${ic("pen")}Edit</button>`:""}</header><p></p></div>`).join("")}`;
+const fillText=(el,s)=>{const shown=s.msgs.filter((_,i)=>i!==s.edit);el.querySelectorAll(".msg p").forEach((p,i)=>p.textContent=shown[i].b);};
+const MSGS=()=>[{w:"Sacha",d:"10:12",b:"Who approves when the lead is away?"},{w:"You",d:"10:15",b:"The product team dose, within two days.",me:true}];
+const SCENES=[["shapes","Shapes"],["draw","Draw an arrow"],["arrow","Change an arrow"],["mark","Link and reaction"],["comment","Edit a comment"]];
+function mount(el,first){
+  const s={...BASE(),msgs:MSGS(),edit:-1,tool:"cursor",shape:"rect",kind:"straight",sel:null,menu:null,dlg:false,talk:false,split:false,drag:null,scene:first};
+  const bar=document.createElement("div");bar.className="scene";el.parentNode.before(bar);
+  function scene(k){Object.assign(s,BASE(),{msgs:MSGS(),edit:-1,tool:"cursor",sel:null,menu:null,dlg:false,talk:false,drag:null,scene:k});
+    if(k==="shapes"){s.menu="shapes";s.shape="dia";}
+    if(k==="draw"){s.tool="arrow";s.kind="curved";s.drag={a:5,p:"r",x:470,y:301,q:"c",b:4};}
+    if(k==="arrow"){s.sel={t:"ar",i:4};s.menu={x:300,y:215};}
+    if(k==="mark"){s.sel={t:"el",i:2};s.menu={x:545,y:120};}
+    if(k==="comment"){s.talk=true;s.edit=1;}
+    draw();}
+  const ctx=()=>{if(!s.sel||s.tool!=="cursor"||s.dlg)return"";let x,y;
+    if(s.sel.t==="el"){const e=s.els[s.sel.i];x=e.x+e.w/2;y=e.y-14;return`<div class="ctx" role="toolbar" aria-label="Selection actions" style="left:${Math.max(180,Math.min(640,x))}px;top:${Math.max(44,y)}px"><button title="Fill"><span class="dot" style="background:${e.c}"></span></button><button title="Stroke"><span class="dot ring" style="border-color:${e.s}"></span></button><button title="Text">${ic("type")}</button><button data-link title="Link (Ctrl+K then K)" aria-pressed="${!!e.l}">${ic("link")}</button><button data-pop="react" title="React" aria-pressed="${e.me>=0}">${ic("smile")}</button><hr><button title="Duplicate (Ctrl+D)">${ic("copy")}</button><button title="Bring to front">${ic("front")}</button><button title="Lock">${ic("lock")}</button><button data-del title="Delete">${ic("trash")}</button>${s.menu==="react"?`<div class="pop emo" style="top:44px;left:90px;min-width:0">${emoji(e)}</div>`:""}</div>`;}
+    const r=s.ars[s.sel.i],a=anchor(s.els[r.a],r.p),b=anchor(s.els[r.b],r.q);x=(a[0]+b[0])/2;y=Math.min(a[1],b[1])-14;return`<div class="ctx" role="toolbar" aria-label="Arrow actions" style="left:${Math.max(150,x)}px;top:${Math.max(44,y)}px">${kinds(r.k)}<hr><button title="Stroke"><span class="dot ring" style="border-color:var(--ink)"></span></button><button title="Text">${ic("type")}</button><button title="Bring to front">${ic("front")}</button><button data-del title="Delete">${ic("trash")}</button></div>`;};
+  const it=(i,t,key,at="")=>`<button ${at}>${ic(i)}${t}${key?`<kbd>${key}</kbd>`:""}</button>`;
+  const menu=()=>{if(!s.menu||!s.menu.x||!s.sel)return"";const at=`style="left:${Math.min(s.menu.x,560)}px;top:${Math.min(s.menu.y,s.sel.t==="ar"?250:92)}px;min-width:250px"`;
+    if(s.sel.t==="ar"){const k=s.ars[s.sel.i].k;return`<div class="pop" role="menu" ${at}>${KINDS.map(([v,t])=>`<button role="menuitemradio" aria-checked="${k===v}" class="${k===v?"cur":""}" data-kind="${v}">${ic(v)}${t}</button>`).join("")}<hr>${it("type","Text","Enter")}${it("front","Bring to front")}${it("back","Send to back")}<hr>${it("trash","Delete","Del","data-del")}</div>`;}
+    const e=s.els[s.sel.i];return`<div class="pop" role="menu" ${at}>${it("cut","Cut","Ctrl+X")}${it("copy","Copy","Ctrl+C")}${it("paste","Paste","Ctrl+V")}<hr>${it("copy","Duplicate","Ctrl+D")}${it("trash","Delete","Del","data-del")}<hr>${it("link",e.l?"Edit link...":"Link...","","data-link")}<div class="emo"><span>React</span>${emoji(e)}</div><hr>${it("front","Bring to front")}${it("back","Send to back")}${it("lock","Lock")}</div>`;};
+  const panel=()=>{if(!s.sel)return`<h3>Board</h3><p class="muted">Nothing selected</p><h4>Slides</h4><p class="muted">Unchanged by this mockup.</p>`;
+    if(s.sel.t==="ar"){const r=s.ars[s.sel.i];return`<h3>Arrow</h3><p class="muted">1 connector</p><h4>Line</h4><div class="seg" role="radiogroup" aria-label="Line">${kinds(r.k)}</div><div class="lab"><span>Stroke</span><i class="dot" style="background:var(--ink)"></i></div><div class="lab"><span>Width</span>2</div><h4>Arrange</h4><button class="act">${ic("front")}Bring to front</button><button class="act" data-del>${ic("trash")}Delete</button>`;}
+    const e=s.els[s.sel.i];return`<h3>${name(e.k)}</h3><p class="muted">"${e.t}"</p><h4>Appearance</h4><div class="lab"><span>Fill</span><i class="dot" style="background:${e.c}"></i></div><div class="lab"><span>Stroke</span><i class="dot ring" style="border-color:${e.s}"></i></div><h4>Link</h4><button class="act" data-link>${ic("link")}${e.l||"Link..."}</button>${e.l?`<button class="act" data-unlink>${ic("x")}Remove link</button>`:""}<h4>Reactions</h4><div class="emo">${emoji(e)}</div><h4>Text</h4><h4>Arrange</h4>`;};
+  const dragged=()=>{const d=s.drag;if(!d)return"";if(d.shape)return`<path class="shape" d="${outline(d.shape,d.x,d.y,d.w,d.h)}" fill="var(--accent-soft)" fill-opacity=".6" stroke="var(--accent)"/>`;
+    const A=s.els[d.a],a=anchor(A,d.p),B=d.b>=0?s.els[d.b]:null,b=B?anchor(B,d.q):[d.x,d.y];let o="";
+    if(B)o+=`<path class="box" d="${outline(B.k,B.x,B.y,B.w,B.h)}"/>`+["t","r","b","l","c"].map(q=>{const p=anchor(B,q);return`<circle class="knob${d.q===q?" near":""}" cx="${p[0]}" cy="${p[1]}" r="5"/>`;}).join("")+(Array.isArray(d.q)?`<circle class="knob near" cx="${b[0]}" cy="${b[1]}" r="5"/>`:"");
+    return o+`<path class="wire on" stroke-dasharray="5 4" d="${route(s.kind,a,b,dir(d.p,a,b),B?dir(d.q,b,a):[0,0])}"/>`;};
+  function draw(){
+    bar.innerHTML=SCENES.map(([k,t])=>`<button data-scene="${k}" aria-pressed="${s.scene===k}">${t}</button>`).join("");
+    const tb=(k,t,key,i=k)=>`<button data-tool="${k}" title="${t}${key?` (${key})`:""}" aria-label="${t}" aria-pressed="${s.tool===k}">${ic(i)}</button>`;
+    const chev=(m,t)=>`<button class="sub" data-pop="${m}" title="${t}" aria-label="${t}" style="min-width:20px;padding:0 3px">${ic("chev")}</button>`;
+    el.innerHTML=`<div class="top"><b>Ambre</b><span>Request process</span><span class="cmd">Search for a command</span><button class="btn">Present</button><button class="btn share">Share</button></div>
+    <div class="board ${s.tool==="cursor"?"":"cross"}" tabindex="0" aria-label="Board">${picture(s,s.sel,dragged())}${marks(s)}
+      <button class="pin" data-talk style="left:528px;top:82px" aria-label="2 comments">${s.msgs.length}</button>${ctx()}${menu()}
+      <div class="bar" role="toolbar" aria-label="Creation bar">${tb("cursor","Select","V")}${tb("hand","Hand","H")}${tb("shape",name(s.shape),(SHAPES.find(z=>z[0]===s.shape)||[])[2],s.shape)}${chev("shapes","Shapes")}${tb("frame","Frame","F")}${tb("arrow","Arrow","A",s.kind==="straight"?"arrow":s.kind)}${chev("kinds","Kinds of arrow")}${tb("pen","Pencil","P")}${tb("type","Text","T")}${tb("sticky","Note","N")}<button class="sub" title="Insert" aria-label="Insert">${ic("plus")}${ic("chev")}</button><hr><button class="sub" title="Draw" aria-label="Draw">${ic("pen")}${ic("chev")}</button><button title="Comment (M)" aria-label="Comment">${ic("comment")}</button></div>
+      ${s.menu==="shapes"?`<div class="pop" style="bottom:72px;left:200px;width:300px">${picker(s.shape)}</div>`:""}${s.menu==="kinds"?`<div class="pop" style="bottom:72px;left:350px;min-width:170px">${KINDS.map(([k,t])=>`<button data-next="${k}" class="${s.kind===k?"cur":""}">${ic(k)}${t}</button>`).join("")}</div>`:""}
+      ${s.dlg?`<div class="dlg" role="dialog" aria-label="Link"><b>Link</b><div class="seg"><button aria-pressed="true">Address</button><button aria-pressed="false">Slide</button><button aria-pressed="false">Document</button></div><input aria-label="Address" value="${s.els[s.sel.i].l||"example.org"}"><div class="foot"><button class="go" data-close>Cancel</button><button class="go p" data-put>Save</button></div></div>`:""}
+    </div><aside class="panel">${panel()}</aside>
+    ${s.talk?`<div class="float" style="top:56px" role="region" aria-label="Comments"><div class="lab"><b style="margin-right:auto;font-size:14px">Comments</b><button data-shut aria-label="Close" style="padding:6px">${ic("x")}</button></div>${thread(s)}<input placeholder="Reply" aria-label="Reply"><div class="foot" style="margin:0"><button class="go">Resolve</button><button class="go p">Send</button></div></div>`:""}
+    <div class="status"><span>Toile</span><span>${s.els.length+s.ars.length} items</span></div>`;
+    caps(el);if(s.talk)fillText(el,s);}
+  bar.addEventListener("click",e=>{const b=e.target.closest("[data-scene]");if(b)scene(b.dataset.scene);});
+  const react=j=>{const e=s.els[s.sel.i];e.r=e.r||[0,0,0,0];const old=e.me===undefined?-1:e.me;if(old>=0)e.r[old]--;e.me=old===j?-1:j;if(e.me>=0)e.r[j]++;};
+  const wipe=()=>{if(s.sel.t==="ar")s.ars.splice(s.sel.i,1);else{const i=s.sel.i;s.els.splice(i,1);s.ars=s.ars.filter(r=>r.a!==i&&r.b!==i).map(r=>({...r,a:r.a-(r.a>i),b:r.b-(r.b>i)}));}s.sel=null;s.menu=null;};
+  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+    if(d.tool){s.tool=d.tool;s.menu=null;s.sel=null;}else if(d.pop)s.menu=s.menu===d.pop?null:d.pop;else if(d.shape){s.shape=d.shape;s.tool="shape";s.menu=null;s.sel=null;}
+    else if(d.next){s.kind=d.next;s.tool="arrow";s.menu=null;s.sel=null;}else if(d.kind){s.ars[s.sel.i].k=d.kind;s.menu=null;}
+    else if(d.emo){react(+d.emo);s.menu=null;}else if("link"in d){s.dlg=true;s.menu=null;}else if("unlink"in d)s.els[s.sel.i].l="";else if("close"in d)s.dlg=false;
+    else if("put"in d){s.els[s.sel.i].l=el.querySelector(".dlg input").value.replace(/["<>&]/g,"");s.dlg=false;}else if("del"in d)wipe();
+    else if("talk"in d)s.talk=true;else if("shut"in d){s.talk=false;s.edit=-1;}else if(d.edit)s.edit=+d.edit;
+    else if(d.save){const v=el.querySelector("textarea").value.trim(),m=s.msgs[+d.save];if(v&&v!==m.b){m.b=v;m.e=true;}s.edit=-1;}else return;
+    draw();if(d.edit&&s.edit>=0)el.querySelector("textarea").focus();});
+  el.addEventListener("keydown",e=>{if(e.target.matches("textarea")){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();el.querySelector("[data-save]").click();}if(e.key==="Escape"){s.edit=-1;draw();}return;}
+    if(e.target.matches("input")||e.ctrlKey||e.metaKey)return;const k=e.key.toLowerCase(),z=SHAPES.find(q=>q[2]&&q[2].toLowerCase()===k);
+    if(k==="escape"){s.tool="cursor";s.menu=null;s.dlg=false;}else if(z){s.shape=z[0];s.tool="shape";}else if(k==="a")s.tool="arrow";else if(k==="v")s.tool="cursor";else return;s.sel=null;draw();el.querySelector(".board").focus();});
+  const at=e=>{const r=el.querySelector(".board").getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
+  const over=(x,y)=>s.els.findLastIndex(q=>q.k!=="line"&&x>q.x-10&&x<q.x+q.w+10&&y>q.y-10&&y<q.y+q.h+10);
+  /* A dot within reach wins, then the exact point of the edge, then the nearest side. */
+  const pick=(q,x,y)=>{const near=["t","r","b","l","c"].map(k=>[k,Math.hypot(anchor(q,k)[0]-x,anchor(q,k)[1]-y)]).sort((a,b)=>a[1]-b[1]);if(near[0][1]<14)return near[0][0];
+    const svg=el.querySelector(`[data-el="${s.els.indexOf(q)}"] .shape`),L=svg.getTotalLength();let best=[1e9];for(let i=0;i<120;i++){const p=svg.getPointAtLength(L*i/120),d=Math.hypot(p.x-x,p.y-y);if(d<best[0])best=[d,p];}
+    return best[0]<9?[(best[1].x-q.x)/q.w,(best[1].y-q.y)/q.h]:near.find(n=>n[0]!=="c")[0];};
+  el.addEventListener("contextmenu",e=>{const g=e.target.closest("[data-el],[data-ar]");if(!g)return;e.preventDefault();const[x,y]=at(e);s.sel=g.dataset.el?{t:"el",i:+g.dataset.el}:{t:"ar",i:+g.dataset.ar};s.tool="cursor";s.menu={x,y};draw();});
+  el.addEventListener("pointerdown",e=>{if(e.button||!e.target.closest(".board")||e.target.closest("button,.pop,.ctx,.dlg,.bar"))return;const[x,y]=at(e);
+    if(s.tool==="shape"){s.drag={shape:s.shape,x,y,w:0,h:0,x0:x,y0:y};}
+    else if(s.tool==="arrow"){const i=over(x,y);s.drag=i<0?null:{a:i,p:pick(s.els[i],x,y),b:-1,x,y};if(s.drag)s.drag.live=true;}
+    else{const g=e.target.closest("[data-el],[data-ar]");s.sel=g?(g.dataset.el?{t:"el",i:+g.dataset.el}:{t:"ar",i:+g.dataset.ar}):null;s.menu=null;s.drag=null;draw();return;}
+    s.menu=null;if(s.drag){s.drag.live=true;el.setPointerCapture(e.pointerId);}draw();});
+  el.addEventListener("pointermove",e=>{const d=s.drag;if(!d||!d.live)return;const[x,y]=at(e);if(d.shape)Object.assign(d,{x:Math.min(x,d.x0),y:Math.min(y,d.y0),w:Math.abs(x-d.x0),h:Math.abs(y-d.y0)});else{const i=over(x,y);d.x=x;d.y=y;d.b=i===d.a?-1:i;if(d.b>=0)d.q=pick(s.els[i],x,y);}draw();});
+  el.addEventListener("pointerup",()=>{const d=s.drag;if(!d||!d.live)return;s.drag=null;
+    if(d.shape){if(d.w<4&&d.h<4)Object.assign(d,{x:d.x-60,y:d.y-35,w:120,h:70});s.els.push({k:d.shape,x:d.x,y:d.y,w:d.w,h:d.h,t:"",c:"#ffffff",s:"#6f675c"});s.sel={t:"el",i:s.els.length-1};s.tool="cursor";}
+    else if(d.b>=0){s.ars.push({a:d.a,b:d.b,p:d.p,q:d.q,k:s.kind});s.sel={t:"ar",i:s.ars.length-1};s.tool="cursor";}draw();});
+  scene(first);
+}
+document.querySelectorAll("[data-mock]").forEach(el=>mount(el,el.dataset.mock));
+const mini=()=>({els:[{k:"round",x:20,y:50,w:100,h:50,t:"Request",c:"#d8ecd9",s:"#4f8a55"},{k:"dia",x:200,y:30,w:120,h:90,t:"Approved?",c:"#fff3a8",s:"#b89b1c",r:[3,0,1,0],me:0},{k:"cyl",x:210,y:190,w:100,h:76,t:"Archive",c:"#d7e6f7",s:"#4577ab"}],ars:[{a:0,b:1,p:"r",q:"l",k:"straight"},{a:0,b:2,p:"b",q:"l",k:"elbow"}]});
+const tile=(i,t,on)=>`<button aria-pressed="${!!on}" class="${on?"new":""}">${ic(i)}${t}</button>`;
+const PH={
+ shapes:[null,()=>`<h3>Shapes</h3>${picker("dia")}`],
+ arrow:[{t:"ar",i:1},()=>`<div class="lab"><h3 style="margin:0 auto 0 0">Arrow</h3><button class="muted" style="min-height:44px">Show all</button></div><div class="seg" style="margin:8px 0 10px">${kinds("elbow",true)}</div><div class="quick">${tile("pen","Stroke")}${tile("type","Text")}${tile("front","Front")}${tile("trash","Delete")}</div>`],
+ mark:[{t:"el",i:1},()=>`<div class="lab"><h3 style="margin:0 auto 0 0">Diamond</h3><button class="muted" style="min-height:44px">Show all</button></div><div class="emo" style="margin:8px 0 10px">${emoji({me:0})}</div><div class="quick">${tile("rect","Fill")}${tile("pen","Stroke")}${tile("type","Text")}${tile("link","Link",1)}${tile("copy","Duplicate")}${tile("front","Front")}${tile("lock","Lock")}${tile("trash","Delete")}</div>`],
+ comment:[null,()=>`<div class="lab"><h3 style="margin:0 auto 0 0">Comments</h3><button aria-label="Close" style="min-width:44px;min-height:44px">${ic("x")}</button></div>${thread({msgs:MSGS(),edit:1})}`]};
+document.querySelectorAll("[data-phone]").forEach(el=>{const[sel,sheet]=PH[el.dataset.phone],s=mini();
+  el.innerHTML=`<div class="top"><b>Ambre</b><span>Request process</span></div><div class="board">${picture(s,sel)}${marks(s)}</div><div class="sheet">${sheet()}</div>`;caps(el);if(el.dataset.phone==="comment")fillText(el,{msgs:MSGS(),edit:1});});
+const Q=[
+["One Shapes button, or Rectangle and Ellipse kept beside it?","<b>One button.</b> It shows the last shape used, and its arrow opens the nine. R and O still pick the rectangle and the ellipse. The bar keeps its length once Frame joins it. Keeping both costs one more button, and saves a press to whoever works by mouse with both."],
+["Where does an arrow end when it is dropped on a shape?","<b>On the dot under the pointer: four sides and the centre. On the edge between two dots, at that exact point. Elsewhere inside, on the nearest side, as today.</b> The arrow keeps that place when the shape moves or grows."],
+["Do Link and React also sit in the bar over the selection?","<b>Yes.</b> They are in the panel and the right-click menu in any case. The bar grows from seven buttons to nine, and the phone gets both in its first sheet, where nobody right-clicks."],
+["Does a corrected comment say it was edited?","<b>Yes, the word edited beside the time.</b> A teammate may have answered the first version. It needs one more field in the stored comment, so a document written by an older version shows no mark."]];
+document.getElementById("q").innerHTML=Q.map(([t,d],i)=>`<div class="ask"><strong>${i+1}. ${t}</strong><span>${d}</span></div>`).join("");
+const N=[["After a shape is drawn","The tool goes back to Select, as today. A click with no drag makes a shape of the default size."],["The text of a shape","A double-click writes in it, inside the outline. A line holds no text."],["The next arrow","It takes the kind last picked from the arrow button. Changing an arrow already drawn does not change it."],["Right-click on an arrow","It opens a menu. Today it drops the selection, and an arrow has no bar either."],["A reaction","One per person, as today. The same emoji pressed again takes it back, so the Clear entry goes."],["Editing a comment","On your own messages alone. Enter saves, Escape gives up. An empty text saves nothing, since deleting is another action."],["Keys","No new one. R and O stay, and L already picks the highlighter."],["Not drawn","The heads of an arrow, a link on an arrow, a change of one shape into another. No story asks for them."]];
+document.getElementById("n").innerHTML=N.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
+}</script></body></html>

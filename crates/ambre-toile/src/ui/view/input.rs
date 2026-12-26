@@ -92,6 +92,19 @@ impl ToileView {
                     // id when `ElementCreated` lands.
                     self.set_tool(Tool::Select);
                 }
+                // A frame or a shape is drawn one at a time, and the new one is
+                // what the user works on next (`TOILE-UI-549`, `TOILE-UI-555`).
+                if let ToileCommand::DrawFrame { correlate, .. }
+                | ToileCommand::DrawShape { correlate, .. } = &cmd
+                {
+                    self.select_on_create = *correlate;
+                    self.set_tool(Tool::Select);
+                }
+                // The arrow just drawn is selected too, once the board names it.
+                if matches!(cmd, ToileCommand::CreateConnector { .. }) {
+                    self.select_new_arrow = true;
+                    self.set_tool(Tool::Select);
+                }
                 // A transform commit (release of a move, resize or rotate)
                 // keeps its optimistic preview until the recomputed frame
                 // lands. The object then holds its released geometry instead
@@ -109,6 +122,8 @@ impl ToileView {
                     // (`BUS-018`).
                     self.gesture_commit_pending = false;
                     self.edit_open_on_create = None;
+                    self.select_on_create = None;
+                    self.select_new_arrow = false;
                 } else if let Some((token, draft)) = landing {
                     self.await_landing(token, draft);
                 }
@@ -128,6 +143,7 @@ impl ToileView {
         self.preview = self
             .machine
             .preview()
+            .or_else(|| self.machine.wire_shown(&self.display))
             .or_else(|| self.machine.receiving_frames(&self.display));
         self.rebuild_gesture_overrides();
     }

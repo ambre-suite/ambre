@@ -7,7 +7,7 @@
 // the resolved bar at that anchor.
 //
 // It is the board's context bar (`ambre-spec-shell.md` section 2). It reads the fill, the
-// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Two
+// stroke, the text, the link and the reactions, a separator, then duplicate, bring to front, the lock and delete. Two
 // elements or more drop the text.
 //
 // Over a text under edit it is the formatting bar (`TOILE-UI-516`). On a phone that bar
@@ -16,14 +16,11 @@
 // Each entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
 // declares the list (`CHROME-208`, `CHROME-338`). The command buttons are `ui::menu`
 // `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
-// reuse the shared picker. They emit a single-field
-// `StyleEdit` the view folds into a whole-register `RestyleElements` over the live
-// selection.
+// reuse the shared picker. Each control writes the one field it changed, as the panel
+// does (`CHROME-688`).
 //
 // The style controls seed from the published inspector `StyleModel` (the same
-// common-style model the side inspector reads), so the bar mirrors the selection. Each
-// control emits ONE changed field (`StyleEdit`); the view re-derives the base live,
-// avoiding the inspector's accumulating-working-copy staleness.
+// common-style model the side inspector reads), so the bar mirrors the selection.
 //
 // Every control does `on:mousedown prevent_default` to keep DOM focus on the canvas text
 // pipe, the palette / inspector hazard. A click then never clears the selection the bar
@@ -37,10 +34,12 @@ use ambre_chrome::{ColorPopover, PhoneSheet};
 use leptos::prelude::*;
 
 use super::text_controls::TextControls;
-use crate::message::TextEdit;
-use crate::ui::floatbar::{FloatBar, StyleEdit};
+use crate::message::{LookEdit, TextEdit};
+use crate::ui::floatbar::FloatBar;
+use crate::ui::marks::Votable;
 use crate::ui::menu;
-use crate::ui::panel;
+use crate::ui::menu_bar::LINK_SET;
+use crate::ui::panel::{self, PanelEdit};
 use crate::ui::style::StyleModel;
 
 /// The name a colour trigger shows in its tooltip: the label the property
@@ -56,14 +55,14 @@ fn property_title(id: StaticKey<ambre_core::Properties>) -> String {
 /// flags (`None` hides it). `model` is the selection's common style: it seeds
 /// the text colour, and is the same model the context panel reads.
 /// `on_command` is the shared command sink (duplicate / delete / lock,
-/// resolved by the view against its selection). `on_style` receives a
-/// single-field `StyleEdit` the view turns into a live-based `RestyleElements`.
+/// resolved by the view against its selection). `edits` takes the
+/// one field each control changed (`CHROME-688`).
 #[component]
 pub fn SelectionToolbar(
     bar: RwSignal<Option<FloatBar>>,
     model: RwSignal<Option<StyleModel>>,
     on_command: Callback<StaticKey<Commands>>,
-    on_style: Callback<StyleEdit>,
+    edits: RwSignal<Vec<PanelEdit>>,
     /// Where the bar, the board's context bar, publishes how far it reaches
     /// above the selection (`CHROME-170`, `ZOOM-011`).
     cover: RwSignal<ambre_client_core::cover::Cover>,
@@ -84,9 +83,12 @@ pub fn SelectionToolbar(
     // A new kind of selection alone makes a new bar. A press that changes a
     // look then keeps the button under the pointer, and an open picker.
     let kind = Memo::new(move |_| model.with(|m| panel::PanelKind::of(m.as_ref())));
+    // A locked element opens no text and takes no link (`TOILE-UI-564`).
+    let opens = Memo::new(move |_| model.with(|m| panel::PanelKind::opens(m.as_ref())));
+    let votes = super::marks::takes_vote(model);
     let controls = TextControls {
         model,
-        write: Callback::new(move |edit| on_style.run(StyleEdit::Text(edit))),
+        write: super::text_controls::writes(model, edits),
     };
     // A colour of the bar: its picker, seeded from what `read` finds.
     let colour = move |id: StaticKey<ambre_core::Properties>,
@@ -94,7 +96,7 @@ pub fn SelectionToolbar(
                        default: Rgba,
                        reset_label: &'static str,
                        read: fn(&StyleModel) -> Option<Rgba>,
-                       edit: fn(Option<Rgba>) -> StyleEdit| {
+                       edit: fn(&StyleModel, Option<Rgba>) -> PanelEdit| {
         let current = RwSignal::new(None::<Rgba>);
         Effect::new(move |_| current.set(model.with(|m| m.as_ref().and_then(read))));
         view! {
@@ -107,7 +109,9 @@ pub fn SelectionToolbar(
                     reset_label=reset_label
                     on_pick=Callback::new(move |c: Option<Rgba>| {
                         current.set(c);
-                        on_style.run(edit(c));
+                        if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| edit(m, c))) {
+                            edits.update(|e| e.push(edit));
+                        }
                     })
                 />
             </span>
@@ -118,7 +122,8 @@ pub fn SelectionToolbar(
     // A command button routing through the shared sink, as the context menu
     // does. The tooltip, its chord and its description and the glyph are the
     // ones the command declares (`UI-THREAD-019`, `CHROME-186`).
-    let cmd_button = move |command: StaticKey<Commands>| {
+    let button_of = move |command: StaticKey<Commands>,
+                          pressed: Option<Signal<ambre_chrome::Pressed>>| {
         ambre_commands::find(registry::COMMANDS, command).map(|described| -> AnyView {
             // The one map of the board, which the panel and the menu read
             // too (`CHROME-450`).
@@ -129,11 +134,19 @@ pub fn SelectionToolbar(
                     icon=icon
                     size=ambre_chrome::ControlSize::Large
                     look=ambre_chrome::IconLook::Ghost
+                    pressed=pressed
                     on_command=on_command
                 />
             }
             .into_any()
         })
+    };
+    let cmd_button = move |command| button_of(command, None);
+    let linked_button =
+        move |command| button_of(command, Some(super::marks::pressed(model, command)));
+    // A kind of line or an arrowhead, pressed when each arrow holds it.
+    let wire_button = move |&command: &StaticKey<Commands>| {
+        button_of(command, Some(super::arrow::pressed(model, command)))
     };
 
     // The command that follows a paste, with its label: an icon alone would
@@ -150,6 +163,18 @@ pub fn SelectionToolbar(
             }
             .into_any()
         })
+    };
+
+    // The stroke, which a shape and an arrow both have.
+    let stroke = move || {
+        colour(
+            panel::STROKE,
+            icondata::LuPenLine,
+            Rgba::from_bits(0x3333_33ff),
+            ambre_commands::tr!("No stroke"),
+            |m| m.base.stroke,
+            |m, c| m.look(LookEdit::Stroke(c)),
+        )
     };
 
     // A "Mixed" hint beside a colour that differs across the selection
@@ -172,9 +197,25 @@ pub fn SelectionToolbar(
                     let lead = b.lead.and_then(lead_button);
                     let entries = if text {
                         text_entries(controls, colour, sheet)
+                    } else if kind.get() == panel::PanelKind::Connector {
+                        super::arrow::LINES
+                            .iter()
+                            .map(wire_button)
+                            .chain([Some(separator())])
+                            .chain(super::arrow::HEADS.iter().map(wire_button))
+                            .chain([
+                                Some(stroke()),
+                                mixed_hint(b.mixed.stroke.is_mixed()),
+                                Some(separator()),
+                                cmd_button(menu::EDIT_TEXT),
+                                cmd_button(menu::BRING_FRONT),
+                                cmd_button(menu::DELETE),
+                            ])
+                            .flatten()
+                            .collect()
                     } else {
-                        // Two elements or more open no text, as the panel does
-                        // (`CHROME-433`, `CHROME-451`).
+                        // Two elements or more open no text and take no link, as
+                        // the panel does (`CHROME-433`, `CHROME-451`).
                         [
                             lead.is_some().then(separator),
                             Some(colour(
@@ -183,19 +224,17 @@ pub fn SelectionToolbar(
                                 Rgba::from_bits(0xffff_ffff),
                                 ambre_commands::tr!("No fill"),
                                 |m| m.base.fill.filter(|_| !m.mixed.fill.is_mixed()),
-                                StyleEdit::Fill,
+                                |m, c| m.look(LookEdit::Fill(c)),
                             )),
                             mixed_hint(b.mixed.fill.is_mixed()),
-                            Some(colour(
-                                panel::STROKE,
-                                icondata::LuPenLine,
-                                Rgba::from_bits(0x3333_33ff),
-                                ambre_commands::tr!("No stroke"),
-                                |m| m.base.stroke,
-                                StyleEdit::Stroke,
-                            )),
+                            Some(stroke()),
                             mixed_hint(b.mixed.stroke.is_mixed()),
-                            kind.get().opens_text().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
+                            opens.get().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
+                            opens.get().then(|| linked_button(LINK_SET)).flatten(),
+                            Some(super::marks::react_button(model, on_command)),
+                            (votes.get() == Votable::Yes).then(|| linked_button(menu::VOTE)).flatten(),
+                            (kind.get() == panel::PanelKind::Several)
+                                .then(|| super::combine::combine_button(model, on_command)),
                             Some(separator()),
                             cmd_button(menu::DUPLICATE),
                             cmd_button(menu::BRING_FRONT),
@@ -252,7 +291,7 @@ fn text_entries(
         Rgba,
         &'static str,
         fn(&StyleModel) -> Option<Rgba>,
-        fn(Option<Rgba>) -> StyleEdit,
+        fn(&StyleModel, Option<Rgba>) -> PanelEdit,
     ) -> AnyView,
     sheet: RwSignal<PhoneSheet>,
 ) -> Vec<AnyView> {
@@ -273,7 +312,7 @@ fn text_entries(
         Rgba::from_bits(0x1a1a_1aff),
         ambre_commands::tr!("Default"),
         |m| m.base.text_color.filter(|_| !m.mixed.text_color.is_mixed()),
-        |ink| StyleEdit::Text(TextEdit::Ink(ink)),
+        |m, ink| m.text_look(TextEdit::Ink(ink)),
     );
     let mut entries = controls.buttons(&[panel::BOLD, panel::ITALIC, panel::UNDERLINE]);
     entries.push(group(
@@ -339,8 +378,9 @@ pub fn quick_focus(
 }
 
 /// The entries of the quick sheet of a phone: the context bar of the
-/// selection, in its order (`CHROME-474`). Lock and unlock show as the
-/// selection holds them.
+/// selection, in its order (`CHROME-474`). The emoji and the vote stand above them
+/// ([`quick_reactions`](super::quick_reactions)). The combinations show over
+/// two closed shapes alone (`TOILE-UI-573`).
 pub fn quick_entries(
     bar: RwSignal<Option<FloatBar>>,
     model: RwSignal<Option<StyleModel>>,
@@ -349,19 +389,26 @@ pub fn quick_entries(
         let Some((locks, lead)) = bar.with(|b| b.as_ref().map(|b| (b.locks, b.lead))) else {
             return Vec::new();
         };
-        let entries = model.with(|m| panel::PanelKind::of(m.as_ref())).bar();
+        let entries = model.with(|m| panel::PanelKind::bar_of(m.as_ref(), locks));
+        let combines = model.with(|m| {
+            m.as_ref()
+                .is_some_and(|m| m.combines == crate::ui::combine::Combinable::Yes)
+        });
         let mut shown = Vec::new();
         shown.extend(lead.and_then(|id| quick_entry(Reach::Command(id))));
-        for &reach in entries {
-            let applies = match reach {
-                Reach::Command(id) if id == menu::LOCK => locks.any_unlocked(),
-                Reach::Command(id) if id == menu::UNLOCK => locks.any_locked(),
-                _ => true,
-            };
-            if applies {
-                shown.extend(quick_entry(reach));
-            }
-        }
+        shown.extend(
+            entries
+                .into_iter()
+                .flat_map(|reach| match reach {
+                    Reach::Property(panel::REACT) | Reach::Command(menu::VOTE) => Vec::new(),
+                    Reach::Property(panel::COMBINE) if combines => {
+                        crate::ui::combine::ALL.map(Reach::Command).to_vec()
+                    }
+                    Reach::Property(panel::COMBINE) => Vec::new(),
+                    reach => vec![reach],
+                })
+                .filter_map(quick_entry),
+        );
         shown
     })
 }

@@ -64,19 +64,43 @@ fn pressed_of(signals: ProseSignals, id: StaticKey<Commands>) -> Signal<Pressed>
 #[component]
 pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
     let inset = ambre_chrome::keyboard::keyboard_inset_signal();
+    let in_note = Memo::new(move |_| signals.notes.with(|notes| notes.focus.is_some()));
     let shown = move || {
         // Over a selection of cells the quick sheet takes its place
         // (`PROSE-UI-480`).
         signals.sheet.get() == PhoneSheet::Closed
             && signals.cell_bar.with(Option::is_none)
-            && (signals.toolbar.with(|bar| bar.visible()) || signals.caret.with(Option::is_some))
+            && (signals.toolbar.with(|bar| bar.visible())
+                || signals.caret.with(Option::is_some)
+                || signals.band.with(Option::is_some)
+                || in_note.get())
     };
+    // The marks come back over a selection of the text of a band.
+    let in_band =
+        move || signals.band.with(Option::is_some) && !signals.toolbar.with(|bar| bar.visible());
     let on_command = Callback::new(move |id: StaticKey<Commands>| signals.format.set(Some(id)));
     move || {
         shown().then(|| {
+            if in_band() {
+                return view! {
+                    <div
+                        class="ambre-prose-text-bar"
+                        role="toolbar"
+                        aria-label=ambre_commands::tr!("Header and footer")
+                        style:bottom=move || format!("{}px", inset.get().get())
+                    >
+                        {super::bands::phone_controls(signals)}
+                    </div>
+                }
+                .into_any();
+            }
+            // In a note, the marks it takes and the way back
+            // (`PROSE-UI-634`).
+            let in_note = in_note.get();
             let marks = crate::ui::commands::BAR_MARKS
                 .iter()
                 .map(|(id, _)| *id)
+                .filter(|id| !in_note || *id != crate::ui::commands::UNDERLINE)
                 .chain([crate::ui::commands::LINK])
                 .filter_map(|id| ambre_commands::find(crate::ui::commands::COMMANDS, id))
                 .map(|command| {
@@ -91,6 +115,21 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
                     }
                 })
                 .collect_view();
+            if in_note {
+                return view! {
+                    <div
+                        class="ambre-prose-text-bar"
+                        role="toolbar"
+                        aria-label=ambre_commands::tr!("Footnote")
+                        style:bottom=move || format!("{}px", inset.get().get())
+                    >
+                        {marks}
+                        <span class="ambre-prose-text-bar-grow"></span>
+                        {super::notes::back_button(signals)}
+                    </div>
+                }
+                .into_any();
+            }
             let list = move |()| {
                 signals.pick_text_write(crate::ui::panel::TextValue::Kind(
                     crate::message::ParagraphKind::List(ListStyle::Bullet),
@@ -131,6 +170,7 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
                     />
                 </div>
             }
+            .into_any()
         })
     }
 }

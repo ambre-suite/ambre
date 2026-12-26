@@ -11,7 +11,7 @@ use std::fmt::Debug;
 use ambre_bus::{Col, Row};
 use ambre_core::index::{Axis, Len, Pos};
 
-use super::{Element, SheetIndex, Uid};
+use super::{Element, SheetIndex, Side, Uid};
 
 /// One axis of a sheet: [`Row`] or [`Col`].
 ///
@@ -33,6 +33,10 @@ pub trait Line: Axis + Copy + Debug {
     /// Where the line of `element` sits: `None` once that element is gone,
     /// whatever uid another element carries (`TRAME-278`).
     fn pos_of_element(index: &SheetIndex, element: &Element) -> Option<Pos<Self>>;
+
+    /// The line of `element`, or once it is deleted the nearest one left on
+    /// `side` of it.
+    fn nearest(index: &SheetIndex, element: &Element, side: Side) -> Option<Pos<Self>>;
 }
 
 impl Line for Row {
@@ -51,6 +55,9 @@ impl Line for Row {
     fn pos_of_element(index: &SheetIndex, element: &Element) -> Option<Pos<Row>> {
         index.rows().pos_of_element(element)
     }
+    fn nearest(index: &SheetIndex, element: &Element, side: Side) -> Option<Pos<Row>> {
+        index.rows().nearest(element, side)
+    }
 }
 
 impl Line for Col {
@@ -68,5 +75,8 @@ impl Line for Col {
     }
     fn pos_of_element(index: &SheetIndex, element: &Element) -> Option<Pos<Col>> {
         index.cols().pos_of_element(element)
+    }
+    fn nearest(index: &SheetIndex, element: &Element, side: Side) -> Option<Pos<Col>> {
+        index.cols().nearest(element, side)
     }
 }

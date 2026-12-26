@@ -107,6 +107,8 @@ pub(crate) use links::{open_address, open_presenter_window};
 #[cfg(test)]
 pub(crate) use pipe::wire_pipe;
 pub use run::run_with;
+#[cfg(test)]
+pub(crate) use run::{doc_switcher, watch_size};
 pub use view::{AppView, DocSwitcher};
 pub(crate) use web_embed::{embed_account, forget_choices};
 

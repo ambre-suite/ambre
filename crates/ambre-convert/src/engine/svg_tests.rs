@@ -144,3 +144,74 @@ fn a_marker_copied_past_the_node_bound_is_refused() {
     );
     assert_eq!(refusal_of(&file("")), None);
 }
+
+/// Distinct pictures at the edge bound spend the decode budget
+/// of one file, and the file is refused whole. Four of them still read.
+#[test]
+fn pictures_past_the_decode_budget_are_refused() {
+    let file = |count: u8| {
+        let images: String = (0..count)
+            .map(|mark| {
+                let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+                png.extend([0, 0, 0x20, 0, 0, 0, 0x20, 0, 8, 6, 0, 0, 0, mark]);
+                let data = base64_of(&png);
+                format!(r#"<image width="16" height="16" href="data:image/png;base64,{data}"/>"#)
+            })
+            .collect();
+        format!(r#"<svg xmlns="http://www.w3.org/2000/svg">{images}</svg>"#)
+    };
+    assert_eq!(refusal_of(&file(4)), None);
+    assert_eq!(
+        refusal_of(&file(5)),
+        Some(ambre_core::FileRefusal::PastBound)
+    );
+}
+
+/// A PNG a drawing embeds keeps its file, and its thumbnail comes with it at
+/// the size the board stores.
+#[test]
+fn an_embedded_png_answers_its_file_and_its_thumbnail() {
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(512, 128, image::Rgba([9, 8, 7, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("a picture");
+    let tree = read_str(&format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><image width="16" height="4" href="data:image/png;base64,{}"/></svg>"#,
+        base64_of(&png)
+    ));
+    // The picture sits under the groups that place it, one child each.
+    let mut node = tree.get(SvgTree::ROOT);
+    let stored = loop {
+        match node.map(|n| (&n.kind, n.children.first())) {
+            Some((SvgKind::Image(SvgImage { picture, .. }), _)) => break picture,
+            Some((_, Some(child))) => node = tree.get(*child),
+            _ => panic!("the drawing holds no picture"),
+        }
+    };
+    let SvgPicture::Stored(stored) = stored else {
+        panic!("a stored picture: {stored:?}");
+    };
+    assert_eq!(stored.data.as_bytes(), png);
+    assert_eq!(stored.size, Size::new(Px::new(512), Px::new(128)));
+    assert_eq!(stored.thumb.size, Size::new(Px::new(256), Px::new(64)));
+    assert_eq!(&stored.thumb.rgba.as_bytes()[..4], &[9, 8, 7, 255]);
+}
+
+/// `bytes` in base64, as a data address carries them.
+fn base64_of(bytes: &[u8]) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    bytes
+        .chunks(3)
+        .flat_map(|chunk| {
+            let at = |i: usize| u32::from(chunk.get(i).copied().unwrap_or(0));
+            let word = at(0) << 16 | at(1) << 8 | at(2);
+            (0..4).map(move |i| {
+                if i > chunk.len() {
+                    '='
+                } else {
+                    char::from(LETTERS[(word >> (18 - 6 * i) & 63) as usize])
+                }
+            })
+        })
+        .collect()
+}

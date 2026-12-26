@@ -13,6 +13,18 @@ ambre_core::define_flag! {
     }
 }
 
+/// A drag of one end of an arrow, which writes on its release
+/// (`toile-connectors`).
+pub(super) struct ReAim {
+    pub(super) id: Id<Connector>,
+    /// The end the pointer holds.
+    pub(super) end: End,
+    /// The end that stays.
+    pub(super) held: crate::logic::connector::Leaving,
+    /// The kind of its line, which the preview draws.
+    pub(super) kind: crate::message::PathType,
+}
+
 pub struct ToileView {
     pub(super) document_id: Id<Document>,
     pub(super) from_logic: Feed<ToileEvent>,
@@ -45,6 +57,9 @@ pub struct ToileView {
     /// The selected ids a frame holds, from the same reply. The menu offers
     /// removal from a frame by this, whatever the boxes (`TOILE-UI-384`).
     pub(super) selection_framed: Vec<Id<Element>>,
+    /// What the user put on every selected element, from the same reply
+    /// (`TOILE-UI-563`).
+    pub(super) selection_own: crate::message::OwnReactions,
     /// A select-all waits for Logic's answer to `RequestBoardIds`, which names
     /// every element on the board, off-screen included (`TOILE-UI-033`). The
     /// list is asked for at each select-all: one read at the open would miss
@@ -54,9 +69,11 @@ pub struct ToileView {
     /// [`selection`](Self::selection). An arrow has no box, so it takes part in
     /// a delete, a style and the paint order, never in a group or a transform.
     pub(super) arrows: Vec<Id<Connector>>,
-    /// An endpoint drag in flight: the arrow, the dragged end, and where the
-    /// pointer is. The write happens on release (`toile-connectors`).
-    pub(super) arrow_drag: Option<(Id<Connector>, End)>,
+    /// The end of an arrow the pointer drags.
+    pub(super) arrow_drag: Option<ReAim>,
+    /// The arrow just drawn is selected once the board names it, unless a
+    /// press came between (`TOILE-UI-558`).
+    pub(super) select_new_arrow: bool,
     /// Entered group scope (`toile-groups` / `toile-selection`):
     /// while `Some(g)`, a click selects a member inside `g` rather than the whole
     /// group. Entered by double-clicking a grouped element (peels one nesting level
@@ -107,6 +124,9 @@ pub struct ToileView {
     /// so the deferred open claims that element and no other (`TOILE-UI-194`).
     /// `None` when no placement awaits its reply.
     pub(super) edit_open_on_create: Option<ambre_bus::Token<ElementCreation>>,
+    /// The token of the frame just drawn, which the view selects once the
+    /// reply names it (`TOILE-UI-549`).
+    pub(super) select_on_create: Option<ambre_bus::Token<ElementCreation>>,
     /// What was typed for a new note or text before its editor opened, in
     /// order (`TOILE-UI-528`).
     pub(super) edit_typed: Vec<InputEvent>,
@@ -247,17 +267,10 @@ pub struct ToileView {
     /// wasm-only.
     #[cfg(target_arch = "wasm32")]
     pub(super) style_model: RwSignal<Option<super::style::StyleModel>>,
-    /// A whole `ElementStyle` the inspector emits back
-    /// (`toile-styles`). `update` drains it and turns it into one
-    /// `RestyleElements` over the live selection. The command carries the whole
-    /// register (`toile-styles`), and the view attaches the ids the DOM lacks.
-    /// Wasm-only.
+    /// The writes of the panel and of the selection bar, one field each, in
+    /// the order the user made them (`CHROME-688`). Wasm-only.
     #[cfg(target_arch = "wasm32")]
-    pub(super) restyle: RwSignal<Option<crate::message::ElementStyle>>,
-    /// A write of the position section, which `update` turns into its one
-    /// command (`CHROME-248`). Wasm-only.
-    #[cfg(target_arch = "wasm32")]
-    pub(super) place: RwSignal<Option<super::panel::PlaceEdit>>,
+    pub(super) panel_edits: RwSignal<Vec<super::panel::PanelEdit>>,
     /// The content-anchored floating selection toolbar's placement + flags
     /// (`toile-styles`), republished every frame so the bar follows the
     /// selection as the board pans and zooms (transform-synced). `None` hides
@@ -265,13 +278,6 @@ pub struct ToileView {
     /// or an open inline editor. Leptos signal, so wasm-only.
     #[cfg(target_arch = "wasm32")]
     pub(super) float_bar: RwSignal<Option<super::floatbar::FloatBar>>,
-    /// A single-field style edit the floating bar emits back
-    /// (`toile-styles`). `update` drains it and folds it into one
-    /// `RestyleElements` over the live selection, the same seam as `restyle`.
-    /// The changed field rides on top of the freshly-derived common style.
-    /// Wasm-only.
-    #[cfg(target_arch = "wasm32")]
-    pub(super) quick_style: RwSignal<Option<super::floatbar::StyleEdit>>,
     /// The comment panel's signals (`toile-comments`): the view publishes the
     /// list and the open thread it read back from Logic, and drains the panel's
     /// intents. The panel holds nothing of its own (`TOILE-UI-023`). Wasm-only.
@@ -319,11 +325,11 @@ pub struct ToileView {
     #[cfg(target_arch = "wasm32")]
     pub(super) cover: RwSignal<ambre_client_core::cover::Cover>,
 
-    /// The element that anchors a thread the panel opened, awaiting the
-    /// `SelectionStats` reply that carries its bounds. The camera then comes to
-    /// it (`TOILE-UI-309`). The same reply as the find focus, and the view
+    /// The anchor of a thread the panel opened (`TOILE-UI-309`), or the slide
+    /// just added. It awaits the `SelectionStats` reply that carries its
+    /// bounds, and the camera then comes to it. The same reply as the find focus, and the view
     /// reads it after. `cfg`-agnostic so the dispatch arm stays uniform.
-    pub(super) pending_comment_focus: Option<Id<Element>>,
+    pub(super) pending_recentre: Option<Id<Element>>,
 
     /// Set while a Fit / Zoom-to-selection awaits the `SelectionStats` reply whose
     /// bounds it will frame (`toile-viewport`). The reply treats both the same
@@ -361,6 +367,9 @@ pub struct ToileView {
     /// The next `SelectionData` answers a new selection, so it is announced.
     /// A refresh of the same selection is not (`selection_stale`).
     pub(super) announce_next_data: bool,
+    /// The arrows announced last, so a change of them alone is announced too
+    /// (`TOILE-UI-562`).
+    pub(super) announced_arrows: Vec<Id<Connector>>,
 
     /// The render-thread mirror of remote peer presence (`toile-presence`):
     /// cursors, selection ghosts, live strokes and laser trails, keyed by

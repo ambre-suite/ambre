@@ -57,7 +57,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-081` | `POST` | Deleting a line MUST show none of its cells, and each MUST leave the document once no session can undo the delete. | this spec section 3; `TRAME-305` | `ambre_trame::logic::tests::group2::delete_row_shifts_cells_up_and_purges` -- a single line delete purges at once, and it asserts the absence through a snapshot round trip; `ambre_trame::logic::tests::group16::a_block_hidden_by_a_session_that_ended_is_removed_for_good` -- a block delete hides its cells, and the sweep removes them; `ambre_trame::logic::structural_tests::a_carried_engine_equals_a_full_rebuild` -- the purge reads the keys of the line from an index by line, which every test checks against a walk of the map at each purge. After each step of the proptest the index equals a walk of every cell and style map; `ambre_app::shell::trame_entries::the_line_entries_insert_and_delete_beside_the_cell` | none | verified |
 | `TRAME-082` | `POST` | Deleting a line MUST leave none of its formatting in the document either, once no session can undo the delete. | this spec section 6; `TRAME-305` | `ambre_trame::logic::tests::group2::deleted_line_leaves_no_formatting`; `ambre_trame::logic::tests::group16::a_block_hidden_by_a_session_that_ended_is_removed_for_good` -- the height of a hidden row leaves with the sweep | none | verified |
 | `TRAME-277` | `POST` | Deleting a line MUST rewrite, in each formula that sits on a cell, each reference to a line the sheet no longer holds into a literal `#REF!`, in the same undo step. | this spec section 3; `TRAME-008`; `TRAME-382` | `ambre_trame::logic::tests::group14::a_delete_freezes_each_reference_to_its_line_in_one_undo_step` -- it reads the stored text, then undoes; `ambre_trame::logic::unplaced_tests::a_formula_back_on_its_cell_freezes_at_the_next_edit` -- a formula that was under a removed line freezes once it is back on a cell | none | verified |
-| `TRAME-269` | `POST` | Deleting a line that two peers added at once MUST leave no copy of that line on the grid. | this spec section 3 | `ambre_trame::logic::tests::group14::a_delete_of_a_line_two_peers_added_leaves_no_copy`; `ambre_trame::logic::document::axis::axes::tests::a_delete_drops_every_element_and_a_move_moves_the_visible_one` | none | verified |
+| `TRAME-269` | `POST` | Deleting a line that two peers added at once MUST leave no copy of that line on the grid. | this spec section 3 | `ambre_trame::logic::tests::group14::a_delete_of_a_line_two_peers_added_leaves_no_copy`; `ambre_trame::logic::document::axis::axes::tests::a_delete_hides_every_element_and_a_move_moves_the_visible_one` | none | verified |
 | `TRAME-172` | `FRAME` | Deleting a line MUST NOT drop a cell that sits on another line. | this spec section 3 | `ambre_trame::logic::tests::group2::delete_row_shifts_cells_up_and_purges` -- it asserts the lines above and below the removed one keep their values across the round trip | none | verified |
 
 ### 1.4 Drag a line to another slot
@@ -66,7 +66,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-083` | `POST` | Moving a line MUST carry the values on it. | this spec section 3 | `ambre_trame::logic::tests::group2::move_row_carries_cells_and_formula_follows_data`; `::move_column_carries_cells`; `ambre_app::shell::trame_entries::a_drag_of_a_header_moves_its_line` | none | verified |
 | `TRAME-084` | `FRAME` | Moving a line MUST change no formula result. | this spec section 3 | `ambre_trame::logic::tests::group2::move_row_carries_cells_and_formula_follows_data` -- it reads the formula at its new position and gets its old answer | none | verified |
-| `TRAME-268` | `FRAME` | Moving a line MUST NOT show a second copy of a line that two peers added at once. | this spec section 3 | `ambre_trame::logic::tests::group14::a_move_shows_no_second_copy_of_a_line_two_peers_added`; `ambre_trame::logic::document::axis::axes::tests::a_delete_drops_every_element_and_a_move_moves_the_visible_one` | none | verified |
+| `TRAME-268` | `FRAME` | Moving a line MUST NOT show a second copy of a line that two peers added at once. | this spec section 3 | `ambre_trame::logic::tests::group14::a_move_shows_no_second_copy_of_a_line_two_peers_added`; `ambre_trame::logic::document::axis::axes::tests::a_delete_hides_every_element_and_a_move_moves_the_visible_one` | none | verified |
 | `TRAME-173` | `FRAME` | Releasing a line on the slot it came from MUST write nothing. | this spec section 4 | `ambre_trame::logic::tests::group11::a_line_released_on_its_slot_writes_nothing` | none | verified |
 
 ### 1.5 Delete the selected lines
@@ -140,14 +140,13 @@ order does.
 insertion moves every cell below it without rewriting one key. The same primitive carries a move,
 and a sort (`TRAME-004`).
 
-**The three operations, and what each one costs:**
+**The operations, and what each one costs:**
 
 | Operation | Document | Afterwards |
 |---|---|---|
 | insert | one insertion per line, each carrying a freshly minted identity, all in one commit (`TRAME-375`) | rebuild the position cache and the merges, carry the engine, reseed the styles and the filter |
-| delete | one removal, then a purge of every cell and style keyed by the removed identity. The purge reads those keys from an index by line, which a subscription to the document keeps from every commit, import and undo (`TRAME-081`). The removal reads its slots from the position cache, not from the list | the same tail |
 | move | one move, and nothing else | the same tail. Each cell reference resolves to its line's new position by itself (`TRAME-084`) |
-| delete of a selection | one hiding register, and nothing else (`TRAME-302`) | the same tail. The undo deletes the register, and a sweep removes the lines later (`TRAME-305`) |
+| delete | one hiding register, and nothing else (`TRAME-302`) | the same tail. The undo deletes the register, and a sweep removes the lines later (`TRAME-305`). It purges every cell and style keyed by a removed identity. It reads those keys from an index by line, which a subscription to the document keeps from every commit, import and undo (`TRAME-081`) |
 
 **A block delete hides its lines.** A delete of the selected lines writes one register that names
 each element it hides (`ambre-spec-trame-schema.md section 3`). The list keeps the elements, and
@@ -340,8 +339,8 @@ answered inside its 2-hour box.
 | four peers push, delete, move, bind and sync in any order: a proptest, 512 cases | every reference to a live element reads the line, every other one `#REF!` | `TRAME-278` |
 | a document of schema version 1 | read unchanged: its lines hold minted uids, none twice | `TRAME-272` |
 
-**Code.** `logic/structural.rs` -- `insert_axis`, `delete_axis`, `move_axis`,
-`delete_selected_axis`, `purge_axis`, `after_structural`. `model/axis.rs` -- `Axes::hide_lines`,
+**Code.** `logic/structural.rs` -- `insert_axis`, `move_axis`,
+`delete_selected_axis`, `after_structural`. `model/axis.rs` -- `Axes::hide_lines`,
 `Axes::sweep`, the hiding registers of the view. `logic/sweep.rs` -- the slices of the sweep and the
 sessions that run. `logic/cells.rs` -- `materialize` and the
 cap; `ui/view/input.rs` and `ui/view/interact.rs` -- the reorder drag and the insert intents.

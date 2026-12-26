@@ -52,7 +52,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-269` | `OBS` | Every find match in view MUST be outlined. | this spec section 3; `features/ambre-spec-toile-find.md section 1` | `ambre_toile::ui::render::tests::overlay_outlines_visible_find_hits` -- one outline per hit, with both hits on screen; `ambre_toile::ui::render::tests::a_match_out_of_view_gets_no_outline` -- a hit off screen draws nothing | none | verified |
 | `TOILE-UI-357` | `OBS` | The current find match MUST stand out from the rest. | this spec section 3; `features/ambre-spec-toile-find.md section 1` | `ambre_toile::ui::render::tests::the_current_match_is_outlined_apart_from_the_rest` -- the current match in the accent at the heavier width, the others in a softer tint | none | verified |
 | `TOILE-UI-270` | `OBS` | A gesture in flight MUST show its preview above the content, tracking the geometry it will commit. | this spec section 3; `features/ambre-spec-toile-tools.md section 1` | `ambre_toile::ui::render::tests::every_preview_tracks_the_geometry_it_will_commit` -- the marquee, the shapes, the connector, the pen line and the stroke, each at its world geometry; `ambre_toile::ui::tool::machine::tests::gesture_overrides_track_resize_move_and_rotate` -- a resize, a move and a rotate in flight each override the geometry they will commit | none | verified |
+| `TOILE-UI-584` | `OBS` | A frame MUST paint its fill first, then its outline, each in the colour its style stores. | this spec section 3 | `ambre_toile::ui::render::tests::a_frame_paints_its_fill_then_its_outline` | none | verified |
 | `TOILE-UI-420` | `OBS` | A rounded card and an ellipse MUST paint the outline their geometry defines. | this spec section 3 | `ambre_toile::ui::render::tests::a_rounded_card_keeps_the_shape_of_its_arcs` -- at five radii, the box of kurbo's rounded rectangle and its area to a thousandth; `ambre_toile::ui::render::tests::an_ellipse_keeps_the_shape_of_its_arcs` -- at four sizes, the box of kurbo's ellipse within 0.1 and its area to a thousandth | none | verified |
+| `TOILE-UI-539` | `OBS` | A diamond, a parallelogram, a cylinder and a hexagon MUST each paint inside its box and touch its four sides, with no hole in its fill. | this spec section 3 | `ambre_toile::message::flow_shape::tests::a_flow_shape_fills_its_box_with_no_hole` -- the box of the painted path, then its fill against its outline at 240 points | none | verified |
 | `TOILE-UI-454` | `OBS` | A rectangle MUST paint the corner radius its style stores, so a rectangle born with rounded corners reads rounded on the board. | this spec section 3; `TOILE-UI-439` | `ambre_toile::ui::render::tests::a_rectangle_paints_the_corner_radius_it_stores` -- the body of a rectangle at the radius of its birth holds one arc per corner, and a square one holds none | none | verified |
 | `TOILE-UI-455` | `OBS` | An arrow MUST paint a filled head at each end its caps mark, and none at a plain end. | this spec section 3, the head of an arrow; `features/ambre-spec-toile-connectors.md section 3` | `ambre_toile::ui::render::tests::an_arrow_paints_a_head_at_the_end_its_caps_mark` -- one head on a new arrow, at its end, of the length, the width and the overrun of the head, then a head at each end of an arrow capped at both, and none on a plain one | none | verified |
 
@@ -80,7 +82,7 @@ status values are normative in `ambre-spec-template.md`.
   a bench.
 * **Boundary.** none: the walk paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It reads no document and holds no key (`TOILE-UI-001`).
-* **Verification.** 41 `verified`. The walk paints into a recording surface with the shipped font,
+* **Verification.** 43 `verified`. The walk paints into a recording surface with the shipped font,
   so every glyph assertion reads real runs. The order, each arm, the overrides, the overlay and each
   preview are read back from the recorded ops. The repaint plan is driven through the view.
 
@@ -143,24 +145,25 @@ calls, with no GPU.
 | Pass | Holds |
 |---|---|
 | background | the board fill, then the adaptive grid, in screen space; presentation focus drops the grid (`TOILE-UI-045`, `TOILE-UI-267`) |
-| content | the visible sequence under the camera: frames, shapes, images, strokes, notes, embeds and connectors, interleaved by z-order |
+| content | the visible sequence under the camera: frames, shapes, images, strokes, notes, embeds and connectors, interleaved by z-order (`TOILE-043`) |
 | bodies | notes and text elements, laid out in board units under the camera, rotated with their element (`TOILE-UI-044`) |
 | overlay | the gesture preview (`TOILE-UI-270`), the find highlights (`TOILE-UI-269`), then the selection box and its handles, which only a single selection carries (`TOILE-UI-268`) |
-| above the overlay | the presence cursors, the reaction badges of the visible set, and the inline editor when one is open: driven here, owned elsewhere |
+| above the overlay | the presence cursors, the reaction badges of the visible set, and the inline editor when one is open: driven here, owned elsewhere (`TOILE-UI-219`) |
 
 **How each kind paints.**
 
 | Kind | Painted as |
 |---|---|
 | a rectangle | its fill, then its outline, its corners rounded by the radius its style stores (`TOILE-UI-454`) |
-| a frame | its fill, then its outline |
-| an ellipse, a triangle, a path | the same, through a tessellated path |
+| a frame | its fill, then its outline (`TOILE-UI-584`) |
+| an ellipse, a triangle, a path, a diamond, a parallelogram, a hexagon | the same, through a tessellated path (`TOILE-UI-539`) |
+| a cylinder | the same, then the front edge of its lid (`TOILE-UI-539`) |
 | a freehand stroke | the smoothed polyline stroked at its width, no fill; with no colour of its own, in the ink of the ground (`TOILE-UI-446`) |
 | a note | a soft shadow, then a coloured card; the body follows in the same walk, in a readable ink (`TOILE-UI-012`): the dark ink or white, whichever contrasts more with the card (`TOILE-UI-262`) |
-| a text element | no card: the body alone, in its own colour |
+| a text element | no card: the body alone, in its own colour (`TOILE-UI-356`) |
 | an image | its decoded pixels, or a placeholder box until they arrive (`TOILE-UI-013`) |
-| an embed, a nested document | a placeholder box; the child is composited outside this walk (`features/ambre-spec-toile-embeds.md section 3`) |
-| a group | nothing: it exists so a click can resolve to it (`features/ambre-spec-toile-selection.md`) |
+| an embed, a nested document | a placeholder box; the child is composited outside this walk (`TOILE-UI-264`, `features/ambre-spec-toile-embeds.md section 3`) |
+| a group | nothing: it exists so a click can resolve to it (`TOILE-UI-120`, `features/ambre-spec-toile-selection.md`) |
 | a connector | its routed path, stroked, at its own place in the sequence, then a filled head at each end its caps mark (`TOILE-UI-455`); with no colour of its own, in the ink of the ground (`TOILE-UI-452`) |
 
 **The shadow of a note.** The owner ruled on 2026-12-15 that the shadow of a note falls as from a

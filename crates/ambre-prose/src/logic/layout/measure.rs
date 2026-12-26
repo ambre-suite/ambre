@@ -12,7 +12,7 @@ use parley::{FontContext, Layout, LayoutContext, LineHeight};
 use super::drop_cap;
 use super::edit_window::reshape_window;
 pub use super::effective::EffectiveStyle;
-pub use super::marked::{MarkedSpan, marked_text};
+pub use super::marked::{MarkedSpan, TextKind, marked_text};
 use super::paragraph_build::build;
 use crate::logic::document;
 use crate::logic::layout::fonts;
@@ -301,7 +301,7 @@ impl Measurer {
                         )
                     });
                 data.shaped_in(style, marks, width);
-                ShapedRun::from_data(data)
+                ShapedRun::from_data(data.with_numbers(&mut self.font_cx, &mut self.layout_cx))
             });
         let lines = offsets
             .iter()
@@ -374,6 +374,7 @@ impl Measurer {
             },
         )?;
         self.shaped = self.shaped.incremented();
+        let data = data.with_numbers(&mut self.font_cx, &mut self.layout_cx);
         Some(ShapedRun::from_data(data))
     }
 
@@ -514,7 +515,7 @@ pub fn reshape_paragraph(
         &mut |part, spans, style| shape_paragraph(font_cx, layout_cx, (part, spans), style, width),
     );
     match windowed {
-        Some(data) => ShapedRun::from_data(data),
+        Some(data) => ShapedRun::from_data(data.with_numbers(font_cx, layout_cx)),
         None => shape_block(font_cx, layout_cx, (text, marks), style, width),
     }
 }
@@ -528,16 +529,13 @@ pub fn shape_block(
     style: &EffectiveStyle,
     width: Px<Doc>,
 ) -> ShapedRun {
-    match drop_cap::shape_with_cap(font_cx, layout_cx, (text, marks), style, width) {
-        Some(mut data) => {
-            data.shaped_as(style, marks);
-            ShapedRun::from_data(data)
-        }
-        None => {
+    let mut data = drop_cap::shape_with_cap(font_cx, layout_cx, (text, marks), style, width)
+        .unwrap_or_else(|| {
             let layout = shape_paragraph(font_cx, layout_cx, (text, marks), style, width);
-            ShapedRun::marked(text, layout, style, marks)
-        }
-    }
+            ParleyRunData::new(text, layout, style.indent_left)
+        });
+    data.shaped_as(style, marks);
+    ShapedRun::from_data(data.with_numbers(font_cx, layout_cx))
 }
 
 /// Shape a draft the way the block it is typed into was shaped
@@ -602,7 +600,7 @@ fn run_metrics(run: &ParleyRunData) -> TextMetrics {
 
 /// Whether a character belongs to a right-to-left script. Such text is
 /// reordered across the whole paragraph, so it is never shaped in part.
-pub(super) fn right_to_left(c: char) -> bool {
+pub(crate) fn right_to_left(c: char) -> bool {
     matches!(
         u32::from(c),
         0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x1_0800..=0x1_0FFF | 0x1_E800..=0x1_EFFF

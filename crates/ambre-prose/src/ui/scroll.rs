@@ -62,7 +62,10 @@ impl ProseUiState {
             self.splitting = None;
         }
         self.settle_awaited_block();
+        self.settle_bands();
+        self.settle_note();
         self.settle_picture();
+        self.settle_column_edge();
         // A request lost on a full channel is made again from here.
         self.asked_pages = None;
         if let Some(block) = self.awaited_reveal

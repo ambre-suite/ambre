@@ -130,3 +130,63 @@ fn zero_area_clip_stays_balanced() {
     let bytes = doc.finish().expect("PDF serialization must succeed");
     assert!(bytes.starts_with(b"%PDF"));
 }
+
+/// `CANVAS-115`: krilla keeps the last fill and the last stroke. Each shape
+/// and each text of the page is still painted one way alone.
+#[test]
+fn a_shape_takes_no_paint_from_the_shape_before_it() {
+    let mut font_cx = ambre_draw::testing::shipped_font_context();
+    let mut layout_cx = ambre_draw::LayoutContext::new();
+    let text = "Total";
+    let family = ambre_draw::BundledFamily::Sans;
+    let mut layout = ambre_draw::text_builder(&mut layout_cx, &mut font_cx, text, family).build();
+    layout.break_all_lines(None);
+
+    let mut doc = Document::new();
+    let mut page = doc.start_page_with(PageSettings::from_wh(200.0, 200.0).unwrap());
+    {
+        let mut surface = page.surface();
+        let mut s = KrillaSurface::new(&mut surface);
+        let square = Rect::new(10.0, 10.0, 90.0, 90.0);
+        let path = kurbo::Shape::to_path(&square, 0.1);
+        let ink = Brush::Solid(palette::css::BLUE);
+        let width = Px::<ambre_draw::Surface>::new(2.0);
+        // Each filled shape follows a stroked one, and the other way round.
+        s.stroke_rect(square, palette::css::BLUE, width);
+        s.fill_rect(square, palette::css::RED);
+        s.stroke_path(&path, &ink, &KurboStroke::new(3.0));
+        s.fill_path(&path, &ink);
+        s.stroke_line(
+            ambre_draw::Line::new((0.0, 0.0), (9.0, 9.0)),
+            palette::css::BLUE,
+            width,
+        );
+        for line in layout.lines() {
+            for item in line.items() {
+                if let ambre_draw::PositionedLayoutItem::GlyphRun(run) = item {
+                    let whole = ambre_draw::LayoutText::whole(text);
+                    s.draw_glyphs(&run, whole, &ink, Affine::IDENTITY);
+                }
+            }
+        }
+    }
+    page.finish();
+    let bytes = doc.finish().expect("PDF serialization must succeed");
+
+    let file = lopdf::Document::load_mem(&bytes).expect("a PDF");
+    let page = *file.get_pages().values().next().expect("a page");
+    let content = file.get_page_content(page).expect("a content stream");
+    let content = lopdf::content::Content::decode(&content).expect("the operators");
+    let painted: Vec<&str> = content
+        .operations
+        .iter()
+        .map(|op| op.operator.as_str())
+        .filter(|op| ["f", "f*", "S", "s", "B", "B*", "b", "b*"].contains(op))
+        .collect();
+    assert_eq!(painted, ["S", "f", "S", "f", "S"]);
+    // The text fills its glyphs: mode 0, which a file may leave unsaid.
+    let modes = content.operations.iter().filter(|op| op.operator == "Tr");
+    for mode in modes {
+        assert_eq!(mode.operands.first().and_then(|m| m.as_i64().ok()), Some(0));
+    }
+}

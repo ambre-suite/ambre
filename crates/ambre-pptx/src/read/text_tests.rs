@@ -6,7 +6,7 @@ use ambre_core::{
 
 use super::*;
 use crate::model::Item;
-use crate::read::tests::{one_slide, round_trip, sample, shapes_of};
+use crate::read::tests::{one_slide, one_slide_over, round_trip, sample, shapes_of};
 
 fn letters(start: u32, end: u32) -> Span<Char> {
     Span::new(Pos::new(start), Pos::new(end))
@@ -165,6 +165,46 @@ fn a_paragraph_takes_its_marker_and_its_look_from_the_chain() {
     let (inner, _) = text.text.run_at(Pos::new(4));
     assert_eq!(inner.weight, Some(Weight::Bold));
     assert_eq!(inner.size, FontSize::new(10.0));
+}
+
+/// The colour of the shape style comes before the default of the document,
+/// and after a colour the shape writes itself. A style of no colour leaves
+/// the default.
+#[test]
+fn the_colour_of_the_shape_style_comes_before_the_default_of_the_document() {
+    let colour = |hex: &str| format!("<a:srgbClr val=\"{hex}\"/>");
+    let fill = |hex: &str| format!("<a:solidFill>{}</a:solidFill>", colour(hex));
+    let level = |hex: &str| {
+        let look = fill(hex);
+        format!("<a:lvl1pPr><a:defRPr sz=\"2400\">{look}</a:defRPr></a:lvl1pPr>")
+    };
+    let defaults = format!(
+        "<p:defaultTextStyle>{}</p:defaultTextStyle>",
+        level("000000")
+    );
+    let white = colour("FFFFFF");
+    let run = format!("<a:rPr>{}</a:rPr>", fill("0000FF"));
+    let list = format!("<a:lstStyle>{}</a:lstStyle>", level("FF0000"));
+    for (style, own, run, read) in [
+        (white.as_str(), "", "", 0xFFFF_FFFF),
+        ("", "", "", 0x0000_00FF),
+        (&white, list.as_str(), "", 0xFF00_00FF),
+        (&white, "", run.as_str(), 0x0000_FFFF),
+    ] {
+        let tree = format!(
+            "<p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"T\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>\
+             <p:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"914400\" cy=\"914400\"/></a:xfrm>\
+             <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr>\
+             <p:style><a:fontRef idx=\"minor\">{style}</a:fontRef></p:style>\
+             <p:txBody><a:bodyPr/>{own}<a:p><a:r>{run}<a:t>x</a:t></a:r></a:p></p:txBody></p:sp>"
+        );
+        let (mut shapes, _) = shapes_of(&one_slide_over(&defaults, &tree, &[]));
+        let text = shapes.remove(0).text.expect("a text");
+        let (look, _) = text.text.run_at(Pos::new(0));
+        let ink = look.ink.unwrap_or(text.colour);
+        assert_eq!(ink, Rgba::from_bits(read), "{style} {own} {run}");
+        assert_eq!(text.size.get(), 24.0, "the default still gives the size");
+    }
 }
 
 /// A look the deck has no field for is named, once a text.

@@ -21,6 +21,8 @@ fn picture(digit: char, w: f64, h: f64) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 

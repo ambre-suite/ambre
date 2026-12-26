@@ -90,7 +90,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether the document changed since the view last ticked.
-    enum Changed {
+    pub(super) enum Changed {
         /// No change arrived.
         Unchanged,
         /// A change arrived, and a recount is owed.
@@ -227,6 +227,8 @@ pub struct ProseUiState {
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.
     pub table_picker: Option<crate::ui::table_picker::TablePicker>,
+    /// Where the pictures dragged over the page land (`PROSE-UI-599`).
+    pub(crate) file_place: Option<crate::ui::file_drag::FilePlace>,
     /// The caret sits at the end of the line before a wrap point rather than
     /// at the start of the line after it (`PROSE-UI-159`).
     pub caret_affinity: crate::logic::layout::run::Affinity,
@@ -238,18 +240,18 @@ pub struct ProseUiState {
     pub(crate) page_frame: ambre_draw::Affine,
     /// The column a run of vertical moves keeps (`PROSE-UI-034`).
     pub(crate) x_goal: Option<ambre_core::Px<ambre_core::Doc>>,
-    /// The page whose header or footer holds the caret. A band is drawn on
-    /// every page, and the caret shows on the one it was placed on
-    /// (`PROSE-UI-033`).
-    pub(crate) band_page: Option<Pos<Page>>,
+    /// The header or the footer that holds the caret, and the way back.
+    pub(crate) band: crate::ui::band::BandView,
+    /// The text of a footnote over its call, and the note just added.
+    pub(crate) note: crate::ui::note::NoteView,
     /// The picture a press selected: it wears its handles (`PROSE-UI-241`).
     pub(crate) picture_selected: Option<BlockId>,
     /// What the next Tab does: edit the page, or leave it after an Escape
     /// (`PROSE-UI-370`).
     pub(crate) tab_key: crate::ui::input::TabKey,
-    /// A drag of a picture handle in flight. It writes nothing until the
-    /// release (`PROSE-UI-244`).
-    pub(crate) picture_resize: Option<crate::ui::picture_handles::PictureResize>,
+    /// The picture side or the column edge a drag pulls. It writes nothing
+    /// until the release (`PROSE-UI-244`, `PROSE-UI-669`).
+    pub(crate) pulled: crate::ui::column_edge::Pulled,
     /// A drag in flight: its anchor is frozen while it lasts (`PROSE-UI-152`).
     pub(crate) dragging: Option<(BlockId, Pos<DocChar>)>,
     /// The selection an Escape dismissed the format bar over. The bar stays
@@ -316,9 +318,11 @@ pub struct ProseUiState {
     /// caret and sends nothing until the composition ends (`PROSE-UI-142`).
     pub(crate) composing: String,
     /// A change arrived since the last tick.
-    changed: Changed,
+    pub(super) changed: Changed,
     /// When the text was last seen changing, while a recount is owed.
-    quiet_since: Option<Instant<PageLoad>>,
+    pub(super) quiet_since: Option<Instant<PageLoad>>,
+    /// The count of the selected text, asked and answered (`CHROME-241`).
+    pub(crate) selected_text: super::recount::SelectedText,
     /// The number of the last change this view did not draw and applied.
     pub(crate) seen: ambre_core::Seq<crate::message::TextChangeSeq>,
     /// The number last handed back in a [`ProseCommand::Sync`].
@@ -543,6 +547,11 @@ impl ProseUiState {
                 focus,
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
+            ProseEvent::SelectionCounted {
+                anchor,
+                focus,
+                count,
+            } => self.take_selection_count((*anchor, *focus), *count),
             ProseEvent::BlockKind { block_id, seat } => self.kind_told = Some((*block_id, *seat)),
             ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {
@@ -659,6 +668,7 @@ impl ProseUiState {
             ProseEvent::MergeConflictDetected { .. }
             | ProseEvent::DocumentRefused { .. }
             | ProseEvent::Interop(_)
+            | ProseEvent::FileTitled { .. }
             | ProseEvent::UndoState { .. }
             | ProseEvent::ReplaceDone { .. }
             | ProseEvent::Error(_)
@@ -668,10 +678,12 @@ impl ProseUiState {
             | ProseEvent::StyleLost(_)
             | ProseEvent::StyleDeleted(_) => {}
         }
+        self.settle_bands_on(event);
     }
 
     /// A caret the document placed: no selection, no column kept.
     pub(super) fn place_caret(&mut self, block_id: BlockId, offset: Pos<DocChar>) {
+        let before = self.cursor;
         self.cursor = Some(CursorPosition {
             block_id,
             offset,
@@ -679,6 +691,7 @@ impl ProseUiState {
         });
         self.caret_affinity = crate::logic::layout::run::Affinity::Downstream;
         self.x_goal = None;
+        self.follow_band(before);
     }
 
     /// Drop the text commands the Logic thread took. A command it took
@@ -766,25 +779,6 @@ impl ProseUiState {
             }
         }
         self.follow_start(start);
-    }
-
-    /// Advance the recount clock by one frame, and answer the recount when
-    /// one is due (`PROSE-FEAT-124`).
-    ///
-    /// A frame that saw a change restarts the wait, so a run of changes costs
-    /// one recount, [`RECOUNT_DELAY`] after the last of them. The caller
-    /// sends the command it gets back.
-    pub fn tick(&mut self, now: Instant<PageLoad>) -> Option<ProseCommand> {
-        if std::mem::take(&mut self.changed) == Changed::Changed {
-            self.quiet_since = Some(now);
-            return None;
-        }
-        let since = self.quiet_since?;
-        if now - since < RECOUNT_DELAY {
-            return None;
-        }
-        self.quiet_since = None;
-        Some(ProseCommand::CountWords)
     }
 }
 

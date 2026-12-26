@@ -246,7 +246,7 @@ impl InlineEditor {
         Some(StyleModel {
             base: fold.base?,
             mixed: fold.mixed,
-            kind: Styled::Elements,
+            on: Styled::Letters(shown.id.clone()),
             placement: None,
             lone: Some(Lone {
                 kind: shown.kind,
@@ -255,6 +255,11 @@ impl InlineEditor {
             kinds: vec![shown.kind],
             drawn_size: ambre_core::FontSize::from_px(self.core.style().base_size),
             text: Some(text),
+            wire: None,
+            marks: super::marks::Marks::default(),
+            locks: super::menu::LockMix::default(),
+            layout: None,
+            combines: super::combine::Combinable::No,
         })
     }
 

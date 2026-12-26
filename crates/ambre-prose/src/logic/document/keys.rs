@@ -57,7 +57,6 @@ ambre_core::crdt_names! {
 ambre_core::crdt_names! {
     /// The keys of the `meta` register.
     pub(crate) enum MetaKey: FieldKey {
-        Title = "title",
         /// The document locale, a BCP 47 tag: the key Trame and Toile share.
         Locale = "locale",
         Pageless = "pageless",

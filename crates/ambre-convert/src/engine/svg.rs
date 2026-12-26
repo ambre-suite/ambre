@@ -13,13 +13,13 @@
 
 use ambre_client_core::FileBytes;
 use ambre_core::index::{IdxVec, Pos};
-use ambre_core::{Payload, Rgb, Size};
+use ambre_core::{Image, Payload, Px, Rgb, Size};
 use std::collections::{BTreeMap, BTreeSet};
 use usvg::tiny_skia_path::PathSegment;
 
 use crate::images::{
-    SvgDepth, SvgImage, SvgItem, SvgJpeg, SvgKind, SvgNode, SvgPaint, SvgPath, SvgPicture,
-    SvgPoint, SvgRect, SvgSegment, SvgStroke, SvgText, SvgTransform, SvgTree,
+    Pixels, SvgDepth, SvgImage, SvgItem, SvgKind, SvgNode, SvgPaint, SvgPath, SvgPicture, SvgPoint,
+    SvgRect, SvgSegment, SvgStored, SvgStroke, SvgText, SvgTransform, SvgTree, SvgWebp,
 };
 
 /// The deepest group the module walks. Toile refuses a drawing far shallower
@@ -315,6 +315,8 @@ struct Budget {
     copied: usize,
     /// The bytes of the pixels decoded here.
     decoded: usize,
+    /// The pixels the decoders inflated, those a scale dropped included.
+    inflated: ambre_core::Count<crate::images::DecodedPixels>,
     /// Whether a picture passed either bound.
     past: PictureBudget,
 }
@@ -330,6 +332,13 @@ impl Budget {
     fn decode(&mut self, len: usize) -> bool {
         self.decoded = self.decoded.saturating_add(len);
         self.passes(self.decoded > MAX_DECODED_BYTES)
+    }
+
+    /// Charge the inflate of a picture of `size`, `false` once the pictures
+    /// took the decode budget of one import.
+    fn inflate(&mut self, size: Size<Px<Image>>) -> bool {
+        let fits = crate::images::may_decode(&mut self.inflated, size);
+        self.passes(!fits)
     }
 
     /// Mark the budget past when `over`, and answer whether it still fits.
@@ -492,25 +501,63 @@ fn paint(paint: &usvg::Paint, opacity: f32) -> SvgPaint {
     }
 }
 
-/// The thumbnail of an embedded JPEG picture, under the bound a WebP picture
-/// takes, or the decoder's refusal.
-fn jpeg(data: Payload<FileBytes>) -> SvgPicture {
-    let Some(size) = crate::jpeg::stored_size(&data) else {
-        return SvgPicture::JpegRefused(crate::jpeg::JpegRefusal::NotJpeg);
+/// An embedded PNG or JPEG picture and its thumbnail, or the decoder's
+/// refusal. `None` once the pictures of the file passed their budget.
+fn stored(data: Payload<FileBytes>, budget: &mut Budget) -> Option<SvgPicture> {
+    let bound = Size::new(super::webp::MAX_EDGE, super::webp::MAX_EDGE);
+    let turn = crate::jpeg::JpegTurn::Stored;
+    let (size, thumb) = if crate::raster::is_png(&data) {
+        let Some(size) = crate::raster::png_size(&data) else {
+            return Some(SvgPicture::PngRefused(
+                crate::raster::RasterRefusal::Undecodable,
+            ));
+        };
+        budget.inflate(size).then_some(())?;
+        let request = crate::raster::PngDecode {
+            data: data.clone(),
+            bound,
+            size: crate::images::thumb_size(size),
+            turn,
+        };
+        match super::picture::png::decode_png(&request) {
+            Ok(thumb) => (size, thumb),
+            Err(refusal) => return Some(SvgPicture::PngRefused(refusal)),
+        }
+    } else {
+        let Some(size) = crate::jpeg::stored_size(&data) else {
+            return Some(SvgPicture::JpegRefused(crate::jpeg::JpegRefusal::NotJpeg));
+        };
+        budget.inflate(size).then_some(())?;
+        let request = crate::jpeg::JpegDecode {
+            data: data.clone(),
+            bound,
+            size: crate::images::thumb_size(size),
+            turn,
+        };
+        match super::picture::jpeg::decode(&request) {
+            Ok(thumb) => (size, thumb),
+            Err(refusal) => return Some(SvgPicture::JpegRefused(refusal)),
+        }
     };
-    let request = crate::jpeg::JpegDecode {
-        data,
-        bound: Size::new(super::webp::MAX_EDGE, super::webp::MAX_EDGE),
-        size: crate::images::thumb_size(size),
-        turn: crate::jpeg::JpegTurn::Stored,
-    };
-    match super::picture::jpeg::decode(&request) {
-        Ok(thumb) => SvgPicture::Jpeg(SvgJpeg {
-            data: request.data,
+    budget.decode(thumb.rgba.as_bytes().len()).then_some(())?;
+    Some(SvgPicture::Stored(SvgStored { data, size, thumb }))
+}
+
+/// The pixels of a WebP picture and the thumbnail scaled from them.
+fn webp(pixels: Pixels) -> SvgWebp {
+    let size = crate::images::thumb_size(pixels.size);
+    let rgba = if size == pixels.size {
+        pixels.rgba.clone()
+    } else {
+        Payload::new(super::picture::pixels::scale::<4>(
+            pixels.rgba.as_bytes(),
+            pixels.size,
             size,
-            thumb,
-        }),
-        Err(refusal) => SvgPicture::JpegRefused(refusal),
+        ))
+    };
+    SvgWebp {
+        thumb: Pixels { size, rgba },
+        pixels,
     }
 }
 
@@ -518,19 +565,11 @@ fn jpeg(data: Payload<FileBytes>) -> SvgPicture {
 /// budget. Each copy and each decode is charged before the next one runs.
 fn image(img: &usvg::Image, budget: &mut Budget) -> Option<SvgImage> {
     let picture = match img.kind() {
-        usvg::ImageKind::PNG(d) => budget
-            .copy(d.len())
-            .then(|| SvgPicture::Png(Payload::new(d.to_vec())))?,
-        // A JPEG picture keeps its file for the store, and its thumbnail is
+        // The picture keeps its file for the store, and its thumbnail is
         // decoded here, since Main cannot.
-        usvg::ImageKind::JPEG(d) => {
-            let picture = budget
-                .copy(d.len())
-                .then(|| jpeg(Payload::new(d.to_vec())))?;
-            if let SvgPicture::Jpeg(j) = &picture {
-                budget.decode(j.thumb.rgba.as_bytes().len()).then_some(())?;
-            }
-            picture
+        usvg::ImageKind::PNG(d) | usvg::ImageKind::JPEG(d) => {
+            budget.copy(d.len()).then_some(())?;
+            stored(Payload::new(d.to_vec()), budget)?
         }
         usvg::ImageKind::GIF(_) => SvgPicture::Gif,
         // A WebP picture is decoded here, since Main cannot; one the decoder
@@ -540,7 +579,7 @@ fn image(img: &usvg::Image, budget: &mut Budget) -> Option<SvgImage> {
             match super::webp::decode(&Payload::new(d.to_vec())) {
                 Ok(pixels) => {
                     budget.decode(pixels.rgba.as_bytes().len()).then_some(())?;
-                    SvgPicture::WebpPixels(pixels)
+                    SvgPicture::WebpPixels(webp(pixels))
                 }
                 Err(_) => SvgPicture::Webp,
             }

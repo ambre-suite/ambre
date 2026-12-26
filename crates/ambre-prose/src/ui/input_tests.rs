@@ -2,6 +2,7 @@
 //! Logic thread's answers fed back (`features/ambre-spec-prose-text-editing.md`,
 //! `features/ambre-spec-prose-selection.md`).
 
+use crate::logic::gestures;
 use crate::logic::layout::run::{Affinity, RunChar};
 use crate::message::DocChar;
 use ambre_bus::PasteSource;
@@ -12,7 +13,10 @@ use ambre_core::{Doc, Px, View};
 use ambre_draw::HitTest;
 
 use crate::logic::ProseState;
-use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, ProseEvent, TriState};
+use crate::message::{
+    BlockId, BlockInit, CursorPosition, ProseCommand, ProseEvent, SpellingCommand, StyleCommand,
+    TriState,
+};
 use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::tests::{append, down, view_at};
@@ -337,12 +341,12 @@ fn two_deletes_before_the_layout_never_split_a_grapheme() {
 fn typing_leaves_the_structure_the_settings_and_the_marks_alone() {
     let mut rig = Rig::new(&["abcdefgh"]);
     let block = rig.blocks()[0];
-    rig.logic.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..3),
-        key: "b".into(),
-        value: None,
-    });
+    rig.logic.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..3),
+        "b".into(),
+        None,
+    ));
     rig.lay();
     let blocks = rig.logic.root_blocks();
     let style = rig.logic.paragraph_style_of(&block);
@@ -734,8 +738,8 @@ fn the_caret_of_a_deleted_block_collapses_beside_it() {
 
 /// `PROSE-UI-491`, `PROSE-UI-178`, `PROSE-FEAT-489`: with the caret in a table
 /// cell, Backspace and Delete take the grapheme beside it. Cells emptied keep
-/// the caret in the first one. A row its reader deletes puts it in the next
-/// row, and one a peer deletes puts it beside the table.
+/// the caret in the first one. A row its reader or a peer deletes puts it in
+/// the next row.
 #[test]
 fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     use crate::logic::outcome::block_id;
@@ -785,9 +789,14 @@ fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     rig.deliver();
     rig.lay();
     assert_eq!(rig.caret().block_id, next, "the row that took its place");
+    let last = block_id(first_block_of(&rig.logic, cell_at(&rig.logic, table, 1, 0)));
     let mut other = a_collaborator(&rig);
     receive(&mut rig, &mut other, delete_first_row());
-    assert_eq!(rig.caret().block_id, first, "the text before the table");
+    assert_eq!(
+        rig.caret().block_id,
+        last,
+        "the row under the one a peer took"
+    );
 }
 
 // -- Pressing -----------------------------------------------------------------
@@ -1415,6 +1424,28 @@ fn select_all_spans_the_document_and_keeps_the_window() {
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
 }
 
+/// `PROSE-UI-685`: in a document longer than the pages the
+/// layout carries, select all and Ctrl with End reach the end of the last
+/// paragraph. A bold over the whole text leaves no line out.
+#[test]
+fn the_end_of_a_long_document_is_the_end_of_its_last_paragraph() {
+    let long = words(80);
+    let paragraphs: Vec<&str> = vec![long.as_str(); 400];
+    let mut rig = Rig::new(&paragraphs);
+    let blocks = rig.logic.root_blocks();
+    let last = *blocks.last().expect("a block");
+    let end = Pos::<DocChar>::new(u32::try_from(long.chars().count()).expect("a length"));
+    assert!(rig.ui.run_of(last).is_none(), "its page is not carried");
+    rig.ui.set_caret((blocks[1], Pos::<DocChar>::ZERO));
+    rig.key(ProseKey::SelectAll, false, true);
+    let caret = rig.caret();
+    assert_eq!((caret.block_id, caret.offset), (last, end));
+    rig.ui.set_caret((blocks[1], Pos::<DocChar>::ZERO));
+    rig.key(ProseKey::End, false, true);
+    let caret = rig.caret();
+    assert_eq!((caret.block_id, caret.offset), (last, end));
+}
+
 // -- Hit-testing --------------------------------------------------------------
 
 /// `PROSE-UI-008`, `PROSE-UI-031`, `UI-THREAD-001`: a point drawn at an offset
@@ -1480,12 +1511,12 @@ const TARGET: &str = "https://example.org/";
 fn linked() -> (Rig, BlockId) {
     let mut rig = Rig::new(&["go to link and back"]);
     let block = rig.blocks()[0];
-    rig.outbox.push(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(6..10),
-        key: "a".into(),
-        value: Some(crate::logic::document::mark::test_value(TARGET)),
-    });
+    rig.outbox.push(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(6..10),
+        "a".into(),
+        Some(crate::logic::document::mark::test_value(TARGET)),
+    ));
     rig.deliver();
     rig.lay();
     (rig, block)
@@ -1532,7 +1563,7 @@ fn a_plain_press_inside_a_link_places_the_caret_and_opens_nothing() {
     assert!(
         rig.sent
             .iter()
-            .all(|c| !matches!(c, ProseCommand::ApplyMark { .. }))
+            .all(|c| !matches!(c, ProseCommand::MarkSelection { .. }))
     );
 }
 
@@ -1742,14 +1773,14 @@ fn a_tap_on_a_contents_entry_places_the_caret_and_its_go_chip_follows() {
 fn a_target_that_could_run_code_is_held_back() {
     let mut rig = Rig::new(&["go to link and back"]);
     let block = rig.blocks()[0];
-    rig.outbox.push(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(6..10),
-        key: "a".into(),
-        value: Some(crate::logic::document::mark::test_value(
+    rig.outbox.push(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(6..10),
+        "a".into(),
+        Some(crate::logic::document::mark::test_value(
             "javascript:alert(1)",
         )),
-    });
+    ));
     rig.deliver();
     rig.lay();
     let before = rig.ui.cursor;
@@ -1819,7 +1850,7 @@ fn a_press_in_a_header_or_a_footer_lands_in_its_text() {
             (rig.caret().block_id, rig.caret().offset),
             (block, Pos::<DocChar>::new(4))
         );
-        assert_eq!(rig.ui.band_page, Some(Pos::<crate::message::Page>::ZERO));
+        assert_eq!(rig.ui.band.page, Some(Pos::<crate::message::Page>::ZERO));
         assert!(
             rig.ui.caret_span().is_some(),
             "the caret is placed on its page"
@@ -2049,12 +2080,12 @@ impl Rig {
 }
 
 fn marked(rig: &mut Rig, block: BlockId, range: (u32, u32), key: &str) {
-    let outcome = rig.logic.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
-        key: key.into(),
-        value: None,
-    });
+    let outcome = rig.logic.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
+        key.into(),
+        None,
+    ));
     assert!(outcome.update.is_some(), "the mark is written");
     rig.lay();
 }
@@ -2116,27 +2147,6 @@ fn the_comment_of_the_menu_opens_the_field_of_the_creation_bar() {
     assert_eq!(rig.ui.prompt(COMMENT_SELECTION), None, "a caret alone");
     rig.select(block, 0, 5);
     assert_eq!(rig.ui.prompt(COMMENT_SELECTION), Some(BarPrompt::Comment));
-}
-
-/// `CHROME-241`: the subtitle of the panel counts the words of the selected
-/// text, across blocks, and none with no selection.
-#[test]
-fn the_selected_words_are_counted_across_blocks() {
-    let mut rig = Rig::new(&["hello big world", "and more"]);
-    let blocks = rig.blocks();
-    assert_eq!(rig.ui.selected_words(), None);
-    rig.select(blocks[0], 6, 15);
-    assert_eq!(rig.ui.selected_words().map(|n| n.get()), Some(2));
-    rig.ui.cursor = Some(CursorPosition {
-        block_id: blocks[1],
-        offset: Pos::<DocChar>::new(3),
-        anchor: Some((blocks[0], Pos::<DocChar>::new(10))),
-    });
-    assert_eq!(
-        rig.ui.selected_words().map(|n| n.get()),
-        Some(2),
-        "\"world\" and \"and\""
-    );
 }
 
 /// `PROSE-UI-099`: raising the bar writes nothing, and the selection it was
@@ -2252,11 +2262,13 @@ fn the_styles_listed_with_nothing_in_focus_follow_the_document() {
     peer.import_snapshot(&rig.logic.export_snapshot())
         .expect("the seed imports");
     let at = (peer.root_blocks()[0], Pos::<DocChar>::ZERO);
-    let style = |name: &str| ProseCommand::CreateStyleFromSelection {
-        anchor: at,
-        focus: at,
-        name: ambre_core::Opaque::new(name.to_owned()),
-        kind: crate::logic::document::sheet::StyleKind::Paragraph,
+    let style = |name: &str| {
+        ProseCommand::Style(StyleCommand::CreateStyleFromSelection {
+            anchor: at,
+            focus: at,
+            name: ambre_core::Opaque::new(name.to_owned()),
+            kind: crate::logic::document::sheet::StyleKind::Paragraph,
+        })
     };
     // One frame of the host, then the names the section lists.
     let listed = |rig: &mut Rig| -> Vec<(crate::message::StyleId, String)> {
@@ -2286,16 +2298,20 @@ fn the_styles_listed_with_nothing_in_focus_follow_the_document() {
     assert_eq!(names(rows), ["Lead"]);
     from_peer(&mut rig, &mut peer, "Note");
     assert_eq!(names(listed(&mut rig)).len(), 2, "the style of the peer");
-    rig.outbox.push(ProseCommand::RenameStyle {
-        style: lead.clone(),
-        name: ambre_core::Opaque::new("Opening".to_owned()),
-    });
+    rig.outbox
+        .push(ProseCommand::Style(StyleCommand::RenameStyle {
+            style: lead.clone(),
+            name: ambre_core::Opaque::new("Opening".to_owned()),
+        }));
     rig.deliver();
     assert!(names(listed(&mut rig)).contains(&"Opening".to_owned()));
     rig.outbox.push(ProseCommand::Undo);
     rig.deliver();
     assert!(names(listed(&mut rig)).contains(&"Lead".to_owned()));
-    rig.outbox.push(ProseCommand::DeleteStyle { style: lead });
+    rig.outbox
+        .push(ProseCommand::Style(StyleCommand::DeleteStyle {
+            style: lead,
+        }));
     rig.deliver();
     assert_eq!(names(listed(&mut rig)), ["Note"]);
 }
@@ -3216,13 +3232,13 @@ fn between_pictures(text: &str) -> Rig {
     // A new document opens on a paragraph of its own.
     let (gone, only) = (rig.logic.root_blocks()[0], rig.blocks()[0]);
     for (after, digit) in [(gone, "a"), (only, "b")] {
-        rig.logic.handle_command(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(after),
-            content_hash: ambre_core::Validated::parse(digit.repeat(64)).expect("a hash"),
-            alt: ambre_core::Validated::default(),
-            size: ambre_core::Size::new(Px::<Doc>::new(60.0), Px::<Doc>::new(40.0)),
-        });
+        rig.logic.insert_picture(
+            None,
+            Some(after),
+            &ambre_core::Validated::parse(digit.repeat(64)).expect("a hash"),
+            &ambre_core::Validated::default(),
+            ambre_core::Size::new(Px::<Doc>::new(60.0), Px::<Doc>::new(40.0)),
+        );
     }
     rig.logic
         .handle_command(ProseCommand::DeleteBlock { block_id: gone });
@@ -4035,13 +4051,13 @@ fn a_press_on_a_failed_picture_asks_for_it_again() {
     let address =
         ambre_core::Validated::<ambre_core::ContentHash>::parse("b".repeat(64)).expect("a hash");
     let first = rig.blocks()[0];
-    rig.logic.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: address.clone(),
-        alt: ambre_core::Validated::default(),
-        size: ambre_core::Size::new(Px::<Doc>::new(200.0), Px::<Doc>::new(100.0)),
-    });
+    rig.logic.insert_picture(
+        None,
+        Some(first),
+        &address,
+        &ambre_core::Validated::default(),
+        ambre_core::Size::new(Px::<Doc>::new(200.0), Px::<Doc>::new(100.0)),
+    );
     rig.lay();
     let picture = rig.blocks()[1];
     // The middle of the box: the block's top, then half its height.
@@ -4188,13 +4204,13 @@ fn picture_rig() -> (Rig, BlockId, PictureBox) {
     let address =
         ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64)).expect("a hash");
     let first = rig.blocks()[0];
-    rig.logic.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: address,
-        alt: ambre_core::Validated::default(),
-        size: ambre_core::Size::new(Px::<Doc>::new(200.0), Px::<Doc>::new(100.0)),
-    });
+    rig.logic.insert_picture(
+        None,
+        Some(first),
+        &address,
+        &ambre_core::Validated::default(),
+        ambre_core::Size::new(Px::<Doc>::new(200.0), Px::<Doc>::new(100.0)),
+    );
     rig.lay();
     let picture = rig.blocks()[1];
     let frame = rig.ui.picture_box(picture).expect("the picture is drawn");
@@ -5464,10 +5480,10 @@ fn the_menu_key_in_a_misspelled_word_opens_its_spelling_menu() {
     assert_eq!((named.block_id, named.range), (block, range));
     assert_eq!(
         rig.sent.last(),
-        Some(&ProseCommand::SuggestSpelling {
+        Some(&ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
             block_id: block,
             range,
-        })
+        }))
     );
 }
 
@@ -5513,10 +5529,10 @@ fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
         let range = Span::<DocChar>::new(Pos::new(start), Pos::new(end));
         assert_eq!(
             rig.sent.last(),
-            Some(&ProseCommand::SuggestSpelling {
+            Some(&ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
                 block_id: block,
                 range,
-            })
+            }))
         );
     }
     let (cursor, sent) = (rig.ui.cursor, rig.sent.len());
@@ -5798,3 +5814,11 @@ mod race;
 // Its own file, beside the race it shares its rig with.
 #[path = "entries_tests.rs"]
 mod entries;
+
+/// The caret in a header or a footer.
+#[path = "band_input_tests.rs"]
+mod bands;
+
+/// The caret in a footnote, and the ways between a note and its call.
+#[path = "note_input_tests.rs"]
+mod notes;

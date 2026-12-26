@@ -16,7 +16,7 @@
 // ============================================================================
 
 use ambre_draw::{BezPath, Point, Rect};
-pub(crate) use paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
+pub(crate) use paths::{drawn_path, ellipse_path, polyline_path, rect_path, roundrect_path};
 
 /// The board walk, its pictures and its ink.
 mod board;
@@ -28,7 +28,7 @@ mod ground;
 mod ink;
 /// The card of a note: its shadow, and the size its body fits at.
 mod note;
-/// The paths of the shapes: rectangle, ellipse, rounded rectangle, polyline.
+/// The paths of the shapes, from the rectangle to the polyline.
 mod paths;
 
 pub use board::{
@@ -38,7 +38,7 @@ pub use board::{
 pub(crate) use board::{STICKY_FONT_FLOOR, anim_transform, sticky_font_size};
 pub(crate) use board::{
     TEXT_PAD, paint_label_plate, resolved_text_ink, rotate_about, sticky_or_style_font_size,
-    style_color,
+    style_color, text_rotation,
 };
 pub(crate) use body::{
     MarkerPen, PlacedMarker, body_alignment, body_drop, body_spans, paint_markers, placed_markers,

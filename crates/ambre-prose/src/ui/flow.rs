@@ -58,6 +58,11 @@ impl ProseUiState {
         if sheet <= canvas - FIT_GROUND.get() * 2.0 {
             return None;
         }
+        // A flow draws no header and no footer: the pages come back while the
+        // caret is in one (`PROSE-UI-607`).
+        if self.band_open() {
+            return None;
+        }
         let room = (canvas - FLOW_GROUND.get() * 2.0) / self.viewport.scale();
         // Whole pixels: a width that moves by a fraction asks for nothing.
         Some(Px::<Doc>::new(room.min(sheet).floor().max(1.0)))
@@ -167,4 +172,4 @@ impl ProseUiState {
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "flow_tests.rs"]
-mod tests;
+pub(crate) mod tests;

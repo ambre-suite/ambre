@@ -8,13 +8,13 @@
 //! (`PROSE-UI-097`).
 
 use ambre_core::index::Span;
-use ambre_core::{Commands, Count, StaticKey};
+use ambre_core::{Commands, StaticKey};
 use ambre_core::{Doc, Point, Px, View};
 
 use crate::logic::document::mark::MarkRoot;
 use crate::logic::document::rebase;
 use crate::logic::layout::run::RunChar;
-use crate::message::{ActiveMarks, MarkAction, ProseCommand, TriState, Words};
+use crate::message::{ActiveMarks, MarkAction, ProseCommand, StyleCommand, TriState};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
 
@@ -36,6 +36,8 @@ pub struct ToolbarState {
     /// The picture the alignment controls act on, while one is selected
     /// (`PROSE-UI-494`).
     pub picture: Option<crate::ui::picture_handles::SelectedPicture>,
+    /// The table of contents that holds the caret (`PROSE-UI-639`).
+    pub contents: Option<crate::ui::panel::ContentsFocus>,
     /// The mode the control of the format copy and the pointer show
     /// (`PROSE-UI-535`).
     pub copying: crate::ui::format_copy::FormatCopy,
@@ -112,6 +114,7 @@ impl ProseUiState {
                 active,
                 held: crate::ui::panel::TextSelected::Empty,
                 picture: self.selected_picture(),
+                contents: self.contents_focus(),
                 copying: self.format_copy,
             };
         };
@@ -131,6 +134,7 @@ impl ProseUiState {
             active,
             held: crate::ui::panel::TextSelected::Held,
             picture: self.selected_picture(),
+            contents: None,
             copying: self.format_copy,
         }
     }
@@ -163,35 +167,6 @@ impl ProseUiState {
         })
     }
 
-    /// The words of the selected text, counted as the word count counts
-    /// them, which the subtitle of the context panel shows (`CHROME-241`).
-    /// `None` with no selection, or for one whose ends the flow of the
-    /// layout in force does not hold, such as a table cell.
-    #[must_use]
-    pub fn selected_words(&self) -> Option<Count<Words>> {
-        let ((first, from), (last, to)) = self.selection()?;
-        let start = self.flow_index(&crate::logic::outcome::tree_id(first))?;
-        let end = self.flow_index(&crate::logic::outcome::tree_id(last))?;
-        let words = start
-            .through(end)
-            .into_iter()
-            .filter_map(|at| self.shaped.block(at))
-            .map(|layout| {
-                let block = crate::logic::outcome::block_id(layout.block_id);
-                let text = self.shown_text(block).unwrap_or_default();
-                let skip = if block == first { from.to_usize() } else { 0 };
-                let chars = text.chars().skip(skip);
-                let selected: String = if block == last {
-                    chars.take(to.to_usize().saturating_sub(skip)).collect()
-                } else {
-                    chars.collect()
-                };
-                crate::logic::document::count::words_in(&selected)
-            })
-            .fold(Count::<Words>::ZERO, Count::<Words>::plus);
-        Some(words)
-    }
-
     /// The read the bar still needs: the selection changed, or the layout
     /// did, since the last one asked. Raising the bar writes nothing and
     /// leaves the selection as it was (`PROSE-UI-099`).
@@ -205,7 +180,7 @@ impl ProseUiState {
             self.marks = None;
             self.marks_asked = None;
             return (self.styles_asked != Some(self.layout_version))
-                .then_some(ProseCommand::ListStyles);
+                .then_some(ProseCommand::Style(StyleCommand::ListStyles));
         };
         if self.marks_asked == Some((selection, self.layout_version)) {
             return None;
@@ -316,10 +291,15 @@ impl ProseUiState {
             // A command of a table writes over the cells it scopes.
             return self.table_edit(id);
         }
+        if let Some(command) = self.contents_command(id) {
+            return Some(command);
+        }
         if let Some(item) = crate::ui::slash::inserted(id) {
             // A command of the creation bar lands after the block the caret
             // sits in, as the slash menu's item does (`CHROME-254`).
-            return Some(item.resolve(self.cursor.as_ref()?.block_id));
+            // A header, a footer and a note hold none (`PROSE-UI-610`).
+            let block = self.cursor.as_ref()?.block_id;
+            return (!self.is_band(block)).then(|| item.resolve(block));
         }
         if let Some(align) = crate::ui::commands::paragraph_align(id) {
             // The selected picture takes the alignment, and the paragraph of
@@ -491,19 +471,32 @@ impl ProseUiState {
         let value = match value {
             TextValue::DefaultFont(font) => return Some(ProseCommand::SetDefaultFont { font }),
             TextValue::EditStyle { style, edit } => {
-                return Some(ProseCommand::EditStyle { style, edit });
+                return Some(ProseCommand::Style(StyleCommand::EditStyle { style, edit }));
             }
             TextValue::RenameStyle { style, name } => {
-                return Some(ProseCommand::RenameStyle { style, name });
+                return Some(ProseCommand::Style(StyleCommand::RenameStyle {
+                    style,
+                    name,
+                }));
             }
-            TextValue::DeleteStyle(style) => return Some(ProseCommand::DeleteStyle { style }),
-            TextValue::RestoreStyle(style) => return Some(ProseCommand::RestoreStyle { style }),
-            TextValue::StopReadingStyle => return Some(ProseCommand::StopReadingStyle),
+            TextValue::DeleteStyle(style) => {
+                return Some(ProseCommand::Style(StyleCommand::DeleteStyle { style }));
+            }
+            TextValue::RestoreStyle(style) => {
+                return Some(ProseCommand::Style(StyleCommand::RestoreStyle { style }));
+            }
+            TextValue::StopReadingStyle => {
+                return Some(ProseCommand::Style(StyleCommand::StopReadingStyle));
+            }
             TextValue::Picture(picture, align) => return picture.align_as(align),
-            TextValue::ReadStyle(style) => return Some(ProseCommand::ReadStyle { style }),
+            TextValue::Contents(block, edit) => return Some(edit.on(block)),
+            TextValue::PictureWords(block, edit) => return Some(edit.on(block)),
+            TextValue::ReadStyle(style) => {
+                return Some(ProseCommand::Style(StyleCommand::ReadStyle { style }));
+            }
             TextValue::InStyle(style, value) => {
                 let edit = crate::ui::style_list::style_edit_of(*value)?;
-                return Some(ProseCommand::EditStyle { style, edit });
+                return Some(ProseCommand::Style(StyleCommand::EditStyle { style, edit }));
             }
             other => other,
         };
@@ -570,22 +563,31 @@ impl ProseUiState {
                 focus,
                 edit,
             }),
-            TextValue::NewStyle { name, kind } => Some(ProseCommand::CreateStyleFromSelection {
+            TextValue::NewStyle { name, kind } => Some(ProseCommand::Style(
+                StyleCommand::CreateStyleFromSelection {
+                    anchor,
+                    focus,
+                    name,
+                    kind,
+                },
+            )),
+            TextValue::UpdateStyle => Some(ProseCommand::Style(StyleCommand::UpdateStyleToMatch {
                 anchor,
                 focus,
-                name,
-                kind,
-            }),
-            TextValue::UpdateStyle => Some(ProseCommand::UpdateStyleToMatch { anchor, focus }),
-            TextValue::ClearSource(property) => Some(ProseCommand::ClearSourceProperty {
-                anchor,
-                focus,
-                property,
-            }),
+            })),
+            TextValue::ClearSource(property) => {
+                Some(ProseCommand::Style(StyleCommand::ClearSourceProperty {
+                    anchor,
+                    focus,
+                    property,
+                }))
+            }
             TextValue::CharacterStyle(style) => {
                 mark(MarkRoot::CharStyle, style.map(|id| id.as_str().to_owned()))
             }
             TextValue::DefaultFont(..)
+            | TextValue::Contents(..)
+            | TextValue::PictureWords(..)
             | TextValue::EditStyle { .. }
             | TextValue::RenameStyle { .. }
             | TextValue::DeleteStyle(..)

@@ -17,6 +17,7 @@ use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Element, Frame, Id, User};
 use loro::{LoroMovableList, LoroValue};
 
+#[cfg(feature = "pdf")]
 use kurbo::Rect;
 
 #[cfg(feature = "pdf")]
@@ -25,8 +26,8 @@ use crate::logic::interop::{DeckPages, PageSize, PdfPage, PdfPagePlan};
 use crate::ui::viewport::{FIT_PAD, ViewportTransform};
 
 use crate::logic::command::{
-    Broadcast, DeckFrame, DeckView, PlaybackState, PresencePayload, PresentFocus, PresentMode,
-    Slide, SlideChange, SlidePosition, TextDelta, ToileError, ToileEvent, ToileOutcome,
+    Broadcast, DeckFrame, DeckView, PlaybackState, PresencePayload, PresentMode, Slide,
+    SlideChange, SlidePosition, TextDelta, ToileError, ToileEvent, ToileOutcome,
 };
 use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::text_merge::{Merge, merge_edits};
@@ -221,8 +222,8 @@ impl ToileState {
     /// starts the broadcast, which the Live switch stops (`TOILE-FEAT-119`).
     /// A show the Present menu set private before it starts with none
     /// (`TOILE-UI-494`).
-    pub(super) fn enter_present(&mut self, focus: PresentFocus) -> ToileOutcome {
-        self.enter_present_on(focus, Pos::<Slide>::ZERO)
+    pub(super) fn enter_present(&mut self) -> ToileOutcome {
+        self.enter_present_on(Pos::<Slide>::ZERO)
     }
 
     /// Enter the show on the slide of the frame `frame` names, or on the
@@ -232,11 +233,11 @@ impl ToileState {
             .frame(frame)
             .and_then(|f| self.show_order().iter().position(|s| *s == f))
             .map_or(Pos::<Slide>::ZERO, Pos::<Slide>::from_usize);
-        self.enter_present_on(PresentFocus::Focus, start)
+        self.enter_present_on(start)
     }
 
     /// Enter the show on `start`, a slide inside the deck.
-    fn enter_present_on(&mut self, focus: PresentFocus, start: Pos<Slide>) -> ToileOutcome {
+    fn enter_present_on(&mut self, start: Pos<Slide>) -> ToileOutcome {
         if self.slide_len().is_zero() {
             return ToileOutcome::display_only(vec![ToileEvent::Error(
                 ToileError::NoFrameToPresent,
@@ -245,7 +246,6 @@ impl ToileState {
         let was = self.broadcasting;
         self.broadcasting = self.live_start;
         self.present = PresentMode::Presenting;
-        self.playback.focus = focus;
         let start = start.within(self.slide_len());
         self.playback.active = start;
         // No source frame on entry: `from` is empty so the slide fades in.
@@ -467,18 +467,11 @@ impl ToileState {
         if !written.is_empty() {
             return written;
         }
-        let mut frames: Vec<(Rect, Id<Frame>)> = self
-            .layer_order()
-            .iter()
-            .filter_map(|node| match node {
-                NodeId::Element(id) => Some((self.element_rect(id)?, self.frame(id)?)),
-                NodeId::Connector(_) => None,
-            })
-            .collect();
-        // Top to bottom by the top edge, then left to right: the order a page
-        // is read in. `total_cmp` keeps a stored NaN from breaking the sort.
-        frames.sort_by(|(a, _), (b, _)| a.y0.total_cmp(&b.y0).then(a.x0.total_cmp(&b.x0)));
-        frames.into_iter().map(|(_, frame)| frame).collect()
+        let order = self.layer_order();
+        self.reading_order(order.iter().filter_map(|node| match node {
+            NodeId::Element(id) => Some(id),
+            NodeId::Connector(_) => None,
+        }))
     }
 
     /// Current playback state: the mode, then the slide and the focus.
@@ -767,7 +760,7 @@ impl ToileState {
 
     /// The slide sequence: a root container, so it exists in every peer's
     /// document from the start and is created by nobody (`TOILE-029`).
-    fn order_list(&self) -> LoroMovableList {
+    pub(super) fn order_list(&self) -> LoroMovableList {
         self.doc.get_movable_list(Root::PresentationOrder.as_str())
     }
 }

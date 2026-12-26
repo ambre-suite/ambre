@@ -4,13 +4,17 @@ use ambre_commands::ModifierKeys;
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Flags, Px};
 use ambre_draw::{Point, Rect};
+use kurbo::Line;
 
 use super::geometry::{carried_by, placed_at};
 use super::{
     element_bounds, element_rotation, resize_rect_rotated, resolve_group_target, selection_bounds,
     selection_handle_at, unrotate_point, world_rect_to_screen,
 };
-use crate::message::{DisplayNode, DisplayViewport, ElementKind, Side, ToileCommand};
+use crate::logic::autolayout::{slot_at, slot_bar};
+use crate::message::{
+    DisplayElement, DisplayNode, DisplayViewport, ElementKind, Side, ToileCommand,
+};
 use crate::ui::hit::{hit_topmost, marquee_hits};
 use crate::ui::viewport::ViewportTransform;
 
@@ -510,10 +514,12 @@ impl SelectTool {
         }
     }
 
-    /// The frames a release here would put a dragged element in, each once.
-    /// The engine reads the same rule on the release (`TOILE-UI-518`). A frame
-    /// that already holds the element is left out: nothing would change.
-    pub fn receiving_frames(&self, display: &DisplayViewport) -> Vec<Id<Element>> {
+    /// The frames a release here would put a dragged element in, each once, and
+    /// the bar at the place it takes in each laid-out one. The engine reads the
+    /// same rules on the release (`TOILE-UI-518`, `TOILE-UI-586`). A frame that
+    /// already holds the element is left out: nothing would change. `None` when
+    /// there is nothing to show.
+    pub fn landing(&self, display: &DisplayViewport) -> Option<(Vec<Id<Element>>, Vec<Line>)> {
         let Some(Drag::Move {
             ids,
             start,
@@ -522,16 +528,17 @@ impl SelectTool {
             ..
         }) = self.drag.as_ref()
         else {
-            return Vec::new();
+            return None;
         };
         // A press that has not moved drops nothing.
         if last == start {
-            return Vec::new();
+            return None;
         }
         let delta = Drag::delta(*start, *last, *snap);
         let carried = carried_by(ids, display);
-        let mut out = Vec::new();
-        for e in carried.dropped {
+        let mut taking: Vec<Id<Element>> = Vec::new();
+        let mut laid: Vec<(&DisplayElement, Rect)> = Vec::new();
+        for e in &carried.dropped {
             let item = placed_at(e, delta);
             let taker = display.nodes.iter().rev().find_map(|n| match n {
                 DisplayNode::Element(f)
@@ -539,17 +546,36 @@ impl SelectTool {
                         && !carried.moved.contains(&f.id)
                         && placed_at(f, kurbo::Vec2::ZERO).takes(&item, e.kind) == Side::Inside =>
                 {
-                    Some(&f.id)
+                    Some(f)
                 }
                 _ => None,
             });
-            if let Some(frame) = taker
-                && e.frame.as_ref() != Some(frame)
-                && !out.contains(frame)
-            {
-                out.push(frame.clone());
+            let Some(frame) = taker else {
+                continue;
+            };
+            if e.frame.as_ref() != Some(&frame.id) && !taking.contains(&frame.id) {
+                taking.push(frame.id.clone());
+            }
+            let room = item.room();
+            match laid.iter_mut().find(|(f, _)| f.id == frame.id) {
+                Some((_, all)) => *all = all.union(room),
+                None => laid.push((frame, room)),
             }
         }
-        out
+        let bars: Vec<Line> = laid
+            .into_iter()
+            .filter_map(|(frame, all)| {
+                let shown = frame.laid.as_deref()?;
+                let still: Vec<Rect> = shown
+                    .members
+                    .iter()
+                    .filter(|(id, _)| !carried.dropped.iter().any(|d| d.id == *id))
+                    .map(|(_, at)| *at)
+                    .collect();
+                let slot = slot_at(shown.rule.direction, &still, all.center());
+                Some(slot_bar(frame.bounds, &shown.rule, &still, slot))
+            })
+            .collect();
+        (!taking.is_empty() || !bars.is_empty()).then_some((taking, bars))
     }
 }

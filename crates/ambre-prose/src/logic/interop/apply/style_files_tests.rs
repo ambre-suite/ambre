@@ -5,8 +5,8 @@ use crate::logic::ProseState;
 use crate::logic::document::sheet::{StyleKind, read_sheet};
 use crate::logic::styles::tests::{fresh, made_style};
 use crate::message::{
-    ExportFormat, ImportFormat, ProseCommand, ProseEvent, ProseImport, ReviewExport, TimeZone,
-    WordExport,
+    ExportFormat, ImportFormat, ProseCommand, ProseEvent, ProseImport, ReviewExport, StyleCommand,
+    TimeZone, WordExport,
 };
 use ambre_bus::interop::{InteropAnswer, InteropRequest};
 use ambre_core::Opaque;
@@ -87,17 +87,19 @@ fn a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent() {
         let (mut state, first, _, anchor, focus) = fresh();
         state.set_user_id(ALICE);
         let lead = made_style(&mut state, anchor, focus, "Lead");
-        state.handle_command(ProseCommand::CreateStyleFromSelection {
-            anchor,
-            focus: anchor,
-            name: Opaque::new("Aside".to_owned()),
-            kind: StyleKind::Paragraph,
-        });
+        state.handle_command(ProseCommand::Style(
+            StyleCommand::CreateStyleFromSelection {
+                anchor,
+                focus: anchor,
+                name: Opaque::new("Aside".to_owned()),
+                kind: StyleKind::Paragraph,
+            },
+        ));
         let aside = state.style_of(&first).expect("the first block names Aside");
         assert_ne!(aside, lead);
-        state.handle_command(ProseCommand::DeleteStyle {
+        state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
             style: aside.clone(),
-        });
+        }));
         let again = imported(export(&mut state, export_as), import_as);
         let sheet = read_sheet(&again.doc, &again.roots);
         let names: Vec<String> = sheet
@@ -166,12 +168,14 @@ fn a_style_a_user_made_reads_back_with_its_parent_next_and_fields() {
         let (mut state, first, _, anchor, focus) = fresh();
         state.set_user_id(ALICE);
         let lead = made_style(&mut state, anchor, focus, "Lead");
-        state.handle_command(ProseCommand::CreateStyleFromSelection {
-            anchor,
-            focus: anchor,
-            name: Opaque::new("Aside".to_owned()),
-            kind: StyleKind::Paragraph,
-        });
+        state.handle_command(ProseCommand::Style(
+            StyleCommand::CreateStyleFromSelection {
+                anchor,
+                focus: anchor,
+                name: Opaque::new("Aside".to_owned()),
+                kind: StyleKind::Paragraph,
+            },
+        ));
         let aside = state.style_of(&first).expect("the first block names Aside");
         for (style, edit) in [
             (lead.clone(), StyleEdit::SetNext(Some(aside.clone()))),
@@ -190,7 +194,7 @@ fn a_style_a_user_made_reads_back_with_its_parent_next_and_fields() {
                 }),
             ),
         ] {
-            state.handle_command(ProseCommand::EditStyle { style, edit });
+            state.handle_command(ProseCommand::Style(StyleCommand::EditStyle { style, edit }));
         }
         let before = named_styles(&state);
         assert!(before.iter().any(|s| s.contains("next=Some(\"Aside\")")));
@@ -209,10 +213,10 @@ fn a_numbered_style_reads_back_with_its_numbering() {
         let (mut state, _, _, anchor, focus) = fresh();
         state.set_user_id(ALICE);
         let steps = made_style(&mut state, anchor, focus, "Steps");
-        state.handle_command(ProseCommand::EditStyle {
+        state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
             style: steps,
             edit: StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::LowerRoman))),
-        });
+        }));
         let before = named_styles(&state);
         assert!(
             before
@@ -240,13 +244,13 @@ fn an_edited_built_in_reads_back_in_the_place_of_its_built_in() {
             focus: anchor,
             kind: ParagraphKind::Heading(HeadingLevel::H1),
         });
-        state.handle_command(ProseCommand::EditStyle {
+        state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
             style: StyleId::new(BuiltInStyle::Heading(HeadingLevel::H1).name().to_owned()),
             edit: StyleEdit::SetParagraph(ParagraphStyle {
                 space_after: after,
                 ..ParagraphStyle::default()
             }),
-        });
+        }));
         let again = imported(export(&mut state, export_as), import_as);
         let sheet = read_sheet(&again.doc, &again.roots);
         let heading = BuiltInStyle::Heading(HeadingLevel::H1);
@@ -304,10 +308,10 @@ fn a_list_item_reads_back_in_the_style_it_names() {
             style: lead,
         });
         let steps = made_style(&mut state, at(second), at(second), "Steps");
-        state.handle_command(ProseCommand::EditStyle {
+        state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
             style: steps.clone(),
             edit: StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::Decimal))),
-        });
+        }));
         state.handle_command(ProseCommand::SetSelectionStyle {
             anchor: at(second),
             focus: at(second),

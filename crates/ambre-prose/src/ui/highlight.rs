@@ -15,6 +15,8 @@ pub enum HighlightKind {
     Find,
     /// The match the search stands on.
     FindCurrent,
+    /// The call of the note that holds the caret (`PROSE-UI-628`).
+    NoteCall,
     /// A word the dictionary does not know: a wavy underline, no fill.
     Misspelled,
 }

@@ -6,7 +6,7 @@ use super::annotation::{CommentThread, FootnoteEntry, LinkSpan, ResolvedCrossRef
 use super::axes::{DocChar, Page, TextAck, TextChangeSeq};
 use super::band::{BandSet, EditMode};
 use super::block::BlockId;
-use super::count::WordCount;
+use super::count::{SelectionCount, WordCount};
 use super::find::FindMatch;
 use super::interop::ProseConstruct;
 use super::picture::PictureShown;
@@ -101,6 +101,11 @@ pub enum ProseEvent {
     /// its report (`PROSE-IO-053`), and one that produced nothing its error
     /// (`PROSE-IO-047`).
     Interop(ambre_bus::interop::InteropAnswer<ProseConstruct>),
+    /// The title of a file that became the document, for a document the user
+    /// gave no name (`PROSE-IO-191`).
+    FileTitled {
+        title: ambre_core::Validated<ambre_core::Name>,
+    },
     /// The entries of one table-of-contents block, rebuilt from a layout
     /// (`PROSE-FEAT-003`).
     TocUpdated {
@@ -112,6 +117,15 @@ pub enum ProseEvent {
     HeadingsUpdated { headings: Vec<super::HeadingEntry> },
     /// The five figures, after a recount or a new layout.
     WordCountUpdated { count: WordCount },
+    /// The count a [`ProseCommand::CountSelection`] asked for, with that
+    /// selection as it was sent (`PROSE-FEAT-517`).
+    ///
+    /// [`ProseCommand::CountSelection`]: super::ProseCommand::CountSelection
+    SelectionCounted {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        count: SelectionCount,
+    },
     /// The marks of the selection a [`ProseCommand::ReadMarks`] named, with
     /// that selection as it was sent (`PROSE-UI-057`).
     ///
@@ -128,18 +142,18 @@ pub enum ProseEvent {
     /// [`ProseCommand::ReadBlockKind`]: super::ProseCommand::ReadBlockKind
     BlockKind { block_id: BlockId, seat: BlockSeat },
     /// The live styles of the document and how each row draws its name. It
-    /// answers [`ProseCommand::ListStyles`] (`PROSE-STYLE-084`).
+    /// answers [`StyleCommand::ListStyles`] (`PROSE-STYLE-084`).
     ///
-    /// [`ProseCommand::ListStyles`]: super::ProseCommand::ListStyles
+    /// [`StyleCommand::ListStyles`]: super::StyleCommand::ListStyles
     StylesListed {
         styles: Vec<super::StyleChoice>,
         looks: Vec<super::StyleLook>,
     },
     /// The values a style resolves to, as the controls of the panel read a
-    /// selection. It answers [`ProseCommand::ReadStyle`] and each local edit
+    /// selection. It answers [`StyleCommand::ReadStyle`] and each local edit
     /// of that style.
     ///
-    /// [`ProseCommand::ReadStyle`]: super::ProseCommand::ReadStyle
+    /// [`StyleCommand::ReadStyle`]: super::StyleCommand::ReadStyle
     /// Boxed, as for [`Self::SelectionMarks`].
     StyleValues(Box<super::StyleShown>),
     /// The style the open edit view shows is no longer in the document: a
@@ -270,9 +284,15 @@ impl fmt::Debug for ProseEvent {
             } => fields!("PictureState", content_hash, shown, blocks),
             Self::DocumentRefused { refusal } => fields!("DocumentRefused", refusal),
             Self::Interop(event) => f.debug_tuple("Interop").field(event).finish(),
+            Self::FileTitled { title } => fields!("FileTitled", title),
             Self::TocUpdated { block_id, toc } => fields!("TocUpdated", block_id, toc),
             Self::HeadingsUpdated { headings } => fields!("HeadingsUpdated", headings),
             Self::WordCountUpdated { count } => fields!("WordCountUpdated", count),
+            Self::SelectionCounted {
+                anchor,
+                focus,
+                count,
+            } => fields!("SelectionCounted", anchor, focus, count),
             Self::SelectionMarks {
                 anchor,
                 focus,

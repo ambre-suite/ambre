@@ -16,7 +16,6 @@ use super::*;
 use crate::logic::formula::shift::shift_formula;
 use crate::logic::formula::text::CellText;
 use ambre_core::Flag as _;
-use ambre_core::index::Len;
 
 impl TrameState {
     /// Paste `payload` with its top-left landing on `target`
@@ -85,48 +84,6 @@ impl TrameState {
         }
 
         self.finish_cell_writes()
-    }
-
-    /// Paste plain tab-separated `text` at the tracked active cell
-    /// (`trame-clipboard`), each field a literal cell. Source origin = the active
-    /// cell, so the reindex offset is zero (external text is never reindexed).
-    /// Backs the toolbar/menu Paste button, which reads the OS clipboard
-    /// asynchronously and holds no cursor.
-    pub(super) fn paste_text(&mut self, text: &str) -> TrameOutcome {
-        let origin = self.active;
-        let normalized = text.replace('\r', "");
-        let mut cells = Vec::new();
-        let mut rows = Len::<Row>::ZERO;
-        let mut cols = Len::<Col>::ZERO;
-        for (dr, line) in normalized.trim_end_matches('\n').split('\n').enumerate() {
-            let dr = Len::<Row>::of(dr);
-            rows = rows.max(dr + Len::<Row>::ONE);
-            for (dc, field) in line.split('\t').enumerate() {
-                let dc = Len::<Col>::of(dc);
-                cols = cols.max(dc + Len::<Col>::ONE);
-                if field.is_empty() {
-                    continue;
-                }
-                cells.push(ClipboardCell {
-                    dr,
-                    dc,
-                    raw: field.to_owned(),
-                    ..Default::default()
-                });
-            }
-        }
-        if cells.is_empty() {
-            return TrameOutcome::display_only(vec![]);
-        }
-        // src == target -> zero shift, so any "=..." in external text stays as-is.
-        let payload = ClipboardPayload {
-            src_row: origin.row,
-            src_col: origin.col,
-            rows,
-            cols,
-            cells,
-        };
-        self.paste_range(origin, payload)
     }
 
     /// Build the [`ClipboardPayload`] for the tracked selection from the document

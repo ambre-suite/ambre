@@ -63,8 +63,7 @@ fn each_figma_node_lands_as_its_own_kind() {
             ElementKind::Frame,
             ElementKind::Sticky,
             ElementKind::Text,
-            ElementKind::Shape(ShapeKind::Path),
-            ElementKind::Text,
+            ElementKind::Shape(ShapeKind::Flow(FlowShape::Diamond)),
             ElementKind::Shape(ShapeKind::Rect),
             ElementKind::Shape(ShapeKind::Ellipse),
             ElementKind::Shape(ShapeKind::Rect),
@@ -76,18 +75,18 @@ fn each_figma_node_lands_as_its_own_kind() {
         ]
     );
     assert_eq!(text_of(&batch, 2), "Ship the import");
-    assert_eq!(text_of(&batch, 5), "Decide");
+    assert_eq!(text_of(&batch, 4), "Decide");
     let owner = batch.styles[3].as_ref().expect("a style");
     assert_eq!(owner.text_color, Some(Rgba::from_bits(0x0000_00FF)));
     assert_eq!(owner.font.size.as_fixed().map(|s| s.points()), Some(24.0));
-    let banner = batch.styles[6].as_ref().expect("a style");
+    let banner = batch.styles[5].as_ref().expect("a style");
     assert_eq!(banner.fill, None, "the gradient is dropped");
     assert_eq!(banner.stroke, Some(Rgba::from_bits(0xFF00_00FF)));
     assert!(
         banner.corner.get() > 0.0,
         "a rounded rectangle keeps a corner"
     );
-    let tilted = batch.styles[7].as_ref().expect("a style");
+    let tilted = batch.styles[6].as_ref().expect("a style");
     assert_eq!(
         tilted.fill,
         Some(Rgba::from_bits(0x0080_0080)),
@@ -106,10 +105,10 @@ fn an_auto_layout_frame_lands_with_its_children_where_figma_put_them() {
 }
 
 /// Covers `TOILE-IO-140` and `TOILE-IO-141`: a frame names its title and
-/// its members, and a group lands as a group. An outline with words, which
-/// holds no label, lands grouped with its text.
+/// its members, and a group lands as a group. A diamond holds its words
+/// as its label, so it lands alone.
 #[test]
-fn a_frame_holds_its_members_and_a_labelled_shape_is_grouped() {
+fn a_frame_holds_its_members_and_a_group_lands_as_one() {
     let batch = batch_of(FIGMA);
     let sprint = batch
         .frames
@@ -118,16 +117,14 @@ fn a_frame_holds_its_members_and_a_labelled_shape_is_grouped() {
         .expect("the frame");
     assert_eq!(sprint.frame, Pos::<ImportElement>::from_usize(1));
     assert_eq!(sprint.members.len(), 5);
-    assert!(batch.groups.iter().any(|g| g.members
-        == [
-            ImportRef::Slot(Pos::from_usize(4)),
-            ImportRef::Slot(Pos::from_usize(5))
-        ]));
-    assert!(batch.groups.iter().any(|g| g.members
-        == [
-            ImportRef::Slot(Pos::from_usize(8)),
-            ImportRef::Slot(Pos::from_usize(9))
-        ]));
+    assert_eq!(batch.groups.len(), 1, "the group alone");
+    assert_eq!(
+        batch.groups[0].members,
+        [
+            ImportRef::Slot(Pos::from_usize(7)),
+            ImportRef::Slot(Pos::from_usize(8))
+        ]
+    );
 }
 
 /// Covers `TOILE-IO-145`. In a file of several pages, each Figma page
@@ -151,10 +148,10 @@ fn each_figma_page_lands_as_a_frame_beside_the_one_before() {
         first.members.contains(&ImportRef::Slot(Pos::from_usize(1))),
         "Sprint plan"
     );
-    assert_eq!(second.frame, Pos::<ImportElement>::from_usize(12));
-    assert_eq!(second.members, [ImportRef::Slot(Pos::from_usize(13))]);
-    let (_, frame) = create(&batch, 12);
-    let (_, alone) = create(&batch, 13);
+    assert_eq!(second.frame, Pos::<ImportElement>::from_usize(11));
+    assert_eq!(second.members, [ImportRef::Slot(Pos::from_usize(12))]);
+    let (_, frame) = create(&batch, 11);
+    let (_, alone) = create(&batch, 12);
     assert_eq!(alone.x0, 1500.0 + PAGE_GAP.get());
     assert_eq!(frame, alone, "the frame bounds what its page drew");
     assert!(
@@ -316,4 +313,30 @@ fn a_board_of_nothing_the_board_holds_is_refused() {
         import_board(&tree, &Limits::default()),
         Err(ImportError::Empty)
     ));
+}
+
+/// `TOILE-IO-223`: a Miro rhombus lands as a diamond in its own box, its
+/// words as its label.
+#[test]
+fn a_miro_rhombus_lands_as_a_diamond_with_its_label() {
+    let batch = batch_of(MIRO);
+    let diamonds: Vec<usize> = (0..batch.commands.len())
+        .filter(|slot| {
+            create(&batch, *slot).0 == ElementKind::Shape(ShapeKind::Flow(FlowShape::Diamond))
+        })
+        .collect();
+    let [worded, bare] = diamonds.as_slice() else {
+        panic!("two diamonds: {diamonds:?}");
+    };
+    assert_eq!(
+        create(&batch, *worded).1,
+        Rect::new(1500.0, 270.0, 1700.0, 390.0)
+    );
+    assert_eq!(text_of(&batch, *worded), "Ship it?");
+    assert_eq!(
+        create(&batch, *bare).1,
+        Rect::new(1550.0, 480.0, 1650.0, 580.0)
+    );
+    let style = batch.styles[*bare].as_ref().expect("a style");
+    assert_eq!(style.fill, Some(Rgba::from_bits(0x4080_FFFF)));
 }

@@ -2,12 +2,13 @@
 //! rotation maths, and the group a click targets.
 
 use ambre_core::id::{Connector, Element, Id};
-use ambre_core::{Board, Px, StoredBoard};
+use ambre_core::{Px, StoredBoard};
 use ambre_draw::{Affine, BezPath, Point, Rect};
 
 use super::{EDGE_GRAB, HANDLE_PICK, Handle, PenNode, ROTATE_OFFSET, SelectOutcome, ToolOutcome};
 use crate::message::{
-    Anchor, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, Placed, StrokePoint,
+    Anchor, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementKind, Outline,
+    Placed, ShapeKind, StrokePoint,
 };
 use crate::ui::hit::hit_topmost;
 use crate::ui::viewport::ViewportTransform;
@@ -46,6 +47,20 @@ pub(super) fn draw_style() -> crate::message::ElementStyle {
 /// World AABB of a single element (`None` if not in the current viewport).
 pub(crate) fn element_bounds(display: &DisplayViewport, id: &Id<Element>) -> Option<Rect> {
     selection_bounds(std::slice::from_ref(id), display)
+}
+
+/// The outline an arrow ends on at `id`, or `None` when it is its box.
+pub(super) fn element_outline(display: &DisplayViewport, id: &Id<Element>) -> Option<Outline> {
+    display.nodes.iter().find_map(|node| match node {
+        DisplayNode::Element(e) if e.id == *id => {
+            let shape = match e.kind {
+                ElementKind::Shape(shape) => shape,
+                _ => ShapeKind::Rect,
+            };
+            Outline::of(shape, e.bounds, crate::ui::walk::text_rotation(e, None))
+        }
+        _ => None,
+    })
 }
 
 /// Whether `id` names a group node in the current display (its geometry is the
@@ -126,32 +141,14 @@ fn group_chain(hit: &Id<Element>, display: &DisplayViewport) -> Vec<Id<Element>>
     chain
 }
 
-/// The world point of an anchor on an element's AABB.
-pub(super) fn anchor_point(b: Rect, a: Anchor) -> Point {
-    let c = b.center();
-    match a {
-        Anchor::Top => Point::new(c.x, b.y0),
-        Anchor::Bottom => Point::new(c.x, b.y1),
-        Anchor::Left => Point::new(b.x0, c.y),
-        Anchor::Right => Point::new(b.x1, c.y),
-        Anchor::Center => c,
-        Anchor::Free { u, v } => Point::new(
-            u.along(Px::<Board>::new(b.x0), Px::<Board>::new(b.x1))
-                .get(),
-            v.along(Px::<Board>::new(b.y0), Px::<Board>::new(b.y1))
-                .get(),
-        ),
-    }
-}
-
 /// The cardinal anchor of `b` closest to world point `p`.
 pub(crate) fn nearest_anchor(b: Rect, p: Point) -> Anchor {
     [Anchor::Top, Anchor::Bottom, Anchor::Left, Anchor::Right]
         .into_iter()
         .min_by(|a1, a2| {
-            anchor_point(b, *a1)
+            a1.point(b, None)
                 .distance(p)
-                .total_cmp(&anchor_point(b, *a2).distance(p))
+                .total_cmp(&a2.point(b, None).distance(p))
         })
         .unwrap_or(Anchor::Center)
 }

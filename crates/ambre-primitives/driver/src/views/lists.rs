@@ -171,6 +171,16 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
 pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     (
         "ambre-toile",
+        "crate::logic::fit",
+        "what brings an outline into its box, read from the two boxes alone",
+    ),
+    (
+        "ambre-toile",
+        "crate::message::flow_shape",
+        "the outline of a flow shape, read from its box alone",
+    ),
+    (
+        "ambre-toile",
         "crate::ui::walk::body",
         "the runs, the markers and the place of a body, read from the element alone",
     ),

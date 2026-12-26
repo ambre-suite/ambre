@@ -8,6 +8,7 @@
 use std::fmt;
 use std::sync::Arc;
 
+use super::block::BlockId;
 use super::paragraph::Align;
 use ambre_core::{ContentHash, Doc, Image, Payload, Px, RgbaPixels, Size, Validated};
 
@@ -190,6 +191,24 @@ impl MediaRequest {
     pub fn id(&self) -> ambre_core::Seq<ambre_bus::rest::Request> {
         match self {
             Self::Upload { id, .. } | Self::Download { id, .. } => *id,
+        }
+    }
+}
+
+/// Where the pictures of a drop land: on one side of a block of the text
+/// (`PROSE-UI-599`). A block nested in a list stands for the whole list item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DropPlace {
+    Before(BlockId),
+    After(BlockId),
+}
+
+impl DropPlace {
+    /// The block the place is beside.
+    #[must_use]
+    pub const fn block(self) -> BlockId {
+        match self {
+            Self::Before(block) | Self::After(block) => block,
         }
     }
 }

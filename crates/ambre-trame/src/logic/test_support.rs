@@ -184,3 +184,16 @@ impl TrameState {
         (self.active, self.selection.corner)
     }
 }
+
+/// Run a whole sweep, one slice per call, and count the slices that wrote:
+/// the slices of the lines, then the one of their generations.
+pub fn sweep(state: &mut TrameState) -> usize {
+    state.start_sweep();
+    let mut slices = 0;
+    while state.has_pending_work() {
+        if state.resume().update.is_some() {
+            slices += 1;
+        }
+    }
+    slices
+}

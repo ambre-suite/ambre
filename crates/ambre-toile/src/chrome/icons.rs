@@ -21,6 +21,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "content-cut" => icondata::LuScissors,
         // The Ambre menu draws the stroke of the header set (`TOILE-UI-436`).
         "presentation" => icondata::LuPresentation,
+        "slide-plus" => SLIDE_PLUS,
         "content-copy" => icondata::LuCopy,
         "content-paste" => icondata::LuClipboard,
         "content-duplicate" => icondata::LuCopyPlus,
@@ -33,6 +34,11 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "arrange-send-to-back" => icondata::LuSendToBack,
         "lock" => icondata::LuLock,
         "lock-open-variant" => icondata::LuLockOpen,
+        "vector-union" => icondata::LuSquaresUnite,
+        "vector-intersection" => icondata::LuSquaresIntersect,
+        "vector-difference" => icondata::LuSquaresSubtract,
+        "link-variant" => icondata::LuLink,
+        "link-variant-off" => icondata::LuUnlink,
         "align-horizontal-left" => icondata::LuAlignStartVertical,
         "align-horizontal-center" => icondata::LuAlignCenterVertical,
         "align-horizontal-right" => icondata::LuAlignEndVertical,
@@ -47,6 +53,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "thumb-up" => icondata::LuThumbsUp,
         "heart" => icondata::LuHeart,
         "check" => icondata::LuCheck,
+        "arrow-up-bold" => icondata::LuArrowBigUp,
         "party-popper" => icondata::LuPartyPopper,
         "close" => icondata::LuX,
         "plus" => icondata::LuPlus,
@@ -59,7 +66,19 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "vector-polyline" => icondata::LuPenTool,
         "square-outline" => icondata::LuSquare,
         "circle-outline" => icondata::LuCircle,
+        "square-rounded-outline" => ROUNDED,
+        "triangle-outline" => icondata::LuTriangle,
+        "rhombus-outline" => icondata::LuDiamond,
+        "parallelogram-outline" => PARALLELOGRAM,
+        "cylinder-outline" => icondata::LuCylinder,
+        "hexagon-outline" => icondata::LuHexagon,
+        "line-outline" => icondata::LuSlash,
         "arrow-top-right" => icondata::LuArrowUpRight,
+        "arrow-straight" => icondata::LuMoveUpRight,
+        "arrow-elbow" => ELBOW,
+        "arrow-curved" => CURVED,
+        "arrow-head-start" => icondata::LuArrowLeft,
+        "arrow-head-end" => icondata::LuArrowRight,
         "pencil-outline" => icondata::LuPenLine,
         "image-outline" => icondata::LuImage,
         "note-outline" => NOTE,
@@ -90,6 +109,36 @@ ambre_chrome::stroke_glyph!(
     /// folds over (`CHROME-294`).
     pub(crate) NOTE,
     r#"<path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2z" /><path d="M14 21v-5a2 2 0 0 1 2-2h5" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// A rectangle with round corners.
+    pub(crate) ROUNDED,
+    r#"<path d="M8 5h8a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-4a5 5 0 0 1 5-5z" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// The parallelogram of a flow chart.
+    pub(crate) PARALLELOGRAM,
+    r#"<path d="M7 5h14l-4 14H3z" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// An arrow with square bends.
+    pub(crate) ELBOW,
+    r#"<path d="M4 19h8V6h8" /><path d="M16 2l4 4-4 4" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// A curved arrow.
+    pub(crate) CURVED,
+    r#"<path d="M4 19c12 0 4-13 16-13" /><path d="M16 2l4 4-4 4" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// New slide: a screen on its stand with a plus in it.
+    pub(crate) SLIDE_PLUS,
+    r#"<path d="M3 4h18v12H3z" /><path d="M12 8v4" /><path d="M10 10h4" /><path d="M8 20h8" />"#
 );
 
 ambre_chrome::stroke_glyph!(

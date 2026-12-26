@@ -75,7 +75,7 @@ impl Grid {
     }
 
     /// The grid position of a cell, then the cell itself, in reading order.
-    pub(super) fn reading_order(&self) -> impl Iterator<Item = (CellPos, TreeID)> + '_ {
+    pub(crate) fn reading_order(&self) -> impl Iterator<Item = (CellPos, TreeID)> + '_ {
         self.cells.iter().enumerate().flat_map(|(row, cells)| {
             cells.iter().enumerate().map(move |(col, cell)| {
                 (
@@ -428,19 +428,6 @@ impl ProseState {
         Ok(table)
     }
 
-    /// A row of one cell per column, after `after_row` or first
-    /// (`PROSE-FEAT-227`).
-    pub(super) fn insert_table_row(
-        &mut self,
-        table: &TreeID,
-        after_row: Option<TreeID>,
-    ) -> ProseOutcome {
-        match self.add_row(table, after_row) {
-            Ok(_) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
-    }
-
     /// The write half of a row insert, answering the new row.
     pub(super) fn add_row(
         &self,
@@ -477,16 +464,6 @@ impl ProseState {
                 .map_err(Self::err_write)?;
         }
         Ok(row)
-    }
-
-    /// Remove a row, after dropping every region cornered in it
-    /// (`PROSE-FEAT-049`). The last row takes the table with it
-    /// (`PROSE-FEAT-293`).
-    pub(super) fn delete_table_row(&mut self, row: &TreeID) -> ProseOutcome {
-        match self.drop_row(row) {
-            Ok(()) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
     }
 
     /// The write half of a row delete. The caller commits.
@@ -526,20 +503,6 @@ impl ProseState {
             return Err(Self::err_write(e));
         }
         Ok(())
-    }
-
-    /// A cell in every row at `at_col`, and one width entry beside them, in
-    /// the same operation (`PROSE-FEAT-231`).
-    pub(super) fn insert_table_col(
-        &mut self,
-        table: &TreeID,
-        at_col: Pos<Col>,
-        width: Option<PrintLength<Pt>>,
-    ) -> ProseOutcome {
-        match self.add_col(table, at_col, width) {
-            Ok(()) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
     }
 
     /// The write half of a column insert. The caller commits.
@@ -588,16 +551,6 @@ impl ProseState {
         Ok(())
     }
 
-    /// Remove the cell at `col_index` in every row and the matching width
-    /// entry (`PROSE-FEAT-235`). The last column takes the table with it
-    /// (`PROSE-FEAT-045`).
-    pub(super) fn delete_table_col(&mut self, table: &TreeID, col: Pos<Col>) -> ProseOutcome {
-        match self.drop_col(table, col) {
-            Ok(()) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
-    }
-
     /// The write half of a column delete. The caller commits.
     pub(super) fn drop_col(&self, table: &TreeID, col: Pos<Col>) -> Result<(), ProseOutcome> {
         let tree = document::blocks(&self.doc);
@@ -631,7 +584,8 @@ impl ProseState {
         Ok(())
     }
 
-    /// Rewrite one width entry, and never the count (`PROSE-FEAT-239`).
+    /// Rewrite the width of a column, and never the count (`PROSE-FEAT-239`).
+    /// The next column gives the difference (`PROSE-FEAT-507`).
     pub(super) fn resize_table_col(
         &mut self,
         table: &TreeID,
@@ -650,6 +604,20 @@ impl ProseState {
         };
         if col.to_usize() >= widths.len() {
             return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
+        }
+        // The column on the right gives what this one takes, so the table
+        // keeps its width. The last column has none, and the table grows.
+        let stored = document::col_widths(&tree, table);
+        let next = col.next().to_usize();
+        let given = stored.get(col.to_usize()).zip(stored.get(next));
+        if let Some((held, neighbour)) = given {
+            let left = *held + *neighbour - width;
+            if !usable(left, Floor::AboveZero) {
+                return Self::err_table(TableValue::Width(left));
+            }
+            if let Err(e) = widths.set(next, f64::from(left.get())) {
+                return Self::err_write(e);
+            }
         }
         if let Err(e) = widths.set(col.to_usize(), f64::from(width.get())) {
             return Self::err_write(e);

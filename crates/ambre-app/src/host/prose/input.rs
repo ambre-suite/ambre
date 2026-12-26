@@ -57,7 +57,7 @@ impl ProseView {
                     Point::new(width / 2.0, height / 2.0)
                 });
                 if self.state.zoom_about(asked, at) == ambre_prose::ui::zoom::ZoomChange::Moved {
-                    self.state.hovered = None;
+                    self.state.leave_hover();
                     self.publish_hover();
                     self.publish_toolbar();
                     self.dirty = true;
@@ -73,7 +73,7 @@ impl ProseView {
                 self.state.wheel(*delta, now);
                 // The text moved from under the pointer, and the bar with it
                 // (`PROSE-UI-055`).
-                self.state.hovered = None;
+                self.state.leave_hover();
                 self.publish_hover();
                 self.publish_toolbar();
                 self.dirty = true;
@@ -90,6 +90,14 @@ impl ProseView {
                             self.state.primary_press_spelling();
                         }
                         ambre_canvas::PointerButton::Secondary => {
+                            // The menu of a picture or of a table of contents
+                            // acts on the one under the pointer
+                            // (`PROSE-UI-647`).
+                            if self.state.focus_block_at(*at).is_yes() {
+                                self.publish_toolbar();
+                                self.dirty = true;
+                            }
+                            self.state.secondary_press_note(*at);
                             if let Some(command) = self.state.secondary_press_spelling(*at) {
                                 send_edit(&mut self.outbox, self.document_id, command);
                             }
@@ -129,10 +137,11 @@ impl ProseView {
                 }
                 let start = super::super::probe::now();
                 let (outbox, document_id) = (&mut self.outbox, self.document_id);
+                let session = &mut self.session;
                 let mut sent = false;
                 let mut send = |command| {
                     sent = true;
-                    send_edit(outbox, document_id, command)
+                    session.send(outbox, document_id, command)
                 };
                 let consumed = self.state.handle_input(&input, &mut send);
                 // A key or typed text starts the three keystroke measures.
@@ -225,7 +234,8 @@ impl ProseView {
     /// (`PROSE-UI-502`).
     fn give(&mut self, input: &ProseInput) -> Consumed {
         let (outbox, document_id) = (&mut self.outbox, self.document_id);
-        let mut send = |command| send_edit(outbox, document_id, command);
+        let session = &mut self.session;
+        let mut send = |command| session.send(outbox, document_id, command);
         let consumed = self.state.handle_input(input, &mut send);
         self.busy_pub
             .publish(BusyLevel::from_busy(self.outbox.is_busy()));
@@ -288,7 +298,7 @@ impl ProseView {
             super::super::TouchPhase::Down => self.state.touch_down(at, now),
             super::super::TouchPhase::Move => {
                 if self.state.touch_move(at, now) {
-                    self.state.hovered = None;
+                    self.state.leave_hover();
                     self.publish_hover();
                     self.publish_toolbar();
                     self.dirty = true;

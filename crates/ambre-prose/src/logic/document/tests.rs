@@ -354,23 +354,23 @@ fn deep_tree_named(doc: &LoroDoc, name: &str) {
 /// identifier, and never builds the value of the tree.
 #[test]
 fn a_deep_tree_under_the_meta_name_reads_on_a_small_stack() {
-    let title = std::thread::Builder::new()
+    let locale = std::thread::Builder::new()
         .stack_size(1024 * 1024)
         .spawn(|| {
             let doc = LoroDoc::new();
             crate::logic::document::schema::stamp(&doc);
-            let _ = meta(&doc).insert(MetaKey::Title, "deep");
+            let _ = meta(&doc).insert(MetaKey::Locale, "fr");
             deep_tree_named(&doc, Root::Meta.as_str());
             doc.commit();
             let roots = crate::logic::Roots::watch(&doc);
             meta_read(&doc, &roots)
-                .and_then(|meta| meta.get(MetaKey::Title))
-                .and_then(|title| title.into_value().ok())
+                .and_then(|meta| meta.get(MetaKey::Locale))
+                .and_then(|locale| locale.into_value().ok())
         })
         .expect("a thread")
         .join()
         .expect("no stack overflow");
-    assert_eq!(title, Some(loro::LoroValue::from("deep")));
+    assert_eq!(locale, Some(loro::LoroValue::from("fr")));
 }
 
 /// `PROSE-160`, audit `W456`: a peer stores a page a little taller than its

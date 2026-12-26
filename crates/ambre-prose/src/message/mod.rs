@@ -14,6 +14,8 @@ mod axes;
 mod band;
 /// The identity, the type and the initializer of a block.
 mod block;
+/// The languages a code block can be marked as.
+mod code;
 /// The command enum: the content plane from the UI thread to the Logic thread.
 mod command;
 /// The debug form, the role gate and the name of each command.
@@ -38,7 +40,9 @@ mod presence;
 mod refusal;
 /// The format source of the text at the caret.
 mod source;
-/// The values of the style commands.
+/// The commands on a misspelled word.
+mod spelling;
+/// The commands on the named styles, and their values.
 mod style;
 /// What a person decides on the suggestions of a document.
 mod suggestion;
@@ -52,16 +56,17 @@ mod toolbar;
 mod typeset;
 
 pub use annotation::{
-    AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan,
-    ResolvedCrossRef, Suggestion, SuggestionChange, SuggestionSpan,
+    AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan, ReplyOwner,
+    ResolvedCrossRef, Resolver, Suggestion, SuggestionChange, SuggestionSpan,
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
 pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, stored_code_lang};
+pub use code::{CodeName, Language};
 pub use command::ProseCommand;
-pub use count::{Graphemes, Paragraphs, WordCount, Words};
+pub use count::{Graphemes, Paragraphs, SelectionCount, WordCount, Words};
 pub use event::{BlockSeat, ChangeOrigin, ProseEvent, SharedLayout, TextEdit, TextMove, TextStep};
-pub use find::{FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
+pub use find::{FindCommand, FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
 pub use interop::{
     ConversionReport, ExportFormat, ImportFormat, LiftedBlock, PdfExport, ProseConstruct,
     ProseImport, ProseInterop, ReviewExport, WordExport,
@@ -74,19 +79,20 @@ pub use paragraph::{
     TabAlignment, TabLeader, TabStop,
 };
 pub use picture::{
-    DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest, Orientation, PictureShown,
-    PrintedPicture,
+    DecodedPicture, DisplaySize, DropPlace, ImageAlign, MediaFailure, MediaRequest, Orientation,
+    PictureShown, PrintedPicture,
 };
 pub use presence::{
     CaretAudience, CursorPosition, EncodedCursor, PresencePayload, RemoteCursor, SampledCaret,
 };
 pub use refusal::{LeftOut, ProseError, ProseRefusal, RefusedAction, TableValue};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
-pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
+pub use spelling::SpellingCommand;
+pub use style::{ParagraphField, StyleCommand, StyleEdit, StyleGone, StyleRefusal, StyleShown};
 pub use suggestion::SuggestionVerdict;
 pub use table::{
-    CellBorder, CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS,
-    MOST_TABLE_ROWS, MergeMode, TableBorders, TablePlace, VAlign,
+    CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS, MOST_TABLE_ROWS,
+    MergeMode, TableBorders, TablePlace, VAlign,
 };
 pub use toc::{HeadingEntry, HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{

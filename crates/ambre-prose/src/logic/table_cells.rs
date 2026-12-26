@@ -3,15 +3,13 @@
 //! `tables`.
 
 use ambre_core::index::Len;
-use ambre_core::{PrintLength, StoredAsI64};
-use ambre_core::{Pt, Rgb, StepDirection};
+use ambre_core::{StepDirection, StoredAsI64};
 use loro::{LoroTree, LoroValue, TreeID};
 
 use crate::logic::document::{self, AttrKey, RefusalCause, WriteError};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{
-    BlockId, BlockSeat, BlockType, CellBorder, MergeMode, ProseEvent, ProseRefusal, TableValue,
-    VAlign,
+    BlockId, BlockSeat, BlockType, MergeMode, ProseEvent, ProseRefusal, TableValue,
 };
 use ambre_bus::app::grid::{CellPos, CellRect, Col};
 
@@ -165,69 +163,17 @@ impl ProseState {
             return Self::err_no_block(cell);
         };
         let (standing, _) = surviving_regions(&grid, &document::regions(&tree, &grid.table));
-        let Some((region, _)) = standing.iter().find(|(_, rect)| rect.contains(position)) else {
+        let Some((region, rect)) = standing.iter().find(|(_, rect)| rect.contains(position)) else {
             return ProseOutcome::nothing();
         };
         if let Err(e) = self.drop_region(&grid.table, &region.anchor) {
             return Self::err_write(e);
         }
-        self.commit_with(Vec::new())
-    }
-
-    /// Write the cell properties the command named on that cell alone
-    /// (`PROSE-FEAT-248`).
-    pub(super) fn set_cell_style(
-        &mut self,
-        cell: &TreeID,
-        bg: Option<Rgb>,
-        valign: Option<VAlign>,
-        border: Option<CellBorder>,
-        padding: Option<PrintLength<Pt>>,
-    ) -> ProseOutcome {
-        let tree = document::blocks(&self.doc);
-        if document::block_type_of(&tree, cell) != Some(BlockType::TableCell) {
-            return Self::err_no_block(cell);
-        }
-        let mut writes: Vec<(AttrKey, LoroValue)> = Vec::new();
-        if let Some(bg) = bg {
-            writes.push((AttrKey::CellBg, bg.to_string().into()));
-        }
-        if let Some(valign) = valign {
-            writes.push((AttrKey::VAlign, i64::from(valign.code()).into()));
-        }
-        if let Some(border) = border {
-            let width = border.width;
-            if !usable(width, Floor::ZeroAllowed) {
-                return Self::err_table(TableValue::Border(width));
-            }
-            for key in [
-                AttrKey::EdgeTop,
-                AttrKey::EdgeBottom,
-                AttrKey::EdgeLeft,
-                AttrKey::EdgeRight,
-            ] {
-                writes.push((key, f64::from(width.get()).into()));
-            }
-            writes.push((AttrKey::EdgeColor, border.color.to_string().into()));
-        }
-        if let Some(padding) = padding {
-            if !usable(padding, Floor::ZeroAllowed) {
-                return Self::err_table(TableValue::Padding(padding));
-            }
-            writes.push((AttrKey::Padding, f64::from(padding.get()).into()));
-        }
-        if writes.is_empty() {
-            return ProseOutcome::nothing();
-        }
-        let Some(attrs) = document::node_of(&tree, cell).and_then(|n| document::attrs_at(&n))
-        else {
-            return Self::err_write(WriteError::Refused(RefusalCause::AttrMapRefused));
-        };
-        for (key, value) in writes {
-            if let Err(e) = attrs.insert(key, value) {
-                return Self::err_write(e);
-            }
-        }
+        // The text shows again, so a later merge over it is news.
+        self.masked.retain(|cell| {
+            let hidden = grid.position_of(cell).is_some_and(|at| rect.contains(at));
+            !hidden
+        });
         self.commit_with(Vec::new())
     }
 
@@ -319,11 +265,12 @@ impl ProseState {
     /// Each region whose corners no longer resolve is dropped, and of two
     /// regions covering one cell the later stands (`PROSE-FEAT-253`,
     /// `PROSE-FEAT-254`). A covered cell that still holds text is reported and
-    /// kept (`PROSE-FEAT-255`). The pass writes region records alone, and the
+    /// kept (`PROSE-FEAT-255`), once and not on each change after it
+    /// (`PROSE-FEAT-493`). The pass writes region records alone, and the
     /// change that arrived is applied whatever it finds (`PROSE-FEAT-256`).
     pub(super) fn validate_tables(&mut self) -> Vec<ProseEvent> {
         let tree = document::blocks(&self.doc);
-        let mut events = Vec::new();
+        let mut masked = Vec::new();
         for table in document::roots(&tree) {
             let Some(grid) = Grid::read(&tree, &table) else {
                 continue;
@@ -340,14 +287,18 @@ impl ProseState {
                         continue;
                     };
                     if cell != region.anchor && holds_text(&self.doc, &tree, &cell) {
-                        events.push(ProseEvent::MergeConflictDetected {
-                            cell_id: block_id(cell),
-                        });
+                        masked.push(cell);
                     }
                 }
             }
         }
-        events
+        let known = std::mem::replace(&mut self.masked, masked);
+        let fresh = self.masked.iter().filter(|cell| !known.contains(*cell));
+        fresh
+            .map(|cell| ProseEvent::MergeConflictDetected {
+                cell_id: block_id(*cell),
+            })
+            .collect()
     }
 
     /// The refusal of a dimension, a width or a colour the format cannot hold.

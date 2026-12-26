@@ -329,15 +329,11 @@ fn build_grid_literals(state: &mut TrameState) {
     }));
     state.handle_command(TrameCommand::SetCellsBatch { cells });
     // A merged title band over the header, then a row inserted under it.
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::new(1)),
-            crate::CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::new(4)),
-        ),
-    });
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(1),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::new(1)),
+        crate::CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::new(4)),
+    ));
+    state.insert_line(Pos::<Row>::new(1));
 }
 
 /// A 40-deep dependency chain plus three aggregates.
@@ -399,11 +395,11 @@ fn build_multi_sheet(state: &mut TrameState) {
                 // sheet's id, so it survives a rename (`TRAME-067`).
                 reference: "Data!A1:A8".to_owned(),
             });
-            state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::ZERO,
-                col: Pos::<Col>::new(2),
-                text: "=SUM(readings)".to_owned(),
-            });
+            state.enter_text(
+                Pos::<Row>::ZERO,
+                Pos::<Col>::new(2),
+                "=SUM(readings)".to_owned(),
+            );
             // The tab order stops matching the creation order, so a dump that
             // walked the `sheets` map instead of the order list is visible.
             state.handle_command(TrameCommand::MoveSheet {
@@ -455,11 +451,7 @@ fn build_two_peer_merge(state: &mut TrameState, seed: FixtureSeed) {
     // One edit after convergence, so the artifact holds ops that follow a merge
     // rather than only ops that precede one. The formula reads one cell from each
     // peer, so a reload that lost either side's ops changes the result.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::ZERO,
-        col: Pos::<Col>::new(5),
-        text: "=A1&E11".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::ZERO, Pos::<Col>::new(5), "=A1&E11".to_owned());
 }
 
 /// The id of the sheet a `CreateSheet` just minted, read off the refreshed

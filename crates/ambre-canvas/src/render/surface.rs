@@ -5,7 +5,7 @@
 // layer, with per-glyph atlas rasterization and clip trimming.
 // ============================================================================
 
-use super::trim::{trimmed, trimmed_picture};
+use super::trim::{trimmed, trimmed_mesh, trimmed_picture};
 use super::*;
 use crate::space::{FineDevice, Model};
 use ambre_core::{Css, Device, Px, Scale, View};
@@ -356,9 +356,8 @@ impl<'r> WgpuSurface<'r> {
     }
 
     /// True when the path's screen-space bounding box does not intersect the
-    /// active clip -- a cheap reject that skips tessellation entirely. Path
-    /// meshes are not trimmed to the clip (arbitrary geometry), so this is the
-    /// only clip interaction for `fill_path`/`stroke_path`.
+    /// active clip -- a cheap reject that skips tessellation entirely. A path
+    /// that crosses the clip is trimmed after, triangle by triangle.
     fn path_outside_clip(&self, path: &BezPath, t: Affine) -> bool {
         self.path_outside_clip_padded(path, t, Px::ZERO)
     }
@@ -537,6 +536,7 @@ impl DrawSurface for WgpuSurface<'_> {
             return;
         }
         if let Some(mesh) = fill_mesh(path, t, self.tolerance(t)) {
+            let mesh = trimmed_mesh(mesh, self.active_clip());
             self.renderer
                 .push_mesh(&mesh.vertices, &mesh.indices, color);
         }
@@ -557,6 +557,7 @@ impl DrawSurface for WgpuSurface<'_> {
             return;
         }
         if let Some(mesh) = stroke_mesh(path, stroke, t, self.tolerance(t)) {
+            let mesh = trimmed_mesh(mesh, self.active_clip());
             self.renderer
                 .push_mesh(&mesh.vertices, &mesh.indices, color);
         }
@@ -596,7 +597,7 @@ impl DrawSurface for WgpuSurface<'_> {
 // ============================================================================
 
 /// A tessellated path: screen-space vertices and the triangles over them.
-type Mesh = VertexBuffers<ambre_core::Point<Px<View>>, u32>;
+pub(super) type Mesh = VertexBuffers<ambre_core::Point<Px<View>>, u32>;
 
 /// Tessellate the inside of `path` under the non-zero rule, at `tolerance`
 /// in model units. Vertices come out mapped through `t` to the screen.

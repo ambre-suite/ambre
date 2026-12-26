@@ -186,9 +186,9 @@ The overlay is one pass, above all content, painted in screen space and never cu
 
 | What | Painted as |
 |---|---|
-| cursor | a filled arrow at the peer's pointer, plus a label chip in the peer's colour |
+| cursor | a filled arrow at the peer's pointer, plus a label chip in the peer's colour (`TOILE-UI-216`) |
 | selection | an outline per selected element, in the peer's colour (`TOILE-UI-078`) |
-| in-flight stroke | a polyline through the streamed samples, in the peer's colour |
+| in-flight stroke | a polyline through the streamed samples, in the peer's colour (`TOILE-UI-217`) |
 | highlighter | the trail, oldest segment nearly transparent and newest opaque (`TOILE-UI-077`) |
 
 **Order.** Presence paints after the board and before the reaction badges

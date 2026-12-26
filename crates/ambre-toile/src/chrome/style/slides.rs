@@ -1,8 +1,9 @@
 //! The Slides section and the speaker notes of the context panel.
 
-use crate::message::{Slide, SlidePictureSize};
+use crate::message::{Slide, SlideFormat, SlidePictureSize};
 use crate::ui::deck::{self, DeckIntent, DeckSignals, FrameNotes, deck_label};
 use crate::ui::presenter::{caret_through, notes_delta};
+use ambre_chrome::Openness;
 use ambre_core::Utf16;
 use ambre_core::index::Pos;
 use leptos::html;
@@ -148,6 +149,7 @@ pub(super) fn slides(deck: DeckSignals) -> AnyView {
             </div>
             <ol class="toile-slides-list">{list}</ol>
             {pool}
+            {new_slide(deck)}
             {move || (count() == 0).then(|| view! {
                 <p class="ambre-kit-empty">
                     {ambre_commands::tr!("No frames to show yet")}
@@ -156,6 +158,96 @@ pub(super) fn slides(deck: DeckSignals) -> AnyView {
         </div>
     }
     .into_any()
+}
+
+/// The shapes the arrow of the New slide button offers, each with its words.
+const NEW_SLIDES: [(SlideFormat, ambre_commands::TitleWords); 4] = [
+    (
+        SlideFormat::Current,
+        ambre_commands::words!("As the current slide"),
+    ),
+    (SlideFormat::Wide, ambre_commands::words!("Wide, 16:9")),
+    (
+        SlideFormat::Standard,
+        ambre_commands::words!("Standard, 4:3"),
+    ),
+    (SlideFormat::A4, ambre_commands::words!("A4 page")),
+];
+
+/// The New slide button of the section, and the arrow that opens the shapes a
+/// slide can take (`TOILE-UI-552`).
+fn new_slide(deck: DeckSignals) -> impl IntoView {
+    let open = RwSignal::new(Openness::Closed);
+    let close = move || open.set(Openness::Closed);
+    let list_ref = NodeRef::<html::Div>::new();
+    let add = move |format| {
+        deck.intent.set(Some(DeckIntent::NewSlide(format)));
+        close();
+    };
+    Effect::new(move |_| {
+        if open.get() == Openness::Open
+            && let Some(list) = list_ref.get()
+        {
+            ambre_chrome::focus_first_item(&list);
+        }
+    });
+    let tip = ambre_commands::find(
+        crate::ui::commands::COMMANDS,
+        crate::ui::menu_bar::NEW_SLIDE,
+    )
+    .and_then(|command| command.chord())
+    .map(|chord| chord.to_string());
+    view! {
+        <div class="toile-new-slide">
+            <button
+                class="toile-new-slide-add"
+                aria-keyshortcuts=tip.clone()
+                title=tip
+                on:click=move |_| add(SlideFormat::Current)
+            >
+                <leptos_icons::Icon icon=icondata::LuPlus />
+                <span>{ambre_commands::tr!("New slide")}</span>
+            </button>
+            <button
+                class="toile-new-slide-arrow"
+                aria-label=ambre_commands::tr!("Shape of the new slide")
+                aria-haspopup="menu"
+                aria-expanded=move || (open.get() == Openness::Open).to_string()
+                on:click=move |_| open.update(|o| *o = o.toggled())
+            >
+                <leptos_icons::Icon icon=icondata::LuChevronDown />
+            </button>
+        </div>
+        <ambre_chrome::Show when=move || open.get() == Openness::Open fallback=|| ()>
+            <div
+                class="toile-new-slide-list"
+                role="menu"
+                aria-label=ambre_commands::tr!("Shape of the new slide")
+                node_ref=list_ref
+                on:keydown=move |ev| {
+                    if let Some(list) = list_ref.get_untracked() {
+                        ambre_chrome::on_menu_keydown(&ev, &list, close);
+                    }
+                }
+            >
+                {NEW_SLIDES
+                    .iter()
+                    .map(|(format, words)| {
+                        let format = *format;
+                        view! {
+                            <button
+                                role="menuitem"
+                                class="ambre-menu-item"
+                                on:click=move |_| add(format)
+                            >
+                                {ambre_commands::shown(words).to_owned()}
+                            </button>
+                        }
+                    })
+                    .collect_view()}
+            </div>
+        </ambre_chrome::Show>
+    }
 }
 
 /// The `change` handler of a title field: it names `frame` with what was

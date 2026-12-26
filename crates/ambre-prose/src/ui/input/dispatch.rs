@@ -4,14 +4,13 @@ use crate::message::{DocChar, ProseCommand};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::presence::Told;
 use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
-use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
+use ambre_commands::{ModifierKeys, SelectionMode};
 use ambre_core::Flags;
 use ambre_core::StepDirection;
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Instant, PageLoad};
-use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
+pub use super::event::ProseInput;
 pub use super::keys::ProseKey;
 use super::sent::Sent;
 
@@ -19,127 +18,6 @@ use super::sent::Sent;
 /// wait lasts one round trip, so the bound is never reached by a hand. Text
 /// is held past it, joined to the text before it (`PROSE-UI-198`).
 const QUEUED_INPUTS: usize = 256;
-
-/// One input, as the host hands it over. Points are pixels of the view, from
-/// the canvas's corner.
-///
-/// The text an input carries is the user's, so `Debug` prints its length
-/// alone.
-#[derive(Clone, PartialEq)]
-pub enum ProseInput {
-    Key {
-        key: ProseKey,
-        mods: Flags<ModifierKeys>,
-    },
-    /// Committed text: typing, dictation, a plain paste.
-    Text(String),
-    Press {
-        at: Point<Px<View>>,
-        /// The modifiers held. A press with the primary one on a link follows
-        /// the link (`PROSE-UI-071`); one with Shift extends the selection.
-        mods: Flags<ModifierKeys>,
-        now: Instant<PageLoad>,
-    },
-    /// A finger tap. A touch screen has no modifier, so the tap places the
-    /// caret as a plain press does. On a cross reference or a contents entry
-    /// it also shows the Go chip (`PROSE-UI-364`, `PROSE-UI-365`).
-    Tap {
-        at: Point<Px<View>>,
-        now: Instant<PageLoad>,
-    },
-    Drag {
-        at: Point<Px<View>>,
-    },
-    Release,
-    /// Text dropped into the page at a point: one insertion there
-    /// (`PROSE-UI-204`).
-    Drop {
-        at: Point<Px<View>>,
-        text: String,
-    },
-    /// An item of the slash menu picked with the pointer, by its place in
-    /// the filtered list.
-    SlashPick(Pos<crate::ui::slash::SlashChoice>),
-    /// A press of the size picker of a table. It takes the input path, so
-    /// the letters typed after it wait for the first cell (`PROSE-UI-500`).
-    TablePick(crate::ui::table_picker::TablePick),
-    /// A formatting id a control, a menu or the palette left. It resolves at
-    /// the caret once its turn comes (`PROSE-UI-502`).
-    Format(ambre_core::StaticKey<ambre_core::Commands>),
-    /// A heading pressed in the headings list. It moves the caret, so it waits
-    /// its turn (`PROSE-UI-557`).
-    Heading(crate::message::BlockId),
-    /// A command a control built already, over the scope of its press.
-    Command(Box<ProseCommand>),
-    /// The input method's text in progress, replacing the previous one. It
-    /// is drawn and never sent (`PROSE-UI-142`).
-    Compose(String),
-    /// The input method committed its text: one insertion at the caret
-    /// (`PROSE-UI-029`).
-    ComposeEnd(String),
-    /// Copy the selection, and delete it after for a cut
-    /// (`PROSE-UI-044`).
-    Copy(ClipboardWrite),
-    /// Paste over the selection or at the caret: this application's own
-    /// bytes when there are any, the plain text otherwise (`PROSE-UI-042`).
-    Paste {
-        text: String,
-        html: Option<String>,
-        rich: Option<ambre_core::Payload<ambre_core::ClipboardBytes>>,
-    },
-}
-
-impl std::fmt::Debug for ProseInput {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        use ambre_core::Redacted;
-        match self {
-            Self::Key { key, mods } => f
-                .debug_struct("Key")
-                .field("key", key)
-                .field("mods", mods)
-                .finish(),
-            Self::Text(text) => f.debug_tuple("Text").field(&Redacted::new(text)).finish(),
-            Self::Press { at, mods, now } => f
-                .debug_struct("Press")
-                .field("at", at)
-                .field("mods", mods)
-                .field("now", now)
-                .finish(),
-            Self::Tap { at, now } => f
-                .debug_struct("Tap")
-                .field("at", at)
-                .field("now", now)
-                .finish(),
-            Self::Drag { at } => f.debug_struct("Drag").field("at", at).finish(),
-            Self::Release => f.write_str("Release"),
-            Self::Drop { at, text } => f
-                .debug_struct("Drop")
-                .field("at", at)
-                .field("text", &Redacted::new(text))
-                .finish(),
-            Self::SlashPick(choice) => f.debug_tuple("SlashPick").field(choice).finish(),
-            Self::TablePick(pick) => f.debug_tuple("TablePick").field(pick).finish(),
-            Self::Format(id) => f.debug_tuple("Format").field(id).finish(),
-            Self::Heading(heading) => f.debug_tuple("Heading").field(heading).finish(),
-            Self::Command(command) => f.debug_tuple("Command").field(command).finish(),
-            Self::Compose(text) => f
-                .debug_tuple("Compose")
-                .field(&Redacted::new(text))
-                .finish(),
-            Self::ComposeEnd(text) => f
-                .debug_tuple("ComposeEnd")
-                .field(&Redacted::new(text))
-                .finish(),
-            Self::Copy(write) => f.debug_tuple("Copy").field(write).finish(),
-            Self::Paste { text, html, rich } => f
-                .debug_struct("Paste")
-                .field("text", &Redacted::new(text))
-                .field("html", &html.as_ref().map(Redacted::new))
-                .field("rich", rich)
-                .finish(),
-        }
-    }
-}
 
 impl ProseUiState {
     /// Act on one input. Answers whether the view consumed it; a key it does
@@ -236,6 +114,18 @@ impl ProseUiState {
         // passes at once: held, its positions would lag behind the text.
         let passes = matches!(input, ProseInput::Command(c)
             if matches!(Sent::of(c), None | Some(Sent::Kind)));
+        // A press or Escape comes before a band the caret still waits for.
+        if matches!(
+            input,
+            ProseInput::Press { .. }
+                | ProseInput::Tap { .. }
+                | ProseInput::Key {
+                    key: ProseKey::Escape,
+                    ..
+                }
+        ) {
+            self.forget_awaited_band();
+        }
         if self.waiting() && !passes {
             self.hold(input);
             return Consumed::Yes;
@@ -268,6 +158,7 @@ impl ProseUiState {
             };
             self.act(input, &mut tracked)
         };
+        self.follow_band(before);
         self.settle_whole(before, input);
         self.settle_bar_dismissal();
         self.sent_seen = sent_seen;
@@ -342,6 +233,7 @@ impl ProseUiState {
                 | ProseInput::Compose(_)
                 | ProseInput::ComposeEnd(_)
                 | ProseInput::Format(_)
+                | ProseInput::Band(_)
                 | ProseInput::Command(_)
         );
         if kept || self.queued.len() < QUEUED_INPUTS {
@@ -351,9 +243,10 @@ impl ProseUiState {
         }
     }
 
-    /// Whether a structural command is still unanswered.
+    /// Whether a structural command is still unanswered, or the caret still
+    /// waits for the band the next letters belong to (`PROSE-UI-603`).
     pub(in crate::ui) fn waiting(&self) -> bool {
-        self.syncs.contains(&SyncHold::Holds)
+        self.syncs.contains(&SyncHold::Holds) || self.awaits_band()
     }
 
     /// Act on the input held while a structural command was unanswered, in
@@ -396,6 +289,7 @@ impl ProseUiState {
         }
         // The Go chip lasts until the next input that is not the end of its
         // own tap (`PROSE-UI-364`, `PROSE-UI-365`).
+        let mut tip = None;
         if !matches!(
             input,
             ProseInput::Release
@@ -405,6 +299,15 @@ impl ProseUiState {
                 | ProseInput::Command(_)
         ) {
             self.go_to = None;
+            // So does the text of a note a tap showed (`PROSE-UI-627`).
+            tip = self.note.tip.take().map(|tip| tip.footnote_id);
+        }
+        // Escape ends the drag of a column edge first (`PROSE-UI-673`).
+        if let ProseInput::Key { key, .. } = input
+            && *key == ProseKey::Escape
+            && self.leave_column_edge().is_yes()
+        {
+            return Consumed::Yes;
         }
         // Delete, Backspace and Escape act on a selected picture first
         // (`PROSE-UI-510`, `PROSE-UI-506`).
@@ -446,6 +349,19 @@ impl ProseUiState {
             ProseInput::Format(id) => {
                 if let Some(step) = crate::ui::commands::format_step(*id) {
                     self.copy_format(step, send);
+                } else if let Some(side) = crate::ui::commands::band_side(*id) {
+                    self.enter_band(side, None, send);
+                } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
+                    self.number_pages(send);
+                } else if *id == crate::ui::commands::PICTURE_DELETE {
+                    // The entry removes it as the key does (`PROSE-UI-645`).
+                    if let Some(picture) = self.selected_picture() {
+                        self.remove_picture(picture, send);
+                    }
+                } else if *id == crate::ui::commands::FOOTNOTE {
+                    self.add_note(send);
+                } else if crate::ui::commands::NOTE_MENU.contains(id) {
+                    self.note_command(*id, send);
                 } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
@@ -453,6 +369,10 @@ impl ProseUiState {
             }
             ProseInput::Heading(heading) => {
                 self.caret_to_heading(*heading);
+                Consumed::Yes
+            }
+            ProseInput::Band(pick) => {
+                self.pick_band(*pick, send);
                 Consumed::Yes
             }
             ProseInput::Command(command) => {
@@ -513,6 +433,15 @@ impl ProseUiState {
                             None => {
                                 // A press on the canvas is outside the menu.
                                 self.slash = None;
+                                if mods.is_empty() && self.press_note(*at).went() {
+                                    return Consumed::Yes;
+                                }
+                                // A finger never takes the edge of a column:
+                                // it taps, and a tap is another input
+                                // (`PROSE-UI-674`).
+                                if self.press_column_edge(*at).is_yes() {
+                                    return Consumed::Yes;
+                                }
                                 self.press(*at, SelectionMode::from_mods(*mods), *now, send)
                             }
                         }
@@ -521,6 +450,9 @@ impl ProseUiState {
             }
             ProseInput::Tap { at, now } => {
                 self.slash = None;
+                if self.tap_note(*at, tip).went() {
+                    return Consumed::Yes;
+                }
                 let consumed = self.press(
                     *at,
                     SelectionMode::from_mods(ModifierKeys::NONE),
@@ -530,6 +462,8 @@ impl ProseUiState {
                 self.tap_go_chip(*at);
                 consumed
             }
+            ProseInput::Drag { at } if self.drag_column_edge(*at).is_yes() => Consumed::Yes,
+            ProseInput::Release if self.release_column_edge(send).is_yes() => Consumed::Yes,
             ProseInput::Drag { at } if self.drag_handle(*at).is_yes() => Consumed::Yes,
             ProseInput::Release if self.release_handle(send).is_yes() => Consumed::Yes,
             ProseInput::Drag { at } => {
@@ -665,7 +599,9 @@ impl ProseUiState {
             ProseKey::Delete => return self.delete(StepDirection::Forward, send),
             ProseKey::Enter => return self.split(send),
             ProseKey::Escape => {
-                self.escape();
+                if !self.escape_band() && !self.escape_note() {
+                    self.escape();
+                }
                 return Consumed::Yes;
             }
             // Taken above, before the caret is asked for, and the menu key
@@ -774,7 +710,14 @@ impl ProseUiState {
     /// caret moves when the split confirms, onto the block it minted
     /// (`PROSE-UI-141`).
     fn split(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) -> Consumed {
+        // A header, a footer and a note are one paragraph (`PROSE-UI-609`).
+        if self.cursor.is_some_and(|c| self.is_band(c.block_id)) {
+            return Consumed::Yes;
+        }
         if !self.take_selection(send) {
+            return Consumed::Yes;
+        }
+        if self.break_code(send).is_yes() {
             return Consumed::Yes;
         }
         self.form_at_break(send);

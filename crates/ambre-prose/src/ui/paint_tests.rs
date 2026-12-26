@@ -1,3 +1,4 @@
+use crate::logic::gestures;
 use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
 use crate::message::HeadingLevel;
@@ -13,13 +14,13 @@ use ambre_draw::{Color, DocumentWalk};
 use super::{PagePalette, PageView, PageWalk};
 use crate::logic::ProseState;
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, RemoteCursor};
+use crate::message::{BlockId, BlockInit, CursorPosition, FindCommand, ProseCommand, RemoteCursor};
 use crate::ui::cache::{Builds, RunCache, RunKey};
 use crate::ui::state::ProseUiState;
 use crate::ui::tests::{append, down, laid_out};
 use crate::ui::{Highlight, HighlightKind};
 
-fn palette() -> PagePalette {
+pub(in crate::ui) fn palette() -> PagePalette {
     PagePalette {
         sheet: Color::from_rgba8(255, 255, 255, 255),
         rule: Color::from_rgba8(200, 200, 200, 255),
@@ -400,11 +401,14 @@ fn the_current_match_alone_is_outlined() {
     let query = text.map(|text| {
         ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
     });
-    let first = outline(&mut ui, ProseCommand::FindStart { query });
-    let second = outline(&mut ui, ProseCommand::FindNext);
+    let first = outline(
+        &mut ui,
+        ProseCommand::Find(FindCommand::FindStart { query }),
+    );
+    let second = outline(&mut ui, ProseCommand::Find(FindCommand::FindNext));
     assert_eq!((first.len(), second.len()), (4, 4), "one box");
     assert!(second[0] > first[1], "{first:?} then {second:?}");
-    assert!(outline(&mut ui, ProseCommand::FindClose).is_empty());
+    assert!(outline(&mut ui, ProseCommand::Find(FindCommand::FindClose)).is_empty());
 }
 
 #[test]
@@ -655,17 +659,9 @@ fn styled_table() -> (ProseState, loro::TreeID, loro::TreeID) {
     (state, first, second)
 }
 
-fn style(state: &mut ProseState, cell: loro::TreeID, edit: impl FnOnce(&mut ProseCommand)) {
-    let mut command = ProseCommand::SetCellStyle {
-        cell_id: block_id(cell),
-        bg: None,
-        valign: None,
-        border: None,
-        padding: None,
-    };
-    edit(&mut command);
+fn style(state: &mut ProseState, cell: loro::TreeID, format: crate::message::CellFormat) {
     assert!(
-        state.handle_command(command).update.is_some(),
+        state.format_cell(block_id(cell), format).update.is_some(),
         "the style is written"
     );
 }
@@ -692,17 +688,17 @@ fn first_text_at(surface: &RecordingSurface) -> (f64, f64) {
 /// four edges in its colour; the cell beside it keeps the hairline.
 #[test]
 fn a_cell_draws_its_fill_and_its_border_and_a_plain_one_the_hairline() {
-    use crate::message::CellBorder;
     let (mut state, first, _) = styled_table();
-    style(&mut state, first, |command| {
-        if let ProseCommand::SetCellStyle { bg, border, .. } = command {
-            *bg = Some(ambre_core::Rgb::from_bits(0x00ff_8800));
-            *border = Some(CellBorder {
-                width: PrintLength::<Pt>::new(3.0),
-                color: ambre_core::Rgb::from_bits(0x0012_3456),
-            });
-        }
-    });
+    style(
+        &mut state,
+        first,
+        crate::message::CellFormat::Fill(Some(ambre_core::Rgb::from_bits(0x00ff_8800))),
+    );
+    state.write_old_border(
+        &first,
+        PrintLength::<Pt>::new(3.0),
+        ambre_core::Rgb::from_bits(0x0012_3456),
+    );
     let mut ui = view_of(&mut state);
     let surface = paint(&mut ui);
     let fill = Color::from_rgba8(0xff, 0x88, 0x00, 0xff);
@@ -747,11 +743,11 @@ fn the_padding_insets_the_text_and_the_alignment_places_it() {
     };
     let height0 = table(&ui);
 
-    style(&mut state, first, |command| {
-        if let ProseCommand::SetCellStyle { padding, .. } = command {
-            *padding = Some(PrintLength::<Pt>::new(12.0));
-        }
-    });
+    style(
+        &mut state,
+        first,
+        crate::message::CellFormat::Padding(PrintLength::<Pt>::new(12.0)),
+    );
     let mut ui = view_of(&mut state);
     let (x1, y1) = first_text_at(&paint(&mut ui));
     let pad = f64::from(PrintLength::<Pt>::new(12.0).to_doc_px().get());
@@ -766,16 +762,16 @@ fn the_padding_insets_the_text_and_the_alignment_places_it() {
     );
 
     // The neighbour pads more, so the first cell has room below its text.
-    style(&mut state, second, |command| {
-        if let ProseCommand::SetCellStyle { padding, .. } = command {
-            *padding = Some(PrintLength::<Pt>::new(48.0));
-        }
-    });
-    style(&mut state, first, |command| {
-        if let ProseCommand::SetCellStyle { valign, .. } = command {
-            *valign = Some(crate::message::VAlign::Bottom);
-        }
-    });
+    style(
+        &mut state,
+        second,
+        crate::message::CellFormat::Padding(PrintLength::<Pt>::new(48.0)),
+    );
+    style(
+        &mut state,
+        first,
+        crate::message::CellFormat::VAlign(crate::message::VAlign::Bottom),
+    );
     let mut ui = view_of(&mut state);
     let (_, y2) = first_text_at(&paint(&mut ui));
     let room = 2.0 * f64::from(PrintLength::<Pt>::new(36.0).to_doc_px().get());
@@ -1019,12 +1015,12 @@ fn a_draft_in_a_heading_is_drawn_as_the_heading() {
 fn a_draft_after_a_bold_word_is_drawn_bold() {
     let (mut state, _) = laid_out(1, 2);
     let block = *state.root_blocks().last().expect("a block");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..4),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..4),
+        "b".into(),
+        None,
+    ));
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
     ui.apply_layout(state.shaped_layout());
@@ -1060,12 +1056,12 @@ fn an_underline_and_a_strike_through_are_drawn_across_their_text() {
     let (mut state, _) = laid_out(1, 2);
     let block = *state.root_blocks().last().expect("a block");
     for key in ["u", "s"] {
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..4),
-            key: key.into(),
-            value: None,
-        });
+        state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..4),
+            key.into(),
+            None,
+        ));
     }
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
@@ -1096,12 +1092,12 @@ fn a_colour_mark_draws_its_glyphs_and_their_line_in_its_colour() {
     let (mut state, _) = laid_out(1, 2);
     let block = *state.root_blocks().last().expect("a block");
     for (key, value) in [("fg", Some("#c00000")), ("u", None)] {
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..4),
-            key: key.into(),
-            value: value.map(crate::logic::document::mark::test_value),
-        });
+        state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..4),
+            key.into(),
+            value.map(crate::logic::document::mark::test_value),
+        ));
     }
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
@@ -1135,12 +1131,12 @@ fn a_colour_mark_draws_its_glyphs_and_their_line_in_its_colour() {
 fn a_highlight_mark_goes_under_the_selection_and_the_glyphs() {
     let (mut state, _) = laid_out(1, 2);
     let block = *state.root_blocks().last().expect("a block");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..4),
-        key: "bg".into(),
-        value: Some(crate::logic::document::mark::test_value("#ffff00")),
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..4),
+        "bg".into(),
+        Some(crate::logic::document::mark::test_value("#ffff00")),
+    ));
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
     ui.apply_layout(state.shaped_layout());
@@ -1178,11 +1174,11 @@ fn a_highlight_mark_goes_under_the_selection_and_the_glyphs() {
 fn a_cell_fill_goes_under_the_selection_and_a_print_still_fills_it() {
     use crate::logic::tables::tests::first_block_of;
     let (mut state, first_cell, _) = styled_table();
-    style(&mut state, first_cell, |command| {
-        if let ProseCommand::SetCellStyle { bg, .. } = command {
-            *bg = Some(ambre_core::Rgb::from_bits(0x00ff_8800));
-        }
-    });
+    style(
+        &mut state,
+        first_cell,
+        crate::message::CellFormat::Fill(Some(ambre_core::Rgb::from_bits(0x00ff_8800))),
+    );
     let block = block_id(first_block_of(&state, first_cell));
     let mut ui = view_of(&mut state);
     ui.cursor = Some(CursorPosition {
@@ -1223,12 +1219,12 @@ fn a_cell_fill_goes_under_the_selection_and_a_print_still_fills_it() {
 fn a_draft_after_an_underlined_word_is_drawn_underlined() {
     let (mut state, _) = laid_out(1, 2);
     let block = *state.root_blocks().last().expect("a block");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..4),
-        key: "u".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..4),
+        "u".into(),
+        None,
+    ));
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
     ui.apply_layout(state.shaped_layout());
@@ -1579,6 +1575,7 @@ fn thread(block: BlockId, start: u32, end: u32) -> crate::message::CommentThread
         anchor_end: Pos::<DocChar>::new(end),
         orphaned: crate::message::AnchorState::Anchored,
         resolved: ambre_core::ThreadState::Open,
+        resolver: None,
         replies: Vec::new(),
     }
 }
@@ -1813,13 +1810,13 @@ fn picture_state(
     let first = state.root_blocks()[0];
     let address =
         ambre_core::Validated::<ambre_core::ContentHash>::parse("a".repeat(64)).expect("a hash");
-    state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: address.clone(),
-        alt: ambre_core::Validated::new(alt),
-        size: ambre_core::Size::new(Px::<Doc>::new(size.0), Px::<Doc>::new(size.1)),
-    });
+    state.insert_picture(
+        None,
+        Some(first),
+        &address,
+        &ambre_core::Validated::new(alt),
+        ambre_core::Size::new(Px::<Doc>::new(size.0), Px::<Doc>::new(size.1)),
+    );
     (state, address)
 }
 
@@ -1944,7 +1941,7 @@ fn glyphs_in(surface: &RecordingSurface, rows: std::ops::Range<f64>) -> Vec<f64>
         .collect()
 }
 
-/// `PROSE-UI-493`: the placeholder, its alternative text, the
+/// `PROSE-UI-493`, `PROSE-UI-682`: the placeholder, its alternative text, the
 /// broken mark and the caption stand where the alignment puts the picture. A
 /// picture as wide as the text or wider fills it under every alignment.
 #[test]
@@ -1989,6 +1986,12 @@ fn a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment() {
             );
             let run = ui.shaped.pictures.values().next().expect("one picture");
             let caption = run.caption.as_ref().expect("a caption").data();
+            let size = |run: &crate::logic::layout::run::ParleyRunData| {
+                run.style().expect("a style").font_size.get()
+            };
+            let alt = run.alt.as_ref().expect("an alternative text").data();
+            let ratio = size(caption) / size(alt);
+            assert!((ratio - 9.0 / 11.0).abs() < 0.001, "a caption at {ratio}");
             let ink = f64::from(caption.full_width().get());
             let starts = match align {
                 ImageAlign::Block | ImageAlign::Left => left,
@@ -2264,12 +2267,12 @@ fn a_marker_takes_the_look_of_the_first_character() {
         ("bg", Some("#ffff00"), 0..1),
         ("fs", Some("8"), 1..14),
     ] {
-        let outcome = state.handle_command(ProseCommand::ApplyMark {
-            block_id: item,
-            range: Span::<DocChar>::from_usize_range(range),
-            key: key.into(),
-            value: value.map(crate::logic::document::mark::test_value),
-        });
+        let outcome = state.handle_command(gestures::mark(
+            item,
+            Span::<DocChar>::from_usize_range(range),
+            key.into(),
+            value.map(crate::logic::document::mark::test_value),
+        ));
         assert!(outcome.update.is_some(), "the mark {key} is written");
     }
     let mut ui = view_of(&mut state);
@@ -2368,6 +2371,46 @@ fn a_note_in_a_row_after_a_cut_one_lands_on_its_rows_page() {
     let note = laid.notes.first().expect("the call reserves its note");
     assert!(laid.page_start < row_page, "the first row runs on");
     assert_eq!(note.page, row_page, "the note sits on its row's page");
+}
+
+/// The number each call of `block` is drawn as.
+fn call_numbers(ui: &ProseUiState, block: BlockId) -> Vec<String> {
+    ui.run_of(block)
+        .expect("a run")
+        .call_numbers()
+        .map(|number| number.text.to_owned())
+        .collect()
+}
+
+/// `PROSE-UI-649`: a call is drawn as the number of its note, in the body
+/// and in a table. A call added ahead of it renumbers it.
+#[test]
+fn a_call_is_drawn_as_the_number_of_its_note() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let cell = cell_at(&state, table, 0, 0);
+    type_in(&mut state, cell, "called");
+    let in_cell = block_id(first_block_of(&state, cell));
+    let body = append(&mut state, BlockInit::Paragraph, "Body text");
+    let note = |state: &mut ProseState, block_id, pos| {
+        state.handle_command(ProseCommand::InsertFootnote {
+            block_id,
+            pos: Pos::<DocChar>::new(pos),
+            note_text: "n".to_owned(),
+        });
+    };
+    note(&mut state, body, 4);
+    let mut ui = view_of(&mut state);
+    let glyphs_before = paint(&mut ui).count(glyphs);
+    assert_eq!(call_numbers(&ui, body), ["1"]);
+    note(&mut state, in_cell, 6);
+    let mut ui = view_of(&mut state);
+    assert_eq!(call_numbers(&ui, body), ["2"]);
+    assert_eq!(call_numbers(&ui, in_cell), ["1"]);
+    // A second call draws its number, the number of its note and its text.
+    let drawn = paint(&mut ui).count(glyphs).get() - glyphs_before.get();
+    assert!(drawn >= 3, "the page draws the new number: {drawn}");
 }
 
 /// `PROSE-UI-408`: a caret in a table cell is a caret in the document, so

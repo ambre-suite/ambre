@@ -174,10 +174,8 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         board: toile_board,
         sel_stats: sel_stats_toile,
         style_model: toile_style_model,
-        restyle: toile_restyle,
-        place: toile_place,
+        panel_edits: toile_panel_edits,
         float_bar: toile_float_bar,
-        quick_style: toile_quick_style,
         comments: toile_comments,
         deck: toile_deck,
         dropped_file: toile_dropped_file,
@@ -195,6 +193,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         let store = CommandStates::new(trame_chrome::COMMANDS.iter().map(|c| c.id));
         // Seed app-specific initial command states (Undo/Redo start disabled).
         trame_chrome::init_command_states(&store);
+        let trame_toggles = trame_chrome::Toggles::from_store(&store);
         *store_slot.borrow_mut() = Some(store);
         // Toile's own store: the two Undo/Redo rows read its enabled signals,
         // fed by `ToileEvent::UndoState` through the launcher's relay.
@@ -289,6 +288,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 toasts,
                 dialogs: toile_dialogs,
                 scope: toile_ctx_scope,
+                live_start: live_start_toile,
             })
         } else if booted == ambre_bus::DocType::Prose {
             AppHandler::Prose(ambre_prose::chrome::ProseHandler::new(
@@ -377,6 +377,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             theme_ctl,
             account_settings,
             toile_toggles,
+            trame_toggles,
             style_state,
             toasts,
             username,
@@ -426,11 +427,9 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             toile_active_tool,
             toile_cursor,
             toile_style_model,
-            toile_restyle,
-            toile_place,
+            toile_panel_edits,
             toile_board,
             toile_float_bar,
-            toile_quick_style,
             shell_cover,
             toile_comments,
             toile_deck,

@@ -40,6 +40,8 @@ mod input;
 mod palette;
 /// The Prose view and its wiring.
 mod view;
+/// The headers and the footers, the name of the document and its date.
+mod view_band;
 /// The headings list: what it shows, and what a press of it asks for.
 mod view_headings;
 

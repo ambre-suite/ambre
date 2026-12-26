@@ -5,14 +5,14 @@
 // (primary, secondary, ...), each a column picker + ascending/descending
 // direction. It also carries a "data has header row" toggle and add/remove
 // level. Applying emits a `SortApply` the launcher forwards as
-// [`crate::message::TrameCommand::SortRangeMulti`], over the snapshotted
-// selection rectangle. The Logic thread sorts the rows lexicographically by the
+// [`crate::message::TrameCommand::SortSelectionMulti`], over the
+// selection. The Logic thread sorts the rows lexicographically by the
 // keys (`trame-sort`) and replies `SortComplete`.
 //
 // The dialog is opened over a snapshot of the current selection bounds,
 // published by the canvas view. The columns it offers are exactly the
 // selection's columns. Each `SortKey::col` it emits is range-relative
-// (`0` = the selection's left column), matching the `SortRangeMulti` contract.
+// (`0` = the selection's left column), matching the `SortSelectionMulti` contract.
 // ============================================================================
 
 use ambre_bus::Col;

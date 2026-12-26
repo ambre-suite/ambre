@@ -9,10 +9,11 @@ use crate::XlsxError;
 use crate::cellref::{CellRef, Col, LAST_COL, LAST_ROW, Row};
 use crate::model::{ColumnWidth, FrozenPane, Link, Sheet};
 use crate::opc::{Package, PartName, RelTarget, Relationship};
-use crate::read::package::{is_kind, tree};
+use crate::read::package::is_kind;
 use crate::read::sheet::SheetLink;
 use crate::report::{Outcome, Report, XlsxConstruct};
-use crate::xml::{self, Element, XmlError};
+use crate::styles::Palette;
+use crate::xml::{self, XmlError};
 
 /// Read a frozen pane: `ySplit` counts the rows frozen at the top and
 /// `xSplit` the columns frozen at the left. A count that is no whole number,
@@ -80,26 +81,25 @@ pub(super) fn read_col(
 }
 
 /// Read the notes of a sheet's comments part, and the addresses of its
-/// `links`, into `out`. Report what the other related parts hold: drawings,
-/// tables and pivot tables, all of which Trame drops.
+/// `links`, into `out`. Read the charts of its
+/// drawing, and report the tables and pivot tables, which Trame drops.
 pub(super) fn read_sheet_parts(
     package: &mut Package<'_>,
     sheet: &PartName,
     links: Vec<SheetLink>,
+    palette: &Palette,
     out: &mut Sheet,
     report: &mut Report,
 ) -> Result<(), XlsxError> {
     let rels = package.relationships(sheet).map_err(XlsxError::Package)?;
     resolve_links(&rels, links, out, report);
-    let notes = &mut out.notes;
+    let (notes, out_floating) = (&mut out.notes, &mut out.floating);
     for rel in rels {
         let RelTarget::Part(part) = &rel.target else {
             continue;
         };
         if is_kind(&rel, "drawing") {
-            if let Some(root) = tree(package, part)? {
-                count_drawing(&root, report);
-            }
+            crate::drawing::read(package, part, palette, out_floating, report)?;
         } else if is_kind(&rel, "comments") {
             if let Some(data) = crate::read::package::part(package, part)? {
                 let read = crate::notes::read_notes(data.as_bytes())
@@ -161,23 +161,6 @@ fn resolve_links(
         }
     }
     sheet.links.sort_by_key(|link| (link.at.row, link.at.col));
-}
-
-/// Count the charts, pictures and shapes a drawing part anchors.
-fn count_drawing(root: &Element, report: &mut Report) {
-    for anchor in root.all_children() {
-        for item in anchor.all_children() {
-            let construct = match item.name() {
-                "graphicFrame" => Some(XlsxConstruct::Chart),
-                "pic" => Some(XlsxConstruct::Picture),
-                "sp" | "cxnSp" | "grpSp" => Some(XlsxConstruct::Shape),
-                _ => None,
-            };
-            if let Some(construct) = construct {
-                report.record(construct, Outcome::Dropped);
-            }
-        }
-    }
 }
 
 /// The screen width of a column whose `width` attribute reads `attr`. The

@@ -15,27 +15,26 @@
 
 use ambre_core::hash::HashMap;
 
-use crate::message::{
-    DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, PresentMode, ShapeKind,
-};
+use crate::message::{DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, PresentMode};
 use ambre_canvas::{Palette, TextCache};
 use ambre_core::id::{Connector, Element, Id};
 use ambre_draw::{
     Affine, BezPath, Brush, DocumentWalk, DrawSurface, FontContext, Point, PositionedLayoutItem,
     Rect, Stroke,
 };
+use kurbo::Shape as _;
 
 use crate::logic::animate::AnimatedElement;
 
 use super::grid;
 use super::tool::{
-    HANDLE_SIZE, Preview, is_group, resize_handle_points, rotate_handle_point, selection_bounds,
-    world_rect_to_screen,
+    HANDLE_SIZE, Preview, WireShown, is_group, resize_handle_points, rotate_handle_point,
+    selection_bounds, world_rect_to_screen,
 };
 use super::viewport::ViewportTransform;
 pub use super::walk::DecodedImage;
 use super::walk::{
-    BoardView, BoardWalk, ellipse_path, polyline_path, rect_path, roundrect_path, triangle_path,
+    BoardView, BoardWalk, drawn_path, ellipse_path, polyline_path, rect_path, roundrect_path,
 };
 pub(crate) use super::walk::{paint_label_plate, rotate_about};
 
@@ -65,6 +64,9 @@ pub fn missing_media(
     }
     out
 }
+
+/// The radius of a dot an arrow can hold on to, on screen.
+const DOT_R: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::View>::new(5.0);
 
 /// Stroke width, in screen pixels, of the line traced over a selected arrow.
 /// Heavier than the arrow itself so the selection reads at any zoom.
@@ -234,10 +236,13 @@ pub fn paint_overlay<S: DrawSurface>(
     // Live gesture preview (world -> screen), a thin outline / trail. A frame
     // that takes a dragged element wears the outline of a selected one.
     match preview {
-        Some(Preview::Frames(frames)) => {
-            for e in frames.iter().filter_map(|id| displayed_element(vp, id)) {
+        Some(p @ Preview::Frames { taking, bars }) => {
+            for e in taking.iter().filter_map(|id| displayed_element(vp, id)) {
                 let theta = selection_rotation(&e.id, vp, gesture);
                 paint_shape_outline(surface, e, e.bounds, cam, theta, palette);
+            }
+            if !bars.is_empty() {
+                paint_preview(surface, p, cam, palette);
             }
         }
         Some(p) => paint_preview(surface, p, cam, palette),
@@ -444,25 +449,36 @@ fn paint_preview<S: DrawSurface>(
     };
     surface.push_transform(cam.world_to_screen());
     match preview {
-        // Handled above, and by the caller.
-        Preview::Marquee(_) | Preview::Frames(_) => {}
-        Preview::Shape { kind, rect } => match kind {
-            ShapeKind::Rect => surface.stroke_path(&rect_path(*rect), &brush, &px(1.5)),
-            ShapeKind::Ellipse => surface.stroke_path(&ellipse_path(*rect), &brush, &px(1.5)),
-            ShapeKind::Triangle => surface.stroke_path(&triangle_path(*rect), &brush, &px(1.5)),
-            ShapeKind::Line => {
-                let mut p = BezPath::new();
-                p.move_to((rect.x0, rect.y0));
-                p.line_to((rect.x1, rect.y1));
-                surface.stroke_path(&p, &brush, &px(1.5));
+        // Handled above, as the frames are by the caller.
+        Preview::Marquee(_) => {}
+        Preview::Frames { bars, .. } => {
+            for bar in bars {
+                surface.stroke_path(&bar.to_path(0.1), &brush, &px(3.0));
             }
-            ShapeKind::Path => {}
-        },
-        Preview::Connector { from, to } => {
-            let mut p = BezPath::new();
-            p.move_to(*from);
-            p.line_to(*to);
-            surface.stroke_path(&p, &brush, &px(1.5));
+        }
+        Preview::Shape { shape, area } => {
+            surface.stroke_path(&drawn_path(*shape, *area), &brush, &px(1.5));
+        }
+        Preview::Frame(rect) => {
+            let frame = rect_path(*rect);
+            // A wash of the accent, light enough to read what the frame takes.
+            surface.fill_path(&frame, &Brush::Solid(palette.selection.with_alpha(0.08)));
+            surface.stroke_path(&frame, &brush, &px(1.5));
+        }
+        Preview::Connector(WireShown { line, over }) => {
+            // The edge and the dots of the element that would take the end.
+            if let Some(dots) = over {
+                surface.stroke_path(&dots.edge, &brush, &px(1.5));
+                let radius = cam.to_board(DOT_R).get();
+                for dot in dots.at {
+                    let ring = kurbo::Circle::new(dot, radius).to_path(0.1);
+                    surface.fill_path(&ring, &Brush::Solid(palette.content_bg));
+                    surface.stroke_path(&ring, &brush, &px(1.5));
+                }
+                let lands = kurbo::Circle::new(dots.lands, radius).to_path(0.1);
+                surface.fill_path(&lands, &brush);
+            }
+            surface.stroke_path(line, &brush, &px(1.5));
         }
         Preview::Pen(path) => surface.stroke_path(path, &brush, &px(1.5)),
         Preview::Stroke(pts) => surface.stroke_path(&polyline_path(pts), &brush, &px(2.0)),

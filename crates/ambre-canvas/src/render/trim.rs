@@ -1,6 +1,7 @@
 //! Where a textured quad lands once the clip trimmed it: a glyph and a
 //! picture take one path.
 
+use super::surface::Mesh;
 use super::*;
 use crate::space::Uv;
 use ambre_core::{Point, Px, View};
@@ -89,6 +90,98 @@ pub(super) fn trimmed_picture(
     };
     let quad = trimmed(quad, clip)?;
     Some((quad_corners(quad)?, quad.uv))
+}
+
+/// The part of `mesh` inside `clip` (`CANVAS-091`). A mesh that lies whole
+/// inside comes back as it is, so a path that meets no edge costs one pass
+/// over its vertices.
+pub(super) fn trimmed_mesh(mesh: Mesh, clip: Option<Rect>) -> Mesh {
+    let Some(clip) = clip else {
+        return mesh;
+    };
+    let edges = Edges {
+        left: Px::new(clip.x0 as f32),
+        top: Px::new(clip.y0 as f32),
+        right: Px::new(clip.x1 as f32),
+        bottom: Px::new(clip.y1 as f32),
+    };
+    if mesh.vertices.iter().all(|at| edges.hold(*at)) {
+        return mesh;
+    }
+    let mut kept = Mesh::new();
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let corners = triangle.iter().filter_map(|&at| {
+            // The tessellator writes no index past its own vertices.
+            mesh.vertices.get(usize::try_from(at).ok()?).copied()
+        });
+        let part = edges.cut(corners.collect());
+        let base = kept.vertices.len() as u32;
+        // A triangle cut by a rectangle is convex: a fan covers it.
+        for next in 2..part.len() as u32 {
+            kept.indices.extend([base, base + next - 1, base + next]);
+        }
+        if part.len() > 2 {
+            kept.vertices.extend(part);
+        }
+    }
+    kept
+}
+
+/// The four edges of a clip, in the pixels of the vertices.
+#[derive(Clone, Copy)]
+struct Edges {
+    left: Px<View>,
+    top: Px<View>,
+    right: Px<View>,
+    bottom: Px<View>,
+}
+
+impl Edges {
+    fn hold(self, at: Point<Px<View>>) -> bool {
+        at.x >= self.left && at.x <= self.right && at.y >= self.top && at.y <= self.bottom
+    }
+
+    /// The part of the convex polygon `corners` inside the four edges, one
+    /// edge after the other (Sutherland and Hodgman).
+    fn cut(self, corners: Vec<Point<Px<View>>>) -> Vec<Point<Px<View>>> {
+        let across = |x: Px<View>| {
+            move |a: Point<Px<View>>, b: Point<Px<View>>| {
+                Point::new(x, a.y + (b.y - a.y) * ((x - a.x) / (b.x - a.x)))
+            }
+        };
+        let down = |y: Px<View>| {
+            move |a: Point<Px<View>>, b: Point<Px<View>>| {
+                Point::new(a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y)), y)
+            }
+        };
+        let part = cut_by(corners, |at| at.x >= self.left, across(self.left));
+        let part = cut_by(part, |at| at.x <= self.right, across(self.right));
+        let part = cut_by(part, |at| at.y >= self.top, down(self.top));
+        cut_by(part, |at| at.y <= self.bottom, down(self.bottom))
+    }
+}
+
+/// The part of the polygon `corners` that `inside` holds. `meet` is the point
+/// where a side crosses the edge.
+fn cut_by(
+    corners: Vec<Point<Px<View>>>,
+    inside: impl Fn(Point<Px<View>>) -> bool,
+    meet: impl Fn(Point<Px<View>>, Point<Px<View>>) -> Point<Px<View>>,
+) -> Vec<Point<Px<View>>> {
+    let Some(mut before) = corners.last().copied() else {
+        return corners;
+    };
+    let mut part = Vec::with_capacity(corners.len() + 1);
+    for here in corners {
+        if inside(before) != inside(here) {
+            part.push(meet(before, here));
+        }
+        if inside(here) {
+            part.push(here);
+        }
+        before = here;
+    }
+    part
 }
 
 /// The unit tests of this module.

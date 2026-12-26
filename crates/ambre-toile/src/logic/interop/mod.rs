@@ -28,6 +28,8 @@ pub mod media;
 /// The PDF export of a deck.
 #[cfg(feature = "pdf")]
 mod pdf_export;
+/// The PNG files the board writes itself: a thumbnail and a WebP picture.
+mod picture_png;
 /// The PNG export of the board or of one frame.
 #[cfg(feature = "pdf")]
 mod png_export;
@@ -72,8 +74,10 @@ pub use png_export::{PNG_ZOOM, PngExportError, PngPage, PngRequest};
 #[cfg(feature = "pdf")]
 pub(crate) use png_export::{board_region, png_page};
 pub use pptx_export::{PptxConnector, PptxElement, PptxExport, PptxSlideSource, export_pptx};
-pub(crate) use raster::{clean_thumbnail, decode_thumbnail, pasted_picture};
-pub use raster::{import_raster, jpeg_blob, png_of, raster_batch};
+pub(crate) use raster::{
+    clean_thumbnail, decode_request, decode_thumbnail, pasted_picture, stored_header,
+};
+pub use raster::{picture_blob, png_of, raster_batch};
 pub use showcase::showcase_page;
 pub use svg_export::{SvgExport, export_svg};
 pub use svg_import::import_svg;

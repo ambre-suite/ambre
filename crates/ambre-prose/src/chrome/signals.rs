@@ -2,22 +2,19 @@
 //! flag, and the history the undo and redo controls show.
 
 use crate::ui::annotate::PageCursor;
-use crate::ui::annotate::{
-    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingMenu,
-};
+use crate::ui::annotate::{AnnotationIntent, GoChip, HoveredSuggestion, LostReply, SpellingMenu};
 use crate::ui::page_label::PageLabel;
+use crate::ui::review::{ReviewAsk, ReviewMsg, ReviewState};
 use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
 use crate::ui::scroll_bar::{BarJump, ScrollBar};
 use crate::ui::slash::SlashMenuState;
 use crate::ui::state::ProseUiState;
 use crate::ui::style_list::StylePanel;
 use crate::ui::toolbar::ToolbarState;
-use ambre_core::id::{Comment, Id};
 use ambre_core::index::Pos;
 use ambre_core::{Commands, StaticKey};
 use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
-use std::collections::HashMap;
 
 /// The signals the chrome and the shell share with the view.
 ///
@@ -28,11 +25,8 @@ use std::collections::HashMap;
 pub struct ProseSignals {
     /// The canvas's top-left corner on the page.
     pub canvas_origin: RwSignal<Point<Px<Css>>>,
-    /// The threads the panel lists, each at its anchor's height.
-    pub threads: RwSignal<Vec<PanelThread>>,
-    /// The reply being typed in each thread's field, by thread. It outlives
-    /// the card, so a thread that moves keeps it (`PROSE-UI-231`).
-    pub drafts: RwSignal<HashMap<Id<Comment>, String>>,
+    /// What the Review view of the context panel holds (`ui::review`).
+    pub review: RwSignal<ReviewState>,
     /// The suggestion the popover sits on: the one under the pointer, else
     /// the one at the caret (`PROSE-UI-148`, `PROSE-UI-272`).
     pub hovered: RwSignal<Option<HoveredSuggestion>>,
@@ -144,6 +138,9 @@ pub struct ProseSignals {
     pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// A press of the size picker, until the view drains it.
     pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
+    /// The steps of a drag of files over the page, in order, until the view
+    /// drains them (`PROSE-UI-599`).
+    pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
     /// The size the open picker shows, which Enter takes. `None` while no
     /// picker is drawn (`PROSE-UI-501`).
     pub picker_size: RwSignal<
@@ -154,6 +151,37 @@ pub struct ProseSignals {
     >,
     /// Whether a table may land at the caret (`PROSE-UI-489`).
     pub table_room: RwSignal<crate::ui::table_picker::TableRoom>,
+    /// The band that holds the caret of a user who writes, `None` in the
+    /// body (`PROSE-UI-608`).
+    pub band: RwSignal<Option<crate::ui::band::BandFocus>>,
+    /// The frame around that band on the canvas (`PROSE-UI-605`).
+    pub band_frame: RwSignal<Option<crate::ui::band::BandFrame>>,
+    /// The names of the code blocks in view (`PROSE-UI-678`).
+    pub code_names: RwSignal<crate::ui::panel::CodeNames>,
+    /// The list of languages, while it is open.
+    pub code_list: RwSignal<Option<super::code_names::CodeList>>,
+    /// What that list asked of the page.
+    pub code_ask: RwSignal<Option<crate::ui::panel::CodeAsk>>,
+    /// The texts of the selected picture (`PROSE-UI-644`).
+    pub picture_words: RwSignal<Option<crate::ui::panel::PictureWords>>,
+    /// The tables of contents in view that list nothing (`PROSE-UI-641`).
+    pub empty_contents: RwSignal<crate::ui::panel::EmptyContents>,
+    /// The bands of the document, whose settings the Page section shows
+    /// (`PROSE-UI-616`).
+    pub bands: RwSignal<crate::logic::document::Bands>,
+    /// What the chrome shows of the footnotes.
+    pub notes: RwSignal<crate::ui::note::NotesShown>,
+    /// A press of a control of the bands, until the view drains it.
+    pub band_pick: RwSignal<Option<crate::ui::band::BandPick>>,
+    /// The name the user gave the document, which the shell tells the view
+    /// (`PROSE-FEAT-487`).
+    pub name: RwSignal<Option<ambre_core::Validated<ambre_core::Name>>>,
+    /// The title of the file that became a document with no name, until the
+    /// shell gives it as the name (`PROSE-IO-191`).
+    pub file_title: RwSignal<Option<ambre_core::Validated<ambre_core::Name>>>,
+    /// Whether the user can write the document, which the shell tells the
+    /// view.
+    pub writing: RwSignal<ambre_chrome::Writing>,
     /// Where the bar over a selection of cells sits on the canvas. `None`
     /// hides it (`PROSE-UI-478`).
     pub cell_bar: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
@@ -213,8 +241,7 @@ impl ProseSignals {
             canvas_origin: RwSignal::new(Point::default()),
             find: super::find::find_port(),
             selected_text: RwSignal::new(None),
-            threads: RwSignal::new(Vec::new()),
-            drafts: RwSignal::new(HashMap::new()),
+            review: RwSignal::new(ReviewState::default()),
             hovered: RwSignal::new(None),
             at_caret: RwSignal::new(None),
             spelling: RwSignal::new(None),
@@ -252,9 +279,23 @@ impl ProseSignals {
             cell_bar: RwSignal::new(None),
             table_picker: RwSignal::new(None),
             table_pick: RwSignal::new(None),
+            file_drag: RwSignal::new(Vec::new()),
             picker_size: RwSignal::new(None),
             table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),
             cell_reading: RwSignal::new(None),
+            band: RwSignal::new(None),
+            band_frame: RwSignal::new(None),
+            code_names: RwSignal::new(crate::ui::panel::CodeNames::default()),
+            code_list: RwSignal::new(None),
+            code_ask: RwSignal::new(None),
+            picture_words: RwSignal::new(None),
+            empty_contents: RwSignal::new(crate::ui::panel::EmptyContents::default()),
+            bands: RwSignal::new(crate::logic::document::Bands::default()),
+            notes: RwSignal::new(crate::ui::note::NotesShown::default()),
+            band_pick: RwSignal::new(None),
+            name: RwSignal::new(None),
+            file_title: RwSignal::new(None),
+            writing: RwSignal::new(ambre_chrome::Writing::Allowed),
             table_write: RwSignal::new(None),
             pen_line: RwSignal::new(ambre_core::BorderLine::Solid),
             pen_colour: RwSignal::new(None),
@@ -310,6 +351,21 @@ impl ProseSignals {
         Some(prompt)
     }
 
+    /// The entries of the page menu: those of a note while one holds the
+    /// caret (`PROSE-UI-631`), those of a table in one, and the text's.
+    #[must_use]
+    pub fn menu_entries(&self, selection: super::MenuSelection) -> Vec<ambre_chrome::MenuEntry> {
+        let in_note = self.notes.with(|notes| notes.focus.is_some());
+        let focus = self.table_focus.get();
+        self.spelling.with(|spelling| match focus {
+            _ if in_note => super::note_entries(selection, spelling.as_ref(), self.mode.get()),
+            crate::ui::panel::TableFocus::Outside => {
+                super::context_entries(selection, spelling.as_ref())
+            }
+            _ => super::cell_entries(selection, focus, spelling.as_ref()),
+        })
+    }
+
     /// The command of the page format the context panel asked for, taken
     /// out of its signal. One command carries the whole format, so one undo
     /// takes it back (`PROSE-UI-252`). `None` when no write waits.
@@ -341,6 +397,9 @@ impl ProseSignals {
             Some(crate::message::ProseEvent::StyleValues(shown)) => {
                 self.style_values.set(Some(shown.as_ref().clone()));
             }
+            Some(crate::message::ProseEvent::FileTitled { title }) => {
+                self.file_title.set(Some(title.clone()));
+            }
             Some(crate::message::ProseEvent::StyleLost(style)) => {
                 let lost = StylePanel::Edit(style.clone());
                 if self.style_panel.with_untracked(|open| *open == lost) {
@@ -352,21 +411,34 @@ impl ProseSignals {
         }
     }
 
-    /// Drop each reply draft whose thread left the panel, and answer the
-    /// way each that held text was lost, so its notice is owed
-    /// (`PROSE-UI-232`).
-    pub fn drop_lost_drafts(&self, view: &ProseUiState) -> Vec<LostReply> {
-        let lost = self
-            .drafts
-            .with_untracked(|drafts| view.lost_drafts(drafts));
-        if lost.is_empty() {
+    /// Hand the review an act of the user.
+    pub fn review_act(self, msg: ReviewMsg) {
+        let _ = self.review_told(msg);
+    }
+
+    /// Hand the review what `view` shows of the threads and the changes.
+    /// Answers how each text that was not posted was lost, while the closed
+    /// review shows none (`PROSE-UI-232`).
+    pub fn publish_review(self, view: &ProseUiState) -> Vec<LostReply> {
+        let changes: Vec<_> = view.suggestions.iter().map(|s| s.user_id).collect();
+        let threads = view.review_threads();
+        if self.review.with_untracked(|s| s.holds(&changes, &threads)) {
             return Vec::new();
         }
-        self.drafts.update(|drafts| {
-            for (id, _) in &lost {
-                drafts.remove(id);
+        let threads = threads.into_iter().cloned().collect();
+        self.review_act(ReviewMsg::Changes(changes));
+        self.review_told(ReviewMsg::Threads(threads))
+    }
+
+    fn review_told(self, msg: ReviewMsg) -> Vec<LostReply> {
+        let asks = self.review.try_update(|state| state.update(msg));
+        let mut lost = Vec::new();
+        for ask in asks.unwrap_or_default() {
+            match ask {
+                ReviewAsk::Send(intent) => self.intent.set(Some(intent)),
+                ReviewAsk::Tell(why) => lost.push(why),
             }
-        });
-        lost.into_iter().filter_map(|(_, notice)| notice).collect()
+        }
+        lost
     }
 }

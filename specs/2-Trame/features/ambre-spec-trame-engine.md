@@ -196,7 +196,7 @@ Step 3 walks the graph in topological order and evaluates each dirty cell on the
 | Priority | Trigger | What runs |
 |:---|:---|:---|
 | **P1** | `ScrollViewport` | no mutation and no delta: evaluate the dirty cells inside the new window, answer with one viewport |
-| **P2** | `SetCellText`, `SetCellsBatch`, a structural write | the four steps above, and a fresh viewport only when the recompute touched the visible window. The UI has already drawn the edit, so there is no acknowledgement |
+| **P2** | `CommitCellEdit`, `SetCellsBatch`, a structural write | the four steps above, and a fresh viewport only when the recompute touched the visible window. The UI has already drawn the edit, so there is no acknowledgement |
 | **P3** | a remote delta | import, read what the import wrote, carry the engine, evaluate the dirty closure, answer (section 3.F). The full reseed stays the fallback |
 
 ### D. The seam

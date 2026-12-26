@@ -144,11 +144,7 @@ fn set_cell_style_round_trips_and_formats_numbers() {
 
     let mut state = TrameState::new();
     // A numeric value at A1, selection collapsed on it.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "3.14159".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "3.14159".to_owned());
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
@@ -235,11 +231,7 @@ fn edited_text_overrides_generated_label() {
     assert_eq!(cells[0].text, "");
 
     // Edit A1, then read it back: the stored text wins.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "hello".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "hello".to_owned());
     let evts = state.handle_command(TrameCommand::ScrollViewport {
         version: ambre_core::Seq::nth(2),
         row_start: Pos::<Row>::new(0),
@@ -253,11 +245,7 @@ fn edited_text_overrides_generated_label() {
     assert_eq!(cells[0].text, "hello");
 
     // Clearing it restores the blank cell.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: String::new(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), String::new());
     let evts = state.handle_command(TrameCommand::ScrollViewport {
         version: ambre_core::Seq::nth(3),
         row_start: Pos::<Row>::new(0),
@@ -278,11 +266,7 @@ fn edited_text_overrides_generated_label() {
 #[test]
 fn far_cell_survives_snapshot_roundtrip() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1000),
-        col: Pos::<Col>::new(3),
-        text: "deep".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(1000), Pos::<Col>::new(3), "deep".to_owned());
 
     let snapshot = state.export_snapshot();
     let mut restored = TrameState::new();
@@ -320,16 +304,8 @@ fn far_cell_survives_snapshot_roundtrip() {
 #[test]
 fn formula_evaluates_through_stable_keys() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "=21".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=A1*2".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "=21".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "=A1*2".to_owned());
 
     let snapshot = state.export_snapshot();
     let mut restored = TrameState::new();
@@ -361,22 +337,18 @@ fn named_range_defines_resolves_and_deletes() {
     let mut state = TrameState::new();
     // A1=1, A2=2, A3=3.
     for r in 0..3 {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r),
-            col: Pos::<Col>::new(0),
-            text: format!("{}", r + 1),
-        });
+        state.enter_text(Pos::<Row>::new(r), Pos::<Col>::new(0), format!("{}", r + 1));
     }
     // Define TOTAL = A1:A3, then C1 = SUM(TOTAL).
     state.handle_command(TrameCommand::DefineName {
         name: crate::logic::test_support::name("TOTAL"),
         reference: "A1:A3".to_owned(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(2),
-        text: "=SUM(TOTAL)".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(2),
+        "=SUM(TOTAL)".to_owned(),
+    );
 
     let read_c1 = |state: &mut TrameState, version: u64| {
         let evts = state.handle_command(TrameCommand::ScrollViewport {
@@ -395,11 +367,7 @@ fn named_range_defines_resolves_and_deletes() {
     assert_eq!(read_c1(&mut state, 1), "6", "SUM(TOTAL) = 1+2+3");
 
     // Editing a target cell recomputes the name's consumer.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "10".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "10".to_owned());
     assert_eq!(read_c1(&mut state, 2), "15", "SUM(TOTAL) tracks A1 edit");
 
     // The name survives a snapshot round-trip.
@@ -462,11 +430,11 @@ fn unqualified_name_resolves_the_same_for_every_reader() {
     for (sheet, base) in [(default_sheet(), 1), (other.clone(), 10)] {
         state.handle_command(TrameCommand::ActivateSheet { sheet_id: sheet });
         for row in 0..2 {
-            state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(0),
-                text: format!("{}", base * (row + 1)),
-            });
+            state.enter_text(
+                Pos::<Row>::new(row),
+                Pos::<Col>::new(0),
+                format!("{}", base * (row + 1)),
+            );
         }
     }
     state.handle_command(TrameCommand::ActivateSheet {
@@ -476,21 +444,21 @@ fn unqualified_name_resolves_the_same_for_every_reader() {
         name: crate::logic::test_support::name("TOTAL"),
         reference: "A1:A2".to_owned(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=SUM(TOTAL)".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=SUM(TOTAL)".to_owned(),
+    );
     assert_eq!(read_cell_v(&mut state, 0, 1, 1), "3");
     // A formula on the other sheet reads the same name, and the same cells.
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: other.clone(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=SUM(TOTAL)".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=SUM(TOTAL)".to_owned(),
+    );
     assert_eq!(read_cell_v(&mut state, 0, 1, 2), "3");
 }
 
@@ -506,11 +474,7 @@ fn name_on_another_sheet_survives_its_rename() {
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: data.clone(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "7".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "7".to_owned());
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
@@ -518,11 +482,7 @@ fn name_on_another_sheet_survives_its_rename() {
         name: crate::logic::test_support::name("RATE"),
         reference: "Data!A1".to_owned(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "=RATE*2".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "=RATE*2".to_owned());
     assert_eq!(read_a1(&mut state, 1), "14");
     state.handle_command(TrameCommand::RenameSheet {
         sheet_id: data,
@@ -590,21 +550,13 @@ fn name_a_formula_cannot_read_is_refused() {
 #[test]
 fn sum_over_plain_literals_and_formula_raw_in_viewport() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "2".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(2),
-        text: "=SUM(A1:B1)".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "2".to_owned());
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(2),
+        "=SUM(A1:B1)".to_owned(),
+    );
 
     let evts = state.handle_command(TrameCommand::ScrollViewport {
         version: ambre_core::Seq::nth(1),
@@ -638,21 +590,13 @@ fn sum_over_plain_literals_and_formula_raw_in_viewport() {
 #[test]
 fn sum_over_plain_literals_survives_reseed() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "2".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(2),
-        text: "=SUM(A1:B1)".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "2".to_owned());
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(2),
+        "=SUM(A1:B1)".to_owned(),
+    );
 
     let snapshot = state.export_snapshot();
     let mut restored = TrameState::new();
@@ -694,11 +638,7 @@ fn multi_sheet_isolation_and_name_lookup() {
 
     // Write to the default sheet, then to a second sheet's containers
     // directly (the add-sheet command lands in a later step).
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "on_s0".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "on_s0".to_owned());
     let _ = state
         .doc
         .get_map(Root::Sheets.as_str())
@@ -749,21 +689,17 @@ fn cross_sheet_reference_survives_rename_and_breaks_on_delete() {
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: s2.clone(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "5".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "5".to_owned());
 
     // Sheet1!B1 = Sheet2!A1 * 2.
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=Sheet2!A1*2".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=Sheet2!A1*2".to_owned(),
+    );
     assert_eq!(read_cell(&mut state, 0, 1), "10");
     // Stored canonical form is id-bound, its cell named by its row and column
     // (`TRAME-228`); the formula bar shows the name and the position.
@@ -818,11 +754,7 @@ fn cross_sheet_reference_survives_rename_and_breaks_on_delete() {
 #[test]
 fn undo_then_redo_round_trips_a_cell_edit() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "hello".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "hello".to_owned());
     assert_eq!(read_cell(&mut state, 0, 0), "hello");
 
     let evts = state.handle_command(TrameCommand::Undo);
@@ -902,11 +834,7 @@ use crate::message::{CellFormat, StylePatch};
 /// Format `A1` holding `value` with `format`, the selection on it.
 fn formatted_a1(value: &str, format: CellFormat) -> TrameState {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: value.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), value.to_owned());
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
@@ -1033,11 +961,7 @@ fn select(state: &mut TrameState, (r1, c1): (u32, u32), (r2, c2): (u32, u32)) {
 #[test]
 fn toolbar_reports_the_block_style_inside_a_merge() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "title".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "title".to_owned());
     select(&mut state, (0, 0), (1, 1));
     state.handle_command(TrameCommand::MergeSelection);
     select(&mut state, (0, 0), (0, 0));

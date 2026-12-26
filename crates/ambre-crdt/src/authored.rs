@@ -223,6 +223,12 @@ impl<'a> Binder<'a> {
         }
     }
 
+    /// The user of this session, `None` before it has one.
+    #[must_use]
+    pub fn own(&self) -> Option<Id<User>> {
+        self.own
+    }
+
     /// The user `peer` resolves to, `None` when nothing resolves it
     /// (`AUTHOR-006`).
     #[must_use]

@@ -6,6 +6,8 @@
 //! that paints (`PROSE-UI-006`, `PROSE-UI-114`). A run holds no GPU handle
 //! and nothing bound to a thread, so it crosses by move (`PROSE-UI-113`).
 
+pub use super::pass::{CODE_FOOT, CODE_SIDE, NAME_ROOM};
+pub use super::shaped::BandRun;
 pub use super::shaped::{
     CellShape, LayoutVersion, PictureShape, ShapedLayout, TableShape, TextEnds,
 };
@@ -274,6 +276,8 @@ pub struct ParleyRunData {
     /// The letter of the paragraph's drop cap. The segments then hold the
     /// text after it (`features/ambre-spec-prose-drop-caps.md`).
     pub(super) cap: Option<super::drop_cap::Cap>,
+    /// The numbers of the footnote calls, in text order (`PROSE-UI-649`).
+    pub(super) numbers: Vec<super::calls::PlacedNumber>,
 }
 
 impl ParleyRunData {
@@ -355,7 +359,11 @@ impl ParleyRunData {
         self.marks
             .iter()
             .find(|span| span.start <= byte && byte < span.end)
-            .copied()
+            .map(|span| MarkedSpan {
+                // Text typed after a call is no call.
+                call: None,
+                ..*span
+            })
             .unwrap_or_default()
     }
 

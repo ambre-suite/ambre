@@ -9,6 +9,8 @@ const NONE: ambre_core::Flags<ModifierKeys> = ModifierKeys::NONE;
 const PRIMARY: ambre_core::Flags<ModifierKeys> = ModifierKeys::PRIMARY;
 const SHIFT: ambre_core::Flags<ModifierKeys> = ModifierKeys::SHIFT;
 const FIELD: &str = ".ambre-find-input";
+const PALETTE: &str = ".ambre-palette-query";
+const FIND_ROW: &str = "Find \u{201c}budget\u{201d} in the document";
 const REPLACEMENT: &str = ".ambre-find-indent .ambre-find-input";
 
 /// `FIND-018`, `FIND-019`, `FIND-020`, `FIND-023`, `FIND-024`: each change of
@@ -91,4 +93,35 @@ async fn a_reader_finds_and_replaces_nothing() {
     page.press_key_in(FIELD, "Escape", NONE).await;
     page.press_key("h", PRIMARY).await;
     assert_eq!(page.count(REPLACEMENT), 0);
+}
+
+/// `CHROME-704`: a press on the entry of the Ambre menu opens the find panel.
+#[wasm_bindgen_test]
+async fn the_ambre_menu_opens_the_find_panel() {
+    let mut page = Page::with(&["One plan"]).await;
+    page.press_on(".ambre-brand .ambre-header-menu-button")
+        .await;
+    let entry = page.texts(".ambre-menu-find");
+    assert_eq!(entry, ["Find and replace...Ctrl+F"]);
+    page.press_on(".ambre-menu-find").await;
+    assert_eq!(page.count(FIELD), 1);
+}
+
+/// `CHROME-718`, `CHROME-719`: a text typed in the palette that names no
+/// command leaves the find row alone. Enter opens the panel on that text,
+/// with the first match selected.
+#[wasm_bindgen_test]
+async fn the_palette_finds_a_typed_text_in_the_text() {
+    let mut page = Page::with(&["One budget", "Two budgets"]).await;
+    page.press_key("k", PRIMARY).await;
+    page.type_in(PALETTE, "budget").await;
+    assert_eq!(page.texts(".ambre-palette-row"), [FIND_ROW]);
+    page.press_key_in(PALETTE, "Enter", NONE).await;
+    assert_eq!(page.count(".ambre-palette-modal[open]"), 0);
+    assert_eq!(page.value(FIELD), "budget");
+    assert_eq!(page.texts(".ambre-find-count"), ["1 of 2"]);
+    page.press_key_in(FIELD, "Escape", NONE).await;
+    assert_eq!(page.selected().as_deref(), Some("budget"));
+    page.write("plan").await;
+    assert_eq!(page.text(), "One plan\nTwo budgets");
 }

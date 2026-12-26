@@ -74,12 +74,19 @@ mod find;
 /// Trame's half of the fixture loader surface (`ambre-spec-fixtures.md`).
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
+/// The range that follows its cells.
+mod following;
+/// The walk that carries the rules of the sheets across an edit of the lines.
+mod following_rules;
 /// The formula stack: parser, compiler, dependency graph, VM and built-in functions.
 pub mod formula;
 /// The resolution context the formula engine reads.
 mod formula_ctx;
 /// The frozen pane a sheet stores.
 mod frozen;
+/// What the page sends for each edit a test, a bench or a fixture makes.
+#[cfg(any(test, feature = "testing"))]
+pub mod gestures;
 /// The hash tables of the crate, under a key drawn once per process (`TRAME-292`).
 pub mod hash;
 /// The free helpers the `impl` slices share.
@@ -98,6 +105,8 @@ mod locale;
 mod merges;
 /// The column widths and the row heights.
 mod metrics;
+/// The defined names as the panel lists them, and the way to their cells.
+mod name_list;
 /// The engine reseed and the named ranges.
 mod named;
 /// The date, time and custom number formats.
@@ -110,8 +119,14 @@ mod packing;
 mod page_setup;
 /// The PDF export of a sheet.
 mod print;
+/// What a protection refuses.
+mod protection_gate;
+/// The protections of a sheet.
+mod protections;
 /// The remote apply, carried by what the import changed (`TRAME-282`).
 mod remote;
+/// The rename of a defined name, with the formulas that use it.
+mod rename_name;
 /// What a cell write or a remote batch asks the view to repaint.
 mod repaint;
 /// The workbook scaffolding every peer writes on open.
@@ -207,6 +222,9 @@ mod write_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod remote_tests;
+/// The unit tests of the rename of a defined name.
+#[cfg(test)]
+mod rename_name_tests;
 
 // Host-only, on `proptest` like the structural tests.
 /// Three peers that move blocks, and the undo of each move.

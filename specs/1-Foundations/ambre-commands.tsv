@@ -1,72 +1,76 @@
-# The command exceptions (ARCH-148, ambre-spec-testing.md section 2).
+# The command exceptions (ARCH-148, ARCH-153, ambre-spec-testing.md section 2).
 # One line per variant of an application command that no view, no chrome and no launcher code builds.
 # The cause `engine` says the Logic side alone sends it, and the reason says why. The cause `story` says its
 # control is still to build, and the reason is the name of the open story of ambre-roadmap.md that builds it.
 # A fourth field names the command a view sends in its place, when one serves the page.
+# A second list follows the commands: a value a command carries that no control of its application builds, and an
+# event no view reads. A value is named after its application, `Type::*` names every value of a type. The cause
+# `apart` says the type serves another application, whose view builds the value.
 command	cause	reason	sibling
 MurmureCommand::EndCall	engine	the Logic thread writes the end of a call once the relay counted the leave as the last
 MurmureCommand::Interop	story	Chat import
 MurmureCommand::Name	story	A user names and leaves a direct message
 MurmureCommand::PostCall	engine	the Logic thread posts the call message on the answer of the Sync worker, once the relay seated the starter
-ProseCommand::ApplyMark	story	The commands no page sends leave the engine	ProseCommand::MarkSelection
-ProseCommand::DeleteComment	story	A reviewer finishes a review
-ProseCommand::DeleteFootnote	story	A user adds a footnote
-ProseCommand::DeleteReply	story	A reviewer finishes a review
-ProseCommand::DeleteTableCol	story	The commands no page sends leave the engine	ProseCommand::DeleteTableLines
-ProseCommand::DeleteTableRow	story	The commands no page sends leave the engine	ProseCommand::DeleteTableLines
-ProseCommand::EditCommentReply	story	A user corrects a comment of a document
-ProseCommand::EditFootnote	story	A user adds a footnote
 ProseCommand::InsertCrossRef	story	A user inserts a cross reference
-ProseCommand::InsertFooterField	story	A user writes a header, a footer and a page number
-ProseCommand::InsertFootnote	story	A user adds a footnote
-ProseCommand::InsertHeaderField	story	A user writes a header, a footer and a page number
-ProseCommand::InsertImage	story	The commands no page sends leave the engine	ProseCommand::InsertImageFile
-ProseCommand::InsertTableCol	story	The commands no page sends leave the engine	ProseCommand::InsertTableLines
-ProseCommand::InsertTableRow	story	The commands no page sends leave the engine	ProseCommand::InsertTableLines
 ProseCommand::MoveBlock	story	A block moves by a handle
-ProseCommand::RemoveMark	story	The commands no page sends leave the engine	ProseCommand::MarkSelection
-ProseCommand::ReopenComment	story	A reviewer finishes a review
-ProseCommand::ResizeTableCol	story	The space of a paragraph and the width of a column
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
-ProseCommand::SetBandAlign	story	A user writes a header, a footer and a page number
-ProseCommand::SetCellStyle	story	The commands no page sends leave the engine	ProseCommand::FormatTableCells
-ProseCommand::SetCodeLang	story	A code block names its language
-ProseCommand::SetDifferentFirstPage	story	A user writes a header, a footer and a page number
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-ProseCommand::SetFooterEnabled	story	A user writes a header, a footer and a page number
-ProseCommand::SetHeaderEnabled	story	A user writes a header, a footer and a page number
-ProseCommand::SetImageAlt	story	Picture menu
-ProseCommand::SetImageCaption	story	Picture menu
-ProseCommand::StampModified	story	A user writes a header, a footer and a page number
-ProseCommand::UpdateTocConfig	story	A user sets the depth of a table of contents
 SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
 SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel
-ToileCommand::BooleanOp	story	Boolean operations reach a surface
-ToileCommand::EditComment	story	The shapes, the comments and the links a board promises
-ToileCommand::React	story	The commands no page sends leave the engine	ToileCommand::ReactAll
-ToileCommand::Reorder	story	The commands no page sends leave the engine	ToileCommand::ReorderAll
 ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a board this client creates
-ToileCommand::SetAutoLayout	story	Auto-layout reaches a frame
 ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-TrameCommand::AddValidation	story	The commands no page sends leave the engine	TrameCommand::WriteValidation
-TrameCommand::ApplyFilter	story	The commands no page sends leave the engine	TrameCommand::ApplyFilterToActiveColumn
-TrameCommand::ClearFilter	story	The commands no page sends leave the engine	TrameCommand::ClearActiveFilter
-TrameCommand::DefineName	story	A user names a range
-TrameCommand::DeleteColumn	story	The commands no page sends leave the engine	TrameCommand::DeleteSelectedCols
-TrameCommand::DeleteName	story	A user names a range
-TrameCommand::DeleteRow	story	The commands no page sends leave the engine	TrameCommand::DeleteSelectedRows
-TrameCommand::InsertColumn	story	The commands no page sends leave the engine	TrameCommand::InsertColLeft
-TrameCommand::InsertRow	story	The commands no page sends leave the engine	TrameCommand::InsertRowAbove
-TrameCommand::MergeCells	story	The commands no page sends leave the engine	TrameCommand::MergeSelection
-TrameCommand::OpenTemporaryView	story	A reader filters for their eyes alone
-TrameCommand::PasteText	story	The commands no page sends leave the engine	TrameCommand::PasteRange
-TrameCommand::Protection	story	Range protection
-TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
-TrameCommand::SetCellText	story	The commands no page sends leave the engine	TrameCommand::CommitCellEdit
 TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 TrameCommand::SetReaderLocale	engine	the Logic thread hands the locale of the device to a sheet as it opens
-TrameCommand::SortRange	story	The commands no page sends leave the engine	TrameCommand::SortSelectionAsc
-TrameCommand::SortRangeMulti	story	The commands no page sends leave the engine	TrameCommand::SortSelectionMulti
-TrameCommand::UnmergeCells	story	The commands no page sends leave the engine	TrameCommand::UnmergeActive
-TrameCommand::UpdateCondFormat	story	A user edits a conditional format
+prose BlockInit::Heading	engine	an import and a paste write a heading; the page turns a paragraph into one	ProseCommand::SetHeadingLevel
+prose FontFamily::Other	story	A user adds a font to a document
+prose ImageAlign::Left	engine	an import writes it; the page aligns a picture as it aligns a paragraph
+prose KeepTogether::*	story	Every choice of a command has a control
+prose KeepWithNext::*	story	Every choice of a command has a control
+prose LineHeight::AtLeast	story	Every choice of a command has a control
+prose LineHeight::Exact	story	Every choice of a command has a control
+prose MarkdownFlavor::CommonMark	story	Every choice of a command has a control
+prose ParagraphField::KeepTogether	story	Every choice of a command has a control
+prose ParagraphField::KeepWithNext	story	Every choice of a command has a control
+prose ParagraphField::LoneLines	story	Every choice of a command has a control
+prose PatternKind::Regex	story	The later writing set
+prose StyleEdit::ResetParagraph	story	Every choice of a command has a control
+prose TabLeader::Dashed	story	Every choice of a command has a control
+prose TabLeader::Dotted	story	Every choice of a command has a control
+prose TabLeader::Line	story	Every choice of a command has a control
+prose DateFieldFormat::Iso	story	Every choice of a command has a control
+prose DateFieldFormat::Short	story	Every choice of a command has a control
+toile BoolOp::Exclude	story	Every choice of a command has a control
+toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
+toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
+toile ConnectorKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
+toile DocType::Settings	engine	the account alone holds a settings document, and no board links to it
+toile ElementKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
+toile ElementKind::Drawing	engine	a stroke has a command of its own	ToileCommand::CommitStroke
+toile ElementKind::Frame	engine	a frame has a command of its own	ToileCommand::DrawFrame
+toile ElementKind::Group	engine	a group has a command of its own	ToileCommand::GroupElements
+toile ElementKind::Image	engine	the Logic thread places a picture once its file is stored
+toile FontFamily::Other	story	A user adds a font to a document
+toile InitContent::Image	engine	the Logic thread places a picture once its file is stored
+toile InitContent::None	engine	a shape and a frame have a command of their own, and no page draws another element empty	ToileCommand::DrawShape
+toile MediaRef::*	engine	the Logic thread knows where the file of a picture stands
+toile ShapeKind::Ellipse	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Flow	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Line	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Triangle	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile Sources::Keep	story	Every choice of a command has a control
+toile ZTarget::Index	story	Every choice of a command has a control
+trame CellFormat::Custom	story	A user types a number format
+trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
+trame CondFormatKind::BottomN	story	Data tools, second pass
+trame CondFormatKind::BottomNPercent	story	Data tools, second pass
+trame CondFormatKind::ColorScale2	story	Data tools, second pass
+trame CondFormatKind::ColorScale3	story	Data tools, second pass
+trame CondFormatKind::DataBar	story	Data tools, second pass
+trame CondFormatKind::TopN	story	Data tools, second pass
+trame CondFormatKind::TopNPercent	story	Data tools, second pass
+trame FontFamily::Other	story	A user adds a font to a document
+MurmureEvent::Interop	story	Chat import
+MurmureEvent::SnapshotDropped	story	Every choice of a command has a control
+TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list
+UiEvent::Activity	story	Every choice of a command has a control

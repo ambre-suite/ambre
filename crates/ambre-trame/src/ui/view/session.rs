@@ -544,6 +544,7 @@ impl TrameView {
                 self.cancel_edit();
                 self.text_input.focus();
             }
+            FormulaAction::Leave => self.text_input.focus(),
         }
     }
 

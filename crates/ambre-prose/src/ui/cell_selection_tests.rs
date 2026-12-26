@@ -174,6 +174,12 @@ fn the_view_names_a_caret_in_a_cell_a_selection_of_cells_or_nothing() {
     assert_eq!(page.ui.table_focus(), TableFocus::Outside);
     page.ui.set_caret((page.cell(1, 1), Pos::<DocChar>::ZERO));
     assert_eq!(page.ui.table_focus(), TableFocus::Caret);
+    page.ui.cursor = Some(CursorPosition {
+        block_id: page.cell(1, 1),
+        offset: Pos::<DocChar>::new(1),
+        anchor: Some((page.cell(1, 1), Pos::<DocChar>::ZERO)),
+    });
+    assert_eq!(page.ui.table_focus(), TableFocus::Text, "text in one cell");
     page.drag((0, 0), (1, 1));
     assert_eq!(
         page.ui.table_focus(),

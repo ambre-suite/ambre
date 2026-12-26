@@ -249,23 +249,20 @@ pub fn main() {
     // on the rotate handle). `None` falls back to the tool's base cursor.
     let toile_cursor = RwSignal::new(None::<ambre_toile::ui::palette::CanvasCursor>);
     // Toile style inspector (`toile-styles`): the view publishes the selection's
-    // common style into `toile_style_model`. It drains a whole-style edit from
-    // `toile_restyle`, exactly like the context-menu pair above.
+    // common style into `toile_style_model`. It drains the one-field writes of
+    // the panel and of the selection bar from `toile_panel_edits`.
     let toile_style_model = RwSignal::new(None::<toile_chrome::StyleModel>);
-    let toile_restyle = RwSignal::new(None::<ambre_toile::message::ElementStyle>);
-    let toile_place = RwSignal::new(None::<ambre_toile::ui::panel::PlaceEdit>);
+    let toile_panel_edits = RwSignal::new(Vec::<ambre_toile::ui::panel::PanelEdit>::new());
     let toile_board = RwSignal::new(ambre_toile::ui::grid::BoardLook::default());
     // Floating selection toolbar (`toile-styles`): the view republishes its placement
-    // into `toile_float_bar` each frame. It drains single-field style edits from
-    // `toile_quick_style`, mirroring the inspector's model / restyle pair.
+    // into `toile_float_bar` each frame.
     let toile_float_bar = RwSignal::new(None::<toile_chrome::FloatBar>);
-    let toile_quick_style = RwSignal::new(None::<toile_chrome::StyleEdit>);
     // Each floating surface of the shell measures what it covers; a fit reads
     // it (`CHROME-171`, `ZOOM-011`). One cover per page.
     let shell_cover = RwSignal::new(ambre_client_core::cover::Cover::default());
     // Comments (`toile-comments`): the panel and the drop composer read what
     // the view published. They write back one intent at a time, the same seam
-    // as the inspector's model / restyle pair.
+    // as the panel's model / edits pair.
     let toile_comments = toile_chrome::CommentSignals {
         panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         list: RwSignal::new(Vec::new()),
@@ -328,10 +325,8 @@ pub fn main() {
         board: toile_board,
         sel_stats: sel_stats_toile,
         style_model: toile_style_model,
-        restyle: toile_restyle,
-        place: toile_place,
+        panel_edits: toile_panel_edits,
         float_bar: toile_float_bar,
-        quick_style: toile_quick_style,
         comments: toile_comments,
         deck: toile_deck,
         dropped_file: toile_dropped_file,
@@ -1245,9 +1240,7 @@ pub fn main() {
     let ch_toile_zoom = RwSignal::new(Scale::<Board, View>::ONE);
     let ch_toile_sel_stats = RwSignal::new(None::<toile_chrome::SelStats>);
     let ch_toile_style_model = RwSignal::new(None::<toile_chrome::StyleModel>);
-    let ch_toile_restyle = RwSignal::new(None::<ambre_toile::message::ElementStyle>);
     let ch_toile_float_bar = RwSignal::new(None::<toile_chrome::FloatBar>);
-    let ch_toile_quick_style = RwSignal::new(None::<toile_chrome::StyleEdit>);
     let ch_toile_comments = toile_chrome::CommentSignals {
         panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         list: RwSignal::new(Vec::new()),
@@ -1315,10 +1308,8 @@ pub fn main() {
                         board: RwSignal::new(ambre_toile::ui::grid::BoardLook::default()),
                         sel_stats: ch_toile_sel_stats,
                         style_model: ch_toile_style_model,
-                        restyle: ch_toile_restyle,
-                        place: RwSignal::new(None),
+                        panel_edits: RwSignal::new(Vec::new()),
                         float_bar: ch_toile_float_bar,
-                        quick_style: ch_toile_quick_style,
                         comments: ch_toile_comments,
                         deck: ch_toile_deck,
                         dropped_file: ch_toile_dropped_file,

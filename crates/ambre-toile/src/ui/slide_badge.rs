@@ -11,6 +11,7 @@ use ambre_draw::{Affine, Brush, DrawSurface, FontContext, Point, PositionedLayou
 use super::render::{FRAME_TITLE_GAP, FRAME_TITLE_HEIGHT, FrameTitle, frame_title_box};
 use super::tool::world_rect_to_screen;
 use super::viewport::ViewportTransform;
+use super::walk::BoardWalk;
 use crate::message::{DisplayElement, DisplayNode, DisplayViewport};
 
 /// The band of one frame's title: after its slide number when the show plays
@@ -66,30 +67,87 @@ pub(super) fn paint_slide_badges<S: DrawSurface>(
             &Brush::Solid(palette.selection),
         );
         let label = format!("{}", rank.number());
-        let layout = text_cache.get_or_build(
-            font_cx,
+        paint_label(
+            surface,
+            centre,
             &label,
-            ambre_canvas::Look::body(
-                ambre_core::Px::<ambre_core::View>::new(FRAME_TITLE_HEIGHT.get() * 0.85),
-                ambre_core::Px::<ambre_core::View>::new(f32::MAX),
-            ),
+            palette,
+            BoardWalk {
+                font_cx: &mut *font_cx,
+                text_cache: &mut *text_cache,
+            },
         );
-        let width = f64::from(layout.width());
-        let height = f64::from(layout.height());
-        for line in layout.lines() {
-            for item in line.items() {
-                let PositionedLayoutItem::GlyphRun(run) = item else {
-                    continue;
-                };
-                let tx = centre.x - width / 2.0 + run.offset() as f64;
-                let ty = centre.y - height / 2.0 + run.baseline() as f64;
-                surface.draw_glyphs(
-                    &run,
-                    ambre_draw::LayoutText::whole(&label),
-                    &Brush::Solid(palette.content_bg),
-                    Affine::translate((tx, ty)),
-                );
-            }
+    }
+}
+
+/// The size a drawn frame would take, in whole board units: `640 x 360`.
+fn frame_size_label(rect: Rect) -> String {
+    format!("{:.0} \u{d7} {:.0}", rect.width(), rect.height())
+}
+
+/// Paint the size of the frame a drag draws, centred under its box
+/// (`TOILE-UI-549`).
+pub(super) fn paint_frame_size<S: DrawSurface>(
+    surface: &mut S,
+    rect: Rect,
+    cam: &ViewportTransform,
+    palette: &Palette,
+    walk: BoardWalk<'_>,
+) {
+    let screen = world_rect_to_screen(rect, cam);
+    let label = frame_size_label(rect);
+    let gap = f64::from(FRAME_TITLE_GAP.get());
+    let tall = f64::from(SLIDE_BADGE.get());
+    let centre = Point::new(screen.center().x, screen.y1 + gap + tall / 2.0);
+    let wide = f64::from(label_layout(&label, walk.font_cx, walk.text_cache).width()) + 2.0 * gap;
+    let chip = Rect::from_center_size(centre, (wide, tall));
+    surface.fill_path(
+        &kurbo::Shape::to_path(&chip.to_rounded_rect(tall / 4.0), 0.1),
+        &Brush::Solid(palette.selection),
+    );
+    paint_label(surface, centre, &label, palette, walk);
+}
+
+/// The layout of a short label, a little smaller than a frame title.
+fn label_layout<'c>(
+    label: &str,
+    font_cx: &mut FontContext,
+    text_cache: &'c mut TextCache,
+) -> &'c ambre_draw::Layout<Brush> {
+    text_cache.get_or_build(
+        font_cx,
+        label,
+        ambre_canvas::Look::body(
+            ambre_core::Px::<ambre_core::View>::new(FRAME_TITLE_HEIGHT.get() * 0.85),
+            ambre_core::Px::<ambre_core::View>::new(f32::MAX),
+        ),
+    )
+}
+
+/// Paint `label` centred on `centre`, in the colour that reads on the accent.
+fn paint_label<S: DrawSurface>(
+    surface: &mut S,
+    centre: Point,
+    label: &str,
+    palette: &Palette,
+    walk: BoardWalk<'_>,
+) {
+    let layout = label_layout(label, walk.font_cx, walk.text_cache);
+    let width = f64::from(layout.width());
+    let height = f64::from(layout.height());
+    for line in layout.lines() {
+        for item in line.items() {
+            let PositionedLayoutItem::GlyphRun(run) = item else {
+                continue;
+            };
+            let tx = centre.x - width / 2.0 + run.offset() as f64;
+            let ty = centre.y - height / 2.0 + run.baseline() as f64;
+            surface.draw_glyphs(
+                &run,
+                ambre_draw::LayoutText::whole(label),
+                &Brush::Solid(palette.content_bg),
+                Affine::translate((tx, ty)),
+            );
         }
     }
 }

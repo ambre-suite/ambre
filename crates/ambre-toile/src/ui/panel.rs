@@ -13,9 +13,11 @@
 
 use ambre_commands::{Property, Reach, words};
 use ambre_core::id::{Element, Id};
-use ambre_core::{Board, Count, PanelSections, Properties, Px, Radians, StaticKey};
+use ambre_core::{Count, PanelSections, Properties, Radians, StaticKey};
 
-use crate::message::{ElementKind, Elements, ShapeKind, ToileCommand};
+use crate::message::{
+    ElementKind, Elements, FlowShape, LayoutEdit, LookEdit, PlaceField, ShapeKind, TextEdit,
+};
 
 use super::menu;
 use super::style::{StyleModel, Styled};
@@ -32,6 +34,14 @@ pub const FRAMES: StaticKey<PanelSections> = StaticKey::new("toile.frames");
 pub const POSITION: StaticKey<PanelSections> = StaticKey::new("toile.position");
 /// The fill, the stroke and the opacity of the selected shapes.
 pub const SHAPE: StaticKey<PanelSections> = StaticKey::new("toile.shape");
+/// The link of the one selected element (`TOILE-UI-563`).
+pub const LINK: StaticKey<PanelSections> = StaticKey::new("toile.link");
+/// The reactions of the user on the selected elements (`TOILE-UI-563`).
+pub const REACTIONS: StaticKey<PanelSections> = StaticKey::new("toile.reactions");
+/// The layout rule of a lone selected frame (`TOILE-UI-572`).
+pub const LAYOUT_RULE: StaticKey<PanelSections> = StaticKey::new("toile.layout");
+/// The three combinations of two shapes or more (`TOILE-FEAT-018`).
+pub const COMBINED: StaticKey<PanelSections> = StaticKey::new("toile.combined");
 /// The text of the selected shapes.
 pub const TEXT: StaticKey<PanelSections> = StaticKey::new("toile.text");
 /// The alignment and the distribution of two elements or more (`CHROME-430`).
@@ -50,6 +60,22 @@ pub const STROKE: StaticKey<Properties> = StaticKey::new("toile.style.stroke");
 pub const STROKE_WIDTH: StaticKey<Properties> = StaticKey::new("toile.style.stroke_width");
 /// The opacity of an element.
 pub const OPACITY: StaticKey<Properties> = StaticKey::new("toile.style.opacity");
+/// The emoji the user has on an element.
+pub const REACT: StaticKey<Properties> = StaticKey::new("toile.react");
+/// The three combinations of the selected shapes.
+pub const COMBINE: StaticKey<Properties> = StaticKey::new("toile.combine");
+/// Where a frame runs its content, or that it leaves it.
+pub const LAYOUT: StaticKey<Properties> = StaticKey::new("toile.layout.direction");
+/// Whether a frame, its content or neither changes size.
+pub const LAYOUT_SIZE: StaticKey<Properties> = StaticKey::new("toile.layout.size");
+/// Where the content sits along the direction.
+pub const LAYOUT_ALONG: StaticKey<Properties> = StaticKey::new("toile.layout.along");
+/// Where the content sits across the direction.
+pub const LAYOUT_ACROSS: StaticKey<Properties> = StaticKey::new("toile.layout.across");
+/// The room between two elements of a laid-out frame.
+pub const LAYOUT_GAP: StaticKey<Properties> = StaticKey::new("toile.layout.gap");
+/// The room between the edge of a laid-out frame and its content.
+pub const LAYOUT_PADDING: StaticKey<Properties> = StaticKey::new("toile.layout.padding");
 /// The colour of a text.
 pub const TEXT_COLOUR: StaticKey<Properties> = StaticKey::new("toile.style.text_colour");
 /// The font family of a text.
@@ -72,6 +98,9 @@ pub const PLACE_TEXT: StaticKey<Properties> = StaticKey::new("toile.text.place")
 pub const BULLETS: StaticKey<Properties> = StaticKey::new("toile.text.bullets");
 /// Whether the paragraphs of a text take a number.
 pub const NUMBERS: StaticKey<Properties> = StaticKey::new("toile.text.numbers");
+/// Which numbers or letters count the paragraphs of a list
+/// (`TOILE-UI-580`).
+pub const NUMBERING: StaticKey<Properties> = StaticKey::new("toile.text.numbering");
 /// One level out, for the items of a list.
 pub const LEVEL_OUT: StaticKey<Properties> = StaticKey::new("toile.text.level_out");
 /// One level in, for the items of a list.
@@ -129,6 +158,14 @@ properties! {
     STROKE: STROKE, words!("Stroke");
     STROKE_WIDTH: STROKE_WIDTH, words!("Stroke width");
     OPACITY: OPACITY, words!("Opacity");
+    REACT: REACT, words!("React");
+    COMBINE: COMBINE, words!("Combine the shapes");
+    LAYOUT: LAYOUT, words!("Layout");
+    LAYOUT_SIZE: LAYOUT_SIZE, words!("Size");
+    LAYOUT_ALONG: LAYOUT_ALONG, words!("Along");
+    LAYOUT_ACROSS: LAYOUT_ACROSS, words!("Across");
+    LAYOUT_GAP: LAYOUT_GAP, words!("Gap");
+    LAYOUT_PADDING: LAYOUT_PADDING, words!("Padding");
     TEXT_COLOUR: TEXT_COLOUR, words!("Text colour");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Size");
@@ -140,6 +177,7 @@ properties! {
     PLACE_TEXT: PLACE_TEXT, words!("Vertical alignment");
     BULLETS: BULLETS, words!("Bulleted list");
     NUMBERS: NUMBERS, words!("Numbered list");
+    NUMBERING: NUMBERING, words!("Kinds of number");
     LEVEL_OUT: LEVEL_OUT, words!("Decrease indent");
     LEVEL_IN: LEVEL_IN, words!("Increase indent");
     X: X, words!("X");
@@ -161,56 +199,27 @@ pub struct Placement {
     pub frame: kurbo::Rect,
     /// Its rotation about the centre of the box.
     pub rotation: Radians,
+    /// Who places it: the panel shows the place of an element its frame lays
+    /// out, and does not edit it (`TOILE-UI-578`).
+    pub placed_by: crate::message::PlacedBy,
 }
 
-/// One field of the position section, with the value the user wrote.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum PlaceField {
-    /// The left edge.
-    X(Px<Board>),
-    /// The top edge.
-    Y(Px<Board>),
-    /// The width, from the left edge.
-    Width(Px<Board>),
-    /// The height, from the top edge.
-    Height(Px<Board>),
-    /// The rotation.
-    Rotation(Radians),
-}
-
-/// A write of the position section: the shape as the panel showed it, and
-/// the one field the user changed.
+/// One write of the panel or of the selection bar: the field the user changed,
+/// and nothing else the surface showed (`CHROME-688`). It names what the
+/// surface showed then (`TOILE-UI-540`). The writes wait in one queue, so none
+/// that leaves before the next frame replaces another.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PlaceEdit {
-    /// The shape before the write.
-    pub placement: Placement,
-    /// The field the user changed.
-    pub field: PlaceField,
-}
-
-impl PlaceEdit {
-    /// The one command the write sends, so one write is one undo step
-    /// (`CHROME-248`). A place moves the box and keeps its size; a size keeps
-    /// the top-left corner. `None` for a size of zero or less, which would
-    /// flip the box, and for an angle that is no number.
-    #[must_use]
-    pub fn command(&self) -> Option<ToileCommand> {
-        let r = self.placement.frame;
-        let id = self.placement.id.clone();
-        let new = match self.field {
-            PlaceField::X(x) => r.with_origin((x.get(), r.y0)),
-            PlaceField::Y(y) => r.with_origin((r.x0, y.get())),
-            PlaceField::Width(w) if w.get() > 0.0 => r.with_size((w.get(), r.height())),
-            PlaceField::Height(h) if h.get() > 0.0 => r.with_size((r.width(), h.get())),
-            PlaceField::Width(_) | PlaceField::Height(_) => return None,
-            PlaceField::Rotation(radians) => {
-                return radians
-                    .is_finite()
-                    .then_some(ToileCommand::RotateElement { id, radians });
-            }
-        };
-        Some(ToileCommand::ResizeElement { id, new })
-    }
+pub enum PanelEdit {
+    /// The fields of the look changed in one gesture.
+    Look(Styled, Vec<LookEdit>),
+    /// One change of the look of the letters under edit or of the whole texts
+    /// selected (`TOILE-UI-514`).
+    Text(Styled, TextEdit),
+    /// One field of the place of the shape the panel shows (`CHROME-248`).
+    Place(Id<Element>, PlaceField),
+    /// One field of the layout rule of the frame the panel shows
+    /// (`TOILE-UI-572`).
+    Layout(Id<Element>, LayoutEdit),
 }
 
 /// The title of a property no table describes.
@@ -270,6 +279,10 @@ pub fn kind_name(kind: ElementKind) -> &'static str {
         ElementKind::Shape(ShapeKind::Rect) => tr!("Rectangle"),
         ElementKind::Shape(ShapeKind::Ellipse) => tr!("Ellipse"),
         ElementKind::Shape(ShapeKind::Triangle) => tr!("Triangle"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Diamond)) => tr!("Diamond"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Parallelogram)) => tr!("Parallelogram"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Cylinder)) => tr!("Cylinder"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Hexagon)) => tr!("Hexagon"),
         ElementKind::Shape(ShapeKind::Line) => tr!("Line"),
         ElementKind::Shape(ShapeKind::Path) => tr!("Path"),
         ElementKind::Text => tr!("Text"),
@@ -321,18 +334,13 @@ impl PanelKind {
     /// The kind of the selection the style model describes.
     #[must_use]
     pub fn of(model: Option<&StyleModel>) -> Self {
-        if model
-            .and_then(|m| m.text)
-            .is_some_and(|text| text.letters.is_some())
-        {
-            return Self::Text;
-        }
-        match model.map(|m| (m.kind, m.placement.is_some(), m.lone.is_some())) {
+        match model.map(|m| (&m.on, m.placement.is_some(), m.lone.is_some())) {
             None => Self::Board,
-            Some((Styled::Elements, true, _)) => Self::Placed,
-            Some((Styled::Elements, false, true)) => Self::Shape,
-            Some((Styled::Elements, false, false)) => Self::Several,
-            Some((Styled::Arrow, _, _)) => Self::Connector,
+            Some((Styled::Letters(_), _, _)) => Self::Text,
+            Some((Styled::Elements(_), true, _)) => Self::Placed,
+            Some((Styled::Elements(_), false, true)) => Self::Shape,
+            Some((Styled::Elements(_), false, false)) => Self::Several,
+            Some((Styled::Arrows(_), _, _)) => Self::Connector,
         }
     }
 
@@ -393,25 +401,27 @@ impl PanelKind {
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
             Self::Board => &[SLIDES, BOARD, FRAMES],
-            Self::Shape => &[SHAPE, TEXT, ARRANGE],
-            Self::Placed => &[SHAPE, TEXT, ARRANGE, POSITION],
-            Self::Several => &[SHAPE, TEXT, ALIGN, ARRANGE],
+            Self::Shape => &[SHAPE, LINK, REACTIONS, TEXT, ARRANGE],
+            Self::Placed => &[SHAPE, LINK, REACTIONS, TEXT, ARRANGE, POSITION],
+            Self::Several => &[SHAPE, REACTIONS, TEXT, ALIGN, COMBINED, ARRANGE],
             Self::Connector => &[CONNECTOR],
             Self::Text => &[TEXT],
         }
     }
 
     /// The sections the panel shows for the selection `model` describes. A
-    /// lone frame shows its speaker notes first (`TOILE-UI-491`), then the
-    /// sections of its kind.
+    /// lone frame shows its speaker notes first (`TOILE-UI-491`), then its
+    /// layout unless a lock holds it, then the sections of its kind.
     #[must_use]
     pub fn sections_for(model: Option<&StyleModel>) -> Vec<StaticKey<PanelSections>> {
         let lone_frame = model
             .and_then(|m| m.lone.as_ref())
             .is_some_and(|lone| lone.kind == ElementKind::Frame);
         let notes = lone_frame.then_some(NOTES);
+        let laid = model.is_some_and(|m| m.layout.is_some());
         notes
             .into_iter()
+            .chain(laid.then_some(LAYOUT_RULE))
             .chain(Self::of(model).sections().iter().copied())
             .collect()
     }
@@ -426,7 +436,8 @@ impl PanelKind {
         match self {
             Self::Shape | Self::Placed => BAR,
             Self::Several => BAR_SEVERAL,
-            Self::Board | Self::Connector | Self::Text => &[],
+            Self::Connector => BAR_ARROW,
+            Self::Board | Self::Text => &[],
         }
     }
 
@@ -436,16 +447,42 @@ impl PanelKind {
     pub fn bar_style(self) -> usize {
         match self {
             Self::Shape | Self::Placed => BAR_STYLE,
-            Self::Several => BAR_STYLE - 1,
-            Self::Board | Self::Connector | Self::Text => 0,
+            Self::Several => BAR_SEVERAL_STYLE,
+            Self::Connector => BAR_ARROW_STYLE,
+            Self::Board | Self::Text => 0,
         }
     }
 
-    /// Whether the text section ends on the row that opens the text
-    /// (`CHROME-340`, `CHROME-433`).
+    /// Whether the selection `model` describes offers to open its text and to
+    /// set its link (`CHROME-340`, `CHROME-433`). It is one element, and no
+    /// lock holds it (`TOILE-UI-564`).
     #[must_use]
-    pub fn opens_text(self) -> bool {
-        matches!(self, Self::Shape | Self::Placed)
+    pub fn opens(model: Option<&StyleModel>) -> bool {
+        matches!(Self::of(model), Self::Shape | Self::Placed)
+            && model.is_some_and(|m| !m.locks.any_locked())
+    }
+
+    /// The entries of [`Self::bar`] that apply to the selection `model`
+    /// describes. `locks` picks the lock or the unlock, and a locked element
+    /// drops its text and its link (`TOILE-UI-564`). A note alone takes a vote.
+    #[must_use]
+    pub fn bar_of(model: Option<&StyleModel>, locks: menu::LockMix) -> Vec<Reach> {
+        let opens = Self::opens(model);
+        Self::of(model)
+            .bar()
+            .iter()
+            .copied()
+            .filter(|reach| match *reach {
+                Reach::Command(menu::LOCK) => locks.any_unlocked(),
+                Reach::Command(menu::UNLOCK) => locks.any_locked(),
+                Reach::Command(menu::EDIT_TEXT) => opens || Self::of(model) == Self::Connector,
+                Reach::Command(super::menu_bar::LINK_SET) => opens,
+                Reach::Command(menu::VOTE) => {
+                    model.is_some_and(|m| m.marks.votable == super::marks::Votable::Yes)
+                }
+                _ => true,
+            })
+            .collect()
     }
 }
 
@@ -455,6 +492,9 @@ pub const BAR: &[Reach] = &[
     Reach::Property(FILL),
     Reach::Property(STROKE),
     Reach::Command(menu::EDIT_TEXT),
+    Reach::Command(super::menu_bar::LINK_SET),
+    Reach::Property(REACT),
+    Reach::Command(menu::VOTE),
     Reach::Command(menu::DUPLICATE),
     Reach::Command(menu::BRING_FRONT),
     Reach::Command(menu::LOCK),
@@ -462,11 +502,13 @@ pub const BAR: &[Reach] = &[
     Reach::Command(menu::DELETE),
 ];
 
-/// The context bar of two elements or more: [`BAR`] with no text
-/// (`CHROME-451`).
+/// The context bar of two elements or more: [`BAR`] with the combinations, and
+/// with no text and no link (`CHROME-451`, `TOILE-UI-563`, `TOILE-FEAT-018`).
 pub const BAR_SEVERAL: &[Reach] = &[
     Reach::Property(FILL),
     Reach::Property(STROKE),
+    Reach::Property(REACT),
+    Reach::Property(COMBINE),
     Reach::Command(menu::DUPLICATE),
     Reach::Command(menu::BRING_FRONT),
     Reach::Command(menu::LOCK),
@@ -474,8 +516,29 @@ pub const BAR_SEVERAL: &[Reach] = &[
     Reach::Command(menu::DELETE),
 ];
 
+/// The context bar of the selected arrows: the kind of line, the arrowheads
+/// and the stroke, then the actions (`TOILE-UI-559`).
+pub const BAR_ARROW: &[Reach] = &[
+    Reach::Command(super::arrow::LINE_STRAIGHT),
+    Reach::Command(super::arrow::LINE_ELBOW),
+    Reach::Command(super::arrow::LINE_CURVED),
+    Reach::Command(super::arrow::HEAD_START),
+    Reach::Command(super::arrow::HEAD_END),
+    Reach::Property(STROKE),
+    Reach::Command(menu::EDIT_TEXT),
+    Reach::Command(menu::BRING_FRONT),
+    Reach::Command(menu::DELETE),
+];
+
+/// How many entries of [`BAR_ARROW`] style the arrows, before its separator.
+pub const BAR_ARROW_STYLE: usize = 6;
+
+/// How many entries of [`BAR_SEVERAL`] style the elements, before its
+/// separator.
+pub const BAR_SEVERAL_STYLE: usize = 4;
+
 /// How many entries of [`BAR`] style the selection, before its separator.
-pub const BAR_STYLE: usize = 3;
+pub const BAR_STYLE: usize = 6;
 
 /// The bar of four stacking orders that opens the arrange section, as icons
 /// (`CHROME-438`).
@@ -503,14 +566,19 @@ pub const ALIGNED: [&[StaticKey<ambre_core::Commands>]; 3] = [
     &[menu::DISTRIBUTE_H, menu::DISTRIBUTE_V],
 ];
 
-/// Whether the panel shows `id` in a row of its own, in the arrange or the
-/// Align section (`CHROME-337`, `CHROME-431`).
+/// Whether the panel shows `id` in a row of its own. The arrange and the
+/// Align sections do (`CHROME-337`, `CHROME-431`), and so do the link, the
+/// reactions (`TOILE-UI-563`) and the combinations (`TOILE-FEAT-018`).
 #[must_use]
 pub fn shown_on_its_own(id: &StaticKey<ambre_core::Commands>) -> bool {
     ORDER.contains(id)
         || ELEMENT.contains(id)
         || ACTIONS.contains(id)
         || ALIGNED.iter().any(|bar| bar.contains(id))
+        || super::combine::ALL.contains(id)
+        || *id == super::menu_bar::LINK_SET
+        || *id == menu::VOTE
+        || menu::REACTION_EMOJI.iter().any(|(emoji, _)| emoji == id)
 }
 
 /// The further rows of the arrange section, in the order of the menu

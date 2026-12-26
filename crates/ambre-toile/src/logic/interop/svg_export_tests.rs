@@ -1,5 +1,5 @@
 use super::*;
-use crate::logic::document::values::ElementStyle;
+use crate::logic::document::values::{ElementStyle, FlowShape};
 use crate::message::FontSizeChoice;
 use ambre_core::{Px, StoredBoard};
 
@@ -279,4 +279,27 @@ fn auto_sized_text_leaves_at_the_size_it_was_drawn_with() {
     el.style.font.size = FontSizeChoice::AUTO;
     let svg = export_svg(&[el]).document;
     assert!(svg.contains("font-size=\"16\""), "the size drifted: {svg}");
+}
+
+/// `TOILE-IO-222`: a flow shape leaves as the path the board paints, with its
+/// fill and its stroke.
+#[test]
+fn a_flow_shape_leaves_as_the_path_the_board_paints() {
+    for shape in [
+        FlowShape::Diamond,
+        FlowShape::Parallelogram,
+        FlowShape::Cylinder,
+        FlowShape::Hexagon,
+    ] {
+        let el = ExportElement {
+            kind: ElementKind::Shape(ShapeKind::Flow(shape)),
+            ..rect_el()
+        };
+        let painted = shape.drawing(el.rect).to_svg();
+        let svg = export_svg(&[el]).document;
+        assert!(
+            svg.contains(&format!("<path d=\"{painted}\" fill=\"#3366cc\"")),
+            "{shape:?}: {svg}"
+        );
+    }
 }

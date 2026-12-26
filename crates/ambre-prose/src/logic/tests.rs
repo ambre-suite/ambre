@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::gestures;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::DocChar;
 use crate::message::{
@@ -80,15 +81,15 @@ fn a_mark_value_the_grammar_refuses_is_not_a_range_failure() {
         pos: Pos::<DocChar>::ZERO,
         text: "text".to_owned(),
     });
-    let outcome = state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..4),
-        key: "fs".into(),
-        value: Some(crate::logic::document::mark::test_value("huge")),
-    });
+    let outcome = state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..4),
+        "fs".into(),
+        Some(crate::logic::document::mark::test_value("huge")),
+    ));
     let error = refusal(&outcome);
     assert!(matches!(error.refused, RefusedAction::Command(_)));
-    assert_eq!(error.refused.label(), "applying the style");
+    assert_eq!(error.refused.label(), "formatting the selection");
     assert_eq!(
         error.reason,
         ProseRefusal::BadMarkValue {

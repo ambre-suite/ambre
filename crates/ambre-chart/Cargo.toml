@@ -1,0 +1,33 @@
+[package]
+name = "ambre-chart"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+description = "The charts of a sheet and of a board: definition, scales, reduction and painter"
+
+# No CRDT, no GPU and no application (`CHART-001`). The Logic thread reduces a
+# chart, and each back end of `DrawSurface` draws it.
+
+[features]
+default = ["paint"]
+# The painter. A file codec takes the model without it.
+paint = ["dep:ambre-draw", "dep:kurbo", "dep:parley"]
+
+[dependencies]
+ambre-core = { path = "../ambre-core" }
+ambre-client-core = { path = "../ambre-client-core" }
+ambre-draw = { path = "../ambre-draw", optional = true }
+kurbo = { workspace = true, optional = true }
+parley = { workspace = true, optional = true }
+# A reduced chart crosses from the Logic thread to the UI thread.
+serde = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+ambre-draw = { path = "../ambre-draw", features = ["testing"] }
+
+# proptest pulls `wait-timeout`, which does not build on wasm32.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

@@ -27,10 +27,21 @@ pub enum DateFieldFormat {
 }
 
 /// Which of the two blocks of a side a field insertion targets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum HfTarget {
     Regular,
     FirstPage,
+}
+
+impl HfTarget {
+    /// The one of a regular and a first page's own that the target names.
+    #[must_use]
+    pub fn pick<T>(self, (regular, first): (T, T)) -> T {
+        match self {
+            Self::Regular => regular,
+            Self::FirstPage => first,
+        }
+    }
 }
 
 /// The four band blocks and their settings, as the view needs them to aim

@@ -256,6 +256,7 @@ impl SyncState {
             }
             SyncEvent::DocumentList {
                 id,
+                asked,
                 documents,
                 limits,
             } => {
@@ -264,7 +265,11 @@ impl SyncState {
                 if limits.cap.is_some_and(|space| !space.is_full()) {
                     self.release_capped();
                 }
-                self.reply(id, RestEvent::DocumentList { documents, limits });
+                // A later listing is on its way, and may follow a delete this
+                // one was read before (`SYNC-405`).
+                if asked == self.documents_asked.latest() {
+                    self.reply(id, RestEvent::DocumentList { documents, limits });
+                }
             }
             SyncEvent::Done { id, evt } => self.reply(id, evt),
             // A Murmure open that raced an open under another type installs

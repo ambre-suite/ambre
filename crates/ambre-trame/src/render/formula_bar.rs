@@ -19,4 +19,6 @@ pub enum FormulaAction {
     /// keeping the selection and active cell put.
     CommitFill,
     Cancel,
+    /// Give the focus back to the grid, and leave an open edit as it is.
+    Leave,
 }

@@ -26,6 +26,53 @@ ambre_core::define_flag! {
     }
 }
 
+/// The undo and the redo of the booted application: the two commands, and
+/// whether the history holds a step for each (`UNDO-006`).
+#[derive(Clone, Copy)]
+pub struct HistoryReach {
+    /// The undo command of the table.
+    pub undo: &'static Command,
+    /// The redo command of the table.
+    pub redo: &'static Command,
+    /// Whether there is a step to undo.
+    pub can_undo: Signal<crate::Availability>,
+    /// Whether there is a step to redo.
+    pub can_redo: Signal<crate::Availability>,
+}
+
+/// Undo and Redo in the header of a phone, which has no chord for them
+/// (`CHROME-713`). They stay in place with nothing to take back, disabled. The
+/// stylesheet shows them under the phone width alone.
+///
+/// A press keeps the focus where it is, so the keyboard stays up. A disabled
+/// button takes no event, so the group prevents the default for both.
+#[component]
+pub fn HistoryButtons(
+    history: HistoryReach,
+    /// The one command path of the shell.
+    on_command: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
+    let button = move |command: &'static Command, icon, availability| {
+        view! {
+            <crate::IconButton
+                icon=icon
+                tip=Signal::stored(crate::CommandTip::of(command))
+                availability=availability
+                look=crate::IconLook::Ghost
+                on_press=Callback::new(move |()| on_command.run(command.id))
+            />
+        }
+    };
+    view! {
+        <crate::WriterOnly>
+            <span class="ambre-header-history" on:mousedown=move |ev| ev.prevent_default()>
+                {button(history.undo, icondata::LuUndo2, history.can_undo)}
+                {button(history.redo, icondata::LuRedo2, history.can_redo)}
+            </span>
+        </crate::WriterOnly>
+    }
+}
+
 /// The words the search field shows, and its accessible name.
 pub const SEARCH_LABEL: ambre_commands::TitleWords = ambre_commands::words!("Search for a command");
 

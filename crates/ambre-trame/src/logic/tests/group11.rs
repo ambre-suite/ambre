@@ -7,6 +7,7 @@ use crate::logic::document::schema::{
     COL_WIDTH, MATERIALIZE_ROWS, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT,
     ROW_HEIGHT, SheetContainer, SheetRoot, default_sheet,
 };
+use crate::logic::gestures;
 use crate::{FillMode, SelectionKind};
 use ambre_core::Rgb;
 use ambre_core::id::{Id, Sheet};
@@ -14,11 +15,7 @@ use ambre_core::index::Pos;
 use loro::LoroValue;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     state.handle_command(TrameCommand::CommitEdit);
 }
 
@@ -34,12 +31,10 @@ fn select(state: &mut TrameState, row: u32, col: u32, row_end: u32, col_end: u32
 }
 
 fn merge(state: &mut TrameState, row: u32, col: u32, row_end: u32, col_end: u32) -> TrameOutcome {
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)),
-            crate::CellPos::new(Pos::<Row>::new(row_end), Pos::<Col>::new(col_end)),
-        ),
-    })
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)),
+        crate::CellPos::new(Pos::<Row>::new(row_end), Pos::<Col>::new(col_end)),
+    ))
 }
 
 fn range(row: u32, col: u32, row_end: u32, col_end: u32) -> crate::CellRect {
@@ -192,11 +187,7 @@ fn an_unmerge_returns_a_masked_value_to_the_formulas() {
     // A merges A1:A2 while B types into A2: the merged peer masks B's value.
     let merged = merge(&mut a, 0, 0, 1, 0).update.expect("the merge");
     let typed = b
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(0),
-            text: "5".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "5".to_owned())
         .update
         .expect("the typed value");
     a.apply_remote(&typed);
@@ -212,10 +203,7 @@ fn an_unmerge_returns_a_masked_value_to_the_formulas() {
     assert!(b.flush_delta().is_none(), "the detection owes a delta");
     assert_eq!(read_cell(&mut b, 0, 2), "0", "the masked value computed");
 
-    b.handle_command(TrameCommand::UnmergeCells {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-    });
+    b.unmerge_at(Pos::<Row>::new(0), Pos::<Col>::new(0));
     assert_eq!(read_cell(&mut b, 1, 0), "5");
     assert_eq!(read_cell(&mut b, 0, 2), "10", "the freed value is ignored");
 }
@@ -385,11 +373,10 @@ fn a_line_keeps_its_size_and_its_hidden_mark_when_it_moves() {
         col: Pos::<Col>::new(2),
         width: ambre_core::Px::<ambre_core::Doc>::new(150.0),
     });
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id,
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Values(vec!["a".to_owned(), "c".to_owned(), "d".to_owned()]),
-    });
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Values(vec!["a".to_owned(), "c".to_owned(), "d".to_owned()]),
+    );
     assert!(is_filtered(&mut state, 1, 0));
     let (_, heights) = metrics(&mut state, 6);
     let default_height = heights[0];
@@ -407,9 +394,7 @@ fn a_line_keeps_its_size_and_its_hidden_mark_when_it_moves() {
     // Column C is pushed right, moved, then pulled back by a delete.
     let (widths, _) = metrics(&mut state, 6);
     let default_width = widths[0];
-    state.handle_command(TrameCommand::InsertColumn {
-        at: Pos::<Col>::new(0),
-    });
+    state.insert_line(Pos::<Col>::new(0));
     let (widths, _) = metrics(&mut state, 6);
     assert_eq!((widths[2], widths[3]), (default_width, 150.0));
     state.handle_command(TrameCommand::MoveColumn {
@@ -418,9 +403,7 @@ fn a_line_keeps_its_size_and_its_hidden_mark_when_it_moves() {
     });
     let (widths, _) = metrics(&mut state, 6);
     assert_eq!((widths[1], widths[3]), (150.0, default_width));
-    state.handle_command(TrameCommand::DeleteColumn {
-        at: Pos::<Col>::new(0),
-    });
+    state.delete_line(Pos::<Col>::new(0));
     let (widths, _) = metrics(&mut state, 6);
     assert_eq!((widths[0], widths[1]), (150.0, default_width));
 }
@@ -530,11 +513,7 @@ fn a_write_past_the_line_cap_is_refused() {
     // The document's own setup leaves first, so only the write is measured.
     state.flush_delta();
     let before = own_ops(&state);
-    let out = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(cap),
-        col: Pos::<Col>::new(0),
-        text: "far".to_owned(),
-    });
+    let out = state.enter_text(Pos::<Row>::new(cap), Pos::<Col>::new(0), "far".to_owned());
     assert!(out.update.is_none(), "the refused write sent a delta");
     assert!(
         out.display
@@ -738,11 +717,7 @@ fn two_peers_deleting_the_last_two_sheets_keep_one() {
 
     // A writes on the sheet while B adds one: both keep both.
     let from_a = a
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "kept".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "kept".to_owned())
         .update
         .expect("the write");
     let from_b = b
@@ -864,39 +839,43 @@ fn a_step_of_the_history_after_a_peer_moves_the_lines_acts_on_its_own() {
         let corner = |r| CellPos::new(row(r), Pos::<Col>::new(0));
         crate::CellRect::spanning(corner(rows.0), corner(rows.1))
     };
-    let sort = |rows, order| TrameCommand::SortRange {
-        sheet_id: default_sheet(),
-        rect: rect(rows),
-        sort_col: ambre_core::index::Len::<Col>::new(0),
-        order,
-        header: HeaderRow::Absent,
+    let sort = |rows, order| {
+        gestures::sort(
+            rect(rows),
+            ambre_core::index::Len::<Col>::new(0),
+            order,
+            HeaderRow::Absent,
+        )
     };
     let tall = 77.0;
     let own = [
-        TrameCommand::DeleteRow { at: row(2) },
-        TrameCommand::InsertRow { at: row(2) },
+        gestures::delete(row(2)),
+        gestures::insert(row(2)),
         TrameCommand::MoveRow {
             from: row(2),
             to: row(0),
-        },
+        }
+        .into(),
         sort((0, 4), SortOrder::Descending),
         TrameCommand::ResizeRow {
             version: ambre_core::Seq::nth(1),
             sheet_id: default_sheet(),
             row: row(2),
             height: ambre_core::Px::<ambre_core::Doc>::new(tall),
-        },
+        }
+        .into(),
     ];
     let theirs = [
         sort((0, 3), SortOrder::Descending),
         sort((0, 3), SortOrder::Ascending),
-        TrameCommand::InsertRow { at: row(0) },
+        gestures::insert(row(0)),
         TrameCommand::MoveRow {
             from: row(0),
             to: row(3),
-        },
+        }
+        .into(),
     ];
-    for cmd in &own {
+    for (n, cmd) in own.iter().enumerate() {
         for (first, then) in theirs
             .iter()
             .flat_map(|a| theirs.iter().map(move |b| (a, b)))
@@ -906,19 +885,22 @@ fn a_step_of_the_history_after_a_peer_moves_the_lines_acts_on_its_own() {
                 set(&mut base, r, 0, &format!("r{}", r + 1));
             }
             let (mut alice, mut bob) = two_peers(&base);
-            for (mine, peer) in [
+            for (undone, (mine, peer)) in [
                 (cmd.clone(), first),
-                (TrameCommand::Undo, then),
-                (TrameCommand::Redo, first),
-            ] {
+                (TrameCommand::Undo.into(), then),
+                (TrameCommand::Redo.into(), first),
+            ]
+            .into_iter()
+            .enumerate()
+            {
                 let step = format!("{cmd:?}, then {mine:?}, beside {first:?} and {then:?}");
-                let undone = matches!(mine, TrameCommand::Undo);
+                let undone = undone == 1;
                 // An undone move writes nothing when it finds the row in place.
-                if let Some(sent) = alice.handle_command(mine).update {
+                if let Some(sent) = alice.act(mine).update {
                     bob.apply_remote(&sent);
                 }
                 let mut want = vec!["r1", "r2", "r3", "r4", "r5"];
-                if matches!(cmd, TrameCommand::DeleteRow { .. }) && !undone {
+                if n == 0 && !undone {
                     want.remove(2);
                 }
                 for st in [&mut alice, &mut bob] {
@@ -929,11 +911,11 @@ fn a_step_of_the_history_after_a_peer_moves_the_lines_acts_on_its_own() {
                     let heights = metrics(st, 9).1;
                     let high = rows.iter().zip(heights).filter(|(_, h)| *h == tall);
                     let high: Vec<_> = high.map(|(label, _)| label.as_str()).collect();
-                    let sized = matches!(cmd, TrameCommand::ResizeRow { .. }) && !undone;
+                    let sized = n == 4 && !undone;
                     assert_eq!(high, if sized { vec!["r3"] } else { vec![] }, "{step}");
                 }
                 assert_eq!(labels(&mut alice), labels(&mut bob), "{step}");
-                if let Some(delta) = bob.handle_command(peer.clone()).update {
+                if let Some(delta) = bob.act(peer.clone()).update {
                     alice.apply_remote(&delta);
                 }
             }

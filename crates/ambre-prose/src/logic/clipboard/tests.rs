@@ -2,6 +2,7 @@ use super::payload::{MAGIC, Payload};
 use crate::logic::ProseState;
 use crate::logic::document;
 use crate::logic::document::link::HREF_MAX;
+use crate::logic::gestures;
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::logic::text::marked_runs;
 use crate::message::{BlockId, BlockInit, ProseCommand, ProseEvent};
@@ -86,12 +87,12 @@ fn a_rich_paste_keeps_types_and_marks() {
         "Title",
     );
     let bold = append(&mut state, BlockInit::Paragraph, "bold text");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: bold,
-        range: Span::<DocChar>::from_usize_range(0..4),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        bold,
+        Span::<DocChar>::from_usize_range(0..4),
+        "b".into(),
+        None,
+    ));
     let item = append(
         &mut state,
         BlockInit::ListItem {
@@ -378,12 +379,12 @@ fn the_html_half_alone_pastes_what_the_rich_half_does() {
         ((9, 12), "fg", Some("#ff0000")),
         ((17, 23), "a", Some("https://example.com/?a=1&b=2")),
     ] {
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: body,
-            range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
-            key: key.into(),
-            value: value.map(crate::logic::document::mark::test_value),
-        });
+        state.handle_command(gestures::mark(
+            body,
+            Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
+            key.into(),
+            value.map(crate::logic::document::mark::test_value),
+        ));
     }
     append(
         &mut state,

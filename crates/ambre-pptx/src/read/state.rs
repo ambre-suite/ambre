@@ -12,7 +12,7 @@ use super::placeholders::{Placeholder, placeholder_at};
 use super::style::{ColourMap, Palette};
 use super::xml::{self, Element, Ns};
 use crate::PptxError;
-use crate::model::{Item, SlideItems};
+use crate::model::{Item, Site, SlideItems};
 use crate::opc::{Package, PartName, RelKind, RelTarget};
 use crate::report::DeckReport;
 
@@ -182,11 +182,12 @@ pub(super) fn master_type(spelled: &str) -> &str {
 }
 
 /// The items of one slide as the reader collects them, and the ids a
-/// connector names its shapes by.
+/// connector names its shapes by. Each id carries the edge of every
+/// connection site the file numbers on its shape.
 #[derive(Default)]
 pub(super) struct SlideOut {
     pub(super) items: Vec<Item>,
-    pub(super) ids: Vec<(String, Pos<SlideItems>)>,
+    pub(super) ids: Vec<(String, Pos<SlideItems>, &'static [Site])>,
     /// The text of the title placeholder, the slide's name when its own
     /// carries none.
     pub(super) title: Option<String>,

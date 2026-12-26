@@ -232,12 +232,12 @@ fn seed_media_skips_unresolved_hash() {
 #[test]
 fn a_placeholder_token_never_becomes_a_key() {
     let mut st = ToileState::new();
-    let decoded = crate::logic::interop::import_raster(
-        &ambre_core::Payload::<ambre_client_core::FileBytes>::new(solid_png(4, 4)),
-        &crate::logic::interop::Limits::default(),
-    )
-    .expect("a picture");
-    let minted = decoded.media[0].clone();
+    st.command_decoded(import_cmd(
+        ToileImportFormat::Image(ambre_core::MediaType::from("image/png")),
+        ambre_core::Payload::new(solid_png(4, 4)),
+        Point::ZERO,
+    ));
+    let minted = st.pending_imports[0].batch.media[0].clone();
     assert_eq!(minted.media.stored(), None, "{:?}", minted.media);
     let pending = MediaBlob {
         media: MediaRef::Pending(Pos::<ImportSlot>::ZERO.next()),
@@ -262,6 +262,30 @@ use std::io::Cursor;
 
 use crate::logic::command::{Request, ToileEvent, ToileOutcome, ToileRequest};
 use ambre_core::Seq;
+
+impl ToileState {
+    /// Handle `cmd`, then answer the picture decode it asks for, if any.
+    pub(crate) fn command_decoded(&mut self, cmd: ToileCommand) -> ToileOutcome {
+        let out = self.handle_command(cmd);
+        self.answer_decode(out)
+    }
+
+    /// Answer the picture decode `out` asks for, if any, with the images
+    /// engine the host links (`TOILE-IO-131`).
+    pub(crate) fn answer_decode(&mut self, out: ToileOutcome) -> ToileOutcome {
+        let [ToileRequest::DecodePicture { id, request }] = &out.requests[..] else {
+            return out;
+        };
+        let converter =
+            ambre_convert::Converter::load(request.family(), &ambre_core::Payload::new(Vec::new()))
+                .expect("the host links the engine");
+        let thumb = match converter.convert(request) {
+            Ok(ambre_convert::Converted::Pixels(pixels)) => Ok(pixels),
+            _ => Err(ambre_convert::JobFailure::Refused),
+        };
+        self.handle_decoded(*id, thumb)
+    }
+}
 
 /// A minimal solid-color PNG produced with the `image` crate (no fixture).
 fn solid_png(w: u32, h: u32) -> Vec<u8> {
@@ -451,8 +475,8 @@ fn a_figma_board_lands_with_its_frames_and_connectors_in_one_undo() {
         report
             .count(ToileConstruct::Element, Outcome::Carried)
             .get(),
-        14,
-        "the twelve nodes and the frames of the two pages"
+        13,
+        "the eleven nodes and the frames of the two pages"
     );
     for page in ["Page 1", "Page 2"] {
         assert!(
@@ -521,7 +545,7 @@ fn small_webp() -> Vec<u8> {
 
 /// A WebP drop waits on the images module, which decodes it. The board
 /// uploads the PNG of those pixels, at the picture's own size. A PNG drop
-/// waits on nothing.
+/// waits on its thumbnail alone.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_webp_picture_lands_as_the_png_the_images_module_writes() {
@@ -567,102 +591,95 @@ fn small_jpeg(width: u32, height: u32) -> Vec<u8> {
     bytes
 }
 
-/// `TOILE-IO-131`: a JPEG dropped on the board asks the converter thread
-/// for its thumbnail and applies nothing. The answer lands the picture
+/// `TOILE-IO-131`: a JPEG or a PNG dropped on the board asks the converter
+/// thread for its thumbnail and applies nothing. The answer lands the picture
 /// where it was dropped: its file as it came, at its native size, and
 /// the thumbnail as PNG.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn a_jpeg_waits_for_its_thumbnail_then_lands_where_it_was_dropped() {
-    let mut st = ToileState::new();
-    let jpeg = small_jpeg(600, 300);
-    let cmd = import_cmd(
-        ToileImportFormat::Image(ambre_core::MediaType::from("image/jpeg")),
-        ambre_core::Payload::<ambre_client_core::FileBytes>::new(jpeg.clone()),
-        Point::new(40.0, 50.0),
-    );
-    assert_eq!(ToileState::conversion_family(&cmd), None);
-    let out = st.handle_command(cmd);
-    let [
-        ToileRequest::DecodePicture {
-            id,
-            request: ambre_convert::Conversion::DecodeJpeg(request),
-        },
-    ] = &out.requests[..]
-    else {
-        panic!("one JPEG decode leaves: {:?}", out.display);
-    };
-    assert_eq!(st.element_count(), Count::<Elements>::ZERO);
-    assert_eq!(
-        request.size,
-        ambre_core::Size::new(ambre_core::Px::new(256), ambre_core::Px::new(128))
-    );
-    let converter = ambre_convert::Converter::load(
-        ambre_core::ConverterFamily::Images,
-        &ambre_core::Payload::new(Vec::new()),
-    )
-    .expect("the host links the images engine");
-    let thumb = match converter.convert(&ambre_convert::Conversion::DecodeJpeg(request.clone())) {
-        Ok(ambre_convert::Converted::Pixels(pixels)) => pixels,
-        other => panic!("the module decodes the thumbnail: {other:?}"),
-    };
-    let out = st.handle_decoded(*id, Ok(thumb));
-    let Some(ToileRequest::UploadMedia { data, .. }) = out.requests.first() else {
-        panic!("the picture uploads its blob: {:?}", out.display);
-    };
-    assert_eq!(
-        data.as_bytes(),
-        jpeg.as_slice(),
-        "the file is stored as it came"
-    );
-    let pending = st
-        .pending_imports
-        .first()
-        .expect("the import waits on its upload");
-    let blob = pending.batch.media.first().expect("one blob");
-    assert_eq!(blob.mime, ambre_core::MediaType::from("image/jpeg"));
-    assert_eq!(
-        blob.size,
-        ambre_core::Size::new(ambre_core::Px::new(600), ambre_core::Px::new(300))
-    );
-    let back = image::load_from_memory_with_format(blob.thumb.as_bytes(), image::ImageFormat::Png)
-        .expect("the thumbnail is a PNG file");
-    assert_eq!((back.width(), back.height()), (256, 128));
-    // A ticket the board does not hold answers nothing.
-    assert!(
-        st.handle_decoded(*id, Err(ambre_convert::JobFailure::Refused))
-            .display
-            .is_empty()
-    );
+fn a_picture_waits_for_its_thumbnail_then_lands_where_it_was_dropped() {
+    for (mime, file) in [
+        ("image/jpeg", small_jpeg(600, 300)),
+        ("image/png", solid_png(600, 300)),
+    ] {
+        let mut st = ToileState::new();
+        let cmd = import_cmd(
+            ToileImportFormat::Image(ambre_core::MediaType::from(mime)),
+            ambre_core::Payload::<ambre_client_core::FileBytes>::new(file.clone()),
+            Point::new(40.0, 50.0),
+        );
+        assert_eq!(ToileState::conversion_family(&cmd), None);
+        let asked = st.handle_command(cmd);
+        let [ToileRequest::DecodePicture { id, request }] = &asked.requests[..] else {
+            panic!("one decode leaves: {:?}", asked.display);
+        };
+        let id = *id;
+        assert_eq!(request.family(), ambre_core::ConverterFamily::Images);
+        assert_eq!(st.element_count(), Count::<Elements>::ZERO);
+        let out = st.answer_decode(asked);
+        let Some(ToileRequest::UploadMedia { data, .. }) = out.requests.first() else {
+            panic!("the picture uploads its blob: {:?}", out.display);
+        };
+        assert_eq!(
+            data.as_bytes(),
+            file.as_slice(),
+            "the file is stored as it came"
+        );
+        let pending = st
+            .pending_imports
+            .first()
+            .expect("the import waits on its upload");
+        let blob = pending.batch.media.first().expect("one blob");
+        assert_eq!(blob.mime, ambre_core::MediaType::from(mime));
+        assert_eq!(
+            blob.size,
+            ambre_core::Size::new(ambre_core::Px::new(600), ambre_core::Px::new(300))
+        );
+        let back =
+            image::load_from_memory_with_format(blob.thumb.as_bytes(), image::ImageFormat::Png)
+                .expect("the thumbnail is a PNG file");
+        assert_eq!((back.width(), back.height()), (256, 128));
+        // A ticket the board does not hold answers nothing.
+        assert!(
+            st.handle_decoded(id, Err(ambre_convert::JobFailure::Refused))
+                .display
+                .is_empty()
+        );
+    }
 }
 
 /// `TOILE-IO-132`: offline on a first use, the images module does not
 /// load. The insert fails with the reason, and the board is untouched.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
-fn a_jpeg_whose_module_did_not_load_fails_and_changes_nothing() {
-    let mut st = ToileState::new();
-    let out = st.handle_command(import_cmd(
-        ToileImportFormat::Image(ambre_core::MediaType::from("image/jpeg")),
-        ambre_core::Payload::<ambre_client_core::FileBytes>::new(small_jpeg(8, 8)),
-        Point::ZERO,
-    ));
-    let [ToileRequest::DecodePicture { id, .. }] = &out.requests[..] else {
-        panic!("one decode leaves");
-    };
-    let before = st.export_snapshot();
-    let out = st.handle_decoded(*id, Err(ambre_convert::JobFailure::Unavailable));
-    assert!(out.requests.is_empty());
-    assert!(out.update.is_none());
-    assert!(
-        out.display
-            .iter()
-            .any(|event| matches!(event, ToileEvent::Interop(InteropAnswer::Failed(_)))),
-        "the user is told: {:?}",
-        out.display
-    );
-    assert_eq!(st.element_count(), Count::<Elements>::ZERO);
-    assert_eq!(st.export_snapshot(), before);
+fn a_picture_whose_module_did_not_load_fails_and_changes_nothing() {
+    for (mime, file) in [
+        ("image/jpeg", small_jpeg(8, 8)),
+        ("image/png", solid_png(8, 8)),
+    ] {
+        let mut st = ToileState::new();
+        let out = st.handle_command(import_cmd(
+            ToileImportFormat::Image(ambre_core::MediaType::from(mime)),
+            ambre_core::Payload::<ambre_client_core::FileBytes>::new(file),
+            Point::ZERO,
+        ));
+        let [ToileRequest::DecodePicture { id, .. }] = &out.requests[..] else {
+            panic!("one decode leaves");
+        };
+        let before = st.export_snapshot();
+        let out = st.handle_decoded(*id, Err(ambre_convert::JobFailure::Unavailable));
+        assert!(out.requests.is_empty());
+        assert!(out.update.is_none());
+        assert!(
+            out.display
+                .iter()
+                .any(|event| matches!(event, ToileEvent::Interop(InteropAnswer::Failed(_)))),
+            "the user is told: {:?}",
+            out.display
+        );
+        assert_eq!(st.element_count(), Count::<Elements>::ZERO);
+        assert_eq!(st.export_snapshot(), before);
+    }
 }
 
 /// A WebP picture whose module did not answer fails by name, and the
@@ -699,7 +716,7 @@ fn a_webp_picture_without_its_module_fails_and_changes_nothing() {
 #[test]
 fn image_import_defers_until_media_uploads() {
     let mut st = ToileState::new();
-    let out = st.handle_command(import_cmd(
+    let out = st.command_decoded(import_cmd(
         ToileImportFormat::Image(ambre_core::MediaType::from("image/png")),
         ambre_core::Payload::<ambre_client_core::FileBytes>::new(solid_png(8, 8)),
         Point::ZERO,
@@ -744,7 +761,7 @@ fn a_picture_reaches_the_page_as_pixels() {
     use ambre_draw::testing::{DrawOp, RecordingSurface};
 
     let mut st = ToileState::new();
-    let out = st.handle_command(import_cmd(
+    let out = st.command_decoded(import_cmd(
         ToileImportFormat::Image(ambre_core::MediaType::from("image/png")),
         ambre_core::Payload::<ambre_client_core::FileBytes>::new(solid_png(8, 8)),
         Point::ZERO,
@@ -789,7 +806,7 @@ fn a_picture_reaches_the_page_as_pixels() {
 #[test]
 fn a_recorded_page_decodes_its_picture() {
     let mut st = ToileState::new();
-    let out = st.handle_command(import_cmd(
+    let out = st.command_decoded(import_cmd(
         ToileImportFormat::Image(ambre_core::MediaType::from("image/png")),
         ambre_core::Payload::<ambre_client_core::FileBytes>::new(solid_png(8, 8)),
         Point::ZERO,
@@ -828,7 +845,7 @@ fn a_deck_of_one_picture(
 ) {
     let mut st = ToileState::new();
     let file = solid_png(w, h);
-    let out = st.handle_command(import_cmd(
+    let out = st.command_decoded(import_cmd(
         ToileImportFormat::Image(ambre_core::MediaType::from("image/png")),
         ambre_core::Payload::<ambre_client_core::FileBytes>::new(file.clone()),
         Point::ZERO,
@@ -1004,7 +1021,7 @@ fn a_deck_recording_takes_only_its_own_answers() {
 #[test]
 fn undoing_an_image_import_takes_its_media_entry_back() {
     let mut st = ToileState::new();
-    let out = st.handle_command(import_cmd(
+    let out = st.command_decoded(import_cmd(
         ToileImportFormat::Image(ambre_core::MediaType::from("image/png")),
         ambre_core::Payload::<ambre_client_core::FileBytes>::new(solid_png(8, 8)),
         Point::ZERO,
@@ -1036,7 +1053,7 @@ fn undoing_an_image_import_takes_its_media_entry_back() {
 #[test]
 fn a_failed_upload_aborts_the_pending_import() {
     let mut st = ToileState::new();
-    let out = st.handle_command(import_cmd(
+    let out = st.command_decoded(import_cmd(
         ToileImportFormat::Image(ambre_core::MediaType::from("image/png")),
         ambre_core::Payload::<ambre_client_core::FileBytes>::new(solid_png(8, 8)),
         Point::ZERO,

@@ -18,9 +18,10 @@
 // ============================================================================
 
 use super::tool::Tool;
-use crate::message::{CommentAnchor, CommentPin, DisplayViewport};
+use crate::message::{CommentAnchor, CommentPin, DisplayViewport, TextDelta, ThreadMessage};
 use ambre_canvas::{Palette, TextCache};
 use ambre_core::id::{Id, Thread};
+use ambre_core::index::Pos;
 use ambre_draw::{
     Affine, Brush, Color, DrawSurface, FontContext, Point, PositionedLayoutItem, Rect, Stroke,
 };
@@ -243,6 +244,13 @@ pub enum CommentIntent {
     Discard,
     /// Append a message to an open thread.
     Reply { thread: Id<Thread>, body: String },
+    /// Correct the message of the user at index `message` of a thread
+    /// (`TOILE-UI-565`).
+    Edit {
+        thread: Id<Thread>,
+        message: Pos<ThreadMessage>,
+        delta: TextDelta,
+    },
     /// Resolve a thread, or reopen it.
     Resolve {
         thread: Id<Thread>,
@@ -267,6 +275,16 @@ impl std::fmt::Debug for CommentIntent {
                 .debug_struct("Reply")
                 .field("thread", thread)
                 .field("body", &Redacted::new(body))
+                .finish(),
+            Self::Edit {
+                thread,
+                message,
+                delta,
+            } => f
+                .debug_struct("Edit")
+                .field("thread", thread)
+                .field("message", message)
+                .field("delta", delta)
                 .finish(),
             Self::Resolve { thread, state } => f
                 .debug_struct("Resolve")

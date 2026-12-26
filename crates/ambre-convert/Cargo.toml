@@ -20,7 +20,7 @@ tables = ["engine", "dep:csv"]
 pdf = ["engine", "dep:ambre-pdf", "dep:tiny-skia-path", "dep:skrifa", "dep:flate2", "dep:kurbo", "dep:peniko"]
 markup = ["engine", "dep:pulldown-cmark", "dep:html5ever"]
 images = ["engine", "dep:usvg", "dep:roxmltree", "dep:image-webp", "dep:zune-jpeg", "dep:png", "dep:gif"]
-office = ["engine", "dep:ambre-docx", "ambre-docx/codec", "dep:ambre-odt", "ambre-prose-form/word", "ambre-xlsx/codec", "ambre-pptx/codec", "dep:zune-jpeg"]
+office = ["engine", "dep:ambre-docx", "ambre-docx/codec", "dep:ambre-odt", "ambre-prose-form/word", "ambre-xlsx/codec", "ambre-pptx/codec", "dep:zune-jpeg", "dep:png"]
 # boards: the Figma and Miro reader, over a JSON reader of the module's own.
 boards = ["engine"]
 # One spelling module per dictionary: the shared engine, and the dictionary
@@ -110,7 +110,8 @@ zune-jpeg  = { workspace = true, optional = true }
 # images: the PNG and the GIF decoders, pure Rust, the ones the `image` crate
 # wraps. Called directly, as `zune-jpeg` is. A PNG or a GIF picture of Prose
 # and a Murmure preview decode here, on the converter thread, so neither holds
-# the Logic thread (`ARCH-097`).
+# the Logic thread (`ARCH-097`). The office family links `png` too, for the
+# thumbnail of each PNG picture a presentation embeds.
 png        = { workspace = true, optional = true }
 gif        = { workspace = true, optional = true }
 # spell_en, spell_fr: the spell checker, a pure Rust reader of Hunspell
@@ -134,7 +135,7 @@ proptest = { workspace = true }
 cap      = { version = "0.1", features = ["stats"] }
 # The JPEG fixtures are written by the encoder of the `image` crate at test
 # time, never downloaded.
-image    = { workspace = true, features = ["jpeg", "gif"] }
+image    = { workspace = true, features = ["png", "jpeg", "gif"] }
 # The decode bench of the images module (`benches/decode.rs`).
 criterion = { workspace = true }
 # The Word documents the deadline bench reads and writes, built from the model.

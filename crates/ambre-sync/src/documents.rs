@@ -26,8 +26,9 @@ impl SyncState {
     // -- Document CRUD (HTTP REST) ---------------------------------------------
 
     /// Lists the documents of `shelf`. The trash lists as the home does, so a
-    /// name there opens under the same checks (`SYNC-386`).
-    pub(crate) fn handle_list_documents(&self, id: Seq<Request>, shelf: Shelf) {
+    /// name there opens under the same checks (`SYNC-386`). The page orders the
+    /// listings of the trash itself, since its rows follow a press at once.
+    pub(crate) fn handle_list_documents(&mut self, id: Seq<Request>, shelf: Shelf) {
         let event_tx = self.event_tx.clone();
 
         if let Some(tx) = event_tx {
@@ -35,6 +36,10 @@ impl SyncState {
             let url_scheme = self.url_scheme;
             let auth = self.auth_context();
             let own = self.exchange_key.clone().map(|ek| self.own_keys_with(ek));
+            let asked = match shelf {
+                Shelf::Live => self.documents_asked.issue(),
+                Shelf::Trash => ambre_core::Seq::ZERO,
+            };
             // A listed name opens under the key the walked or kept log
             // accepted alone (`SYNC-291`), and from an author it admits
             // (`SYNC-135`).
@@ -116,6 +121,7 @@ impl SyncState {
                             .unwrap_or_default();
                         let _ = tx.send(SyncEvent::DocumentList {
                             id,
+                            asked,
                             documents: docs,
                             limits,
                         });
@@ -311,7 +317,7 @@ impl SyncState {
     }
 
     /// Reads or changes the trash of the user (`SYNC-386`).
-    pub(crate) fn handle_trash(&self, id: Seq<Request>, act: ambre_bus::TrashAct) {
+    pub(crate) fn handle_trash(&mut self, id: Seq<Request>, act: ambre_bus::TrashAct) {
         use ambre_bus::TrashAct;
         let (method, route): (_, http::Url<http::RoutePath>) = match act {
             TrashAct::List => return self.handle_list_documents(id, Shelf::Trash),

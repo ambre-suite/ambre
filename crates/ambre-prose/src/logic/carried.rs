@@ -13,7 +13,7 @@
 use ambre_core::hash::{HashMap, HashSet};
 use ambre_core::index::{Delta, Len, Pos, Span};
 use loro::event::{Diff, DiffBatch};
-use loro::{ContainerID, Frontiers, LoroDoc, TextDelta, TreeID, TreeParentId};
+use loro::{ContainerID, Frontiers, LoroDoc, LoroTree, TextDelta, TreeID, TreeParentId};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::logic::document;
@@ -30,14 +30,14 @@ pub(super) struct Turnover<'a> {
 
 /// A text block that stays, and what a change did right after it, in reading
 /// order.
-struct Neighbours {
-    block: TreeID,
+pub(super) struct Neighbours {
+    pub(super) block: TreeID,
     parent: TreeParentId,
     /// The text blocks the change brought right after it, beside it.
     brought: Vec<TreeID>,
     /// The blocks the change took right after it. A peer joins the paragraph
     /// after a table to its last cell, so their parent may be another.
-    taken: Vec<TreeID>,
+    pub(super) taken: Vec<TreeID>,
 }
 
 /// What a change did to the text since `before`, with each part and each join
@@ -111,7 +111,7 @@ pub(super) fn steps(
 
 /// The runs of one body, from the delta that takes them back. Where a run was
 /// deleted and another put in its place, the deletion comes first.
-fn forward(block_id: BlockId, back: &[TextDelta]) -> Vec<TextEdit> {
+pub(super) fn forward(block_id: BlockId, back: &[TextDelta]) -> Vec<TextEdit> {
     let mut at = Pos::<DocChar>::ZERO;
     let mut out: Vec<TextEdit> = Vec::new();
     for item in back {
@@ -152,22 +152,22 @@ fn forward(block_id: BlockId, back: &[TextDelta]) -> Vec<TextEdit> {
 /// The end of the paragraph before a deleted block, or the start of the one
 /// after it.
 #[derive(Clone, Copy)]
-enum Side {
+pub(super) enum Side {
     Start,
     End,
 }
 
 /// What stands around the blocks the change brought and took.
-struct Around {
+pub(super) struct Around {
     /// In reading order, the text blocks that stay beside one of them.
-    neighbours: Vec<Neighbours>,
+    pub(super) neighbours: Vec<Neighbours>,
     /// Where a place in each block the change took goes, when its text went
     /// nowhere. It is the paragraph that stays beside it in the same
     /// container, else beside that container.
-    beside: HashMap<TreeID, (TreeID, Side)>,
+    pub(super) beside: HashMap<TreeID, (TreeID, Side)>,
 }
 
-fn around(
+pub(super) fn around(
     doc: &LoroDoc,
     edited: &BTreeMap<TreeID, Vec<TextEdit>>,
     turnover: &Turnover<'_>,
@@ -247,19 +247,81 @@ fn around(
             taken: Vec::new(),
         });
     }
+    let mut lines = HashMap::default();
+    for block in turnover.removed {
+        if let Some(cell) = took_place(&tree, &removed, &mut lines, block) {
+            beside.insert(*block, (cell, Side::Start));
+        }
+    }
     neighbours.extend(near);
     neighbours.retain(|near| !near.brought.is_empty() || !near.taken.is_empty());
     Around { neighbours, beside }
 }
 
+/// Where a caret of each row of a table goes. It stays in a row that stays,
+/// else goes to the next one left, else to the last one.
+type RowsLeft = HashMap<TreeID, TreeID>;
+
+fn rows_left(tree: &LoroTree, table: TreeID) -> RowsLeft {
+    let rows = tree.children(TreeParentId::Node(table)).unwrap_or_default();
+    let live = |row: &&TreeID| document::node_of(tree, row).is_some();
+    let mut to = rows.iter().rev().find(live).copied();
+    let mut out = RowsLeft::default();
+    for row in rows.iter().rev() {
+        to = Some(row).filter(live).copied().or(to);
+        out.extend(to.map(|to| (*row, to)));
+    }
+    out
+}
+
+/// The first text of the cell that took the place of the one `block` was in.
+/// `None` unless the change took its row or its column and left the table. With
+/// no line after the one taken, it is the last one left (`PROSE-UI-178`).
+fn took_place(
+    tree: &LoroTree,
+    removed: &HashSet<TreeID>,
+    lines: &mut HashMap<TreeID, RowsLeft>,
+    block: &TreeID,
+) -> Option<TreeID> {
+    // A table stands at the root, its rows in it and its cells in them.
+    let parent = |id: &TreeID| match tree.parent(*id) {
+        Some(TreeParentId::Node(parent)) => Some(parent),
+        _ => None,
+    };
+    let mut chain: Vec<TreeID> = std::iter::successors(Some(*block), parent).collect();
+    let (table, row, cell) = (chain.pop()?, chain.pop()?, chain.pop()?);
+    if chain.is_empty()
+        || !removed.contains(&cell)
+        || document::block_type_of(tree, &table) != Some(crate::message::BlockType::Table)
+    {
+        return None;
+    }
+    let rows = lines.entry(table).or_insert_with(|| rows_left(tree, table));
+    let to = rows.get(&row)?;
+    // A cell of a hidden row counts, unless its column went before the row.
+    let stood = |other: &TreeID| {
+        document::node_of(tree, other).is_some()
+            || (removed.contains(&row) && !document::carries_hiding(tree, other))
+    };
+    let col = tree
+        .children(TreeParentId::Node(row))
+        .unwrap_or_default()
+        .iter()
+        .take_while(|other| **other != cell)
+        .filter(|other| stood(other))
+        .count();
+    let cells = document::children_of(tree, Some(*to));
+    super::tables::first_text_block(tree, cells.get(col).or(cells.last())?)
+}
+
 /// The bodies as they stood before the change.
-struct OldTexts<'a> {
+pub(super) struct OldTexts<'a> {
     doc: &'a LoroDoc,
-    back: HashMap<TreeID, &'a [TextDelta]>,
+    pub(super) back: HashMap<TreeID, &'a [TextDelta]>,
 }
 
 impl<'a> OldTexts<'a> {
-    fn new(doc: &'a LoroDoc, back: &'a DiffBatch) -> Self {
+    pub(super) fn new(doc: &'a LoroDoc, back: &'a DiffBatch) -> Self {
         let back = back
             .iter()
             .filter_map(|(container, diff)| match (container, diff) {
@@ -294,19 +356,25 @@ impl<'a> OldTexts<'a> {
 }
 
 /// A text as its characters, since the document counts them.
-struct Letters(Vec<char>);
+#[derive(Default)]
+pub(super) struct Letters(Vec<char>);
 
 impl Letters {
-    fn of(doc: &LoroDoc, block: &TreeID) -> Self {
+    pub(super) fn of(doc: &LoroDoc, block: &TreeID) -> Self {
         let text = document::get_block_text(doc, block).to_string();
         Self(text.chars().collect())
     }
 
-    fn len(&self) -> Len<DocChar> {
+    pub(super) fn len(&self) -> Len<DocChar> {
         Len::<DocChar>::of(self.0.len())
     }
 
-    fn from(&self, at: Pos<DocChar>) -> Self {
+    /// Adds the letter of `text` at `at`, if there is one.
+    pub(super) fn push_from(&mut self, text: &Self, at: Pos<DocChar>) {
+        self.0.extend(text.0.get(at.to_usize()));
+    }
+
+    pub(super) fn from(&self, at: Pos<DocChar>) -> Self {
         Self(self.0.iter().skip(at.to_usize()).copied().collect())
     }
 
@@ -324,13 +392,13 @@ impl Letters {
 /// How much of one text stands in another: the characters the two share at
 /// their start, then at their end.
 #[derive(Clone, Copy)]
-struct Shared {
-    head: Len<DocChar>,
-    tail: Len<DocChar>,
+pub(super) struct Shared {
+    pub(super) head: Len<DocChar>,
+    pub(super) tail: Len<DocChar>,
 }
 
 impl Shared {
-    fn between(gone: &Letters, come: &Letters) -> Self {
+    pub(super) fn between(gone: &Letters, come: &Letters) -> Self {
         let (gone, come) = (&gone.0, &come.0);
         let head = gone.iter().zip(come).take_while(|(a, b)| a == b).count();
         let tail = gone

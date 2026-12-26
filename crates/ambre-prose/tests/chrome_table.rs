@@ -12,6 +12,10 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+/// The controls that leave the context panel, for the three applications.
+#[path = "../../ambre-chrome/tests/support/panel_edge.rs"]
+mod panel_edge;
+
 use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
 use ambre_core::index::Pos;
 use ambre_core::{Count, PrintLength, Pt};
@@ -257,7 +261,7 @@ async fn a_table_control_writes_over_the_cells_shown_at_its_pick() {
 fn the_menu_of_a_cell_lists_the_table_after_the_clipboard() {
     use ambre_chrome::{Availability, MenuEntry};
     use ambre_prose::ui::commands as c;
-    let entries = chrome::cell_entries(chrome::MenuSelection::Caret);
+    let entries = chrome::cell_entries(chrome::MenuSelection::Caret, TableFocus::Caret, None);
     let items: Vec<_> = entries
         .iter()
         .filter_map(|e| match e {
@@ -310,7 +314,11 @@ fn each_entry_of_the_cell_menu_reports_its_command() {
         c::TABLE_UNMERGE,
     ] {
         let label = ambre_commands::find(c::COMMANDS, id).unwrap().title.en;
-        let entries = RwSignal::new(chrome::cell_entries(chrome::MenuSelection::Caret));
+        let entries = RwSignal::new(chrome::cell_entries(
+            chrome::MenuSelection::Caret,
+            TableFocus::Caret,
+            None,
+        ));
         let at = Px::<Css>::new(10.0);
         let pos = RwSignal::new(Some(Point::new(at, at)));
         let fired = RwSignal::new(None::<StaticKey<Commands>>);
@@ -420,6 +428,7 @@ async fn a_selection_of_cells_raises_the_quick_sheet() {
         title: Signal::stored("Cells".to_owned()),
         subtitle: Signal::stored("4 cells".to_owned()),
         sections: Signal::stored(Vec::new()),
+        aside: None,
     };
     let container = document().create_element("div").unwrap();
     document().body().unwrap().append_child(&container).unwrap();
@@ -689,4 +698,32 @@ async fn each_shared_cell_pick_reaches_the_page_as_one_table_edit() {
         ]
     );
     root.remove();
+}
+
+/// `CHROME-720`: no control of the table sections leaves the panel sideways.
+#[wasm_bindgen_test]
+async fn no_row_of_the_table_sections_leaves_the_panel_sideways() {
+    let cells = TableFocus::Cells {
+        cells: n(4),
+        rows: n(2),
+        cols: n(2),
+    };
+    let table = TableFocus::Table {
+        rows: n(4),
+        cols: n(3),
+    };
+    let mut past = Vec::new();
+    for (case, focus) in [
+        ("a caret", TableFocus::Caret),
+        ("cells", cells),
+        ("a table", table),
+    ] {
+        let found = panel_edge::past_the_edge(case, move || {
+            let signals = ProseSignals::new();
+            in_a_table(signals, focus);
+            chrome::prose_panel(signals)
+        });
+        past.extend(found.await);
+    }
+    assert!(past.is_empty(), "{}", past.join("\n"));
 }
