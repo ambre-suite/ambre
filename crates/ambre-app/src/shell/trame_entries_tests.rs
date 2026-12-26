@@ -41,6 +41,7 @@ async fn each_scope_opens_its_own_entries() {
             "Merge cells",
             "Data validation...",
             "Conditional formatting...",
+            "Protect cells...",
             "Comment",
         ]
     );

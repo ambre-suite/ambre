@@ -41,7 +41,6 @@ pub fn typed_range(text: &str) -> Option<CellRect> {
 
 /// The column and the row a corner names, each absent when the text gives
 /// none. `None` when a part names no line of the sheet.
-#[allow(clippy::type_complexity, reason = "a private pair of one reader")]
 fn corner(text: &str) -> Option<(Option<Pos<Col>>, Option<Pos<Row>>)> {
     let split = text
         .find(|c: char| !c.is_ascii_uppercase())
