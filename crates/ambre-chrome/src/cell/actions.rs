@@ -45,14 +45,15 @@ pub fn CellFill(
 /// `options`, in text with their icons (`CHROME-419`), and moves the focus
 /// into them (`CHROME-027`). Each option hands its gesture, so the
 /// application turns one neutral edit into one command (`CHROME-648`). The
-/// commands give the faces alone. `availability` turns both halves off
-/// together (`CHROME-478`).
+/// commands give the faces alone. `availability` turns the icon off, and
+/// `arrow` the arrow (`CHROME-478`).
 #[component]
 pub fn MergeSplit(
     main: &'static Command,
     options: Vec<(&'static Command, MergeGesture)>,
     icon_of: IconOf,
     #[prop(into)] availability: Signal<Availability>,
+    #[prop(into)] arrow: Signal<Availability>,
     on_edit: Callback<CellEdit>,
 ) -> impl IntoView {
     let open = RwSignal::new(Openness::Closed);
@@ -103,7 +104,7 @@ pub fn MergeSplit(
                 icon=icondata::LuChevronDown
                 label=options_label
                 expanded=Some(Signal::from(open))
-                availability=availability
+                availability=arrow
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
             />
             <Show when=move || open.get() == Openness::Open fallback=|| ()>

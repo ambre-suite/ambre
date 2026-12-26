@@ -38,6 +38,8 @@ pub struct MenuScope {
     /// What the link of the active cell offers, on a cell menu
     /// (`TRAME-UI-228`).
     pub link: MenuLink,
+    /// Whether the active cell is merged, on a cell menu (`TRAME-UI-293`).
+    pub merged: crate::message::Merge,
 }
 
 /// What the context menu of a cell offers for its link (`TRAME-UI-228`).
