@@ -35,6 +35,8 @@ mod panel_lengths;
 mod panel_markers;
 /// The Page section of the context panel.
 mod panel_page;
+/// The section of the selected picture in the context panel.
+mod panel_picture;
 /// The edit view of a style in the context panel.
 mod panel_style_edit;
 /// The Style and the Styles sections of the context panel.

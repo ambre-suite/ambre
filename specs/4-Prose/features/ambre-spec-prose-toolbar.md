@@ -343,14 +343,16 @@ but the page draws its headings bold, and the field names what the page draws (`
 
 **The panel of the caret.** A caret shows the formatting, as Word, Docs and Pages apply it at the
 caret. The study
-`research/ambre-context-panel-study.md` (sections 6.1 and 7) gives the evidence. Three states
-pick the sections:
+`research/ambre-context-panel-study.md` (sections 6.1 and 7) gives the evidence. What holds
+the focus picks the sections:
 
 | State | Sections, in order | Rows |
 |---|---|---|
 | a selection of text | Paragraph style, Text, Paragraph, Actions folded, Format source folded | `PROSE-UI-311`, `PROSE-UI-312`, `PROSE-UI-331` |
 | a caret, no selection | the same, then Page folded | `PROSE-UI-309`, `PROSE-UI-310` |
 | the caret in a suggestion | Suggestion, then the sections of the caret | `PROSE-UI-317` |
+| a picture | Picture, then Page folded | `PROSE-UI-644` |
+| the caret in a table of contents | Table of contents, then Page folded | `PROSE-UI-639` |
 | nothing in focus | Page, then Default styles, both open | `PROSE-UI-253`, `PROSE-UI-291` |
 
 A caret or a selection in a table adds the sections of

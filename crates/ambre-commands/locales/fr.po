@@ -617,6 +617,14 @@ msgstr "Envoyer aussi dans #{}"
 msgid "Also send to the channel"
 msgstr "Envoyer aussi dans le canal"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Alternative text"
+msgstr "Texte alternatif"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Alternative text..."
+msgstr "Texte alternatif..."
+
 #: crates/ambre-app/src/host/web_embed.rs
 msgid "Always for this site"
 msgstr "Toujours pour ce site"
@@ -1100,6 +1108,14 @@ msgstr "Impossible de joindre le serveur"
 #: crates/ambre-app/src/before_home.rs
 msgid "Caps Lock is on."
 msgstr "Le verrouillage des majuscules est activé."
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Caption"
+msgstr "Légende"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Caption..."
+msgstr "Légende..."
 
 #: crates/ambre-toile/src/message/interop.rs
 msgid "card"
@@ -1811,6 +1827,10 @@ msgstr "Supprimer définitivement..."
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Delete message"
 msgstr "Supprimer le message"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete picture"
+msgstr "Supprimer l'image"
 
 #: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete row"
@@ -5639,6 +5659,10 @@ msgstr "Enregistrer dans un fichier chiffré"
 #: crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Save to an encrypted file (.ambre)..."
 msgstr "Enregistrer dans un fichier chiffré (.ambre)..."
+
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Say what the picture shows, for a person who cannot see it."
+msgstr "Dites ce que montre l'image, pour une personne qui ne peut pas la voir."
 
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Scale"

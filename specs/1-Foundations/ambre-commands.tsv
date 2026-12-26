@@ -32,8 +32,6 @@ ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a d
 ProseCommand::SetCellStyle	story	The commands no page sends leave the engine	ProseCommand::FormatTableCells
 ProseCommand::SetCodeLang	story	A code block names its language
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-ProseCommand::SetImageAlt	story	Picture menu
-ProseCommand::SetImageCaption	story	Picture menu
 SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
 SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel

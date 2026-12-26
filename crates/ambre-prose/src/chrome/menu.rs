@@ -12,7 +12,7 @@ use super::ProseSignals;
 use crate::ui::annotate::SpellingMenu;
 use crate::ui::commands::{
     COMMANDS, CONTENTS_MENU, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS,
-    SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
+    PICTURE_MENU, SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
 };
 use crate::ui::panel::TableFocus;
 
@@ -101,12 +101,13 @@ pub fn context_entries(
     entries
 }
 
-/// The entries of the context menu over a table of contents: the clipboard,
-/// its two settings, then its delete (`PROSE-UI-640`).
-fn contents_entries() -> Vec<MenuEntry> {
-    let mut entries = command_entries(&MENU_CLIPBOARD, MenuSelection::Caret);
+/// The entries of the context menu over a block with a menu of its own
+/// (`PROSE-UI-640`, `PROSE-UI-645`). The clipboard comes first, then the
+/// entries of `menu`. The delete ends the list.
+fn block_entries(menu: &[StaticKey<Commands>], selection: MenuSelection) -> Vec<MenuEntry> {
+    let mut entries = command_entries(&MENU_CLIPBOARD, selection);
     entries.push(MenuEntry::separator());
-    entries.extend(command_entries(&CONTENTS_MENU, MenuSelection::Caret));
+    entries.extend(command_entries(menu, selection));
     entries.insert(entries.len() - 1, MenuEntry::separator());
     entries.push(MenuEntry::note(MenuNote::AfterClipboard));
     entries
@@ -120,16 +121,20 @@ fn contents_entries() -> Vec<MenuEntry> {
 /// menu.
 #[must_use]
 pub fn page_entries(signals: ProseSignals) -> Vec<MenuEntry> {
-    let (selection, contents) = signals.toolbar.with(|bar| {
+    let (selection, contents, picture) = signals.toolbar.with(|bar| {
         let selection = if bar.visible() {
             MenuSelection::Text
         } else {
             MenuSelection::Caret
         };
-        (selection, bar.contents)
+        (selection, bar.contents, bar.picture)
     });
+    // Cut and copy act on the selected picture, with no text selected.
+    if picture.is_some() {
+        return block_entries(&PICTURE_MENU, MenuSelection::Text);
+    }
     if contents.is_some() {
-        return contents_entries();
+        return block_entries(&CONTENTS_MENU, MenuSelection::Caret);
     }
     let focus = signals.table_focus.get();
     signals.spelling.with(|spelling| match focus {

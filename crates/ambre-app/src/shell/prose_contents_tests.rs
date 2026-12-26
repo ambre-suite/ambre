@@ -107,6 +107,22 @@ async fn the_menu_of_a_table_of_contents_reaches_its_settings_and_deletes_it() {
     assert_eq!(kept, ["Before", "One", "Two"]);
 }
 
+/// `PROSE-UI-647`: a right press on a table of contents opens the menu of that
+/// table, wherever the caret was.
+#[wasm_bindgen_test]
+async fn a_right_press_on_a_table_of_contents_opens_its_menu() {
+    let mut page = contents_page(&TWO).await;
+    let table = page.view(|view| view.state().contents_focus()).unwrap();
+    let at = page.point_of(table.block_id, 1);
+    page.press_key("End", PRIMARY).await;
+    assert_eq!(shown(&page), None);
+    page.right_press(at).await;
+    assert!(shown(&page).is_some());
+    page.press_labelled(".ambre-ctx-item", "Delete table of contents")
+        .await;
+    assert_eq!(page.state.root_blocks().len(), 4);
+}
+
 /// `PROSE-UI-641`: a table that lists nothing tells a user who writes what
 /// fills it, and tells a reader nothing. A reader is offered no setting.
 #[wasm_bindgen_test]

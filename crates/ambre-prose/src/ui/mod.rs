@@ -16,6 +16,8 @@ pub mod annotate;
 mod annotate_spelling;
 /// The caret in a header or a footer, the way in and the way back.
 pub mod band;
+/// The block a menu press falls on.
+mod block_menu;
 /// What the view builds from a shaped run to draw it, kept between frames.
 pub mod cache;
 /// The caret and the selection, and what a press or a drag makes of them.
@@ -64,6 +66,8 @@ pub mod panel;
 mod panel_contents;
 /// The choices of the drop cap control, and the write each one makes.
 mod panel_drop_cap;
+/// The selected picture, and the writes of its section.
+mod panel_picture;
 /// The properties the context panel of the page edits, each with its title.
 pub mod panel_properties;
 /// What the context panel shows of a table: its sections and its head.

@@ -166,7 +166,7 @@ the commands; `logic/layout/reflow.rs` holds the settling; `ui/mod.rs` follows a
 | a press on a level, in its section of the panel | shows fewer or more levels (`PROSE-UI-582`) |
 | the numbering switch, in the same section | shows or hides the heading numbers (`PROSE-UI-638`) |
 | the caret in the table | the panel shows its section, then Page folded (`PROSE-UI-639`) |
-| its context menu | the clipboard, the levels, the numbers, then the delete (`PROSE-UI-640`) |
+| its context menu: a secondary press, a long press or the menu key (`PROSE-UI-647`) | the clipboard, the levels, the numbers, then the delete (`PROSE-UI-640`) |
 | a document with no heading | the table says what fills it, to a user who writes (`PROSE-UI-641`) |
 | a press with the platform's modifier on an entry | moves the view to that heading (`PROSE-UI-082`) |
 | a tap on an entry, on a touch screen | places the caret and shows a chip whose Go action follows (`PROSE-UI-365`) |

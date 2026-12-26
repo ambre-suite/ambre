@@ -40,7 +40,8 @@ impl ProseUiState {
     ///
     /// A tap held still for a long press on a cell also asks for the page
     /// menu there. The host opens it once the tap has put the caret in the
-    /// cell, and a phone raises it as a sheet (`PROSE-UI-481`). On a
+    /// cell, and a phone raises it as a sheet (`PROSE-UI-481`). It does the
+    /// same on a picture and on a table of contents (`PROSE-UI-647`). On a
     /// misspelled word the menu leads with its spelling group
     /// (`PROSE-UI-470`).
     pub fn touch_up(&mut self, now: Instant<PageLoad>) -> Option<Point<Px<View>>> {
@@ -59,7 +60,7 @@ impl ProseUiState {
             // A misspelled word opens its spelling menu, the same one a
             // secondary press opens (`PROSE-UI-470`).
             self.spelling_ask = self.long_press_spelling(at);
-            if self.spelling_ask.is_none() && on_cell {
+            if self.spelling_ask.is_none() && (on_cell || self.menu_block_at(at).is_some()) {
                 self.menu_at = Some(at);
             }
         }

@@ -84,6 +84,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         )
         .in_band(signals.page_setup.get(), band.get())
         .in_contents(signals.toolbar.with(|bar| bar.contents))
+        .on_picture(
+            signals.page_setup.get(),
+            signals.toolbar.with(|bar| bar.picture),
+        )
     });
     // Page setup... moves the keyboard focus to the first control of the
     // page section, once the panel draws it (`PROSE-UI-324`).
@@ -615,6 +619,15 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                             super::bands::band_section(signals)
                         })
                     }
+                    k if k == panel::PICTURE => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Picture"),
+                        icondata::LuImage,
+                        move || {
+                            let write = Callback::new(text_write);
+                            super::panel_picture::picture_section(signals, editing, values, write)
+                        },
+                    ),
                     k if k == panel::CONTENTS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Table of contents"),

@@ -28,12 +28,13 @@ const SOURCE: StaticKey<PanelSections> = crate::ui::format_source::FORMAT_SOURCE
 
 pub use super::panel_contents::{CONTENTS, ContentsEdit, ContentsFocus, EmptyContents};
 pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
+pub use super::panel_picture::{PICTURE, PictureEdit, PictureWords};
 pub use crate::ui::panel_properties::{
     ALIGN, BAND_FIELD, BODY_FONT, COLOUR, CONTENTS_DEPTH, CONTENTS_NUMBERS, DROP_CAP,
     DROP_CAP_FONT, DROP_CAP_LINES, FIRST_PAGE, FONT, FOOTER_SHOWN, HEADER_SHOWN, HEADING_FONT,
     HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES,
-    MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PROPERTIES, SCRIPT,
-    SIZE, property,
+    MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PICTURE_ALT,
+    PICTURE_CAPTION, PROPERTIES, SCRIPT, SIZE, property,
 };
 pub use crate::ui::panel_table::{
     CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
@@ -78,11 +79,13 @@ pub enum PanelKind {
     Band(BandSide, HfTarget),
     /// A caret in a table of contents (`PROSE-UI-639`).
     Contents,
+    /// A picture (`PROSE-UI-644`).
+    Picture,
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Page,
         Self::Caret,
         Self::Text,
@@ -91,6 +94,7 @@ impl PanelKind {
         Self::Table,
         Self::Band(BandSide::Header, HfTarget::Regular),
         Self::Contents,
+        Self::Picture,
     ];
 
     /// The kind the view state names. A selection wins over a caret, and
@@ -131,16 +135,6 @@ impl PanelKind {
         }
     }
 
-    /// The kind with the caret in the table of contents `held`. A selection
-    /// and Page setup... keep their own sections.
-    #[must_use]
-    pub fn in_contents(self, held: Option<ContentsFocus>) -> Self {
-        match (self, held) {
-            (Self::Caret, Some(_)) => Self::Contents,
-            _ => self,
-        }
-    }
-
     /// The header of the panel for this kind (`PROSE-UI-319`,
     /// `PROSE-UI-320`).
     #[must_use]
@@ -153,6 +147,7 @@ impl PanelKind {
             Self::Table => ambre_commands::tr!("Table"),
             Self::Band(side, _) => side.title(),
             Self::Contents => ambre_commands::tr!("Table of contents"),
+            Self::Picture => ambre_commands::tr!("Picture"),
         }
     }
 
@@ -179,6 +174,7 @@ impl PanelKind {
             Self::Page | Self::Cells | Self::Table => {
                 ambre_commands::tr!("nothing in focus").to_owned()
             }
+            Self::Picture => String::new(),
             Self::Band(_, HfTarget::Regular) => ambre_commands::tr!("every page").to_owned(),
             Self::Band(_, HfTarget::FirstPage) => ambre_commands::tr!("first page").to_owned(),
             Self::Caret | Self::CaretInCell | Self::Contents => caret.map_or_else(
@@ -221,6 +217,7 @@ impl PanelKind {
             Self::Table => &[TABLE, CELL, ROWS_COLS, TEXT, PARAGRAPH],
             Self::Band(..) => &[BAND, PAGE, TEXT],
             Self::Contents => &[CONTENTS, PAGE_AT_CARET],
+            Self::Picture => &[PICTURE, PAGE_AT_CARET],
         }
     }
 
@@ -236,7 +233,7 @@ impl PanelKind {
             Self::Page | Self::Caret | Self::Text => &[ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::CaretInCell => &[ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET],
             Self::Band(..) => &[TEXT],
-            Self::Contents => &[PAGE_AT_CARET],
+            Self::Contents | Self::Picture => &[PAGE_AT_CARET],
             Self::Cells => &[TABLE, TEXT, PARAGRAPH],
             Self::Table => &[ROWS_COLS, TEXT, PARAGRAPH],
         };
@@ -262,7 +259,12 @@ impl PanelKind {
             // (`PROSE-UI-478`).
             Self::Cells | Self::Table => &CELL_BAR,
             // No bar shows without a selection (`PROSE-UI-053`).
-            Self::Page | Self::Caret | Self::CaretInCell | Self::Band(..) | Self::Contents => &[],
+            Self::Page
+            | Self::Caret
+            | Self::CaretInCell
+            | Self::Band(..)
+            | Self::Contents
+            | Self::Picture => &[],
         }
     }
 }
@@ -405,6 +407,8 @@ pub enum TextValue {
     /// One setting of a table of contents (`PROSE-UI-582`). It needs no
     /// selection.
     Contents(crate::message::BlockId, ContentsEdit),
+    /// One text of a picture (`PROSE-UI-581`). It needs no selection.
+    PictureWords(crate::message::BlockId, PictureEdit),
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),
     /// A list item of one style, drawing one marker, for every paragraph of

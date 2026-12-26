@@ -343,6 +343,11 @@ impl ProseUiState {
                     self.enter_band(side, None, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
                     self.number_pages(send);
+                } else if *id == crate::ui::commands::PICTURE_DELETE {
+                    // The entry removes it as the key does (`PROSE-UI-645`).
+                    if let Some(picture) = self.selected_picture() {
+                        self.remove_picture(picture, send);
+                    }
                 } else if let Some(command) = self.format(*id) {
                     send(command);
                 }

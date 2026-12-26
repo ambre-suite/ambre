@@ -6,6 +6,7 @@ use ambre_core::{Commands, Doc, PanelSections, Point, Px, StaticKey, View};
 use crate::message::{BlockId, HeadingLevel, ProseCommand, TocNumbering};
 use crate::ui::band::ReadsOnly;
 use crate::ui::commands::{CONTENTS_DELETE, CONTENTS_NUMBERS};
+use crate::ui::panel::PanelKind;
 use crate::ui::state::ProseUiState;
 
 /// The table of contents that holds the caret.
@@ -54,6 +55,18 @@ pub struct EmptyContents {
     pub at: Vec<(Point<Px<View>>, Px<View>)>,
     /// The width and the height of the canvas, which clips the line.
     pub canvas: (Px<View>, Px<View>),
+}
+
+impl PanelKind {
+    /// The kind with the caret in the table of contents `held`. A selection
+    /// and Page setup... keep their own sections.
+    #[must_use]
+    pub fn in_contents(self, held: Option<ContentsFocus>) -> Self {
+        match (self, held) {
+            (Self::Caret, Some(_)) => Self::Contents,
+            _ => self,
+        }
+    }
 }
 
 impl ProseUiState {

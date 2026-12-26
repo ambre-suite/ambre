@@ -90,6 +90,13 @@ impl ProseView {
                             self.state.primary_press_spelling();
                         }
                         ambre_canvas::PointerButton::Secondary => {
+                            // The menu of a picture or of a table of contents
+                            // acts on the one under the pointer
+                            // (`PROSE-UI-647`).
+                            if self.state.focus_block_at(*at).is_yes() {
+                                self.publish_toolbar();
+                                self.dirty = true;
+                            }
                             if let Some(command) = self.state.secondary_press_spelling(*at) {
                                 send_edit(&mut self.outbox, self.document_id, command);
                             }

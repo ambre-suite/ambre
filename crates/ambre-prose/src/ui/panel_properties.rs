@@ -70,6 +70,10 @@ pub const BAND_FIELD: StaticKey<Properties> = StaticKey::new("prose.band.field")
 pub const CONTENTS_DEPTH: StaticKey<Properties> = StaticKey::new("prose.contents.depth");
 /// Whether a table of contents numbers its entries (`PROSE-UI-638`).
 pub const CONTENTS_NUMBERS: StaticKey<Properties> = StaticKey::new("prose.contents.numbers");
+/// The text that stands for a picture (`PROSE-UI-581`).
+pub const PICTURE_ALT: StaticKey<Properties> = StaticKey::new("prose.picture.alt");
+/// The caption under a picture (`PROSE-UI-642`).
+pub const PICTURE_CAPTION: StaticKey<Properties> = StaticKey::new("prose.picture.caption");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -95,6 +99,8 @@ properties! {
     BAND_FIELD: BAND_FIELD, words!("Field");
     CONTENTS_DEPTH: CONTENTS_DEPTH, words!("Levels");
     CONTENTS_NUMBERS: CONTENTS_NUMBERS, words!("Show numbers");
+    PICTURE_ALT: PICTURE_ALT, words!("Alternative text");
+    PICTURE_CAPTION: PICTURE_CAPTION, words!("Caption");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Font size");
     SCRIPT: SCRIPT, words!("Position");

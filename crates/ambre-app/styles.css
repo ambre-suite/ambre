@@ -1491,6 +1491,34 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     grid-column: 1 / -1;
 }
 
+/* A text of the selected picture: its name over a field as wide as the
+   section (`PROSE-UI-644`). */
+.ambre-prose-words-label,
+.ambre-prose-words,
+.ambre-prose-words-help {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-words {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 28px;
+    padding: var(--space-3);
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    line-height: 1.4;
+}
+
+.ambre-prose-words-help {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
 .ambre-prose-band-frame {
     position: absolute;
     box-sizing: border-box;

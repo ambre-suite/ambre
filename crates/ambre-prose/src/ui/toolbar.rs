@@ -519,6 +519,7 @@ impl ProseUiState {
             }
             TextValue::Picture(picture, align) => return picture.align_as(align),
             TextValue::Contents(block, edit) => return Some(edit.on(block)),
+            TextValue::PictureWords(block, edit) => return Some(edit.on(block)),
             TextValue::ReadStyle(style) => {
                 return Some(ProseCommand::Style(StyleCommand::ReadStyle { style }));
             }
@@ -615,6 +616,7 @@ impl ProseUiState {
             }
             TextValue::DefaultFont(..)
             | TextValue::Contents(..)
+            | TextValue::PictureWords(..)
             | TextValue::EditStyle { .. }
             | TextValue::RenameStyle { .. }
             | TextValue::DeleteStyle(..)

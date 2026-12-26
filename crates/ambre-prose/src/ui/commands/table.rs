@@ -767,6 +767,9 @@ pub const COMMANDS: &[Command] = &[
     CONTENTS_LEVELS_ENTRY,
     CONTENTS_NUMBERS_ENTRY,
     CONTENTS_DELETE_ENTRY,
+    PICTURE_ALT_ENTRY,
+    PICTURE_CAPTION_ENTRY,
+    PICTURE_DELETE_ENTRY,
 ];
 
 /// Bind the chords the shell routes for Prose.
