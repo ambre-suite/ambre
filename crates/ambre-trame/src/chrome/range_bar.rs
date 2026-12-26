@@ -64,13 +64,7 @@ pub fn RangeBar(
         // (`CHROME-326`).
         let at = super::handler::client_anchor(Some(anchor.get()?.at));
         let at = ambre_core::Point::new(at.x, at.y - RANGE_BAR_GAP);
-        let merge = move || {
-            let id = match style.merged.get() {
-                crate::message::Merge::Single => registry::MERGE,
-                crate::message::Merge::Merged => registry::UNMERGE,
-            };
-            command(id, None)
-        };
+        let merge = move || command(registry::merge_command(style.merged.get()), None);
         // One list of erased views: the bar adds no nested view type of its
         // own (`CHROME-246`).
         let bold = Signal::derive(move || Pressed::from_bool(style.bold.get().as_bool()));

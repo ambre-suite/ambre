@@ -222,6 +222,15 @@ impl Table {
         (view.cell_seed(at(r, 0)), view.cell_seed(at(0, c)))
     }
 
+    /// The user cuts `block`, and the blob of the cut reaches the clipboard.
+    fn cuts(&mut self, block: CellRect) -> ambre_bus::ClipboardBlob {
+        self.rig.view.state.select_rect(block);
+        self.view_sends(self.rig.view.set_active_cmd());
+        let _ = self.rig.view.clipboard_write(ClipboardWrite::Cut);
+        self.settle();
+        self.rig.view.poll_clipboard().expect("the cut answered")
+    }
+
     fn view_sends(&mut self, cmd: TrameCommand) {
         let _ = self.rig.view.send_command_lossless(cmd);
         self.collect();
@@ -247,6 +256,7 @@ enum Step {
     Clears(u32, u32),
     InsertsRow(u32),
     Names(u32),
+    Adds,
     InsertsCol(u32),
     DeletesRow(u32),
     MovesRow(u32, u32),
@@ -274,6 +284,7 @@ fn step() -> impl Strategy<Value = Step> {
         2 => (r.clone(), c.clone()).prop_map(|(r, c)| Step::Clears(r, c)),
         2 => r.clone().prop_map(Step::InsertsRow),
         1 => r.clone().prop_map(Step::Names),
+        2 => Just(Step::Adds),
         1 => c.clone().prop_map(Step::InsertsCol),
         2 => r.clone().prop_map(Step::DeletesRow),
         1 => (r.clone(), r.clone()).prop_map(|(a, b)| Step::MovesRow(a, b)),
@@ -326,6 +337,7 @@ fn play(steps: &[Step]) -> Result<(), TestCaseError> {
                     | Step::DeletesRow(_)
                     | Step::MovesRow(..)
                     | Step::Names(_)
+                    | Step::Adds
             );
         if blind {
             continue;
@@ -335,6 +347,12 @@ fn play(steps: &[Step]) -> Result<(), TestCaseError> {
                 let labels = table.seen(r, c);
                 // A new line has no label, so nothing tells it apart.
                 if labels.0.is_empty() || labels.1.is_empty() {
+                    continue;
+                }
+                // The user's own name of a row can still come back refused. It
+                // tells the row apart only once the document holds it.
+                if meant.texts.contains_key(&labels.0) && !table.state_labels().contains(&labels.0)
+                {
                     continue;
                 }
                 meant.lossy |= meant.texts.values().any(|l| *l == labels);
@@ -381,6 +399,12 @@ fn play(steps: &[Step]) -> Result<(), TestCaseError> {
                 table.rig.type_text(&text);
                 table.rig.key(Key::Enter);
                 table.frame();
+                meant.texts.insert(text.clone(), (text, String::new()));
+            }
+            // The user names a new row, in the first empty one below the data.
+            Step::Adds if !editing => {
+                let last = (0..40).rfind(|r| !table.seen(*r, 0).0.is_empty());
+                table.types(last.map_or(1, |r| r + 1), 0, &text);
                 meant.texts.insert(text.clone(), (text, String::new()));
             }
             Step::InsertsCol(c) if !editing => {
@@ -522,6 +546,24 @@ fn after_peer(change: TrameCommand) -> Table {
     let mut table = Table::new();
     table.peer_runs(change);
     table
+}
+
+/// `TRAME-UI-285`: the user names a new row below the data, and a peer sorts the
+/// sheet. The sort puts the last row in the middle. The row below the data stays
+/// below them all, so the name takes the place of no other.
+#[test]
+fn a_row_named_below_the_data_stays_below_a_sort() {
+    let steps = [
+        Step::PeerDeletesCol(1),
+        Step::Names(6),
+        Step::LogicRuns,
+        Step::LogicRuns,
+        Step::PeerSorts(false),
+        Step::Redoes,
+        Step::PeerDeletesCol(1),
+    ];
+    play(&steps).expect("each label is still there");
+    play(&[Step::PeerSorts(false), Step::Adds]).expect("each label is still there");
 }
 
 /// `TRAME-UI-282`: a peer inserts a row above, and each way to write sends its
@@ -823,50 +865,52 @@ fn a_selection_whose_lines_are_gone_falls_beside_them() {
 }
 
 /// `TRAME-UI-288`: a cut waits for its paste while a peer moves the block. The
-/// paste clears the cells that were cut, or none once the block is apart.
+/// paste empties the cells that were cut, or none once the block is apart.
 #[test]
-fn a_cut_clears_the_block_it_took() {
-    for (change, cleared) in [
+fn a_cut_moves_the_block_it_took() {
+    for (change, moved) in [
         (TrameCommand::InsertRow { at: row(1) }, true),
         (TrameCommand::InsertRow { at: row(3) }, false),
     ] {
         let mut table = Table::new();
-        table.rig.view.state.clipboard_anchor = Some(rect(2, 0, 3, 0));
-        let home = table.rig.view.state.active_sheet.clone();
-        table.rig.view.cut_pending = Some(home);
+        let blob = table.cuts(rect(2, 0, 3, 0));
         table.peer_runs(change);
         table.settle();
         table.rig.view.select_cell(at(9, 3));
-        table.rig.view.grid_paste_text("new");
-        table.rig.view.finish_paste();
+        table.rig.view.paste_clipboard(blob, PasteSource::Own);
         table.settle();
-        let labels = table.state_labels();
+        let texts = table.texts();
         for label in ["r1", "r4", "r5"] {
-            assert!(labels.contains(label), "{label} was not cut");
+            assert_eq!(texts[label].len(), 1, "{label} was not cut");
         }
         for label in ["r2", "r3"] {
-            assert_eq!(labels.contains(label), !cleared, "{label}");
+            let copies = if moved { 1 } else { 2 };
+            assert_eq!(texts[label].len(), copies, "{label}");
         }
     }
 }
 
-/// `TRAME-UI-283`, `TRAME-UI-125`: a paste a peer's insert refuses clears no cut source. The
-/// clear left right after the paste, and counts on it.
+/// `TRAME-UI-283`, `TRAME-UI-125`: a paste that a peer's insert refuses moves
+/// no cell of its cut, and the next paste of the same cut moves them.
 #[test]
 fn a_refused_paste_of_a_cut_keeps_its_source() {
     let mut table = Table::new();
-    table.rig.view.state.clipboard_anchor = Some(rect(1, 0, 2, 0));
-    let home = table.rig.view.state.active_sheet.clone();
-    table.rig.view.cut_pending = Some(home);
+    let blob = table.cuts(rect(1, 0, 2, 0));
     table.rig.view.select_cell(at(4, 2));
     table.settle();
     table.peer_runs(TrameCommand::InsertRow { at: row(5) });
     let held = table.texts();
-    table.rig.view.grid_paste_text("x\ny");
-    table.rig.view.finish_paste();
+    table
+        .rig
+        .view
+        .paste_clipboard(blob.clone(), PasteSource::Own);
     table.settle();
     assert_eq!(table.texts(), held);
-    assert_eq!(table.told, ["refused", "refused"]);
+    assert_eq!(table.told, ["refused"]);
+    table.rig.view.paste_clipboard(blob, PasteSource::Own);
+    table.settle();
+    assert_eq!(table.texts()["r1"].len(), 1, "the block moved");
+    assert_ne!(table.texts(), held);
 }
 
 /// The view hears one event. Whatever it says of the lines, the selection

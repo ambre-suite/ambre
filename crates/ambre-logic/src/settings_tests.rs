@@ -37,6 +37,7 @@ fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
         SettingChange::ToileSnap(SnapToGrid::On),
         SettingChange::ProseMarks(ambre_client_core::FormattingMarks::Shown),
         SettingChange::ProsePunctuation(ambre_client_core::TypedPunctuation::AsTyped),
+        SettingChange::AccountEnd(ambre_client_core::AccountEnd::Begun),
     ];
     for _ in 0..50 {
         for change in &every {
@@ -248,6 +249,7 @@ fn the_whole_catalogue_stays_within_its_byte_budget() {
         SettingChange::ToileSnap(ambre_client_core::SnapToGrid::Off),
         SettingChange::ProseMarks(ambre_client_core::FormattingMarks::Hidden),
         SettingChange::ProsePunctuation(ambre_client_core::TypedPunctuation::Typographic),
+        SettingChange::AccountEnd(ambre_client_core::AccountEnd::Kept),
         SettingChange::SidebarFold(ambre_client_core::SidebarFold::Folded),
     ] {
         settings.apply(&change).expect("a write");

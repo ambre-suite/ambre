@@ -23,6 +23,9 @@ pub(crate) struct ListMembersParams {
     /// Where the log the open accepted stands. A listing that passes
     /// through its head moves it on (audit `P27`).
     pub footing: Option<Footing>,
+    /// The channel key the catalogue pins, which says what departure owes a
+    /// rotation (`SYNC-223`).
+    pub catalogue: Option<crate::key_vouch::CataloguePin>,
 }
 
 /// Member-list orchestration: GET the members, map them, emit
@@ -85,7 +88,7 @@ pub(crate) async fn list_members_task<H: ShareHttp>(
             let heads = log.heads();
             // The caps of a revoke bind the document they name (`SYNC-311`).
             let writers = membership_log::Writers::under_in(&log, &p.rule, p.document_id);
-            let departed = log.departed_at();
+            let departed = log.owing_departure(p.catalogue);
             let revoked = log.revoked_at();
             let root = p.rule.root_of(&log);
             let rotation_owed = resp.rotation_owed;

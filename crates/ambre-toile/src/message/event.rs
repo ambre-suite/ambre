@@ -83,6 +83,8 @@ pub enum ToileEvent {
     /// The answer to `ReadPastedText`: the text its HTML held, with the looks
     /// a body keeps (`TOILE-UI-510`).
     PastedText(ambre_bus::Token<TextPaste>, Body),
+    /// The notes a split made, the one it split first (`TOILE-360`).
+    NoteSplit(Vec<Id<Element>>),
     SelectionStats(SelectionStats),
     /// The board's content changed, by a local write or a peer's. It carries
     /// nothing: a surface holding data it fetched by request asks again. A
@@ -247,6 +249,7 @@ impl fmt::Debug for ToileEvent {
                 .field("correlate", correlate)
                 .finish(),
             Self::SlideAdded(id) => f.debug_tuple("SlideAdded").field(id).finish(),
+            Self::NoteSplit(notes) => tuple!("NoteSplit", notes),
             Self::Clipboard(ticket, payload) => f
                 .debug_tuple("Clipboard")
                 .field(ticket)

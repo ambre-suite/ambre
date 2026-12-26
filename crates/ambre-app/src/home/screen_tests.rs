@@ -285,7 +285,7 @@ async fn the_avatar_menu_offers_the_passphrase_change_and_the_sign_out() {
 }
 
 /// `CHROME-508`: the Ambre menu lists Ambre home, New document, Open a
-/// file..., Keyboard shortcuts and Help, in that order. New document
+/// file..., Trash, Keyboard shortcuts and Help, in that order. New document
 /// offers each creatable kind, and a pick creates it (`CHROME-038`).
 #[wasm_bindgen_test]
 async fn the_ambre_menu_lists_its_entries_in_order() {
@@ -304,6 +304,7 @@ async fn the_ambre_menu_lists_its_entries_in_order() {
             "Ambre home",
             "New document",
             "Open a file...",
+            "Trash",
             "Keyboard shortcuts",
             "Help"
         ]
@@ -441,7 +442,7 @@ async fn the_navigation_offers_every_document_and_the_shared_ones() {
         &home.root,
         ".ambre-home-side .ambre-home-nav:not(.ambre-home-space):not(.ambre-home-nav-quiet)",
     );
-    assert_eq!(nav, ["Documents5", "Shared with me2"]);
+    assert_eq!(nav, ["Documents5", "Shared with me2", "Trash"]);
     assert_eq!(count(&home.root, ".ambre-home-row"), 5);
     let views = home
         .root
@@ -672,8 +673,9 @@ async fn the_row_menu_is_operable_by_keyboard_alone() {
     home.root.remove();
 }
 
-/// `CHROME-518`: the menu of a row offers Delete to the owner alone, and
-/// Rename to the owner and an editor alone.
+/// `CHROME-518`, `CHROME-663`: the menu of a row offers Delete to the owner
+/// alone, and Rename to the owner and an editor alone. Every member is
+/// offered Duplicate.
 #[wasm_bindgen_test]
 async fn the_row_menu_offers_what_the_role_allows() {
     let owner = Owner::new();
@@ -697,6 +699,8 @@ async fn the_row_menu_offers_what_the_role_allows() {
             expected,
             "{name}"
         );
+        let copies = count(&home.root, ".ambre-home-rowmenu .ambre-home-duplicate");
+        assert_eq!(copies, 1, "{name}");
     }
     home.root.remove();
 }
@@ -740,22 +744,9 @@ async fn a_member_leaves_a_shared_document_from_its_row() {
             })
             .collect()
     };
-    let dialogs = home
-        .root
-        .query_selector_all("dialog.ambre-confirm-dialog")
+    let dialog: web_sys::HtmlDialogElement = one(&home.root, "dialog.ambre-confirm-dialog")
+        .dyn_into()
         .unwrap();
-    let dialog: web_sys::HtmlDialogElement = (0..dialogs.length())
-        .filter_map(|i| {
-            dialogs
-                .item(i)?
-                .dyn_into::<web_sys::HtmlDialogElement>()
-                .ok()
-        })
-        .find(|d| {
-            d.text_content()
-                .is_some_and(|t| t.contains("Only an owner can invite you back."))
-        })
-        .expect("the leave confirmation is mounted");
     let ask = || async {
         click(&one(&home.row("Edited"), ".ambre-home-more"));
         tick().await;
@@ -769,6 +760,10 @@ async fn a_member_leaves_a_shared_document_from_its_row() {
         one(&dialog, "h3").text_content().as_deref(),
         Some("Edited"),
         "the confirmation names the document"
+    );
+    assert_eq!(
+        one(&dialog, "p").text_content().as_deref(),
+        Some("Only an owner can invite you back.")
     );
     assert!(
         departures(home.sent()).is_empty(),
@@ -806,7 +801,7 @@ async fn a_member_leaves_a_shared_document_from_its_row() {
     assert!(one(&home.root, ".ambre-home-rowmenu .ambre-home-leave").has_attribute("disabled"));
     assert_eq!(
         texts(&home.root, ".ambre-home-menu-note"),
-        ["Offline: a rename, a delete and a leave wait for the network."]
+        ["Offline: a rename, a copy, a delete and a leave wait for the network."]
     );
     web_sys::window()
         .unwrap()
@@ -814,56 +809,6 @@ async fn a_member_leaves_a_shared_document_from_its_row() {
         .unwrap();
     tick().await;
     home.root.remove();
-}
-
-/// `CHROME-041`: a delete waits for a confirmation that names the
-/// document, and only the confirmation dispatches.
-#[wasm_bindgen_test]
-async fn a_delete_waits_for_the_confirmation_on_the_name() {
-    let owner = Owner::new();
-    owner.set();
-    let pending = RwSignal::new(None::<(Id<Document>, ComposedName)>);
-    let confirmed = RwSignal::new(Vec::<Id<Document>>::new());
-    let on_confirm = Callback::new(move |id| confirmed.update(|v| v.push(id)));
-    let root = document().create_element("div").unwrap();
-    document().body().unwrap().append_child(&root).unwrap();
-    let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
-    StoredValue::new_local(mount_to(target, move || {
-        view! { <DeleteConfirm pending=pending on_confirm=on_confirm /> }
-    }));
-    let dialog: web_sys::HtmlDialogElement = one(&root, "dialog").dyn_into().unwrap();
-    let id = Id::<Document>::mint();
-    let payroll = || {
-        ComposedName::or_placeholder(Some(
-            &Validated::<ambre_core::Name>::parse("Payroll").unwrap(),
-        ))
-    };
-    pending.set(Some((id, payroll())));
-    leptos::task::tick().await;
-    assert!(dialog.open(), "a delete opens the confirmation");
-    let text = dialog.text_content().unwrap_or_default();
-    assert!(text.contains("\"Payroll\""), "it names the target: {text}");
-    assert!(
-        confirmed.get_untracked().is_empty(),
-        "nothing dispatched yet"
-    );
-    click(&one(&root, ".ambre-btn-secondary"));
-    tick().await;
-    assert!(!dialog.open(), "cancel closes it");
-    assert!(
-        confirmed.get_untracked().is_empty(),
-        "cancel dispatches nothing"
-    );
-    pending.set(Some((id, payroll())));
-    leptos::task::tick().await;
-    click(&one(&root, ".ambre-btn-danger"));
-    tick().await;
-    assert_eq!(
-        confirmed.get_untracked(),
-        vec![id],
-        "the confirmation dispatches"
-    );
-    root.remove();
 }
 
 /// `CHROME-036`, `CHROME-079`: a row shows the decrypted name, and an
@@ -1448,13 +1393,17 @@ async fn offline_the_header_says_so_and_a_rename_or_a_delete_waits() {
     );
     click(&one(&home.row("Payroll"), ".ambre-home-more"));
     tick().await;
-    for entry in [".ambre-home-rename", ".ambre-home-delete"] {
+    for entry in [
+        ".ambre-home-rename",
+        ".ambre-home-duplicate",
+        ".ambre-home-delete",
+    ] {
         assert!(one(&home.root, &format!(".ambre-home-rowmenu {entry}")).has_attribute("disabled"));
     }
     assert!(!one(&home.root, ".ambre-home-rowmenu .ambre-home-open").has_attribute("disabled"));
     assert_eq!(
         texts(&home.root, ".ambre-home-menu-note"),
-        ["Offline: a rename, a delete and a leave wait for the network."]
+        ["Offline: a rename, a copy, a delete and a leave wait for the network."]
     );
     window
         .dispatch_event(&web_sys::Event::new("online").unwrap())
@@ -1498,13 +1447,17 @@ async fn a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits() {
     assert_eq!(count(&home.root, ".ambre-home-notice-off"), 1);
     click(&one(&home.row("Payroll"), ".ambre-home-more"));
     tick().await;
-    for entry in [".ambre-home-rename", ".ambre-home-delete"] {
+    for entry in [
+        ".ambre-home-rename",
+        ".ambre-home-duplicate",
+        ".ambre-home-delete",
+    ] {
         assert!(one(&home.root, &format!(".ambre-home-rowmenu {entry}")).has_attribute("disabled"));
     }
     assert!(!one(&home.root, ".ambre-home-rowmenu .ambre-home-open").has_attribute("disabled"));
     assert_eq!(
         texts(&home.root, ".ambre-home-menu-note"),
-        ["Offline: a rename, a delete and a leave wait for the network."]
+        ["Offline: a rename, a copy, a delete and a leave wait for the network."]
     );
 
     home.wiring.state.relay.set(Some(LinkState::Connected));
@@ -1579,7 +1532,7 @@ async fn with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothi
     }
     assert_eq!(
         texts(&home.root, ".ambre-home-menu-note"),
-        ["Offline: a rename, a delete and a leave wait for the network."]
+        ["Offline: a rename, a copy, a delete and a leave wait for the network."]
     );
 
     home.wiring.state.relay.set(Some(LinkState::Connected));
@@ -2244,3 +2197,7 @@ async fn the_account_row_and_creation_buttons_take_the_look_of_the_mockup() {
         phone.style(".ambre-home-mcount", "color")
     );
 }
+
+/// The trash and the copies, over the helpers of this file.
+#[path = "trash_tests.rs"]
+mod trash;

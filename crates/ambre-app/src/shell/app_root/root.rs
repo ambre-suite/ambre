@@ -6,6 +6,7 @@
 use super::super::super::*;
 use super::super::prose_status::ProseFigures;
 use super::super::share::{ShareInviteLink, ShareMembers};
+use super::gone::{gone_card, trash_card};
 use super::murmure_shell::MurmureShell;
 use super::phone::{PhoneSurfaces, phone_surfaces};
 #[cfg(test)]
@@ -13,7 +14,7 @@ use super::shell_header::HeaderTitle;
 #[cfg(test)]
 use super::shell_header::expiry_chip;
 use super::shell_header::shell_rows;
-use super::shell_header::{ShellHeader, gone_card, sheet_lead};
+use super::shell_header::{ShellHeader, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
 use super::tables::{
     creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
@@ -149,6 +150,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
             route::parse(&location.pathname.get()),
             route::Route::Landing
         )
+    };
+
+    // The loading screen rises in the turn the address changes, before the
+    // route poll binds the engine to it (`CHROME-672`).
+    let loads = move || {
+        let routed = route::parse(&location.pathname.get()).document();
+        chrome_status
+            .get()
+            .loads(routed.map(|(_, id)| id), current_doc.get())
     };
 
     // Theme toggle drives only the button glyph; `theme_ctl` (canvas) and the
@@ -550,9 +560,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
             murmure_relay.menu_entries().get()
         } else {
             let scope = ctx_scope.get();
-            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link, &|id| {
-                counted_title.run(id)
-            })
+            trame_chrome::context_entries_for(
+                scope.scope,
+                filter_active.get(),
+                scope.link,
+                scope.merged,
+                &|id| counted_title.run(id),
+            )
         }
     });
 
@@ -603,6 +617,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
         },
     };
     let landing_tx = to_logic.clone();
+    let card_tx = StoredValue::new_local(to_logic.clone());
+    // The toast of a copy opens it in place, once this router stands.
+    home.opener.set_value(Some(Callback::new({
+        let navigate = leptos_router::hooks::use_navigate();
+        move |(kind, id)| landing::open_document(&navigate, kind, id, booted)
+    })));
 
     // The context panel of a document page: one frame for Prose, Trame and
     // Toile, its view state kept on this device (`ambre-spec-shell.md`
@@ -795,6 +815,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     theme_sig=theme_sig
                     toasts=toasts
                     chrome_status=chrome_status
+                    trash=home.trash
                     current_doc=current_doc
                     share_open=share_open
                     about_open=about_open
@@ -989,6 +1010,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         />
 
         <super::super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) account=account_settings />
+
+        <super::super::deletion_dialog::DeletionDialog to_logic=to_logic.clone() me=me docs=docs murmure=murmure_relay />
 
         // A row of Export whose label ends on an ellipsis asks its options
         // here first (`CHROME-303`).
@@ -1330,9 +1353,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
 
         // Document-loading overlay (`-chrome.md` 2.G): covers the canvas while a
         // freshly opened document hydrates (snapshot fetch + decrypt), dismissed
-        // on `UiEvent::DocumentReady`. Reuses the boot loader's spinner visual.
+        // once its view shows it (`CHROME-673`). Reuses the boot loader's spinner visual.
         // Never shown on the landing route -- `hydrating` is cleared there.
-        <Show when=move || chrome_status.get().hydrating == Hydration::Hydrating>
+        <Show when=loads>
             <div class="ambre-doc-loading">
                 <div class="spinner"></div>
                 <p>{ambre_chrome::commands::tr!("Loading...")}</p>
@@ -1340,6 +1363,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         </Show>
 
         {gone_card(docs, current_doc)}
+        {trash_card(home, chrome_status, current_doc, card_tx)}
 
         // Landing overlay, shown on `/` over the (frozen, hidden) canvas.
         <Show when=is_landing>

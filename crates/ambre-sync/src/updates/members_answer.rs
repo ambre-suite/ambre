@@ -86,7 +86,7 @@ impl SyncState {
             // The caps of a revoke bind the document they name (`SYNC-311`).
             writers: membership_log::Writers::of_in(&log, checked),
             confirmers: membership_log::Confirmers::of(&log),
-            departed: log.departed_at(),
+            departed: log.owing_departure(roots.catalogue),
             link_signers: log.link_signers(),
             named_key: my_user_id.and_then(|me| log.wraps(me)),
             vouch: crate::key_vouch::KeyVouch::of(
@@ -222,11 +222,35 @@ async fn checked_members_key_via(
         .map_err(|_| refused("the checks of an open"))
 }
 
-/// Whether a 404 on the members of a document may open it local-only. The
-/// inviter of a document an invite link pinned signed a log on the relay. So
-/// a 404 for that document fails the open (`SYNC-279`, audit `W208`).
-pub(super) fn absent_opens_local(roots: &crate::key_vouch::Roots) -> bool {
-    roots.pin.is_none()
+/// What a 404 on the members of a document means for its open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Absence {
+    /// Nobody ever sent it: it is this client's own, not created yet.
+    OpensLocal,
+    /// The relay held it, so the open fails.
+    Fails(OpenFailure),
+}
+
+/// What a 404 on a document means. An invite link that pinned an inviter
+/// proves a log on the relay, so the 404 is the relay's word alone
+/// (`SYNC-279`, audit `W208`). A document whose log this device walked
+/// was on the relay, and is erased since. Opened local-only, the unsent edit
+/// of a member would create it again under its own id (`SYNC-381`).
+pub(super) fn absence(
+    doc_type: DocType,
+    roots: &crate::key_vouch::Roots,
+    walked: crate::LogWalk,
+) -> Absence {
+    if roots.pin.is_some() {
+        return Absence::Fails(OpenFailure::KeyNotReceived);
+    }
+    let trashable = matches!(doc_type, DocType::Prose | DocType::Trame | DocType::Toile);
+    if trashable && walked == crate::LogWalk::Walked {
+        return Absence::Fails(OpenFailure::Refused {
+            code: Some(ambre_core::RefusalCode::NotFound),
+        });
+    }
+    Absence::OpensLocal
 }
 
 /// What an open whose log passed adds to the roots of the session: the
@@ -267,6 +291,8 @@ pub(super) struct RelayOpen {
     /// Where the session left the log of `log_document`, when it walked it
     /// before: a reopen walks from there (audit `W200`).
     pub(super) held: Option<crate::key_vouch::Footing>,
+    /// Whether this device ever walked that log (`SYNC-381`).
+    pub(super) walked: crate::LogWalk,
     /// The Logic thread, which takes the pin the log proved to the local
     /// store (`SYNC-238`).
     pub(super) logic_tx: LogicSink,
@@ -284,7 +310,7 @@ pub(crate) struct OpenedMembers {
     /// The keys whose confirmation of a snapshot an open trusts
     /// (`AUTHOR-030`).
     pub confirmers: membership_log::Confirmers,
-    /// The place of the latest departure the log holds (`SYNC-223`).
+    /// The latest departure that owes a rotation (`SYNC-223`).
     pub departed: Option<Seq<ambre_protocol::LogPlaces>>,
     /// Who may sign a key link, head by head (`SYNC-204`).
     pub link_signers: membership_log::LinkSigners,

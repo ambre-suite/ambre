@@ -165,13 +165,7 @@ pub(crate) async fn space_with_channel(
 /// link of an earlier invite is put away first, so the one read is the
 /// link of this invite.
 pub(crate) async fn invite_into_space(page: &Page, invitee: &str) -> String {
-    page.browser
-        .script(
-            "document.querySelector('.murmure-invite-link-close')?.click(); \
-             window.__beltInviteLink = null; return true;",
-            json!([]),
-        )
-        .await;
+    put_link_away(page).await;
     prompt(
         page,
         ".murmure-space",
@@ -180,6 +174,36 @@ pub(crate) async fn invite_into_space(page: &Page, invitee: &str) -> String {
     )
     .await;
     confirm_key(page).await;
+    invited(page, invitee).await
+}
+
+/// Invites `invitee`, whose key this person confirmed before, into the open
+/// space: no question comes.
+pub(crate) async fn invite_known_into_space(page: &Page, invitee: &str) -> String {
+    put_link_away(page).await;
+    prompt(
+        page,
+        ".murmure-space",
+        "murmure-space-invite",
+        &format!("{invitee}@dev.local"),
+    )
+    .await;
+    invited(page, invitee).await
+}
+
+/// Puts the link of an earlier invite away.
+async fn put_link_away(page: &Page) {
+    page.browser
+        .script(
+            "document.querySelector('.murmure-invite-link-close')?.click(); \
+             window.__beltInviteLink = null; return true;",
+            json!([]),
+        )
+        .await;
+}
+
+/// Waits for the end of the invite of `invitee`, and answers its link.
+async fn invited(page: &Page, invitee: &str) -> String {
     page.wait_toast(&format!("Invited {invitee}")).await;
     page.browser
         .wait_for(
@@ -421,16 +445,71 @@ async fn an_invitee_reopens_murmure_without_the_link_on_the_roots_it_kept() {
     open(&bob_page, "general").await;
     read_latest(&bob_page, CHANNEL, "First words").await;
 
-    bob_page
-        .browser
-        .goto(&format!(
-            "{}/murmure/{}",
-            bob_page.origin,
-            uuid::Uuid::now_v7()
-        ))
-        .await;
+    reload(&bob_page).await;
     open(&bob_page, "general").await;
     read_latest(&bob_page, CHANNEL, "First words").await;
+}
+
+/// Reloads Murmure on `page` with no link, which starts a new Sync worker.
+async fn reload(page: &Page) {
+    page.browser
+        .goto(&format!("{}/murmure/{}", page.origin, uuid::Uuid::now_v7()))
+        .await;
+}
+
+/// Clicks the control `selector` once it shows.
+async fn click_shown(page: &Page, selector: &str) {
+    let shown = Value::String(selector.to_owned());
+    page.browser
+        .wait_for(
+            &format!("the control {shown}"),
+            &format!(
+                "const b = document.querySelector({shown}); if (!b) return false; \
+                 b.click(); return true;"
+            ),
+            STEP,
+        )
+        .await;
+}
+
+/// `MURMURE-061`, `SYNC-222`: Bob leaves a public channel by Hide, then
+/// Leave instead, and stays in the space. Ada, who has the channel open,
+/// still sends into it. Bob then reloads, joins again and reads it. Ada
+/// reloads, and her channel opens too: the key the catalogue pins stands.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_public_channel_opens_for_everyone_after_a_member_left_it() {
+    let relay = Arc::new(Relay::start().await);
+    let (ada, bob) = (user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    send(&ada_page, CHANNEL, "First words").await;
+    open(&bob_page, "general").await;
+    read_latest(&bob_page, CHANNEL, "First words").await;
+
+    click_shown(&bob_page, ".murmure-hide-toggle").await;
+    click_shown(&bob_page, ".murmure-hide-leave").await;
+    bob_page
+        .browser
+        .wait_for(
+            "the channel left",
+            "return document.querySelector('.murmure-channel-name')?.textContent !== 'general';",
+            STEP,
+        )
+        .await;
+    send(&ada_page, CHANNEL, "After the leave").await;
+
+    reload(&bob_page).await;
+    open(&bob_page, "general").await;
+    read_latest(&bob_page, CHANNEL, "After the leave").await;
+
+    reload(&ada_page).await;
+    open(&ada_page, "general").await;
+    read_latest(&ada_page, CHANNEL, "After the leave").await;
 }
 
 /// `MURMURE-771`, `MURMURE-772`: Bob pastes the link Ada sent into the screen that creates

@@ -16,7 +16,7 @@
 //! - **Service** ([`UiEvent::Rest`]): a [`RestEvent`] response forwarded from
 //!   [`crate::LogicEvent::Rest`], echoing the originating [`Request`].
 //! - **Push & status** (`ConnectionStatus`, `SyncWarning`, `MemberRevoked`,
-//!   channel/meeting push, `AuthError`, `ApiError`, `FatalError`, `SetupRequired`,
+//!   channel push, `AuthError`, `ApiError`, `FatalError`, `SetupRequired`,
 //!   `UpdateRequired`): unsolicited.
 
 use crate::sync_warning::SyncWarningCode;
@@ -24,7 +24,7 @@ use crate::{
     ChannelActivity, ChannelPlane, DocType, Embed, MemberChannel, NoChannels, PlaneOf, Request,
     RestEvent, Role,
 };
-use ambre_core::id::{Channel, Document, Id, Meeting, Message, Segment, Space, User};
+use ambre_core::id::{Channel, Document, Id, Message, Segment, Space, User};
 use std::convert::Infallible;
 
 // -----------------------------------------------------------------------------
@@ -108,6 +108,13 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
     MemberRevoked {
         document_id: Id<Document>,
         revoked_user_id: Id<User>,
+    },
+
+    /// A document entered or left the trash, or is erased. A page on it says
+    /// so, and the lists of the home are stale (`CHROME-655`).
+    DocumentTrash {
+        document_id: Id<Document>,
+        state: crate::rest::TrashState,
     },
 
     /// The collaborators with a session open on a document, sorted by id.
@@ -201,19 +208,6 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         event: P::DirectEvent,
     },
 
-    // -- Meetings (Rendez-Vous) -- participant push -----------------------------
-    /// A participant joined the meeting.
-    MeetingParticipantJoined {
-        meeting_id: Id<Meeting>,
-        user_id: Id<User>,
-    },
-
-    /// A participant left the meeting.
-    MeetingParticipantLeft {
-        meeting_id: Id<Meeting>,
-        user_id: Id<User>,
-    },
-
     // -- Errors & warnings -----------------------------------------------------
     /// A document could not open, and nothing of it is held. The UI ends its
     /// loading screen and tells the user (`ambre-spec-message-bus.md`,
@@ -284,6 +278,24 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
     /// The document the launcher asked for could not be stored. The launcher
     /// shows an error and opens nothing (`BUS-048`).
     CreateFailed { doc_type: DocType },
+
+    /// The copy asked for under `id` ended. The relay holds the whole document
+    /// named here (`DUP-001`), or nothing of it is left (`DUP-007`).
+    Duplicated {
+        id: crate::Seq<crate::Request>,
+        outcome: Result<Id<Document>, DuplicateFailure>,
+    },
+}
+
+/// Why a copy failed. The view makes its words.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DuplicateFailure {
+    /// The relay refused a request of the copy, or did not answer.
+    Relay(crate::ApiFailure),
+    /// The storage of the user is full.
+    StorageFull,
+    /// This device cannot read the source, or cannot write the copy.
+    Unreadable,
 }
 
 impl<E, P: ChannelPlane> UiEvent<E, P> {
@@ -291,7 +303,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
     /// `doc_embed` needs (`architecture` / `toile-embeds`). A Toile embedding another
     /// document owns a child view, whose Logic->UI stream must be demultiplexed out of the
     /// single shared queue. Only the variants a *view* consumes carry a routing id.
-    /// Service-plane and app-global events (`Rest`, `DocumentShared`, channel/meeting push,
+    /// Service-plane and app-global events (`Rest`, `DocumentShared`, channel push,
     /// errors, `FatalError`) return `None` and stay on the top-level path.
     pub fn routed_document_id(&self) -> Option<Id<Document>> {
         match self {
@@ -382,6 +394,9 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 UiEvent::DocumentReady { document_id, role }
             }
             Self::SyncWarning { document_id, code } => UiEvent::SyncWarning { document_id, code },
+            Self::DocumentTrash { document_id, state } => {
+                UiEvent::DocumentTrash { document_id, state }
+            }
             Self::MemberRevoked {
                 document_id,
                 revoked_user_id,
@@ -437,20 +452,6 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 requested,
                 event: direct(event)?,
             },
-            Self::MeetingParticipantJoined {
-                meeting_id,
-                user_id,
-            } => UiEvent::MeetingParticipantJoined {
-                meeting_id,
-                user_id,
-            },
-            Self::MeetingParticipantLeft {
-                meeting_id,
-                user_id,
-            } => UiEvent::MeetingParticipantLeft {
-                meeting_id,
-                user_id,
-            },
             Self::DocumentOpenFailed { document_id, cause } => {
                 UiEvent::DocumentOpenFailed { document_id, cause }
             }
@@ -483,6 +484,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 doc_type,
             },
             Self::CreateFailed { doc_type } => UiEvent::CreateFailed { doc_type },
+            Self::Duplicated { id, outcome } => UiEvent::Duplicated { id, outcome },
         })
     }
 

@@ -496,6 +496,16 @@ async fn tabs(page: &Page) -> Vec<String> {
         .collect()
 }
 
+/// The text of each toast on `page`, for the message of a failed seed.
+async fn toasts(page: &Page) -> Value {
+    page.browser
+        .script(
+            "return [...document.querySelectorAll('.ambre-toast')].map(t => t.textContent);",
+            json!([]),
+        )
+        .await
+}
+
 /// Starts the relay and signs the three members in, each in a browser of
 /// their own. `database` names the database of the relay, when the run
 /// has one of its own.
@@ -715,7 +725,7 @@ async fn seed_trame(page: &Page) {
     )
     .await;
     let keep = json!(SHEETS);
-    until(
+    let landed = until(
         page,
         &format!(
             "const keep = {keep}; \
@@ -734,7 +744,14 @@ async fn seed_trame(page: &Page) {
         STEP,
     )
     .await;
-    until(
+    if !landed {
+        panic!(
+            "the Trame seed holds the tabs {:?}, and the page says {}",
+            tabs(page).await,
+            toasts(page).await
+        );
+    }
+    let shown = until(
         page,
         "const t = [...document.querySelectorAll('.statusbar-tabs .tab')] \
            .find(t => t.textContent === 'Expenses'); \
@@ -742,6 +759,7 @@ async fn seed_trame(page: &Page) {
         STEP,
     )
     .await;
+    assert!(shown, "the Trame seed shows its first sheet");
 }
 
 /// A shape of the mockup's board that the user draws by hand. It names its
@@ -825,18 +843,9 @@ async fn label_shape(page: &Page, item: &Item, kind: &str, words: &str, hex: &st
     click_canvas(page, on_screen(page, item.inside()).await).await;
     page.wait_announced(kind).await;
     page.focus_canvas().await;
-    // `Enter` opens the editor of the label. The editor
-    // takes its first key once it holds the empty text: a key before it is
-    // lost.
+    // `Enter` opens the editor of the label, which takes the key right
+    // behind it.
     press(page, &[ENTER]).await;
-    page.browser
-        .wait_for(
-            "the editor of the label",
-            "return !!document.activeElement?.matches('textarea.ambre-input');",
-            STEP,
-        )
-        .await;
-    tokio::time::sleep(Duration::from_millis(600)).await;
     type_text(page, words).await;
     press(page, &[ESCAPE]).await;
     selected_with(page, kind, words).await;

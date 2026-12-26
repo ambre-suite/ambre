@@ -32,7 +32,7 @@ use loro::{Container, LoroList, LoroMap, LoroText, LoroValue, ValueOrContainer};
 
 use super::TrameState;
 use super::document::SheetIndex;
-use super::document::schema::{Fields, ReplyKey, SheetContainer, SheetRoot, ThreadKey};
+use super::document::schema::{Fields, ReplyKey, SheetRoot, ThreadKey};
 use super::outcome::TrameOutcome;
 use crate::message::{CellReply, CellThread, TrameConstruct, TrameEvent, TrameReport};
 use crate::{TOTAL_COLS, TOTAL_ROWS};
@@ -109,9 +109,8 @@ impl TrameState {
     }
 
     /// The comment map of `sheet`.
-    fn comments_root(&self, sheet: &Id<Sheet>) -> LoroMap {
-        self.doc
-            .get_map(SheetContainer::of(SheetRoot::Comments, sheet).as_str())
+    pub(super) fn comments_root(&self, sheet: &Id<Sheet>) -> LoroMap {
+        self.sheet_map(SheetRoot::Comments, sheet)
     }
 
     /// Whether `sheet` holds a thread.
@@ -338,6 +337,26 @@ impl TrameState {
         (!unchanged).then(|| self.sheet_comments_event())
     }
 
+    /// Take each thread of the block `by` moves to the cell it lands on
+    /// (`TRAME-389`), uncommitted. A move to another sheet leaves the threads
+    /// on the cell they were opened on. A thread lives in the map of its
+    /// sheet, and this session would write the copy into another one. Its
+    /// replies would then name users who did not write them (`AUTHOR-039`).
+    pub(super) fn move_threads(&self, by: &super::formula::relocate::Relocation<'_>) {
+        if by.from_sheet != by.to_sheet {
+            return;
+        }
+        for thread in self.threads_of(by.from_sheet, by.to_index) {
+            let landed = thread
+                .at
+                .filter(|&at| by.from.contains(at))
+                .and_then(|at| by.to_index.key_at(by.landing(at)?));
+            if let Some((entry, key)) = self.thread_entry(&thread.id).zip(landed) {
+                let _ = entry.insert(ThreadKey::Anchor, key.as_str());
+            }
+        }
+    }
+
     /// Every thread of `sheet`, in id order so two peers list them alike. Each
     /// is placed by `index`, the line order of that sheet; a key it places
     /// nowhere is a thread without a cell (`TRAME-FEAT-052`).
@@ -465,11 +484,26 @@ fn claim_reply(
 }
 
 /// The reply list of a thread map.
-fn replies_of(entry: &Fields<ThreadKey>) -> Option<LoroList> {
+pub(super) fn replies_of(entry: &Fields<ThreadKey>) -> Option<LoroList> {
     match entry.get(ThreadKey::Replies)? {
         ValueOrContainer::Container(Container::List(list)) => Some(list),
         _ => None,
     }
+}
+
+/// The user `reply` names, when every write to it resolves to that user
+/// (`TRAME-FEAT-054`).
+pub(super) fn bound_user(
+    reply: &Fields<ReplyKey>,
+    binder: &ambre_crdt::authored::Binder<'_>,
+) -> Option<Id<User>> {
+    let named = match reply.value(ReplyKey::User)? {
+        LoroValue::String(user) => Id::<User>::parse_str(&user).ok()?,
+        _ => return None,
+    };
+    binder
+        .author(reply, ReplyKey::ALL)
+        .filter(|user| *user == named)
 }
 
 /// The replies of `list` a reader may show, in list order. Each binds to the
@@ -481,14 +515,7 @@ fn read_replies(list: &LoroList, binder: &ambre_crdt::authored::Binder<'_>) -> V
             _ => None,
         })
         .filter_map(|reply| {
-            let named = match reply.value(ReplyKey::User)? {
-                LoroValue::String(user) => Id::<User>::parse_str(&user).ok()?,
-                _ => return None,
-            };
-            let bound = binder.author(&reply, ReplyKey::ALL)?;
-            if bound != named {
-                return None;
-            }
+            let named = bound_user(&reply, binder)?;
             let author = match reply.value(ReplyKey::Author) {
                 Some(LoroValue::String(name)) => {
                     Validated::<DisplayName>::try_from(name.to_string()).ok()

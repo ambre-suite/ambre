@@ -193,7 +193,7 @@ current entry (`TOILE-UI-397`).
 | Surface | Holds |
 |---|---|
 | the side panel, shown on a non-empty selection | fill, border, thickness, opacity; a text block with colour, family, size, the four decorations, the alignment, the place and the lists; the four stacking actions and lock (`features/ambre-spec-toile-z-order.md`) |
-| the floating bar, above the selection | fill and border, the entry of the text, then duplicate, the stacking, lock and delete (`CHROME-338`); over a text under edit, the controls of the text (`TOILE-UI-516`) |
+| the floating bar, above the selection | fill and border, the entry of the text, then duplicate, the stacking, lock and delete (`CHROME-338`), after the split of a note right after its paste (`TOILE-UI-532`); over a text under edit, the controls of the text (`TOILE-UI-516`) |
 | the colour chooser, used by both | a swatch grid on the application palette, plus a custom hue and alpha picker |
 
 **Where the bar sits.** Anchored to the midpoint of the selection's top edge, in screen space, and recomputed

@@ -1,9 +1,9 @@
 use crate::error::{AppError, Resource};
-use ambre_core::id::{Channel, Document, Id, User};
+use ambre_core::id::{Channel, Document, Id, Session, User};
 use rustis::client::Client;
 use rustis::commands::{
     GenericCommands, HashCommands, InfoSection, ListCommands, PubSubCommands, ScriptingCommands,
-    ServerCommands, StringCommands,
+    ServerCommands, SetExpiration, StringCommands,
 };
 use rustis::resp::RefBulkString;
 
@@ -51,8 +51,8 @@ pub use clock::{
 mod documents;
 pub use documents::{
     DocumentFence, doc_presence_remove, doc_presence_update, doc_session_close, doc_session_open,
-    document_fence, lock_segment, lock_segment_now, mark_document_gone, mirror_rotation_owed,
-    mirror_segment_lock, purge_document_state, seal_folded,
+    document_fence, lift_fence, lock_segment, lock_segment_now, mark_document_gone,
+    mirror_rotation_owed, mirror_segment_lock, purge_document_state, seal_folded,
 };
 /// The deltas waiting for a flush, and the flush lock.
 mod pending;
@@ -69,6 +69,7 @@ mod push;
 pub use push::{device_is_online, device_offline, device_online};
 /// The publishes of the relay on its sharded PubSub channels.
 mod publish;
+pub use publish::session_ended;
 pub use publish::{call_signal, doc_broadcast, members_changed, thread_activity, user_broadcast};
 /// The version of the store and the primaries of a cluster.
 mod store_version;
@@ -79,11 +80,9 @@ use store_version::{check_store_version, primary_servers};
 pub use store_version::{primaries, require_store_version};
 /// The refresh tokens and the sign-in state, the one file that names their sinks (`ARCH-049`).
 mod tokens;
-#[cfg(test)]
-pub use tokens::refresh_claim;
 pub use tokens::{
-    RefreshData, oidc_state_set, oidc_state_take, refresh_consume, refresh_create, refresh_delete,
-    refresh_get,
+    RefreshData, end_unnamed_sessions, oidc_state_set, oidc_state_take, refresh_claim,
+    refresh_create, refresh_delete, refresh_get, unnamed_sessions_ended,
 };
 /// The Lua scripts, run against a live Redis.
 #[cfg(test)]

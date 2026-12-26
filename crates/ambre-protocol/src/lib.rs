@@ -15,6 +15,8 @@
 // `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+/// The deletion of an account and its proof.
+pub mod account_deletion;
 /// The bounds of an avatar picture.
 pub mod avatar;
 /// The payload a removal of a catalogue entry signs.
@@ -33,6 +35,8 @@ pub mod membership;
 pub mod messages;
 /// The cleartext metadata the relay reads.
 pub mod public_data;
+/// The open sessions of an account.
+pub mod sessions;
 /// The messages that set up a call.
 pub mod signaling;
 /// The payload a snapshot confirmation signs.

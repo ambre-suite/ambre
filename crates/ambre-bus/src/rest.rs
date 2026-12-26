@@ -29,8 +29,7 @@
 //!   `CloseChannel`): fire-and-forget, no single response to correlate -- kept
 //!   as explicit envelope variants.
 //! - **Server push** (`Remote*`, `ConnectionStatus`, `SyncWarning`,
-//!   `MemberRevoked`, `*ParticipantJoined/Left`): unsolicited, no originating
-//!   request -- kept explicit.
+//!   `MemberRevoked`): unsolicited, no originating request -- kept explicit.
 //! - **Errors** (`AuthError`, `ApiError`): may be either a response or a
 //!   spontaneous server error; kept explicit for now (correlating errors by
 //!   request is a later refinement).
@@ -38,7 +37,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{Authored, DocType, Instant, Role};
-use ambre_core::id::{Avatar, Channel, Document, Id, Meeting, User};
+use ambre_core::id::{Avatar, Channel, Document, Id, User};
 
 pub use crate::rest_rows::{DocumentRow, RecordRow, RowLabel, RowPlace, SealedRow};
 pub use crate::rest_values::{AvatarFace, DraftKey, FetchedAvatar, PushOutcome};
@@ -132,7 +131,46 @@ pub struct DocumentSummary {
     /// When the relay deletes the document under the retention of the
     /// instance, on the clock of `updated_at`. `None` with no retention, and
     /// for a kind that never expires (`SRV-379`).
+    ///
+    /// In the trash, when the relay erases the document (`SRV-459`).
     pub expires_at: Option<Instant<ambre_core::Relayed>>,
+    /// Its stay in the trash. `None` for a live document (`SRV-456`).
+    pub trashed: Option<TrashStay>,
+}
+
+/// What the relay lists of a document in the trash beside its summary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrashStay {
+    /// When an owner deleted it.
+    pub at: Instant<ambre_core::Relayed>,
+    /// The bytes it counts against the cap. `None` on an instance with no cap
+    /// (`SRV-460`).
+    pub stored: Option<ambre_core::Count<ambre_core::Octets>>,
+}
+
+/// What a user asks of their trash (`SYNC-386`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrashAct {
+    /// List it. -> `TrashList`.
+    List,
+    /// Take a document out of it. -> `TrashChanged`.
+    Restore(Id<Document>),
+    /// Erase one document of it for ever. -> `TrashChanged`.
+    Erase(Id<Document>),
+    /// Erase every document of it for ever. -> `TrashChanged`.
+    Empty,
+}
+
+/// What became of a document this client may show, by the word of the relay
+/// (`SYNC-387`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrashState {
+    /// It waits in the trash of its owner.
+    InTrash,
+    /// It left the trash, and opens again.
+    Restored,
+    /// It is erased, and never comes back.
+    Erased,
 }
 
 /// The limits of the instance, as the relay answers them (`SRV-377`). Both
@@ -203,14 +241,6 @@ pub enum MemberStanding {
     Revoked,
 }
 
-/// User (search result).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UserInfo {
-    pub user_id: Id<User>,
-    pub display_name: ambre_core::Validated<ambre_core::DisplayName>,
-    pub email: ambre_core::Email,
-}
-
 // -----------------------------------------------------------------------------
 // RestCommand -- relayed service request (UI -> Logic -> Sync)
 // -----------------------------------------------------------------------------
@@ -270,9 +300,15 @@ pub enum RestCommand {
         doc_type: DocType,
         /// Plaintext name (encrypted by the Sync thread before upload).
         name: ambre_core::Validated<ambre_core::Name>,
+        /// Whether the document is a copy this client still writes, which no
+        /// list shows before it has its name (`SRV-462`).
+        draft: ambre_core::Draft,
     },
-    /// Delete a document. The Logic thread drops its in-memory state (hook). -> `DocumentDeleted`.
+    /// Delete a document: it waits in the trash, and a Murmure space goes at
+    /// once. The Logic thread drops its in-memory state (hook). -> `DocumentDeleted`.
     DeleteDocument { document_id: Id<Document> },
+    /// Read or change the trash of the user.
+    Trash(TrashAct),
     /// Rename a document. -> `DocumentRenamed`.
     RenameDocument {
         document_id: Id<Document>,
@@ -331,10 +367,6 @@ pub enum RestCommand {
     },
 
     // -- Users -------------------------------------------------------------------
-    /// Search users by email prefix. -> `UserSearchResults`.
-    SearchUsers {
-        query: ambre_core::Validated<ambre_core::UserSearch>,
-    },
 
     // -- Avatar ------------------------------------------------------------------
     /// Make the picture of `file` the avatar of this user. -> `AvatarSet`.
@@ -416,18 +448,6 @@ pub enum RestCommand {
     /// `LocalRowsTagged` / `LocalStoreLocked`.
     TagLocalRows { labels: Vec<RowLabel> },
 
-    // -- Meetings (Rendez-Vous) --------------------------------------------------
-    /// Create an ephemeral meeting room. -> `MeetingCreated`.
-    CreateMeeting {
-        name: ambre_core::Validated<ambre_core::Name>,
-    },
-    /// Join a meeting. -> `MeetingJoined`.
-    JoinMeeting { meeting_id: Id<Meeting> },
-    /// Leave a meeting. -> `MeetingLeft`.
-    LeaveMeeting { meeting_id: Id<Meeting> },
-    /// End a meeting for all participants. -> `MeetingEnded`.
-    EndMeeting { meeting_id: Id<Meeting> },
-
     // -- Provider sign-in ----------------------------------------------------------
     /// Ask the relay for the address of `provider`'s authorization page.
     /// -> `ProviderAddress`.
@@ -472,6 +492,14 @@ pub enum RestCommand {
         channel_id: Id<Channel>,
         level: ambre_core::NotifyLevel,
     },
+
+    // -- The open sessions (`ambre-spec-session.md`) -----------------------------
+    /// List the open sessions of the account -> `Sessions`, or end some ->
+    /// `SessionsChanged`.
+    Sessions { ask: crate::SessionAsk },
+    /// Read what the deletion of the account takes, or run it ->
+    /// `Deletion` for each step, then `AccountDeleted`.
+    Deletion { ask: crate::DeletionAsk },
 }
 
 // -----------------------------------------------------------------------------
@@ -534,6 +562,12 @@ pub enum RestEvent {
     DocumentRenamed {
         document_id: Id<Document>,
     },
+    /// The trash of the user, the latest deleted first.
+    TrashList {
+        documents: Vec<DocumentSummary>,
+    },
+    /// The relay changed the trash as asked, so each list of it is stale.
+    TrashChanged,
 
     // -- Sharing -----------------------------------------------------------------
     /// Phase 1 answer of the TOFU invite (`ambre-spec-key-verification.md`).
@@ -584,11 +618,6 @@ pub enum RestEvent {
         document_id: Id<Document>,
         user_id: Id<User>,
         role: Role,
-    },
-
-    // -- Users -------------------------------------------------------------------
-    UserSearchResults {
-        users: Vec<UserInfo>,
     },
 
     // -- Avatar ------------------------------------------------------------------
@@ -665,20 +694,6 @@ pub enum RestEvent {
     /// No session holds a key yet, so nothing was sealed or opened.
     LocalStoreLocked,
 
-    // -- Meetings (Rendez-Vous) --------------------------------------------------
-    MeetingCreated {
-        meeting_id: Id<Meeting>,
-    },
-    MeetingJoined {
-        meeting_id: Id<Meeting>,
-    },
-    MeetingLeft {
-        meeting_id: Id<Meeting>,
-    },
-    MeetingEnded {
-        meeting_id: Id<Meeting>,
-    },
-
     // -- Provider sign-in ----------------------------------------------------------
     /// The provider's authorization address, and the `state` the relay bound to it.
     ProviderAddress {
@@ -746,4 +761,20 @@ pub enum RestEvent {
         channel_id: Id<Channel>,
         outcome: PushOutcome,
     },
+
+    // -- The open sessions -------------------------------------------------------
+    /// The open sessions of the account, the latest used first.
+    Sessions {
+        sessions: Vec<crate::OpenSession>,
+    },
+    /// The relay ended what the page asked. The page reads the list again.
+    SessionsChanged,
+    /// The user ended this session on another device (`SYNC-384`). The keys
+    /// left the memory of the worker, and the page locks.
+    SessionEnded,
+    /// How far the deletion of the account went.
+    Deletion(crate::DeletionStep),
+    /// The account is deleted, from this device or another one. The page
+    /// erases what the device holds of it (`SRV-479`).
+    AccountDeleted,
 }

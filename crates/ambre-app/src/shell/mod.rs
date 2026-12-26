@@ -20,6 +20,10 @@ mod call_bar;
 mod commands;
 /// The controls of the composer of a channel.
 mod composer_bar;
+/// The deletion of the account: its section of the settings, and its dialog.
+mod deletion_dialog;
+/// The signed-in devices, a section of the settings dialog.
+mod devices_section;
 /// The rows the two header menus take from the command tables.
 mod header;
 /// The mount of the shell and the wiring it takes.
@@ -38,6 +42,8 @@ mod narrow;
 mod no_referrer;
 /// The view state of the context panel, kept on this device.
 mod panel;
+/// The row, the button and the line the account settings share.
+mod parts;
 /// The browser-tier tests of the phone sheets of Prose, Trame and Toile.
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]

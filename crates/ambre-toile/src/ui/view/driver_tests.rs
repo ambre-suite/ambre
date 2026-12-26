@@ -939,11 +939,22 @@ fn a_zoom_to_the_selection_frames_it_and_keeps_the_selection() {
     assert_eq!(rig.view.selection, before);
 }
 
+/// An element of a copy, with one of the fields a board stores.
+fn copied_note() -> crate::message::ClipElement {
+    crate::message::ClipElement {
+        fields: vec![(
+            crate::message::ElementKey::Locked,
+            crate::message::ClipValue::Bool(false),
+        )],
+        notes: None,
+    }
+}
+
 /// The bytes Toile's own copy reply leaves in a blob, standing in for a
 /// payload whose `origin` names where it came from.
 fn clip(origin: Rect) -> ambre_bus::ClipboardBlob {
     let payload = ToileClipboardPayload {
-        elements: Vec::new(),
+        elements: vec![copied_note()],
         connectors: Vec::new(),
         membership: Vec::new(),
         origin,
@@ -1118,7 +1129,7 @@ fn a_paste_takes_the_highest_rung_it_can_serve() {
     let ticket = rig.view.copies.ticket();
     rig.view.copies.asked(ticket);
     let payload = ToileClipboardPayload {
-        elements: Vec::new(),
+        elements: vec![copied_note()],
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: kept,
@@ -4828,6 +4839,190 @@ fn a_press_after_a_creation_waits_for_its_frame() {
     assert_eq!(rig.view.selection, vec![eid("s")]);
 }
 
+/// `TOILE-UI-528`: what is typed between the press that places a note and
+/// the opening of its editor lands in that note, in order. No letter of it
+/// arms a tool. A character key is left to the browser: consumed, it would
+/// never become text.
+#[test]
+fn letters_typed_before_the_editor_opens_land_in_the_new_note() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
+    rig.click(160.0, 140.0);
+    assert!(rig.view.pipe_typing(), "a bare key is text already");
+    let token = created_token(&mut rig).expect("the press places a note");
+    let typed = |rig: &mut Rig, key: Key, text: &str| {
+        let consumed = rig.view.handle_input(&InputEvent::Key {
+            key,
+            mods: ModifierKeys::NONE,
+        });
+        assert_eq!(consumed, Consumed::No, "the browser hands its text");
+        rig.type_text(text);
+    };
+    typed(&mut rig, Key::Char(KeyChar::R), "r");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("t"),
+        correlate: Some(token),
+    });
+    typed(&mut rig, Key::Char(KeyChar::A), "a");
+    rig.key(Key::Backspace, ModifierKeys::NONE);
+    typed(&mut rig, Key::Space, " ");
+    typed(&mut rig, Key::Char(KeyChar::V), "v");
+    rig.show(vec![DisplayNode::Element(sticky(
+        "t",
+        Rect::new(100.0, 100.0, 300.0, 300.0),
+    ))]);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    let written = rig.sent().into_iter().find_map(|cmd| match cmd {
+        ToileCommand::SetText { text, .. } => Some(text.text().to_owned()),
+        _ => None,
+    });
+    assert_eq!(written.as_deref(), Some("hir v"));
+    assert_eq!(
+        rig.view.machine.tool(),
+        Tool::Select,
+        "no letter armed a tool"
+    );
+}
+
+/// `TOILE-UI-528`: a Logic thread slower than the wait of the board still
+/// gets the letters into the note. The board takes a press meanwhile.
+#[test]
+fn a_late_answer_loses_no_letter_of_a_new_note() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
+    rig.click(160.0, 140.0);
+    let token = created_token(&mut rig).expect("the press places a note");
+    for ms in [1_000.0, 1_001.0 + super::super::landing::LANDING_WAIT.get()] {
+        rig.view
+            .plan_repaint(Instant::<PageLoad>::new(ms), ambre_canvas::HudTick::Idle);
+    }
+    let letter = InputEvent::Key {
+        key: Key::Char(KeyChar::R),
+        mods: ModifierKeys::NONE,
+    };
+    assert_eq!(rig.view.handle_input(&letter), Consumed::No);
+    rig.type_text("r");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("t"),
+        correlate: Some(token),
+    });
+    rig.show(vec![DisplayNode::Element(sticky(
+        "t",
+        Rect::new(100.0, 100.0, 300.0, 300.0),
+    ))]);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    assert!(rig.sent().iter().any(|cmd| matches!(
+        cmd,
+        ToileCommand::SetText { text, .. } if text.text() == "hir"
+    )));
+}
+
+/// `TOILE-UI-533`: a second `Escape` in the frame of the first deselects the
+/// note, as it does a frame later. The click that follows selects it, and
+/// opens no editor over the text just written.
+#[test]
+fn a_key_behind_the_escape_of_an_editor_reaches_the_board() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.key(Key::Enter, ModifierKeys::NONE);
+    rig.type_text("!");
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    rig.frame();
+    assert!(rig.view.selection.is_empty(), "the second one deselects");
+    rig.click(50.0, 50.0);
+    assert!(rig.view.editor.is_none(), "one click selects");
+    assert_eq!(rig.view.selection, vec![eid("a")]);
+    assert!(rig.sent().iter().any(|cmd| matches!(
+        cmd,
+        ToileCommand::SetText { text, .. } if text.text() == "hi!"
+    )));
+}
+
+/// `TOILE-UI-528`: `Enter` and a double-click open the editor of a note that
+/// exists, and the next key is text at once, before any frame.
+#[test]
+fn the_key_behind_an_opened_editor_is_text_at_once() {
+    let open: [fn(&mut Rig); 2] = [
+        |rig| {
+            rig.click(50.0, 50.0);
+            rig.key(Key::Enter, ModifierKeys::NONE);
+        },
+        |rig| rig.double_click(50.0, 50.0),
+    ];
+    for open in open {
+        let mut rig = Rig::with_stickies(&[("a", A)]);
+        open(&mut rig);
+        assert!(rig.view.editor.is_some());
+        assert!(rig.view.pipe_typing(), "the keymap leaves the key alone");
+        rig.key(Key::Escape, ModifierKeys::NONE);
+        rig.paint();
+        rig.frame();
+        assert!(!rig.view.pipe_typing());
+    }
+}
+
+/// `TOILE-UI-528`: an `Enter` that waits behind a creation opens the editor
+/// on its replay, and the letters right behind it wait with it.
+#[test]
+fn letters_behind_a_deferred_enter_land_in_the_editor_it_opens() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    drag(&mut rig, (400.0, 300.0), (500.0, 380.0));
+    let token = created_token(&mut rig).expect("the drag creates a shape");
+    rig.view.set_tool(Tool::Select);
+    rig.click(50.0, 50.0);
+    rig.key(Key::Enter, ModifierKeys::NONE);
+    assert!(rig.view.pipe_typing());
+    let letter = InputEvent::Key {
+        key: Key::Char(KeyChar::R),
+        mods: ModifierKeys::NONE,
+    };
+    assert_eq!(rig.view.handle_input(&letter), Consumed::No);
+    rig.type_text("r");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("s"),
+        correlate: Some(token),
+    });
+    rig.show(vec![
+        DisplayNode::Element(sticky("a", A)),
+        DisplayNode::Element(shape("s", Rect::new(400.0, 300.0, 500.0, 380.0))),
+    ]);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    assert!(rig.sent().iter().any(|cmd| matches!(
+        cmd,
+        ToileCommand::SetText { id, text, .. } if *id == eid("a") && text.text() == "hir"
+    )));
+}
+
+/// `TOILE-UI-528`: a refused placement ends the wait. The next letter is a
+/// tool key again, and the letters held for it reach no other text.
+#[test]
+fn a_refused_note_gives_its_keys_back() {
+    let mut rig = Rig::new();
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
+    rig.click(160.0, 140.0);
+    rig.input(InputEvent::Text {
+        text: "lost".to_owned(),
+    });
+    rig.answer(ToileEvent::Error(crate::message::ToileError::UnusableSize));
+    rig.frame();
+    assert!(!rig.view.pipe_typing(), "a bare key arms a tool again");
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
+    rig.click(160.0, 140.0);
+    assert!(rig.view.edit_typed.is_empty());
+}
+
 /// `TOILE-UI-465`: a creation the Logic thread refuses, or leaves
 /// unanswered past the wait, gives the deferred input back to the board.
 #[test]
@@ -5178,6 +5373,10 @@ mod refresh;
 /// The formatting of a text under edit.
 #[path = "driver_text_tests.rs"]
 mod text;
+
+/// The paste on the bare board.
+#[path = "driver_paste_tests.rs"]
+mod paste;
 
 /// The stored box of the element `id`, before its rotation.
 fn stored_box(st: &crate::logic::ToileState, id: &Id<Element>) -> kurbo::Rect {

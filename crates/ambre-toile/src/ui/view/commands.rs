@@ -198,6 +198,10 @@ impl ToileView {
                 .publish(ambre_commands::shown(&NO_FRAME_CONTAINS));
             return;
         }
+        if id == super::menu::SPLIT_LINES && cmds.is_empty() {
+            self.notices.publish(ambre_commands::shown(&NO_LINES));
+            return;
+        }
         // A refused command ends the sequence: a cut whose copy went nowhere
         // deletes nothing (`UI-THREAD-045`).
         let mut sent_all = true;

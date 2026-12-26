@@ -178,10 +178,10 @@ loses the private bytes. A drawing has no other format, so its paste waits for t
 editor takes the text alone, so it never waits.
 
 **A picture on the clipboard.** The transport has no field for it. The host writes the file in a
-`data:` address of an HTML, and the view reads a page (`UI-THREAD-090`). Prose alone takes it: Trame
-and Toile insert nothing. The read of the file is asynchronous, so the host holds that paste too, and
-an input during the read does not land it. A text beside the picture wins, since a sheet puts an image of
-the range beside its cells.
+`data:` address of an HTML, and the view reads a page (`UI-THREAD-090`). Prose and Toile take it,
+and Trame inserts nothing (`TOILE-356`). The read of the file is asynchronous, so the host holds
+that paste too, and an input during the read does not land it. A text beside the picture wins,
+since a sheet puts an image of the range beside its cells.
 
 A Word copy names each picture by an address on the disk, which no page may read. Its RTF holds the
 bytes, so the host puts the RTF before the HTML (`UI-THREAD-091`).

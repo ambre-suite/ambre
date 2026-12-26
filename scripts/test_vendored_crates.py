@@ -90,6 +90,12 @@ class VendoredCrateTest(unittest.TestCase):
         (self.vendor / "src/extra.rs").write_bytes(b"fn extra() {}\n")
         self.assertTrue(any("as published" in f for f in self.faults()))
 
+    def test_a_file_the_patch_creates_passes(self) -> None:
+        (self.vendor / "LICENSE").write_bytes(b"MIT License\n")
+        (self.vendor / vc.PATCH).write_text(vc.write_patch(self.vendor, self.crate))
+        self.assertIn("--- /dev/null", (self.vendor / vc.PATCH).read_text())
+        self.assertEqual(self.faults(self.crate), [])
+
     def test_a_missing_file_fails(self) -> None:
         (self.vendor / "Cargo.toml").unlink()
         self.assertTrue(any("as published" in f for f in self.faults()))

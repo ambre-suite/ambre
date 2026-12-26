@@ -936,46 +936,91 @@ fn committed(sent: &[TrameCommand]) -> Option<&str> {
     })
 }
 
-/// `TRAME-UI-064`: a cut clears its source only behind the paste. The copy
-/// clears nothing, and the paste goes out before the batch that clears.
+/// `TRAME-UI-064`: a cut writes nothing before its paste, and the paste is one
+/// command. The Logic thread empties the source, so the view sends no clear.
+/// A second paste carries the same cut: only the Logic thread knows whether
+/// the block left.
 #[test]
-fn a_cut_clears_its_source_behind_the_paste() {
+fn a_cut_and_its_paste_send_one_write() {
     let mut rig = Rig::new();
     rig.frame();
-    rig.view.state.select_rect(CellRect::spanning(
-        CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-        CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-    ));
+    rig.view.state.select_rect(rect(0, 0, 1, 1));
     assert_eq!(
         rig.view.clipboard_write(ClipboardWrite::Cut),
         ambre_bus::CopyOutcome::Deferred
     );
     let copied = rig.sent();
     assert!(
-        !writes(&copied),
-        "the cut wrote before any paste: {copied:?}"
+        !writes(&copied)
+            && copied
+                .iter()
+                .any(|c| matches!(c, TrameCommand::CutRange(_))),
+        "the cut sent {copied:?}"
     );
-    rig.view.state.select_rect(CellRect::spanning(
-        CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
-        CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
-    ));
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
-    let sent = rig.sent();
+    rig.view.state.select_rect(rect(5, 0, 5, 0));
+    for paste in ["first", "second"] {
+        rig.view.paste_clipboard(clip(0, "x"), PasteSource::Own);
+        let sent = rig.sent();
+        assert!(
+            matches!(
+                sent.as_slice(),
+                [TrameCommand::PasteCut { ticket, target, .. }]
+                    if *ticket == ambre_bus::CopyTicket::FIRST && target.row == ROW_5
+            ),
+            "the {paste} paste sent {sent:?}"
+        );
+        assert_eq!(rig.view.state.clipboard_anchor, None, "the marquee left");
+    }
+}
+
+/// `TRAME-386`: a paste is a move while the clipboard holds the cut of this
+/// grid. It is a copy after another copy, after Escape, as text alone, or from
+/// another source.
+#[test]
+fn a_paste_moves_the_cut_of_this_grid_alone() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let mut pasted = |between: &dyn Fn(&mut Rig), plain: bool, from: PasteSource| {
+        rig.view.state.select_rect(rect(0, 0, 1, 1));
+        let _ = rig.view.clipboard_write(ClipboardWrite::Cut);
+        between(&mut rig);
+        rig.sent();
+        let mut blob = clip(0, "x");
+        if plain {
+            blob.form = ambre_core::PasteForm::Plain;
+        }
+        rig.view.paste_clipboard(blob, from);
+        rig.sent()
+    };
+    let moved = pasted(&|_| {}, false, PasteSource::Own);
     assert!(
-        matches!(
-            sent.as_slice(),
-            [
-                TrameCommand::PasteRange { target_row: ROW_5, .. },
-                TrameCommand::SetCellsBatch { cells },
-            ] if cells.len() == 4 && cells.iter().all(|(at, t)| at.row <= ROW_1 && at.col <= COL_1 && t.is_empty())
+        matches!(moved.as_slice(), [TrameCommand::PasteCut { .. }]),
+        "sent {moved:?}"
+    );
+    let copies = [
+        pasted(&|_| {}, false, PasteSource::Foreign),
+        pasted(&|_| {}, true, PasteSource::Own),
+        pasted(
+            &|rig| {
+                rig.key(Key::Escape);
+            },
+            false,
+            PasteSource::Own,
         ),
-        "sent {sent:?}"
-    );
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
-    assert!(
-        matches!(rig.sent().as_slice(), [TrameCommand::PasteRange { .. }]),
-        "a second paste clears nothing"
-    );
+        pasted(
+            &|rig| {
+                let _ = rig.view.clipboard_write(ClipboardWrite::Copy);
+            },
+            false,
+            PasteSource::Own,
+        ),
+    ];
+    for sent in copies {
+        assert!(
+            matches!(sent.as_slice(), [TrameCommand::PasteRange { .. }]),
+            "sent {sent:?}"
+        );
+    }
 }
 
 /// `TRAME-UI-277`: a cut pasted on another sheet clears no cell there.
@@ -984,17 +1029,14 @@ fn a_cut_pasted_on_another_sheet_clears_nothing_there() {
     let mut rig = Rig::new();
     rig.frame();
     rig.view.state.select_rect(rect(0, 0, 1, 1));
-    assert_eq!(
-        rig.view.clipboard_write(ClipboardWrite::Cut),
-        ambre_bus::CopyOutcome::Deferred
-    );
+    let _ = rig.view.clipboard_write(ClipboardWrite::Cut);
     rig.sent();
     rig.view.state.active_sheet =
         ambre_core::id::Id::<ambre_core::id::Sheet>::from_text("s9".to_owned());
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
+    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Own);
     let sent = rig.sent();
     assert!(
-        matches!(sent.as_slice(), [TrameCommand::PasteRange { .. }]),
+        matches!(sent.as_slice(), [TrameCommand::PasteCut { .. }]),
         "sent {sent:?}"
     );
 }
@@ -1176,6 +1218,59 @@ fn the_range_bar_shows_over_a_range_alone() {
     );
     rig.view.selecting_drag = true;
     assert_eq!(rig.view.range_bar_anchor(), None, "a drag hides the bar");
+}
+
+/// `TRAME-UI-292`, `TRAME-UI-293`: a block merged, left, then pressed is one
+/// cell to the selection. The range bar shows over the whole block, and the
+/// menu learns it is merged. A plain cell shows neither.
+#[test]
+fn a_merged_block_pressed_alone_shows_the_range_bar() {
+    use crate::message::Merge;
+    let mut wired = Wired::filled();
+    let zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(1.0);
+    let _ = wired.rig.view.set_zoom(zoom);
+    wired.pump();
+    wired.rig.select_range((4, 1), (5, 2));
+    wired.pump();
+    assert!(wired.send(TrameCommand::MergeSelection));
+    for (row, bar, merged) in [
+        (7, false, Merge::Single),
+        (4, true, Merge::Merged),
+        (7, false, Merge::Single),
+    ] {
+        let (x, y) = wired.rig.cell_mid(row, 1);
+        wired.rig.click(x, y);
+        wired.pump();
+        let at = wired.rig.view.range_bar_anchor();
+        assert_eq!(at.is_some(), bar, "row {row}");
+        assert_eq!(wired.rig.view.active_merge(), merged, "row {row}");
+        if let Some(at) = at {
+            let of = |col| {
+                let cell = CellPos::new(Pos::new(4), Pos::new(col));
+                wired.rig.view.state.cell_pixel_rect(cell).expect("in view")
+            };
+            let middle = f64::midpoint(of(1).x0, of(2).x1);
+            assert!((f64::from(at.at.x.get()) - middle).abs() < 0.5);
+        }
+    }
+}
+
+/// `CHROME-457`, `CHROME-458`: a key on the grid is a command while no editor
+/// is open, so `Alt+S` sorts. It is typed text from the first letter of an
+/// edit to its end.
+#[test]
+fn a_key_is_typed_text_while_an_editor_is_open_alone() {
+    use ambre_canvas::Typing;
+    let mut rig = Rig::new();
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Commands);
+    rig.type_text("x");
+    assert_eq!(rig.view.text_input.typing(), Typing::Text, "with no frame");
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Text);
+    rig.key(Key::Escape);
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Commands);
 }
 
 /// `TRAME-UI-155` and `TRAME-UI-092`: the focus alone opens nothing. A text
@@ -2398,7 +2493,9 @@ fn a_refused_paste_leaves_the_cut_source() {
         CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
     ));
     rig.lose_logic();
-    rig.view.paste_clipboard(clip(0, "a"), PasteSource::Foreign);
+    let logged = errors_in(|| rig.view.paste_clipboard(clip(0, "a"), PasteSource::Own));
+    assert!(logged > 0, "the refused paste left no trace");
+    assert!(rig.view.cut_pending.is_some(), "the cut waits for a paste");
     assert_eq!(
         rig.view
             .cell_seed(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
@@ -2406,25 +2503,6 @@ fn a_refused_paste_leaves_the_cut_source() {
     );
     assert_eq!(rig.view.state.clipboard_anchor, Some(rect(0, 0, 0, 0)));
     assert_eq!(rig.view.state.active_row(), Pos::<Row>::new(5));
-}
-
-/// `TRAME-UI-125` and `TRAME-UI-142`: a source clear the Logic thread never
-/// receives keeps the cut range, and the loss is logged.
-#[test]
-fn a_refused_source_clear_keeps_the_cut_range() {
-    let mut rig = Rig::new();
-    rig.store((0, 0), "a", "a");
-    rig.frame();
-    rig.view.cut_pending = Some(rig.view.state.active_sheet.clone());
-    rig.view.state.clipboard_anchor = Some(rect(0, 0, 0, 0));
-    rig.lose_logic();
-    let logged = errors_in(|| rig.view.finish_paste());
-    assert!(logged > 0, "the refused clear left no trace");
-    assert_eq!(
-        rig.view
-            .cell_seed(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
-        "a"
-    );
 }
 
 /// `TRAME-UI-133`: a fill the Logic thread never receives leaves the
@@ -2653,6 +2731,39 @@ fn a_ranged_change_refetches_its_cells_and_a_reset_the_window() {
     rig.answer(TrameEvent::DataReset);
     let whole: Vec<_> = rig.sent().iter().filter_map(bounds).collect();
     assert_eq!(whole, vec![window], "the whole window");
+}
+
+/// `CHROME-673`: the grid shows its document once the window it asked for
+/// came, and a wholesale change puts it back to waiting. An import right
+/// before the document is ready thus keeps the loading screen up.
+#[test]
+fn the_grid_shows_its_document_once_its_window_came() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let window = |rig: &mut Rig| {
+        rig.answer(TrameEvent::ViewportData {
+            version: ambre_core::Seq::ZERO,
+            row_start: Pos::<Row>::new(0),
+            col_start: Pos::<Col>::new(0),
+            col_widths: vec![],
+            row_heights: vec![],
+            frozen: crate::message::FrozenView::default(),
+            filtered: None,
+            cells: vec![],
+        });
+    };
+    assert!(!rig.view.shows_content(), "nothing came yet");
+    window(&mut rig);
+    assert!(rig.view.shows_content());
+    rig.answer(TrameEvent::DataReset);
+    assert!(
+        !rig.view.shows_content(),
+        "the window shows what it replaced"
+    );
+    window(&mut rig);
+    assert!(rig.view.shows_content());
+    rig.view.set_document(Id::<Document>::mint());
+    assert!(!rig.view.shows_content(), "another document");
 }
 
 /// A first fetch that left before the open of its document reached no live

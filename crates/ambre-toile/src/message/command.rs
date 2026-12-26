@@ -2,9 +2,9 @@
 
 use super::{
     AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
-    CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, InitContent, LinkTarget,
-    LookEdit, NodeId, PathType, PlaceField, PresencePayload, PresentFocus, Reaction, Slide,
-    SlideFormat, Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage,
+    CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent,
+    LinkTarget, LookEdit, NodeId, PathType, PlaceField, PresencePayload, PresentFocus, Reaction,
+    Slide, SlideFormat, Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage,
     ToileExport, ToileImport, ToileImportFormat, ToileInterop, Viewport, ZTarget,
 };
 use ambre_core::Rgba;
@@ -476,6 +476,19 @@ pub enum ToileCommand {
         token: ambre_bus::Token<TextPaste>,
         html: String,
     },
+    /// Land what another application copied as one note centred on `at`, or as
+    /// a picture (`TOILE-366`, `TOILE-356`). One undo item.
+    PasteForeign {
+        content: ForeignPaste,
+        at: Point,
+        /// Echoed in `ElementCreated`, so the view selects the note.
+        correlate: Option<ambre_bus::Token<ElementCreation>>,
+    },
+    /// Make one note of each line of a note (`TOILE-360`).
+    /// `ToileEvent::NoteSplit` answers. One undo item.
+    SplitNote {
+        id: Id<Element>,
+    },
     /// Re-mint every node in `payload`, offset so `payload.origin` lands at `at`,
     /// and insert above the current top of the z-order. One undo item.
     PasteElements {
@@ -621,6 +634,8 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::CommitStroke { .. }
             | Self::CopyElements { .. }
             | Self::ReadPastedText { .. }
+            | Self::PasteForeign { .. }
+            | Self::SplitNote { .. }
             | Self::PasteElements { .. }
             | Self::DuplicateElements { .. }
             | Self::Find { .. }

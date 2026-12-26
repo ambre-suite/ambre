@@ -575,16 +575,12 @@ impl TrameState {
             .sheet_names()
             .get(&id)
             .is_none_or(|name| *name == SheetName::default());
-        let empty = SHEET_DATA.iter().all(|root| {
-            match self
-                .doc
-                .get_map(SheetContainer::of(*root, &id).as_str())
-                .get_value()
-            {
+        let empty = SHEET_DATA
+            .iter()
+            .all(|root| match self.sheet_map(*root, &id).get_value() {
                 LoroValue::Map(entries) => entries.is_empty(),
                 _ => true,
-            }
-        });
+            });
         (named && empty).then_some(id)
     }
 
@@ -594,9 +590,7 @@ impl TrameState {
     /// document (`TRAME-076`).
     pub(super) fn drop_sheet_containers(&mut self, sheet_id: &Id<Sheet>) {
         for root in SHEET_DATA {
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(root, sheet_id).as_str());
+            let map = self.sheet_map(root, sheet_id);
             if let LoroValue::Map(entries) = map.get_value() {
                 let keys: Vec<String> = entries.keys().cloned().collect();
                 for key in keys {

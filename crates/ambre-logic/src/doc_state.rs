@@ -2,6 +2,7 @@
 //! checks of who wrote a delta.
 
 use super::*;
+use ambre_core::{ContentHash, Validated};
 
 /// Per-document state, one variant per application document type.
 ///
@@ -309,6 +310,46 @@ impl DocState {
         }
     }
 
+    /// Take out of this state what no reader shows, before a copy reads it
+    /// (`DUP-002`). `signers` binds its review. A board hides nothing, and its
+    /// comments stay behind.
+    pub fn clean_for_copy(&mut self, signers: ambre_crdt::authored::Signers) {
+        match self {
+            DocState::Trame(state) => state.clean_for_copy(signers),
+            DocState::Toile(_) => {}
+            DocState::Prose(state) => state.clean_for_copy(signers),
+        }
+    }
+
+    /// The address of each picture the document shows, in one order. A
+    /// workbook holds none.
+    pub fn picture_addresses(&self) -> Vec<Validated<ContentHash>> {
+        match self {
+            DocState::Trame(_) => Vec::new(),
+            DocState::Toile(state) => state.picture_addresses(),
+            DocState::Prose(state) => state.picture_addresses(),
+        }
+    }
+
+    /// Write this document into the new one `copy`, under the session of
+    /// `copy`, for `reader` (`DUP-002`). `pictures` names the address each
+    /// picture took there. The caller commits.
+    ///
+    /// # Errors
+    /// Loro's refusal of a write. The caller drops `copy`.
+    pub(crate) fn write_copy(
+        &self,
+        copy: &loro::LoroDoc,
+        reader: Id<User>,
+        pictures: &ambre_crdt::replant::Pictures,
+    ) -> loro::LoroResult<()> {
+        match self {
+            DocState::Trame(state) => state.write_copy(copy, reader),
+            DocState::Toile(state) => state.write_copy(copy, pictures),
+            DocState::Prose(state) => state.write_copy(copy, reader, pictures),
+        }
+    }
+
     /// The CRDT document, read-only, whichever application owns it. The
     /// snapshot check reads it and never writes (`AUTHOR-018`).
     pub(super) fn crdt(&self) -> &loro::LoroDoc {
@@ -320,7 +361,8 @@ impl DocState {
     }
 
     /// The signers of the deltas the document accepted (`AUTHOR-040`).
-    pub(super) fn signers(&self) -> &ambre_crdt::authored::Signers {
+    #[must_use]
+    pub fn signers(&self) -> &ambre_crdt::authored::Signers {
         match self {
             DocState::Trame(state) => state.signers(),
             DocState::Toile(state) => state.signers(),

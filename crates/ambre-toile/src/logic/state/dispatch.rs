@@ -224,6 +224,19 @@ impl ToileState {
             // The markup module reads it, so the file jobs serve it. A module
             // that did not load leaves the plain letters.
             ToileCommand::ReadPastedText { .. } => ToileOutcome::display_only(Vec::new()),
+            // A page waits on the markup module, so the file jobs serve it.
+            // What reaches here holds its letters alone.
+            ToileCommand::PasteForeign {
+                content,
+                at,
+                correlate,
+            } => self.paste_unconverted(
+                content,
+                at,
+                correlate,
+                ambre_core::StopCause::ConverterUnavailable,
+            ),
+            ToileCommand::SplitNote { id } => self.split_note(&id),
             ToileCommand::PasteElements { payload, at } => self.paste_elements(payload, at),
             ToileCommand::DuplicateElements { ids, delta } => self.duplicate_elements(&ids, delta),
             ToileCommand::Find {

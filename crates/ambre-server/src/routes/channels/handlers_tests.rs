@@ -53,6 +53,7 @@ fn a_creation_answers_as_the_bool_it_was() {
 
 fn session(user_id: Id<User>) -> auth::AuthSession {
     auth::AuthSession {
+        session: None,
         user_id,
         signing_pubkey: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
             signing_key_of(user_id).verifying_key().to_bytes(),
@@ -394,6 +395,7 @@ async fn create_as(
                 Role::Owner,
             )),
             space,
+            draft: ambre_core::Draft::Whole,
         }),
     )
     .await;
@@ -2791,7 +2793,7 @@ async fn a_pending_member_reads_nothing_of_a_direct_message(pool: sqlx::PgPool) 
 
     assert_eq!(listed_channels(&state, alice).await, [channel]);
     assert!(listed_channels(&state, bob).await.is_empty());
-    let documents = db::list_documents_for_user(&state.db, &bob)
+    let documents = db::list_documents_for_user(&state.db, &bob, db::Shelf::Live)
         .await
         .expect("query");
     assert!(documents.iter().all(|d| d.id != meta), "a document entry");
@@ -3437,6 +3439,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
             entry: None,
             seal: None,
             space: ambre_core::DocumentScope::default(),
+            draft: ambre_core::Draft::Whole,
         }),
     )
     .await;
@@ -3517,6 +3520,32 @@ async fn deleting_a_space_deletes_every_channel_then_the_space(pool: sqlx::PgPoo
     for document in documents_of(&kept).into_iter().chain([direct_meta]) {
         assert!(exists(&state, document).await);
     }
+}
+
+/// `SRV-487`: the notice of a delete leaves before the rows of the space go.
+/// A client that lists its spaces on that notice reads the space no more.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_space_whose_delete_began_is_listed_no_more(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let mut spaces = Vec::new();
+    for _ in 0..2 {
+        let held = space(&state, alice, &[]).await;
+        db::register_space(&state.db, &held)
+            .await
+            .expect("register");
+        spaces.push(held);
+    }
+    let kept = spaces.pop().expect("two spaces");
+    let gone = spaces.pop().expect("two spaces");
+    db::begin_deletion(&state.db, &gone.document_id(), ambre_core::Instant::new(0))
+        .await
+        .expect("mark");
+    let listed = db::list_member_spaces(&state.db, &alice)
+        .await
+        .expect("list");
+    assert_eq!(listed, vec![kept]);
 }
 
 /// `SRV-218`: a space delete reaches the topic of each member of the

@@ -209,6 +209,7 @@ impl SyncState {
             signing_key,
             footing,
             rule: self.log_rule(document_id),
+            catalogue: self.catalogue_pin(document_id),
         };
         let http = crate::sharing::GlooHttp {
             auth: self.auth_context(),
@@ -287,6 +288,7 @@ impl SyncState {
                 entry: Some(entry),
                 seal: Some(seal),
                 space,
+                draft: ambre_core::Draft::Whole,
             };
             match http::post_json_auth::<_, http::CreateDocumentResponse>(&url, &body, auth).await {
                 Ok(_) => {

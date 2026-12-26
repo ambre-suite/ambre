@@ -957,6 +957,7 @@ fn a_new_space_is_created_as_a_space() {
             } else {
                 ambre_core::DocumentScope::Personal
             },
+            draft: ambre_core::Draft::Whole,
         };
         serde_json::to_value(request).expect("encodes")
     };
@@ -1163,6 +1164,63 @@ fn a_created_public_channel_admits_a_self_join_at_once() {
     assert!(!state.self_join_logs.contains_key(&refused_meta));
     assert!(!state.self_join_logs.contains_key(&private_meta));
     assert!(state.creating_public.is_empty());
+}
+
+/// `SYNC-299` on the client that creates the channel. It never opens the
+/// channel through a listing, so the answer of the creation pins the key
+/// its catalogue entry holds. A refused creation pins nothing.
+#[test]
+fn a_created_public_channel_pins_the_key_its_catalogue_holds() {
+    let (mut state, _rx) = bare_state();
+    let (tx, _events) = ambre_bus::conduit::unbounded::<SyncEvent>();
+    state.set_event_tx(tx);
+    state.exchange_key = Some(exchange_key(1));
+    state.member_keys = Some(crate::sharing::test_member_keys(
+        &crate::sharing::own_exchange_key(&exchange_key(1)),
+    ));
+    let (space_id, space_key) = (Id::<Space>::mint(), DocumentKey::generate());
+    state.documents.insert(
+        space_id.document_id(),
+        SyncDocumentState::new(
+            space_id.document_id(),
+            space_key.clone(),
+            DocType::Murmure,
+            crate::Existence::OnRelay,
+        ),
+    );
+    let mut created = |answer: Option<SealedChannelKey>| {
+        let (channel_id, meta) = (Id::<Channel>::mint(), Id::<Meta>::mint());
+        state
+            .creating_public
+            .insert(channel_id, (meta.document_id(), space_id));
+        let result = answer.map(Some).ok_or(crate::http::HttpError::Local(
+            ambre_core::LocalFailure::NoRelay,
+        ));
+        state.handle_sync_event(SyncEvent::ChannelCreated { channel_id, result });
+        state.catalogue_pin(meta.document_id())
+    };
+    let channel_key = DocumentKey::generate();
+    // A sealed key names its channel, so an entry of another one pins none.
+    let foreign = new_channel_key(Id::<Channel>::mint(), &space_key, &exchange_key(1)).0;
+    assert_eq!(
+        created(Some(foreign)),
+        Some(crate::key_vouch::CataloguePin::Unreadable)
+    );
+    assert_eq!(created(None), None);
+
+    let (channel_id, meta) = (Id::<Channel>::mint(), Id::<Meta>::mint());
+    state
+        .creating_public
+        .insert(channel_id, (meta.document_id(), space_id));
+    let sealed = seal_channel_key(channel_id, &channel_key, &space_key, ANCHOR).expect("seal");
+    state.handle_sync_event(SyncEvent::ChannelCreated {
+        channel_id,
+        result: Ok(Some(sealed)),
+    });
+    assert_eq!(
+        state.catalogue_pin(meta.document_id()),
+        Some(crate::key_vouch::CataloguePin::Key(channel_key.id()))
+    );
 }
 
 /// `SYNC-187`: a public channel needs the key of a space the relay

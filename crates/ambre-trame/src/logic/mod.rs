@@ -51,12 +51,16 @@ mod commands;
 mod comments;
 /// The conditional formats: the store, and the override a window draws.
 mod cond_formats;
+/// The cut and its paste, which move a block with its references.
+mod cut;
 /// What the panel lists of the data rules, and the values of a list.
 mod data_rules;
 /// The `.ambre` native container, Trame side (`ambre-spec-docfile.md`).
 pub mod docfile;
 /// The CRDT document: its layout, schema, stable line identities and the reads derived from them.
 pub mod document;
+/// The workbook as a copy of it carries it.
+mod duplicate;
 /// The cell of the open edit session, held by identity.
 mod edit_anchor;
 /// The fill handle: series and copies over a range (`trame-autofill`).
@@ -203,6 +207,13 @@ mod write_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod remote_tests;
+
+// Host-only, on `proptest` like the structural tests.
+/// Three peers that move blocks, and the undo of each move.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "cut/convergence_tests.rs"]
+mod cut_convergence_tests;
 
 use cells::Unmaterialized;
 #[cfg(test)]

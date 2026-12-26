@@ -151,7 +151,7 @@ fn board() -> (ToileState, Ids) {
         ToileCommand::SetText {
             id: note.clone(),
             base: String::new().into(),
-            text: "first".into(),
+            text: "first\nsecond".into(),
         },
         ToileCommand::EditNotes {
             frame: Id::<Frame>::from_text(frame.as_str().to_owned()),
@@ -565,7 +565,7 @@ writes! { ids;
     },
     SetText => ToileCommand::SetText {
         id: ids.note.clone(),
-        base: "first".into(),
+        base: "first\nsecond".into(),
         text: "other".into(),
     },
     LockElements => ToileCommand::LockElements {
@@ -705,6 +705,12 @@ writes! { ids;
             .to_vec(),
         style: ElementStyle::default(),
     },
+    PasteForeign => ToileCommand::PasteForeign {
+        content: crate::message::ForeignPaste::Letters("pasted\ntext".into()),
+        at: Point::new(-100.0, 100.0),
+        correlate: None,
+    },
+    SplitNote => ToileCommand::SplitNote { id: ids.note.clone() },
     PasteElements => ToileCommand::PasteElements {
         payload: board_copy(),
         at: Point::new(-100.0, 100.0),
@@ -788,6 +794,8 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::RestyleConnectors { .. } => Write::RestyleConnectors,
         C::SetConnectorLabel { .. } => Write::SetConnectorLabel,
         C::CommitStroke { .. } => Write::CommitStroke,
+        C::PasteForeign { .. } => Write::PasteForeign,
+        C::SplitNote { .. } => Write::SplitNote,
         C::PasteElements { .. } => Write::PasteElements,
         C::DuplicateElements { .. } => Write::DuplicateElements,
         // Every format lands through one apply path, so the drawing stands

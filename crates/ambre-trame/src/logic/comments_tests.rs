@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::TrameCommand;
+use crate::logic::document::schema::SheetContainer;
 use ambre_bus::{CellPos, Col, Row};
 use ambre_core::index::Pos;
 use ambre_core::{FixedBytes, Payload, PeerId, SessionNonce};

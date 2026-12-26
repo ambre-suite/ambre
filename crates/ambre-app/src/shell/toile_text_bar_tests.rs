@@ -56,6 +56,7 @@ async fn board(width: u32) -> (Page, RwSignal<Cover>, super::test_mount::Mounted
         locks: ambre_toile::ui::menu::LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let cover = RwSignal::new(Cover::default());
     let handle = super::test_mount::mount_owned(p.inner.body().unwrap(), move || {

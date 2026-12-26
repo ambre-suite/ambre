@@ -95,6 +95,35 @@ fn an_edit_made_while_the_open_is_in_flight_is_held_then_sent() {
     }
 }
 
+/// `SYNC-379`: a copy writes its whole content and leaves at once. With an
+/// open the relay answers late, each delta still reaches it, in order, and
+/// the copy stays in memory until then.
+#[test]
+fn a_copy_released_at_once_reaches_the_relay_whole() {
+    let (mut state, rx, doc, key, sk, _snap) = setup();
+    let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx);
+    state.signing_key = Some(sk);
+    state.documents.remove(&doc);
+    let _open = asked(&mut state, doc);
+    let content = [b"one".to_vec(), b"two".to_vec(), b"three".to_vec()];
+    for delta in &content {
+        state.handle_send_update(doc, delta.clone());
+    }
+    release(&mut state, doc);
+    assert!(drain(&rx).is_empty(), "nothing is refused");
+    assert!(sent_bodies(&ws_rx, &key).is_empty(), "the open is slow");
+
+    state.handle_sync_event(opened(doc, &key, crate::Existence::OnRelay));
+    state.handle_ws_message(replayed(doc));
+    let sent: Vec<_> = sent_bodies(&ws_rx, &key)
+        .into_iter()
+        .map(|(_, delta)| delta)
+        .collect();
+    assert_eq!(sent, content);
+    assert_eq!(state.light_doc_type(doc), None, "no echo came yet");
+}
+
 /// `SYNC-379`: an open that fails drops no edit held for it. The next open
 /// of the document sends it.
 #[test]

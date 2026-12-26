@@ -251,35 +251,20 @@ impl CommandHandler for TrameHandler {
         id: StaticKey<Commands>,
         target: ambre_chrome::KeyTarget,
     ) -> KeyRoute<TrameCommand> {
-        // A chord opens the palette and find and replace like the menu does.
-        // Every other chord
-        // maps straight through the table: the toggles and the clipboard keep
-        // their keys in the view and the browser.
-        match id {
-            PALETTE => return KeyRoute::Run(vec![ShellAction::OpenPalette]),
-            // The chord of Import... opens its picker, as the entry does
-            // (`CHROME-304`).
-            IMPORT => return KeyRoute::Run(self.on_command(id)),
-            // The filter popover and the new sheet open as the entries do
-            // (`CHROME-457`).
-            FILTER_COLUMN | ADD_SHEET => return KeyRoute::Run(self.on_command(id)),
-            // `Alt+S` types a character on some keyboards, so a text field
-            // keeps it (`CHROME-457`).
-            SORT_RANGE_ASC | SORT_RANGE_DESC if target == ambre_chrome::KeyTarget::TextField => {
-                return KeyRoute::Yield;
-            }
-            FIND => self.open_find(FindMode::Find),
-            REPLACE => self.open_find(FindMode::Replace),
-            _ => {
-                return KeyRoute::Run(
-                    command_to_app(id)
-                        .map(ShellAction::Send)
-                        .into_iter()
-                        .collect(),
-                );
+        if target == ambre_chrome::KeyTarget::TextField {
+            match id {
+                // `Alt+S` types a character on some keyboards, so a text field
+                // keeps it (`CHROME-458`).
+                SORT_RANGE_ASC | SORT_RANGE_DESC => return KeyRoute::Yield,
+                // A field of the chrome holds plain text. The browser gets no
+                // key either: Firefox opens its bookmarks (`TRAME-UI-294`).
+                BOLD | ITALIC => return KeyRoute::Run(Vec::new()),
+                _ => {}
             }
         }
-        KeyRoute::Run(Vec::new())
+        // One path, so no chord ends where its entry runs (`TRAME-UI-290`).
+        // The keymap binds no clipboard chord: the browser services them.
+        KeyRoute::Run(self.on_command(id))
     }
 
     fn sealed_save(

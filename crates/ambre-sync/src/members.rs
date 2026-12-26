@@ -659,6 +659,7 @@ impl SyncState {
                 rule: self.log_rule(document_id),
                 log_document: self.log_document(document_id),
                 footing: self.footing(document_id),
+                catalogue: self.catalogue_pin(document_id),
             };
             let http = sharing::GlooHttp { auth };
             crate::spawn(async move {
@@ -675,6 +676,14 @@ impl SyncState {
         }
     }
 
+    /// The head a role change of `document_id` walks from: the log the open
+    /// accepted (audit `P26`). With the document closed, it is the head this
+    /// device kept of its last open (`SYNC-391`).
+    fn role_footing(&self, document_id: Id<Document>) -> Option<crate::key_vouch::Footing> {
+        self.footing(document_id)
+            .or_else(|| self.log_footings.get(&document_id).copied())
+    }
+
     /// Updates a member's role via `PATCH /api/documents/{id}/members/{uid}`,
     /// with the entry this owner signs for it (`SYNC-132`). Replies with
     /// [`RestEvent::MemberRoleUpdated`] on success.
@@ -689,16 +698,15 @@ impl SyncState {
         if let Some(tx) = self.event_tx.clone() {
             let Some(author) = self.author() else {
                 let _ = logic_tx.send(LogicEvent::ApiError {
-                    id: None,
+                    id: Some(id),
                     request: ApiRequest::UpdateDocumentMemberRole,
                     failure: ApiFailure::Local(ambre_core::LocalFailure::NotSignedIn),
                 });
                 return;
             };
-            // The change walks from the log the open accepted (audit `P26`).
-            let Some(footing) = self.footing(document_id) else {
+            let Some(footing) = self.role_footing(document_id) else {
                 let _ = logic_tx.send(LogicEvent::ApiError {
-                    id: None,
+                    id: Some(id),
                     request: ApiRequest::UpdateDocumentMemberRole,
                     failure: ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
                 });
@@ -733,54 +741,6 @@ impl SyncState {
                     role,
                 },
             );
-        }
-    }
-
-    /// Searches users via `GET /api/users/search?query=...`, maps the server
-    /// response into [`UserInfo`] values, and replies with
-    /// [`RestEvent::UserSearchResults`]. The query is percent-encoded whole
-    /// before it is placed in the URL (`SYNC-179`).
-    pub(crate) fn handle_search_users(
-        &self,
-        id: Seq<Request>,
-        query: ambre_core::Validated<ambre_core::UserSearch>,
-    ) {
-        let event_tx = self.event_tx.clone();
-        let api_base = self.api_base.clone();
-        let url_scheme = self.url_scheme;
-        let auth = self.auth_context();
-
-        if let Some(tx) = event_tx {
-            crate::spawn(async move {
-                let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
-                    .route("/users/search")
-                    .query(http::QueryKey::Query, query.as_str());
-                match http::get_json_auth::<http::UserSearchResult>(&url, auth).await {
-                    Ok(resp) => {
-                        // Each id was parsed when the answer was read, so none
-                        // is invented here (`SYNC-038`).
-                        let users: Vec<UserInfo> = resp
-                            .users
-                            .into_iter()
-                            .map(|u| UserInfo {
-                                user_id: u.id,
-                                display_name: u.display_name,
-                                email: u.email,
-                            })
-                            .collect();
-                        let _ = tx.send(SyncEvent::UserSearchReady { id, users });
-                    }
-                    Err(e) => {
-                        let _ = tx.send(SyncEvent::http_error(id, e));
-                    }
-                }
-            });
-        } else {
-            // The query is now a whole address, so no log line names it
-            // (`SYNC-292`).
-            drop(query);
-            crate::log::info!("Sync: SearchUsers with no relay");
-            self.reply(id, RestEvent::UserSearchResults { users: Vec::new() });
         }
     }
 }
@@ -931,6 +891,40 @@ mod tests {
             "a log cut before the kept head installs nothing"
         );
         assert!(walk(&texts).is_ok());
+    }
+
+    /// `SYNC-391`: a role change of a closed document walks from the head this
+    /// device kept. With none kept, it is refused under its own request.
+    #[test]
+    fn a_role_change_of_a_closed_document_walks_from_the_kept_head() {
+        use crate::membership_log::tests::{DOC, Person, created};
+        let (mut state, rx) = bare_state();
+        let (tx, _events) = ambre_bus::conduit::unbounded();
+        state.event_tx = Some(tx);
+        state.user_id = Some(Id::mint());
+        state.signing_key = Some(ed25519_dalek::SigningKey::from_bytes(&[1; 32]));
+        state.member_keys = Some(crate::sharing::test_member_keys(
+            &ambre_core::FixedBytes::from_array([0; 32]),
+        ));
+        let id = ambre_bus::next_request();
+        state.handle_update_document_member_role(id, DOC, Id::mint(), Role::Owner);
+        let told: Vec<_> = rx.try_iter().collect();
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::ApiError {
+                    id: Some(refused),
+                    failure: ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
+                    ..
+                }] if *refused == id
+            ),
+            "{told:?}"
+        );
+        let entries = created(&Person::new(1), &Person::new(2));
+        let anchor = crate::membership_log::digest(&entries[0]).expect("an anchor");
+        let kept = crate::key_vouch::Footing::sealed_in_catalogue(DOC, anchor);
+        state.log_footings.insert(DOC, kept);
+        assert_eq!(state.role_footing(DOC), Some(kept));
     }
 
     /// Holds `SYNC-335`. A log this client walked in an earlier session
@@ -1299,35 +1293,6 @@ mod tests {
         );
     }
 
-    /// `SYNC-292`: a user search with no relay logs that it ran, and never
-    /// the address it searched.
-    #[cfg(not(target_arch = "wasm32"))]
-    #[test]
-    fn a_user_search_logs_no_searched_address() {
-        let (state, rx) = bare_state();
-        let logged = crate::log::tests::logged_by("SearchUsers", || {
-            let query = ambre_core::Validated::<ambre_core::UserSearch>::parse("ada@example.org")
-                .expect("a search");
-            state.handle_search_users(ambre_bus::next_request(), query);
-        });
-        for message in &logged {
-            assert!(
-                !message.contains("ada") && !message.contains("example.org"),
-                "{message}"
-            );
-        }
-        assert!(
-            rx.try_iter().any(|e| matches!(
-                e,
-                LogicEvent::Rest {
-                    evt: RestEvent::UserSearchResults { .. },
-                    ..
-                }
-            )),
-            "the search went unanswered"
-        );
-    }
-
     /// How the Sync worker ended a waiting invite, if it did.
     #[derive(Debug, PartialEq)]
     enum Ended {
@@ -1487,10 +1452,6 @@ mod tests {
         count("leave");
         state.handle_update_document_member_role(id, document_id, user, Role::Viewer);
         count("role");
-        let search =
-            ambre_core::Validated::<ambre_core::UserSearch>::parse("ada").expect("a search");
-        state.handle_search_users(id, search);
-        count("search");
     }
 
     /// `SYNC-132`: the signer of log entries is this user, once signed in,

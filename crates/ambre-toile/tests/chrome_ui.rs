@@ -1685,6 +1685,7 @@ fn selection_toolbar_delete_fires_command() {
         locks: LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
     let on_command = Callback::new(move |id: StaticKey<Commands>| fired.set(Some(id)));
@@ -1772,6 +1773,7 @@ fn the_button_bars_announce_the_registry_labels() {
         locks: LockMix::Both,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(None::<StyleModel>);
     let toolbar = mount_in_container(move || {
@@ -1841,6 +1843,7 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
         locks: LockMix::Both,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(None::<StyleModel>);
     let toolbar = mount_in_container(move || {
@@ -2881,6 +2884,7 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
         locks: LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(None::<StyleModel>);
     let cover = RwSignal::new(Cover::default());
@@ -3711,6 +3715,7 @@ async fn a_board_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         locks: LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(Some(styled_lone()));
     let toolbar = mount_in_container(move || {
@@ -4079,6 +4084,7 @@ fn each_bar_entry_shows_alone(kind: ambre_toile::ui::panel::PanelKind, model: St
         locks: LockMix::Both,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(Some(model));
     let toolbar = mount_in_container(move || {
@@ -4125,6 +4131,7 @@ async fn the_colour_triggers_of_the_board_bar_take_their_names_from_the_registry
         locks: LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(Some(styled(Styled::Elements(Vec::new()))));
     let toolbar = mount_in_container(move || {

@@ -359,6 +359,14 @@ impl UuidEntity for PushSubscription {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PushSubscriptionId");
 }
 
+/// One sign-in of an account on one device. It outlives each renewal of its
+/// token pair, and a user ends it from any other (`SRV-465`).
+pub enum Session {}
+impl sealed::Sealed for Session {}
+impl UuidEntity for Session {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("SessionId");
+}
+
 /// A Murmure space. A space is a document, so its identifier is the identifier
 /// of that document (the Murmure spaces spec).
 pub enum Space {}
@@ -430,13 +438,6 @@ pub enum Suggestion {}
 impl sealed::Sealed for Suggestion {}
 impl UuidEntity for Suggestion {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("SuggestionId");
-}
-
-/// A Rendez-Vous meeting room.
-pub enum Meeting {}
-impl sealed::Sealed for Meeting {}
-impl UuidEntity for Meeting {
-    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("MeetingId");
 }
 
 /// A call started from a Murmure channel, minted by the client that starts it

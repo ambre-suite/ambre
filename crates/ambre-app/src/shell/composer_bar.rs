@@ -160,7 +160,7 @@ pub(super) fn CapLine(
         let mine = whose(document) == crate::CapHold::Mine;
         let words = if mine {
             ambre_chrome::commands::tr!(
-                "Not sent: your storage is full. Delete a document you own to free space."
+                "Not sent: your storage is full. Delete a document you own, then empty the trash."
             )
         } else {
             ambre_chrome::commands::tr!(

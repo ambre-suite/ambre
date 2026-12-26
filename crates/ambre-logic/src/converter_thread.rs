@@ -1,17 +1,9 @@
 // ambre-logic/src/converter_thread.rs
 // ============================================================================
-// The converter thread. It is a third thread of the Main instance, beside
-// the UI and Logic threads. It runs the conversions the Logic thread must
-// never wait on (`ambre-spec-architecture.md section 2`, the converter
-// thread).
-//
-// Today it runs the JPEG decode of the images module (`ARCH-097`) and the
-// raster of a Toile PNG export (`toile-import-export`). It also reads and
-// writes a Prose file (`ARCH-122`) and a Trame file in CSV, Excel or
-// OpenDocument (`ARCH-123`), and writes every PDF export (`ARCH-124`). The
-// other conversions still run on the Logic thread, and the
-// `Every conversion runs off the Logic thread` Story moves them. So the two
-// envelopes carry any `Conversion`, never a format of their own.
+// The converter thread, beside the UI and Logic threads of the Main instance
+// (`ambre-spec-architecture.md section 2`, the converter thread). It runs
+// every conversion, each in the module of its family. It also runs the two
+// long parts of the copy of a document, in the code of this instance.
 //
 // The Logic thread sends a job and never waits for its answer. The answer
 // rings the Logic thread's bell, and the next pass hands it to the document
@@ -27,6 +19,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::Duration;
 
+pub use crate::converter_messages::{CopyAnswer, FromConverter, ToConverter, Work};
 use ambre_bus::Request;
 use ambre_bus::conduit::{self, ChannelSlots, Doorbell, Receiver, Sender, TrySendError};
 use ambre_convert::{Conversion, ConvertError, Converted, Converter};
@@ -36,28 +29,6 @@ use ambre_core::{
     Bounded, ConverterFamily, ConverterModule, Count, FracMs, Instant, Octets, PageLoad, Payload,
     Seq, TimeSpan,
 };
-
-/// What the Logic thread asks of the converter thread.
-pub enum ToConverter {
-    /// The checked bytes of a family's module (`ARCH-080`). The thread
-    /// compiles its own instance: an instance is never shared between threads.
-    Load {
-        family: ConverterFamily,
-        module: Payload<ConverterModule>,
-    },
-    /// One conversion. Answered once, by [`FromConverter`] under the same
-    /// ticket.
-    Run {
-        ticket: Seq<Request>,
-        conversion: Conversion,
-    },
-}
-
-/// The answer of one [`ToConverter::Run`].
-pub struct FromConverter {
-    pub ticket: Seq<Request>,
-    pub answer: Result<Converted, ConvertError>,
-}
 
 /// The jobs the Logic thread holds in flight on the converter thread at once.
 /// Past it a job waits in the Logic thread's backlog, so no channel fills
@@ -288,14 +259,22 @@ impl ConverterThread {
                     let converter = Converter::load(family, &module);
                     self.modules.insert(family, Held { module, converter });
                 }
-                ToConverter::Run { ticket, conversion } => {
-                    let answer = self.run(&conversion);
+                ToConverter::Run { ticket, work } => {
+                    let answer = match work {
+                        Work::Convert(conversion) => FromConverter::Converted {
+                            ticket,
+                            answer: self.run(&conversion),
+                        },
+                        Work::Copy(task) => FromConverter::Copied(CopyAnswer {
+                            ticket,
+                            copied: task.run(),
+                            task,
+                        }),
+                    };
                     // The Logic thread holds at most `IN_FLIGHT` jobs, so the
                     // channel holds every answer. A Logic thread gone takes
                     // its answers with it.
-                    if let Err(TrySendError::Full(_)) =
-                        self.to_logic.try_send(FromConverter { ticket, answer })
-                    {
+                    if let Err(TrySendError::Full(_)) = self.to_logic.try_send(answer) {
                         tracing::error!(
                             "the converter thread dropped an answer: its channel is full"
                         );
@@ -449,14 +428,16 @@ pub(crate) enum JobOwner {
         user_id: Id<ambre_core::id::User>,
         avatar: Id<ambre_core::id::Avatar>,
     },
+    /// The copy that awaits the ticket (`DUP-012`).
+    Copy,
 }
 
 /// A job in flight on the converter thread: its ticket, who asked, and the
-/// family whose deadline it runs under.
+/// family whose deadline it runs under. A copy has none.
 struct Flight {
     ticket: Seq<Request>,
     owner: JobOwner,
-    family: ConverterFamily,
+    family: Option<ConverterFamily>,
 }
 
 /// Which answer deadline the jobs in flight run under.
@@ -471,10 +452,11 @@ enum Deadline {
 }
 
 impl Deadline {
-    /// The deadline a job of `family` runs under.
-    fn of(self, family: ConverterFamily) -> TimeSpan<FracMs> {
+    /// The deadline a job of `family` runs under. A copy runs under the
+    /// shortest one (`ambre-spec-budgets.md section 8`).
+    fn of(self, family: Option<ConverterFamily>) -> TimeSpan<FracMs> {
         match self {
-            Self::PerFamily => answer_deadline(family),
+            Self::PerFamily => family.map_or(FLOOR_DEADLINE, answer_deadline),
             #[cfg(all(test, any(not(target_arch = "wasm32"), target_feature = "atomics")))]
             Self::Fixed(span) => span,
         }
@@ -486,7 +468,7 @@ impl Deadline {
 pub(crate) struct Job {
     pub(crate) ticket: Seq<Request>,
     pub(crate) owner: JobOwner,
-    pub(crate) conversion: Conversion,
+    pub(crate) work: Work,
 }
 
 pub(crate) use ambre_convert::JobFailure;
@@ -528,6 +510,8 @@ pub(crate) struct Offload {
     /// the job it works on (`ARCH-127`).
     in_flight: VecDeque<Flight>,
     backlog: VecDeque<Job>,
+    /// The answers of copies, until the pass takes them.
+    copied: Vec<CopyAnswer>,
     loaded: BTreeSet<ConverterFamily>,
     /// The latest answer, or the first pass that saw a job in flight on an
     /// idle thread. `None` while nothing is in flight.
@@ -544,6 +528,7 @@ impl Default for Offload {
             first: FirstSpawn::Asked,
             in_flight: VecDeque::new(),
             backlog: VecDeque::new(),
+            copied: Vec::new(),
             loaded: BTreeSet::new(),
             progress: None,
             deadline: Deadline::PerFamily,
@@ -655,13 +640,13 @@ impl Offload {
         let Job {
             ticket,
             owner,
-            conversion,
+            work,
         } = job;
         let Some(link) = self.link.as_ref() else {
             return Err((ticket, owner, gone()));
         };
-        let family = conversion.family();
-        match link.to.try_send(ToConverter::Run { ticket, conversion }) {
+        let family = work.family();
+        match link.to.try_send(ToConverter::Run { ticket, work }) {
             Ok(()) => {
                 self.in_flight.push_back(Flight {
                     ticket,
@@ -702,15 +687,22 @@ impl Offload {
         now: Instant<PageLoad>,
     ) -> Vec<(Seq<Request>, JobOwner, Result<Converted, ConvertError>)> {
         let mut out = Vec::new();
+        let held = self.in_flight.len();
         if let Some(link) = self.link.as_ref() {
-            for FromConverter { ticket, answer } in link.from.try_iter_now() {
+            for message in link.from.try_iter_now() {
+                let ticket = message.ticket();
                 let flight = self.in_flight.iter().position(|f| f.ticket == ticket);
-                if let Some(Flight { owner, .. }) = flight.and_then(|at| self.in_flight.remove(at))
-                {
-                    out.push((ticket, owner, answer));
+                let Some(Flight { owner, .. }) = flight.and_then(|at| self.in_flight.remove(at))
+                else {
+                    continue;
+                };
+                match message {
+                    FromConverter::Converted { answer, .. } => out.push((ticket, owner, answer)),
+                    FromConverter::Copied(answer) => self.copied.push(answer),
                 }
             }
         }
+        let answered = self.in_flight.len() < held;
         if self.is_lost() && !self.in_flight.is_empty() {
             out.extend(
                 self.in_flight
@@ -720,7 +712,7 @@ impl Offload {
         }
         if self.in_flight.is_empty() {
             self.progress = None;
-        } else if !out.is_empty() || self.progress.is_none() {
+        } else if answered || self.progress.is_none() {
             self.progress = Some(now);
         } else if self.is_due(now) {
             tracing::warn!("the converter thread answered nothing before its deadline");
@@ -732,6 +724,12 @@ impl Offload {
             self.respawn();
         }
         out
+    }
+
+    /// The answers of copies the last [`take_answers`](Self::take_answers)
+    /// read.
+    pub(crate) fn take_copied(&mut self) -> Vec<CopyAnswer> {
+        std::mem::take(&mut self.copied)
     }
 
     /// Whether a pass is due for the jobs in flight, read at `now`. Either

@@ -101,6 +101,7 @@ impl Rig {
                 locks: LockMix::Unlocked,
                 fill: None,
                 mixed: Default::default(),
+                lead: None,
             }));
             view! {
                 <SelectionToolbar

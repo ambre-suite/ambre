@@ -17,6 +17,9 @@ pub(crate) struct SettleParams {
     pub footing: Footing,
     /// The rule the log walks under (`SYNC-106`).
     pub rule: LogRule,
+    /// The channel key the catalogue pins, which says what departure the new
+    /// key was checked against (`SYNC-223`).
+    pub catalogue: Option<crate::key_vouch::CataloguePin>,
 }
 
 /// Inputs for [`role_change_task`].
@@ -45,36 +48,50 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
     event_tx: &ambre_bus::conduit::UnboundedSender<SyncEvent>,
     logic_tx: &LogicSink,
 ) {
+    let footing = match change_role(http, &p).await {
+        Ok(footing) => footing,
+        // The refusal names its request: the dialog of the deletion settles
+        // one document at a time, and says which one failed.
+        Err(e) => {
+            crate::log::warning!("Sync: the role change failed: {e}");
+            let _ = logic_tx.send(LogicEvent::ApiError {
+                id: Some(p.id),
+                request: ApiRequest::UpdateDocumentMemberRole,
+                failure: e.failure(),
+            });
+            return;
+        }
+    };
+    let _ = event_tx.send(SyncEvent::MemberRoleUpdatedEvent {
+        id: p.id,
+        document_id: p.document_id,
+        user_id: p.user_id,
+        role: p.role,
+    });
+    advanced(event_tx, p.document_id, footing);
+}
+
+/// Signs and sends the role change, and answers the footing it leaves.
+async fn change_role<H: ShareHttp>(
+    http: &H,
+    p: &RoleChangeParams,
+) -> Result<Footing, http::HttpError> {
     let members_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
         .route(format!("/documents/{}/members", p.document_id));
     let url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base).route(
         format!("/documents/{}/members/{}", p.document_id, p.user_id),
     );
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
-    let footing = loop {
+    loop {
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
         tries = tries.incremented();
-        let resp = match http
+        let resp = http
             .get_json::<http::DocumentMembersResponse>(&members_url)
-            .await
-        {
-            Ok(resp) => resp,
-            Err(e) => {
-                crate::log::warning!("Sync: get members failed: {e}");
-                return api_error(logic_tx, ApiRequest::UpdateDocumentMemberRole, e.failure());
-            }
-        };
+            .await?;
         // The log stands on the footing of the open (audit `P26`).
-        let log = match p.footing.walk(&resp.log, &p.rule) {
-            Ok(log) => log,
-            Err(e) => return failed(logic_tx, ApiRequest::UpdateDocumentMemberRole, e),
-        };
+        let log = p.footing.walk(&resp.log, &p.rule)?;
         let Some(target) = resp.members.iter().find(|m| m.user_id == p.user_id) else {
-            return api_error(
-                logic_tx,
-                ApiRequest::UpdateDocumentMemberRole,
-                ApiFailure::Local(LocalFailure::MemberGone),
-            );
+            return Err(http::HttpError::Local(LocalFailure::MemberGone));
         };
         let keys = target
             .signing_pub_key
@@ -103,28 +120,18 @@ pub(crate) async fn role_change_task<H: ShareHttp>(
             };
             entry_after(&log, draft, &p.author)
         });
-        let entry = match entry {
-            Ok(entry) => entry,
-            Err(e) => return failed(logic_tx, ApiRequest::UpdateDocumentMemberRole, e),
-        };
+        let entry = entry?;
         let footing = log.after(entry.as_ref());
         let body = http::RoleChangeRequest {
             role: p.role,
             entry,
         };
         match http.patch(&url, &body).await {
-            Ok(()) => break footing,
+            Ok(()) => return Ok(footing),
             Err(e) if e.is(RefusalCode::LogMoved) && tries < ROTATION_TRIES => {}
-            Err(e) => return failed(logic_tx, ApiRequest::UpdateDocumentMemberRole, e),
+            Err(e) => return Err(e),
         }
-    };
-    let _ = event_tx.send(SyncEvent::MemberRoleUpdatedEvent {
-        id: p.id,
-        document_id: p.document_id,
-        user_id: p.user_id,
-        role: p.role,
-    });
-    advanced(event_tx, p.document_id, footing);
+    }
 }
 
 /// The link from `next` back to `previous`, and the text a request carries.
@@ -250,7 +257,7 @@ pub(crate) async fn settle_task<H: ShareHttp>(
                     document_id,
                     new_doc_key,
                     link,
-                    departed: log.log().departed_at(),
+                    departed: log.log().owing_departure(p.catalogue),
                 });
                 advanced(event_tx, document_id, log.footing());
                 return;

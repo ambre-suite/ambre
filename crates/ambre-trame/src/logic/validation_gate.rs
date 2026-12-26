@@ -32,6 +32,13 @@ struct Entry {
 }
 
 impl Gate {
+    /// Leave out each rule that lies wholly in `block`. The rules of a block
+    /// that moves go with it, and judge no cell it leaves or lands on.
+    pub(super) fn leave_out(&mut self, block: CellRect) {
+        self.entries
+            .retain(|e| !super::formula::relocate::covers(block, e.rule.rect));
+    }
+
     /// Whether no rule covers any cell, so every write passes.
     pub(super) fn is_open(&self) -> bool {
         self.entries.is_empty()

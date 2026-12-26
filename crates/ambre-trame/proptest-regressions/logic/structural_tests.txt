@@ -10,3 +10,4 @@ cc a64310d654346b4186fca1d1fabdf2e34b2a3688a5d371aa76c129aa51725c07 # shrinks to
 cc 3b6f857a31e834254b6fca3f4a81b6eac29b83ffee8f23e57f343c464f5c3f6e # shrinks to program = [Remote { row: 0, col: 0, text: "=C2+1" }]
 cc bbff86519a621d788aec63cccc447f2a39f8e881c95a3569facb4028cd03714f # shrinks to program = [InsertColumn { at: 2 }, Remote { row: 0, col: 2, text: "=A3-C1" }, Undo, InsertRow { at: 0 }]
 cc 7f0cb8087c76f38091191d2ad6ac4e6bbf3b57f3b97bbc5a11961bce95e9013a # shrinks to program = [Undo]
+cc 748141b6949cb80f94389f20ee7d6be067e20e0d1d5cbe266dd95f0d46ddf8b3 # shrinks to program = [Write { row: 1, col: 0, text: "0" }, Write { row: 1, col: 0, text: "=A9+1" }, DeleteRows { from: 0, to: 1 }, Cut { from: CellRect { top_left: CellPos { row: RowPos(0), col: ColPos(0) }, bottom_right: CellPos { row: RowPos(1), col: ColPos(0) } }, to: CellPos { row: RowPos(7), col: ColPos(0) } }]

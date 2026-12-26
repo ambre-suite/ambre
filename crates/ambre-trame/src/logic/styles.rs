@@ -70,9 +70,7 @@ impl TrameState {
         // like an edited value. Beyond the cap there is nothing to persist.
         self.materialize(pos).ok()?;
         let key = self.index.key_at(pos)?;
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::CellStyle, &self.active_sheet).as_str());
+        let map = self.sheet_map(SheetRoot::CellStyle, &self.active_sheet);
         if record.bold == ambre_core::Weight::Regular
             && record.italic == ambre_core::Slant::Upright
             && record.style == self.style_base
@@ -299,8 +297,7 @@ impl TrameState {
         self.styles.clear();
 
         let LoroValue::Map(entries) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::CellStyle, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::CellStyle, &self.active_sheet)
             .get_value()
         else {
             return;
@@ -355,9 +352,7 @@ impl TrameState {
         index: &SheetIndex,
         at: CellPos,
     ) -> Option<CellStyle> {
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::CellStyle, sheet_id).as_str());
+        let map = self.sheet_map(SheetRoot::CellStyle, sheet_id);
         match super::cells::cell_value(&map, index, at) {
             Some(LoroValue::Binary(bytes)) => {
                 StyleRecord::decode(&bytes).map(|record| record.style)

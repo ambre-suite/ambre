@@ -214,9 +214,9 @@ impl ToileView {
     /// ownership token. It prefers the copy kept in memory at
     /// full fidelity, whatever the asynchronous OS write did. Otherwise it
     /// decodes the blob's Ambre bytes. Either way,
-    /// `PasteElements` lands the id-free payload at the cursor's world position. A
-    /// blob with no decodable Ambre payload is ignored (plain-text paste into a
-    /// board is out of MVP).
+    /// `PasteElements` lands the id-free payload at the cursor's world position.
+    /// What another application copied lands as a note or a picture
+    /// (`TOILE-366`, `TOILE-356`).
     pub fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, from: PasteSource) {
         // An open inline edit consumes the paste as text at the caret
         // (`toile-clipboard`). An Ambre element payload is meaningless inside a
@@ -227,16 +227,11 @@ impl ToileView {
             return;
         }
         let source = ambre_bus::ClipboardBlob::source(self.copies.kept(), &blob, from);
-        let Some(payload) = source
-            .ambre
-            .as_ref()
-            .filter(|_| source.form != ambre_core::PasteForm::Plain)
-            .and_then(|bytes| postcard::from_bytes::<ToileClipboardPayload>(bytes.as_bytes()).ok())
-        else {
-            return;
-        };
-        let at = self.cam.screen_to_world() * self.last_pointer;
-        self.send_edit(ToileCommand::PasteElements { payload, at });
+        // A plain paste is `TOILE-260`, which no code lands yet.
+        if source.form != ambre_core::PasteForm::Plain {
+            let paste = crate::ui::paste::read(source);
+            self.paste_on_board(paste);
+        }
     }
 
     /// Paste `blob` into the text under edit. The bytes of a copy made in a
@@ -262,6 +257,12 @@ impl ToileView {
             }
             (None, None) => ed.push(EditIntent::Insert(blob.text)),
         }
+    }
+
+    /// Whether the board shows the answer to its first viewport
+    /// (`CHROME-673`).
+    pub fn shows_content(&self) -> bool {
+        self.accepted_version > ambre_core::Seq::ZERO
     }
 
     /// Swap the active document in place (SPA route change): reset document-scoped
@@ -298,6 +299,7 @@ impl ToileView {
         self.editor = None;
         self.edit_pending_open = None;
         self.edit_open_on_create = None;
+        self.edit_typed.clear();
         self.edit_closing = false;
         self.edit_dirty = false;
         self.edit_pointer_down = false;

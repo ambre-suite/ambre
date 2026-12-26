@@ -63,6 +63,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "pencil-outline" => icondata::LuPenLine,
         "image-outline" => icondata::LuImage,
         "note-outline" => NOTE,
+        "note-split" => icondata::LuLayoutGrid,
         "format-text" => icondata::LuType,
         "comment-outline" => icondata::LuMessageSquare,
         "cursor-pointer" => icondata::LuMousePointer,

@@ -35,9 +35,7 @@ impl TrameState {
         // Plain-text cells: resolve the grid position to its stable id pair and
         // read the CRDT value. A virtual (never-written) cell, or one cleared
         // back to empty, has no stored value and renders blank.
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, &self.active_sheet).as_str());
+        let map = self.sheet_map(SheetRoot::Cells, &self.active_sheet);
         if let Some(LoroValue::String(s)) = cell_value(&map, &self.index, at) {
             // A formula Trame cannot run shows its Excel text, without the
             // marker it is stored behind (`TRAME-IO-011`).
@@ -53,9 +51,7 @@ impl TrameState {
     /// Raw cell text as stored in the CRDT (the formula source for a formula
     /// cell, the literal otherwise). Empty for virtual/cleared cells.
     pub(super) fn cell_raw(&self, at: CellPos) -> CellText<StoredForm> {
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, &self.active_sheet).as_str());
+        let map = self.sheet_map(SheetRoot::Cells, &self.active_sheet);
         if let Some(LoroValue::String(s)) = cell_value(&map, &self.index, at) {
             return CellText::<StoredForm>::new(s.to_string());
         }
@@ -170,6 +166,30 @@ impl TrameState {
             )),
             Err(_) => verbatim(),
         }
+    }
+
+    /// The key and the text the engine was fed for `cell` of `sheet`, laid out
+    /// as `index`. It is the first key the map holds, as every reader takes it
+    /// (`TRAME-279`).
+    pub(super) fn fed_text(
+        &self,
+        cell: CellId,
+        sheet: &Id<Sheet>,
+        index: &SheetIndex,
+    ) -> Option<(document::CellKey, String)> {
+        let at = index.pos_of(&cell.row_uid()?, &cell.col_uid()?)?;
+        let map = self.sheet_map(SheetRoot::Cells, sheet);
+        index
+            .keys_at(at)
+            .into_iter()
+            .find_map(|key| text_at(&map, &key).map(|text| (key, text)))
+    }
+
+    /// The map `root` of `sheet`. One copy serves every reader and writer: it
+    /// stays out of line for the size of the Main instance.
+    #[inline(never)]
+    pub(super) fn sheet_map(&self, root: SheetRoot, sheet: &Id<Sheet>) -> loro::LoroMap {
+        self.doc.get_map(SheetContainer::of(root, sheet).as_str())
     }
 
     /// The row and column order of every sheet, built on first use (see
@@ -303,27 +323,11 @@ impl TrameState {
                 };
                 index
             };
-            let (Some(sheet), Some(row), Some(col)) = (
-                self.sheets_by_idx.get(cell.sheet.to_usize()),
-                cell.row_uid(),
-                cell.col_uid(),
-            ) else {
-                continue;
-            };
-            let Some(at) = index.pos_of(&row, &col) else {
-                continue;
-            };
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
-            // The key the engine was fed: the first one the map holds, as
-            // every reader takes it (`TRAME-279`).
-            let Some(text) = index.keys_at(at).into_iter().find_map(|key| {
-                match map.get(key.as_str()).map(|v| v.get_deep_value()) {
-                    Some(LoroValue::String(text)) => Some(text.to_string()),
-                    _ => None,
-                }
-            }) else {
+            let Some((_, text)) = self
+                .sheets_by_idx
+                .get(cell.sheet.to_usize())
+                .and_then(|sheet| self.fed_text(cell, sheet, index))
+            else {
                 continue;
             };
             reread.push((cell, CellText::<StoredForm>::new(text)));
@@ -410,9 +414,7 @@ impl TrameState {
             // Clearing: only touch the CRDT if the cell was materialized. The
             // cell goes under every live element of its lines, so no value a
             // hidden element holds shows through (`TRAME-279`).
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, &self.active_sheet).as_str());
+            let map = self.sheet_map(SheetRoot::Cells, &self.active_sheet);
             for key in self.index.keys_at(at) {
                 if map.get(key.as_str()).is_some() {
                     let _ = map.delete(key.as_str());
@@ -461,9 +463,7 @@ impl TrameState {
             let Some(key) = self.index.key_at(at) else {
                 return;
             };
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, &self.active_sheet).as_str());
+            let map = self.sheet_map(SheetRoot::Cells, &self.active_sheet);
             let _ = map.insert(key.as_str(), stored.as_str());
             // A value a peer wrote under a hidden element of the same lines
             // stays (`TRAME-279`), and the cell then sits under two keys. A
@@ -706,6 +706,16 @@ impl SheetLines<'_> {
         let id = state.sheets_by_idx.get(idx.to_usize())?;
         let cell = self.built.get(idx.to_usize())?;
         Some(cell.get_or_init(|| state.build_sheet_index(id)))
+    }
+}
+
+/// The text the key `key` of `map` holds. `None` for no value, or one that is
+/// no text.
+#[inline(never)]
+pub(super) fn text_at(map: &loro::LoroMap, key: &document::CellKey) -> Option<String> {
+    match map.get(key.as_str())?.get_deep_value() {
+        LoroValue::String(text) => Some(text.to_string()),
+        _ => None,
     }
 }
 

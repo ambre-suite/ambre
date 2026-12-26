@@ -31,6 +31,8 @@ mod error;
 mod event;
 /// The outline of each shape of a flow chart.
 mod flow_shape;
+/// What another application copied, as a paste carries it.
+mod foreign;
 /// The stroke sample, the connector anchoring and the camera.
 mod geometry;
 /// The minted id of a node.
@@ -84,6 +86,7 @@ pub use display::{
 pub use element::{BoolOp, ElementKind, FlowShape, ShapeKind, Sources};
 pub use error::ToileError;
 pub use event::{MediaResolution, SelectionStats, StatsRequestKind, ToileEvent};
+pub use foreign::ForeignPaste;
 pub use geometry::{
     Anchor, Cap, EndCaps, InputFocus, MAX_ZOOM, MIN_ZOOM, PathType, StrokePoint, Viewport,
     ZOOM_RANGE,

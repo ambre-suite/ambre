@@ -852,3 +852,98 @@ fn merge_entries_past_the_entry_bound_are_skipped() {
     let bound = usize::try_from(crate::logic::merges::MERGE_MAX_ENTRIES.get()).expect("fits");
     assert_eq!(state.merges.len(), bound);
 }
+
+/// A step of the history names its lines by identity, wherever a peer put them
+/// (`UNDO-030`). Alice runs each command that names lines on the row `r3`.
+/// Bob sorts, inserts or deletes between her command, her undo and her redo.
+/// No other row goes, no row comes twice, and the size stays on its row.
+#[test]
+fn a_step_of_the_history_after_a_peer_moves_the_lines_acts_on_its_own() {
+    let row = Pos::<Row>::new;
+    let rect = |rows: (u32, u32)| {
+        let corner = |r| CellPos::new(row(r), Pos::<Col>::new(0));
+        crate::CellRect::spanning(corner(rows.0), corner(rows.1))
+    };
+    let sort = |rows, order| TrameCommand::SortRange {
+        sheet_id: default_sheet(),
+        rect: rect(rows),
+        sort_col: ambre_core::index::Len::<Col>::new(0),
+        order,
+        header: HeaderRow::Absent,
+    };
+    let tall = 77.0;
+    let own = [
+        TrameCommand::DeleteRow { at: row(2) },
+        TrameCommand::InsertRow { at: row(2) },
+        TrameCommand::MoveRow {
+            from: row(2),
+            to: row(0),
+        },
+        sort((0, 4), SortOrder::Descending),
+        TrameCommand::ResizeRow {
+            version: ambre_core::Seq::nth(1),
+            sheet_id: default_sheet(),
+            row: row(2),
+            height: ambre_core::Px::<ambre_core::Doc>::new(tall),
+        },
+    ];
+    let theirs = [
+        sort((0, 3), SortOrder::Descending),
+        sort((0, 3), SortOrder::Ascending),
+        TrameCommand::InsertRow { at: row(0) },
+        TrameCommand::MoveRow {
+            from: row(0),
+            to: row(3),
+        },
+    ];
+    for cmd in &own {
+        for (first, then) in theirs
+            .iter()
+            .flat_map(|a| theirs.iter().map(move |b| (a, b)))
+        {
+            let mut base = TrameState::new();
+            for r in 0..5 {
+                set(&mut base, r, 0, &format!("r{}", r + 1));
+            }
+            let (mut alice, mut bob) = two_peers(&base);
+            for (mine, peer) in [
+                (cmd.clone(), first),
+                (TrameCommand::Undo, then),
+                (TrameCommand::Redo, first),
+            ] {
+                let step = format!("{cmd:?}, then {mine:?}, beside {first:?} and {then:?}");
+                let undone = matches!(mine, TrameCommand::Undo);
+                // An undone move writes nothing when it finds the row in place.
+                if let Some(sent) = alice.handle_command(mine).update {
+                    bob.apply_remote(&sent);
+                }
+                let mut want = vec!["r1", "r2", "r3", "r4", "r5"];
+                if matches!(cmd, TrameCommand::DeleteRow { .. }) && !undone {
+                    want.remove(2);
+                }
+                for st in [&mut alice, &mut bob] {
+                    let rows = labels(st);
+                    let mut held: Vec<_> = rows.iter().filter(|l| !l.is_empty()).collect();
+                    held.sort();
+                    assert_eq!(held, want, "{step}");
+                    let heights = metrics(st, 9).1;
+                    let high = rows.iter().zip(heights).filter(|(_, h)| *h == tall);
+                    let high: Vec<_> = high.map(|(label, _)| label.as_str()).collect();
+                    let sized = matches!(cmd, TrameCommand::ResizeRow { .. }) && !undone;
+                    assert_eq!(high, if sized { vec!["r3"] } else { vec![] }, "{step}");
+                }
+                assert_eq!(labels(&mut alice), labels(&mut bob), "{step}");
+                if let Some(delta) = bob.handle_command(peer.clone()).update {
+                    alice.apply_remote(&delta);
+                }
+            }
+        }
+    }
+}
+
+/// The texts of column A in the first nine rows.
+fn labels(state: &mut TrameState) -> Vec<String> {
+    (0..9)
+        .map(|r| state.cell_text(CellPos::new(Pos::<Row>::new(r), Pos::ZERO)))
+        .collect()
+}

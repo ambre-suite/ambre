@@ -21,7 +21,7 @@
 
 use crate::message::{DisplayElement, ElementKind, ElementStyle, Elements};
 use ambre_core::id::{Element, Id};
-use ambre_core::{Count, Css, Px, Rgba, View};
+use ambre_core::{Commands, Count, Css, Px, Rgba, StaticKey, View};
 use ambre_draw::{Point, Rect};
 
 use super::menu::{GroupHeld, LockMix};
@@ -53,6 +53,9 @@ pub struct FloatBar {
     /// The fields the bar edits that differ across the selection. A set flag
     /// means the bar shows a mixed state for that control, not a value.
     pub mixed: MixedFlags,
+    /// The command that leads the bar with its label, right after the paste it
+    /// follows (`TOILE-UI-532`).
+    pub lead: Option<StaticKey<Commands>>,
 }
 
 impl FloatBar {
@@ -137,6 +140,7 @@ pub fn build_floatbar(
         locks,
         fill,
         mixed,
+        lead: None,
     })
 }
 

@@ -84,6 +84,7 @@ impl ToileView {
                 } = &cmd
                 {
                     self.edit_open_on_create = Some(*token);
+                    self.edit_typed.clear();
                     // A placement is a one-shot action. Revert to Select. The
                     // just-created note then carries the selection and is ready
                     // to edit, rather than the next click dropping another note

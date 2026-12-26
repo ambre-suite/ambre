@@ -12,7 +12,7 @@
 // ============================================================================
 
 use super::*;
-use crate::converter_thread::{Job, JobFailure, JobOwner, failure_of};
+use crate::converter_thread::{CopyAnswer, Job, JobFailure, JobOwner, failure_of};
 use ambre_bus::interop::{InteropAnswer, InteropError, InteropRequest};
 use ambre_convert::{ConvertError, Converter};
 use ambre_core::{ConverterFamily, ConverterRefusal, Count, StopCause};
@@ -240,8 +240,9 @@ impl LogicState {
     /// the module downloads (`ARCH-112`).
     pub(crate) fn offload(&mut self, job: Job) {
         self.offload.start();
-        let family = job.conversion.family();
-        if !self.offload.holds(family) {
+        if let Some(family) = job.work.family()
+            && !self.offload.holds(family)
+        {
             match self.converters.slots.get_mut(&family) {
                 Some(ConverterSlot::Ready { module, .. }) => {
                     if let Err(failure) = self.offload.load(family, module.clone()) {
@@ -273,12 +274,21 @@ impl LogicState {
     pub(crate) fn take_converted(&mut self) {
         loop {
             let answers = self.offload.take_answers(crate::converter_thread::now());
+            let copied = self.offload.take_copied();
             let released = self.offload.release();
-            if answers.is_empty() && released.is_empty() {
+            if answers.is_empty() && copied.is_empty() && released.is_empty() {
                 return;
             }
             for (ticket, owner, answer) in answers {
                 self.answer_job(ticket, owner, answer);
+            }
+            for CopyAnswer {
+                ticket,
+                task,
+                copied,
+            } in copied
+            {
+                self.duplicate_copied(ticket, task, copied);
             }
             for job in released {
                 self.offload(job);
@@ -316,6 +326,8 @@ impl LogicState {
             } => {
                 return self.answer_deck_pdf(document_id, *report, answer);
             }
+            // A copy answers apart, so this one is a thread that is gone.
+            JobOwner::Copy => return self.duplicate_unrun(ticket),
             _ => {}
         }
         if let JobOwner::TrameFile(document_id) = owner {
@@ -366,7 +378,8 @@ impl LogicState {
             JobOwner::ProseFile(_)
             | JobOwner::TrameFile(_)
             | JobOwner::DeckPdf { .. }
-            | JobOwner::ToileFile(_) => {}
+            | JobOwner::ToileFile(_)
+            | JobOwner::Copy => {}
             JobOwner::Toile(document_id) => {
                 let Some(DocState::Toile(state)) =
                     self.docs.get_mut(&document_id).map(|d| &mut d.state)
@@ -515,6 +528,8 @@ impl LogicState {
             outcome.ephemeral,
             outcome.requests,
         );
+        // A pasted page may owe a second read.
+        self.offload_toile_files(document_id);
     }
 
     /// Run one conversion on the loaded module of `family`. The document may
@@ -616,6 +631,24 @@ impl LogicState {
                     Vec::new(),
                 );
                 return self.owe_layout(document_id);
+            }
+            // A page lands its plain text without the module.
+            (
+                Some(DocState::Toile(state)),
+                AppCommand::Toile(ToileCommand::PasteForeign {
+                    content,
+                    at,
+                    correlate,
+                }),
+            ) => {
+                let outcome = state.paste_unconverted(content, at, correlate, cause);
+                return self.dispatch_outcome(
+                    document_id,
+                    outcome.display.into_iter().map(AppEvent::Toile).collect(),
+                    outcome.update,
+                    outcome.ephemeral,
+                    outcome.requests,
+                );
             }
             (Some(_), AppCommand::Toile(ToileCommand::Interop(request))) => (
                 vec![AppEvent::Toile(ToileEvent::Interop(InteropAnswer::failed(

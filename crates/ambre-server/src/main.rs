@@ -6,6 +6,7 @@
 // of `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+mod account;
 mod auth;
 mod compaction;
 mod db;
@@ -17,6 +18,7 @@ mod jwt;
 mod metrics;
 mod middleware;
 mod oidc;
+mod operator;
 mod payload;
 mod push;
 mod redis_keys;
@@ -25,9 +27,11 @@ mod retention;
 mod routes;
 mod s3;
 mod secrets;
+mod sessions;
 mod state;
 mod storage_cap;
 mod supervise;
+mod trash;
 mod ws;
 
 // Test-only: the crate is a binary, so no build outside the tests can call these.
@@ -47,6 +51,7 @@ use state::{AppState, Config};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let command = operator::Command::of(std::env::args().skip(1))?;
     let dev_mode = std::env::var("DEV_MODE")
         .map(|v| matches!(v.as_str(), "1" | "true" | "TRUE"))
         .unwrap_or(false);
@@ -353,6 +358,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         oidc_clients: oidc_clients.clone(),
         push: push_state.clone(),
     });
+    // A command of the operator runs instead of the relay (`SRV-486`).
+    if let Some(command) = command {
+        println!("{}", operator::run(&state, command).await?);
+        return Ok(());
+    }
     if let Some(queue) = push_queue {
         tokio::spawn(push::send::run(Arc::clone(&state), queue));
     }

@@ -253,7 +253,7 @@ pub async fn create_account(
     )
     .await?;
     register_fixture_post_quantum_keys(&state.db, user.id, *req.exchange_pubkey.as_array()).await;
-    let tokens = crate::auth::issue_session(&state, user.id, Some(req.signing_pubkey)).await?;
+    let tokens = crate::sessions::open(&state, user.id, Some(req.signing_pubkey)).await?;
     Ok(axum::Json(serde_json::json!({
         "user_id": user.id.to_string(),
         "access_token": tokens.access_token,
@@ -580,9 +580,16 @@ pub async fn create_test_document(
     doc_type: &str,
 ) -> Id<Document> {
     let doc_type = doc_type.parse().expect("a document type word");
-    let (doc, _created) = db::create_document(pool, &owner_id, doc_type, None, None)
-        .await
-        .expect("failed to create test document");
+    let (doc, _created) = db::create_document(
+        pool,
+        &owner_id,
+        doc_type,
+        None,
+        None,
+        ambre_core::Draft::Whole,
+    )
+    .await
+    .expect("failed to create test document");
     let doc_id = doc.id;
     db::add_document_member(
         pool,

@@ -38,6 +38,10 @@ fn a_typed_character_or_escape_closes_page_setup() {
 
 /// `CHROME-102`: a press in the page gives the keyboard focus to the pipe,
 /// so the next keystroke reaches the document.
+///
+/// `PROSE-UI-565`: a press before the first layout hits nothing, and is
+/// consumed all the same. Left to the browser, it moves the focus to the
+/// canvas right after.
 #[wasm_bindgen_test]
 fn a_press_in_the_page_focuses_the_pipe() {
     let document = web_sys::window()
@@ -74,11 +78,13 @@ fn a_press_in_the_page_focuses_the_pipe() {
     if let Some(body) = document.body() {
         let _ = body.focus();
     }
-    let _ = view.handle_input(&InputEvent::PointerDown {
+    assert!(!view.shows_content());
+    let consumed = view.handle_input(&InputEvent::PointerDown {
         at: pointer(300.0, 200.0),
         button: ambre_canvas::PointerButton::Primary,
         mods: ModifierKeys::NONE,
     });
+    assert_eq!(consumed, ambre_draw::Consumed::Yes);
     let focused = document.active_element().expect("a focused element");
     assert!(
         focused.is_same_node(Some(pipe.element())),

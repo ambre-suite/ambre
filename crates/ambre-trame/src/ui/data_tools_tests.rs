@@ -103,6 +103,7 @@ fn the_plus_row_offers_the_hidden_data_sections() {
         crate::ui::grid::CtxScope::Cell,
         SheetFilter::Unfiltered,
         crate::ui::grid::MenuLink::None,
+        crate::message::Merge::Single,
     );
     for id in [cmd::DATA_VALIDATION, cmd::COND_FORMAT, cmd::COMMENT] {
         assert!(menu.contains(&cmd::MenuRow::Command(id)));

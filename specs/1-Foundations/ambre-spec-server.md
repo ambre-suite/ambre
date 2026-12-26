@@ -213,6 +213,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-216` | `POST` | A listing of a user's channels MUST also answer every space whose document holds a row of the user. | this spec section 3; `ZK-015`; `5-Murmure/features/ambre-spec-murmure-layout.md`, `MURMURE-486` | `ambre_server::routes::channels::tests::a_user_lists_every_space_they_are_a_member_of` -- a space comes to its viewer with no channel, a Murmure document not made a space stays out, and a stranger lists none, database tier | none | verified |
 | `SRV-217` | `FAIL` | A document of another kind than Murmure MUST be refused as a space. | this spec section 3; `SRV-216` | `ambre_server::routes::channels::tests::only_a_murmure_document_is_a_space` -- a Prose document marked a space answers a bad request, holds no member and lists no space, database tier | none | verified |
 | `SRV-218` | `POST` | A space delete MUST reach every connection of each member of the space, one in no channel of it included. | this spec section 3; `SRV-143`; `5-Murmure/features/ambre-spec-murmure-spaces.md`, `MURMURE-487` | `ambre_server::routes::channels::tests::a_space_delete_reaches_every_member_of_the_space` -- a member of no channel hears the space revoked, and a member of a deleted document that is no space hears nothing, database tier | none | verified |
+| `SRV-487` | `POST` | A listing of a user's channels MUST leave out a space whose delete began. | this spec section 3; `SRV-165`; `SRV-216`; `SRV-218` | `ambre_server::routes::channels::tests::a_space_whose_delete_began_is_listed_no_more` -- the space leaves the listing at the mark, before its rows go, database tier | none | verified |
 | `SRV-219` | `POST` | Each channel of a user's listing MUST carry its `meta` id, the name sealed on meta or none, and the user's wrapped key of meta. | this spec section 3; `ZK-015`; `SRV-191`; `5-Murmure/features/ambre-spec-murmure-layout.md` | `ambre_server::routes::channels::tests::a_listed_channel_carries_its_sealed_name_and_the_callers_key` -- a direct message lists its meta with no name, then the name its member sealed, each member with their own wrapped key and its wrapper, database tier | none | verified |
 | `SRV-346` | `FAIL` | Given a caller who cannot write a document, a rename of that document MUST be refused, and the name sealed beside it MUST stay as it was. | this spec section 3; `SRV-219`; `ambre-spec-sync.md`, `SYNC-318` | `ambre_server::routes::channels::tests::a_rename_of_a_channel_from_a_reader_is_refused` -- a viewer of a channel's `meta` and a user outside the channel are refused before and after an owner names it, and the sealed name stays the owner's, database tier | none | verified |
 | `SRV-220` | `POST` | Each direct message of a user's listing MUST carry the display names of its other members, and a channel of a space none. | this spec section 3; `ZK-018`; `SRV-191`; `5-Murmure/features/ambre-spec-murmure-layout.md` | `ambre_server::routes::channels::tests::a_listed_direct_message_names_its_other_members` -- each of three members lists the two others by name, and a public channel of the same members lists none, database tier | none | verified |
@@ -292,6 +293,33 @@ install, unset unless the operator sets it.
 | `SRV-388` | `POST` | The expiry of a document MUST be the later of its creation plus the retention, and the time the retention took its value plus the warning window of `ambre-spec-budgets.md section 8`. | this spec section 3, the limits of an instance; `SRV-387` | `ambre_server::retention::db_tests::a_retention_set_on_a_running_instance_waits_out_the_warning_window` -- database tier: a document past the retention stays inside the window, a start with the same value keeps the time, a new value moves it, and past the window the document goes; `ambre_server::retention::tests::a_retention_deletes_nothing_inside_the_window_after_its_change` | none | verified |
 | `SRV-389` | `FRAME` | An unset retention MUST delete no document. | this spec section 3, the limits of an instance; `SRV-387` | `ambre_server::retention::db_tests::an_unset_retention_deletes_nothing` -- database tier: with no retention the record is cleared, and a document of any age keeps its row and its object; `ambre_server::retention::tests::a_setting_reads_as_whole_days_or_no_retention` | none | verified |
 
+### 1.12 An owner deletes a document into the trash
+
+A deleted Prose, Trame or Toile document waits in the trash of its owners. An owner restores it, or
+the relay erases it. A Murmure space or channel has no trash.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `SRV-453` | `POST` | A delete of a Prose, a Trame or a Toile document MUST put it in the trash whole: its content, its objects, its members and their roles stay on the relay. | this spec section 3, the trash; `SRV-015` | `ambre_server::trash::db_tests::a_deleted_document_waits_whole_in_the_trash_of_its_owner` -- database tier: the row and the object stay, an editor is refused the delete, and a second delete moves no date; `::the_migration_leaves_every_document_of_a_relay_live` -- a relay that holds a document before the migration lists it after | none | verified |
+| `SRV-454` | `FAIL` | Given a document in the trash, the relay MUST refuse each read and each write of a member under a code of its own, and MUST answer a stranger as for an absent document. | this spec section 3, the trash; `SRV-005`, `SRV-182` | `ambre_server::trash::db_tests::a_document_in_the_trash_refuses_its_members_and_hides_from_a_stranger` -- database tier: the membership read that every route and the socket share answers `IN_TRASH`, a stranger reads none, and the fence refuses a delta at once; `ambre_server::ws::handler::message::access_tests::a_document_in_the_trash_leaves_every_socket` -- a socket that watched it loses the route, and a subscription reads the code | none | verified |
+| `SRV-455` | `POST` | A delete, a restore and an erasure from the trash MUST each reach every connection of each member. | this spec section 3, the trash; `SRV-187` | `ambre_server::trash::db_tests::each_change_of_the_trash_reaches_every_member` -- database tier: the owner and an editor hear the four notices of two deletes, a restore and an erasure on their own topics | none | verified |
+| `SRV-456` | `POST` | The relay MUST list a document in the trash to its owners alone, with the date of its delete and the date of its erasure. | this spec section 3, the trash; `SRV-379` | `ambre_server::trash::db_tests::a_deleted_document_waits_whole_in_the_trash_of_its_owner` -- database tier: the home of no member lists it, the trash of an editor is empty, and the row of the owner names both dates | none | verified |
+| `SRV-457` | `POST` | A restore by an owner MUST make the document live again as the delete left it, for each member at their role. | this spec section 3, the trash; `SRV-453` | `ambre_server::trash::db_tests::a_restore_brings_back_the_document_as_the_delete_left_it` -- database tier: the listing of the editor equals the one before the delete, the fence is lifted, and a second restore answers the same | none | verified |
+| `SRV-458` | `POST` | An erasure from the trash MUST run the delete path of `SRV-165` on a document in the trash alone, and an erasure that began MUST refuse a restore. | this spec section 3, the trash; `SRV-165`, `SRV-057`, `SRV-273` | `ambre_server::trash::db_tests::an_erasure_the_store_stops_completes_and_never_comes_back` -- database tier: a live document is refused, and an erasure with the object store down completes in the pass, a late object included; `::a_restore_and_an_erasure_at_once_never_both_win`; `::emptying_the_trash_takes_the_trash_of_the_caller_alone` | none | verified |
+| `SRV-459` | `POST` | The relay MUST erase a document of the trash at the earlier of two times: the end of the delay of `ambre-spec-budgets.md section 8`, and its expiry under the retention. | this spec section 3, the trash; `SRV-387` | `ambre_server::trash::db_tests::the_pass_erases_what_waited_the_whole_delay` -- database tier: a document of 31 days goes with its object, and one of 29 days stays; `::the_retention_reaches_into_the_trash` -- the listing names the earlier date, and the retention erases | none | verified |
+| `SRV-460` | `POST` | A document in the trash MUST count against the storage cap of its owner until its erasure, and its row in the trash MUST name the bytes when the instance sets a cap. | this spec section 3, the trash; `SRV-383` | `ambre_server::trash::db_tests::the_trash_counts_against_the_cap_until_its_erasure` -- database tier: the count is unchanged by the delete, equals the figure of the row, and drops to zero at the erasure | none | verified |
+| `SRV-461` | `FRAME` | An erasure from the trash MUST NOT touch a live document, whatever its age. | this spec section 3, the trash; `SRV-458` | `ambre_server::trash::db_tests::the_pass_erases_what_waited_the_whole_delay` -- a live document stays past the pass; `::emptying_the_trash_takes_the_trash_of_the_caller_alone` -- a live document stays, and so does the trash of another owner | none | verified |
+
+### 1.13 A member makes a copy of a document
+
+The client writes a copy in several requests, and the relay sees each alone.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `SRV-462` | `POST` | A document created as a draft MUST be in no list until it has its name. | this spec section 3, a draft; `ambre-spec-duplicate.md`, `DUP-001` | `ambre_server::trash::db_tests::a_copy_shows_once_it_has_its_name` -- database tier: the home of its owner lists it after the rename, and not before | none | verified |
+| `SRV-463` | `POST` | The relay MUST erase a draft with its objects at the request of its owner, or at the end of the delay of `ambre-spec-budgets.md section 8`. | this spec section 3, a draft; `SRV-165` | `ambre_server::trash::db_tests::a_failed_copy_leaves_no_document_and_no_object` -- database tier: the delete of a draft erases its row and its object, and leaves no trash; `::the_pass_erases_a_copy_given_up` -- a draft past the delay goes | none | verified |
+| `SRV-464` | `FRAME` | The pass that erases a draft MUST NOT touch a document that has its name. | this spec section 3, a draft; `SRV-463` | `ambre_server::trash::db_tests::the_pass_erases_a_copy_given_up` -- a named document of the same age stays, and so does a young draft | none | verified |
+
 * **Budget.** the per-operation targets of `ambre-spec-budgets.md section 3`, and the roughly
   50 KB per open document of `ambre-spec-budgets.md section 6`. No bench measures the relay: each
   of its rows there reads **none exists**.
@@ -299,7 +327,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 202 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 215 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -316,7 +344,9 @@ its table and not a client decision.
 | invites Bob as an editor | invites Carol as an owner | two members, and no third | Bob's invitation refused: he may not grant above himself (`SRV-016`) | `routes::share::tests::editor_cannot_grant_owner` |
 | leaves her own document | is the other owner | one member, an owner | Alice leaves, the document keeps an owner (`SRV-011`) | `routes::tests::handler_tests::owner_can_leave_when_another_owner_remains` |
 | is the only owner and leaves | watches | two members, unchanged | Alice is refused: the document would have no owner (`SRV-011`) | `routes::tests::handler_tests::owner_cannot_drop_last_owner` |
-| deletes the document | had it open | no row, and no ordering state (`SRV-017`) | both lists lose it, and the ephemeral store keeps nothing of it | `handler_tests::a_deleted_document_leaves_nothing` |
+| deletes the document | had it open | the document whole, and the date of its delete (`SRV-453`) | both homes lose it, and Alice's trash holds it | `trash::db_tests::a_deleted_document_waits_whole_in_the_trash_of_its_owner` |
+| restores it | edits | the same members and roles (`SRV-457`) | both homes list it again, and Bob's edit lands | `trash::db_tests::a_restore_brings_back_the_document_as_the_delete_left_it` |
+| erases it from the trash | had it open | no row, and no ordering state (`SRV-017`) | nobody finds it again, and the ephemeral store keeps nothing of it | `handler_tests::a_deleted_document_leaves_nothing` |
 
 ---
 
@@ -369,7 +399,48 @@ version of each primary the same way at boot (`SRV-241`).
 window. No relay held live keys on the day this landed, 2026-11-13, so no migration ships. A
 deployment that runs an older relay drains its pending lists before the upgrade.
 
-**A delete fences the document before it empties it.** The relay first marks the delete in the
+**The trash.** A delete of a Prose, a Trame or a Toile document writes one date on its row, and
+touches nothing else (`SRV-453`). The date is the whole state, so the relay learns when a document
+was deleted and not by whom (`ZK-071`). The one membership read that every route and the socket
+share refuses a member of such a document (`SRV-454`). No role changes and no key turns while it
+waits, so a restore clears the date and needs no other write (`SRV-457`).
+
+| A document | On a delete |
+|---|---|
+| Prose, Trame, Toile | waits in the trash |
+| a Murmure space | goes at once with each of its channels (`SRV-143`) |
+| a Murmure channel | goes at once with each of its documents (`SRV-142`), and a call in it ends |
+| a settings document, a profile | no user deletes one |
+
+Calls live in channels alone, so the delete of a document meets none.
+
+A socket trusts the access it read for 30 s. The delete thus sets the tombstone of an erasure for
+60 s, so no socket writes in between. A restore lifts it. A reset may lose a tombstone. The socket then
+writes for at most those 30 s, and a restore brings back what it stored.
+
+Every owner of a document sees it in their trash, and each may restore or erase it (`SRV-456`). An
+erasure marks the documents in one transaction, under the lock of each row. A restore takes the
+same lock and refuses a marked document, so the two never both win (`SRV-458`). The caller reads a
+success at the mark, because the pass finishes what a failure stops. The pass at the end of the
+flusher's cycle marks each document whose delay ended (`SRV-459`).
+
+A document in the trash keeps its bytes, so it counts against the cap (`SRV-460`). The retention
+of an instance reaches into the trash. An operator who promises 20 days thus keeps no document
+longer because a user deleted it.
+
+The notices of the trash took a new wire version (`SRV-166`). The relay therefore tells a client of
+an older version to update (`SRV-269`), and that client keeps its unsent writes on the device.
+
+**A draft.** The client makes a copy in several requests (`ambre-spec-duplicate.md`), so the relay
+would list a document half written. The create may thus say that the document is a draft, and the
+relay keeps the date. A draft takes writes and objects as any document does, and no list shows it
+(`SRV-462`). The rename clears the date.
+
+A draft holds nothing its owner ever saw, so its delete skips the trash and erases it at once. The
+pass erases one that a client gave up (`SRV-463`). The relay learns that a document began as a
+draft, and forgets it at the rename.
+
+**An erasure fences the document before it empties it.** The relay first marks the delete in the
 register. It then sets a tombstone in the ephemeral store. Every script that writes a key of the
 document checks it and refuses. An update, a presence sample or a flush already past its checks then
 writes nothing (`SRV-017`). The objects go next, then the keys, then the rows.
@@ -891,6 +962,7 @@ group needs a token.
 | keys | storing the caller's sealed master material, and re-sealing it under a new passphrase | `ambre-spec-session.md` |
 | users | the search by address, and one user's public keys | this document, and `ambre-spec-key-verification.md` for what a client does with them |
 | documents | create, list, read, rename, delete | this document |
+| the trash | list, restore one document, erase one, empty the trash | this document, section 3 |
 | members | invite, remove, leave, revoke in one request, change a role, list, re-key | this document, and `ambre-spec-key-rotation.md` |
 | content | the snapshot record, the delta page, and the presigned links | `ambre-spec-sequencer.md`, `ambre-spec-object-store.md` |
 | media | the two presigned links and the confirmation | `ambre-spec-object-store.md` |

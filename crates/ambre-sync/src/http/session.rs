@@ -104,12 +104,22 @@ impl AuthContext {
         }
         let held = self.refresh_token()?;
         let next = match &self.kept {
-            Some(link) => link.rotate_via(transport, &self.api_root(), held).await?,
-            None => redeem_via(transport, &self.api_root(), &held).await?,
+            Some(link) => link.rotate_via(transport, &self.api_root(), held).await,
+            None => redeem_via(transport, &self.api_root(), &held).await,
         };
         if !self.holds(stale) {
             return Ok(());
         }
+        let next = next.inspect_err(|e| {
+            let ended = match e.code() {
+                Some(RefusalCode::SessionEnded) => crate::SyncEvent::SessionEnded,
+                Some(RefusalCode::AccountDeleted) => crate::SyncEvent::AccountDeleted,
+                _ => return,
+            };
+            if let Some(renewed) = &self.renewed {
+                let _ = renewed.send(ended);
+            }
+        })?;
         *self.tokens.borrow_mut() = Some(next);
         if let Some(renewed) = &self.renewed {
             let _ = renewed.send(crate::SyncEvent::TokensRenewed);

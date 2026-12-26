@@ -685,6 +685,7 @@ pub fn main() {
         switchboard::Page::Document
     });
     let relay_tx = shell_outbox.clone();
+    let trash_tx = shell_outbox.clone();
     // The chrome of each document application, fed from each event.
     let chrome_mirror = chrome_mirror::ChromeMirror {
         store,
@@ -869,6 +870,23 @@ pub fn main() {
                 },
                 ev => ev,
             };
+            // The signed-in devices of the settings, which no other view reads.
+            match home_state.devices.hear(&ev, &relay_tx) {
+                devices::Heard::List => continue,
+                devices::Heard::Ended(ask) => {
+                    toasts.success(match ask {
+                        ambre_bus::SessionAsk::EndOthers => {
+                            ambre_chrome::commands::tr!("The other sessions ended")
+                        }
+                        _ => ambre_chrome::commands::tr!("The session ended"),
+                    });
+                    continue;
+                }
+                devices::Heard::Other => {}
+            }
+            if home_state.deletion.hear(&ev, &relay_tx) {
+                continue;
+            }
             // Each application's chrome, then Murmure's, from this event.
             chrome_mirror.mirror(&ev);
             murmure_mirror.mirror(&ev);
@@ -878,6 +896,9 @@ pub fn main() {
             if !avatar_painter.current(&ev) {
                 continue;
             }
+            // The trash and the copies answer first: a delete names its undo
+            // before the list reads again.
+            home::hear(home_state, toasts, &trash_tx, &ev);
             // The relay decides what a service event calls for, and this
             // closure applies each decision in order.
             let shown = switchboard::Shown {
@@ -893,7 +914,7 @@ pub fn main() {
             for effect in decisions.service(&ev, shown, &murmure_relay) {
                 match effect {
                     switchboard::Effect::Notice(notice) => {
-                        toasts.raise(notice.kind, notice.voice, notice.text)
+                        toasts.raise(notice.kind, notice.voice, notice.text);
                     }
                     // Under a retention, a failed open may show the card of
                     // an expiry in place of the warning. The document was
@@ -946,6 +967,9 @@ pub fn main() {
                         if theme != settings_theme.get() {
                             platform::set_theme(&settings_theme, theme);
                         }
+                        home_state
+                            .deletion
+                            .act(|flow| flow.marked(settings.account_end));
                         account_settings.set(Some(settings.clone()));
                         // Another device, or the picker, moved the language:
                         // every label redraws (`SETTINGS-037`).
@@ -982,7 +1006,7 @@ pub fn main() {
                         // A sign-out in another tab ends this one's session
                         // too (`CHROME-633`).
                         let keeper = draft_keeper.clone();
-                        tab_signal::on_sign_out(move || leave_tab(keeper));
+                        tab_signal::on_exit(move |exit| leave_tab(keeper, exit));
                     }
                     switchboard::Effect::SubscribePush(key) => {
                         let outbox = relay_tx.clone();
@@ -993,10 +1017,10 @@ pub fn main() {
                             }),
                         );
                     }
-                    switchboard::Effect::LeaveSession => {
+                    switchboard::Effect::LeaveSession(exit) => {
                         crate::push::forget();
-                        tab_signal::announce_sign_out();
-                        leave_tab(draft_keeper.clone());
+                        tab_signal::announce_exit(exit);
+                        leave_tab(draft_keeper.clone(), exit);
                     }
                     switchboard::Effect::AskKeys(face) => {
                         gate.refusal.set(None);
@@ -1007,7 +1031,15 @@ pub fn main() {
                         email,
                     } => gate.identify(display_name.clone(), email.clone()),
                     switchboard::Effect::RefuseSeal(weakness) => commands.refuse_seal(weakness),
-                    switchboard::Effect::Arrive(arrived) => gate.arrival.set(arrived),
+                    switchboard::Effect::Arrive(arrived) => {
+                        let exit = signin::take_exit();
+                        // The page that left held its store open, which this
+                        // one does not: the delete ends here.
+                        if exit == Some(keys_gate::Exit::AccountDeleted) {
+                            wasm_bindgen_futures::spawn_local(crate::persist::finish_erase());
+                        }
+                        gate.arrival.set(arrived.after(exit));
+                    }
                     switchboard::Effect::SignInRefused(cause) => {
                         gate.arrival
                             .update(|arrival| *arrival = arrival.refused(cause));
@@ -1060,7 +1092,10 @@ pub fn main() {
                     switchboard::Effect::OpenCreated {
                         doc_type,
                         document_id,
-                    } => creating::created(doc_type, document_id),
+                    } => {
+                        creating::created(doc_type, document_id);
+                        route_binding.expect_new(doc_type, document_id);
+                    }
                     switchboard::Effect::ForgetCreate => creating::failed(),
                     switchboard::Effect::ShowMembers(list) => {
                         members.set(list.to_vec());
@@ -1426,11 +1461,16 @@ pub fn main() {
 /// Leaves the session of this tab: the boot hint goes, and once the drafts
 /// are written the page boots home afresh (`CHROME-108`). Nothing of the
 /// account stays in the clear on the device (`SETTINGS-039`).
-fn leave_tab(keeper: host::DraftKeeper) {
+fn leave_tab(keeper: host::DraftKeeper, exit: keys_gate::Exit) {
     platform::forget_boot_hint();
     wasm_bindgen_futures::spawn_local(async move {
         keeper.written().await;
-        signin::leave_session(|| {
+        // No later sign-in could open the copies of a deleted account
+        // (`CHROME-683`).
+        if exit == keys_gate::Exit::AccountDeleted {
+            crate::persist::erase_last_store().await;
+        }
+        signin::leave_session(exit, || {
             if let Some(window) = web_sys::window() {
                 let _ = window.location().replace("/");
             }

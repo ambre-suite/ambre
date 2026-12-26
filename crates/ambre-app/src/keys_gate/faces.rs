@@ -43,6 +43,36 @@ impl KeysFace {
     }
 }
 
+/// Why a page leaves its session.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Exit {
+    /// The person signed out on this device.
+    SignedOut,
+    /// The person ended the session on another device (`CHROME-678`).
+    EndedElsewhere,
+    /// The account is deleted, and this device erased its copies
+    /// (`CHROME-683`).
+    AccountDeleted,
+}
+
+impl Exit {
+    /// The word one tab sends the others, and leaves its own next boot.
+    pub(crate) const fn word(self) -> &'static str {
+        match self {
+            Self::SignedOut => "signed-out",
+            Self::EndedElsewhere => "ended-elsewhere",
+            Self::AccountDeleted => "account-deleted",
+        }
+    }
+
+    /// The exit `word` names, `None` for a word no tab of this build sends.
+    pub(crate) fn of(word: &str) -> Option<Self> {
+        [Self::SignedOut, Self::EndedElsewhere, Self::AccountDeleted]
+            .into_iter()
+            .find(|exit| exit.word() == word)
+    }
+}
+
 /// What the page knows of the way the person arrives, before a session holds
 /// (`ambre-spec-launcher.md` section 2, the failures of a sign-in).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -60,6 +90,12 @@ pub(crate) enum Arrival {
     Unfinished,
     /// The relay refused the kept session at boot (`CHROME-561`).
     Ended,
+    /// The person ended the session of this page on another device, and the
+    /// page booted again (`CHROME-678`).
+    EndedElsewhere,
+    /// The account of this page was deleted, and the page booted again
+    /// (`CHROME-683`).
+    AccountDeleted,
     /// The relay was out of reach at boot (`CHROME-562`).
     Unreachable,
     /// A sign-in from the panel, or the development name of the boot, failed
@@ -76,9 +112,24 @@ impl Arrival {
         match self {
             Self::Returning => Self::Unfinished,
             Self::Unreachable => Self::Unreachable,
-            Self::Waiting | Self::SignedOut | Self::Unfinished | Self::Ended | Self::Failed(_) => {
-                Self::Failed(cause)
-            }
+            Self::Waiting
+            | Self::SignedOut
+            | Self::Unfinished
+            | Self::Ended
+            | Self::EndedElsewhere
+            | Self::AccountDeleted
+            | Self::Failed(_) => Self::Failed(cause),
+        }
+    }
+
+    /// The arrival of a boot whose last page left its session by `exit`. A
+    /// plain sign-out needs no words, and a boot that names its own cause
+    /// keeps it.
+    pub(crate) const fn after(self, exit: Option<Exit>) -> Self {
+        match (self, exit) {
+            (Self::SignedOut, Some(Exit::EndedElsewhere)) => Self::EndedElsewhere,
+            (Self::SignedOut, Some(Exit::AccountDeleted)) => Self::AccountDeleted,
+            (arrived, _) => arrived,
         }
     }
 }

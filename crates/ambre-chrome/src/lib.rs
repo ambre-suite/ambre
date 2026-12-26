@@ -165,4 +165,4 @@ pub use shortcut::Kbd;
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, CountedTitleOf, untipped_icons};
-pub use toast::{ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};
+pub use toast::{RaisedToast, ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};

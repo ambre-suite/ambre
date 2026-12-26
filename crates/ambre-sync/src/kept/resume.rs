@@ -167,8 +167,8 @@ pub(crate) enum Resumed {
     /// The record does not open, or opens as no session. It was erased.
     Unreadable,
     /// The relay refused the kept refresh token for good. The record was
-    /// erased.
-    Refused,
+    /// erased. The code of the refusal says how the session ended.
+    Refused(HttpError),
     /// The relay did not answer, or failed, past the last retry. The record
     /// stays for a later boot.
     Unreachable,
@@ -207,7 +207,7 @@ pub(crate) async fn resume_via<F: Future<Output = ()>>(
             } => break (kept, tokens),
             Rotation::Renewed { kept: None, .. } | Rotation::Absent => return Resumed::Absent,
             Rotation::Unreadable => return Resumed::Unreadable,
-            Rotation::Refused(_) => return Resumed::Refused,
+            Rotation::Refused(e) => return Resumed::Refused(e),
             Rotation::Failed(e) if failures < RESUME_RETRY_LIMIT => {
                 crate::log::warning!("Sync: the kept session did not renew, retrying: {e}");
                 pause(RESUME_RETRY_BASE.doubled(failures)).await;
@@ -364,8 +364,10 @@ impl SyncState {
 impl Resumed {
     /// The event the page reads for a resume that opened no session, or
     /// `None` for a ready one. An absent or unreadable record is no session
-    /// at all. A refusal ended the session on this device (`CHROME-561`). A
-    /// relay out of reach keeps it (`CHROME-562`).
+    /// at all. A refusal ended the session on this device (`CHROME-561`). Its
+    /// code says when the user ended it (`SYNC-384`) or deleted the account
+    /// (`SYNC-388`). A relay out
+    /// of reach keeps it (`CHROME-562`).
     #[cfg_attr(
         all(not(target_arch = "wasm32"), not(test)),
         expect(dead_code, reason = "only the worker resumes a kept session")
@@ -373,7 +375,11 @@ impl Resumed {
     pub(crate) fn unresumed(&self) -> Option<RestEvent> {
         match self {
             Self::Absent | Self::Unreadable => Some(RestEvent::NoKeptSession),
-            Self::Refused => Some(RestEvent::KeptSessionEnded),
+            Self::Refused(e) => Some(match e.code() {
+                Some(ambre_core::RefusalCode::SessionEnded) => RestEvent::SessionEnded,
+                Some(ambre_core::RefusalCode::AccountDeleted) => RestEvent::AccountDeleted,
+                _ => RestEvent::KeptSessionEnded,
+            }),
             Self::Unreachable => Some(RestEvent::KeptSessionUnreachable),
             Self::Ready { .. } => None,
         }

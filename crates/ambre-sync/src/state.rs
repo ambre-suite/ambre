@@ -52,6 +52,15 @@ ambre_core::define_flag! {
         Owed,
     }
 
+    /// Whether this device ever walked the membership log of a document, in
+    /// this session or an earlier one (`SYNC-381`).
+    pub(super) enum LogWalk {
+        /// No walk is kept: the relay may never have held it.
+        Never,
+        /// The relay served its log once.
+        Walked,
+    }
+
     /// Whether the path back to the Logic thread holds the socket closed
     /// (`SYNC-059`).
     pub(super) enum InboundHold {

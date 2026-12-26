@@ -8,8 +8,10 @@
 // (`SETTINGS-082`). The devices of a call sit here too, so a person
 // chooses them out of a call (the Murmure calls spec, the devices).
 //
-// The personal dictionary closes it: the words a person added from the
-// spelling menu, each with its remove button (`SETTINGS-073`).
+// The personal dictionary follows: the words a person added from the
+// spelling menu, each with its remove button (`SETTINGS-073`). The
+// signed-in devices come next (`CHROME-679`), and the deletion of the
+// account closes it (`CHROME-681`).
 // `Ctrl+,` opens the dialog on every page of the shell (`CHROME-314`).
 // ============================================================================
 
@@ -296,11 +298,14 @@ pub(crate) fn SettingsDialog(
                     <h3>{dictionary_title}</h3>
                     {dictionary}
                 </section>
+                <super::devices_section::DevicesSection open=open to_logic=to_logic />
+                <super::deletion_dialog::AccountSection open=open to_logic=to_logic />
                 <div class="ambre-dialog-actions">
                     <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>
+        <super::devices_section::EndConfirm to_logic=to_logic />
     }
 }
 

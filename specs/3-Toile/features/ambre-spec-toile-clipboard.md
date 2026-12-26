@@ -22,6 +22,10 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 |---|---|---|---|---|---|---|
 | `TOILE-069` | `INV` | A copied payload MUST carry no identity of the board it came from: every element, every arrow end and every membership MUST be named by its rank in the payload alone. | this spec section 3 | `ambre_toile::logic::convergence_tests::paste_reproduces_selection_on_a_separate_board` -- it pastes into a board that has never seen the source, where an identity the payload carried would resolve to nothing. The round-trip test this row also cited holds the row below | none | verified |
 | `TOILE-130` | `IO` | A payload written to the clipboard and read back MUST be the payload that was written. | this spec section 3; `ambre-spec-clipboard.md` | `ambre_toile::logic::convergence_tests::clipboard_payload_postcard_roundtrips` -- it compares the decoded payload with the encoded one, which is what a round trip holds rather than the identity rule above. The payload it drives carries neither a membership nor an arrow, so two of the four parts cross no encoder | none | verified |
+| `TOILE-355` | `INV` | The private bytes MUST win over the page and the text, and a text MUST win over a picture beside it. | this spec section 4; `UI-THREAD-081` | `ambre_toile::ui::paste::tests::the_private_bytes_of_a_board_win`; `ambre_toile::ui::paste::tests::the_bytes_of_another_application_leave_the_page` -- the bytes of a sheet do not read as an empty board; `ambre_toile::ui::view::driver::view_tests::paste::a_page_leaves_with_its_text`; `ambre_toile::logic::state::foreign_paste::tests::a_range_of_a_sheet_lands_its_text_and_no_picture`; `ambre_belt::toile::tests::paste::a_page_and_a_range_of_a_sheet_each_land_as_one_note` | none | verified |
+| `TOILE-357` | `INV` | A paste MUST NOT fetch an address a page names. | this spec section 4; `ambre-spec-zero-knowledge.md` | `ambre_toile::logic::state::foreign_paste::tests::a_remote_picture_asks_for_nothing`; `ambre_belt::toile::tests::paste::a_page_and_a_range_of_a_sheet_each_land_as_one_note` -- browser tier, the page requests no remote picture | none | verified |
+| `TOILE-UI-532` | `OBS` | Right after a paste that can split, the split MUST lead the context bar with its label, and the quick sheet of a phone. | this spec section 4; `CHROME-338`; `CHROME-474` | `ambre_toile::ui::view::driver::view_tests::paste::the_split_leads_the_bar_right_after_the_paste`; `ambre_toile::tests::chrome_paste::the_split_leads_the_bar_with_its_label`; `ambre_toile::tests::chrome_paste::the_split_leads_the_quick_sheet` -- wasm tier; `ambre_belt::toile::tests::paste::the_bar_after_a_paste_splits_the_note` -- browser tier | none | verified |
+| `TOILE-UI-530` | `INV` | The split MUST leave the lead of that bar at the next change of the board or of the selection. | this spec section 4 | `ambre_toile::ui::paste::tests::the_moment_after_a_paste_ends_at_the_next_action`; `ambre_toile::ui::view::driver::view_tests::paste::the_moment_after_a_paste_ends_at_the_next_change` | none | verified |
 
 ### 1.2 Copy a selection
 
@@ -60,6 +64,29 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 | `TOILE-140` | `FRAME` | A paste of an empty payload MUST write nothing and reach nobody. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_empty_paste_writes_nothing` -- no delta, no create, and the same history | none | verified |
 | `TOILE-281` | `FRAME` | A paste MUST NOT write a key the board's schema does not name. | this spec section 3 | `ambre_toile::logic::state::clipboard::tests::a_paste_writes_only_the_keys_the_schema_names` -- a stray key in the clipboard bytes is absent from the pasted element's map | none | verified |
 
+### 1.4 Paste from another application
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-366` | `POST` | A text copied in another application MUST land as one note, centred on the point of the paste, in one undo step. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_text_lands_as_one_note_and_one_undo_takes_it_back`; `ambre_toile::logic::state::foreign_paste::tests::a_page_lands_the_body_the_editor_reads` -- a page gives the runs and the lists its paste in a text gives; `ambre_toile::logic::state::foreign_paste::tests::two_peers_read_one_paste_and_one_split`; `ambre_toile::ui::view::driver::view_tests::paste::a_pasted_text_leaves_with_its_point_and_its_note_is_selected` -- the point; `ambre_belt::toile::tests::paste::a_page_and_a_range_of_a_sheet_each_land_as_one_note` -- browser tier, a second user reads both notes | none | verified |
+| `TOILE-356` | `POST` | A picture with no text beside it MUST land as the same file dropped at that point does. | this spec section 4; `TOILE-IO-020` | `ambre_toile::logic::state::foreign_paste::tests::a_picture_alone_lands_as_a_dropped_one` -- the kind, the box and the upload of both; `ambre_belt::toile::tests::paste::a_screenshot_lands_as_a_picture` -- browser tier, and its undo | none | verified |
+| `TOILE-363` | `POST` | A pasted note MUST grow with its text, up to its widest and its tallest. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_note_grows_with_its_text` | none | verified |
+| `TOILE-UI-534` | `POST` | The note a paste lands MUST be selected. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::paste::a_pasted_text_leaves_with_its_point_and_its_note_is_selected` | none | verified |
+| `TOILE-365` | `FRAME` | A paste from another application MUST NOT change what is already on the board. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_paste_changes_no_other_element` | none | verified |
+| `TOILE-354` | `FAIL` | A page the markup module does not read MUST land its plain text. | this spec section 4; `ARCH-130` | `ambre_toile::logic::state::foreign_paste::tests::a_page_no_module_reads_lands_its_plain_text`; `ambre_logic::dispatch::tests::a_page_pasted_on_a_board_lands_its_text_when_its_module_does_not_come` | none | verified |
+| `TOILE-358` | `FAIL` | A text past the length of one pasted note MUST be refused whole, and the user told. | this spec section 4; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::state::foreign_paste::tests::a_text_past_the_bound_or_blank_is_refused` -- the bound lands, one letter more does not; `ambre_toile::ui::paste::tests::each_refusal_is_told_with_the_limit_it_holds` | none | verified |
+| `TOILE-359` | `FAIL` | A paste that lands nothing MUST tell the user why. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::paste::a_paste_that_lands_nothing_is_told`; `ambre_toile::ui::paste::tests::a_text_alone_lands_and_a_blank_one_does_not`; `ambre_toile::ui::paste::tests::each_refusal_is_told_with_the_limit_it_holds`; `ambre_toile::logic::state::foreign_paste::tests::a_text_past_the_bound_or_blank_is_refused`; `ambre_toile::logic::state::foreign_paste::tests::a_page_alone_gives_its_letters` -- a page with no plain text is no such case; `ambre_logic::dispatch::tests::a_page_with_no_text_beside_it_is_read_for_a_picture_then_for_its_letters` | none | verified |
+
+### 1.5 Split a note into one note per line
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-360` | `POST` | A split MUST leave one note for each line that holds a letter, in the style of the note, in one undo step. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_split_makes_one_note_per_line_in_one_undo_step`; `ambre_toile::logic::state::foreign_paste::tests::a_split_leaves_what_it_cannot_split`; `ambre_toile::logic::state::foreign_paste::tests::two_peers_read_one_paste_and_one_split`; `ambre_toile::logic::state::foreign_paste::tests::a_letter_typed_in_a_line_that_moved_out_is_kept`; `ambre_belt::toile::tests::paste::the_bar_after_a_paste_splits_the_note` -- browser tier, and its undo | none | verified |
+| `TOILE-UI-529` | `POST` | The notes of a split MUST be selected, unless the user selected something else before they came. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::paste::the_notes_of_a_split_are_selected` | none | verified |
+| `TOILE-UI-531` | `POST` | The menu and the arrange section MUST offer the split over one unlocked note of two lines or more, and over nothing else. | this spec section 4; `CHROME-341` | `ambre_toile::ui::panel::menu_tests::a_note_of_several_lines_offers_its_split`; `ambre_belt::toile::tests::paste::the_menu_and_the_panel_split_a_note` -- browser tier: a right-click then the entry, and the button of the panel, each split the note; `ambre_toile::ui::view::driver::view_tests::paste::the_split_command_takes_one_note_of_two_lines` -- a call over another selection sends nothing and is told | none | verified |
+| `TOILE-364` | `FRAME` | A split MUST keep the identity of the note, and each arrow, group, frame and comment that points at it. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_split_keeps_what_points_at_the_note` | none | verified |
+| `TOILE-361` | `FAIL` | A split into more notes than its bound MUST be refused whole, and the user told. | this spec section 4; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::state::foreign_paste::tests::a_split_past_the_bound_is_refused_whole`; `ambre_toile::ui::paste::tests::each_refusal_is_told_with_the_limit_it_holds` | none | verified |
+
 * **Budget.** the paste under 1 ms, the transform-command row of
   `ambre-spec-budgets.md section 1`. A paste reseeds every derived cache from the document rather
   than inserting incrementally, so the figure is per board and not per pasted element.
@@ -67,9 +94,9 @@ status values are normative in `ambre-spec-template.md`. The transport half is
   a private type, outside the sealed path (`ZK-001`), by the user's own copy gesture. The plain-text
   half is left empty, so nothing readable by another application leaves. The files of the copied
   pictures travel in that private type, in clear, as a copied text does.
-* **Verification.** 28 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
-  the content of a copied frame, its pictures, and what a pasted set is bound to. A browser test
-  pastes a board picture on another board, in Chrome and Firefox.
+* **Verification.** 45 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
+  the content of a copied frame, its pictures, and what a pasted set is bound to. Browser tests
+  paste a board picture, then a page, a range of a sheet and a screenshot.
 
 ---
 
@@ -83,6 +110,9 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 | copies a selection on one board | pastes it on another | the same drawing, in that board's own identities | the same shapes, arrows and grouping (`TOILE-069`) | `logic::convergence_tests::paste_reproduces_selection_on_a_separate_board` |
 | copies a slide with a picture | pastes it on another board | the slide with its content, and the picture stored again under that board's key | the same slide on both boards (`TOILE-132`, `TOILE-336`) | `logic::state::clip_pictures::tests::another_board_stores_the_picture_then_lands_the_paste` |
 | cuts a slide, then pastes it | watches | the slide gone, then back with fresh identities | nothing lost and nothing doubled (`TOILE-330`) | `logic::state::clipboard::tests::a_cut_frame_leaves_whole_and_comes_back_whole` |
+| pastes three lines of a mail | watches | one note, and the same text | one note under the cursor of Alice, on both screens (`TOILE-366`) | `logic::state::foreign_paste::tests::two_peers_read_one_paste_and_one_split` |
+| splits a note of two lines | types in its first line meanwhile | two notes, the letter of Bob in the first | the letter where Bob typed it (`TOILE-360`) | `logic::state::foreign_paste::tests::two_peers_read_one_paste_and_one_split` |
+| splits a note of two lines | types in its second line meanwhile | two notes, the letter of Bob at the end of the first | the letter kept, one line up (`TOILE-360`) | `logic::state::foreign_paste::tests::a_letter_typed_in_a_line_that_moved_out_is_kept` |
 | duplicates a group | deletes one of its members | the copy whole, and the original short one member | one intact copy, and one gap in the original (`TOILE-131`) | `logic::convergence_tests::duplicate_a_group_is_one_undo_item` |
 
 ---
@@ -111,6 +141,8 @@ pub struct ClipboardPayload {
 into one undo item. `CutElements { ids }` is the delete half of a cut. The surface sends a copy, then
 `CutElements`, and the queue keeps that order. A plain delete of a frame keeps its members
 (`features/ambre-spec-toile-frames.md`), so a cut cannot be one (`TOILE-330`).
+`PasteForeign { content, at }` lands what another application copied, and `SplitNote { id }` splits a
+note.
 
 **Steps, when a selection is copied:**
 
@@ -166,6 +198,8 @@ names is dropped (`TOILE-337`).
 
 * `crates/ambre-toile/src/logic/state/clipboard.rs` -- the capture and the materialization;
 * `logic/state/clip_pictures.rs` -- the pictures of a copy, and of a paste on another board;
+* `logic/state/foreign_paste.rs` -- the paste from another application, and the split;
+* `ui/paste.rs` -- what a clipboard gives the bare board, and the moment after a paste;
 * `logic/state/codec.rs` -- the scalar capture and the offset write;
 * `ui/view.rs` -- the two host-driven halves: the synchronous copy answer and the paste.
 
@@ -177,7 +211,8 @@ names is dropped (`TOILE-337`).
 |---|---|
 | the browser copy event, with a selection | sends `CopyElements`, defers, and mirrors the answer to the clipboard next frame |
 | the browser cut event | the same, then `CutElements` on the same selection |
-| the browser paste event | sends `PasteElements` at the pointer's world position |
+| the browser paste event | sends `PasteElements` at the pointer's world position, or `PasteForeign` when the clipboard holds no board |
+| One note per line, in the context menu, the arrange section and the bar after a paste | sends `SplitNote` for the selected note (`TOILE-UI-531`) |
 | `Ctrl+Shift+V`, or its menu entry | `TOILE-260`, on the `Paste as plain text in Toile` Story (`ambre-roadmap.md` E6) |
 | `Ctrl+D` | sends `DuplicateElements` with a small diagonal nudge |
 | Copy, Cut, Paste and Duplicate, in the edit and context menus | the same four paths (`features/ambre-spec-toile-menus.md`) |
@@ -192,10 +227,37 @@ nothing in a text field. The copy event carries three halves at once (`TOILE-UI-
 | the HTML | Prose, a word processor, a mail | the runs, the markers | the level and the alignment, in Prose |
 | the own bytes | a text of a board | everything | nothing |
 
-HTML from another program goes through the markup module, which a paste into Prose uses too
-(`TOILE-UI-510`). A link, a highlight, a raised letter, an alignment and a table land as their text.
-A heading lands bold. The letters show at once. A text closed before the module answers keeps them
-without their looks.
+HTML from another program goes through the markup module, which a paste into Prose uses too (`TOILE-
+UI-510`). A link, a highlight, a raised letter, an alignment and a table land as their text. A row
+of a table lands as one line, a tab between its cells (`TOILE-362`). A heading lands bold. The
+letters show at once. A text closed before the module answers keeps them without their looks.
+
+**On the bare board, another application gives one note.** The first content below that the clipboard
+holds decides, and the rest is left (`TOILE-355`):
+
+| Order | The clipboard holds | The board gets |
+|---|---|---|
+| 1 | the private bytes of a board | the copied elements |
+| 2 | HTML with letters | one note, with the runs and the lists |
+| 3 | a plain text | one note |
+| 4 | a picture, with no text beside it | a picture, as a dropped file (`TOILE-356`) |
+
+A sheet and a word processor put a picture of the copied content beside its text. The text wins,
+because the user can edit it and split it. A user who wants the picture copies it as a picture.
+The pictures inside a page that has a text are left out, and no remote one is fetched
+(`TOILE-357`). The note is a guess of its size from its letters, since the Logic thread holds no
+font (`TOILE-363`).
+
+**The split keeps the note.** The note keeps its first line, its identity and its place, so each arrow,
+group, frame and comment stays on it (`TOILE-364`). Each other line with a letter becomes a new note
+beside it, in no group. Two peers who type meanwhile lose no letter. A letter typed in a line that
+moved out has lost the letters around it, so it lands at the end of the first note. The split deletes
+no element, so no note can come back half empty.
+
+**The split is offered twice.** Its row stays in the arrange section for any note that can split, and
+in the context menu. Right after a paste it also leads the context bar, with its label
+(`TOILE-UI-532`). That entry leaves at the next change of the board or of the selection
+(`TOILE-UI-530`).
 
 **Why a copy is answered rather than read.** The UI thread holds only what is on screen, so it cannot
 build the payload for a selection that reaches past the edge. It asks, and the Logic thread answers
@@ -221,6 +283,10 @@ operating system therefore costs nothing inside the tab (`ambre-spec-clipboard.m
 | The delete half of a cut is its own command | the surface lists the members in the delete | the UI thread holds what is on screen, and a member may sit past its edge |
 | A copied frame takes its members | the frame alone, as a delete takes it alone | a slide copied without its content is an empty region, and the user finds out on the other board |
 | A picture is stored again on the other board | its thumbnail alone | the board would show a picture of 256 pixels for ever, since the file is sealed under another key |
+| A pasted text is one note, split on request | one note per line at once | a paragraph of a mail would land in pieces, and the user cannot join notes again |
+| The split is a command on a note | a choice in the paste itself | a dialog stops each paste for the rare one. The command serves a typed note too, and one undo step takes it back |
+| The first line keeps the note | delete the note, mint one note per line | the arrows and the comments of the note would point at nothing, and a letter a peer types meanwhile would be lost with it |
+| A text past the bound is refused | cut it at the bound | the user would not see what is missing |
 | A duplicate is fused into one undo item | a copy item and a paste item | the user made one gesture, and two items would make the first `Ctrl+Z` leave the copy behind |
 
 ---
@@ -238,9 +304,11 @@ operating system therefore costs nothing inside the tab (`ambre-spec-clipboard.m
   the paint order from the whole document rather than inserting the pasted nodes. Pasting five
   elements onto a large board costs a full rebuild (`ambre-roadmap.md`, "Engine and render
   optimization").
-* **A paste from another application is ignored.** Only the private payload is decoded. Pasted text
-  drops on the board rather than becoming a note, and a pasted image drops rather than being imported
-  (`features/ambre-spec-toile-import-export.md`).
+* **A picture inside a pasted page is left out.** A page with a text lands its text alone. Whether its
+  pictures should land beside the note is unruled.
+* **A very large table lands one cell per line.** The markup module lays out no grid past the bound of a
+  pasted table (`ambre-spec-budgets.md section 6`), so no row can be read as one line.
+* **The size of a pasted note is a guess.** A wide font can need more room than the note has.
 * **The plain-text mirror is empty.** A copy out of Ambre into another application therefore yields
   nothing, by decision. No rule says what the text form of a drawing should be.
 * **On its own board, an image is copied by reference.** The two copies name one stored file

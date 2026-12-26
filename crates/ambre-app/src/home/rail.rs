@@ -3,13 +3,14 @@
 
 use super::*;
 
-/// The Ambre menu of the home: Ambre home, New document, Open a file...,
-/// Keyboard shortcuts and Help, in that order (`CHROME-508`). Ambre home
+/// The Ambre menu of the home, its entries in the order of `CHROME-508`.
+/// Trash shows on a phone alone (`CHROME-656`). Ambre home
 /// reads as the current page (`CHROME-611`), and Keyboard shortcuts shows
 /// its chord (`CHROME-609`).
 pub(super) fn ambre_menu(
     create: Callback<DocType>,
     open_file: Callback<()>,
+    open_trash: Callback<()>,
     about_open: RwSignal<Openness>,
     shortcuts_open: RwSignal<Openness>,
 ) -> impl IntoView {
@@ -69,6 +70,11 @@ pub(super) fn ambre_menu(
                 <Icon icon=icondata::LuFileUp />
                 <span>{open_file_label()}</span>
             </button>
+            // The navigation holds the trash; a phone has no navigation.
+            <button role="menuitem" class="ambre-menu-item ambre-menu-trash" on:click=move |_| open_trash.run(())>
+                <Icon icon=icondata::LuTrash2 />
+                <span>{Place::Trash.title()}</span>
+            </button>
             <hr class="ambre-menu-sep" />
             <button
                 role="menuitem"
@@ -98,8 +104,8 @@ fn space_path(space: Id<Space>) -> String {
     crate::route::doc_path(DocType::Murmure, space.document_id())
 }
 
-/// The navigation: the two views of the list, then the spaces of Murmure
-/// (`CHROME-511`, `CHROME-524`). Its foot stays free for the limits of the
+/// The navigation: the two views of the list, the trash, then the spaces of
+/// Murmure (`CHROME-511`, `CHROME-656`, `CHROME-524`). Its foot stays free for the limits of the
 /// instance. A query reads every document, so it marks no view
 /// (`CHROME-614`).
 pub(super) fn navigation(
@@ -117,11 +123,17 @@ pub(super) fn navigation(
                 aria-current=move || {
                     (place.get() == target && rows.query.with(String::is_empty)).then_some("page")
                 }
-                on:click=move |_| place.set(target)
+                on:click=move |_| if target == Place::Trash {
+                    rows.open_trash();
+                } else {
+                    place.set(target);
+                }
             >
                 <Icon icon=icon />
                 <span>{target.title()}</span>
-                <span class="ambre-home-count">{move || count(target.view())}</span>
+                {(target != Place::Trash).then(|| view! {
+                    <span class="ambre-home-count">{move || count(target.view())}</span>
+                })}
             </button>
         }
     };
@@ -129,6 +141,7 @@ pub(super) fn navigation(
         <nav class="ambre-home-side" aria-label=ambre_chrome::commands::tr!("Places")>
             {entry(Place::Documents, icondata::LuFileText)}
             {entry(Place::Shared, icondata::LuUsers)}
+            {entry(Place::Trash, icondata::LuTrash2)}
             <h2 class="ambre-home-side-head">
                 "Murmure"
                 <a rel="external" href=move || murmure_path(murmure)>{ambre_chrome::commands::tr!("Open")}</a>
@@ -261,7 +274,7 @@ pub(super) fn limit_notices(rows: Rows) -> impl IntoView {
                 ]
                 .concat()
                 .into_any(),
-                view! { <span class="ambre-home-wide">{ambre_chrome::commands::tr!(": delete a document you own")}</span> }.into_any(),
+                view! { <span class="ambre-home-wide">{ambre_chrome::commands::tr!(": delete a document you own, then empty the trash")}</span> }.into_any(),
                 ".".into_any(),
             ];
             notices.push(crate::limits::notice(crate::limits::NoticeKind::Full, body));
