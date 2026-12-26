@@ -241,7 +241,9 @@ impl ProseState {
     /// uncommitted.
     ///
     /// It goes in after the first character of the range, before anything is
-    /// deleted, so it takes the marks of that character (`PROSE-FEAT-486`).
+    /// deleted, so it takes the marks of that character (`PROSE-FEAT-486`). A
+    /// link or a thread that ends there grows over nothing, so it is written
+    /// again over the replacement.
     /// It takes no suggestion, as typed text takes none (`PROSE-FEAT-266`).
     pub(super) fn replace_range(
         &mut self,
@@ -260,8 +262,16 @@ impl ProseState {
         let written = Span::<DocChar>::from_len(Pos::from_usize((start + 1).min(end)), len);
         let (at, after) = (written.start.to_usize(), written.end.to_usize());
         if !written.is_empty() {
+            let first = suggest::anchors(&body, Span::<DocChar>::new(range.start, written.start))
+                .map_err(Self::err_write)?;
             body.insert(at, replacement).map_err(Self::err_write)?;
             suggest::strip_inherited(&body, written).map_err(Self::err_write)?;
+            let taken = suggest::anchors(&body, written).map_err(Self::err_write)?;
+            for (key, value) in first {
+                if !taken.iter().any(|(held, _)| *held == key) {
+                    body.mark(at..after, &key, value).map_err(Self::err_write)?;
+                }
+            }
         }
         // The end first, so the start of the range does not move.
         for (from, count) in [(after, end - at), (start, at - start)] {

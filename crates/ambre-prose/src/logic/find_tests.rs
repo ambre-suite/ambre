@@ -354,6 +354,48 @@ fn replace_one_walks_past_the_text_it_wrote() {
     assert_eq!(texts(&state, &ids), vec!["cat, cat cat, cat", "cat, cat"]);
 }
 
+/// `PROSE-FEAT-486`: a link and a thread on one character alone pass to the
+/// text that replaces it, and not to the text beside it.
+#[test]
+fn a_replacement_of_one_character_keeps_its_link_and_its_thread() {
+    for replacement in ["yes", "y"] {
+        let (mut state, ids) = document(&["a x b"]);
+        state.set_user_id(ambre_core::id::Id::from_bytes([1; 16]));
+        let range = Span::<DocChar>::from_usize_range(2..3);
+        state.handle_command(ProseCommand::ApplyMark {
+            block_id: ids[0],
+            range,
+            key: "a".into(),
+            value: crate::message::mark::validate_value(&"a".into(), Some("https://example.org"))
+                .ok(),
+        });
+        state.handle_command(ProseCommand::AddComment {
+            block_id: ids[0],
+            range,
+            text: "why?".to_owned(),
+            now: ambre_core::Instant::<ambre_core::Authored>::new(10),
+        });
+        state.handle_command(ProseCommand::FindStart { query: query("x") });
+        state.handle_command(ProseCommand::ReplaceOne {
+            replacement: replacement.to_owned(),
+        });
+        let body = state.body_of(&tree_id(ids[0])).expect("a body");
+        let marked: Vec<(String, usize)> = body
+            .to_delta()
+            .into_iter()
+            .filter_map(|run| match run {
+                loro::TextDelta::Insert { insert, attributes } => {
+                    Some((insert, attributes.unwrap_or_default().len()))
+                }
+                _ => None,
+            })
+            .collect();
+        let runs = [("a ", 0), (replacement, 2), (" b", 0)];
+        assert_eq!(marked, runs.map(|(text, keys)| (text.to_owned(), keys)));
+        assert_eq!(state.comments().len(), 1);
+    }
+}
+
 /// `PROSE-FEAT-486`: the new words take the bold, the link and the thread of
 /// the words they replace.
 #[test]

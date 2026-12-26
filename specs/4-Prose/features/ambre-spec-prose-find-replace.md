@@ -49,7 +49,7 @@ walk may not disturb is Prose's.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-153` | `POST` | Replacing the current match MUST replace exactly the range the search reported for it, with the text the gesture carries. | this spec section 4 | `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` | none | verified |
 | `PROSE-FEAT-155` | `FRAME` | Replacing one match MUST NOT change the text of any other match, and MUST NOT change the query or its case and whole-word switches. | derived | `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` | none | verified |
-| `PROSE-FEAT-486` | `POST` | A replacement, of one match or of all, MUST take the formatting of the first character it replaces, and the link and the thread that go past that character. | this spec section 3 | `ambre_prose::logic::find::tests::a_replacement_keeps_the_marks_of_the_words_it_replaces` -- a bold, linked and commented word, replaced alone and with all | none | verified |
+| `PROSE-FEAT-486` | `POST` | A replacement, of one match or of all, MUST take the formatting, the link and the thread of the first character it replaces. | this spec section 3 | `ambre_prose::logic::find::tests::a_replacement_keeps_the_marks_of_the_words_it_replaces` -- a bold, linked and commented word, replaced alone and with all; `::a_replacement_of_one_character_keeps_its_link_and_its_thread` -- a link and a thread on one character, and the text beside it takes neither | none | verified |
 
 ### 1.5 Replace every match
 
@@ -151,8 +151,8 @@ fn match_offsets(hay: &str, query: &FindQuery<FindOptions>) -> Vec<Span<DocChar>
   (`FIND-011`). When none is left, it wraps to the first of the document. The new text may hold the
   query: it is replaced again only once the walk comes round to it.
 * **What a replacement looks like** -- the words it replaces. It is written inside them before they
-  are deleted, so it takes the marks around it (`PROSE-FEAT-486`). A link or a thread on one
-  character alone goes with that character, since nothing can be written inside it. It takes no
+  are deleted, so it takes the marks around it (`PROSE-FEAT-486`). A link or a thread that ends on
+  the first character does not grow, so it is written again over the new text. The new text takes no
   suggestion, as typed text takes none (`PROSE-FEAT-266`). A spelling correction is written the
   same way.
 * **When the search runs again** -- at the pause that recounts the words, never on a keystroke
