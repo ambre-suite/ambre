@@ -124,6 +124,12 @@ pub(super) struct LogicState {
     /// The documents the launcher asked this thread to create, until the
     /// local store answers for their first state (`BUS-047`).
     pub(super) creating: HashMap<Id<Document>, Creation>,
+    /// The copies on their way (`DUP-001`).
+    pub(super) duplicates: Vec<duplicate::Duplicate>,
+    /// The documents a copy alone holds in memory, which no view shows.
+    pub(super) unseen: HashSet<Id<Document>>,
+    /// The deletes of copies that failed, whose answers no view awaits.
+    pub(super) discards: HashSet<Seq<Request>>,
     /// Base fonts for PDF export (`toile-pdf-export`), seeded once by
     /// [`LogicCommand::LoadFonts`]. `None` until the Main thread's boot-time
     /// fetch lands; a fresh `FontContext` here would have zero faces and emit no
@@ -245,6 +251,9 @@ impl LogicState {
             settings_reload: settings_flow::SettingsReload::NotOwed,
             locale_seeds: HashMap::new(),
             creating: HashMap::new(),
+            duplicates: Vec::new(),
+            unseen: HashSet::new(),
+            discards: HashSet::new(),
             export_cx: None,
             converters: converting::Converters::default(),
             offload: converter_thread::Offload::default(),
@@ -344,6 +353,17 @@ impl LogicState {
                 .map(|owed| std::mem::take(&mut owed.sends))
                 .unwrap_or_default();
             self.send_window(document_id, sends, WindowEnd::Flush);
+        }
+    }
+
+    /// Forgets what waits to leave for the relay, which holds the document no
+    /// more. The local store keeps each of those changes (`RESID-048`).
+    pub(super) fn drop_sends(&mut self, document_id: Id<Document>) {
+        if let Some(owed) = self.owed.get_mut(&document_id) {
+            owed.sends.clear();
+        }
+        if let Some(doc) = self.docs.get_mut(&document_id) {
+            doc.window.flush();
         }
     }
 

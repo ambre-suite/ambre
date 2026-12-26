@@ -486,6 +486,31 @@ impl Page {
             .await;
     }
 
+    /// Types `text` where the focus stands.
+    pub async fn type_keys(&self, text: &str) {
+        let keys: Vec<Value> = text
+            .chars()
+            .flat_map(|c| {
+                let c = c.to_string();
+                [
+                    json!({ "type": "keyDown", "value": c }),
+                    json!({ "type": "keyUp", "value": c }),
+                ]
+            })
+            .collect();
+        self.browser
+            .perform(json!([{ "type": "key", "id": "keyboard", "actions": keys }]))
+            .await;
+    }
+
+    /// Presses the page at `at`, in canvas pixels, then types `text` at once.
+    pub async fn press_and_type(&self, at: (f64, f64), text: &str) {
+        let (ox, oy) = self.canvas_origin().await;
+        let p = (ox + at.0, oy + at.1);
+        self.browser.perform(json!([drag(p, p, 0)])).await;
+        self.type_keys(text).await;
+    }
+
     /// Answers the armed picker with one file, as a user choosing it would.
     pub async fn pick(&self, name: &str, media_type: &str, bytes: &[u8]) {
         self.browser

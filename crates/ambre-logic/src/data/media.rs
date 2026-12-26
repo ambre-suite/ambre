@@ -96,7 +96,7 @@ impl LogicState {
             self.offload(crate::converter_thread::Job {
                 ticket,
                 owner: crate::converter_thread::JobOwner::Prose(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             });
         }
         if !spelled.display.is_empty() {
@@ -164,7 +164,7 @@ impl LogicState {
             self.offload(crate::converter_thread::Job {
                 ticket,
                 owner: crate::converter_thread::JobOwner::TrameFile(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             });
         }
     }
@@ -180,7 +180,7 @@ impl LogicState {
             self.offload(crate::converter_thread::Job {
                 ticket,
                 owner: crate::converter_thread::JobOwner::ToileFile(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             });
         }
     }
@@ -196,7 +196,7 @@ impl LogicState {
             self.offload(crate::converter_thread::Job {
                 ticket,
                 owner: crate::converter_thread::JobOwner::ProseFile(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             });
         }
     }

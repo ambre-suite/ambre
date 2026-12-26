@@ -50,12 +50,11 @@ pub(super) fn moves<L: Line>(
             runs.add_lines(before, index, Span::from_len(pos, Len::ONE));
         }
     }
-    // The lines past the used range follow the last one, as an edit session
+    // The lines past the used range stay below the others, as an edit session
     // pins them.
     let end = before.len().as_end();
-    if let Some(to) = crate::logic::edit_anchor::Pin::of(before, end).locate(index) {
-        runs.add(end, to, Len::new(u32::MAX));
-    }
+    let to = crate::logic::edit_anchor::end_of(before, index);
+    runs.add(end, to, Len::new(u32::MAX));
     LineMoves { runs: runs.0, told }
 }
 

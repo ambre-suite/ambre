@@ -370,6 +370,7 @@ fn create_document_returns_created() {
         RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("My Sheet").unwrap(),
+            draft: ambre_core::Draft::Whole,
         },
     );
 
@@ -395,6 +396,7 @@ fn list_documents_includes_created() {
         RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("My Sheet").unwrap(),
+            draft: ambre_core::Draft::Whole,
         },
     );
     let created_doc_id = match drain_rest(&rx, create_id) {
@@ -432,6 +434,7 @@ fn delete_document_removes_from_list() {
         RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("Temp").unwrap(),
+            draft: ambre_core::Draft::Whole,
         },
     );
     let doc_id = match drain_rest(&rx, create_id) {
@@ -475,6 +478,7 @@ fn rename_document_updates_name() {
         RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("Old").unwrap(),
+            draft: ambre_core::Draft::Whole,
         },
     );
     let doc_id = match drain_rest(&rx, create_id) {
@@ -683,6 +687,7 @@ fn full_session_flow_sign_in_create_open_close_logout() {
         RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("Budget").unwrap(),
+            draft: ambre_core::Draft::Whole,
         },
     );
     let doc_id = match drain_rest(&rx, id2) {

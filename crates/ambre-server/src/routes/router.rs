@@ -48,6 +48,20 @@ pub fn api_router(
             axum::routing::post(avatar_upload_url),
         )
         .route(
+            "/sessions",
+            axum::routing::get(list_sessions).delete(end_other_sessions),
+        )
+        .route("/sessions/current/name", axum::routing::put(name_session))
+        .route("/sessions/{id}", axum::routing::delete(end_session))
+        .route(
+            "/account/deletion",
+            axum::routing::get(deletion_plan).post(delete_account),
+        )
+        .route(
+            "/documents/{id}/departure",
+            axum::routing::get(departure_head),
+        )
+        .route(
             "/settings",
             axum::routing::get(get_settings_document).post(claim_settings_document),
         )
@@ -61,6 +75,9 @@ pub fn api_router(
                 .delete(delete_document)
                 .patch(rename_document),
         )
+        .route("/trash", axum::routing::get(list_trash).delete(empty_trash))
+        .route("/trash/{id}", axum::routing::delete(erase_document))
+        .route("/trash/{id}/restore", axum::routing::post(restore_document))
         .route(
             "/documents/{id}/snapshot",
             axum::routing::get(get_snapshot_metadata).post(create_snapshot),

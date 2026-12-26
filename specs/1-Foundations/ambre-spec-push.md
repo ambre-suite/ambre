@@ -37,6 +37,8 @@ The user allowed notifications, and the browser subscribed under the key of the 
 | `PUSH-005` | `FAIL` | Given an endpoint outside the push services the relay lists, the relay MUST refuse the subscription. | this spec section 3; README pillar "Security" | `ambre_server::push::endpoint::tests::an_endpoint_outside_the_listed_services_is_refused`; `ambre_server::routes::tests::handler_tests::a_listed_endpoint_is_stored_and_one_off_the_list_refused` -- database tier, the route answers 400 | none | verified |
 | `PUSH-006` | `FAIL` | Given no push key in its secret, the relay MUST answer that push is off. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_relay_without_a_push_key_answers_that_push_is_off` -- database tier, the key and the subscription answer 404 | none | verified |
 | `PUSH-007` | `POST` | Removing a subscription MUST delete the row of its owner, and a row of another account MUST stay. | this spec section 3; `PUSH-023` | `ambre_server::db::push::tests::signing_out_removes_the_subscription_of_the_device_alone` -- database tier | none | verified |
+| `PUSH-029` | `POST` | The end of a session MUST remove the push subscription of its device. | this spec section 3; `ambre-spec-session.md`, `SRV-466` | `ambre_server::sessions::tests::the_push_subscription_goes_with_its_session` -- database tier: the row of the ended device goes, the other stays, and the end of all the others also removes a subscription that names no session | none | verified |
+| `PUSH-030` | `FAIL` | An ended session MUST NOT store a push subscription. | this spec section 3; `PUSH-029`; `ambre-spec-session.md`, `SRV-466` | `ambre_server::sessions::tests::the_push_subscription_goes_with_its_session` -- database tier: a subscribe that names the ended session writes nothing | none | verified |
 
 ### 1.3 Hold a device online
 
@@ -90,8 +92,8 @@ The page subscribed the browser, and the Sync worker holds the id the relay answ
   level, the subscriptions of one account, and the pushes the queue holds.
 * **Boundary.** the relay learns the endpoint of each device, the levels and who a message names,
   as `ZK-016` bounds them. A push carries no payload, so the relay holds no key of a subscription.
-* **Verification.** 28 `verified`. The relay side runs on the database tier, and reads a post by
-  its status alone. The service worker is held by a gate on its text.
+* **Verification.** 30 `verified`. The relay side runs on the database tier, and reads a post by its
+  status alone. The service worker is held by a gate on its text.
 
 ---
 

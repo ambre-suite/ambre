@@ -57,6 +57,8 @@ mod data_rules;
 pub mod docfile;
 /// The CRDT document: its layout, schema, stable line identities and the reads derived from them.
 pub mod document;
+/// The workbook as a copy of it carries it.
+mod duplicate;
 /// The cell of the open edit session, held by identity.
 mod edit_anchor;
 /// The fill handle: series and copies over a range (`trame-autofill`).

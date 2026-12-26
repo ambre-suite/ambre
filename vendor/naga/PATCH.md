@@ -20,7 +20,7 @@ ceiling of `ambre-spec-budgets.md` section 5 holds raw bytes.
 ## The change
 
 `ambre.patch` beside this file is the whole change, as a unified diff from the
-published crate to this copy. `python3 scripts/vendor_naga.py write-patch`
+published crate to this copy. `python3 scripts/vendored_crates.py write-patch naga`
 writes it from the crate in the cargo cache. Each changed site carries the
 words "Ambre patch" in a comment.
 
@@ -41,10 +41,10 @@ On 2026-12-09, `just size` read 173 174 raw bytes less for Main.
 
 ## The gate
 
-`just vendor-naga`, which `just crate-boundaries` runs in CI, fails unless
+`just vendored-crates`, which `just crate-boundaries` runs in CI, fails unless
 this copy is the published crate plus `ambre.patch`, byte for byte. It
 reverses the patch over a copy of this tree and hashes the result. It needs
-no network: `scripts/vendor_naga.py` pins the checksum of the `.crate`
+no network: `scripts/vendored_crates.py` pins the checksum of the `.crate`
 tarball, `618f6672...`, which `Cargo.lock` recorded before the patch. It also
 pins the digest of the files this copy keeps. When the cargo cache holds the
 tarball, the gate checks both pins against it.

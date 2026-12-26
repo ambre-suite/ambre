@@ -102,14 +102,17 @@ impl ToileView {
 
     /// Tell the keyboard pipe whether a key on it is typed text
     /// (`TOILE-UI-393`). It is while an editor is open, or while a document
-    /// embedded in the board holds the focus. Otherwise a bare key arms a tool.
+    /// embedded in the board holds the focus. It is already while a new text
+    /// waits for its editor (`TOILE-UI-528`). Otherwise a bare key arms a tool.
     /// An embedded board leaves the pipe to the document around it.
     pub(super) fn sync_pipe_typing(&self) {
         if self.embedded {
             return;
         }
         let typing = ambre_canvas::Typing::text_if(
-            self.editor.is_some() || self.embed_focus.current().is_some(),
+            (self.editor.is_some() && !self.edit_closing)
+                || self.awaits_editor()
+                || self.embed_focus.current().is_some(),
         );
         if typing != self.text_input.typing() {
             self.text_input.set_typing(typing);

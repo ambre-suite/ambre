@@ -102,6 +102,8 @@ pub enum WriteStatus {
     Revoked,
     /// The organization's copy of a master key is handed back.
     Recovered,
+    /// The document left the trash as it was (`SRV-457`).
+    Restored,
 }
 
 /// Declares a closed set whose members each have one word. The enum, `as_str`,
@@ -185,10 +187,31 @@ macro_rules! closed_words {
 }
 
 closed_words! {
+    /// What the deletion of an account asks of one document or space its user
+    /// holds (`SRV-474`).
+    pub enum DeletionStanding {
+        /// The user holds it alone, or already put it in the trash. It goes
+        /// with the account.
+        Goes => "goes",
+        /// Another member stays without an owner. The user transfers it or
+        /// deletes it first.
+        Settle => "settle",
+        /// It stays with an owner, or needs none. The user leaves it, by a
+        /// removal they sign.
+        Leave => "leave",
+    }
+}
+
+closed_words! {
     /// The code a refusal of the relay names, which Sync matches (`SRV-182`).
     pub enum RefusalCode {
         /// No valid session.
         Unauthorized => "UNAUTHORIZED",
+        /// The user ended this session from another one, so no renewal cures
+        /// it (`SRV-466`).
+        SessionEnded => "SESSION_ENDED",
+        /// The account of this session is deleted (`SRV-479`).
+        AccountDeleted => "ACCOUNT_DELETED",
         /// The role does not allow the request.
         Forbidden => "FORBIDDEN",
         /// The account still owes its key setup.
@@ -224,6 +247,8 @@ closed_words! {
         /// The write takes the owner of the document past the storage cap of
         /// the instance (`SRV-384`).
         StorageFull => "STORAGE_FULL",
+        /// The document waits in the trash of its owner (`SRV-454`).
+        InTrash => "IN_TRASH",
         /// The caller sent too many requests in the window.
         RateLimited => "RATE_LIMITED",
         /// The rate limiter cannot be read, so an auth request is refused.
@@ -239,7 +264,7 @@ impl RefusalCode {
     #[must_use]
     pub const fn status(self) -> HttpStatus {
         HttpStatus(match self {
-            Self::Unauthorized => 401,
+            Self::Unauthorized | Self::SessionEnded | Self::AccountDeleted => 401,
             Self::Forbidden | Self::SetupRequired => 403,
             Self::NotFound => 404,
             Self::Conflict
@@ -254,6 +279,9 @@ impl RefusalCode {
             Self::InvalidSignature => 422,
             Self::UnknownProvider | Self::BadRequest => 400,
             Self::PayloadTooLarge => 413,
+            // No client reads 423 as an absent document, nor as a lost
+            // access: both would drop what the user holds of the document.
+            Self::InTrash => 423,
             Self::StorageFull => 507,
             Self::RateLimited => 429,
             Self::InternalError => 500,

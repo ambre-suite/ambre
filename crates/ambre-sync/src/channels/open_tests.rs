@@ -957,6 +957,7 @@ fn a_new_space_is_created_as_a_space() {
             } else {
                 ambre_core::DocumentScope::Personal
             },
+            draft: ambre_core::Draft::Whole,
         };
         serde_json::to_value(request).expect("encodes")
     };

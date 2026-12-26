@@ -23,6 +23,8 @@ pub(crate) use shell_header::{AccountMenu, AccountWiring};
 use shell_reach::{sign_out, toggle_theme};
 pub(crate) use tables::{file_menu, palette_icon, palette_table};
 
+/// The cards that take the place of a document that is gone.
+mod gone;
 /// The shell of a Murmure page.
 mod murmure_shell;
 /// The phone surfaces of a document page: the insert button, the pinch chip, the sheets.

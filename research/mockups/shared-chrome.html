@@ -1553,7 +1553,7 @@ const syncChip=()=>limRefused()?`<span class="sync bad" title="The relay refused
 function limSpace(){
   if(!limCap())return "";
   const full=S.lim==="full";
-  return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own to free space.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
+  return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own, then empty the trash.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
 }
 /* the refusal, once, when it happens; the chip above keeps the state */
 const limToast=()=>S.lim==="full"?`<div class="limtoast" role="status">Storage full: your account uses ${LIM.cap} of ${LIM.cap}. Your change stays on this device until space is freed.</div>`

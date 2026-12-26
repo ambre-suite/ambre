@@ -51,11 +51,15 @@ async fn a_subscription_is_kept_under_its_caller_and_the_oldest_past_the_cap_goe
     let alice = create_test_user(&pool, "alice@ambre.app").await;
     let bob = create_test_user(&pool, "bob@ambre.app").await;
 
-    let first = subscribe_device(&pool, &alice, &endpoint(0)).await.unwrap();
+    let first = subscribe_device(&pool, &alice, None, &endpoint(0))
+        .await
+        .unwrap();
     assert!(owns_subscription(&pool, &alice, &first).await.unwrap());
     assert!(!owns_subscription(&pool, &bob, &first).await.unwrap());
 
-    let moved = subscribe_device(&pool, &bob, &endpoint(0)).await.unwrap();
+    let moved = subscribe_device(&pool, &bob, None, &endpoint(0))
+        .await
+        .unwrap();
     assert_eq!(moved, first, "the endpoint keeps its row");
     assert!(owns_subscription(&pool, &bob, &first).await.unwrap());
     assert!(!owns_subscription(&pool, &alice, &first).await.unwrap());
@@ -63,7 +67,11 @@ async fn a_subscription_is_kept_under_its_caller_and_the_oldest_past_the_cap_goe
     let cap = usize::try_from(SUBSCRIPTIONS_PER_ACCOUNT).unwrap();
     let mut ids = Vec::new();
     for n in 1..=cap + 1 {
-        ids.push(subscribe_device(&pool, &alice, &endpoint(n)).await.unwrap());
+        ids.push(
+            subscribe_device(&pool, &alice, None, &endpoint(n))
+                .await
+                .unwrap(),
+        );
     }
     assert!(!owns_subscription(&pool, &alice, &ids[0]).await.unwrap());
     for id in &ids[1..] {
@@ -80,8 +88,12 @@ async fn a_subscription_is_kept_under_its_caller_and_the_oldest_past_the_cap_goe
 async fn signing_out_removes_the_subscription_of_the_device_alone(pool: PgPool) {
     let alice = create_test_user(&pool, "alice@ambre.app").await;
     let bob = create_test_user(&pool, "bob@ambre.app").await;
-    let own = subscribe_device(&pool, &alice, &endpoint(1)).await.unwrap();
-    let other = subscribe_device(&pool, &bob, &endpoint(2)).await.unwrap();
+    let own = subscribe_device(&pool, &alice, None, &endpoint(1))
+        .await
+        .unwrap();
+    let other = subscribe_device(&pool, &bob, None, &endpoint(2))
+        .await
+        .unwrap();
 
     assert!(!unsubscribe_device(&pool, &alice, &other).await.unwrap());
     assert!(unsubscribe_device(&pool, &alice, &own).await.unwrap());
@@ -104,7 +116,9 @@ async fn the_targets_are_the_devices_of_the_other_members_with_their_own_level(p
     let channel = channel_of(&pool, alice, &[bob, carol]).await;
     let other = channel_of(&pool, alice, &[bob]).await;
     for (n, user) in [alice, bob, carol, stranger].iter().enumerate() {
-        subscribe_device(&pool, user, &endpoint(n)).await.unwrap();
+        subscribe_device(&pool, user, None, &endpoint(n))
+            .await
+            .unwrap();
     }
     set_push_level(&pool, &bob, &channel, NotifyLevel::Nothing)
         .await
@@ -143,13 +157,15 @@ async fn a_dropped_subscription_wakes_its_device_no_more(pool: PgPool) {
     let alice = create_test_user(&pool, "alice@ambre.app").await;
     let bob = create_test_user(&pool, "bob@ambre.app").await;
     let channel = channel_of(&pool, alice, &[bob]).await;
-    let gone = subscribe_device(&pool, &bob, &endpoint(1)).await.unwrap();
+    let gone = subscribe_device(&pool, &bob, None, &endpoint(1))
+        .await
+        .unwrap();
     drop_subscription(&pool, &gone).await.unwrap();
     let (_, targets) = push_targets(&pool, &channel, &alice).await.unwrap();
     assert!(targets.is_empty());
 }
 
-/// `ZK-016`: the relay keeps the endpoint of each device and the level each
+/// `ZK-016`: the relay keeps the endpoint and session of each device, and the level each
 /// member set on a channel, and no column more. No table of the schema keeps
 /// the members or the channel a message names.
 #[sqlx::test]
@@ -176,6 +192,7 @@ async fn the_push_tables_hold_the_endpoint_and_the_level_alone(pool: PgPool) {
             ("push_subscriptions", "created_at"),
             ("push_subscriptions", "endpoint"),
             ("push_subscriptions", "id"),
+            ("push_subscriptions", "session_id"),
             ("push_subscriptions", "user_id"),
         ]
     );

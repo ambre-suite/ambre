@@ -102,11 +102,23 @@ A browser profile may serve several accounts in turn.
 | `RESID-045` | `FAIL` | Given a second account that signs in on a page whose store is open for another, the page MUST write nothing to any database until it loads again. | this spec section 3; `RESID-040` | structural -- `PersistLink::signed_in` drops the store of the page and closes it for good at a second user, so every write waiting for it goes | none | verified |
 | `RESID-043` | `POST` | A sign-out MUST remove from the device store each key that names an account or a contact. | this spec section 3; `RESID-036` | `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- an embed choice keyed by an account and a host, and the volumes of a call keyed by member, are gone after the sign-out | none | verified |
 
+### 1.8 Follow a document through the trash
+
+An owner may delete a document that this device shows, holds or edited while offline.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `RESID-046` | `FAIL` | Given a document in the trash, the client MUST take no edit of it. | this spec section 3; `ambre-spec-server.md`, `SRV-454` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- an edit after the word of the trash leaves the document unchanged | none | verified |
+| `RESID-047` | `POST` | A restore MUST send each change that this device wrote and the relay lacks. | this spec section 3; `AUTHOR-028`; `ambre-spec-sync.md`, `SYNC-387` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- the edit the delete caught leaves once the replay is done, under the nonce of the session that wrote it | none | verified |
+| `RESID-048` | `FRAME` | The trash MUST NOT drop a change the local store lacks. | this spec section 3; `RESID-019` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- the edit that waited in the send window reaches the store and not the relay, and the restore reads it back | none | verified |
+| `RESID-049` | `FAIL` | Given a picture upload in flight, the trash MUST end it and write none of it later. | this spec section 3; `RESID-046` | `ambre_logic::dispatch::tests::the_trash_ends_a_picture_upload_in_flight` -- the import answers its failure, and the upload that lands after it leaves the document unchanged | none | verified |
+| `RESID-050` | `FAIL` | Given a user removed from an open document, the client MUST take no edit of it and send none. | this spec section 3; `RESID-046`; `ambre-spec-sync.md`, `SYNC-160` | `ambre_logic::authorship_tests::a_removed_member_writes_no_more_of_an_open_document` -- an edit after the removal leaves the document unchanged and reaches no socket, and the removal of another member refuses nothing | none | verified |
+
 * **Budget.** three rows of `ambre-spec-budgets.md section 6`: the documents in memory, the local
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 45 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 50 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
@@ -208,6 +220,17 @@ else, so it is never evicted (`RESID-019`).
 counters with the counts it holds (`RESID-010`, `RESID-011`). Sync skips the relay's snapshot when
 it folds in nothing past the horizon. A copy that is missing or refused drops the light
 subscription, and the open fetches the whole document (`RESID-012`).
+
+**A document in the trash.** The relay takes no write of it, so the client takes no edit of it
+(`RESID-046`). A picture still on its way ends as a failed upload. The local copy stays, with each
+change the relay lacks. A restore starts the open over from that copy, and the changes travel as
+those of an earlier session do.
+
+**A user removed from an open document** meets the same gate (`RESID-050`), and the page says so
+(`CHROME-655`). What they wrote before stays on the device, and nothing sends it.
+
+An erased document opens no more. What its user never sent stays on the device, and no path sends it. A new
+document under the old identifier would come back to one member alone (`SYNC-381`).
 
 **The ledger of the local store.** The Main thread counts what each write costs, by document. Logic
 tells it which document a view shows and when the relay holds every change. Any write marks its
@@ -319,6 +342,10 @@ Residency has no control of its own.
   store keeps one row per document, so no delta row stands in for a snapshot. A rollback opens
   a stale copy, which the replay of the relay then brings forward. The answer is written here
   and not built: the horizon of the row in its additional data.
+* **A removed user is not told what was left unsent.** The text typed just before the removal stays on
+  the page and on the device (`RESID-050`), and the notice does not name it. Logic knows its own send
+  window alone, and Sync holds the rest. So an exact notice needs a new field in each message
+  between Sync, Logic and the page.
 * **The three budgets are not measured.** The figures in `ambre-spec-budgets.md section 6` are
   estimates, marked as such.
 

@@ -33,7 +33,7 @@ impl ToileView {
         self.just_pasted = std::mem::take(&mut self.just_pasted).step(step);
     }
 
-    /// Select the note a paste just made (`TOILE-UI-528`).
+    /// Select the note a paste just made (`TOILE-UI-534`).
     pub(super) fn claim_pasted(
         &mut self,
         id: &Id<Element>,

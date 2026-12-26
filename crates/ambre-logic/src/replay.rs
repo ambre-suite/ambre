@@ -111,9 +111,25 @@ impl LogicState {
     /// known (`AUTHOR-028`). The registry entries no accepted delta answers
     /// for go to the Sync worker to check (`AUTHOR-043`).
     fn after_replay(&mut self, document_id: Id<Document>) {
+        self.tell_ready(document_id);
         self.report_stalled(document_id);
         self.send_unsent(document_id);
         self.check_peers(document_id);
+        self.duplicate_ready(document_id);
+    }
+
+    /// Tell the interface that an open document is ready. The replay is whole
+    /// and its layout leaves first, so what the view holds by then is the
+    /// content the loading screen waits for (`CHROME-673`).
+    fn tell_ready(&mut self, document_id: Id<Document>) {
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            return;
+        };
+        let role = doc.role;
+        if let Some(event) = doc.state.layout_event() {
+            self.send_to_ui(UiEvent::Viewport { document_id, event });
+        }
+        self.send_to_ui(UiEvent::DocumentReady { document_id, role });
     }
 
     /// Ask the Sync worker to check the registry entries a snapshot or the

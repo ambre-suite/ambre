@@ -9,6 +9,7 @@ use parley::FontContext;
 use crate::host::MurmureView;
 use crate::host::ProseView;
 use crate::host::THREAD_CANVAS;
+use crate::input_gate::Typed;
 use ambre_bus::PasteSource;
 use ambre_canvas::{FrameStats, InputEvent, RepaintPlan, TextCache, WgpuSurface};
 use ambre_chrome::commands::ClipboardWrite;
@@ -307,6 +308,26 @@ impl AppView {
         }
     }
 
+    /// Whether the view shows the content of its document (`CHROME-673`). A
+    /// Murmure page binds none, and never waits.
+    pub(super) fn shows_content(&self) -> bool {
+        match self {
+            AppView::Trame(v) => v.shows_content(),
+            AppView::Toile(v) => v.shows_content(),
+            AppView::Prose(v) => v.shows_content(),
+            AppView::Murmure(_) => true,
+        }
+    }
+
+    /// Put the caret where a document just created takes its first letter
+    /// (`CHROME-676`). A sheet starts with its first cell selected.
+    pub(super) fn start_caret(&mut self) {
+        match self {
+            AppView::Prose(v) => v.start_caret(),
+            AppView::Trame(_) | AppView::Toile(_) | AppView::Murmure(_) => {}
+        }
+    }
+
     /// Swap the active document in place, keeping the GPU surface.
     pub(super) fn set_document(&mut self, document_id: Id<Document>) {
         match self {
@@ -394,6 +415,9 @@ pub struct DocSwitcher {
     pub(super) set: Rc<dyn Fn(Id<Document>)>,
     pub(super) opened: Rc<dyn Fn()>,
     pub(super) serve_bar: Rc<dyn Fn()>,
+    pub(super) close_input: Rc<dyn Fn(Typed)>,
+    pub(super) open_input: Rc<dyn Fn() -> bool>,
+    pub(super) drop_input: Rc<dyn Fn()>,
 }
 
 impl DocSwitcher {
@@ -407,6 +431,22 @@ impl DocSwitcher {
     /// first requests.
     pub fn document_opened(&self) {
         (self.opened)();
+    }
+
+    /// Stop every input of the view: its document opens (`CHROME-675`).
+    pub fn close_input(&self, typed: Typed) {
+        (self.close_input)(typed);
+    }
+
+    /// Give the view its input back if it shows its document. Answers
+    /// whether it does.
+    pub fn open_input(&self) -> bool {
+        (self.open_input)()
+    }
+
+    /// The document will not open: drop what was typed for it.
+    pub fn drop_input(&self) {
+        (self.drop_input)();
     }
 
     /// Serve what the formula bar holds, before a command of the chrome

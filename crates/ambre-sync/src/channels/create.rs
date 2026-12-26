@@ -92,6 +92,7 @@ impl SyncState {
                         entry: Some(created.entry),
                         seal: Some(created.seal),
                         space: ambre_core::DocumentScope::Personal,
+                        draft: ambre_core::Draft::Whole,
                     };
                     http::post_json_auth::<_, http::CreateDocumentResponse>(
                         &base.route("/documents"),

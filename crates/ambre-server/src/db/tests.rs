@@ -1,4 +1,5 @@
 use super::*;
+use ambre_core::Draft;
 
 /// `SRV-238`: a count past 32 bits is refused when read, never truncated.
 #[test]
@@ -45,9 +46,16 @@ async fn create_snapshot_roundtrips_covered_seq(pool: PgPool) {
     .await
     .expect("create user");
     let owner = user.id;
-    let (doc, insertion) = create_document(&pool, &owner, ambre_core::DocType::Trame, None, None)
-        .await
-        .expect("create document");
+    let (doc, insertion) = create_document(
+        &pool,
+        &owner,
+        ambre_core::DocType::Trame,
+        None,
+        None,
+        Draft::Whole,
+    )
+    .await
+    .expect("create document");
     assert_eq!(insertion, Insertion::Inserted);
     let document_id = doc.id;
 
@@ -122,9 +130,16 @@ async fn purge_superseded_updates_trims_covered_deltas(pool: PgPool) {
     .await
     .expect("create user");
     let owner = user.id;
-    let (doc, _) = create_document(&pool, &owner, ambre_core::DocType::Prose, None, None)
-        .await
-        .expect("create document");
+    let (doc, _) = create_document(
+        &pool,
+        &owner,
+        ambre_core::DocType::Prose,
+        None,
+        None,
+        Draft::Whole,
+    )
+    .await
+    .expect("create document");
     let document_id = doc.id;
     let author = [5u8; 32];
     let snap = Id::<Snapshot>::mint();
@@ -215,9 +230,16 @@ async fn a_trimmed_document_reseeds_past_its_horizon(pool: PgPool) {
     )
     .await
     .expect("create user");
-    let (doc, _) = create_document(&pool, &user.id, ambre_core::DocType::Prose, None, None)
-        .await
-        .expect("create document");
+    let (doc, _) = create_document(
+        &pool,
+        &user.id,
+        ambre_core::DocType::Prose,
+        None,
+        None,
+        Draft::Whole,
+    )
+    .await
+    .expect("create document");
     let document_id = doc.id;
     for seq in 1..=3u64 {
         insert_update(
@@ -272,9 +294,16 @@ async fn a_trimmed_document_reseeds_past_its_horizon(pool: PgPool) {
     assert_eq!(back, relay(5));
 
     // A document that holds a horizon and no delta row at all.
-    let (bare, _) = create_document(&pool, &user.id, ambre_core::DocType::Prose, None, None)
-        .await
-        .expect("create document");
+    let (bare, _) = create_document(
+        &pool,
+        &user.id,
+        ambre_core::DocType::Prose,
+        None,
+        None,
+        Draft::Whole,
+    )
+    .await
+    .expect("create document");
     create_snapshot(
         &pool,
         &bare.id,
@@ -322,9 +351,16 @@ async fn purge_horizon_is_min_covered_seq(pool: PgPool) {
     .await
     .expect("create user");
     let owner = user.id;
-    let (doc, _) = create_document(&pool, &owner, ambre_core::DocType::Prose, None, None)
-        .await
-        .expect("create document");
+    let (doc, _) = create_document(
+        &pool,
+        &owner,
+        ambre_core::DocType::Prose,
+        None,
+        None,
+        Draft::Whole,
+    )
+    .await
+    .expect("create document");
     let document_id = doc.id;
     let author = [5u8; 32];
     let snap = Id::<Snapshot>::mint();

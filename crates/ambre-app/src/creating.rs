@@ -4,7 +4,7 @@
 //! state, so a reload of a cross-kind create finds it. A failure, or no
 //! answer within the wait, shows an error and opens nothing.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use ambre_bus::DocType;
@@ -17,6 +17,7 @@ use wasm_bindgen::closure::Closure;
 
 use leptos::prelude::{RwSignal, Set};
 
+use crate::input_gate::Typed;
 use crate::outbox::ShellOutbox;
 
 /// How long the launcher waits for the first state of a new document.
@@ -49,6 +50,9 @@ struct Waiting {
 thread_local! {
     /// The one create the page waits for. A new create replaces it.
     static WAITING: RefCell<Option<Waiting>> = const { RefCell::new(None) };
+
+    /// The document this page created last, until its open reads it.
+    static FRESH: Cell<Option<Id<Document>>> = const { Cell::new(None) };
 }
 
 /// Ask the Logic thread for a document of `doc_type`, and run `open` once
@@ -138,7 +142,19 @@ fn wait(
 /// create opens it. A create no one waits for any more opens nothing.
 pub(crate) fn created(doc_type: DocType, document_id: Id<Document>) {
     if let Some(waiting) = WAITING.with(|w| w.borrow_mut().take()) {
+        // A file that landed has content its user has not seen here.
+        FRESH.set(waiting.stored.is_none().then_some(document_id));
         (waiting.open)(doc_type, document_id);
+    }
+}
+
+/// What the letters typed while `document_id` opens become (`CHROME-676`). A
+/// board gives a letter no place, so it keeps none.
+pub(crate) fn typed_into(doc_type: DocType, document_id: Id<Document>) -> Typed {
+    if FRESH.get() == Some(document_id) && doc_type != DocType::Toile {
+        Typed::Kept
+    } else {
+        Typed::Dropped
     }
 }
 

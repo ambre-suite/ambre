@@ -6,6 +6,7 @@
 // of `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+mod account;
 mod auth;
 mod compaction;
 mod db;
@@ -25,9 +26,11 @@ mod retention;
 mod routes;
 mod s3;
 mod secrets;
+mod sessions;
 mod state;
 mod storage_cap;
 mod supervise;
+mod trash;
 mod ws;
 
 // Test-only: the crate is a binary, so no build outside the tests can call these.

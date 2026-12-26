@@ -100,13 +100,14 @@ is what a full queue means.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `BUS-046` | `INV` | An error or a refusal that an event of the bus carries MUST NOT hold free text. | this spec section 2; `ai/ambre-rust-style.md`, the error rule | `ambre_bus::host::every_error_of_the_bus_is_a_closed_set` -- each error type an event of the bus carries is `Copy`, so no variant owns a `String`; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses a `String` field of a type of `ambre-bus` or of an application event that no allowlist line names, and `ARCH-035` refuses a line for an error | none | verified |
+| `BUS-049` | `INV` | The error of a refused send MUST NOT print the message it hands back. | this spec section 2; `ambre-spec-budgets.md section 5` | `ambre_bus::conduit::tests::a_refused_send_names_its_reason_and_never_its_message` -- each error of the conduit over a message type with no `Debug` | none | verified |
 
 * **Budget.** two rows of `ambre-spec-budgets.md section 1`: the queue send and receive at
   < 1 us, and the Logic to Sync `postMessage` hop at < 1 ms. Neither is measured.
 * **Boundary.** none of its own. The bus carries plaintext and reaches no relay: every byte that
   leaves does so through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
   worker hop itself is the accepted internal boundary of `ambre-spec-zero-knowledge.md`.
-* **Verification.** 47 `verified`, 1 `unimplemented`. Host tests drive the Logic dispatcher: a role,
+* **Verification.** 48 `verified`, 1 `unimplemented`. Host tests drive the Logic dispatcher: a role,
   a service round trip, the lossy gate, a full queue and a resend. Native views drive the input gate
   and the re-offer. A gate refuses a handler that sends on a queue, and the browser tier reads the
   busy notice. The native tier drives the view fan-out past its bound, and the Prose resend is not
@@ -163,7 +164,7 @@ here, because a second copy of two hundred variants is a copy that drifts. They 
 | a correlated request with a success answer: session, document and channel management, sharing, media, a local seal or open | `RestCommand` and `RestEvent`, one variant each |
 | a control operation with no answer: open, close | an explicit envelope variant |
 | a Murmure message, reaction or edit | a content-plane command addressed to its channel (`BUS-027`) |
-| a server push: a remote change, a connection status, a revocation, a meeting event | an explicit envelope variant |
+| a server push: a remote change, a connection status, a revocation, a document put in the trash | an explicit envelope variant |
 | a failure: an authentication error, an interface error | an explicit envelope variant, correlated by identity only where a route recorded one |
 
 **The content plane is a closed world.** Adding a document type is one variant in `AppCommand` and
@@ -312,6 +313,8 @@ id and write the first state. A `PersistWrite::Ack` follows the copy, and Main a
 `LogicCommand::Stored` once no write is in flight. `UiEvent::Created` then opens the document
 (`BUS-047`). A lost write, or no answer in time, shows an error instead (`BUS-048`). A file
 that landed takes the same path through `LogicCommand::LandFile` (`DOCFILE-024`).
+
+`LogicCommand::Duplicate` answers `UiEvent::Duplicated` once (`ambre-spec-duplicate.md section 4`).
 
 **Code.** `crates/ambre-bus/src/` for the contract, `crates/ambre-logic/src/dispatch.rs` for the
 routing, `crates/ambre-logic/src/data/command.rs` for the role gate.

@@ -174,8 +174,9 @@ pub(crate) fn take_boot_return() -> BootReturn {
 /// `CHROME-108`). What would sign someone in at the next boot is forgotten,
 /// then `reload` replaces the page with a fresh boot of home. A new page holds
 /// nothing of the session the old one showed, which no list of signals to
-/// reset could promise.
-pub(crate) fn leave_session(reload: impl FnOnce()) {
+/// reset could promise. The fresh boot reads `exit` once, and says why
+/// nobody is signed in.
+pub(crate) fn leave_session(exit: crate::keys_gate::Exit, reload: impl FnOnce()) {
     crate::dev_login::forget_user();
     // The device store keeps no choice that names the account or a contact
     // past the session (`RESID-043`, audit `W416`).
@@ -183,7 +184,23 @@ pub(crate) fn leave_session(reload: impl FnOnce()) {
     crate::platform::forget_volumes();
     let _ = take_pending_state();
     crate::before_home::forget_pick();
+    if let Some(storage) = session_storage() {
+        let _ = storage.set_item(EXIT_KEY.as_str(), exit.word());
+    }
     reload();
+}
+
+/// sessionStorage key of the exit the next boot of this tab explains.
+const EXIT_KEY: ambre_core::StaticKey<ambre_core::StorageKeys> =
+    ambre_core::StaticKey::new("ambre.signin.exit");
+
+/// Reads and clears the exit the last page of this tab left: one boot
+/// explains it.
+pub(crate) fn take_exit() -> Option<crate::keys_gate::Exit> {
+    let storage = session_storage()?;
+    let word = storage.get_item(EXIT_KEY.as_str()).ok().flatten();
+    let _ = storage.remove_item(EXIT_KEY.as_str());
+    crate::keys_gate::Exit::of(&word?)
 }
 
 /// sessionStorage key of a language picked before a session. The storage of

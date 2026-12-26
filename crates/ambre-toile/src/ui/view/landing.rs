@@ -64,6 +64,15 @@ impl Landing {
     pub(super) fn draft(&self) -> Option<&Preview> {
         self.draft.as_ref()
     }
+
+    /// Whether an input deferred here opens an editor once it replays.
+    fn opens_editor(&self) -> bool {
+        self.deferred.iter().any(|ev| match ev {
+            InputEvent::DoubleClick { .. } => true,
+            InputEvent::Key { key, mods } => *key == Key::Enter && *mods == ModifierKeys::NONE,
+            _ => false,
+        })
+    }
 }
 
 /// The draft of a creation, from the command alone: a shape placed by a
@@ -154,8 +163,73 @@ impl ToileView {
         Consumed::Yes
     }
 
+    /// Whether an editor is still to open: that of a note or a text just
+    /// placed, or the one a deferred `Enter` or double-click opens. The
+    /// first waits for the answer of the Logic thread, past [`LANDING_WAIT`]
+    /// too: a letter still has one place to go. A refusal ends it.
+    pub(super) fn awaits_editor(&self) -> bool {
+        self.edit_open_on_create.is_some()
+            || self.edit_pending_open.is_some()
+            || self.landing.as_ref().is_some_and(Landing::opens_editor)
+    }
+
+    /// Hold `ev` for the editor of the note or the text just placed
+    /// (`TOILE-UI-528`). A character key is left to the browser, which hands
+    /// its text next: consumed here, the letter would exist nowhere. A chord
+    /// and a press are not for the editor.
+    pub(super) fn hold_typed(&mut self, ev: &InputEvent) -> Option<Consumed> {
+        if !self.awaits_editor()
+            || ambre_core::Count::<DeferredInputs>::of(self.edit_typed.len()) >= DEFERRED_MAX
+        {
+            return None;
+        }
+        match ev {
+            InputEvent::Key { mods, .. } if mods.contains(ModifierKeys::PRIMARY) => return None,
+            InputEvent::Key {
+                key: Key::Char(_) | Key::Space,
+                ..
+            } => return Some(Consumed::No),
+            InputEvent::Key { .. }
+            | InputEvent::Text { .. }
+            | InputEvent::CompositionUpdate { .. }
+            | InputEvent::CompositionEnd { .. } => {}
+            _ => return None,
+        }
+        // Behind a deferred `Enter`, the text replays with it, in order.
+        match self.landing.as_mut().filter(|l| l.opens_editor()) {
+            Some(landing) => landing.deferred.push_back(ev.clone()),
+            None => self.edit_typed.push(ev.clone()),
+        }
+        Some(Consumed::Yes)
+    }
+
+    /// Whether the editor closes at the next paint. The board takes the input
+    /// again from here on.
+    fn is_closing(&self) -> bool {
+        self.edit_closing && self.editor.is_some()
+    }
+
+    /// Hold `ev` until the editor that closes is gone (`TOILE-UI-533`). The
+    /// close waits for a paint, which shapes the last letters it commits. A
+    /// key right behind `Escape` is for the board, and not for that editor.
+    pub(super) fn behind_close(&mut self, ev: &InputEvent) -> Consumed {
+        if !self.is_closing()
+            || route(ev) == Route::Pipe
+            || matches!(ev, InputEvent::Wheel { .. })
+            || ambre_core::Count::<DeferredInputs>::of(self.replay.len()) >= DEFERRED_MAX
+        {
+            return Consumed::No;
+        }
+        self.replay.push_back(ev.clone());
+        Consumed::Yes
+    }
+
     /// Read one Logic-thread event against the creation in flight.
     pub(super) fn landing_heard(&mut self, ev: &ToileEvent) {
+        // A refused note or text opens no editor, early or late.
+        if matches!(ev, ToileEvent::Error(_)) {
+            self.edit_open_on_create = None;
+        }
         let Some(landing) = self.landing.as_mut() else {
             return;
         };
@@ -196,9 +270,12 @@ impl ToileView {
     }
 
     /// Hand the input deferred behind a creation to the board, in order. An
-    /// event that meets a new creation waits again behind it.
+    /// event that meets a new creation waits again behind it, and an event
+    /// that closes an editor keeps the rest for after the paint.
     pub(super) fn replay_input(&mut self) {
-        while let Some(ev) = self.replay.pop_front() {
+        while !self.is_closing()
+            && let Some(ev) = self.replay.pop_front()
+        {
             let _ = self.handle_input(&ev);
         }
     }

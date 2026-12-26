@@ -22,3 +22,25 @@ fn the_toast_of_the_cap_names_whose_space_is_full() {
         "Storage full: the owner of this document has no space left. Your change stays on this device until they free space."
     );
 }
+
+/// `CHROME-672`: the loading screen covers the page from the address on,
+/// before the engine is bound to the document it names. It leaves the home
+/// alone, and stays until the view shows the content.
+#[test]
+fn the_loading_screen_rises_with_the_address() {
+    let (left, asked) = (
+        ambre_core::id::Id::<ambre_core::id::Document>::mint(),
+        ambre_core::id::Id::<ambre_core::id::Document>::mint(),
+    );
+    let at = |hydrating| ChromeStatus {
+        hydrating,
+        ..ChromeStatus::default()
+    };
+    assert!(at(Hydration::Idle).loads(Some(asked), Some(left)));
+    assert!(at(Hydration::Idle).loads(Some(asked), None));
+    for opening in [Hydration::Hydrating, Hydration::Settling] {
+        assert!(at(opening).loads(Some(asked), Some(asked)));
+    }
+    assert!(!at(Hydration::Idle).loads(Some(asked), Some(asked)));
+    assert!(!at(Hydration::Idle).loads(None, Some(left)));
+}

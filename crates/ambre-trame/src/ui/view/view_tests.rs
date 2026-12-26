@@ -2655,6 +2655,39 @@ fn a_ranged_change_refetches_its_cells_and_a_reset_the_window() {
     assert_eq!(whole, vec![window], "the whole window");
 }
 
+/// `CHROME-673`: the grid shows its document once the window it asked for
+/// came, and a wholesale change puts it back to waiting. An import right
+/// before the document is ready thus keeps the loading screen up.
+#[test]
+fn the_grid_shows_its_document_once_its_window_came() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let window = |rig: &mut Rig| {
+        rig.answer(TrameEvent::ViewportData {
+            version: ambre_core::Seq::ZERO,
+            row_start: Pos::<Row>::new(0),
+            col_start: Pos::<Col>::new(0),
+            col_widths: vec![],
+            row_heights: vec![],
+            frozen: crate::message::FrozenView::default(),
+            filtered: None,
+            cells: vec![],
+        });
+    };
+    assert!(!rig.view.shows_content(), "nothing came yet");
+    window(&mut rig);
+    assert!(rig.view.shows_content());
+    rig.answer(TrameEvent::DataReset);
+    assert!(
+        !rig.view.shows_content(),
+        "the window shows what it replaced"
+    );
+    window(&mut rig);
+    assert!(rig.view.shows_content());
+    rig.view.set_document(Id::<Document>::mint());
+    assert!(!rig.view.shows_content(), "another document");
+}
+
 /// A first fetch that left before the open of its document reached no live
 /// document, and the Logic thread dropped it. Once the shell sends the open,
 /// the view asks for its whole window again, once.

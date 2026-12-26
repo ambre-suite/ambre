@@ -128,6 +128,10 @@ impl Routed for ambre_core::id::PushSubscription {
     const RESOURCE: Resource = Resource::Push;
 }
 
+impl Routed for ambre_core::id::Session {
+    const RESOURCE: Resource = Resource::Session;
+}
+
 /// A path identifier reads as its text, and names its resource when it does not parse.
 impl<E: Routed> PathPart for Id<E> {
     type Raw = String;

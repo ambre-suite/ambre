@@ -36,6 +36,7 @@ impl Member {
             .mint(&crate::jwt::Claims {
                 sub: self.user,
                 spk: Some(self.key),
+                sid: None,
                 iat,
                 exp: iat.plus(TimeSpan::<Sec>::new(900)),
             })
@@ -931,6 +932,7 @@ async fn ask(
     let answer = crate::routes::call_roster(
         State(state.clone()),
         crate::auth::AuthSession {
+            session: None,
             user_id: asker.user,
             signing_pubkey: asker.key,
         },
@@ -1407,6 +1409,7 @@ async fn ask_channel_calls(state: &Arc<AppState>, asker: &Member) -> Vec<(Id<Cha
     let listing = crate::routes::list_member_channels(
         State(state.clone()),
         crate::auth::AuthSession {
+            session: None,
             user_id: asker.user,
             signing_pubkey: asker.key,
         },
@@ -1512,6 +1515,7 @@ fn short_token(
         .mint(&crate::jwt::Claims {
             sub: member.user,
             spk: Some(member.key),
+            sid: None,
             iat,
             exp: iat.plus(TimeSpan::<Sec>::new(secs)),
         })
@@ -1593,4 +1597,61 @@ async fn a_call_seat_ends_with_its_token_unless_the_member_refreshes_it(pool: sq
         !closes_within(&mut kept, Duration::from_secs(6)).await,
         "a refreshed seat ended at its first token"
     );
+}
+
+/// `SRV-467`: the end of a session ends its call seat within seconds, though the token of the
+/// seat is still valid. A seat of another session of the same member stays, and the ended
+/// session takes no new seat.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_call_seat_ends_with_its_session(pool: sqlx::PgPool) {
+    let state = with_call_clock(&test_app_state(pool.clone()).await, 30, 10);
+    let alice = Member::new(&pool, "alice", 1).await;
+    let bob = Member::new(&pool, "bob", 2).await;
+    let channel = channel_of(&pool, &alice, &[&bob]).await;
+    let root = served(state.clone()).await;
+    let device = async || {
+        let session = db::open_session(&pool, &bob.user, db::SignedIn::Now)
+            .await
+            .unwrap();
+        let iat = crate::s3::unix_now();
+        let token = state
+            .jwt
+            .mint(&crate::jwt::Claims {
+                sub: bob.user,
+                spk: Some(bob.key),
+                sid: Some(session),
+                iat,
+                exp: iat.plus(TimeSpan::<Sec>::new(900)),
+            })
+            .unwrap();
+        (session, CallClientMsg::Start { token, channel })
+    };
+    let (kept, first) = device().await;
+    let (_, second) = device().await;
+    let mut stays = call_socket(&root, Id::<Call>::mint(), &first).await;
+    let mut ends = call_socket(&root, Id::<Call>::mint(), &second).await;
+    for seat in [&mut stays, &mut ends] {
+        assert!(matches!(
+            next_signal(seat).await,
+            Some(CallServerMsg::Admitted { .. })
+        ));
+    }
+
+    crate::sessions::end_others(&state, &bob.user, &kept)
+        .await
+        .unwrap();
+    assert!(
+        closes_within(&mut ends, Duration::from_secs(5)).await,
+        "a seat outlived its session"
+    );
+    assert!(
+        !closes_within(&mut stays, Duration::from_secs(1)).await,
+        "the other session lost its seat"
+    );
+    let mut again = call_socket(&root, Id::<Call>::mint(), &second).await;
+    assert!(matches!(
+        next_signal(&mut again).await,
+        Some(CallServerMsg::Refused(CallRefusal::Unauthorized))
+    ));
 }

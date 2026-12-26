@@ -28,7 +28,7 @@ fn asked(rig: &mut Rig) -> (ForeignPaste, Point, ambre_bus::Token<ElementCreatio
     }
 }
 
-/// `TOILE-366`, `TOILE-UI-528`: a text pasted on the bare board leaves with
+/// `TOILE-366`, `TOILE-UI-534`: a text pasted on the bare board leaves with
 /// the point under the pointer. The note it makes is selected.
 #[test]
 fn a_pasted_text_leaves_with_its_point_and_its_note_is_selected() {
