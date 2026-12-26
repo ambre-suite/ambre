@@ -356,3 +356,56 @@ async fn a_deletion_that_began_elsewhere_is_finished_or_given_up() {
     ));
     assert_eq!(bench.deletion.stage.get_untracked(), Stage::Closed);
 }
+
+/// `CHROME-687`: on a phone, the dialog spans the screen less its margins. A
+/// long name wraps, so no part of the dialog leaves the screen.
+#[wasm_bindgen_test]
+async fn the_dialog_fits_a_phone() {
+    const PHONE: f64 = 390.0;
+    let bench = Bench::open(Id::mint()).await;
+    let shared = holding(DeletionStanding::Settle);
+    bench.planned(plan(vec![shared.clone()])).await;
+    let name = "belt-5c09c4a5ee6c460c8eeacf530611b24f".repeat(2);
+    bench.deletion.act(|flow| {
+        flow.settled
+            .push((shared.id, crate::deletion::Settled::Owner(name)));
+    });
+    leptos::task::tick().await;
+
+    let document = web_sys::window().unwrap().document().unwrap();
+    let frame: web_sys::HtmlIFrameElement =
+        document.create_element("iframe").unwrap().unchecked_into();
+    frame
+        .set_attribute("style", "width:390px;height:800px;border:0")
+        .unwrap();
+    document.body().unwrap().append_child(&frame).unwrap();
+    let inner = frame.content_document().unwrap();
+    for css in [
+        ambre_canvas::theme::THEME_CSS,
+        include_str!("../../styles.css"),
+    ] {
+        let style = inner.create_element("style").unwrap();
+        style.set_text_content(Some(css));
+        inner.head().unwrap().append_child(&style).unwrap();
+    }
+    inner
+        .body()
+        .unwrap()
+        .set_inner_html(&bench.element("dialog").outer_html());
+
+    let dialog = inner.query_selector("dialog").unwrap().unwrap();
+    let bounds = dialog.get_bounding_client_rect();
+    assert!(
+        bounds.left() >= 0.0 && bounds.right() <= PHONE,
+        "in the screen"
+    );
+    assert!(bounds.width() > PHONE * 0.9, "{} px wide", bounds.width());
+    for part in [".ambre-dialog-body", ".ambre-delete-lists"] {
+        let part = inner.query_selector(part).unwrap().unwrap();
+        assert!(
+            part.scroll_width() <= part.client_width(),
+            "nothing scrolls sideways"
+        );
+    }
+    frame.remove();
+}

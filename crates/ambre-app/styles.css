@@ -8983,7 +8983,10 @@ body {
 .ambre-dialog.ambre-confirm-dialog {
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    max-width: 380px;
+    /* A box placed at `left: 50%` shrinks to the half on its right, so the
+       width is said (CHROME-687). */
+    width: max-content;
+    max-width: min(380px, calc(100vw - 2 * var(--space-6)));
     font-family: var(--font-sans);
 }
 
@@ -11607,7 +11610,9 @@ body {
     color: var(--success);
     font-size: var(--font-small);
     font-weight: 600;
-    white-space: nowrap;
+    max-width: 60%;
+    text-align: end;
+    overflow-wrap: anywhere;
 }
 
 .ambre-settings-sessions .ambre-btn-secondary {
@@ -11627,7 +11632,7 @@ body {
 /* The deletion of the account: its lists scroll, its buttons stay in sight
    (CHROME-681). */
 .ambre-dialog.ambre-delete-account {
-    max-width: 520px;
+    max-width: min(520px, calc(100vw - 2 * var(--space-6)));
 }
 
 .ambre-delete-lists {

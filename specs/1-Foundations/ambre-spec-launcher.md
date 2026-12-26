@@ -231,6 +231,7 @@ The session ends where it was opened: on this screen. So does a change of the ac
 | `CHROME-681` | `FAIL` | The deletion dialog MUST list what is left to settle, with a transfer and a delete on each one, and MUST NOT go on before the list is empty. | this spec section 3; `ambre-spec-session.md`, `SRV-474`; `SYNC-391` | `ambre_app::shell::deletion_dialog::tests::a_shared_document_goes_to_another_owner_first`; `::a_refused_transfer_says_what_to_do`; `::a_delete_of_a_space_or_a_channel_asks_first` -- wasm tier; `ambre_belt::deletion::tests::a_shared_space_is_handed_over_or_deleted_from_the_dialog`; `ambre_belt::deletion::tests::an_account_goes_once_its_shared_document_has_another_owner` -- browser tier, two people | none | verified |
 | `CHROME-682` | `POST` | A deletion that began and did not end MUST show on each device of the account, with a way to finish it and a way to keep the account. | this spec section 3; `ambre-spec-session.md`, `SRV-475`; `SETTINGS-083` | `ambre_app::shell::deletion_dialog::tests::a_run_marks_the_account_at_its_first_departure`; `::a_deletion_that_began_elsewhere_is_finished_or_given_up`; `ambre_app::deletion::tests::a_request_that_fails_leaves_no_face_waiting` -- wasm tier | none | verified |
 | `CHROME-683` | `POST` | A page that learns its account is deleted MUST lock and say so on the sign-in panel. | this spec section 3; `ambre-spec-session.md`, `SRV-479`; `SYNC-388`; `ambre-spec-residency.md`, `RESID-051` | `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier; `ambre_app::switchboard::tests::the_boot_after_an_end_from_another_device_says_so`; `ambre_belt::deletion::tests::an_account_goes_once_its_shared_document_has_another_owner` -- browser tier, two devices | none | verified |
+| `CHROME-687` | `POST` | The deletion dialog opened on a phone MUST stay inside the screen, whatever the length of a name it shows. | this spec section 3; `CHROME-681` | `ambre_app::shell::deletion_dialog::tests::the_dialog_fits_a_phone` -- wasm tier, a plan with a long name in a frame of a phone | none | verified |
 | `CHROME-145` | `POST` | The passphrase form of the account settings MUST send the current and the new passphrase to the Sync worker. | this spec section 2; `ambre-spec-sync.md`, `SYNC-251`; `CHROME-129` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, one change carries both passphrases and empties the three fields, and refused fields send nothing; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- the answer closes the form with a notice | none | verified |
 | `CHROME-595` | `POST` | A form that offers a passphrase MUST send the passphrase the person types over the offer. | this spec section 2, the screens before the home; `CHROME-594` | `ambre_app::keys_gate::view::tests::the_setup_offers_the_drawn_words_and_takes_typed_ones` -- wasm tier, the setup sends the passphrase typed over the offer; `ambre_app::account::tests::the_change_and_the_recovery_offer_the_drawn_words_and_take_typed_ones` -- wasm tier, the same on the passphrase form and the recovery form | none | verified |
 
@@ -285,7 +286,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 185 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 186 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -455,6 +456,7 @@ log to sign on, so its line asks the user to open it once.
 
 The two controls of a line settle it with no other page. A document goes to the trash with one press.
 A space or a private channel has no trash, so its delete asks a question first.
+On a phone, the dialog spans the screen and a long name wraps (`CHROME-687`).
 
 The last question says what is erased and what stays, then asks for the passphrase. It names the
 operator of the instance for a lost one. The first departure marks the account in its settings, so
