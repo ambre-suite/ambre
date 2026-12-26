@@ -581,14 +581,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             } else {
                 ambre_prose::chrome::MenuSelection::Caret
             };
-            // In a cell, the commands of the table end the menu.
-            let focus = prose_signals.table_focus.get();
-            prose_signals.spelling.with(|spelling| match focus {
-                ambre_prose::ui::panel::TableFocus::Outside => {
-                    ambre_prose::chrome::context_entries(selection, spelling.as_ref())
-                }
-                _ => ambre_prose::chrome::cell_entries(selection, focus, spelling.as_ref()),
-            })
+            prose_signals.menu_entries(selection)
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -1357,6 +1350,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         {boot_is_prose.then(|| view! {
             <ambre_prose::chrome::ProseCommentsPanel signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
+            <ambre_prose::chrome::ProseNoteTip signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />

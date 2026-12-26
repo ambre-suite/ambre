@@ -165,6 +165,8 @@ pub struct ProseSignals {
     /// The bands of the document, whose settings the Page section shows
     /// (`PROSE-UI-616`).
     pub bands: RwSignal<crate::logic::document::Bands>,
+    /// What the chrome shows of the footnotes.
+    pub notes: RwSignal<crate::ui::note::NotesShown>,
     /// A press of a control of the bands, until the view drains it.
     pub band_pick: RwSignal<Option<crate::ui::band::BandPick>>,
     /// The name the user gave the document, which the shell tells the view
@@ -281,6 +283,7 @@ impl ProseSignals {
             band: RwSignal::new(None),
             band_frame: RwSignal::new(None),
             bands: RwSignal::new(crate::logic::document::Bands::default()),
+            notes: RwSignal::new(crate::ui::note::NotesShown::default()),
             band_pick: RwSignal::new(None),
             name: RwSignal::new(None),
             file_title: RwSignal::new(None),
@@ -338,6 +341,21 @@ impl ProseSignals {
         let prompt = crate::ui::toolbar::BarPrompt::of(id)?;
         self.prompt.set(Some(prompt));
         Some(prompt)
+    }
+
+    /// The entries of the page menu: those of a note while one holds the
+    /// caret (`PROSE-UI-631`), those of a table in one, and the text's.
+    #[must_use]
+    pub fn menu_entries(&self, selection: super::MenuSelection) -> Vec<ambre_chrome::MenuEntry> {
+        let in_note = self.notes.with(|notes| notes.focus.is_some());
+        let focus = self.table_focus.get();
+        self.spelling.with(|spelling| match focus {
+            _ if in_note => super::note_entries(selection, spelling.as_ref(), self.mode.get()),
+            crate::ui::panel::TableFocus::Outside => {
+                super::context_entries(selection, spelling.as_ref())
+            }
+            _ => super::cell_entries(selection, focus, spelling.as_ref()),
+        })
     }
 
     /// The command of the page format the context panel asked for, taken

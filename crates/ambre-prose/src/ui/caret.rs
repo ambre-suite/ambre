@@ -491,7 +491,8 @@ impl ProseUiState {
     /// Scroll the least that brings the caret back into the window
     /// (`PROSE-UI-158`). A caret already in it moves nothing.
     pub(crate) fn reveal_caret(&mut self) {
-        if let Some(span) = self.band_reveal_span().or_else(|| self.caret_span()) {
+        let aside = self.band_reveal_span().or_else(|| self.note_reveal_span());
+        if let Some(span) = aside.or_else(|| self.caret_span()) {
             self.reveal_span(span);
         }
         self.reveal_band_across();

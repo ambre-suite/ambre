@@ -1045,9 +1045,6 @@ writes! { ids;
     InsertFootnote => ProseCommand::InsertFootnote {
         block_id: ids.first, pos: at(3), note_text: "another".to_owned(),
     },
-    EditFootnote => ProseCommand::EditFootnote {
-        footnote_id: ids.note, new_text: "a longer note".to_owned(),
-    },
     DeleteFootnote => ProseCommand::DeleteFootnote { footnote_id: ids.note },
     AddComment => ProseCommand::AddComment {
         block_id: ids.second, range: span(1, 7), text: "how".to_owned(), now: NOW,
@@ -1211,7 +1208,6 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::Find(FindCommand::ReplaceAll { .. }) => Case::ReplaceAll,
         C::Spelling(SpellingCommand::CorrectSpelling { .. }) => Case::CorrectSpelling,
         C::InsertFootnote { .. } => Case::InsertFootnote,
-        C::EditFootnote { .. } => Case::EditFootnote,
         C::DeleteFootnote { .. } => Case::DeleteFootnote,
         C::AddComment { .. } => Case::AddComment,
         C::ReplyToComment { .. } => Case::ReplyToComment,

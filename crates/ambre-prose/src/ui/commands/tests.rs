@@ -152,8 +152,9 @@ fn the_file_menu_places_each_command_on_the_file_once() {
     assert_eq!(first, [EXPORT_PDF, EXPORT_WORD, EXPORT_MARKDOWN]);
 }
 
-/// `CHROME-180`: the creation bar of the page offers a comment after the
-/// four blocks it inserts, then the header, the footer and the page number.
+/// `CHROME-180`: the creation bar of the page offers a footnote and a comment
+/// after the four blocks it inserts. The header, the footer and the page
+/// number come last.
 #[test]
 fn the_creation_bar_offers_a_comment_after_the_four_inserts() {
     let ids: Vec<StaticKey<Commands>> = COMMANDS
@@ -168,6 +169,7 @@ fn the_creation_bar_offers_a_comment_after_the_four_inserts() {
             INSERT_PICTURE,
             INSERT_TABLE,
             INSERT_SEPARATOR,
+            FOOTNOTE,
             COMMENT,
             INSERT_HEADER,
             INSERT_FOOTER,

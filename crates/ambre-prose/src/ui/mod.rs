@@ -52,6 +52,8 @@ pub mod hit;
 pub mod input;
 /// The shaped marker of a list item.
 pub(crate) mod marker_shape;
+/// The caret in a footnote, and the ways between a note and its call.
+pub mod note;
 /// The page in view, and the label at the bottom right of the canvas.
 pub mod page_label;
 /// The paint of the pages.

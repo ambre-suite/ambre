@@ -5,6 +5,7 @@
 use super::cells::*;
 use super::headings::*;
 use super::ids::*;
+use super::notes::*;
 use super::titles::*;
 use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
 use ambre_core::{Commands, Icons, StaticKey};
@@ -217,6 +218,7 @@ pub const COMMANDS: &[Command] = &[
         home: Home::CreationBar,
         description: None,
     },
+    FOOTNOTE_ENTRY,
     Command {
         id: COMMENT,
         title: COMMENT_TITLE,
@@ -584,6 +586,8 @@ pub const COMMANDS: &[Command] = &[
         home: Home::ContextMenu,
         description: None,
     },
+    FOOTNOTE_CALL_ENTRY,
+    DELETE_FOOTNOTE_ENTRY,
     Command {
         id: ACCEPT_SUGGESTION,
         title: ACCEPT_SUGGESTION_TITLE,
@@ -802,6 +806,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
             FORMATTING_MARKS,
             COPY_FORMAT,
             PASTE_FORMAT,
+            FOOTNOTE,
         ])
     {
         if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {

@@ -15,11 +15,12 @@
 
 use ambre_commands::Reach;
 use ambre_core::index::Pos;
-use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, StaticKey};
+use ambre_core::{Commands, Count, Mm, Ordinal, PanelSections, PrintLength, StaticKey};
+use std::borrow::Cow;
 
 use crate::logic::document::PageFormat;
 use crate::logic::layout::run::Flow;
-use crate::message::{HfTarget, Words};
+use crate::message::{FootnoteCall, HfTarget, Words};
 use crate::ui::band::BandSide;
 use crate::ui::commands;
 
@@ -44,6 +45,8 @@ pub const PAGE: StaticKey<PanelSections> = StaticKey::new("prose.page");
 pub const PAGE_AT_CARET: StaticKey<PanelSections> = StaticKey::new("prose.page_at_caret");
 /// The header or the footer that holds the caret (`PROSE-UI-608`).
 pub const BAND: StaticKey<PanelSections> = StaticKey::new("prose.band");
+/// The notes no number reaches (`PROSE-UI-633`).
+pub const LOST_NOTES: StaticKey<PanelSections> = StaticKey::new("prose.lost_notes");
 /// The text of the selection.
 pub const TEXT: StaticKey<PanelSections> = StaticKey::new("prose.text");
 /// The suggestion at the caret, whatever the kind (`PROSE-UI-273`).
@@ -74,11 +77,13 @@ pub enum PanelKind {
     Table,
     /// A caret in a header or a footer (`PROSE-UI-608`).
     Band(BandSide, HfTarget),
+    /// A caret in a footnote, by its number (`PROSE-UI-625`).
+    Note(Ordinal<FootnoteCall>),
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Page,
         Self::Caret,
         Self::Text,
@@ -86,6 +91,7 @@ impl PanelKind {
         Self::Cells,
         Self::Table,
         Self::Band(BandSide::Header, HfTarget::Regular),
+        Self::Note(Ordinal::<FootnoteCall>::FIRST),
     ];
 
     /// The kind the view state names. A selection wins over a caret, and
@@ -126,18 +132,30 @@ impl PanelKind {
         }
     }
 
+    /// The kind with the caret in the note of `number`, as
+    /// [`in_band`](Self::in_band) reads a band.
+    #[must_use]
+    pub fn in_note(self, setup: PageSetup, number: Option<Ordinal<FootnoteCall>>) -> Self {
+        match (self, setup, number) {
+            (Self::Page | Self::Caret, PageSetup::Closed, Some(number)) => Self::Note(number),
+            _ => self,
+        }
+    }
+
     /// The header of the panel for this kind (`PROSE-UI-319`,
     /// `PROSE-UI-320`).
     #[must_use]
-    pub fn title(self) -> &'static str {
-        match self {
+    pub fn title(self) -> Cow<'static, str> {
+        let title = match self {
+            Self::Note(number) => return ambre_commands::trf!("Footnote {}", number.get()).into(),
             Self::Page => ambre_commands::tr!("Document"),
             Self::Caret | Self::CaretInCell => ambre_commands::tr!("Caret"),
             Self::Text => ambre_commands::tr!("Selection"),
             Self::Cells => ambre_commands::tr!("Cells"),
             Self::Table => ambre_commands::tr!("Table"),
             Self::Band(side, _) => side.title(),
-        }
+        };
+        title.into()
     }
 
     /// The subtitle of the panel for this kind (`CHROME-241`): nothing in
@@ -163,6 +181,7 @@ impl PanelKind {
             Self::Page | Self::Cells | Self::Table => {
                 ambre_commands::tr!("nothing in focus").to_owned()
             }
+            Self::Note(_) => ambre_commands::tr!("no selection").to_owned(),
             Self::Band(_, HfTarget::Regular) => ambre_commands::tr!("every page").to_owned(),
             Self::Band(_, HfTarget::FirstPage) => ambre_commands::tr!("first page").to_owned(),
             Self::Caret | Self::CaretInCell => caret.map_or_else(
@@ -204,6 +223,7 @@ impl PanelKind {
             Self::Cells => &[CELL, ROWS_COLS, TABLE, TEXT, PARAGRAPH],
             Self::Table => &[TABLE, CELL, ROWS_COLS, TEXT, PARAGRAPH],
             Self::Band(..) => &[BAND, PAGE, TEXT],
+            Self::Note(_) => &[TEXT, PARAGRAPH],
         }
     }
 
@@ -219,6 +239,7 @@ impl PanelKind {
             Self::Page | Self::Caret | Self::Text => &[ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::CaretInCell => &[ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET],
             Self::Band(..) => &[TEXT],
+            Self::Note(_) => &[],
             Self::Cells => &[TABLE, TEXT, PARAGRAPH],
             Self::Table => &[ROWS_COLS, TEXT, PARAGRAPH],
         };
@@ -244,7 +265,7 @@ impl PanelKind {
             // (`PROSE-UI-478`).
             Self::Cells | Self::Table => &CELL_BAR,
             // No bar shows without a selection (`PROSE-UI-053`).
-            Self::Page | Self::Caret | Self::CaretInCell | Self::Band(..) => &[],
+            Self::Page | Self::Caret | Self::CaretInCell | Self::Band(..) | Self::Note(_) => &[],
         }
     }
 }
@@ -289,15 +310,36 @@ pub const TEXT_COMMANDS: [StaticKey<Commands>; 7] = [
 pub const SUGGESTION_COMMANDS: [StaticKey<Commands>; 2] =
     [commands::ACCEPT_SUGGESTION, commands::REJECT_SUGGESTION];
 
-/// The sections the panel shows. The suggestion section comes first while
+ambre_core::define_flag! {
+    /// Whether the document holds a note no number reaches, for a user who
+    /// writes.
+    pub enum LostNotes {
+        /// Each note has its number.
+        Absent,
+        /// At least one lost it.
+        Held,
+    }
+}
+
+/// The sections the panel shows. The notes with no number come first with
+/// no text selected (`PROSE-UI-633`). The suggestion section follows while
 /// a suggestion holds the caret (`PROSE-UI-317`), then those of `kind`. No
 /// section holds the suggestion mode, which the status bar shows
 /// (`PROSE-UI-321`).
 #[must_use]
-pub fn sections(kind: PanelKind, at_caret: CaretSuggestion) -> Vec<StaticKey<PanelSections>> {
-    (at_caret == CaretSuggestion::Held)
-        .then_some(SUGGESTION)
+pub fn sections(
+    kind: PanelKind,
+    at_caret: CaretSuggestion,
+    lost: LostNotes,
+) -> Vec<StaticKey<PanelSections>> {
+    let rests = matches!(
+        kind,
+        PanelKind::Page | PanelKind::Caret | PanelKind::Note(_)
+    );
+    (rests && lost == LostNotes::Held)
+        .then_some(LOST_NOTES)
         .into_iter()
+        .chain((at_caret == CaretSuggestion::Held).then_some(SUGGESTION))
         .chain(kind.sections().iter().copied())
         .collect()
 }

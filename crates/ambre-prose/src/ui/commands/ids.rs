@@ -164,6 +164,16 @@ pub const INSERT_FOOTER: StaticKey<Commands> = StaticKey::<Commands>::new("prose
 pub const INSERT_PAGE_NUMBER: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.insert.page_number");
 
+/// Add a footnote at the caret, and put the caret in it (`PROSE-UI-621`).
+pub const FOOTNOTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.footnote");
+/// Go from a note back to the place of its number (`PROSE-UI-631`).
+pub const FOOTNOTE_CALL: StaticKey<Commands> = StaticKey::<Commands>::new("prose.footnote.call");
+/// Remove the note that holds the caret, and its number (`PROSE-UI-631`).
+pub const DELETE_FOOTNOTE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.footnote.delete");
+/// The rows the page menu adds in a note.
+pub const NOTE_MENU: [StaticKey<Commands>; 2] = [FOOTNOTE_CALL, DELETE_FOOTNOTE];
+
 /// The members of the Header and footer menu of the creation bar, in its
 /// order.
 pub const BAND_MENU: [StaticKey<Commands>; 3] = [INSERT_HEADER, INSERT_FOOTER, INSERT_PAGE_NUMBER];
@@ -373,6 +383,7 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
 /// alone (`CHROME-696`, `CHROME-701`).
 pub const READS: &[StaticKey<Commands>] = &[
     COPY,
+    FOOTNOTE_CALL,
     FIND,
     EXPORT_MENU,
     SAVE_FILE,

@@ -31,6 +31,8 @@ crates/ambre-prose/src/chrome/format_bar.rs#zoom_foot	menu	Zoom menu
 crates/ambre-prose/src/chrome/handler.rs	nothing	the code that runs a command
 crates/ambre-prose/src/chrome/headings.rs	button	Status bar
 crates/ambre-prose/src/chrome/menu.rs	menu	Context menu
+crates/ambre-prose/src/chrome/notes.rs#back_button	button	Text bar on a phone
+crates/ambre-prose/src/chrome/notes.rs#lost_section	button	Context panel
 crates/ambre-prose/src/chrome/notify.rs	nothing	the undo a notice offers for the act it tells of
 crates/ambre-prose/src/chrome/panel	button	Context panel
 crates/ambre-prose/src/chrome/panel_styles.rs#run_style_command	nothing	the code that runs a command
@@ -48,6 +50,7 @@ crates/ambre-prose/src/ui/commands/ids.rs#CONTEXT_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/ids.rs#FORMAT_BAR	button	Context panel
 crates/ambre-prose/src/ui/commands/ids.rs#MENU_CLIPBOARD	menu	Context menu
 crates/ambre-prose/src/ui/commands/ids.rs#MENU_GROUP_ENDS	nothing	where the separators fall
+crates/ambre-prose/src/ui/commands/ids.rs#NOTE_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/ids.rs#PANEL_MARKS	button	Context panel
 crates/ambre-prose/src/ui/commands/ids.rs#READS	nothing	the commands a reader keeps
 crates/ambre-prose/src/ui/commands/ids.rs#STYLE_COMMANDS	nothing	the list of every style command
@@ -60,6 +63,7 @@ crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.palette_only	nothing	the c
 crates/ambre-prose/src/ui/commands/table.rs#UNTAGGED	gap	the commands the palette tags with no home
 crates/ambre-prose/src/ui/commands/table.rs#bind_keys	nothing	the keys of the page
 crates/ambre-prose/src/ui/input/dispatch.rs#act	nothing	the code that runs a command
+crates/ambre-prose/src/ui/note.rs#note_command	nothing	the code that runs a command
 crates/ambre-prose/src/ui/panel.rs	button	Context panel
 crates/ambre-prose/src/ui/panel.rs#CELL_BAR	button	Cell bar
 crates/ambre-prose/src/ui/panel.rs#bar	button	Text bar

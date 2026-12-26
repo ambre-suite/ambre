@@ -62,7 +62,10 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
                 }
             })),
             Signal::derive(move || {
-                if prose.caret.with(Option::is_some) || prose.band.with(Option::is_some) {
+                if prose.caret.with(Option::is_some)
+                    || prose.band.with(Option::is_some)
+                    || prose.notes.with(|notes| notes.focus.is_some())
+                {
                     ambre_chrome::Selection::Held
                 } else {
                     selection.get()

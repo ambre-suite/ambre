@@ -140,6 +140,8 @@ impl CommandHandler for ProseHandler {
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()
             || crate::ui::commands::BAND_MENU.contains(&id)
+            || crate::ui::commands::NOTE_MENU.contains(&id)
+            || id == crate::ui::commands::FOOTNOTE
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
             || matches!(id, UNDO | REDO)
         {
@@ -308,9 +310,12 @@ impl CommandHandler for ProseHandler {
         // reloads the page on `Ctrl+Shift+R` and opens a console on
         // `Ctrl+Shift+J`. A chrome field has no paragraph, so it aligns
         // nothing (`CHROME-455`, `CHROME-456`).
-        // The chords of the format copy and of a heading level take the key
-        // the same way.
-        if paragraph_align(id).is_some() || format_step(id).is_some() || heading_level(id).is_some()
+        // The chords of the format copy, of a heading level and of a footnote
+        // take the key the same way.
+        if paragraph_align(id).is_some()
+            || format_step(id).is_some()
+            || heading_level(id).is_some()
+            || id == crate::ui::commands::FOOTNOTE
         {
             if target == ambre_chrome::KeyTarget::Canvas {
                 self.format.set(Some(id));

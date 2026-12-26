@@ -1560,6 +1560,30 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     white-space: nowrap;
 }
 
+/* The text of a footnote over its number (`PROSE-UI-626`), in the colours of
+   the shell's tooltip. It rises from the number and wraps. */
+.ambre-prose-note-tip {
+    position: absolute;
+    max-width: min(320px, 80%);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--text);
+    color: var(--surface);
+    font-size: var(--font-small);
+    box-shadow: var(--shadow-mid);
+}
+
+/* A note with no number, in the panel (`PROSE-UI-633`). */
+.ambre-prose-lost-note {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-lost-note > p {
+    margin: 0 0 var(--space-3);
+    overflow-wrap: anywhere;
+}
+
 /* A phone fits the page to its width and shows no ruler, whatever the
    choice of its user (`PROSE-UI-346`). The narrow layout is the base, and a
    wider window shows the ruler, and gives the canvas the band's room above

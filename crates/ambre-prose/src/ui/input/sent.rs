@@ -141,7 +141,6 @@ impl Sent {
             // sent meanwhile through that change (`PROSE-UI-182`).
             | ProseCommand::Find(FindCommand::ReplaceOne { .. } | FindCommand::ReplaceAll { .. })
             | ProseCommand::Spelling(SpellingCommand::CorrectSpelling { .. })
-            | ProseCommand::EditFootnote { .. }
             | ProseCommand::InsertCrossRef { .. }
             | ProseCommand::Suggestion(_)
             // They write a thread beside the text.

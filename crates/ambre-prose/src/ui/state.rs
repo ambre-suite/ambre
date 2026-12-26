@@ -242,6 +242,8 @@ pub struct ProseUiState {
     pub(crate) x_goal: Option<ambre_core::Px<ambre_core::Doc>>,
     /// The header or the footer that holds the caret, and the way back.
     pub(crate) band: crate::ui::band::BandView,
+    /// The text of a footnote over its call, and the note just added.
+    pub(crate) note: crate::ui::note::NoteView,
     /// The picture a press selected: it wears its handles (`PROSE-UI-241`).
     pub(crate) picture_selected: Option<BlockId>,
     /// What the next Tab does: edit the page, or leave it after an Escape
