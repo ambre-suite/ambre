@@ -916,7 +916,7 @@ pub fn main() {
             for effect in decisions.service(&ev, shown, &murmure_relay) {
                 match effect {
                     switchboard::Effect::Notice(notice) => {
-                        toasts.raise(notice.kind, notice.voice, notice.text)
+                        toasts.raise(notice.kind, notice.voice, notice.text);
                     }
                     // Under a retention, a failed open may show the card of
                     // an expiry in place of the warning. The document was

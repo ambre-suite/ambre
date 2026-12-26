@@ -112,6 +112,8 @@ ambre-app | src/chrome_status.rs | crate::chrome_status | CapHold::toast() | ret
 ambre-app | src/chrome_status.rs | crate::chrome_status | ChromeStatus::dot_class() | ret | &'static str	generic	the codec of a struct that is no newtype: the CSS class of the status dot, derived from both fields, which the stylesheet matches
 ambre-app | src/chrome_status.rs | crate::chrome_status | ChromeStatus::label() | ret | &'static str	free-text	label
 ambre-app | src/chrome_status.rs | crate::chrome_status | ChromeStatus::open_failed() | ret | Option<&'static str>	free-text	notice text
+ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses() | ret | bool	generic	predicate result
+ambre-app | src/trash.rs | crate::trash | Trash::refusal() | ret | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-app | src/wiring.rs | crate::wiring | Wiring.filter_values | field | RwSignal<Vec<String>>	free-text	filter values text
 ambre-app | src/wiring.rs | crate::wiring | Wiring.formula_ref | field | RwSignal<String>	free-text	formula bar label
 ambre-app | src/wiring.rs | crate::wiring | Wiring.formula_text | field | RwSignal<String>	free-text	formula bar text

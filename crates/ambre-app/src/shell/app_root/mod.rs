@@ -21,7 +21,7 @@ use ambre_murmure::chrome::{
 };
 pub(crate) use shell_header::{AccountMenu, AccountWiring};
 use shell_reach::{sign_out, toggle_theme};
-pub(crate) use tables::{file_menu, palette_icon, palette_table};
+pub(crate) use tables::{file_menu, palette_command, palette_icon, palette_table};
 
 /// The cards that take the place of a document that is gone.
 mod gone;

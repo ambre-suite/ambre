@@ -289,7 +289,8 @@ async fn a_phone_reaches_the_trash_from_the_ambre_menu_and_comes_back() {
 }
 
 /// `CHROME-657`, `CHROME-664`: the toast of a delete undoes it, and the toast
-/// of a copy opens it in place.
+/// of a copy opens it in place. `CHROME-684`: a restore, an erasure or an
+/// emptying asked elsewhere takes the toast of its document, and that alone.
 #[wasm_bindgen_test]
 async fn the_toasts_undo_a_delete_and_open_a_copy() {
     let owner = Owner::new();
@@ -343,6 +344,32 @@ async fn the_toasts_undo_a_delete_and_open_a_copy() {
             if back == document_id
     )));
     assert_eq!(count(&root, ".ambre-toast"), 0);
+
+    let deleted = || {
+        let document_id = Id::<Document>::mint();
+        let name = Some(name());
+        let ask = crate::trash::Ask::Delete { document_id, name };
+        let _ = crate::home::send(state.trash, &outbox, ask);
+        let done = UiEvent::Rest {
+            id: Some(id(&rx.try_iter().next().unwrap())),
+            evt: RestEvent::DocumentDeleted { document_id },
+        };
+        hear(state, toasts, &outbox, &done);
+        let _ = rx.try_iter().count();
+        document_id
+    };
+    let (restored, erased, _emptied) = (deleted(), deleted(), deleted());
+    for (act, left) in [
+        (TrashAct::List, 3),
+        (TrashAct::Restore(restored), 2),
+        (TrashAct::Erase(erased), 1),
+        (TrashAct::Empty, 0),
+    ] {
+        let _ = crate::home::send(state.trash, &outbox, crate::trash::Ask::Trash(act));
+        tick().await;
+        assert_eq!(count(&root, ".ambre-toast"), left, "{act:?}");
+    }
+    let _ = rx.try_iter().count();
 
     let _ = crate::home::send(
         state.trash,
