@@ -5,10 +5,15 @@ use serde_json::{Value, json};
 use crate::page::{BOOT, Page, STEP, drag};
 use crate::relay::Relay;
 
+#[cfg(test)]
+#[path = "prose_leave_tests.rs"]
+mod leave;
+
 /// The WebDriver codes of the keys these tests press.
 const ENTER: &str = "\u{E007}";
 const BACKSPACE: &str = "\u{E003}";
 const DELETE: &str = "\u{E017}";
+const TAB: &str = "\u{E004}";
 const ESCAPE: &str = "\u{E00C}";
 const SHIFT: &str = "\u{E008}";
 const CONTROL: &str = "\u{E009}";
@@ -26,20 +31,20 @@ async fn write(page: &Page, text: &str) {
 
 /// Clicks the page, which puts the caret in the text and the keyboard
 /// focus on the input pipe.
-async fn click_page(page: &Page) {
+pub(crate) async fn click_page(page: &Page) {
     let (ox, oy) = page.canvas_origin().await;
     let p = (ox + 300.0, oy + 200.0);
     page.browser.perform(json!([drag(p, p, 0)])).await;
 }
 
 /// Types `text` at the caret, one key at a time.
-async fn type_text(page: &Page, text: &str) {
+pub(crate) async fn type_text(page: &Page, text: &str) {
     let keys: Vec<String> = text.chars().map(String::from).collect();
     press(page, &keys.iter().map(String::as_str).collect::<Vec<_>>()).await;
 }
 
 /// Presses and releases each of `keys` in turn: a character or a key code.
-async fn press(page: &Page, keys: &[&str]) {
+pub(crate) async fn press(page: &Page, keys: &[&str]) {
     let actions: Vec<Value> = keys
         .iter()
         .flat_map(|k| {
@@ -75,12 +80,10 @@ pub(crate) async fn chord(page: &Page, held: &[&str], key: &str) {
         .await;
 }
 
-/// Takes the document out as Markdown and answers its text. The file
-/// leaves the download directory, so a later export is read alone.
+/// Takes the document out as Markdown and answers its text.
 async fn export_markdown(page: &Page) -> String {
     page.command("Export to Markdown (.md)").await;
-    let (name, bytes) = page.download().await;
-    let _ = std::fs::remove_file(page.downloads.join(&name));
+    let (_, bytes) = page.download().await;
     String::from_utf8(bytes).expect("Markdown is text")
 }
 
@@ -104,7 +107,7 @@ async fn wait_markdown(page: &Page, parts: &[&str]) -> String {
 /// Waits until the status bar counts `figure`, such as "17 characters".
 /// The Logic thread sends the count of the document it holds, so the
 /// figure says that a typed or loaded text has reached it.
-async fn wait_counted(page: &Page, figure: &str) {
+pub(crate) async fn wait_counted(page: &Page, figure: &str) {
     let figure = Value::String(figure.to_owned());
     page.browser
         .wait_for(
@@ -831,7 +834,8 @@ async fn an_invite_on_a_fresh_document_lands() {
 /// `SYNC-245`: the share dialog shows the link of the invite that landed,
 /// and its button puts the link on the clipboard on a click. Firefox
 /// refuses a write outside the click, which is why the button exists.
-/// The link copied opens the document for the invitee.
+/// The link copied opens the document for the invitee. A second invitation
+/// of the same person asks for no confirmation (`CHROME-694`).
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -839,7 +843,10 @@ async fn an_invite_on_a_fresh_document_lands() {
 )]
 async fn the_share_dialog_copies_the_invite_link_on_a_click() {
     let alice = Page::new_document("prose").await;
-    let bob = invite_second(&alice).await;
+    let name = format!("belt-{}", uuid::Uuid::new_v4());
+    let bob = Page::home(alice.relay()).await;
+    bob.sign_in(&name).await;
+    alice.share_with(&name).await;
     let copied = alice.copy_invite_link().await;
     let path = alice.invite_link().await;
     assert!(
@@ -850,6 +857,31 @@ async fn the_share_dialog_copies_the_invite_link_on_a_click() {
     // Each page has a host of its own, so Bob opens the path the link
     // names on his host.
     open_document_of(&bob, &alice).await;
+
+    // Alice invites Bob to a second document. She confirmed his key, so the
+    // invitation goes out and no prompt holds it.
+    alice.open_new("prose").await;
+    alice
+        .press_on(".ambre-header-end .ambre-primary-button")
+        .await;
+    alice.press_on(".ambre-share-input").await;
+    alice.type_keys(&name).await;
+    alice
+        .browser
+        .perform(json!([crate::page::key("\u{E007}")]))
+        .await;
+    alice
+        .browser
+        .wait_for(
+            "the invitee among the members, with no confirmation",
+            &format!(
+                "return [...document.querySelectorAll('.ambre-share-member-name')] \
+                   .some(e => e.textContent.includes({}));",
+                json!(name)
+            ),
+            STEP,
+        )
+        .await;
 }
 
 /// `PROSE-131`: a paragraph one user types reaches a second user who holds
@@ -875,130 +907,11 @@ async fn a_paragraph_one_peer_types_reaches_the_other() {
     assert_eq!(text.trim(), "Hello Bob", "{text}");
 }
 
-/// Clicks the control `selector` once it shows.
-async fn click_shown(page: &Page, selector: &str) {
-    let shown = Value::String(selector.to_owned());
-    page.browser
-        .wait_for(
-            &format!("the control {shown}"),
-            &format!(
-                "const b = document.querySelector({shown}); \
-                 if (!b || !b.checkVisibility()) return false; b.click(); return true;"
-            ),
-            STEP,
-        )
-        .await;
-}
-
-/// `SYNC-128`: Bob leaves a shared document from the share
-/// dialog. Alice reloads while the rotation is owed, and the document
-/// opens. Her next words pay it. She reloads again under the new key, then
-/// invites Bob back, who reads what she wrote while he was away.
-#[tokio::test(flavor = "multi_thread")]
-#[cfg_attr(
-    not(feature = "browser"),
-    ignore = "needs a build, chromedriver and the services; run just test-browser"
-)]
-async fn a_shared_document_opens_for_everyone_after_a_member_left_it() {
-    let alice = Page::new_document("prose").await;
-    write(&alice, "Hello").await;
-    wait_counted(&alice, "5 characters").await;
-    let name = format!("belt-{}", uuid::Uuid::new_v4());
-    let bob = Page::home(alice.relay()).await;
-    bob.sign_in(&name).await;
-    alice.share_with(&name).await;
-    open_document_of(&bob, &alice).await;
-    wait_counted(&bob, "5 characters").await;
-
-    click_shown(&bob, ".ambre-header-end .ambre-primary-button").await;
-    click_shown(&bob, ".ambre-share-leave").await;
-    click_shown(&bob, ".ambre-share-leave-confirm").await;
-    alice.reopen().await;
-    wait_counted(&alice, "5 characters").await;
-
-    click_page(&alice).await;
-    press(&alice, &[END]).await;
-    type_text(&alice, " Bob").await;
-    wait_counted(&alice, "9 characters").await;
-    alice.reopen().await;
-    wait_counted(&alice, "9 characters").await;
-
-    alice.share_again_with(&name).await;
-    open_document_of(&bob, &alice).await;
-    wait_counted(&bob, "9 characters").await;
-}
-
-/// The deltas after which the relay of
-/// [`the_words_of_a_removed_member_outlive_a_reload_of_the_remover`] asks for
-/// a snapshot. The first words of both users stay under it.
-const COMPACT_AFTER: u64 = 20;
-
-/// `SYNC-398`: Bob writes in a shared document and goes away. Alice writes
-/// alone until the relay asks for her snapshot, and trims what it holds of
-/// hers. She reloads, so her page opens from that snapshot, and removes Bob
-/// from the share dialog. Carol then opens the document for the first time,
-/// and reads the words of both.
-#[tokio::test(flavor = "multi_thread")]
-#[cfg_attr(
-    not(feature = "browser"),
-    ignore = "needs a build, chromedriver and the services; run just test-browser"
-)]
-async fn the_words_of_a_removed_member_outlive_a_reload_of_the_remover() {
-    let relay = Arc::new(Relay::compacting(COMPACT_AFTER).await);
-    let alice = Page::home(relay).await;
-    alice
-        .sign_in(&format!("belt-{}", uuid::Uuid::new_v4()))
-        .await;
-    alice.open_new("prose").await;
-    write(&alice, "Hello").await;
-    wait_counted(&alice, "5 characters").await;
-    let bob = invite_second(&alice).await;
-    open_document_of(&bob, &alice).await;
-    wait_counted(&bob, "5 characters").await;
-    click_page(&bob).await;
-    press(&bob, &[END]).await;
-    type_text(&bob, " Bob").await;
-    wait_counted(&alice, "9 characters").await;
-    bob.browser.goto("about:blank").await;
-
-    let before = alice.relay().trims();
-    click_page(&alice).await;
-    press(&alice, &[END]).await;
-    for at in 0..COMPACT_AFTER {
-        type_text(&alice, "a").await;
-        wait_counted(&alice, &format!("{} characters", 10 + at)).await;
-    }
-    let deadline = std::time::Instant::now() + STEP;
-    while alice.relay().trims() == before {
-        assert!(std::time::Instant::now() < deadline, "no trim");
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-    }
-    let whole = format!("{} characters", 9 + COMPACT_AFTER);
-    alice.reopen().await;
-    wait_counted(&alice, &whole).await;
-
-    click_shown(&alice, ".ambre-header-end .ambre-primary-button").await;
-    click_shown(&alice, ".ambre-share-revoke").await;
-    alice
-        .browser
-        .wait_for(
-            "Bob gone from the members",
-            "return !document.querySelector('.ambre-share-revoke');",
-            STEP,
-        )
-        .await;
-    let carol = invite_second(&alice).await;
-    open_document_of(&carol, &alice).await;
-    wait_counted(&carol, &whole).await;
-    let text = wait_markdown(&carol, &["Hello Bob"]).await;
-    let words = format!("Hello Bob{}", "a".repeat(COMPACT_AFTER as usize));
-    assert_eq!(text.trim(), words, "{text}");
-}
-
 /// `SYNC-238`: an invitee opens the document from its link, then reloads
 /// the page. The invitee opens it again from the document list, with no
-/// link, and the open passes on the pin the first open kept. The same
-/// user in a second browser kept no pin, and is refused (`SYNC-210`).
+/// link, and the open passes on the pin the first open kept (`SYNC-092`).
+/// The same user in a second browser kept no pin, and is refused
+/// (`SYNC-210`).
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -1019,13 +932,7 @@ async fn an_invitee_reopens_from_the_list_on_the_pin_its_link_proved() {
 
     // The reload starts a new Sync worker, which holds no pin of its own.
     bob.browser.goto(&format!("{}/", bob.origin)).await;
-    bob.browser
-        .wait_for(
-            "the document in the list",
-            "const d = document.querySelector('.ambre-home-list .ambre-home-name');                  if (!d) return false; d.click(); return true;",
-            BOOT,
-        )
-        .await;
+    bob.press_on(".ambre-home-list .ambre-home-name").await;
     bob.wait_canvas().await;
     wait_counted(&bob, "5 characters").await;
     let route = bob
@@ -1364,27 +1271,6 @@ async fn a_reopened_table_of_contents_prints_its_page_numbers() {
     wait_glyphs(&page, 4).await;
 }
 
-/// Presses the middle of the element `selector` names, once it shows.
-async fn press_element(page: &Page, selector: &str) {
-    let at = page
-        .browser
-        .wait_for(
-            selector,
-            &format!(
-                "const el = document.querySelector({selector:?}); if (!el) return null;\
-                 const box = el.getBoundingClientRect(); if (!box.width) return null;\
-                 return [box.x + box.width / 2, box.y + box.height / 2];"
-            ),
-            STEP,
-        )
-        .await;
-    let p = (
-        at[0].as_f64().expect("a place across"),
-        at[1].as_f64().expect("a place down"),
-    );
-    page.browser.perform(json!([drag(p, p, 0)])).await;
-}
-
 /// `PROSE-UI-552`, `PROSE-UI-557`: the toggle of the status bar opens the
 /// headings the page holds. A press on one puts the caret at its start, and
 /// the next key types there.
@@ -1401,13 +1287,14 @@ async fn a_heading_pressed_in_the_list_takes_the_next_key() {
     press(&page, &[ENTER]).await;
     pick_from_menu(&page, "Heading 2").await;
     type_text(&page, "Two").await;
-    press_element(&page, ".statusbar-toggle[aria-label='Headings']").await;
+    page.press_on(".statusbar-toggle[aria-label='Headings']")
+        .await;
     let step = "const left = [...document.querySelectorAll('nav li span')]\
                 .map(el => el.getBoundingClientRect().left); return left[1] - left[0] === 14;";
     page.browser
         .wait_for("one step in under One", step, STEP)
         .await;
-    press_element(&page, "nav button[aria-label='Two, level 2']").await;
+    page.press_on("nav button[aria-label='Two, level 2']").await;
     let focus = "return document.activeElement.matches('.ambre-input');";
     page.browser.wait_for("the page focus", focus, STEP).await;
     type_text(&page, "x").await;
@@ -1745,4 +1632,211 @@ async fn a_pasted_page_and_a_screenshot_land_their_pictures() {
         wait_picture(&page, None).await;
         wait_counted(&page, "1 word").await;
     }
+}
+
+/// The colours a peer's caret is drawn in (`PRESENCE-006`): the nine avatar
+/// colours of `ambre_draw::peer::IDENTITY_COLOURS`, which this crate does not
+/// link.
+const PEER_COLOURS: [[u8; 3]; 9] = [
+    [0xc9, 0xa2, 0x27],
+    [0x2f, 0x6f, 0xd6],
+    [0x2f, 0x8f, 0x5b],
+    [0x8a, 0x4f, 0xd1],
+    [0x13, 0x8a, 0x86],
+    [0xc2, 0x3a, 0x78],
+    [0x3f, 0x8a, 0x2f],
+    [0x8f, 0x6a, 0x00],
+    [0x5b, 0x64, 0x72],
+];
+
+/// The top left corner of the tab over a peer's caret, in canvas pixels.
+/// Nothing else on the page is a block of three pixels of a peer's colour.
+/// `None` while the page draws no peer.
+async fn peer_caret(page: &Page) -> Option<(u32, u32)> {
+    let shot = page.canvas_shot().await;
+    let (width, height) = shot.dimensions();
+    (0..height.saturating_sub(2))
+        .flat_map(|y| (0..width.saturating_sub(2)).map(move |x| (x, y)))
+        .find(|(x, y)| {
+            let first = shot.get_pixel(*x, *y).0;
+            PEER_COLOURS.contains(&first)
+                && (0..3).all(|dy| (0..3).all(|dx| shot.get_pixel(x + dx, y + dy).0 == first))
+        })
+}
+
+/// Waits until the page draws a peer's caret at a place `wanted` accepts.
+async fn wait_peer_caret(
+    page: &Page,
+    what: &str,
+    wanted: impl Fn((u32, u32)) -> bool,
+) -> (u32, u32) {
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        let drawn = peer_caret(page).await;
+        if let Some(at) = drawn.filter(|at| wanted(*at)) {
+            return at;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "{what}: the peer's caret is drawn at {drawn:?}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
+/// How many lines of text the page draws between two heights of the canvas:
+/// the runs of rows that hold dark ink.
+async fn lines_between(page: &Page, top: u32, bottom: u32) -> usize {
+    let shot = page.canvas_shot().await;
+    let inked = |y: u32| {
+        (150..600).any(|x| {
+            let pixel = shot.get_pixel(x, y);
+            pixel.0.iter().all(|channel| *channel < 0x80)
+        })
+    };
+    (top..bottom).filter(|y| inked(*y) && !inked(y - 1)).count()
+}
+
+/// `PROSE-FEAT-485`: a picture chosen from a file lands after the paragraph
+/// the caret stands in, here the second of three.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_picture_lands_after_the_paragraph_of_the_caret() {
+    let page = Page::new_document("prose").await;
+    // No letter here has a dot or a gap, so each line is one run of ink.
+    write(&page, "one").await;
+    press(&page, &[ENTER]).await;
+    type_text(&page, "two").await;
+    press(&page, &[ENTER]).await;
+    type_text(&page, "three").await;
+    press(&page, &[UP]).await;
+    let [_, top, _, bottom] = insert_square(&page).await;
+    let above = lines_between(&page, 60, top - 6).await;
+    let below = lines_between(&page, bottom + 6, bottom + 100).await;
+    assert_eq!((above, below), (2, 1), "the picture at {top} to {bottom}");
+}
+
+/// `PROSE-174`: a peer sees the caret of a user move, by a key and as they
+/// type.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_peer_sees_the_caret_of_a_user_move() {
+    let alice = Page::new_document("prose").await;
+    write(&alice, "Hello").await;
+    wait_counted(&alice, "5 characters").await;
+    let bob = invite_second(&alice).await;
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "5 characters").await;
+
+    click_page(&alice).await;
+    // The click left the caret at the end of the line. A slow page may still
+    // show it there after the key.
+    let clicked = wait_peer_caret(&bob, "after the click", |_| true).await;
+    press(&alice, &[HOME]).await;
+    let start = wait_peer_caret(&bob, "at the start", |at| at.0 + 20 < clicked.0).await;
+    press(&alice, &[END]).await;
+    let end = wait_peer_caret(&bob, "after End", |at| at.0 > start.0 + 20).await;
+    type_text(&alice, " and more").await;
+    let typed = wait_peer_caret(&bob, "after typing", |at| at.0 > end.0 + 20).await;
+    press(&alice, &[ENTER]).await;
+    wait_peer_caret(&bob, "after Enter", |at| {
+        at.1 > typed.1 && at.0.abs_diff(start.0) <= 2
+    })
+    .await;
+}
+
+/// The middle of the leftmost mark the top of the page draws, on the canvas.
+async fn first_mark(page: &Page) -> (u32, u32) {
+    let shot = page.canvas_shot().await;
+    let inked = |x: u32, y: u32| shot.get_pixel(x, y).0.iter().all(|channel| *channel < 0x80);
+    let column = |x: u32| (90..200).filter(|y| inked(x, *y)).collect::<Vec<_>>();
+    let x0 = (90..600)
+        .find(|x| !column(*x).is_empty())
+        .expect("the page draws a mark");
+    let rows = column(x0);
+    (x0, (rows[0] + rows[rows.len() - 1]) / 2)
+}
+
+/// `PROSE-UI-570`: a press on the box of a checklist item ticks it, a second
+/// press clears it, and one undo takes a press back. The next letter lands
+/// where the caret was.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_press_on_a_checklist_box_ticks_and_clears_it() {
+    let page = Page::new_document("prose").await;
+    click_page(&page).await;
+    pick_from_menu(&page, "Task list").await;
+    wait_markdown(&page, &["[ ]"]).await;
+    // The export took the focus. The item lands under the paragraph that
+    // keeps the caret, so a click and a chord put it in the item.
+    click_page(&page).await;
+    chord(&page, &[CONTROL], END).await;
+    type_text(&page, "milk").await;
+    wait_markdown(&page, &["[ ] milk"]).await;
+    let (x, y) = first_mark(&page).await;
+    let (ox, oy) = page.canvas_origin().await;
+    let at = (ox + f64::from(x) + 4.0, oy + f64::from(y));
+    let press_box = json!([drag(at, at, 0)]);
+    page.browser.perform(press_box.clone()).await;
+    wait_markdown(&page, &["[x] milk"]).await;
+    page.browser.perform(press_box.clone()).await;
+    wait_markdown(&page, &["[ ] milk"]).await;
+    page.browser.perform(press_box.clone()).await;
+    chord(&page, &[CONTROL], "z").await;
+    wait_markdown(&page, &["[ ] milk"]).await;
+    page.browser.perform(press_box).await;
+    type_text(&page, "y").await;
+    wait_markdown(&page, &["[x] milky"]).await;
+}
+
+/// `PROSE-UI-567`, `PROSE-UI-568`, `PROSE-UI-572`: Tab walks the cells of a
+/// table and Shift with Tab walks back, over the text it selects. Tab in the
+/// last cell adds a row, and the letters typed at once land in it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn tab_walks_the_cells_of_a_table_and_adds_a_row() {
+    let page = Page::new_document("prose").await;
+    click_page(&page).await;
+    pick_from_menu(&page, "Table").await;
+    press(&page, &[ENTER]).await;
+    page.wait_announced("Table cell, empty").await;
+    // The size the picker shows depends on where the pointer rests.
+    let table = |text: &str| -> Vec<String> {
+        let lines = text.lines().filter(|line| line.starts_with('|'));
+        lines.map(str::to_owned).collect()
+    };
+    let empty = table(&wait_markdown(&page, &["| ---"]).await);
+    let cols = empty[0].matches('|').count() - 1;
+    // One line of dashes stands between the head and the rows.
+    let cells = cols * (empty.len() - 1);
+    // The export took the focus: the keys carry the caret back to the first
+    // cell.
+    click_page(&page).await;
+    chord(&page, &[CONTROL], HOME).await;
+    press(&page, &[DOWN]).await;
+    let keys: Vec<&str> = ["x", TAB].repeat(cells);
+    press(&page, &keys).await;
+    type_text(&page, "y").await;
+    // Back to the last cell of the old rows, whose text the letter replaces.
+    chord(&page, &[SHIFT], TAB).await;
+    type_text(&page, "z").await;
+    let text = wait_markdown(&page, &["| z |"]).await;
+    let filled = table(&text);
+    assert_eq!(filled.len(), empty.len() + 1, "one more row: {text}");
+    assert_eq!(text.matches('x').count(), cells - 1, "{text}");
+    assert!(filled[filled.len() - 1].starts_with("| y"), "{text}");
+    assert!(filled[filled.len() - 2].ends_with("| z |"), "{text}");
+    assert!(!text.contains('\t'), "no tab in the text: {text}");
 }

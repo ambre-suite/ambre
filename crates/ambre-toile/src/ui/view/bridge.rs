@@ -2,35 +2,52 @@
 //! floating toolbar, the active tool and the zoom.
 
 use super::*;
+use crate::message::LockState;
 
 impl ToileView {
     // -- Context menu bridge (`toile-menus`) -------------------------
 
-    /// React to a right-click. Resolve the topmost hit to its group-selection
-    /// target (`toile-menus`) and, unless it is already part of the current
-    /// selection, select just it. An empty hit clears the selection (empty-canvas
-    /// menu). Then publish the selection scope for the DOM menu. Emits no command
-    /// and starts no gesture.
-    pub(super) fn handle_right_click(&mut self, screen: Point) {
+    /// React to a right-click at `screen`, or to a finger held there. Resolve
+    /// the topmost hit to its group-selection target (`toile-menus`) and,
+    /// unless it is already part of the current selection, select just it.
+    ///
+    /// Where nothing unlocked lies, a locked element is selected alone, so its
+    /// menu unlocks it (`TOILE-UI-535`). With nothing at all, the selection
+    /// clears (empty-canvas menu). Then publish the selection scope for the DOM
+    /// menu, which opens at `keyed` when a finger asked for it. Emits no
+    /// command and starts no gesture.
+    pub(super) fn handle_right_click(
+        &mut self,
+        screen: Point,
+        keyed: Option<ambre_core::Point<Px<View>>>,
+    ) {
+        self.select_all_pending = false;
         let world = self.cam.screen_to_world() * screen;
-        match self.element_at(world) {
-            Some(hit) => {
-                let target = resolve_group_target(hit, &self.display, self.group_scope.as_ref());
-                if !self.selection.contains(&target) {
-                    self.selection = vec![target];
-                    self.arrows.clear();
-                }
-            }
-            // The context menu addresses elements only. A right-click off them
-            // drops the arrows, and offers no entry that would do nothing to
-            // them (`toile-connectors` section 6).
+        // A frame's title sits outside its box, as for a click (`TOILE-254`).
+        let under = |lock| {
+            super::hit::frame_title_at(&self.display, screen, &self.cam, lock)
+                .or_else(|| super::hit::topmost_of(&self.display.nodes, world, self.pick(), lock))
+        };
+        let target = match under(LockState::Unlocked) {
+            Some(hit) => Some(resolve_group_target(
+                hit,
+                &self.display,
+                self.group_scope.as_ref(),
+            )),
             None => {
-                self.selection.clear();
-                self.arrows.clear();
+                under(LockState::Locked).map(|hit| super::tool::locked_target(hit, &self.display))
             }
+        };
+        // The context menu addresses elements only. A right-click off them
+        // drops the arrows, and offers no entry that would do nothing to them
+        // (`toile-connectors` section 6).
+        let held = target.as_ref().is_some_and(|t| self.selection.contains(t));
+        if !held {
+            self.selection = target.into_iter().collect();
+            self.arrows.clear();
         }
         self.overlay_dirty = true;
-        self.publish_ctx_scope(None);
+        self.publish_ctx_scope(keyed);
     }
 
     /// Publish the current selection scope to the DOM context menu
@@ -103,7 +120,8 @@ impl ToileView {
     /// Tell the keyboard pipe whether a key on it is typed text
     /// (`TOILE-UI-393`). It is while an editor is open, or while a document
     /// embedded in the board holds the focus. It is already while a new text
-    /// waits for its editor (`TOILE-UI-528`). Otherwise a bare key arms a tool.
+    /// waits for its editor (`TOILE-UI-528`), and while the element selected
+    /// takes the character (`TOILE-UI-060`). Otherwise a bare key arms a tool.
     /// An embedded board leaves the pipe to the document around it.
     pub(super) fn sync_pipe_typing(&self) {
         if self.embedded {
@@ -112,6 +130,7 @@ impl ToileView {
         let typing = ambre_canvas::Typing::text_if(
             (self.editor.is_some() && !self.edit_closing)
                 || self.awaits_editor()
+                || self.types_into().is_some()
                 || self.embed_focus.current().is_some(),
         );
         if typing != self.text_input.typing() {
@@ -380,6 +399,10 @@ impl ToileView {
             &self.cam,
             canvas_origin,
         )
+        .map(|bar| super::floatbar::FloatBar {
+            lead: self.just_pasted.lead(&self.selection, &self.selection_data),
+            ..bar
+        })
     }
 
     /// Drain a single-field style edit the floating bar emitted (`toile-styles`)

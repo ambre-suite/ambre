@@ -24,7 +24,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-124` | `POST` | Typing MUST refresh the indicator while the member types, and let it expire once they stop. | this spec section 3 | `ambre_murmure::logic::watchers::tests::typing_refreshes_while_it_lasts_and_expires_once_it_stops`; `ambre_logic::channels::tests::a_sample_heard_shows_its_member_until_the_expiry_or_a_leave` -- one sample per typing period, and the view's tick ends it past the expiry | none | verified |
+| `MURMURE-124` | `POST` | Typing MUST refresh the indicator while the member types, and let it expire once they stop. | this spec section 3 | `ambre_murmure::logic::watchers::tests::typing_refreshes_while_it_lasts_and_expires_once_it_stops`; `ambre_logic::channels::tests::a_sample_heard_shows_its_member_until_the_expiry_or_a_leave` -- one sample per typing period, and the view's tick ends it past the expiry; `ambre_murmure::ui::view::state::tests::a_key_that_changes_the_draft_sends_a_typing_sample` -- a typed key sends it | none | verified |
 | `MURMURE-125` | `FRAME` | A typing indicator MUST NOT reach the history of any document. | this spec section 3; `SRV-089` | `ambre_logic::channels::tests::typing_leaves_as_an_ephemeral_and_writes_no_document`; `ambre_server::ws::handler::message::access_tests::a_presence_frame_leaves_the_history_untouched` -- no document moves, and the relay numbers no ephemeral | none | verified |
 
 ### 1.3 Watch a channel
@@ -112,8 +112,11 @@ The tick leaves from `crates/ambre-murmure/src/ui/view/outbox.rs` and the typing
 
 | Trigger | Behaviour |
 |---|---|
-| a keystroke in the composer | the typing indicator refreshes |
-| a channel open on screen | the member shows as present in it |
+| a keystroke in the composer | the typing indicator refreshes (`MURMURE-124`) |
+
+| Event | Behaviour |
+|---|---|
+| a channel open on screen | the member shows as present in it (`MURMURE-126`) |
 
 ---
 

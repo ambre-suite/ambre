@@ -237,6 +237,42 @@ fn each_alignment_chord_resolves_to_its_command() {
     assert_eq!(paragraph_align(BOLD), None);
 }
 
+/// `PROSE-UI-587`: each of the six chords resolves to the command of its
+/// level, and no other command of the table holds it. A style list reads the
+/// same chord for the row of the level, and none for a kind no chord sets.
+#[test]
+fn each_heading_chord_resolves_to_its_level() {
+    use crate::message::{HeadingLevel, ParagraphKind};
+    let mut keymap = Keymap::new();
+    bind_keys(&mut keymap);
+    let chords: Vec<KeyBinding> = COMMANDS
+        .iter()
+        .flat_map(|c| c.keybindings.iter().copied())
+        .collect();
+    let levels = [
+        ('1', HeadingLevel::H1),
+        ('2', HeadingLevel::H2),
+        ('3', HeadingLevel::H3),
+        ('4', HeadingLevel::H4),
+        ('5', HeadingLevel::H5),
+        ('6', HeadingLevel::H6),
+    ];
+    for (digit, level) in levels {
+        let chord = KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY_ALT,
+            ambre_commands::Key::Char(KeyChar::new(digit)),
+        );
+        assert_eq!(chord.to_string(), format!("Ctrl+Alt+{digit}"));
+        let id = keymap.resolve(chord).expect("the chord runs a command");
+        assert_eq!(heading_level(id), Some(level), "{digit}");
+        assert!(formats_selection(id), "{digit}");
+        assert_eq!(chords.iter().filter(|&&c| c == chord).count(), 1, "{digit}");
+        assert_eq!(kind_chord(ParagraphKind::Heading(level)), Some(chord));
+    }
+    assert_eq!(heading_level(BOLD), None);
+    assert_eq!(kind_chord(ParagraphKind::Body), None);
+}
+
 /// `PROSE-UI-056`: each control's chord resolves to the control's own
 /// id, and the id to one mark key.
 #[test]
@@ -457,4 +493,30 @@ fn the_headings_list_homes_in_the_status_bar_with_no_chord() {
     assert_eq!(declared[0].home, Home::StatusBar);
     assert!(declared[0].keybindings.is_empty());
     assert!(!CONTEXT_MENU.contains(&HEADINGS));
+}
+
+/// `CHROME-701`: a reader keeps each export and the palette. They get no
+/// import, no command of the creation bar that inserts, and no undo.
+#[test]
+fn the_page_of_a_reader_keeps_what_changes_no_document() {
+    for &id in READS {
+        assert!(
+            ambre_commands::find(COMMANDS, id).is_some(),
+            "{id:?} is in no table"
+        );
+    }
+    for row in FILE_MENU.exports {
+        assert!(READS.contains(&row.command), "{:?}", row.command);
+    }
+    assert!(READS.contains(&PALETTE));
+    for id in [
+        FILE_MENU.import,
+        UNDO,
+        REDO,
+        ambre_commands::shared::CUT,
+        ambre_commands::shared::PASTE,
+        INSERT_TABLE,
+    ] {
+        assert!(!READS.contains(&id), "{id:?}");
+    }
 }

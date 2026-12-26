@@ -40,15 +40,18 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-189` | `PRE` | A formatting gesture MUST carry at least one attribute the user changed. | this spec section 6 | `ambre_trame::logic::tests::group13::an_empty_style_patch_writes_nothing` -- no operation, no delta, and the undo after it takes back the edit before it | none | verified |
+| `TRAME-UI-302` | `POST` | Each style control of the context panel MUST write its own attribute on every selected cell, and no other attribute. | this spec section 4 | `ambre_app::shell::trame_entries::each_style_control_writes_its_own_attribute` -- the four toggles, the two alignments, the wrap, the font, the size and the two colours | none | verified |
 | `TRAME-316` | `POST` | A selection set to clip MUST store the clip on its cells, report it to the context panel, hand it to the grid and keep it across a reload. | this spec section 3; `TRAME-UI-211` | `ambre_trame::logic::tests::group13::a_cell_set_to_clip_keeps_its_clip` | none | verified |
 | `TRAME-093` | `POST` | Styling a selection MUST be one undo item, never one per cell. | this spec section 3 | `ambre_trame::logic::tests::group1::selection_style_is_a_single_undo` | none | verified |
 | `TRAME-094` | `POST` | Styling a selection MUST reach a peer as one delta that carries every cell. | this spec section 3 | `ambre_trame::logic::tests::group7::batched_formatting_broadcasts_complete_delta` | none | verified |
 | `TRAME-096` | `POST` | A cell returned to the default style MUST leave no style entry behind. | this spec section 6 | `ambre_trame::logic::tests::group13::a_cell_back_to_the_default_style_leaves_no_entry` | none | verified |
-| `TRAME-190` | `POST` | A border a user drew MUST reach the document and come back out to the grid. | this spec section 4 | `ambre_trame::logic::convergence_tests::concurrent_whole_cell_style_edits_do_not_blend_across_containers`; `::subset_style_edit_does_not_tear_a_whole_cell_rewrite` -- both carry a border preset through the gesture and compare the four resulting edges after a document exchange and a viewport read | none | verified |
-| `TRAME-099` | `POST` | A border preset MUST reach only the edges that preset names. | this spec section 4 | `ambre_trame::logic::tests::group13::a_border_preset_reaches_only_its_edges` -- the ten presets over a 3x3 selection, edge by edge | none | verified |
+| `TRAME-190` | `POST` | A border a user drew MUST reach the document and come back out to the grid. | this spec section 4 | `ambre_trame::logic::convergence_tests::concurrent_whole_cell_style_edits_do_not_blend_across_containers`; `::subset_style_edit_does_not_tear_a_whole_cell_rewrite` -- both carry a border preset through the gesture and compare the four resulting edges after a document exchange and a viewport read; `ambre_app::shell::trame_entries::each_border_preset_draws_the_edges_it_names` | none | verified |
+| `TRAME-099` | `POST` | A border preset MUST reach only the edges that preset names. | this spec section 4 | `ambre_trame::logic::tests::group13::a_border_preset_reaches_only_its_edges` -- the ten presets over a 3x3 selection, edge by edge; `ambre_app::shell::trame_entries::each_border_preset_draws_the_edges_it_names` | none | verified |
 | `TRAME-098` | `FRAME` | A cell a merge covers MUST NOT take a style of its own. | this spec section 3 | `ambre_trame::logic::tests::group13::a_covered_cell_takes_no_style` | none | verified |
 | `TRAME-191` | `FRAME` | Styling a selection MUST NOT change the value of any cell in it. | this spec section 2 | `ambre_trame::logic::tests::group13::styling_keeps_every_value` | none | verified |
+| `TRAME-UI-290` | `POST` | With the focus in the grid, a chord of the command table MUST do what its entry does: `Ctrl+B` flips bold and `Ctrl+I` flips italic. | this spec section 4; `UI-THREAD-037` | `ambre_trame::chrome_ui::each_chord_of_the_keymap_does_what_its_entry_does` -- wasm tier, each chord the keymap binds; `ambre_belt::trame_grid::tests::the_bold_and_italic_chords_style_the_cell_and_take_it_back` -- the real keys, on then off, the selection lost in between | none | verified |
 | `TRAME-192` | `FRAME` | Styling a selection MUST NOT move the cursor or change what is selected. | this spec section 4 | `ambre_trame::logic::tests::group13::styling_keeps_the_selection` | none | verified |
+| `TRAME-UI-294` | `FRAME` | With the focus in a text field of the chrome, `Ctrl+B` and `Ctrl+I` MUST NOT style a cell. | this spec section 4 | `ambre_trame::chrome_ui::each_chord_of_the_keymap_does_what_its_entry_does` -- wasm tier, the two chords in a text field | none | verified |
 | `TRAME-260` | `FAIL` | Given a size outside 1 to 409 points, a formatting gesture MUST be refused whole, MUST write nothing, and MUST tell the user. | this spec section 3; `TRAME-259` | `ambre_trame::logic::tests::group1::a_cell_size_outside_the_range_is_refused_at_the_command` -- 410, 4000 and half a point write nothing and raise one notice, and 409 is written | none | verified |
 | `TRAME-193` | `FAIL` | Given a cell the document cannot hold, a formatting gesture MUST tell the user, and MUST NOT draw a style it did not store. | this spec section 6 | `ambre_trame::logic::tests::group1::style_beyond_the_cap_is_refused_and_not_drawn` | none | verified |
 
@@ -83,7 +86,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 36 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 39 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -248,27 +251,27 @@ style that sets no field draws every cell as it is, so the form writes no rule (
 
 | Control | Emits | Reads back from |
 |---|---|---|
-| Bold, Italic | a `StaticKey<Commands>` on the shared command path, toggled against the reported state | `StyleApplied.bold`, `.italic` |
-| Underline, Strikethrough | a `StylePatch` with that one field inverted | the matching `CellStyle` field |
-| the wrap list: overflow, wrap, clip | a `StylePatch` with that one wrapping | `CellStyle.wrap` |
-| font family, font size | a `StylePatch`; the pickers are the shared controls of `ambre-spec-chrome.md`, which Toile's inspector also uses | `CellStyle.font`, `.size` |
-| text colour, fill colour | a `StylePatch` colour, or a reset to the theme default | `CellStyle.fg`, `.bg` |
-| horizontal, vertical alignment | a `StylePatch` alignment, from a popover of the three variants | `CellStyle.h_align`, `.v_align` |
-| number format, decimals | `features/ambre-spec-trame-number-formats.md section 3` | `CellStyle.format`, `.decimals` |
-| borders | a `BorderEdit`: one preset, one pen (style and colour) | nothing; the control is stateless |
-| merge, undo, redo | the shared `StaticKey<Commands>` for each | `StyleApplied.merged`, and the undo stack state |
+| Bold, Italic | a `StaticKey<Commands>` on the shared command path, toggled against the reported state | `StyleApplied.bold`, `.italic` (`TRAME-UI-302`) |
+| Underline, Strikethrough | a `StylePatch` with that one field inverted | the matching `CellStyle` field (`TRAME-UI-302`) |
+| the wrap list: overflow, wrap, clip | a `StylePatch` with that one wrapping | `CellStyle.wrap` (`TRAME-UI-302`) |
+| font family, font size | a `StylePatch`; the pickers are the shared controls of `ambre-spec-chrome.md`, which Toile's inspector also uses | `CellStyle.font`, `.size` (`TRAME-UI-302`) |
+| text colour, fill colour | a `StylePatch` colour, or a reset to the theme default | `CellStyle.fg`, `.bg` (`TRAME-UI-302`) |
+| horizontal, vertical alignment | a `StylePatch` alignment, from a popover of the three variants | `CellStyle.h_align`, `.v_align` (`TRAME-UI-302`) |
+| number format, decimals | `features/ambre-spec-trame-number-formats.md section 3` | `CellStyle.format`, `.decimals` (`TRAME-104`, `TRAME-105`) |
+| borders | a `BorderEdit`: one preset, one pen (style and colour) | nothing; the control is stateless (`TRAME-190`, `TRAME-099`) |
+| merge, undo, redo | the shared `StaticKey<Commands>` for each | `StyleApplied.merged`, and the undo stack state (`TRAME-130`, `TRAME-288`) |
 
 **Border presets, and the edges each takes.** A preset is additive: it sets its own edges and leaves
 the others. `None` is the exception and clears all four.
 
 | Preset | Edges it reaches |
 |---|---|
-| `All` | all four edges of every selected cell |
-| `Outline` | only the edges on the perimeter of the selection rectangle |
-| `Inner` | only the edges shared with another selected cell |
-| `InnerHorizontal`, `InnerVertical` | the shared edges on one axis |
-| `Top`, `Bottom`, `Left`, `Right` | that one perimeter edge |
-| `None` | all four, cleared |
+| `All` | all four edges of every selected cell (`TRAME-099`) |
+| `Outline` | only the edges on the perimeter of the selection rectangle (`TRAME-099`) |
+| `Inner` | only the edges shared with another selected cell (`TRAME-099`) |
+| `InnerHorizontal`, `InnerVertical` | the shared edges on one axis (`TRAME-099`) |
+| `Top`, `Bottom`, `Left`, `Right` | that one perimeter edge (`TRAME-099`) |
+| `None` | all four, cleared (`TRAME-099`) |
 
 A merge master resolves its perimeter against its whole span, not its top-left cell. An `Outline`
 over a selection containing a merge therefore follows the block (`TRAME-099`).

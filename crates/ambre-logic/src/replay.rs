@@ -122,13 +122,11 @@ impl LogicState {
     /// and its layout leaves first, so what the view holds by then is the
     /// content the loading screen waits for (`CHROME-673`).
     fn tell_ready(&mut self, document_id: Id<Document>) {
-        let Some(doc) = self.docs.get_mut(&document_id) else {
+        let Some(role) = self.docs.get(&document_id).map(|doc| doc.role) else {
             return;
         };
-        let role = doc.role;
-        if let Some(event) = doc.state.layout_event() {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
-        }
+        self.show_document(document_id);
+        self.tell_regained(document_id, role);
         self.send_to_ui(UiEvent::DocumentReady { document_id, role });
     }
 
@@ -175,7 +173,7 @@ impl LogicState {
             doc.state.admit_vouched(*peer, entry);
         }
         for event in doc.state.authored_lists() {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
+            self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
     }
 }

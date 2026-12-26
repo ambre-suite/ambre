@@ -2193,7 +2193,8 @@ impl Frame {
 /// The search box opens in the command bar and takes the caret
 /// (`MURMURE-213`). Its words ask the Logic thread, and the answer lists
 /// each match under its channel and the coverage (`MURMURE-149`). A match
-/// opens its channel, and Escape closes the box.
+/// opens its channel, and Escape closes the box. A field with no word asks
+/// nothing (`MURMURE-946`).
 #[wasm_bindgen_test]
 async fn the_search_box_asks_lists_and_opens_a_match() {
     let acme = Acme::new();
@@ -2211,6 +2212,13 @@ async fn the_search_box_asks_lists_and_opens_a_match() {
         Some(field.clone().into()),
         "the box takes the caret"
     );
+
+    frame.type_search("  ").await;
+    assert!(
+        frame.sent.get_untracked().is_empty(),
+        "no word asks nothing"
+    );
+    assert!(frame.query(".murmure-search-coverage").is_none());
 
     frame.type_search("budget").await;
     let asked = frame.sent.get_untracked();
@@ -3572,6 +3580,70 @@ async fn the_bubble_rests_clear_of_the_corner_and_opposite_a_followed_panel() {
     following.set(Following::Free);
     two_frames().await;
     assert_eq!(corner(), "bottom-right");
+    crate::call::where_from().set(None);
+    drop(handle);
+    root.remove();
+}
+
+/// `MURMURE-703`: the bubble follows a drag of its grip, and its release rests
+/// it in the nearest corner. A move with no press leaves it in place.
+#[wasm_bindgen_test]
+async fn a_drag_of_the_bubble_moves_it_to_the_nearest_corner() {
+    use super::call_bar::CallFloat;
+    use ambre_client_core::PanelSide;
+    use ambre_murmure::ui::call_controls::{CallPhase, Microphone};
+    let acme = Acme::new();
+    let frame = Frame::with(1025, MurmureRelay::new()).await;
+    frame.absorb(acme.members(&[])).await;
+    frame.absorb(acme.catalogue()).await;
+    frame.relay.pane.set(MurmurePane::channel(acme.board));
+    let root = frame.inner.create_element("div").unwrap();
+    frame.inner.body().unwrap().append_child(&root).unwrap();
+    let phase = RwSignal::new(CallPhase::InCall(Microphone::Live));
+    let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+    let side = RwSignal::new(PanelSide::Right);
+    let (pane, relay) = (frame.relay.pane, frame.relay);
+    crate::call::where_from().set(Some((acme.sales, crate::host::now())));
+    let handle = mount_to(root.clone().unchecked_into(), move || {
+        view! {
+            <CallFloat
+                pane=pane
+                phase=Signal::from(phase)
+                relay=relay
+                cover=cover
+                panel_side=Signal::from(side)
+            />
+        }
+    });
+    two_frames().await;
+    let within = |selector: &str| root.query_selector(selector).unwrap().unwrap();
+    let bubble = within(".murmure-call-float");
+    let raise = async |target: &web_sys::Element, kind: &str| {
+        let init = web_sys::PointerEventInit::new();
+        init.set_bubbles(true);
+        init.set_pointer_type("mouse");
+        init.set_client_x(200);
+        init.set_client_y(100);
+        let event = web_sys::PointerEvent::new_with_event_init_dict(kind, &init).unwrap();
+        target.dispatch_event(&event).unwrap();
+        two_frames().await;
+    };
+    raise(&bubble, "pointermove").await;
+    assert_eq!(bubble.get_attribute("data-dragging"), None);
+    raise(&within(".murmure-float-grip"), "pointerdown").await;
+    raise(&bubble, "pointermove").await;
+    assert_eq!(
+        bubble.get_attribute("data-dragging").as_deref(),
+        Some("true")
+    );
+    assert_eq!(computed(&bubble, "left"), "80px");
+    assert_eq!(computed(&bubble, "top"), "82px");
+    raise(&bubble, "pointerup").await;
+    assert_eq!(bubble.get_attribute("data-dragging"), None);
+    assert_eq!(
+        bubble.get_attribute("data-corner").as_deref(),
+        Some("top-left")
+    );
     crate::call::where_from().set(None);
     drop(handle);
     root.remove();

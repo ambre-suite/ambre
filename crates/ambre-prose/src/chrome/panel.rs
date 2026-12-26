@@ -763,7 +763,18 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             })
             .collect::<Vec<_>>()
     });
-    PanelContent {
+    // A reader gets the page as one line of text (`CHROME-698`).
+    let read = Signal::derive(move || {
+        vec![PanelSection::new(
+            panel::PAGE,
+            ambre_commands::tr!("Page"),
+            icondata::LuFileText,
+            move || {
+                view! { <p class="ambre-read-only">{move || panel::page_words(&page(), signals.ruler.with(|r| r.measure))}</p> }.into_any()
+            },
+        )]
+    });
+    let written = PanelContent {
         title: Signal::derive(move || match editing.get() {
             Some(_) => ambre_commands::tr!("Edit style").to_owned(),
             None => kind.get().title().to_owned(),
@@ -777,5 +788,6 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             ),
         }),
         sections,
-    }
+    };
+    ambre_chrome::PageAccess::here().panel(written, read)
 }

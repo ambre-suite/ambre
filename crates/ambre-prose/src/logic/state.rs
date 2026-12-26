@@ -161,17 +161,11 @@ pub struct ProseState {
     /// Sync-resolved `Id<User>`. Ephemeral: never in the CRDT, never persisted
     /// (`PROSE-058`). The name is cosmetic and decides nothing
     /// (`PRESENCE-004`).
-    pub(super) presence: HashMap<
-        Id<User>,
-        (
-            crate::message::CursorPosition,
-            Option<ambre_core::Validated<ambre_core::DisplayName>>,
-        ),
-    >,
+    pub(super) presence: HashMap<Id<User>, super::presence::PeerCaret>,
     /// Every user with a session open on this document, as far as this peer
     /// knows. A user joins on any frame that decodes and leaves on the relay's
-    /// word alone (`PRESENCE-014`). Apart from `presence`, which drops a caret
-    /// it cannot place.
+    /// word alone (`PRESENCE-014`). Apart from `presence`, which holds the
+    /// users with a caret alone.
     pub(super) live: std::collections::HashSet<Id<User>>,
     /// This session's last presence sample, re-sent to a newcomer.
     pub(super) last_frame: Option<ambre_core::Payload<ambre_core::EphemeralBytes>>,

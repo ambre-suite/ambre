@@ -725,6 +725,15 @@ primitives-driver:
     cargo -Z unstable-options -C / clippy --release --all-targets --manifest-path "{{justfile_directory()}}/crates/ambre-primitives/driver/Cargo.toml" -- -D warnings
     cargo -Z unstable-options -C / test --release --manifest-path "{{justfile_directory()}}/crates/ambre-primitives/driver/Cargo.toml"
 
+# The command gate (`ARCH-148`): each variant of a command type of Prose, Trame,
+# Toile and Murmure is built by a view, a chrome or the launcher, or excused by
+# one line of `specs/1-Foundations/ambre-commands.tsv`. It runs the driver of
+# the primitive gate over the shipped Wasm build of six crates.
+
+# each application command has a control that sends it, or a line that says why.
+commands:
+    cargo run -q -p ambre-primitives -- commands
+
 # Remove the lines that name no site, after a value was typed. No recipe adds
 # a line: a new one is a hand edit a reviewer reads (`ARCH-035`).
 primitives-prune:
@@ -857,6 +866,17 @@ schema-freeze:
 # each new frozen artifact traced to its seed at the commit that froze it.
 freeze-provenance:
     python3 scripts/freeze_provenance.py
+
+# A rule reads `verified` on a test that builds the command by hand, while the
+# key of that command does nothing. This gate follows the tests of each surface
+# row to the event they send (`ARCH-149`). It holds the rows a change adds or
+# edits, and every row of a caught-up application. It reads text and builds
+# nothing: under 2 s on 2026-12-26. `--report 2-Trame` prints the answer of
+# each row of one application.
+
+# each changed surface row proved from a real key, press or menu entry.
+entry-proof *flags:
+    python3 scripts/entry_proof.py {{flags}}
 
 # The boundaries neither rustc nor cargo reads, held by a scan of the text: a
 # stylesheet, a page, a shader and a string. The driver of `just primitives`

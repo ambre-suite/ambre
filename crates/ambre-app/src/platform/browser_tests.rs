@@ -395,6 +395,33 @@ fn a_letter_typed_with_altgr_runs_no_format_chord() {
     }
 }
 
+/// `Ctrl+Alt` with the key of a digit runs the command of its
+/// heading level. The key decides and not its character, so a French keyboard
+/// answers, where that key types a sign with no Shift. The browser keeps the
+/// key when `AltGr` types a sign there, and no command runs.
+#[wasm_bindgen_test]
+fn ctrl_alt_and_a_digit_set_a_heading_and_altgr_types_its_sign() {
+    use ambre_prose::ui::commands::HEADING_LEVELS;
+    let keys = [
+        ("1", "&", "\u{b9}", "Digit1"),
+        ("2", "\u{e9}", "~", "Digit2"),
+        ("3", "\"", "#", "Digit3"),
+        ("4", "'", "{", "Digit4"),
+        ("5", "(", "[", "Digit5"),
+        ("6", "-", "|", "Digit6"),
+    ];
+    for ((us, french, signed, code), (id, _)) in keys.into_iter().zip(HEADING_LEVELS) {
+        for typed in [us, french] {
+            let pressed = press_with_ctrl_alt(typed, code, |_| ());
+            assert_eq!(pressed, (vec![id], true), "Ctrl+Alt+{typed} on {code}");
+        }
+        let altgr = press_with_ctrl_alt(signed, code, |init| init.set_modifier_alt_graph(true));
+        assert_eq!(altgr, (Vec::new(), false), "AltGr types {signed}");
+        let held = press_with_ctrl_alt(us, code, |init| init.set_repeat(true));
+        assert_eq!(held, (Vec::new(), true), "{code} held down");
+    }
+}
+
 /// A held key sends its press again, and the format commands ignore each one.
 /// The browser gets none of them. Another chord repeats.
 #[wasm_bindgen_test]
@@ -511,6 +538,29 @@ fn a_pipe_that_is_not_typing_gives_its_keys_to_the_keymap() {
     assert!(!reads(), "a board with no editor open");
     pipe.set_typing(ambre_canvas::Typing::Text);
     assert!(reads(), "a board with an editor open");
+    pipe.element().remove();
+}
+
+/// `CHROME-702`: after a press of a control, the pipe of the page still says
+/// whether a character is text. A chord is a command from there.
+#[wasm_bindgen_test]
+fn a_character_off_the_pipe_is_text_when_the_pipe_takes_text() {
+    let document = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a document");
+    let body = document.body().expect("a body");
+    let button = document.create_element("button").expect("a button");
+    body.append_child(&button).expect("attached");
+    assert!(!reads_editable(&button, "n", false), "a page with no pipe");
+
+    let pipe = ambre_canvas::TextInput::create(&document, &body);
+    assert!(reads_editable(&button, "n", false));
+    assert!(!reads_editable(&button, "n", true), "a chord");
+    assert!(!reads_editable(&button, "Delete", false), "no character");
+    pipe.set_typing(ambre_canvas::Typing::Commands);
+    assert!(!reads_editable(&button, "n", false), "a tool key");
+    pipe.element().remove();
+    button.remove();
 }
 
 /// Whether `target_is_editable` reads `el` as a text field, for a key
@@ -564,4 +614,5 @@ fn a_modifier_chord_on_a_typing_pipe_is_the_pages() {
         "Ctrl+B in a chrome field"
     );
     field.remove();
+    pipe.element().remove();
 }

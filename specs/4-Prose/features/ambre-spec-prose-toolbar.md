@@ -99,7 +99,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-189` | `POST` | A heading or quote control MUST set its style on every block the selection covers. | this spec section 3; `PROSE-UI-102` | `ambre_prose::logic::selection::tests::a_heading_a_quote_and_the_body_land_on_every_block`; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the quote chip hands its kind to the view | none | verified |
 | `PROSE-UI-398` | `POST` | A pick of a style of the document MUST give it to every paragraph, heading and list item of the selection, in one commit. | this spec section 3; `PROSE-UI-189`; `PROSE-UI-397` | `ambre_prose::logic::selection::tests::a_style_of_the_document_lands_on_every_block_of_the_selection` -- both blocks, and one undo takes them back | none | verified |
 | `PROSE-UI-396` | `FAIL` | A pick of a style that is no paragraph style of the document MUST write nothing. | this spec section 3; `PROSE-UI-398` | `ambre_prose::logic::selection::tests::a_style_of_the_document_lands_on_every_block_of_the_selection` -- a character style writes no delta | none | verified |
-| `PROSE-UI-190` | `POST` | A colour or size control MUST apply its value to the whole selection, and a value the registry refuses MUST be shown to the author. | this spec section 3; `PROSE-FEAT-022` | `ambre_prose::logic::selection::tests::a_colour_a_highlight_and_a_size_reach_the_whole_selection` -- a size past the cap is refused, and the document is left as it was | none | verified |
+| `PROSE-UI-190` | `POST` | A colour or size control MUST apply its value to the whole selection, and a value the registry refuses MUST be shown to the author. | this spec section 3; `PROSE-FEAT-022` | `ambre_prose::logic::selection::tests::a_colour_a_highlight_and_a_size_reach_the_whole_selection` -- a size past the cap is refused, and the document is left as it was; `ambre_app::shell::prose_entries::the_size_and_the_colour_controls_mark_the_whole_selection` | none | verified |
 | `PROSE-UI-259` | `POST` | An alignment, line spacing or indent control MUST write its property on every block the selection covers, and one undo MUST take it back. | this spec section 3; `CHROME-173` | `ambre_prose::logic::selection::tests::a_paragraph_property_over_two_blocks_is_one_undo_item`; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the alignment and the left indent each hand one paragraph write | none | verified |
 | `PROSE-UI-260` | `POST` | A list control MUST turn every paragraph of the selection into a list item, and the body control MUST turn each back, its text kept. | this spec section 3; `features/ambre-spec-prose-lists.md` | `ambre_prose::logic::selection::tests::a_selection_becomes_a_list_and_back` -- each direction is one undo item; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the List chip hands a bulleted list to the view | none | verified |
 | `PROSE-UI-264` | `FAIL` | A paragraph style the tree cannot hold where one block of the selection sits MUST refuse the whole command, and MUST write nothing. | this spec section 3; `PROSE-095` | `ambre_prose::logic::selection::tests::a_heading_inside_a_list_item_refuses_the_whole_command` | none | verified |
@@ -110,6 +110,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-191` | `POST` | Superscript, subscript and clearing the formatting MUST each reach a control of the context panel. | `ambre-spec-prose-schema.md section 3`; `CHROME-164` | `ambre_prose::tests::chrome_panel::superscript_subscript_and_clearing_reach_a_control_of_the_panel` -- wasm tier, the three controls show over a selection and each hands its id to the view; `ambre_prose::logic::marks::tests::superscript_from_the_panel_applies_and_reads_back_on`; `ambre_prose::logic::marks::tests::clearing_a_selection_over_two_blocks_is_one_undo_item` | none | verified |
 | `PROSE-UI-252` | `POST` | A page control of the context panel MUST write the format, the orientation or a margin of the document, and one undo MUST take that write back. | `ambre-spec-prose-schema.md section 3`; `CHROME-163`; `CHROME-203` | `ambre_prose::tests::chrome_panel::a_page_control_hands_the_whole_format_to_the_view` -- wasm tier, a margin stepper and the orientation each hand the whole format, one field changed; `ambre_prose::logic::bands::tests::a_page_write_sets_the_whole_format_and_one_undo_takes_it_back` -- the command writes the format, the layout is measured on it, one undo restores the page | none | verified |
 | `PROSE-UI-254` | `POST` | Clearing the formatting MUST remove all inline formatting over the whole selection, and one undo MUST take it back, whatever the number of blocks. | `ambre-spec-prose-schema.md section 3`; `PROSE-UI-191` | `ambre_prose::logic::marks::tests::clearing_a_selection_over_two_blocks_is_one_undo_item` -- bold and italic over two blocks clear in one command, and one undo puts both back | none | verified |
+| `PROSE-UI-575` | `POST` | Each act of the pairs of section 4 MUST come off by its control, after the document is loaded again. | this spec section 4, the pairs | `ambre_prose::ui::opposites_tests::a_ticked_box_is_cleared_after_the_document_is_opened_again`; `ambre_prose::ui::opposites_tests::a_table_and_its_lines_leave_after_the_document_is_opened_again`; `ambre_prose::ui::opposites_tests::merged_cells_come_apart_after_the_document_is_opened_again`; `ambre_prose::ui::opposites_tests::a_mark_comes_off_after_the_document_is_opened_again`; `ambre_prose::ui::opposites_tests::the_suggestion_mode_is_left_by_its_control` -- each acts from a press or an entry offered there, opens the document from its stored bytes with no caret, and takes the act back; `ambre_belt::prose::tests::leave::a_document_one_member_left_opens_for_both` -- the owner who stays opens and writes it after a reload, and the member invited back reads it all; `ambre_prose::tests::chrome_table::each_entry_of_the_cell_menu_reports_its_command` -- wasm tier, a press on each entry | none | verified |
 
 ### 1.5 Indent and leave a list over a selection
 
@@ -142,7 +143,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-333` | `OBS` | On a phone, a selection or a caret in the page MUST NOT show the context panel. | this spec section 3, the phone text bar; `CHROME-459` | `ambre_app::shell::prose_phone::a_prose_phone_holds_the_panel_back_until_asked` -- wasm tier, frames of 370 and 800 px under the shell stylesheet: a held sheet hides the panel on the phone alone | none | verified |
-| `PROSE-UI-334` | `OBS` | While text is selected or the caret is in the page, the text bar MUST show Bold, Italic, Underline, Link and Bulleted list, then `Aa`, then the key that hides the keyboard, in that order. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::the_phone_text_bar_follows_the_mockup` -- wasm tier, the order of the seven buttons over a selection and over a caret, and no bar with neither | none | verified |
+| `PROSE-UI-334` | `OBS` | While text is selected or the caret is in the page, the text bar MUST show Bold, Italic, Underline, Link and Bulleted list, then `Aa`, then the key that hides the keyboard, in that order. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::the_phone_text_bar_follows_the_mockup` -- wasm tier, the order of the seven buttons over a selection and over a caret, and no bar with neither; `ambre_app::shell::prose_entries::the_phone_text_bar_acts_on_the_selection` | none | verified |
 | `PROSE-UI-335` | `OBS` | Bold, Italic, Underline and Link of the text bar MUST each report the state of the whole selection. | this spec section 3, the phone text bar; `PROSE-UI-054` | `ambre_prose::tests::chrome_ui::the_phone_text_bar_follows_the_mockup` -- wasm tier, on, mixed and off read from the marks of the selection | none | verified |
 | `PROSE-UI-336` | `OBS` | While the context panel shows as a sheet, the text bar MUST NOT show. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::aa_opens_the_sheet_and_hides_the_keyboard` -- wasm tier, the bar leaves with the open sheet and comes back once it closes | none | verified |
 | `PROSE-UI-337` | `OBS` | The text bar MUST rest on the top edge of the on-screen keyboard, as the visual viewport reports it. | this spec section 3, the phone text bar | `ambre_chrome::keyboard::tests::the_inset_is_the_strip_the_visual_viewport_leaves_at_the_bottom` -- the inset with no keyboard, under a keyboard and under a scrolled visual viewport | none | verified |
@@ -183,7 +184,7 @@ status values are normative in `ambre-spec-template.md`.
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 105 `verified`, 1 `unimplemented`. Every row runs on the host against the view
+* **Verification.** 106 `verified`, 1 `unimplemented`. Every row runs on the host against the view
   state and the Logic thread, with no browser. The wasm tier adds the bar and the panel elements:
   their controls, their order and the value each hands to the view. The glyphs take the size, the
   font, the colour and the highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
@@ -269,6 +270,7 @@ keyboard chord invokes. That id resolves to one command of the plane
 | the font, size, colour and highlight controls of the panel | `MarkSelection`, with the `ff`, `fs`, `fg` or `bg` key |
 | the alignment, line spacing and indent controls of the panel | `SetSelectionParagraph`, naming the one property |
 | the paragraph style list, the heading, quote, body and list chips | `SetSelectionKind`, on every paragraph, heading and list item the selection covers |
+| the chord of a heading level | `ToggleSelectionHeading`, on the same blocks (`PROSE-UI-588`) |
 | the two indent steps of the panel | `IndentSelection`: a list item changes level, another block moves 36 pt of left indent (`PROSE-UI-267`) |
 | the comment of the creation bar | opens the comment field under the bar, over a selection alone; Enter sends `AddComment` over the part of the selection in its first block |
 | the body font and the heading font, with no selection | `SetDefaultFont`, naming the font; the Body font entry of the heading picker sends no family, which deletes the key |
@@ -407,17 +409,28 @@ it names cites the reason the table gives.
 
 | Trigger | What happens |
 |---|---|
-| a pointer release leaving a non-empty selection | the bar appears above it |
-| a keyboard selection reaching a non-empty range | the same |
-| the selection is emptied, or a click lands outside it | the bar disappears |
-| a control | applies or removes the formatting on the whole selection |
+| a pointer release leaving a non-empty selection | the bar appears above it (`PROSE-UI-053`) |
+| a keyboard selection reaching a non-empty range | the same (`PROSE-UI-053`) |
+| the selection is emptied, or a click lands outside it | the bar disappears (`PROSE-UI-100`) |
+| a control | applies or removes the formatting on the whole selection (`PROSE-UI-098`, `PROSE-UI-102`) |
 | Copy formatting, then a selection | the selection takes the format, once, or until Escape after a second press (`PROSE-UI-533`, `PROSE-UI-534`) |
-| the overflow control | reveals the controls the bar has no room for |
 | a phone, a selection or a caret | the format bar shows no control, and the text bar rests on the keyboard (`PROSE-UI-334`, `PROSE-UI-339`) |
 | `Aa` of the text bar | the context panel opens as a sheet, and the keyboard hides (`PROSE-UI-343`) |
 
 The element, its keyboard order and its dismissal are the shared chrome toolkit's, and are not
 respecified here (`ambre-spec-chrome.md`).
+
+**The pairs.** Each act has a control that takes it back in a later session. An undo is not one.
+
+| Act | What takes it back |
+|---|---|
+| tick a box of a checklist | a second press on the box (`PROSE-UI-575`, `PROSE-UI-570`) |
+| insert a table, a row or a column | delete it (`PROSE-UI-575`, `PROSE-UI-486`) |
+| merge cells | unmerge (`PROSE-UI-575`) |
+| set a mark | the same control (`PROSE-UI-575`) |
+| suggest changes | the same control, in the session that set the mode (`PROSE-UI-575`, `PROSE-UI-332`) |
+| leave a shared document | an owner invites the member again (`PROSE-UI-575`, `SYNC-141`) |
+
 
 ---
 
@@ -450,3 +463,5 @@ respecified here (`ambre-spec-chrome.md`).
 * **The anchor has no rule when the selection leaves the window.** A selection scrolled off screen
   keeps an anchor with no pixels under it. Nothing says whether the bar hides, sticks to the
   edge or follows the anchor out of view.
+* **No control opens a resolved comment again, or deletes one.** It lands with the
+  `A reviewer finishes a review` Story (`ambre-roadmap.md`).

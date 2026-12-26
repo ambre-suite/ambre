@@ -20,8 +20,8 @@ use super::tables::{
     creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
 };
 use ambre_bus::DocType;
-use ambre_chrome::Show;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
+use ambre_chrome::{Show, WriterOnly};
 use ambre_core::{Commands, StaticKey};
 
 /// Perform the half of a followed link that leaves the board (`TOILE-065`,
@@ -78,10 +78,6 @@ pub(crate) fn AppRoot() -> impl IntoView {
         current_doc,
         filter_popover,
         filter_values,
-        find_state,
-        find_result,
-        find_state_toile,
-        find_result_toile,
         booted,
         prose_figures,
         prose_zoom,
@@ -144,6 +140,21 @@ pub(crate) fn AppRoot() -> impl IntoView {
         toile_relay,
         murmure_relay,
     } = use_context::<Wiring>().expect("Wiring provided by mount_shell");
+
+    // Each surface below reads what the role of the user allows
+    // (`CHROME-696`). A new document starts from the role this page knows.
+    provide_context(commands.access);
+    {
+        let to_logic = to_logic.clone();
+        Effect::new(move |_| {
+            let known = current_doc
+                .get()
+                .map(|document_id| to_logic.writing(document_id));
+            commands
+                .access
+                .set(known.unwrap_or(ambre_chrome::Writing::Allowed));
+        });
+    }
 
     // The reactive client route, used only to show/hide the landing overlay.
     let location = use_location();
@@ -445,6 +456,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         }),
     });
 
+    let find = commands.find();
+
     // A panel's intent becomes its application's command in that application's
     // crate (`ARCH-018`). The shell only sends it to the routed document.
     let trame = {
@@ -487,25 +500,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |req| trame(TrameIntent::Sort(req))
     });
-    let on_find = Callback::new({
-        let trame = trame.clone();
-        move |q| trame(TrameIntent::Find(q))
-    });
-    let on_find_toile = Callback::new({
-        let toile = toile.clone();
-        move |q| toile(ToileIntent::Find(q))
-    });
     let on_present_intent = Callback::new({
         let toile = toile.clone();
         move |intent| toile(ToileIntent::Present(intent))
-    });
-    let on_replace = Callback::new({
-        let trame = trame.clone();
-        move |r| trame(TrameIntent::Replace(r))
-    });
-    let on_replace_all = Callback::new({
-        let trame = trame.clone();
-        move |r| trame(TrameIntent::ReplaceAll(r))
     });
     let on_sheet_activate = Callback::new({
         let trame = trame.clone();
@@ -562,9 +559,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
             murmure_relay.menu_entries().get()
         } else {
             let scope = ctx_scope.get();
-            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link, &|id| {
-                counted_title.run(id)
-            })
+            trame_chrome::context_entries_for(
+                scope.scope,
+                filter_active.get(),
+                scope.link,
+                scope.merged,
+                &|id| counted_title.run(id),
+            )
         }
     });
 
@@ -901,6 +902,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             // docked to either side covers none of it (`CHROME-153`). A board
             // that presents shows none.
             <CanvasOverlay slot>
+                // The find panel, one for the three document applications
+                // (`FIND-016`). A Murmure page has none.
+                {find.map(|port| view! { <ambre_chrome::FindPanel port=port /> })}
                 {if boot_is_toile {
                     let phone_surfaces = phone_surfaces.clone();
                     view! {
@@ -1012,6 +1016,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         />
 
         <super::super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) account=account_settings />
+
+        <super::super::deletion_dialog::DeletionDialog to_logic=to_logic.clone() me=me docs=docs murmure=murmure_relay />
 
         // A row of Export whose label ends on an ellipsis asks its options
         // here first (`CHROME-303`).
@@ -1160,16 +1166,18 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ContextMenu pos=ctx_menu entries=ctx_entries on_command=on_command title=ctx_title count=ctx_count />
 
         // Shared filter popover (`trame-shared-filter`), under the active column.
-        <trame_chrome::FilterPopover
-            state=filter_popover
-            values=filter_values
-            on_apply=on_filter_apply
-            on_command=on_command
-        />
+        <WriterOnly>
+            <trame_chrome::FilterPopover
+                state=filter_popover
+                values=filter_values
+                on_apply=on_filter_apply
+                on_command=on_command
+            />
 
-        // The dropdown of a list cell (`trame-cell-editing`), under the cell
-        // on a desktop and a sheet on a phone. A pick writes its value.
-        <trame_chrome::CellListPopover list=trame_relay.data.list on_data=on_cell_pick />
+            // The dropdown of a list cell (`trame-cell-editing`), under the cell
+            // on a desktop and a sheet on a phone. A pick writes its value.
+            <trame_chrome::CellListPopover list=trame_relay.data.list on_data=on_cell_pick />
+        </WriterOnly>
 
         // The command palette (`CHROME-008`): every command the booted
         // application declares, searchable, whether or not a menu shows it. One
@@ -1186,25 +1194,6 @@ pub(crate) fn AppRoot() -> impl IntoView {
             shell=palette_shell(booted)
             on_shell=on_shell_row
         />
-        // Find panel, pinned top-right. Trame ships `trame-find-replace`;
-        // Toile ships a find-only panel (`toile-find`). The booted app kind
-        // is fixed per page load, so exactly one is mounted.
-        {(!boot_is_toile).then(|| view! {
-            <trame_chrome::FindReplace
-                state=find_state
-                result=find_result
-                on_find=on_find
-                on_replace=on_replace
-                on_replace_all=on_replace_all
-            />
-        })}
-        {boot_is_toile.then(|| view! {
-            <toile_chrome::FindPanel
-                state=find_state_toile
-                result=find_result_toile
-                on_find=on_find_toile
-            />
-        })}
         // Toile presenter overlay panel (toile-presentation): speaker notes +
         // navigation, shown while presentation mode is active. Visibility is
         // driven by the `present_toile` signal (mirrored from PresentModeChanged);
@@ -1267,16 +1256,18 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // selection.
         {boot_is_toile.then(|| view! {
             <toile_chrome::EditingSurfaces present=present_toile>
-                <toile_chrome::SelectionToolbar
-                    bar=toile_float_bar
-                    cover=shell_cover
-                    sheet=phone_sheet
-                    model=toile_style_model
-                    on_command=on_command
-                    on_style=Callback::new(move |s: toile_chrome::StyleEdit| {
-                        toile_quick_style.set(Some(s))
-                    })
-                />
+                <WriterOnly>
+                    <toile_chrome::SelectionToolbar
+                        bar=toile_float_bar
+                        cover=shell_cover
+                        sheet=phone_sheet
+                        model=toile_style_model
+                        on_command=on_command
+                        on_style=Callback::new(move |s: toile_chrome::StyleEdit| {
+                            toile_quick_style.set(Some(s))
+                        })
+                    />
+                </WriterOnly>
             </toile_chrome::EditingSurfaces>
         })}
 
@@ -1295,12 +1286,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         toile_comments.intent.set(Some(i))
                     })
                 />
-                <toile_chrome::CommentComposer
-                    draft=toile_comments.draft
-                    on_intent=Callback::new(move |i: toile_chrome::CommentIntent| {
-                        toile_comments.intent.set(Some(i))
-                    })
-                />
+                <WriterOnly>
+                    <toile_chrome::CommentComposer
+                        draft=toile_comments.draft
+                        on_intent=Callback::new(move |i: toile_chrome::CommentIntent| {
+                            toile_comments.intent.set(Some(i))
+                        })
+                    />
+                </WriterOnly>
             </toile_chrome::EditingSurfaces>
         })}
 
@@ -1308,28 +1301,32 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // (`CHROME-246`): the shared format bar, at the anchor the view
         // publishes.
         {boot_is_trame.then(|| view! {
-            <trame_chrome::RangeBar
-                anchor=range_bar
-                style=style_state
-                theme=theme_sig
-                on_command=on_command
-                on_style=on_style
-            />
+            <WriterOnly>
+                <trame_chrome::RangeBar
+                    anchor=range_bar
+                    style=style_state
+                    theme=theme_sig
+                    on_command=on_command
+                    on_style=on_style
+                />
+            </WriterOnly>
         })}
 
         // Prose annotations: the comment panel and the suggestion popover,
         // both DOM chrome (`PROSE-UI-050`, `PROSE-UI-052`).
         {boot_is_prose.then(|| view! {
             <ambre_prose::chrome::ProseCommentsPanel signals=prose_signals />
-            <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
-            <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
-            <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
-            <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
-            <ambre_prose::chrome::ProseTextBar signals=prose_signals />
+            <WriterOnly>
+                <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
+                <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
+                <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
+                <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
+                <ambre_prose::chrome::ProseTextBar signals=prose_signals />
+            </WriterOnly>
         })}
 
         // The deck panel (`toile-presentation`): the surface that adds a frame
@@ -1338,18 +1335,20 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // read back from the board, and hands each edit to it as one intent.
         {boot_is_toile.then(|| view! {
             <toile_chrome::EditingSurfaces present=present_toile>
-                <toile_chrome::DeckPanel
-                    state=toile_deck.panel
-                    view=toile_deck.view
-                    on_intent=Callback::new(move |i: toile_chrome::DeckIntent| {
-                        toile_deck.intent.set(Some(i))
-                    })
-                />
+                <WriterOnly>
+                    <toile_chrome::DeckPanel
+                        state=toile_deck.panel
+                        view=toile_deck.view
+                        on_intent=Callback::new(move |i: toile_chrome::DeckIntent| {
+                            toile_deck.intent.set(Some(i))
+                        })
+                    />
+                </WriterOnly>
             </toile_chrome::EditingSurfaces>
         })}
 
         // Multi-column sort dialog (`trame-sort`), from "Sort range...".
-        <trame_chrome::SortDialog state=sort_dialog on_apply=on_sort_apply />
+        <WriterOnly><trame_chrome::SortDialog state=sort_dialog on_apply=on_sort_apply /></WriterOnly>
 
         // Live-region toast host (announces transient messages politely).
         <ToastHost toasts=toasts />

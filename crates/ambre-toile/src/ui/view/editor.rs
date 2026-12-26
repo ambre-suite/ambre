@@ -174,6 +174,9 @@ impl ToileView {
     /// Open the inline editor on a connector's caption (`toile-connectors`).
     /// No-op for an arrow that is not on screen.
     pub(super) fn open_label_editor(&mut self, id: Id<Connector>) {
+        if !self.outbox.ask_write(self.document_id) {
+            return;
+        }
         let Some(c) = self.find_connector(&id) else {
             return;
         };
@@ -194,6 +197,9 @@ impl ToileView {
     /// Open the inline editor on a frame's title (`TOILE-261`). No-op for a
     /// frame that has left the culled set.
     pub(super) fn open_frame_title_editor(&mut self, id: Id<Element>) {
+        if !self.outbox.ask_write(self.document_id) {
+            return;
+        }
         let Some(e) = self.find_element(&id) else {
             return;
         };
@@ -231,9 +237,6 @@ impl ToileView {
         self.text_input.focus();
     }
 
-    /// The single selected Sticky / Text element, if the selection is exactly one
-    /// such element (the target of type-to-edit, `toile-text-editing`). `None` for
-    /// an empty, multi, or non-text selection.
     /// Run the command a chord of the panel names, as a press of its row
     /// does (`CHROME-345`).
     #[cfg(any(test, target_arch = "wasm32"))]
@@ -254,19 +257,37 @@ impl ToileView {
         true
     }
 
+    /// The single selected Sticky / Text element, if the selection is exactly one
+    /// such element (the target of type-to-edit, `toile-text-editing`). `None` for
+    /// an empty, multi, or non-text selection.
+    ///
+    /// A locked element is none: it refuses the write, so its editor would
+    /// lose what the user types (`TOILE-UI-542`).
     pub(super) fn single_editable_selection(&self) -> Option<Id<Element>> {
         let [id] = self.selection.as_slice() else {
             return None;
         };
         self.find_element(id)
-            .filter(|e| e.kind.carries_body())
+            .filter(|e| e.kind.carries_body() && !e.locked.is_locked())
             .map(|_| id.clone())
+    }
+
+    /// The element a character key opens for typing (`TOILE-UI-060`). None
+    /// while a select-all is about to replace the selection.
+    pub(super) fn types_into(&self) -> Option<Id<Element>> {
+        if self.awaits_select_all() {
+            return None;
+        }
+        self.single_editable_selection()
     }
 
     /// Open the inline editor on a note, a text or a shape with an area
     /// (`toile-text-editing`, `TOILE-UI-184`). No-op for any other kind or an
     /// unknown id.
     pub(super) fn open_editor(&mut self, id: Id<Element>) {
+        if !self.outbox.ask_write(self.document_id) {
+            return;
+        }
         let editor = {
             let Some(e) = self.find_element(&id) else {
                 return;

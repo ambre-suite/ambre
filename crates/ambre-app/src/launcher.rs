@@ -193,8 +193,6 @@ pub fn main() {
     let sel_stats_toile = RwSignal::new(None::<toile_chrome::SelStats>);
     // The find counters of both applications. The view keeps the match set,
     // so it alone writes them (`UI-THREAD-003`).
-    let find_result = RwSignal::new(None::<trame_chrome::FindPosition>);
-    let find_result_toile = RwSignal::new(None::<ambre_toile::message::FindResults>);
     // Presenter overlay panel signals (toile-presentation). The board view
     // publishes the mode; the switchboard fills the slide signals from the
     // enriched `SlideChanged`. Created here and passed to the shell.
@@ -316,7 +314,7 @@ pub fn main() {
         look: grid_look,
         active_sheet,
         filter_active,
-        find_result,
+        find: trame_chrome::find_port(),
         view_cmd: RwSignal::new(None),
         cover: shell_cover,
         followed: trame_followed,
@@ -341,7 +339,7 @@ pub fn main() {
         set_link: toile_set_link,
         followed_link: toile_followed_link,
         present_mode: present_toile,
-        find_result: find_result_toile,
+        find: toile_chrome::BoardFind::new(),
         cover: shell_cover,
     };
 
@@ -682,6 +680,7 @@ pub fn main() {
         pending: RwSignal::new(None),
     };
     let mut busy_notice = switchboard::BusyNotice::default();
+    let mut named_roles = switchboard::NamedRoles::default();
     let mut perf_cadence = switchboard::PerfCadence::default();
     // The relay's decisions, and the state they keep across frames.
     let mut decisions = switchboard::Switchboard::new(if boot_is_murmure {
@@ -857,6 +856,7 @@ pub fn main() {
                 relayed = true;
                 host::mark(ambre_prose::ui::probe::ProbeName::Relay);
             }
+            commands.hear_roles(&ev, &mut named_roles);
             // Fan a nested child's stream out to its own view queues, and skip
             // every top-level chrome mirror below. A child's events must not
             // drive the parent's formula bar, zoom chip or status band. Only a
@@ -889,6 +889,9 @@ pub fn main() {
                 }
                 devices::Heard::Other => {}
             }
+            if home_state.deletion.hear(&ev, &relay_tx) {
+                continue;
+            }
             // Each application's chrome, then Murmure's, from this event.
             chrome_mirror.mirror(&ev);
             murmure_mirror.mirror(&ev);
@@ -916,7 +919,7 @@ pub fn main() {
             for effect in decisions.service(&ev, shown, &murmure_relay) {
                 match effect {
                     switchboard::Effect::Notice(notice) => {
-                        toasts.raise(notice.kind, notice.voice, notice.text)
+                        toasts.raise(notice.kind, notice.voice, notice.text);
                     }
                     // Under a retention, a failed open may show the card of
                     // an expiry in place of the warning. The document was
@@ -969,6 +972,9 @@ pub fn main() {
                         if theme != settings_theme.get() {
                             platform::set_theme(&settings_theme, theme);
                         }
+                        home_state
+                            .deletion
+                            .act(|flow| flow.marked(settings.account_end));
                         account_settings.set(Some(settings.clone()));
                         // Another device, or the picker, moved the language:
                         // every label redraws (`SETTINGS-037`).
@@ -1031,7 +1037,13 @@ pub fn main() {
                     } => gate.identify(display_name.clone(), email.clone()),
                     switchboard::Effect::RefuseSeal(weakness) => commands.refuse_seal(weakness),
                     switchboard::Effect::Arrive(arrived) => {
-                        gate.arrival.set(arrived.after(signin::take_exit()));
+                        let exit = signin::take_exit();
+                        // The page that left held its store open, which this
+                        // one does not: the delete ends here.
+                        if exit == Some(keys_gate::Exit::AccountDeleted) {
+                            wasm_bindgen_futures::spawn_local(crate::persist::finish_erase());
+                        }
+                        gate.arrival.set(arrived.after(exit));
                     }
                     switchboard::Effect::SignInRefused(cause) => {
                         gate.arrival
@@ -1163,6 +1175,12 @@ pub fn main() {
             ));
         }
 
+        // A write of a reader did not leave, and nothing was drawn. One
+        // notice stands however many letters they type (`BUS-050`).
+        if relay_tx.take_read_only_attempt() {
+            toasts.raise_once(ambre_chrome::ToastKind::Info, shell::read_only_words());
+        }
+
         // Raise what the view could not show on the board.
         for message in notice_pump.take() {
             toasts.warning(message);
@@ -1260,9 +1278,9 @@ pub fn main() {
     let ch_tr_zoom = RwSignal::new(Scale::<Doc, View>::ONE);
     let ch_tr_active_sheet = RwSignal::new(Id::<Sheet>::from_text(String::new()));
     let ch_tr_filter_active = RwSignal::new(trame_chrome::SheetFilter::Unfiltered);
-    let ch_tr_find_result = RwSignal::new(None::<trame_chrome::FindPosition>);
+    let ch_tr_find = trame_chrome::find_port();
     let ch_toile_present = RwSignal::new(PresentMode::Editing);
-    let ch_toile_find_result = RwSignal::new(None::<ambre_toile::message::FindResults>);
+    let ch_toile_find = toile_chrome::BoardFind::new();
     let make_child_fn = move |document_id: Id<Document>,
                               doc_type: ambre_bus::DocType,
                               size: ambre_draw::Size,
@@ -1308,7 +1326,7 @@ pub fn main() {
                         set_link: ch_toile_set_link,
                         followed_link: ch_toile_followed_link,
                         present_mode: ch_toile_present,
-                        find_result: ch_toile_find_result,
+                        find: ch_toile_find,
                         // An embedded board shows no palette or bar of its
                         // own, so nothing covers it.
                         cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
@@ -1350,7 +1368,7 @@ pub fn main() {
                         look: RwSignal::new(ambre_trame::ui::grid::GridLook::default()),
                         active_sheet: ch_tr_active_sheet,
                         filter_active: ch_tr_filter_active,
-                        find_result: ch_tr_find_result,
+                        find: ch_tr_find,
                         view_cmd: RwSignal::new(None),
                         cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
                         followed: trame_followed,
@@ -1462,6 +1480,11 @@ fn leave_tab(keeper: host::DraftKeeper, exit: keys_gate::Exit) {
     platform::forget_boot_hint();
     wasm_bindgen_futures::spawn_local(async move {
         keeper.written().await;
+        // No later sign-in could open the copies of a deleted account
+        // (`CHROME-683`).
+        if exit == keys_gate::Exit::AccountDeleted {
+            crate::persist::erase_last_store().await;
+        }
         signin::leave_session(exit, || {
             if let Some(window) = web_sys::window() {
                 let _ = window.location().replace("/");

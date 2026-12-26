@@ -16,29 +16,29 @@ fn key(byte: u8) -> StoreKey {
     MasterSeed::from_array([byte; 32]).derive_store_key()
 }
 
-/// The sealed form of `name`, as the relay's JSON writes it.
-fn wire(name: DeviceName, of: &Id<Session>, key: &StoreKey) -> serde_json::Value {
-    serde_json::to_value(seal(name, of, key).unwrap()).unwrap()
-}
-
 /// The answer of the relay: this session named `mine`, and a phone.
 fn list(
     here: Id<Session>,
-    mine: serde_json::Value,
+    mine: Option<Encoded<SealedDevice>>,
     there: Id<Session>,
     key: &StoreKey,
-) -> serde_json::Value {
-    let mut own = serde_json::json!({
-        "id": here.to_string(), "signed_in_at": 3_600_000_u64, "last_used_at": 7_200_000_u64,
-    });
-    if !mine.is_null() {
-        own["name"] = mine;
-    }
-    serde_json::json!([
-            own,
-            { "id": there.to_string(), "name": wire(PHONE, &there, key),
-              "last_used_at": 3_600_000_u64 },
-    ])
+) -> Vec<u8> {
+    let hour = ambre_core::Instant::new;
+    let rows = [
+        SessionRow {
+            id: here,
+            name: mine,
+            signed_in_at: Some(hour(3_600_000)),
+            last_used_at: hour(7_200_000),
+        },
+        SessionRow {
+            id: there,
+            name: seal(PHONE, &there, key),
+            signed_in_at: None,
+            last_used_at: hour(3_600_000),
+        },
+    ];
+    postcard::to_allocvec(rows.as_slice()).unwrap()
 }
 
 const ROOT: &str = "https://relay.test/api/sessions";
@@ -49,17 +49,12 @@ const ROOT: &str = "https://relay.test/api/sessions";
 async fn a_device_names_itself_once() {
     let (here, there) = (Id::<Session>::mint(), Id::<Session>::mint());
     let key = key(7);
-    let named = wire(LAPTOP, &here, &key);
-    let stale = wire(PHONE, &here, &key);
-    for (mine, writes) in [
-        (serde_json::Value::Null, true),
-        (stale, true),
-        (named, false),
-    ] {
-        let relay = Scripted::new([
-            Ok((200, list(here, mine, there, &key))),
-            Ok((204, serde_json::Value::Null)),
-        ]);
+    let named = seal(LAPTOP, &here, &key);
+    let stale = seal(PHONE, &here, &key);
+    for (mine, writes) in [(None, true), (stale, true), (named, false)] {
+        let relay = Scripted::new([])
+            .then_bytes(list(here, mine, there, &key))
+            .then([Ok((204, serde_json::Value::Null))]);
         let auth = session("a", "r");
         let sessions = list_via(&relay, &auth, &key, LAPTOP).await.unwrap();
         let read: Vec<_> = sessions
@@ -233,4 +228,30 @@ fn an_ended_session_leaves_no_key_and_tells_the_page() {
         ),
         "{told:?}"
     );
+}
+
+/// Each act on the sessions and on the trash is answered, so no view waits
+/// for good. A worker with no relay answers at once.
+#[test]
+fn each_act_on_the_sessions_and_the_trash_is_answered() {
+    let (sink, rx) = crate::sink::LogicSink::channel();
+    let state = SyncState::new(sink, http::Url::<http::RelayHost>::new(String::new()));
+    let ask = Seq::<Request>::new(7);
+    let answer = || {
+        let mut told: Vec<LogicEvent> = rx.try_iter().collect();
+        assert_eq!(told.len(), 1, "{told:?}");
+        match told.remove(0) {
+            LogicEvent::Rest { id, evt } => {
+                assert_eq!(id, Some(ask));
+                evt
+            }
+            other => panic!("{other:?}"),
+        }
+    };
+    state.handle_sessions(ask, SessionAsk::List);
+    assert!(matches!(answer(), RestEvent::Sessions { sessions } if sessions.is_empty()));
+    state.handle_sessions(ask, SessionAsk::EndOthers);
+    assert!(matches!(answer(), RestEvent::SessionsChanged));
+    state.handle_trash(ask, ambre_bus::TrashAct::Empty);
+    assert!(matches!(answer(), RestEvent::TrashChanged));
 }

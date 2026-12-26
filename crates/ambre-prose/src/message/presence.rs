@@ -27,6 +27,16 @@ pub struct CursorPosition {
     pub anchor: Option<(BlockId, Pos<DocChar>)>,
 }
 
+/// Who hears of the caret of the user.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum CaretAudience {
+    /// The peers, which draw it, and the Logic thread.
+    Peers,
+    /// The Logic thread alone: the opening placed this caret, and the user did
+    /// not take it up yet (`PROSE-UI-586`).
+    LogicAlone,
+}
+
 /// The peer-authored presence sample.
 ///
 /// It carries a position and a self-asserted, cosmetic name, and no user id. The
@@ -38,14 +48,23 @@ pub struct CursorPosition {
 /// insertion this one has not. A cursor rides the operation it was taken
 /// against, so every peer resolves it to the same place once the two converge.
 /// The bytes are opaque to this plane, which is why the block is named beside
-/// them. A sample whose block this peer does not hold is dropped, and the cursor
-/// is never decoded (`PROSE-057`).
+/// them. A sample whose block this peer does not hold draws no caret
+/// (`PROSE-057`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PresencePayload {
+    /// `None` from a session that has not placed its caret: it says that the
+    /// session runs, and no peer draws it (`PROSE-130`).
+    pub caret: Option<SampledCaret>,
+    pub display_name: Option<ambre_core::Validated<ambre_core::DisplayName>>,
+}
+
+/// Where the caret of a presence sample is.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SampledCaret {
     pub block_id: BlockId,
     pub cursor: ambre_core::Payload<EncodedCursor>,
+    /// The other end of a selection, when the caret has one.
     pub anchor: Option<(BlockId, ambre_core::Payload<EncodedCursor>)>,
-    pub display_name: Option<ambre_core::Validated<ambre_core::DisplayName>>,
 }
 
 /// The role of a `loro::Cursor` as `Cursor::encode` writes it (`PROSE-004`):

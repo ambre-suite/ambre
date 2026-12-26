@@ -17,6 +17,17 @@ pub(crate) fn palette_table(kind: DocType) -> &'static [ambre_chrome::commands::
     }
 }
 
+/// What a page of `kind` offers its user (`CHROME-696`). Murmure binds no
+/// document, so its page hides nothing.
+pub(crate) fn page_access(kind: DocType) -> ambre_chrome::PageAccess {
+    match kind {
+        DocType::Toile => toile_chrome::page_access(),
+        DocType::Prose => ambre_prose::chrome::page_access(),
+        DocType::Trame => trame_chrome::page_access(),
+        DocType::Murmure | DocType::Settings => ambre_chrome::PageAccess::default(),
+    }
+}
+
 /// The glyph resolver of the table `palette_table` gives (`CHROME-281`).
 /// Murmure lists channels and resolves no command glyph.
 pub(crate) fn palette_icon(

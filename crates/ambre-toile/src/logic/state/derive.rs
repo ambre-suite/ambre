@@ -173,6 +173,7 @@ impl ToileState {
                 }
             }
         }
+        self.lock_members(&mut nodes);
         DisplayViewport {
             version: self.viewport_version,
             viewport: vp,
@@ -187,6 +188,31 @@ impl ToileState {
             pins: self.comment_pins(&visible, &vp),
             slides: Default::default(),
             nodes,
+        }
+    }
+
+    /// Mark the members of each locked group among `nodes` as locked, so every
+    /// pick skips them with their group (`TOILE-UI-006`). A group shows wherever
+    /// one of its members does.
+    fn lock_members(&self, nodes: &mut [DisplayNode]) {
+        let shown = || {
+            nodes.iter().filter_map(|n| match n {
+                DisplayNode::Element(e) => Some(e),
+                DisplayNode::Connector(_) => None,
+            })
+        };
+        // The common camera shows no locked group, and stops on this scan.
+        if !shown().any(|e| e.kind == ElementKind::Group && e.locked.is_locked()) {
+            return;
+        }
+        let ids: Vec<Id<Element>> = shown().map(|e| e.id.clone()).collect();
+        let held = self.under_lock(&ids);
+        for node in nodes {
+            if let DisplayNode::Element(e) = node
+                && held.contains(&e.id)
+            {
+                e.locked = crate::message::LockState::Locked;
+            }
         }
     }
 
@@ -305,7 +331,6 @@ impl ToileState {
             stored_rect(&em)
         };
         let rot = rotation_of(&em);
-        let locked = locked(&em);
         let style = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
         let kind = kind_of(&em);
         // World transform: rotation about the AABB center.
@@ -327,7 +352,7 @@ impl ToileState {
             kind,
             transform,
             bounds,
-            locked: crate::message::LockState::locked_if(locked),
+            locked: crate::message::LockState::locked_if(locked(&em)),
             style,
             geom,
             // The link register, absent on an element that carries none

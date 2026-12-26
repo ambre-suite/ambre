@@ -10,11 +10,18 @@
 //! An edit is a [`TextEdit`]: an insertion when `delta` is positive, a
 //! deletion of `-delta` code points when it is negative. A list of edits is
 //! sequential: each one counts positions in the text the previous one left.
+//!
+//! The Logic thread's changes also hold [`TextMove`]s: the end of a block that
+//! a peer parted or joined. The view sends none, since its own part of a
+//! paragraph is a structural command it waits for.
 
 use crate::message::DocChar;
-use ambre_core::index::{Delta, Len, Pos};
+use ambre_core::index::{Delta, Len, Pos, Span};
 
-use crate::message::{BlockId, TextEdit};
+use crate::message::{BlockId, TextEdit, TextMove, TextStep};
+
+/// A place in the text: the block, and the offset in it.
+pub(crate) type Place = (BlockId, Pos<DocChar>);
 
 /// The code points an edit covers.
 fn len(edit: &TextEdit) -> Len<DocChar> {
@@ -65,29 +72,95 @@ pub(crate) fn through(pos: Pos<DocChar>, block: BlockId, edit: &TextEdit) -> Pos
     through_deletion(pos, edit.at, len(edit))
 }
 
-/// Where a position lands once a run of edits applied, one after another.
-#[must_use]
-pub(crate) fn through_all(pos: Pos<DocChar>, block: BlockId, edits: &[TextEdit]) -> Pos<DocChar> {
-    edits
-        .iter()
-        .fold(pos, |pos, edit| through(pos, block, edit))
+/// Where a place lands once `moved` applied. A place where the paragraph parts
+/// goes with the text after it, as an insertion there goes before the place.
+/// One at the seam of a join stays before the text that came.
+fn through_move((block, pos): Place, moved: &TextMove) -> Place {
+    if block == moved.from && pos >= moved.at {
+        (
+            moved.to,
+            moved.to_at + pos.len_from(moved.at).min(moved.len),
+        )
+    } else if block == moved.to && pos > moved.to_at {
+        (block, pos + moved.len)
+    } else {
+        (block, pos)
+    }
 }
 
-/// Where the end of a range lands once `edits` applied. An insertion at the
-/// end stays outside the range.
+/// Where a place lands once a run of steps applied, one after another.
 #[must_use]
-pub(crate) fn end_through_all(
-    pos: Pos<DocChar>,
-    block: BlockId,
-    edits: &[TextEdit],
-) -> Pos<DocChar> {
-    edits.iter().fold(pos, |pos, edit| {
-        if edit.block_id == block && !edit.delta.is_negative() && edit.at == pos {
-            pos
-        } else {
-            through(pos, block, edit)
-        }
+pub(crate) fn through_all(place: Place, steps: &[TextStep]) -> Place {
+    steps.iter().fold(place, |place, step| match step {
+        TextStep::Edit(edit) => (place.0, through(place.1, place.0, edit)),
+        TextStep::Move(moved) => through_move(place, moved),
     })
+}
+
+/// Where the end of a range lands once `steps` applied. An insertion at the
+/// end stays outside the range, and so does a part of the paragraph there.
+/// The start of a block is the end of no text in it, so it goes with the block.
+#[must_use]
+pub(crate) fn end_through_all(place: Place, steps: &[TextStep]) -> Place {
+    steps.iter().fold(place, end_through)
+}
+
+fn end_through(place: Place, step: &TextStep) -> Place {
+    let (block, pos) = place;
+    match step {
+        TextStep::Edit(edit)
+            if edit.block_id == block && !edit.delta.is_negative() && edit.at == pos =>
+        {
+            place
+        }
+        TextStep::Edit(edit) => (block, through(pos, block, edit)),
+        TextStep::Move(moved)
+            if moved.from == block && moved.at == pos && pos > Pos::<DocChar>::ZERO =>
+        {
+            place
+        }
+        TextStep::Move(moved) => through_move(place, moved),
+    }
+}
+
+/// Where the two ends of a selection land once `steps` applied, `head` first.
+///
+/// With no text left between them they are one place. The head follows the
+/// text after it and the tail the text before, so a part would set them in the
+/// wrong order.
+#[must_use]
+pub(crate) fn ends_through_all(head: Place, tail: Place, steps: &[TextStep]) -> (Place, Place) {
+    let start = through_all(head, steps);
+    if through_all(tail, steps) == start {
+        return (start, start);
+    }
+    (start, end_through_all(tail, steps))
+}
+
+/// Where a range of one block lands once `steps` applied. A range that a peer
+/// parted keeps the piece at its start, since it names one block.
+#[must_use]
+pub(crate) fn range_through_all(
+    block: BlockId,
+    range: Span<DocChar>,
+    steps: &[TextStep],
+) -> (BlockId, Span<DocChar>) {
+    let (mut start, mut end) = ((block, range.start), (block, range.end));
+    for step in steps {
+        let parted = match step {
+            TextStep::Move(moved) => moved.from == start.0 && start.1 < moved.at,
+            TextStep::Edit(_) => false,
+        };
+        let at = start.0;
+        start = through_all(start, std::slice::from_ref(step));
+        end = match step {
+            TextStep::Move(moved) if parted && end.1 > moved.at => (at, moved.at),
+            _ => end_through(end, step),
+        };
+    }
+    // An empty range at the cut: its start alone went on.
+    let end = if end.0 == start.0 { end.1 } else { start.1 };
+    (start.0, Span::<DocChar>::new(start.1, end))
 }
 
 /// Two edits made from one text: the view's `c`, and the Logic thread's `o`.
@@ -147,22 +220,130 @@ pub(crate) fn transform(c: &TextEdit, o: &TextEdit) -> (Option<TextEdit>, Vec<Te
     }
 }
 
-/// Two lists of edits made from one text: the view's `cs`, and the Logic
-/// thread's `os`. Answers `cs` rewritten after `os`, and `os` after `cs`.
+/// [`transform`], past a step that may move text to another block.
+///
+/// A deletion the peer's part cuts in two takes the piece before the cut. The
+/// piece that moved is left in the paragraph the peer opened, so it comes back
+/// on the view.
 #[must_use]
-pub(crate) fn transform_all(cs: &[TextEdit], os: &[TextEdit]) -> (Vec<TextEdit>, Vec<TextEdit>) {
+pub(crate) fn transform_step(c: &TextEdit, o: &TextStep) -> (Option<TextEdit>, Vec<TextStep>) {
+    let moved = match o {
+        TextStep::Edit(o) => {
+            let (c, parts) = transform(c, o);
+            return (c, parts.into_iter().map(TextStep::Edit).collect());
+        }
+        TextStep::Move(moved) => *moved,
+    };
+    let n = len(c);
+    let deletes = c.delta.is_negative();
+    let end = if deletes { c.at + n } else { c.at };
+    let kept = |c: TextEdit, moved: TextMove| (Some(c), vec![TextStep::Move(moved)]);
+    if c.block_id == moved.from {
+        let there = |at: Pos<DocChar>| through_move((c.block_id, at), &moved);
+        match (deletes, c.at < moved.at) {
+            (false, true) => kept(
+                *c,
+                TextMove {
+                    at: moved.at + n,
+                    ..moved
+                },
+            ),
+            (false, false) => {
+                let (block, at) = there(c.at);
+                let len = moved.len + n;
+                kept(insertion(block, at, n), TextMove { len, ..moved })
+            }
+            (true, true) if end <= moved.at => kept(
+                *c,
+                TextMove {
+                    at: moved.at - n,
+                    ..moved
+                },
+            ),
+            (true, false) => {
+                let (block, at) = there(c.at);
+                let len = moved.len.saturating_sub(n);
+                (
+                    deletion(block, at, n),
+                    vec![TextStep::Move(TextMove { len, ..moved })],
+                )
+            }
+            (true, true) => {
+                let taken = end.len_from(moved.at).min(moved.len);
+                let rest = TextMove {
+                    at: c.at,
+                    len: moved.len.saturating_sub(taken),
+                    ..moved
+                };
+                (
+                    deletion(c.block_id, c.at, moved.at.len_from(c.at)),
+                    vec![
+                        TextStep::Move(rest),
+                        insertion(moved.to, moved.to_at, taken).into(),
+                    ],
+                )
+            }
+        }
+    } else if c.block_id == moved.to {
+        match (deletes, c.at <= moved.to_at) {
+            (false, true) => kept(
+                *c,
+                TextMove {
+                    to_at: moved.to_at + n,
+                    ..moved
+                },
+            ),
+            (true, true) if end <= moved.to_at => kept(
+                *c,
+                TextMove {
+                    to_at: moved.to_at - n,
+                    ..moved
+                },
+            ),
+            // The text that came lands inside the deletion, which keeps the
+            // piece before it.
+            (true, true) if c.at < moved.to_at => (
+                deletion(c.block_id, c.at, moved.to_at.len_from(c.at)),
+                vec![
+                    TextStep::Move(TextMove {
+                        to_at: c.at,
+                        ..moved
+                    }),
+                    insertion(moved.to, c.at + moved.len, end.len_from(moved.to_at)).into(),
+                ],
+            ),
+            _ => kept(
+                TextEdit {
+                    at: c.at + moved.len,
+                    ..*c
+                },
+                moved,
+            ),
+        }
+    } else {
+        kept(*c, moved)
+    }
+}
+
+/// Two lists made from one text: the view's `cs`, and the Logic thread's
+/// `os`. Answers `cs` rewritten after `os`, and `os` after `cs`.
+///
+/// Each edit of `cs` keeps its place in the list, since the Logic thread
+/// acknowledges them by count. One with nothing left to do covers no text.
+#[must_use]
+pub(crate) fn transform_all(cs: &[TextEdit], os: &[TextStep]) -> (Vec<TextEdit>, Vec<TextStep>) {
     let mut cs = cs.to_vec();
     let mut out = Vec::with_capacity(os.len());
     for o in os {
         let mut current = vec![*o];
         let mut next_cs = Vec::with_capacity(cs.len());
         for c in cs {
-            let mut c_now = Some(c);
+            let mut c_now = (!len(&c).is_zero()).then_some(c);
             let mut next = Vec::with_capacity(current.len());
             for part in current {
                 match c_now {
                     Some(held) => {
-                        let (c_after, parts) = transform(&held, &part);
+                        let (c_after, parts) = transform_step(&held, &part);
                         c_now = c_after;
                         next.extend(parts);
                     }
@@ -170,12 +351,39 @@ pub(crate) fn transform_all(cs: &[TextEdit], os: &[TextEdit]) -> (Vec<TextEdit>,
                 }
             }
             current = next;
-            next_cs.extend(c_now);
+            next_cs.push(c_now.unwrap_or(insertion(c.block_id, c.at, Len::ZERO)));
         }
         cs = next_cs;
         out.extend(current);
     }
     (cs, out)
+}
+
+/// `edits` with each run that goes on from the one before it joined to it.
+///
+/// The document reports one deletion as several when several people wrote the
+/// text, and the view drew it as one.
+#[must_use]
+pub(crate) fn joined(edits: Vec<TextEdit>) -> Vec<TextEdit> {
+    let mut out: Vec<TextEdit> = Vec::with_capacity(edits.len());
+    for edit in edits {
+        // A deletion goes on where it stands, an insertion from its end.
+        let goes_on = out.last_mut().filter(|last| {
+            let from = if last.delta.is_negative() {
+                last.at
+            } else {
+                last.at + len(last)
+            };
+            last.block_id == edit.block_id
+                && last.delta.is_negative() == edit.delta.is_negative()
+                && edit.at == from
+        });
+        match goes_on {
+            Some(last) => last.delta = last.delta + edit.delta,
+            None => out.push(edit),
+        }
+    }
+    out
 }
 
 /// The edits that undo `edits`, last first. What a deletion took comes back

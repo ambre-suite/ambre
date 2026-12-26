@@ -12,7 +12,7 @@ use loro::TreeParentId;
 
 use crate::logic::document;
 use crate::logic::document::mark::{self, MarkRoot};
-use crate::logic::outcome::{ProseOutcome, tree_id};
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{BlockId, BlockType, ParagraphStyle, ProseRefusal};
 use crate::message::{DocChar, IndentStep, MarkKey, MarkValue, ParagraphKind};
 use ambre_core::crdt::CrdtName as _;
@@ -194,6 +194,15 @@ impl ProseState {
         if blocks.is_empty() {
             return Self::err_bad_range();
         }
+        // A band is aligned by its register, and the page reads no alignment
+        // from its paragraph (`PROSE-FEAT-171`). It holds its own selection,
+        // so it is the one block of the range.
+        if let ([(block, _)], Some(align)) = (blocks.as_slice(), style.align) {
+            let id = tree_id(*block);
+            if document::read_bands(&self.doc, &self.roots).holds(&id) {
+                return self.set_band_align(&id, align);
+            }
+        }
         let tree = document::blocks(&self.doc);
         let mut wrote = false;
         for (block, _) in blocks {
@@ -232,6 +241,28 @@ impl ProseState {
         kind: ParagraphKind,
     ) -> ProseOutcome {
         self.set_selection_list(anchor, focus, kind, None)
+    }
+
+    /// Make every block a selection covers a heading of `level`, or a body
+    /// paragraph when each one is that heading already (`PROSE-UI-588`).
+    ///
+    /// The document decides, and not the view: a second press leaves before
+    /// the view hears what the first one did.
+    pub(super) fn toggle_selection_heading(
+        &mut self,
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        level: crate::message::HeadingLevel,
+    ) -> ProseOutcome {
+        let heading = ParagraphKind::Heading(level);
+        let mut targets = self.styled_blocks(anchor, focus).into_iter();
+        let kind = if targets.all(|(id, _)| self.paragraph_kind_of(&block_id(id)) == Some(heading))
+        {
+            ParagraphKind::Body
+        } else {
+            heading
+        };
+        self.set_selection_kind(anchor, focus, kind)
     }
 
     /// Make every block a selection covers the kind `kind`, and give each

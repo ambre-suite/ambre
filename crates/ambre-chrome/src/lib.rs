@@ -17,6 +17,8 @@
 // path to command types when convenient.
 pub use ambre_commands as commands;
 
+/// What the page offers a user who may only read its document.
+mod access;
 /// The button system of the context panel, shared by the apps.
 mod actions;
 /// The CSS-grid shell: header, command bar, status bar, canvas.
@@ -45,6 +47,8 @@ mod creation;
 mod debounce;
 /// The native `<dialog>` modal, which suspends the frame loop.
 mod dialog;
+/// The find panel of the three applications.
+mod find;
 /// The font-family picker.
 mod font;
 /// The keyed list of the suite, in place of the `For` of leptos.
@@ -93,6 +97,7 @@ mod tip;
 /// Toasts: transient notifications in an ARIA live region.
 mod toast;
 
+pub use access::{PageAccess, WriterOnly, Writing};
 pub use actions::{
     ACTION_CLASS, ACTION_FLOW_CLASS, ActionButton, ActionFace, ActionFlow, ActionGroup, IconOf,
     JOINED_CLASS, JoinedGroup,
@@ -123,6 +128,10 @@ pub use controls::{
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{Dialog, Dismissal, ModalHold};
+pub use find::{
+    FindAsk, FindMode, FindMsg, FindPanel, FindPort, FindPosition, FindRules, FindState, FindTerms,
+    FindToggle, FindWalk, ReplaceReach, SearchOn,
+};
 pub use font::{FONT_FAMILIES, FamilyChoice, FontPicker};
 pub use for_each::For;
 pub use format::{
@@ -162,4 +171,4 @@ pub use shortcut::Kbd;
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, CountedTitleOf, untipped_icons};
-pub use toast::{ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};
+pub use toast::{RaisedToast, ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};

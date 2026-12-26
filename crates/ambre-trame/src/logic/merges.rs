@@ -114,8 +114,7 @@ impl TrameState {
             return Err(Unmaterialized::Unwritten);
         };
         let _ = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Merges, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::Merges, &self.active_sheet)
             .insert(master.as_str(), extent.as_str());
         Ok(())
     }
@@ -177,9 +176,7 @@ impl TrameState {
             return false;
         };
         // The entry may sit under any live element of the master's lines.
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Merges, &self.active_sheet).as_str());
+        let map = self.sheet_map(SheetRoot::Merges, &self.active_sheet);
         let mut deleted = false;
         for key in self.index.keys_at(master) {
             if map.get(key.as_str()).is_some() {
@@ -210,9 +207,7 @@ impl TrameState {
     /// Resolves the position to its stable id pair; a virtual cell has no value.
     pub(super) fn cell_has_raw(&self, at: CellPos) -> bool {
         has_raw_value(super::cells::cell_value(
-            &self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, &self.active_sheet).as_str()),
+            &self.sheet_map(SheetRoot::Cells, &self.active_sheet),
             &self.index,
             at,
         ))
@@ -295,10 +290,7 @@ impl TrameState {
         sheet_id: &Id<Sheet>,
         index: &SheetIndex,
     ) -> Vec<CellRect> {
-        let LoroValue::Map(entries) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Merges, sheet_id).as_str())
-            .get_value()
+        let LoroValue::Map(entries) = self.sheet_map(SheetRoot::Merges, sheet_id).get_value()
         else {
             return Vec::new();
         };
@@ -363,9 +355,7 @@ impl TrameState {
         sheet_id: &Id<Sheet>,
         index: &SheetIndex,
     ) -> HashSet<CellPos> {
-        let cells = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, sheet_id).as_str());
+        let cells = self.sheet_map(SheetRoot::Cells, sheet_id);
         self.resolved_merges(sheet_id, index)
             .into_iter()
             .flat_map(|block| {

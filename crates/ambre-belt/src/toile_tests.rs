@@ -108,6 +108,75 @@ async fn click(page: &Page, at: (f64, f64)) {
     page.browser.perform(json!([drag(p, p, 0)])).await;
 }
 
+/// Presses `button` of the mouse at `at`, in canvas pixels, and lifts it.
+async fn press(page: &Page, at: (f64, f64), button: u8) {
+    let (ox, oy) = page.canvas_origin().await;
+    press_at(page, (ox + at.0, oy + at.1), button).await;
+}
+
+/// Presses `button` of the mouse at `at`, in viewport pixels, and lifts it.
+async fn press_at(page: &Page, at: (f64, f64), button: u8) {
+    page.browser
+        .perform(json!([{ "type": "pointer", "id": "mouse",
+        "parameters": { "pointerType": "mouse" }, "actions": [
+            { "type": "pointerMove", "x": at.0 as i64, "y": at.1 as i64 },
+            { "type": "pointerDown", "button": button },
+            { "type": "pointerUp", "button": button },
+        ]}]))
+        .await;
+}
+
+/// The button of the mouse that opens a context menu.
+const RIGHT: u8 = 2;
+
+/// The centre of the canvas, in canvas pixels.
+async fn canvas_centre(page: &Page) -> (f64, f64) {
+    let size = page
+        .browser
+        .script(
+            "const r = document.querySelector('canvas').getBoundingClientRect(); \
+             return [r.width / 2, r.height / 2];",
+            json!([]),
+        )
+        .await;
+    (
+        size[0].as_f64().expect("a width"),
+        size[1].as_f64().expect("a height"),
+    )
+}
+
+/// Presses with the mouse the entry `label` inside `region`, a selector.
+async fn press_entry(page: &Page, region: &str, label: &str) {
+    let at = page
+        .browser
+        .wait_for(
+            &format!("{label} in {region}"),
+            &format!(
+                "const e = [...document.querySelectorAll({region:?} + ' :is(button, li)')].find(b => \
+                   (b.textContent.trim().startsWith({label:?}) \
+                     || b.getAttribute('aria-label')?.startsWith({label:?})) \
+                   && b.checkVisibility()); \
+                 if (!e) return null; \
+                 e.scrollIntoView({{ block: 'nearest' }}); \
+                 const r = e.getBoundingClientRect(); \
+                 return [r.left + r.width / 2, r.top + r.height / 2];"
+            ),
+            STEP,
+        )
+        .await;
+    let at = (
+        at[0].as_f64().expect("an abscissa"),
+        at[1].as_f64().expect("an ordinate"),
+    );
+    press_at(page, at, 0).await;
+}
+
+/// The context menu a right-click opens.
+const MENU: &str = ".ambre-ctx-menu";
+
+/// The context panel, beside the board.
+const PANEL: &str = ".ambre-ctx-panel";
+
 /// Selects nothing, with the select tool armed: `Escape` clears the
 /// selection and reverts a creation tool to Select.
 pub(crate) async fn deselect(page: &Page) {
@@ -785,4 +854,23 @@ async fn the_letters_behind_a_new_text_of_a_board_all_land() {
     let (_, bytes) = page.download().await;
     let svg = String::from_utf8(bytes).expect("an SVG is text");
     assert!(svg.contains(">rapid art</text>"), "{svg}");
+
+    // The text is still selected, so each letter is text again, the ones of
+    // the tools too (`TOILE-UI-060`).
+    page.type_keys("north road").await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    page.browser.perform(json!([key("\u{E00C}")])).await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    page.command("Export as SVG").await;
+    let (_, bytes) = page.download().await;
+    let svg = String::from_utf8(bytes).expect("an SVG is text");
+    assert!(svg.contains(">north road</text>"), "{svg}");
 }
+
+/// The paste of another application on a bare board.
+#[path = "toile_paste_tests.rs"]
+mod paste;
+
+/// A locked element, and its way back.
+#[path = "toile_locked_tests.rs"]
+mod locked;

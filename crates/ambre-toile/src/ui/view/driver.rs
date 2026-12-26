@@ -39,6 +39,11 @@ pub(super) const PICTURE_NOT_STORED: ambre_commands::TitleWords =
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(super) const NO_FRAME_CONTAINS: ambre_commands::TitleWords =
     ambre_commands::words!("No frame contains the selection, so nothing was added.");
+/// What the user is told when the selection is no note a split can cut
+/// (`TOILE-UI-531`).
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(super) const NO_LINES: ambre_commands::TitleWords =
+    ambre_commands::words!("Select one unlocked note of two lines or more first.");
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(super) const NO_FRAME_HOLDS: ambre_commands::TitleWords =
     ambre_commands::words!("The selection is in no frame, so nothing was removed.");
@@ -85,6 +90,8 @@ pub(super) fn send_session(
             // The registry records nothing, so a later frame offers it again.
             tracing::warn!("Toile: the outbox is full, embed session command deferred");
         }
+        // An embed session writes no document.
+        SendOutcome::ReadOnly => {}
         SendOutcome::Disconnected => {
             tracing::error!("Toile: UI->Logic channel disconnected");
         }
@@ -282,8 +289,7 @@ impl ToileView {
         // pointerdown fires first, so the scope signal is fresh when the entry
         // `Memo` recomputes.
         if button == PointerButton::Secondary {
-            self.select_all_pending = false;
-            self.handle_right_click(screen);
+            self.handle_right_click(screen, None);
             return Consumed::Yes;
         }
         // Follow a link (`toile-links`), before any gesture. A click on the
@@ -386,7 +392,7 @@ impl ToileView {
         self.click_edit_candidate = (replaces && self.arrows.is_empty())
             .then(|| match self.selection.as_slice() {
                 [id] if *prev_selection == *self.selection && self.is_text_editable(id) => {
-                    Some((id.clone(), screen))
+                    Some(id.clone())
                 }
                 _ => None,
             })
@@ -540,8 +546,9 @@ impl ToileView {
             return Consumed::Yes;
         }
         let mut consumed = Consumed::No;
+        let world = self.cam.screen_to_world() * screen;
+        let clicked = self.machine.is_click(world);
         if self.machine.is_active() {
-            let world = self.cam.screen_to_world() * screen;
             let swept = self.machine.marquee();
             let out = self.machine.pointer_up(world, &self.display);
             self.apply_outcome(out);
@@ -557,10 +564,10 @@ impl ToileView {
         // not a move) enters inline edit. Checked after the gesture settles, so a
         // real move does not trigger it and the selection is still the armed
         // element.
-        if let Some((id, down)) = edit_candidate
+        if let Some(id) = edit_candidate
+            && clicked
             && self.editor.is_none()
             && self.selection.as_slice() == std::slice::from_ref(&id)
-            && (screen - down).hypot() <= f64::from(super::super::embed::CLICK_SLOP.get())
         {
             self.open_editor(id);
             self.needs_full = true;

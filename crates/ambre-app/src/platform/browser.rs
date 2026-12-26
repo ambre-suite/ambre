@@ -197,7 +197,7 @@ pub(crate) fn forget_volumes() {
 }
 
 /// Remove the entry under `key` from this browser. A refused removal keeps it.
-fn forget_word(key: ambre_core::StaticKey<ambre_core::StorageKeys>) {
+pub(crate) fn forget_word(key: ambre_core::StaticKey<ambre_core::StorageKeys>) {
     if let Some(storage) =
         web_sys::window().and_then(|window| window.local_storage().ok().flatten())
     {
@@ -626,6 +626,12 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
     if typing.is_some() && (event.ctrl_key() || event.meta_key()) {
         return false;
     }
+    // A press of a control takes the focus off the pipe. The view still hears
+    // the next character, and may open an editor on it. So the pipe says here
+    // too whether that character is text (`CHROME-702`).
+    if typing.is_none() && is_bare_character(event) && pipe_takes_text() {
+        return true;
+    }
     let tag = target
         .dyn_ref::<web_sys::Element>()
         .map(|el| el.tag_name())
@@ -638,20 +644,39 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
     ambre_toile::ui::palette::is_editable_tag(&tag, host)
 }
 
+/// Whether `event` is a character with no modifier but `Shift`.
+fn is_bare_character(event: &web_sys::KeyboardEvent) -> bool {
+    !event.ctrl_key() && !event.meta_key() && !event.alt_key() && event.key().chars().count() == 1
+}
+
+/// Whether the content pipe of the page says that a key is typed text.
+fn pipe_takes_text() -> bool {
+    let attr = ambre_canvas::TYPING_ATTR.as_str();
+    web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.query_selector(&format!("[{attr}]")).ok().flatten())
+        .and_then(|pipe| pipe.get_attribute(attr))
+        .is_some_and(|flag| flag == "true")
+}
+
 /// Install the global command-keybinding listener (the keymap's DOM half).
 /// This listener owns a `keydown` whose chord resolves in the keymap. The
 /// booted application's handler says what the chord does, and whether a text
 /// field keeps it (`ARCH-018`). Unmatched keys fall through to the canvas
 /// listener (content navigation), so this never steals arrow keys.
 pub(crate) fn install_command_keys(keymap: Keymap, commands: shell::CommandPath) {
+    // The page keeps the two listeners for its whole life.
+    std::mem::forget(command_keys(keymap, commands));
+}
+
+/// The listeners [`install_command_keys`] leaves on the document.
+pub(crate) fn command_keys(keymap: Keymap, commands: shell::CommandPath) -> Option<ChordListeners> {
     let palette = commands.palette_open;
-    let listeners = listen_chords(keymap, palette, move |id, target, event| {
+    listen_chords(keymap, palette, move |id, target, event| {
         if commands.key(id, target) {
             event.prevent_default();
         }
-    });
-    // The page keeps the two listeners for its whole life.
-    std::mem::forget(listeners);
+    })
 }
 
 /// The two listeners of the keymap on the document, removed when dropped.

@@ -3,6 +3,7 @@
 //! (`UI-THREAD-019`).
 
 use super::cells::*;
+use super::headings::*;
 use super::ids::*;
 use super::titles::*;
 use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
@@ -14,6 +15,7 @@ use ambre_core::{Commands, Icons, StaticKey};
 /// in the palette (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: IMPORT,
+    find: FIND,
     exports: &[
         export_row(
             EXPORT_PDF,
@@ -330,6 +332,12 @@ pub const COMMANDS: &[Command] = &[
         home: Home::ContextPanel,
         description: None,
     },
+    HEADING_1_ENTRY,
+    HEADING_2_ENTRY,
+    HEADING_3_ENTRY,
+    HEADING_4_ENTRY,
+    HEADING_5_ENTRY,
+    HEADING_6_ENTRY,
     Command {
         id: ALIGN_LEFT,
         title: ALIGN_LEFT_TITLE,
@@ -557,6 +565,26 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: FIND,
+        title: FIND_TITLE,
+        icon: Some(StaticKey::<Icons>::new("search")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary(KeyChar::F)],
+        category: FIND_REPLACE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: REPLACE,
+        title: REPLACE_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary(KeyChar::H)],
+        category: FIND_REPLACE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
         id: UNDO,
         title: UNDO_TITLE,
         icon: Some(StaticKey::<Icons>::new("undo")),
@@ -713,9 +741,12 @@ pub fn bind_keys(keymap: &mut Keymap) {
         .map(|(id, _)| id)
         .into_iter()
         .chain(ALIGNMENTS.map(|(id, _)| id))
+        .chain(HEADING_LEVELS.map(|(id, _)| id))
         .chain([
             PALETTE,
             SUGGEST_CHANGES,
+            FIND,
+            REPLACE,
             FORMATTING_MARKS,
             COPY_FORMAT,
             PASTE_FORMAT,

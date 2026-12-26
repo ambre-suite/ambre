@@ -109,7 +109,19 @@ fn the_local_users_own_sample_reaches_no_application() {
         other => panic!("the board opened as {other:?}"),
     };
     let prose_sample = match state.docs.get_mut(&prose).map(|d| &mut d.state) {
-        Some(DocState::Prose(text)) => text.announce().expect("a ready text announces itself"),
+        Some(DocState::Prose(text)) => {
+            let block_id = text.root_blocks()[0];
+            text.handle_command(ambre_prose::message::ProseCommand::UpdateCursor {
+                pos: ambre_prose::message::CursorPosition {
+                    block_id,
+                    offset: Pos::<DocChar>::ZERO,
+                    anchor: None,
+                },
+                told: ambre_prose::message::CaretAudience::Peers,
+            })
+            .ephemeral
+            .expect("a placed caret broadcasts a sample")
+        }
         other => panic!("the text opened as {other:?}"),
     };
     ui.try_iter().for_each(drop);
@@ -546,6 +558,7 @@ fn the_view_draws_a_layout_the_logic_thread_computed() {
             offset: Pos::<DocChar>::new(1),
             anchor: None,
         },
+        told: ambre_prose::message::CaretAudience::Peers,
     }));
     assert!(
         !drain(&ui)
@@ -574,6 +587,7 @@ fn a_prose_caret_leaves_as_an_ephemeral_and_not_as_a_delta() {
                 offset: Pos::<DocChar>::ZERO,
                 anchor: None,
             },
+            told: ambre_prose::message::CaretAudience::Peers,
         }),
     });
     let sent: Vec<SyncCommand> = std::iter::from_fn(|| sync.try_recv().ok()).collect();
@@ -1775,6 +1789,7 @@ fn the_readers_locale_reaches_each_document_and_writes_nothing() {
 
 #[test]
 fn viewer_edit_is_dropped_and_emits_no_update() {
+    use ambre_trame::message::TrameEvent;
     let (mut state, ui_rx, sync_rx) = harness();
     let doc_id = live_trame(&mut state, Role::Viewer);
 
@@ -1783,13 +1798,43 @@ fn viewer_edit_is_dropped_and_emits_no_update() {
         command: set_cell("nope"),
     });
 
-    // The engine is never reached: no display event, and above all no CRDT
-    // delta on its way to the server (architecture).
-    assert!(ui_rx.try_recv().is_err(), "viewer edit produced a UI event");
+    // The engine is never reached: above all, no CRDT delta is on its way to
+    // the server (architecture). The view hears the cells as they are, so it
+    // takes the text back (`BUS-051`).
+    let shown = ui_rx.try_iter().any(|event| {
+        matches!(
+            event,
+            UiEvent::Viewport {
+                event: AppEvent::Trame(TrameEvent::SheetList { .. }),
+                ..
+            }
+        )
+    });
+    assert!(shown, "the view keeps what it drew");
     assert!(
         sync_rx.try_recv().is_err(),
         "viewer edit produced an outbound update"
     );
+}
+
+/// `BUS-051`: the view hears of a role that changed while it shows the
+/// document, before any command it sends next.
+#[test]
+fn a_role_changed_during_the_session_reaches_the_view() {
+    let (mut state, ui_rx, _sync) = harness();
+    let doc_id = live_trame(&mut state, Role::Editor);
+    ui_rx.try_iter().for_each(drop);
+    for role in [Role::Viewer, Role::Editor] {
+        state.handle_logic_event(LogicEvent::DocumentRole {
+            document_id: doc_id,
+            role,
+        });
+        assert!(ui_rx.try_iter().any(|event| matches!(
+            event,
+            UiEvent::DocumentRole { document_id, role: told }
+                if document_id == doc_id && told == role
+        )));
+    }
 }
 
 /// A viewer sets no alignment of a picture and removes none. Each command is
@@ -1838,6 +1883,44 @@ fn a_viewer_neither_aligns_nor_removes_a_picture() {
             .try_iter()
             .any(|command| matches!(command, SyncCommand::SendUpdate { .. }));
         assert_eq!(sent, writes, "{role:?}, removes {removes}");
+    }
+}
+
+/// The box a viewer presses sends the command of an editor,
+/// which is dropped before the engine.
+#[test]
+fn a_viewer_ticks_no_box() {
+    use ambre_prose::message::{BlockInit, ListStyle, ProseCommand, TodoMark};
+    for (role, writes) in [(Role::Viewer, false), (Role::Editor, true)] {
+        let (mut state, _ui, sync) = harness();
+        let mut prose =
+            ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
+        prose.handle_command(ProseCommand::InsertBlock {
+            parent_id: None,
+            after_id: Some(prose.root_blocks()[0]),
+            init: BlockInit::ListItem {
+                style: ListStyle::Todo(TodoMark::Open),
+            },
+            style_id: None,
+        });
+        let block_id = prose.root_blocks()[1];
+        let document_id = Id::<Document>::mint();
+        let mut doc = LiveDoc::new(DocState::Prose(Box::new(prose)));
+        doc.role = role;
+        state.docs.insert(document_id, doc);
+        state.grant_identity(document_id);
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(ProseCommand::SetListStyle {
+                block_id,
+                style: ListStyle::Todo(TodoMark::Done),
+            }),
+        });
+        state.answer_pass();
+        let sent = sync
+            .try_iter()
+            .any(|command| matches!(command, SyncCommand::SendUpdate { .. }));
+        assert_eq!(sent, writes, "{role:?}");
     }
 }
 
@@ -2789,6 +2872,9 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         RestCommand::Sessions {
             ask: ambre_bus::SessionAsk::EndOthers,
         },
+        RestCommand::Deletion {
+            ask: ambre_bus::DeletionAsk::Plan,
+        },
         RestCommand::Trash(ambre_bus::TrashAct::List),
     ];
     for cmd in &all {
@@ -2830,6 +2916,7 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::SubscribePush { .. }
             | RestCommand::SetPushLevel { .. }
             | RestCommand::Sessions { .. }
+            | RestCommand::Deletion { .. }
             | RestCommand::Trash(_) => false,
         };
         assert!(
@@ -3490,6 +3577,67 @@ fn a_refused_converter_answers_each_waiting_command_and_the_next_asks_again() {
             family: ambre_core::ConverterFamily::Pdf
         })
     ));
+}
+
+/// A page pasted on a board, with `text` beside it.
+fn pasted_page(document_id: Id<Document>, text: &str, html: &str) -> LogicCommand {
+    LogicCommand::App {
+        document_id,
+        command: AppCommand::Toile(ToileCommand::PasteForeign {
+            content: ambre_toile::message::ForeignPaste::Page {
+                text: text.to_owned(),
+                html: html.to_owned(),
+            },
+            at: kurbo::Point::ZERO,
+            correlate: None,
+        }),
+    }
+}
+
+/// A page pasted on a board lands its plain text when its module
+/// does not come, and the board says nothing went wrong.
+#[test]
+fn a_page_pasted_on_a_board_lands_its_text_when_its_module_does_not_come() {
+    use ambre_toile::message::ToileEvent;
+    let (mut state, ui_rx, _sync) = harness();
+    let doc_id = live_toile(&mut state, Role::Editor);
+    ui_rx.try_iter().for_each(drop);
+    state.handle_logic_command(pasted_page(doc_id, "plain", "<p>page</p>"));
+    assert!(toile_answers(&ui_rx).is_empty(), "the page waits");
+    state.handle_logic_event(LogicEvent::ConverterRefused {
+        family: ambre_core::ConverterFamily::Markup,
+        cause: ambre_core::ConverterRefusal::NotFetched,
+    });
+    let answers = toile_answers(&ui_rx);
+    assert!(
+        answers
+            .iter()
+            .any(|a| matches!(a, ToileEvent::ElementCreated { .. })),
+        "{answers:?}"
+    );
+    assert!(!answers.iter().any(|a| matches!(a, ToileEvent::Interop(_))));
+}
+
+/// A page with no plain text is read twice, for a picture and
+/// then for its letters. The second read leaves with the first answer.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_page_with_no_text_beside_it_is_read_for_a_picture_then_for_its_letters() {
+    use ambre_toile::message::ToileEvent;
+    let (mut state, ui_rx, _sync) = harness();
+    let mut thread = converter_thread(&mut state);
+    let doc_id = live_toile(&mut state, Role::Editor);
+    load_converter(&mut state, ambre_core::ConverterFamily::Markup);
+    ui_rx.try_iter().for_each(drop);
+    state.handle_logic_command(pasted_page(doc_id, "", "<p>only here</p>"));
+    for landed in [false, true] {
+        thread.serve();
+        state.take_converted();
+        let created = toile_answers(&ui_rx)
+            .iter()
+            .any(|a| matches!(a, ToileEvent::ElementCreated { .. }));
+        assert_eq!(created, landed);
+    }
 }
 
 /// Past the waiting limit, a command is told to try again rather than

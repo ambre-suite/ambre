@@ -4,6 +4,8 @@
 
 /// The sections of a table in the context panel: Cell, Rows and columns, Table.
 mod cell_bar;
+/// The find panel of the page, and the command each of its asks becomes.
+mod find;
 /// The command handler: what each command id of the page means.
 mod handler;
 /// The context menu of the page, built for the shell to render.
@@ -50,7 +52,7 @@ mod format_bar;
 pub use format_bar::{ProseFormatBar, ProseFormatBarProps};
 pub use format_bar::{ProseGoChip, ProseGoChipProps};
 pub use format_bar::{ProseModeChip, ProseModeChipProps};
-pub use format_bar::{creation_mode, icon_of, zoom_foot};
+pub use format_bar::{creation_mode, icon_of, page_access, zoom_foot};
 /// The slash menu under the caret.
 mod slash;
 pub use slash::{ProseSlashMenu, ProseSlashMenuProps};

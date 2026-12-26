@@ -24,7 +24,6 @@ impl fmt::Debug for ProseCommand {
             };
         }
         match self {
-            Self::Noop => f.write_str("Noop"),
             Self::Sync { seen } => fields!("Sync", seen),
             Self::InsertText {
                 block_id,
@@ -46,9 +45,6 @@ impl fmt::Debug for ProseCommand {
                 range,
                 key,
             } => fields!("RemoveMark", block_id, range, key),
-            Self::ClearInlineMarks { block_id, range } => {
-                fields!("ClearInlineMarks", block_id, range)
-            }
             Self::InsertBlock {
                 parent_id,
                 after_id,
@@ -61,9 +57,6 @@ impl fmt::Debug for ProseCommand {
                 new_parent,
                 after_id,
             } => fields!("MoveBlock", block_id, new_parent, after_id),
-            Self::SetBlockStyle { block_id, style_id } => {
-                fields!("SetBlockStyle", block_id, style_id)
-            }
             Self::SetHeadingLevel { block_id, level } => {
                 fields!("SetHeadingLevel", block_id, level)
             }
@@ -282,6 +275,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 kind,
             } => fields!("SetSelectionKind", anchor, focus, kind),
+            Self::ToggleSelectionHeading {
+                anchor,
+                focus,
+                level,
+            } => fields!("ToggleSelectionHeading", anchor, focus, level),
             Self::SetSelectionList {
                 anchor,
                 focus,
@@ -385,7 +383,7 @@ impl fmt::Debug for ProseCommand {
                 kind,
             } => fields!("InsertCrossRef", block_id, pos, target_block_id, kind),
             Self::FollowCrossRef { block_id, pos } => fields!("FollowCrossRef", block_id, pos),
-            Self::UpdateCursor { pos } => fields!("UpdateCursor", pos),
+            Self::UpdateCursor { pos, told } => fields!("UpdateCursor", pos, told),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
             Self::Interop(command) => f.debug_tuple("Interop").field(command).finish(),
@@ -405,11 +403,11 @@ impl ambre_bus::Mutation for ProseCommand {
     /// command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
-            Self::ReadMarks { .. } | Self::ListStyles | Self::CountWords => {
-                ambre_bus::Traffic::Lossy
-            }
-            Self::Noop
-            | Self::Sync { .. }
+            Self::ReadMarks { .. }
+            | Self::ListStyles
+            | Self::CountWords
+            | Self::UpdateCursor { .. } => ambre_bus::Traffic::Lossy,
+            Self::Sync { .. }
             | Self::ReadBlockKind { .. }
             | Self::InsertText { .. }
             | Self::DeleteText { .. }
@@ -418,11 +416,9 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SplitBlock { .. }
             | Self::ApplyMark { .. }
             | Self::RemoveMark { .. }
-            | Self::ClearInlineMarks { .. }
             | Self::InsertBlock { .. }
             | Self::DeleteBlock { .. }
             | Self::MoveBlock { .. }
-            | Self::SetBlockStyle { .. }
             | Self::SetHeadingLevel { .. }
             | Self::SetCodeLang { .. }
             | Self::SetListStyle { .. }
@@ -483,6 +479,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionParagraph { .. }
             | Self::SetSelectionDropCap { .. }
             | Self::SetSelectionKind { .. }
+            | Self::ToggleSelectionHeading { .. }
             | Self::SetSelectionList { .. }
             | Self::SetSelectionStyle { .. }
             | Self::CreateStyleFromSelection { .. }
@@ -522,7 +519,6 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::Suggestion(_)
             | Self::InsertCrossRef { .. }
             | Self::FollowCrossRef { .. }
-            | Self::UpdateCursor { .. }
             | Self::Undo
             | Self::Redo
             | Self::Interop(_) => ambre_bus::Traffic::Lossless,
@@ -540,8 +536,7 @@ impl ProseCommand {
     pub fn is_mutating(&self) -> bool {
         !matches!(
             self,
-            Self::Noop
-                | Self::Sync { .. }
+            Self::Sync { .. }
                 | Self::UpdateCursor { .. }
                 | Self::CountWords
                 | Self::ShowPages { .. }
@@ -593,7 +588,6 @@ impl ProseCommand {
     #[must_use]
     pub fn name(&self) -> StaticKey<CommandNames> {
         StaticKey::new(match self {
-            Self::Noop => "nothing",
             Self::Sync { .. } => "catching up",
             Self::InsertText { .. } | Self::Typeset(_) => "typing",
             Self::CopyRange { .. } | Self::CopyPicture(..) => "copying",
@@ -603,11 +597,9 @@ impl ProseCommand {
             Self::SplitBlock { .. } => "splitting the block",
             Self::ApplyMark { .. } => "applying the style",
             Self::RemoveMark { .. } => "removing the style",
-            Self::ClearInlineMarks { .. } => "clearing the styles",
             Self::InsertBlock { .. } => "inserting a block",
             Self::DeleteBlock { .. } => "deleting the block",
             Self::MoveBlock { .. } => "moving the block",
-            Self::SetBlockStyle { .. } => "setting the block style",
             Self::SetHeadingLevel { .. } => "setting the heading level",
             Self::SetListStyle { .. } => "setting the list style",
             Self::StartTypedList { .. } => "starting a list",
@@ -671,7 +663,9 @@ impl ProseCommand {
             Self::MarkSelection { .. } => "formatting the selection",
             Self::SetSelectionParagraph { .. } => "setting the paragraph",
             Self::SetSelectionDropCap { .. } => "setting the drop cap",
-            Self::SetSelectionKind { .. } => "setting the paragraph style",
+            Self::SetSelectionKind { .. } | Self::ToggleSelectionHeading { .. } => {
+                "setting the paragraph style"
+            }
             Self::SetSelectionList { .. } => "setting the list marker",
             Self::SetSelectionStyle { .. } => "setting a style of the document",
             Self::CreateStyleFromSelection { .. } => "making a style of the selection",

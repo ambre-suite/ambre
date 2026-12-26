@@ -33,7 +33,7 @@ use crate::logic::layout::run::{ShapedLayout, ShapedRun};
 use crate::message::{
     BandSet, BlockId, ChangeOrigin, CommentThread, CursorPosition, FindMatch, FootnoteEntry,
     LinkSpan, Page, ProseCommand, ProseEvent, RemoteCursor, ResolvedCrossRef, Suggestion,
-    TableOfContents, TextEdit, WordCount,
+    TableOfContents, TextEdit, TextStep, WordCount,
 };
 use crate::ui::Highlight;
 use crate::ui::cache::RunCache;
@@ -218,6 +218,8 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
+    /// What the Logic thread and the peers know of the caret (`PROSE-174`).
+    pub(crate) caret_told: crate::ui::presence::Told,
     /// Whether the next selection made with the pointer takes the format
     /// copied (`PROSE-UI-533`).
     pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
@@ -289,7 +291,8 @@ pub struct ProseUiState {
     pub(crate) compose_shape: Option<(String, ShapedRun)>,
     /// The marker of each list item the layout carries, as last shaped, and
     /// the text it was shaped from.
-    pub(crate) marker_shapes: std::collections::HashMap<loro::TreeID, MarkerShape>,
+    pub(crate) marker_shapes:
+        std::collections::HashMap<loro::TreeID, super::marker_shape::MarkerShape>,
     /// The marks the Logic thread read for a selection, and that selection
     /// (`PROSE-UI-057`).
     pub(crate) marks: Option<(
@@ -330,7 +333,7 @@ pub struct ProseUiState {
     /// Whether the layout in force may show an old kind of a block.
     pub(crate) kinds: KindsShown,
     /// The kind the Logic thread told of a block, for the key that asked.
-    pub(crate) kind_told: Option<(BlockId, Option<crate::message::BlockType>)>,
+    pub(crate) kind_told: Option<(BlockId, crate::message::BlockSeat)>,
     /// The input held meanwhile, replayed in order once it is answered.
     pub(crate) queued: VecDeque<crate::ui::input::ProseInput>,
 }
@@ -456,6 +459,8 @@ pub fn send_edit(
             tracing::error!("Prose: the outbox is full, the edit is refused");
             SendResult::Dropped
         }
+        // The shell tells the user (`BUS-050`).
+        SendOutcome::ReadOnly => SendResult::Dropped,
         SendOutcome::Disconnected => SendResult::Disconnected,
     }
 }
@@ -531,14 +536,14 @@ impl ProseUiState {
                 }
             }
             ProseEvent::DocUpdated { .. } => self.changed = Changed::Changed,
-            ProseEvent::CellEntered { block, .. } => self.place_caret(*block, Pos::<DocChar>::ZERO),
+            ProseEvent::CellEntered { block, .. } => self.enter_cell(*block),
             ProseEvent::WordCountUpdated { count } => self.word_count = *count,
             ProseEvent::SelectionMarks {
                 anchor,
                 focus,
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
-            ProseEvent::BlockKind { block_id, kind } => self.kind_told = Some((*block_id, *kind)),
+            ProseEvent::BlockKind { block_id, seat } => self.kind_told = Some((*block_id, *seat)),
             ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {
                 match self.tocs.iter_mut().find(|(id, _)| id == block_id) {
@@ -591,6 +596,7 @@ impl ProseUiState {
             }
             ProseEvent::FindUpdated { current } => {
                 self.find_current = *current;
+                self.index_highlights();
                 self.reveal_current_match();
             }
             ProseEvent::Misspelled { block_id, ranges } => {
@@ -654,6 +660,7 @@ impl ProseUiState {
             | ProseEvent::DocumentRefused { .. }
             | ProseEvent::Interop(_)
             | ProseEvent::UndoState { .. }
+            | ProseEvent::ReplaceDone { .. }
             | ProseEvent::Error(_)
             // The chrome mirrors the values of a style, as the edit view
             // alone reads them.
@@ -675,30 +682,23 @@ impl ProseUiState {
     }
 
     /// Drop the text commands the Logic thread took. A command it took
-    /// as this view drew it confirms the draft; one it did not ends the
-    /// draft, whose text the change takes back.
+    /// as this view drew it confirms its draft entry; one it did not
+    /// drops it.
     fn take_acked(
         &mut self,
         acked: ambre_core::Seq<crate::message::TextAck>,
         origin: ChangeOrigin,
     ) {
-        let mut ends_draft = false;
         while self.popped < acked {
             self.popped = self.popped.next();
-            let Some(edit) = self.inflight.pop_front() else {
-                continue;
-            };
+            self.inflight.pop_front();
             if origin == ChangeOrigin::Local {
                 self.draft.confirm(self.popped);
             } else {
-                // The document did not do what the view drew: the catch-up
-                // redraws it, and the entries after it counted on it.
-                let _ = edit;
-                ends_draft = true;
+                // The document did not do what the view drew, and the change
+                // that says so moves the entries after it.
+                self.draft.refuse(self.popped);
             }
-        }
-        if ends_draft {
-            self.draft.clear();
         }
     }
 
@@ -711,21 +711,33 @@ impl ProseUiState {
     /// (`PROSE-UI-028`, `PROSE-UI-152`).
     /// A deleted block drops the draft anchored in it (`PROSE-UI-143`), and
     /// the caret collapses beside it (`PROSE-UI-178`).
-    fn take_text_change(&mut self, origin: ChangeOrigin, edits: &[TextEdit], removed: &[BlockId]) {
+    fn take_text_change(&mut self, origin: ChangeOrigin, edits: &[TextStep], removed: &[BlockId]) {
+        let start = self.at_start();
         if origin == ChangeOrigin::Remote {
             let (inflight, edits) = rebase::transform_all(self.inflight.make_contiguous(), edits);
             self.inflight = inflight.into();
-            self.draft.shift(&edits);
+            let first = self.popped.next();
+            let numbers = std::iter::successors(Some(first), |seq| Some(seq.next()));
+            self.draft
+                .follow(numbers.zip(self.inflight.iter().copied()));
+            self.carry_told(&edits);
             // The slash moves with the text around it.
             if let Some(menu) = &mut self.slash {
-                menu.origin.1 = rebase::through_all(menu.origin.1, menu.origin.0, &edits);
+                menu.origin = rebase::through_all(menu.origin, &edits);
             }
+            // What a peer puts at the end of a selection stays outside it.
+            let ends = self.selection().map(|(head, tail)| {
+                let (start, end) = rebase::ends_through_all(head, tail, &edits);
+                [(head, start), (tail, end)]
+            });
+            let through = |place: rebase::Place| {
+                let end = ends.iter().flatten().find(|(from, _)| *from == place);
+                end.map_or_else(|| rebase::through_all(place, &edits), |(_, to)| *to)
+            };
             if let Some(cursor) = &mut self.cursor {
-                cursor.offset = rebase::through_all(cursor.offset, cursor.block_id, &edits);
-                if self.dragging.is_none()
-                    && let Some((block, offset)) = &mut cursor.anchor
-                {
-                    *offset = rebase::through_all(*offset, *block, &edits);
+                (cursor.block_id, cursor.offset) = through((cursor.block_id, cursor.offset));
+                if self.dragging.is_none() {
+                    cursor.anchor = cursor.anchor.map(through);
                 }
             }
         }
@@ -753,6 +765,7 @@ impl ProseUiState {
                 self.dragging = None;
             }
         }
+        self.follow_start(start);
     }
 
     /// Advance the recount clock by one frame, and answer the recount when
@@ -779,15 +792,3 @@ impl ProseUiState {
 #[cfg(test)]
 #[path = "state_tests.rs"]
 mod tests;
-
-/// The marker of a list item as the thread that paints shaped it. It holds
-/// its text, its shape, and where it starts from the left edge of the item's
-/// text. It also holds the run of the item it took its look from. A face that arrives shapes the
-/// item again, and so its marker.
-#[derive(Clone)]
-pub(crate) struct MarkerShape {
-    pub(crate) text: String,
-    pub(crate) run: ShapedRun,
-    pub(crate) at: ambre_core::Px<ambre_core::Doc>,
-    pub(crate) source: ShapedRun,
-}

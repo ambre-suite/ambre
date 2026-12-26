@@ -20,8 +20,14 @@ mod call_bar;
 mod commands;
 /// The controls of the composer of a channel.
 mod composer_bar;
+/// The deletion of the account: its section of the settings, and its dialog.
+mod deletion_dialog;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The browser-tier tests of the find panel of a sheet and of a board.
+#[cfg(test)]
+#[path = "find_panel_tests.rs"]
+mod find_panel;
 /// The rows the two header menus take from the command tables.
 mod header;
 /// The mount of the shell and the wiring it takes.
@@ -38,16 +44,34 @@ mod narrow;
 #[cfg(test)]
 #[path = "no_referrer_tests.rs"]
 mod no_referrer;
+/// The shell around a document, for the tests of what a user reaches.
+#[cfg(test)]
+#[path = "page_tests.rs"]
+mod page;
 /// The view state of the context panel, kept on this device.
 mod panel;
+/// The row, the button and the line the account settings share.
+mod parts;
 /// The browser-tier tests of the phone sheets of Prose, Trame and Toile.
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]
 mod phone_sheets;
+/// The browser-tier tests of each entry of a text document, from its press.
+#[cfg(test)]
+#[path = "prose_entries_tests.rs"]
+mod prose_entries;
+/// The browser-tier tests of the find panel of a text document.
+#[cfg(test)]
+#[path = "prose_find_tests.rs"]
+mod prose_find;
 /// The browser-tier tests of the headings list of Prose.
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// A text document as its page mounts it, for the tests of its entries.
+#[cfg(test)]
+#[path = "prose_page_tests.rs"]
+mod prose_page;
 /// The browser-tier tests of the Prose page on a phone.
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]
@@ -69,10 +93,24 @@ pub(crate) mod toile_snap;
 #[cfg(test)]
 #[path = "toile_text_bar_tests.rs"]
 mod toile_text_bar;
+/// The browser-tier tests of each entry of a sheet, from its press.
+#[cfg(test)]
+#[path = "trame_entries_tests.rs"]
+mod trame_entries;
+/// A sheet as its page mounts it, for the tests of its entries.
+#[cfg(test)]
+#[path = "trame_page_tests.rs"]
+mod trame_page;
+/// The browser-tier tests of a sheet its user may only read.
+#[cfg(test)]
+#[path = "trame_reader_tests.rs"]
+mod trame_reader;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
-pub(crate) use commands::{AppHandler, CommandPath, spends};
+pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
+#[cfg(test)]
+pub(crate) use mount::mounted_shell;
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;

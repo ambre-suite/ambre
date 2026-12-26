@@ -156,14 +156,17 @@ impl Mirror {
         mirror
     }
 
-    /// Whether `change` reaches past the root maps and lists. Such a change
-    /// lands in a nested container or a text, puts a container in, or writes
-    /// over one. Read before the mirror takes the change.
+    /// Whether `change` reaches past the root maps and lists, and the plain
+    /// keys of a nested map. Such a change lands in a nested list or a text,
+    /// puts a container in, or writes over one. Read before the mirror takes
+    /// the change.
     fn nests(&self, change: &ContainerDiff<'_>) -> bool {
         let is_container = |value: &Option<loro::ValueOrContainer>| {
             matches!(value, Some(loro::ValueOrContainer::Container(_)))
         };
-        if !matches!(change.target, ContainerID::Root { .. }) {
+        if !matches!(change.target, ContainerID::Root { .. })
+            && !matches!(change.diff, Diff::Map(_))
+        {
             return true;
         }
         match &change.diff {

@@ -171,12 +171,32 @@ commands! {
     PASTE_PLAIN = shared::PASTE_PLAIN, words!("Paste as plain text"), Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_PLAIN_CHORDS, CLIPBOARD, ContextMenu;
 }
 
+/// The commands that change no document: the page of a reader keeps these
+/// alone (`CHROME-696`, `CHROME-701`).
+pub const READS: &[StaticKey<Commands>] = &[
+    COPY,
+    FIND,
+    EXPORT_CSV,
+    EXPORT_XLSX,
+    EXPORT_ODS,
+    EXPORT_PDF,
+    EXPORT_PDF_SELECTION,
+    SAVE_FILE,
+    SAVE_SEALED_FILE,
+    FIT_WINDOW,
+    ZOOM_TO_SELECTION,
+    PALETTE,
+    OPEN_LINK,
+    FILTER_VIEW_LEAVE,
+];
+
 /// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
 /// first three rows of Export are the formats of the mockup, then each other
 /// format Trame writes. The `.ambre` saves and the import of one format stay
 /// in the palette (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: IMPORT,
+    find: FIND,
     exports: &[
         export_row(
             EXPORT_XLSX,
@@ -364,6 +384,15 @@ pub fn filter_command(filter: SheetFilter) -> StaticKey<Commands> {
     }
 }
 
+/// The merge entry of the range bar and of the cell menu: unmerge in place of
+/// merge while the active cell is merged (`TRAME-UI-293`).
+pub fn merge_command(merged: crate::message::Merge) -> StaticKey<Commands> {
+    match merged {
+        crate::message::Merge::Single => MERGE,
+        crate::message::Merge::Merged => UNMERGE,
+    }
+}
+
 /// The right-click context-menu layout Trame contributes, grouped and
 /// separated (`trame-context-menu`). `scope` selects it. The cell menu carries
 /// clipboard + full structural + sort/filter + merge + comment. The column- or
@@ -372,8 +401,14 @@ pub fn filter_command(filter: SheetFilter) -> StaticKey<Commands> {
 /// `filter` drives the dynamic [`filter_command`] (Filter by column XOR
 /// Remove filter).
 ///
-/// `link` adds the link entries of a cell that has one.
-pub fn context_layout(scope: CtxScope, filter: SheetFilter, link: MenuLink) -> Vec<MenuRow> {
+/// `link` adds the link entries of a cell that has one. `merged` offers to
+/// split the merged cell in place of the merge (`TRAME-UI-293`).
+pub fn context_layout(
+    scope: CtxScope,
+    filter: SheetFilter,
+    link: MenuLink,
+    merged: crate::message::Merge,
+) -> Vec<MenuRow> {
     /// Append one group of commands to a layout under construction.
     fn group(rows: &mut Vec<MenuRow>, ids: &[StaticKey<Commands>]) {
         rows.extend(ids.iter().map(|&id| MenuRow::Command(id)));
@@ -399,7 +434,7 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter, link: MenuLink) -> V
             group(&mut rows, CELL_STRUCTURAL_GROUP);
             rows.push(MenuRow::Separator);
             group(&mut rows, CELL_SORT_GROUP);
-            group(&mut rows, &[filter_command(filter), MERGE]);
+            group(&mut rows, &[filter_command(filter), merge_command(merged)]);
             // The data tools, after the merge, as the mockup draws them.
             rows.push(MenuRow::Separator);
             group(&mut rows, DATA_GROUP);

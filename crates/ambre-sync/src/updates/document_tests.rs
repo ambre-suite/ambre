@@ -7723,7 +7723,7 @@ fn a_snapshot_fetched_while_the_log_walks_is_not_adopted() {
 /// them runs once the fetch ends.
 #[test]
 fn one_snapshot_fetch_runs_per_document() {
-    use crate::document::SnapshotFetch;
+    use crate::snapshot_fetch::SnapshotFetch;
     let mut fetch = SnapshotFetch::Idle;
     let (a, b, c) = (
         Id::<Snapshot>::mint(),

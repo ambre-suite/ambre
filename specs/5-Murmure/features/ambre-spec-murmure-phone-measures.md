@@ -182,14 +182,14 @@ The budgets the pages measure stay rows of `ambre-spec-budgets.md`, and no row h
 
 | Figure of the line | Row |
 |---|---|
-| `Murmure segment, Loro replay of one delta past its snapshot` | section 1, the same name; then section 6, Murmure active segment, whose 250 deltas it prices |
-| `Murmure segment, Loro import of its snapshot, 5000 messages` | section 1, the same name |
-| `Murmure authorship check, one received delta read as a Loro JSON update` | section 1, the same name |
-| `Outbound encryption 1 KB` and `Inbound decryption 1 KB` | section 1, the same names |
-| `Murmure space leave` | section 1, the same name |
-| `emoji_font` | section 6, Color emoji font |
-| `local_store_bytes` and `memory` | section 6, the two rows of residency |
-| the cold open of the trace | section 3, Document cold start |
+| `Murmure segment, Loro replay of one delta past its snapshot` | section 1, the same name; then section 6, Murmure active segment, whose 250 deltas it prices (`MURMURE-660`) |
+| `Murmure segment, Loro import of its snapshot, 5000 messages` | section 1, the same name (`MURMURE-660`) |
+| `Murmure authorship check, one received delta read as a Loro JSON update` | section 1, the same name (`MURMURE-665`) |
+| `Outbound encryption 1 KB` and `Inbound decryption 1 KB` | section 1, the same names (`MURMURE-663`) |
+| `Murmure space leave` | section 1, the same name (`MURMURE-664`) |
+| `emoji_font` | section 6, Color emoji font (`MURMURE-138`) |
+| `local_store_bytes` and `memory` | section 6, the two rows of residency (`RESID-002`, `MURMURE-676`) |
+| the cold open of the trace | section 3, Document cold start (`MURMURE-676`) |
 
 * A figure past its target is a finding, not a failure of the measure. Write it down with its date,
   then bring it to the owner of the row: the space leave row names what follows a breach.

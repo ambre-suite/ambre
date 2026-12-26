@@ -4,23 +4,12 @@
 
 use super::*;
 use ambre_core::id::Session;
-use ambre_core::{Encoded, Instant, Relayed, SealedDevice, Sec, TimeSpan};
+use ambre_core::{Encoded, SealedDevice, Sec, TimeSpan};
+use ambre_protocol::sessions::SessionRow;
 
 /// The most sessions one list answers, the latest used first. "End all the
 /// others" ends each one, listed or not.
 const SESSIONS_LISTED: i64 = 100;
-
-/// One session of the caller, as the list names it (`SRV-465`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SessionRow {
-    pub id: Id<Session>,
-    /// The sealed browser and system, `None` until the device names itself.
-    pub name: Option<Encoded<SealedDevice>>,
-    /// The hour of the sign-in, `None` for a session older than the list.
-    pub signed_in_at: Option<Instant<Relayed>>,
-    /// The hour of the last renewal.
-    pub last_used_at: Instant<Relayed>,
-}
 
 /// What a request about the sessions of its caller found.
 #[derive(Debug, Clone, PartialEq, Eq)]

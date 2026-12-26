@@ -408,6 +408,7 @@ fn the_pipe_is_typed_text_only_while_an_editor_is_open() {
     assert!(rig.view.pipe_typing(), "an open editor takes the keys");
     rig.key(Key::Escape, ModifierKeys::NONE);
     rig.paint();
+    rig.key(Key::Escape, ModifierKeys::NONE);
     rig.view
         .plan_repaint(Instant::<PageLoad>::new(32.0), ambre_canvas::HudTick::Idle);
     assert!(!rig.view.pipe_typing(), "a closed editor gives them back");
@@ -937,11 +938,22 @@ fn a_zoom_to_the_selection_frames_it_and_keeps_the_selection() {
     assert_eq!(rig.view.selection, before);
 }
 
+/// An element of a copy, with one of the fields a board stores.
+fn copied_note() -> crate::message::ClipElement {
+    crate::message::ClipElement {
+        fields: vec![(
+            crate::message::ElementKey::Locked,
+            crate::message::ClipValue::Bool(false),
+        )],
+        notes: None,
+    }
+}
+
 /// The bytes Toile's own copy reply leaves in a blob, standing in for a
 /// payload whose `origin` names where it came from.
 fn clip(origin: Rect) -> ambre_bus::ClipboardBlob {
     let payload = ToileClipboardPayload {
-        elements: Vec::new(),
+        elements: vec![copied_note()],
         connectors: Vec::new(),
         membership: Vec::new(),
         origin,
@@ -1092,6 +1104,90 @@ fn a_selection_change_before_the_select_all_answer_wins() {
     assert!(rig.view.selection.is_empty(), "the answer undid the click");
 }
 
+/// One thing a user does right behind a select-all.
+type Act = fn(&mut Rig);
+
+/// `TOILE-UI-541`: what comes right behind a select-all acts on the whole
+/// board, and not on the selection it replaces. Each act runs before the
+/// answer, against a real Logic state, and again after it: both boards agree.
+#[test]
+fn an_act_right_behind_a_select_all_takes_the_whole_board() {
+    let copy: Act = |rig| {
+        assert_eq!(
+            rig.view.clipboard_write(ClipboardWrite::Copy),
+            ambre_bus::CopyOutcome::Deferred
+        );
+    };
+    let acts: [(&str, Act); 7] = [
+        ("Delete", |rig| {
+            rig.key(Key::Delete, ModifierKeys::NONE);
+        }),
+        ("an arrow", |rig| {
+            rig.key(Key::ArrowRight, ModifierKeys::NONE);
+        }),
+        ("Ctrl+D", |rig| {
+            rig.key(Key::Char(KeyChar::D), ModifierKeys::PRIMARY);
+        }),
+        ("Ctrl+G", |rig| {
+            rig.key(Key::Char(KeyChar::G), ModifierKeys::PRIMARY);
+        }),
+        ("a copy", copy),
+        ("a cut", |rig| {
+            assert_eq!(
+                rig.view.clipboard_write(ClipboardWrite::Cut),
+                ambre_bus::CopyOutcome::Deferred
+            );
+        }),
+        ("an arrow, then Delete, then a press", |rig| {
+            rig.key(Key::ArrowRight, ModifierKeys::NONE);
+            rig.key(Key::Delete, ModifierKeys::NONE);
+            rig.click(900.0, 700.0);
+        }),
+    ];
+    // What a board holds: the boxes of its elements, and the copy it kept.
+    let outcome = |act: Act, early: bool| {
+        let mut wired = Wired::selecting(1);
+        wired.rig.view.poll_clipboard();
+        wired.rig.key(Key::Char(KeyChar::A), ModifierKeys::PRIMARY);
+        if !early {
+            wired.settle();
+        }
+        act(&mut wired.rig);
+        for _ in 0..3 {
+            wired.settle();
+        }
+        let boxes: Vec<_> = wired
+            .elements()
+            .iter()
+            .map(|e| (e.kind, format!("{:?}", e.bounds)))
+            .collect();
+        let copied = wired.rig.view.poll_clipboard().map(|blob| blob.text);
+        (boxes, copied, wired.rig.view.selection.len())
+    };
+    for (name, act) in acts {
+        assert_eq!(outcome(act, true), outcome(act, false), "{name}");
+    }
+    let (boxes, ..) = outcome(acts[0].1, true);
+    assert!(boxes.is_empty(), "the delete left {boxes:?}");
+    assert!(outcome(copy, true).1.is_some(), "the copy was answered");
+}
+
+/// `TOILE-UI-541`: a board switched before the answer holds no key back.
+#[test]
+fn a_select_all_left_behind_by_a_switch_holds_no_key() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.key(Key::Char(KeyChar::A), ModifierKeys::PRIMARY);
+    rig.view.set_document(Id::<Document>::mint());
+    rig.show(vec![DisplayNode::Element(sticky("a", A))]);
+    rig.click(50.0, 50.0);
+    rig.sent();
+    rig.key(Key::Delete, ModifierKeys::NONE);
+    assert!(matches!(
+        writes(rig.sent()).as_slice(),
+        [ToileCommand::DeleteElements { .. }]
+    ));
+}
+
 /// `CHROME-102`: a press on the board gives the keyboard focus to the pipe,
 /// on an element and on empty board alike.
 #[test]
@@ -1116,7 +1212,7 @@ fn a_paste_takes_the_highest_rung_it_can_serve() {
     let ticket = rig.view.copies.ticket();
     rig.view.copies.asked(ticket);
     let payload = ToileClipboardPayload {
-        elements: Vec::new(),
+        elements: vec![copied_note()],
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: kept,
@@ -1720,6 +1816,50 @@ fn node_writes(sent: Vec<ToileCommand>) -> Vec<Vec<NodeId>> {
         .collect()
 }
 
+/// `BUS-051`: a note dragged just before the user lost the right to write is
+/// drawn moved. The gate takes the command, and the note goes back.
+#[test]
+fn a_move_the_gate_took_goes_back() {
+    let mut wired = Wired::selecting(1);
+    wired.rig.view.selection.clear();
+    drag(&mut wired.rig, (50.0, 40.0), (90.0, 90.0));
+    assert!(
+        !wired.rig.view.gesture_overrides.is_empty(),
+        "the view draws ahead"
+    );
+    wired.rig.sent();
+    for event in wired.state.whole_state() {
+        wired.rig.answer(event);
+    }
+    wired.rig.view.update();
+    assert!(wired.rig.view.gesture_overrides.is_empty());
+}
+
+/// `BUS-050`: a reader drags a note, and it goes back once the drag ends. A
+/// double-click opens no editor, and a click still selects.
+#[test]
+fn a_reader_moves_nothing_and_opens_no_editor() {
+    let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<64>(),
+    );
+    let lane = ambre_bus::Lane::new(tx);
+    lane.set_role(rig.view.document_id, ambre_core::Role::Viewer);
+    rig.view.outbox = ambre_bus::Outbox::new(lane.port());
+    rig.to_logic = rx;
+    drag(&mut rig, (50.0, 50.0), (90.0, 90.0));
+    assert!(
+        rig.view.gesture_overrides.is_empty(),
+        "the note stays moved"
+    );
+    assert!(lane.take_read_only_attempt());
+    rig.double_click(50.0, 50.0);
+    assert!(rig.view.editor.is_none(), "an editor opened");
+    rig.click(50.0, 50.0);
+    assert_eq!(rig.view.selection, [eid("a")]);
+    assert!(rig.sent().iter().all(|command| !command.is_mutating()));
+}
+
 /// `TOILE-UI-521`: `Shift` with a click adds an element, and takes it out the
 /// second time. A press that moves drags the whole selection instead.
 #[test]
@@ -2133,6 +2273,52 @@ fn a_typed_character_opens_the_editor_and_replaces_the_body() {
         writes(rig.sent()).as_slice(),
         [ToileCommand::SetText { id, base, text }]
             if id == &eid("a") && base.text() == "hi" && text.text() == "x"
+    ));
+}
+
+/// `TOILE-UI-060`, `TOILE-UI-393`: a letter that also names a tool is text
+/// while one element takes it, and a tool key over anything else. The pipe
+/// says so before the key comes, since the keymap reads it first.
+#[test]
+fn a_tool_letter_is_text_over_one_selected_note() {
+    let mut rig = Rig::new();
+    rig.show(vec![
+        DisplayNode::Element(sticky("a", A)),
+        DisplayNode::Element(sticky("b", B)),
+        DisplayNode::Element(picture("s", Rect::new(0.0, 200.0, 100.0, 260.0))),
+    ]);
+    assert!(!rig.view.pipe_typing(), "nothing is selected");
+    rig.click(50.0, 50.0);
+    assert!(rig.view.pipe_typing(), "one note takes the letter");
+    rig.click(50.0, 230.0);
+    assert!(!rig.view.pipe_typing(), "a picture carries no text");
+    rig.marquee((-20.0, -20.0), (600.0, 150.0));
+    assert_eq!(rig.view.selection, [eid("a"), eid("b")]);
+    assert!(!rig.view.pipe_typing(), "two notes");
+}
+
+/// `TOILE-UI-533`, `TOILE-UI-060`: a letter right behind the `Escape` of an
+/// editor opens it again, and is the whole body.
+#[test]
+fn a_letter_behind_the_escape_of_an_editor_replaces_the_body() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.click(50.0, 50.0);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    assert!(rig.view.pipe_typing());
+    assert!(
+        !rig.key(Key::Char(KeyChar::N), ModifierKeys::NONE),
+        "the browser hands the letter next"
+    );
+    rig.type_text("n");
+    rig.paint();
+    rig.frame();
+    assert_eq!(editing(&rig), Some(eid("a")));
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    assert!(matches!(
+        writes(rig.sent()).as_slice(),
+        [ToileCommand::SetText { text, .. }] if text.text() == "n"
     ));
 }
 
@@ -4085,8 +4271,8 @@ struct Wired {
 }
 
 impl Wired {
-    /// A board of three rectangles, all shown, the first `selected` of them
-    /// selected, settled.
+    /// A board of three rectangles, the first `selected` of them selected,
+    /// settled. The zoom leaves the third one past the edge.
     fn selecting(selected: usize) -> Self {
         use crate::logic::{InitContent, ToileState};
         let mut state = ToileState::new();
@@ -4123,6 +4309,27 @@ impl Wired {
         wired.rig.view.apply_menu_command(crate::ui::menu::COPY);
         assert!(!wired.pump(), "a copy wrote");
         wired
+    }
+
+    /// Run what the view sent, draw the answer, and run what that asked.
+    fn settle(&mut self) {
+        self.pump();
+        self.rig.frame();
+        self.pump();
+    }
+
+    /// The elements the board shows.
+    fn elements(&self) -> Vec<DisplayElement> {
+        self.rig
+            .view
+            .display
+            .nodes
+            .iter()
+            .filter_map(|node| match node {
+                DisplayNode::Element(element) => Some(element.clone()),
+                DisplayNode::Connector(_) => None,
+            })
+            .collect()
     }
 
     /// Run what the view sent until it sends nothing more. True when a
@@ -4316,7 +4523,13 @@ fn each_command_keeps_the_rules_of_its_home() {
         let mut wired = Wired::selecting(selected);
         let before = settled(wired.state.deep_value());
         let zoom = wired.rig.view.cam.zoom;
-        wired.rig.view.apply_menu_command(command.id);
+        // The shell reads the clipboard for a paste, and hands it over.
+        if command.id == crate::ui::menu::PASTE {
+            let copied = wired.rig.view.poll_clipboard().expect("the copy");
+            wired.rig.view.paste_clipboard(copied, PasteSource::Own);
+        } else {
+            wired.rig.view.apply_menu_command(command.id);
+        }
         let wrote = wired.pump();
         if command.home == Home::StatusBar {
             assert!(
@@ -4994,8 +5207,10 @@ fn the_key_behind_an_opened_editor_is_text_at_once() {
         open(&mut rig);
         assert!(rig.view.editor.is_some());
         assert!(rig.view.pipe_typing(), "the keymap leaves the key alone");
+        // The first press leaves the note selected, and the second lets it go.
         rig.key(Key::Escape, ModifierKeys::NONE);
         rig.paint();
+        rig.key(Key::Escape, ModifierKeys::NONE);
         rig.frame();
         assert!(!rig.view.pipe_typing());
     }
@@ -5405,3 +5620,23 @@ mod refresh;
 /// The formatting of a text under edit.
 #[path = "driver_text_tests.rs"]
 mod text;
+
+/// Each act of a user beside the control that takes it back.
+#[path = "driver_opposites_tests.rs"]
+mod opposites;
+
+/// The paste on the bare board.
+#[path = "driver_paste_tests.rs"]
+mod paste;
+
+/// What the board shows after each key.
+#[path = "driver_keys_tests.rs"]
+mod keys;
+
+/// A locked element under the pointer.
+#[path = "driver_locked_tests.rs"]
+mod locked;
+
+/// A press that trembles.
+#[path = "driver_tremble_tests.rs"]
+mod tremble;

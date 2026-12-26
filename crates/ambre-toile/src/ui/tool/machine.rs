@@ -1,5 +1,6 @@
 //! The tool machine and the tools it dispatches a pointer event to.
 
+use super::super::embed::CLICK_SLOP;
 use super::super::hit::hit_topmost;
 use super::super::viewport::ViewportTransform;
 use super::geometry::{anchor_point, draw_style, map_select, pen_bezpath, stroke_point};
@@ -10,7 +11,7 @@ use crate::message::{
     ShapeKind, StrokePoint, ToileCommand,
 };
 use ambre_core::id::{Element, Id};
-use ambre_core::{Board, Px, Rgba};
+use ambre_core::{Board, Px, Rgba, View};
 use ambre_draw::{BezPath, Point, Rect, Size};
 use kurbo::Shape;
 
@@ -57,11 +58,6 @@ pub enum Tool {
 const STICKY_SIZE: Size = Size::new(120.0, 120.0);
 const TEXT_SIZE: Size = Size::new(200.0, 40.0);
 const CLICK_SHAPE_SIZE: Size = Size::new(120.0, 80.0);
-/// Below this drag extent (world units) a shape gesture counts as a click.
-const MIN_DRAG: Px<Board> = Px::<Board>::new(3.0);
-/// Trailing pen nodes closer than this (world units) are the closing
-/// double-click's duplicate press; dropped before the path commits.
-const PEN_DEDUP: Px<Board> = Px::<Board>::new(2.0);
 
 /// What a pointer / keyboard event produced across all tools. Overlay previews
 /// (marquee, rubber-band, pen path, live stroke) are queried separately via
@@ -116,10 +112,10 @@ impl PenNode {
 }
 
 /// The box a shape drag spans, or `None` while the drag is shorter than
-/// [`MIN_DRAG`] on either axis: the release then places a default box.
-fn dragged_box(start: Point, current: Point) -> Option<Rect> {
+/// `tremble` on either axis: the release then places a default box.
+fn dragged_box(start: Point, current: Point, tremble: Px<Board>) -> Option<Rect> {
     let rect = Rect::from_points(start, current).abs();
-    (rect.width() >= MIN_DRAG.get() && rect.height() >= MIN_DRAG.get()).then_some(rect)
+    (rect.width() >= tremble.get() && rect.height() >= tremble.get()).then_some(rect)
 }
 
 /// In-flight gesture for the single-commit creation tools (Pen builds across
@@ -178,6 +174,13 @@ pub struct ToolMachine {
     /// The pick floor in world units at the press (`hit::pick_floor`). The
     /// release reuses it, so a gesture picks under one reach.
     pick: Px<Board>,
+    /// How far a press may travel and stay a click, on screen: a finger
+    /// trembles more than a mouse (`TOILE-UI-547`).
+    reach: Px<View>,
+    /// `reach` in world units at the press, so it holds on screen at any zoom.
+    tremble: Px<Board>,
+    /// Where the pointer went down, until it travels past `tremble`.
+    still: Option<Point>,
 }
 
 impl ToolMachine {
@@ -185,6 +188,32 @@ impl ToolMachine {
     /// snap needs (`TOILE-UI-025`).
     pub fn set_grid(&mut self, grid: super::super::grid::GridShown) {
         self.select.grid = grid;
+    }
+
+    /// Say how far the next press may travel and stay a click.
+    pub fn set_reach(&mut self, reach: Px<View>) {
+        self.reach = reach;
+    }
+
+    /// Whether a release at `world` ends a click: the pointer never left the
+    /// tremble of its press.
+    pub fn is_click(&self, world: Point) -> bool {
+        self.still
+            .is_some_and(|at| world.distance(at) <= self.tremble.get())
+    }
+
+    /// Where a gesture stands with the pointer at `world`: at the press while
+    /// the pointer only trembles, and at the pointer from then on
+    /// (`TOILE-UI-547`). A stroke and the highlighter take each point.
+    fn steadied(&mut self, world: Point) -> Point {
+        let traces = matches!(self.tool, Tool::Draw | Tool::Laser);
+        match self.still {
+            Some(at) if !traces && self.is_click(world) => at,
+            _ => {
+                self.still = None;
+                world
+            }
+        }
     }
 
     /// Whether the last press adds to the selection.
@@ -237,6 +266,9 @@ impl ToolMachine {
             laser: None,
             cursor: Point::ZERO,
             pick: super::super::hit::pick_floor(&ViewportTransform::default()),
+            reach: CLICK_SLOP,
+            tremble: ViewportTransform::default().to_board(CLICK_SLOP),
+            still: None,
         }
     }
 
@@ -290,6 +322,7 @@ impl ToolMachine {
         self.pen.clear();
         self.pen_dragging = false;
         self.laser = None;
+        self.still = None;
     }
 
     /// Handle Escape at the tool layer: cancel any in-flight gesture and, if a
@@ -317,6 +350,8 @@ impl ToolMachine {
     ) -> ToolOutcome {
         self.cursor = world;
         self.pick = super::super::hit::pick_floor(cam);
+        self.tremble = cam.to_board(self.reach);
+        self.still = Some(world);
         match self.tool {
             Tool::Select => map_select(
                 self.select
@@ -392,6 +427,10 @@ impl ToolMachine {
     }
 
     pub fn pointer_move(&mut self, world: Point) -> ToolOutcome {
+        let world = self.steadied(world);
+        if self.still.is_some() {
+            return ToolOutcome::None;
+        }
         self.cursor = world;
         match self.draft.as_mut() {
             Some(Draft::Shape { current, .. }) | Some(Draft::Connector { current, .. }) => {
@@ -426,6 +465,8 @@ impl ToolMachine {
     }
 
     pub fn pointer_up(&mut self, world: Point, display: &DisplayViewport) -> ToolOutcome {
+        let world = self.steadied(world);
+        self.still = None;
         // Lifting the highlighter clears the point, which is what tells the
         // other peers to drop the trail (`TOILE-UI-222`).
         if self.laser.take().is_some() {
@@ -439,7 +480,7 @@ impl ToolMachine {
                     current,
                     step,
                 } => {
-                    let rect = dragged_box(start, current)
+                    let rect = dragged_box(start, current, self.tremble)
                         .unwrap_or_else(|| Rect::from_origin_size(start, CLICK_SHAPE_SIZE));
                     let rect = step.map_or(rect, |step| super::super::grid::snap_rect(rect, step));
                     ToolOutcome::Command(ToileCommand::CreateElement {
@@ -540,10 +581,10 @@ impl ToolMachine {
     fn finish_pen(&mut self) -> ToolOutcome {
         self.pen_dragging = false;
         let mut nodes = std::mem::take(&mut self.pen);
-        // The finishing double-click lands a duplicate press on the last node;
-        // drop trailing near-duplicates so the path is not degenerate.
+        // The finishing double-click lands a duplicate press on the last node,
+        // within a tremble of it. Drop the trailing near-duplicates so the path is not degenerate.
         while let [.., before, last] = nodes.as_slice()
-            && last.pt.distance(before.pt) < PEN_DEDUP.get()
+            && last.pt.distance(before.pt) <= self.tremble.get()
         {
             nodes.pop();
         }
@@ -575,7 +616,7 @@ impl ToolMachine {
                     kind: *kind,
                     // A press shows nothing yet; a drag shows where the
                     // shape lands.
-                    rect: match (dragged_box(*start, *current), step) {
+                    rect: match (dragged_box(*start, *current, self.tremble), step) {
                         (Some(rect), Some(step)) => super::super::grid::snap_rect(rect, *step),
                         (Some(rect), None) => rect,
                         (None, _) => Rect::from_points(*start, *current).abs(),

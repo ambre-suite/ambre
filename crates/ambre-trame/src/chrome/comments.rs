@@ -68,6 +68,7 @@ pub fn comments_section(
             />
             // The field and its button reach Comment, which focuses the
             // field (`TRAME-UI-225`).
+            <ambre_chrome::WriterOnly>
             <div class="ambre-trame-comment-new" data-reach=new_comment_marker()>
                 <textarea
                     class="ambre-kit-text ambre-trame-comment-field"
@@ -88,6 +89,7 @@ pub fn comments_section(
                     {ambre_commands::tr!(ctxt = "comments", "Comment")}
                 </button>
             </div>
+            </ambre_chrome::WriterOnly>
         </div>
     }
     .into_any()
@@ -100,14 +102,14 @@ fn thread_card(thread: CellThread, on_comment: Callback<CommentIntent>) -> impl 
     let reply = RwSignal::new(String::new());
     let answer = {
         let id = id.clone();
-        move || {
+        Callback::new(move |()| {
             let text = reply.get_untracked();
             reply.set(String::new());
             on_comment.run(CommentIntent::Reply {
                 thread: id.clone(),
                 text,
             });
-        }
+        })
     };
     let (flip, flip_label) = match thread.state {
         ThreadState::Open => (ThreadState::Resolved, ambre_commands::tr!("Resolve")),
@@ -133,21 +135,19 @@ fn thread_card(thread: CellThread, on_comment: Callback<CommentIntent>) -> impl 
         .collect_view();
     let set_state = {
         let id = id.clone();
-        move |_| {
+        Callback::new(move |()| {
             on_comment.run(CommentIntent::SetState {
                 thread: id.clone(),
                 state: flip,
             });
-        }
+        })
     };
-    let delete = move |_| on_comment.run(CommentIntent::Delete { thread: id.clone() });
-    let on_key = {
-        let answer = answer.clone();
-        move |ev: web_sys::KeyboardEvent| {
-            if ev.key() == "Enter" {
-                ev.prevent_default();
-                answer();
-            }
+    let delete =
+        Callback::new(move |()| on_comment.run(CommentIntent::Delete { thread: id.clone() }));
+    let on_key = move |ev: web_sys::KeyboardEvent| {
+        if ev.key() == "Enter" {
+            ev.prevent_default();
+            answer.run(());
         }
     };
     view! {
@@ -157,26 +157,28 @@ fn thread_card(thread: CellThread, on_comment: Callback<CommentIntent>) -> impl 
             data-reach=Reach::Property(crate::ui::panel::COMMENT_THREAD).marker()
         >
             {replies}
-            <input
-                type="text"
-                class="ambre-kit-text ambre-trame-comment-answer"
-                aria-label=ambre_commands::tr!("Reply")
-                placeholder=ambre_commands::tr!("Reply")
-                prop:value=move || reply.get()
-                on:input=move |ev| reply.set(event_target_value(&ev))
-                on:keydown=on_key
-            />
-            <div class="ambre-trame-comment-actions">
-                <button class="ambre-kit-button ambre-trame-comment-send" on:click=move |_| answer()>
-                    {ambre_commands::tr!("Send")}
-                </button>
-                <button class="ambre-kit-button ambre-trame-comment-state" on:click=set_state>
-                    {flip_label}
-                </button>
-                <button class="ambre-kit-button ambre-trame-comment-delete" on:click=delete>
-                    {ambre_commands::tr!("Delete")}
-                </button>
-            </div>
+            <ambre_chrome::WriterOnly>
+                <input
+                    type="text"
+                    class="ambre-kit-text ambre-trame-comment-answer"
+                    aria-label=ambre_commands::tr!("Reply")
+                    placeholder=ambre_commands::tr!("Reply")
+                    prop:value=move || reply.get()
+                    on:input=move |ev| reply.set(event_target_value(&ev))
+                    on:keydown=on_key
+                />
+                <div class="ambre-trame-comment-actions">
+                    <button class="ambre-kit-button ambre-trame-comment-send" on:click=move |_| answer.run(())>
+                        {ambre_commands::tr!("Send")}
+                    </button>
+                    <button class="ambre-kit-button ambre-trame-comment-state" on:click=move |_| set_state.run(())>
+                        {flip_label}
+                    </button>
+                    <button class="ambre-kit-button ambre-trame-comment-delete" on:click=move |_| delete.run(())>
+                        {ambre_commands::tr!("Delete")}
+                    </button>
+                </div>
+            </ambre_chrome::WriterOnly>
         </div>
     }
 }

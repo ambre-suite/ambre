@@ -42,6 +42,8 @@ mod command_debug;
 pub mod conduit;
 /// The seam that lets an application's own command and event cross the envelopes.
 pub mod content;
+/// The deletion of an account.
+mod deletion;
 /// The `LogicEvent` envelope, Sync to Logic.
 pub mod event;
 /// The interop vocabulary every application shares.
@@ -99,6 +101,7 @@ pub use clipboard::{
 };
 pub use command::SyncCommand;
 pub use content::{Embed, Mutation, Traffic};
+pub use deletion::{DeletionAsk, DeletionPlan, DeletionStep, Departures, Holding};
 pub use event::{
     ApiRequest, AuthFailure, ChannelRemoval, FoldAnswer, KeptLog, KeptLogRow, LeaseAnswer,
     LogicEvent, OpenFailure, PassphraseVerdict, SignedDelta, SnapshotPurpose, SnapshotVerdict,
@@ -106,7 +109,7 @@ pub use event::{
 };
 pub use logic::{LogicCommand, StoreOutcome, StoreRoom};
 pub use lossy::{LossyOutcome, is_lossy_class};
-pub use outbox::{Lane, Outbox, SendOutcome};
+pub use outbox::{Lane, Outbox, SendOutcome, WriteRight};
 pub use plane::{ChannelPlane, NoChannels, PlaneOf};
 pub use port::{Feed, Port};
 pub use rest::{

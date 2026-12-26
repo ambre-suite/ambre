@@ -294,6 +294,47 @@ fn the_menu_of_a_cell_lists_the_table_after_the_clipboard() {
     );
 }
 
+/// `PROSE-UI-575`: a press on each entry of a cell's menu that inserts,
+/// deletes, merges or unmerges reports the command of that entry.
+#[wasm_bindgen_test]
+fn each_entry_of_the_cell_menu_reports_its_command() {
+    use ambre_core::{Commands, Css, Point, Px, StaticKey};
+    use ambre_prose::ui::commands as c;
+    for id in [
+        c::TABLE_INSERT_BELOW,
+        c::TABLE_INSERT_RIGHT,
+        c::TABLE_DELETE_ROWS,
+        c::TABLE_DELETE_COLS,
+        c::TABLE_DELETE,
+        c::TABLE_MERGE,
+        c::TABLE_UNMERGE,
+    ] {
+        let label = ambre_commands::find(c::COMMANDS, id).unwrap().title.en;
+        let entries = RwSignal::new(chrome::cell_entries(chrome::MenuSelection::Caret));
+        let at = Px::<Css>::new(10.0);
+        let pos = RwSignal::new(Some(Point::new(at, at)));
+        let fired = RwSignal::new(None::<StaticKey<Commands>>);
+        let on_command = Callback::new(move |id| fired.set(Some(id)));
+        let root = document().create_element("div").unwrap();
+        document().body().unwrap().append_child(&root).unwrap();
+        let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
+        StoredValue::new_local(mount_to(target, move || {
+            view! { <ambre_chrome::ContextMenu pos=pos entries=entries on_command=on_command /> }
+        }));
+        let rows = root.query_selector_all(".ambre-ctx-item").unwrap();
+        let row = (0..rows.length())
+            .filter_map(|i| rows.item(i)?.dyn_into::<web_sys::HtmlElement>().ok())
+            .find(|row| {
+                let shown = row.query_selector(".ambre-ctx-label").unwrap();
+                shown.and_then(|l| l.text_content()).as_deref() == Some(label)
+            })
+            .expect("a row of that label in the menu");
+        row.click();
+        assert_eq!(fired.get_untracked(), Some(id), "{label}");
+        root.remove();
+    }
+}
+
 /// The bar of the page, mounted.
 fn mount_bar(signals: ProseSignals) -> web_sys::Element {
     let container = document().create_element("div").unwrap();

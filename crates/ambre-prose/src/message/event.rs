@@ -14,7 +14,7 @@ use super::presence::RemoteCursor;
 use super::refusal::ProseError;
 use super::toc::TableOfContents;
 use super::toolbar::ActiveMarks;
-use ambre_core::index::{Delta, Pos, Span};
+use ambre_core::index::{Delta, Len, Pos, Span};
 use std::any::Any;
 use std::fmt;
 use std::sync::Arc;
@@ -26,6 +26,15 @@ pub enum ChangeOrigin {
     #[default]
     Remote,
     Local,
+}
+
+/// What a block is, and the table cell it sits in. Tab reads both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BlockSeat {
+    /// `None` when the document holds the block no more.
+    pub kind: Option<super::BlockType>,
+    /// `None` for a block outside a table.
+    pub cell: Option<BlockId>,
 }
 
 // =============================================================================
@@ -58,8 +67,8 @@ pub enum ProseEvent {
         /// How many insertions and deletions of text the Logic thread has
         /// taken from the view so far.
         acked: ambre_core::Seq<TextAck>,
-        /// One run after another, each in the text the previous one left.
-        edits: Vec<TextEdit>,
+        /// One step after another, each in the text the previous one left.
+        edits: Vec<TextStep>,
         /// The blocks the change deleted.
         removed: Vec<BlockId>,
     },
@@ -114,14 +123,10 @@ pub enum ProseEvent {
         /// holds, and every other event would pay its size.
         marks: Box<ActiveMarks>,
     },
-    /// The kind of a block, `None` when the document holds it no more. It
-    /// answers [`ProseCommand::ReadBlockKind`] (`PROSE-UI-503`).
+    /// What a block is and the cell it sits in. It answers [`ProseCommand::ReadBlockKind`] (`PROSE-UI-503`).
     ///
     /// [`ProseCommand::ReadBlockKind`]: super::ProseCommand::ReadBlockKind
-    BlockKind {
-        block_id: BlockId,
-        kind: Option<super::BlockType>,
-    },
+    BlockKind { block_id: BlockId, seat: BlockSeat },
     /// The live styles of the document and how each row draws its name. It
     /// answers [`ProseCommand::ListStyles`] (`PROSE-STYLE-084`).
     ///
@@ -200,6 +205,12 @@ pub enum ProseEvent {
         matches: Vec<FindMatch>,
         current: Option<Pos<ambre_bus::app::find::Match>>,
     },
+    /// A replace-all wrote, or suggested, `replaced` replacements in one undo
+    /// item (`FIND-013`).
+    ReplaceDone {
+        replaced: ambre_core::index::Len<ambre_bus::app::find::Match>,
+        mode: super::EditMode,
+    },
     /// The misspelled words of one block, as the last check found them, in
     /// code points of its text. An empty list clears the block's underline
     /// (`PROSE-FEAT-333`). It goes to this reader alone (`PROSE-FEAT-106`).
@@ -267,7 +278,7 @@ impl fmt::Debug for ProseEvent {
                 focus,
                 marks,
             } => fields!("SelectionMarks", anchor, focus, marks),
-            Self::BlockKind { block_id, kind } => fields!("BlockKind", block_id, kind),
+            Self::BlockKind { block_id, seat } => fields!("BlockKind", block_id, seat),
             Self::StylesListed { styles, looks } => fields!("StylesListed", styles, looks),
             Self::StyleValues(shown) => f.debug_tuple("StyleValues").field(shown).finish(),
             Self::StyleLost(style) => f.debug_tuple("StyleLost").field(style).finish(),
@@ -302,6 +313,7 @@ impl fmt::Debug for ProseEvent {
                 current,
             } => fields!("FindResults", reveal, matches, current),
             Self::FindUpdated { current } => fields!("FindUpdated", current),
+            Self::ReplaceDone { replaced, mode } => fields!("ReplaceDone", replaced, mode),
             Self::Misspelled { block_id, ranges } => fields!("Misspelled", block_id, ranges),
             Self::SpellingSuggestions {
                 block_id,
@@ -322,6 +334,35 @@ pub struct TextEdit {
     pub at: Pos<DocChar>,
     /// The code points inserted, positive, or deleted, negative.
     pub delta: Delta<DocChar>,
+}
+
+/// The end of one block's body that now stands in another block: a paragraph
+/// a peer parted, or joined to the one before it.
+///
+/// The document tells it as a deletion and an insertion. What the view and the
+/// catch-up hold there follows the text instead (`PROSE-UI-584`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextMove {
+    pub from: BlockId,
+    /// Where the text started. It ran to the end of `from`.
+    pub at: Pos<DocChar>,
+    pub len: Len<DocChar>,
+    pub to: BlockId,
+    /// Where it starts now, in the text of `to` as it stood before.
+    pub to_at: Pos<DocChar>,
+}
+
+/// One step of what a change did to the text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextStep {
+    Edit(TextEdit),
+    Move(TextMove),
+}
+
+impl From<TextEdit> for TextStep {
+    fn from(edit: TextEdit) -> Self {
+        Self::Edit(edit)
+    }
 }
 
 /// A value handed from the Logic thread to the UI thread over the shared heap,

@@ -1,0 +1,252 @@
+//! What a user does on a board, they take back by a control (`TOILE-UI-538`).
+//!
+//! Each case acts through a press and an entry the context menu or the palette
+//! offers. It then loses the selection, opens the board again from its stored
+//! bytes, and takes the act back the same way. An undo never counts.
+
+use super::*;
+use crate::ui::menu;
+
+/// Where a user finds the control of an act.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Reach {
+    /// The menu of the selection lists it.
+    Menu,
+    /// The command palette lists it.
+    Palette,
+}
+
+/// One act and the act that takes it back.
+struct Opposites {
+    act: StaticKey<Commands>,
+    back: StaticKey<Commands>,
+    reach: Reach,
+    /// Whether the board shows the act.
+    done: fn(&[DisplayElement], &DisplayViewport) -> bool,
+}
+
+/// A point on the outline of the second rectangle of [`Wired::selecting`],
+/// which has no fill, one on the first, and one no element holds.
+const SHAPE: (f64, f64) = (200.0, 90.0);
+const OTHER: (f64, f64) = (0.0, 40.0);
+const NOWHERE: (f64, f64) = (-150.0, 260.0);
+
+impl Wired {
+    /// The board as another session opens it: from the stored bytes, with a
+    /// view that has selected nothing.
+    fn reopened(&self, user: Id<User>) -> Self {
+        let mut state = crate::logic::ToileState::new();
+        state.set_user_id(user);
+        let events = state
+            .import_snapshot(&self.state.export_snapshot())
+            .expect("the board opens again");
+        // Sync vouches for the signer of each stored write, so the authored
+        // maps read (`AUTHOR-039`). One user wrote every session here.
+        for peer in self.state.crdt().oplog_vv().keys() {
+            state.admit_signer(
+                ambre_core::PeerId::new(*peer),
+                Some(user),
+                ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]),
+            );
+        }
+        let mut wired = Self {
+            rig: Rig::new(),
+            state,
+        };
+        for event in events {
+            wired.rig.answer(event);
+        }
+        wired.pump();
+        assert!(wired.rig.view.selection.is_empty());
+        wired
+    }
+
+    /// Press the shape, as a user who wants to act on it does.
+    fn pick_shape(&mut self) {
+        self.rig.click(SHAPE.0, SHAPE.1);
+        self.settle();
+        assert!(
+            !self.rig.view.selection.is_empty(),
+            "the press selects none of {:?}",
+            self.elements().iter().map(|e| e.bounds).collect::<Vec<_>>()
+        );
+    }
+
+    /// Run the entry `id`, which the user finds where `reach` says.
+    fn run(&mut self, id: StaticKey<Commands>, reach: Reach) {
+        let view = &self.rig.view;
+        let offered = match reach {
+            Reach::Menu => menu::context_menu_ids(&menu::ctx_scope_for(
+                &view.selection,
+                view.group_scope.as_ref(),
+                &view.selection_data,
+                &view.selection_framed,
+                &view.display,
+            ))
+            .contains(&Some(id)),
+            Reach::Palette => ambre_commands::find(crate::ui::commands::COMMANDS, id).is_some(),
+        };
+        assert!(offered, "{id:?} is not offered in the {reach:?}");
+        self.rig.view.apply_menu_command(id);
+        self.settle();
+    }
+
+    fn holds(&self, done: fn(&[DisplayElement], &DisplayViewport) -> bool) -> bool {
+        done(&self.elements(), &self.rig.view.display)
+    }
+}
+
+fn grouped(elements: &[DisplayElement], _: &DisplayViewport) -> bool {
+    elements.iter().any(|e| e.group.is_some())
+}
+
+fn reacted(_: &[DisplayElement], board: &DisplayViewport) -> bool {
+    !board.reactions.is_empty()
+}
+
+/// `TOILE-UI-538`: a group and a reaction each come off in a later session.
+/// The user presses the element, then runs the opposite entry.
+#[test]
+fn an_act_on_a_selection_comes_off_after_the_board_is_opened_again() {
+    let pairs = [
+        Opposites {
+            act: menu::GROUP,
+            back: menu::UNGROUP,
+            reach: Reach::Menu,
+            done: grouped,
+        },
+        Opposites {
+            act: menu::REACT_HEART,
+            back: menu::REACT_CLEAR,
+            reach: Reach::Palette,
+            done: reacted,
+        },
+    ];
+    for pair in pairs {
+        let act = pair.act;
+        let user = Id::<User>::mint();
+        let mut wired = Wired::selecting(0);
+        wired.state.set_user_id(user);
+        // A group takes two elements, so the user adds a second by `Shift`.
+        wired.pick_shape();
+        wired.rig.shift_click(OTHER.0, OTHER.1);
+        wired.settle();
+        assert!(!wired.holds(pair.done), "{act:?} is done already");
+        wired.run(act, pair.reach);
+        assert!(wired.holds(pair.done), "{act:?} did nothing");
+
+        wired.rig.click(NOWHERE.0, NOWHERE.1);
+        wired.settle();
+        assert!(wired.rig.view.selection.is_empty());
+
+        let mut later = wired.reopened(user);
+        assert!(later.holds(pair.done), "{act:?} was not stored");
+        later.pick_shape();
+        later.run(pair.back, pair.reach);
+        // A reaction sits on each element, and the press picked one.
+        if later.holds(pair.done) {
+            later.rig.click(OTHER.0, OTHER.1);
+            later.settle();
+            later.run(pair.back, pair.reach);
+        }
+        assert!(!later.holds(pair.done), "{act:?} stays");
+        assert!(!later.reopened(user).holds(pair.done), "{act:?} is back");
+    }
+}
+
+/// `TOILE-UI-538`: a shape drawn with the tool leaves by the entry that
+/// deletes it, in a later session, on a press.
+#[test]
+fn a_drawn_shape_is_deleted_after_the_board_is_opened_again() {
+    fn drawn(elements: &[DisplayElement], _: &DisplayViewport) -> bool {
+        elements
+            .iter()
+            .any(|e| e.bounds == Rect::new(-120.0, 160.0, -20.0, 220.0))
+    }
+    let user = Id::<User>::mint();
+    let mut wired = Wired::selecting(0);
+    let tool = Tool::Shape(crate::message::ShapeKind::Rect);
+    wired.rig.view.set_tool(tool);
+    wired.rig.marquee((-120.0, 160.0), (-20.0, 220.0));
+    wired.settle();
+    assert!(wired.holds(drawn), "the drag drew nothing");
+
+    let mut later = wired.reopened(user);
+    later.rig.click(-120.0, 190.0);
+    later.settle();
+    later.run(menu::DELETE, Reach::Menu);
+    assert!(!later.reopened(user).holds(drawn), "the shape is back");
+}
+
+/// `TOILE-UI-538`: an element put in a frame leaves it by the entry of the
+/// same menu, in a later session, on a press.
+#[test]
+fn an_element_put_in_a_frame_leaves_it_after_the_board_is_opened_again() {
+    fn framed(elements: &[DisplayElement], _: &DisplayViewport) -> bool {
+        elements.iter().any(|e| e.frame.is_some())
+    }
+    let user = Id::<User>::mint();
+    let mut wired = Wired::selecting(0);
+    wired.state.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Frame,
+        at: kurbo::Point::new(180.0, 20.0),
+        size: kurbo::Size::new(180.0, 160.0),
+        content: crate::logic::InitContent::None,
+        fill: None,
+        correlate: None,
+    });
+    let mut wired = wired.reopened(user);
+    // The frame covers the shape, so the user sends it behind.
+    wired.pick_shape();
+    wired.run(menu::SEND_BACK, Reach::Menu);
+    wired.rig.click(NOWHERE.0, NOWHERE.1);
+    wired.settle();
+    wired.pick_shape();
+    wired.run(menu::ADD_TO_FRAME, Reach::Menu);
+    assert!(wired.holds(framed), "the frame took nothing");
+
+    let mut later = wired.reopened(user);
+    later.pick_shape();
+    later.run(menu::REMOVE_FROM_FRAME, Reach::Menu);
+    assert!(!later.reopened(user).holds(framed), "the frame kept it");
+}
+
+/// `TOILE-UI-538`: a link comes off by the entry of the palette, in a later
+/// session, on a press.
+#[test]
+fn a_link_comes_off_after_the_board_is_opened_again() {
+    fn linked(elements: &[DisplayElement], _: &DisplayViewport) -> bool {
+        elements.iter().any(|e| e.link.is_some())
+    }
+    let user = Id::<User>::mint();
+    let mut wired = Wired::selecting(0);
+    wired.pick_shape();
+    let id = wired.rig.view.selection[0].clone();
+    // The dialog of the shell sends this on its confirm.
+    let link = Some(LinkTarget::Url("https://example.org/".into()));
+    assert!(wired.rig.view.send_edit(ToileCommand::SetLink { id, link }));
+    wired.settle();
+    assert!(wired.holds(linked));
+
+    let mut later = wired.reopened(user);
+    later.pick_shape();
+    later.run(crate::ui::menu_bar::LINK_CLEAR, Reach::Palette);
+    assert!(!later.reopened(user).holds(linked), "the link stays");
+}
+
+/// The pair this board still owes. No press reaches a locked
+/// element, so the entry that unlocks it is out of reach in a later session.
+/// The story "A locked element can be unlocked" turns this case into one of
+/// the above.
+#[test]
+fn a_locked_element_still_owes_its_way_back() {
+    let user = Id::<User>::mint();
+    let mut wired = Wired::selecting(0);
+    wired.pick_shape();
+    wired.run(menu::LOCK, Reach::Menu);
+
+    let mut later = wired.reopened(user);
+    later.rig.click(SHAPE.0, SHAPE.1);
+    later.settle();
+    assert!(later.rig.view.selection.is_empty(), "the press selects it");
+}

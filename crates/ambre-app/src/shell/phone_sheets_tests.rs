@@ -500,6 +500,7 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         locks: ambre_toile::ui::menu::LockMix::Unlocked,
         fill: None,
         mixed: ambre_toile::ui::style::MixedFlags::default(),
+        lead: None,
     }));
     let model = RwSignal::new(Some(ambre_toile::ui::style::StyleModel {
         base: ambre_toile::message::ElementStyle::default(),
@@ -683,6 +684,7 @@ async fn a_phone_shows_no_floating_context_bar() {
             locks: ambre_toile::ui::menu::LockMix::Unlocked,
             fill: None,
             mixed: ambre_toile::ui::style::MixedFlags::default(),
+            lead: None,
         }));
         let model = RwSignal::new(None::<ambre_toile::ui::style::StyleModel>);
         let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
@@ -843,6 +845,7 @@ async fn a_phone_lays_the_context_bar_on_the_bottom_edge() {
         locks: ambre_toile::ui::menu::LockMix::Unlocked,
         fill: None,
         mixed: ambre_toile::ui::style::MixedFlags::default(),
+        lead: None,
     }));
     let model = RwSignal::new(None::<ambre_toile::ui::style::StyleModel>);
     let toile = ambre_toile::chrome::quick_entries(bar, model);

@@ -356,16 +356,11 @@ async fn a_phone_opens_a_sheet_and_a_press_moves_the_view_alone() {
 async fn the_palette_enters_the_list() {
     let bench = Bench::new(1200, DockSide::Right).await;
     let signals = bench.signals;
-    let handler = ProseHandler {
-        format: signals.format,
-        at_caret: signals.at_caret,
-        intent: signals.intent,
-        page_setup: signals.page_setup,
-        style_ask: signals.style_ask,
-        headings_list: signals.headings_list,
-        now: || ambre_core::Instant::<ambre_core::Authored>::new(0),
-        zone: ambre_prose::message::TimeZone::default,
-    };
+    let handler = ProseHandler::new(
+        signals,
+        || ambre_core::Instant::<ambre_core::Authored>::new(0),
+        ambre_prose::message::TimeZone::default,
+    );
     let blocks = bench.open(&PLAN).await;
     assert_eq!(bench.focused(), "", "a press of the toggle moves no focus");
     bench.stand_in(blocks[1]).await;

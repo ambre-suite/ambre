@@ -5,7 +5,7 @@
 //! end. [`crate::deletion`] empties the documents, and [`finish_erasures`]
 //! the pictures.
 
-use ambre_core::id::{Id, User};
+use ambre_core::id::{Document, Id, User};
 use ambre_protocol::account_deletion::{AccountDeletion, deletion_transcript};
 use ambre_protocol::ws::WsServerMsg;
 
@@ -38,10 +38,25 @@ pub async fn delete(
             key.verify_strict(signed.as_bytes(), &signature)
         })
         .map_err(|_| AppError::InvalidSignature)?;
+    erase(state, user, db::Asked::Owner(&deletion.sealed_under)).await?;
+    Ok(())
+}
+
+/// Deletes the account of `user`, tells its devices and the members of what
+/// went with it, and answers the documents that went.
+///
+/// # Errors
+///
+/// A refusal of [`db::delete_account`]. Nothing is written then.
+pub async fn erase(
+    state: &AppState,
+    user: &Id<User>,
+    asked: db::Asked<'_>,
+) -> Result<Vec<Id<Document>>, AppError> {
     // An access token outlives the deletion, and may still ask for a link to
     // put a picture. The last sweep waits for both to expire.
     let sweep_due = crate::deletion::sweep_due(state).plus(state.config.access_ttl);
-    let deleted = db::delete_account(&state.db, user, &deletion.sealed_under, sweep_due).await?;
+    let deleted = db::delete_account(&state.db, user, asked, sweep_due).await?;
     tracing::info!(
         documents = deleted.documents.len(),
         sessions = deleted.sessions.len(),
@@ -59,7 +74,7 @@ pub async fn delete(
     if let Err(e) = erase_pictures(state, user).await {
         tracing::warn!(error = %e, "the pictures of a deleted account wait for the pass");
     }
-    Ok(())
+    Ok(deleted.documents)
 }
 
 /// Erases the pictures of each deleted account whose last link expired

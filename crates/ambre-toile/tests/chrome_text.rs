@@ -102,6 +102,7 @@ impl Rig {
                 locks: LockMix::Unlocked,
                 fill: None,
                 mixed: Default::default(),
+                lead: None,
             }));
             let on_style = Callback::new(move |edit| {
                 if let StyleEdit::Text(edit) = edit {

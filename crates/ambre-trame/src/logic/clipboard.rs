@@ -1,10 +1,14 @@
-// ambre-trame/src/logic/clipboard.rs Clipboard copy and paste (`trame-clipboard`).
+// ambre-trame/src/logic/clipboard.rs
 //
-// A grid copy or cut reaches the Logic thread. The UI sends `CopyRange`, and
-// `copy_range` reads the whole selection from the document, never a viewport. Only an in-cell text selection is copied on the UI thread alone.
-// A paste also runs here: reindexing a formula's relative references and
-// applying styles both need the document model the UI does not hold. A cut
-// clears its source later, through the UI's `SetCellsBatch` after the paste.
+// Copy and paste of a range (`trame-clipboard`).
+//
+// A grid copy reaches the Logic thread: the UI sends `CopyRange`, and
+// `copy_range` reads the whole selection from the document, never a viewport.
+// Only an in-cell text selection is copied on the UI thread alone. A paste also
+// runs here: reindexing a formula's relative references and applying styles
+// both need the document model the UI does not hold. The paste of a cut moves
+// its block instead (`cut`).
+//
 // Submodule of `logic`, so it reaches the parent's private items through
 // `use super::*`.
 

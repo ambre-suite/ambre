@@ -37,12 +37,12 @@ pub(crate) fn system_clock() -> Rc<dyn Fn() -> Instant<UnixMs>> {
     })
 }
 
-/// Whether any document still needs the socket when it closes.
+/// Whether a session still needs the socket when it closes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Demand {
-    /// No document is open: the socket stays closed.
+    /// No session is held: the socket stays closed.
     Unneeded,
-    /// A document is open: the socket reconnects.
+    /// A session is held: the socket reconnects.
     Needed,
 }
 
@@ -87,7 +87,7 @@ impl Lifecycle {
     }
 
     /// The socket closed with `code` at `now`, or failed with no close,
-    /// which carries no code (`SYNC-070`). `demand` is whether any document
+    /// which carries no code (`SYNC-070`). `demand` is whether a session
     /// still needs it. `jitter` is a fraction in `[0, 1)` added to the delay.
     pub(crate) fn closed(
         &mut self,

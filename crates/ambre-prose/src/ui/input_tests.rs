@@ -207,6 +207,34 @@ fn a_new_document_takes_its_first_letter_with_no_press() {
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(1));
 }
 
+/// `PROSE-UI-566`, `PROSE-UI-590`: a document that holds text opens with the caret at its
+/// start, where the first letter lands. The window stays at the top, and a
+/// caret already placed, by a link for one, keeps its place.
+#[test]
+fn an_opened_document_takes_its_first_letter_at_its_start() {
+    let mut rig = Rig::new(&["the end of a long page"; 90]);
+    let first = rig.logic.root_blocks()[0];
+    rig.logic.handle_command(ProseCommand::InsertText {
+        block_id: first,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Title".to_owned(),
+    });
+    rig.lay();
+    let scroll = rig.ui.viewport.scroll_y;
+    assert!(!rig.type_text("a"), "no caret takes no letter");
+    rig.ui.start_caret();
+    rig.lay();
+    assert_eq!(rig.ui.viewport.scroll_y, scroll);
+    assert!(rig.type_text("a"));
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&first).as_deref(), Some("aTitle"));
+
+    let last = *rig.blocks().last().expect("ninety paragraphs");
+    rig.ui.set_caret((last, Pos::<DocChar>::new(3)));
+    rig.ui.start_caret();
+    assert_eq!(rig.caret().block_id, last);
+}
+
 /// `PROSE-UI-004`: a dropped command is not echoed.
 #[test]
 fn a_dropped_insertion_leaves_no_echo() {
@@ -611,7 +639,8 @@ fn a_control_pressed_during_a_wait_keeps_its_turn() {
 }
 
 /// `PROSE-UI-143`, `PROSE-UI-027`: a change elsewhere and an event carrying
-/// no change keep the draft; deleting its block drops it.
+/// no change keep the draft; deleting its block drops it there. The letter goes
+/// on in the paragraph the caret goes to.
 #[test]
 fn the_draft_is_dropped_only_with_its_block() {
     let mut rig = Rig::new(&["one", "two"]);
@@ -643,7 +672,10 @@ fn the_draft_is_dropped_only_with_its_block() {
         &mut other,
         ProseCommand::DeleteBlock { block_id: second },
     );
-    assert!(rig.ui.draft.is_empty());
+    assert!(!rig.ui.draft.touches(second));
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.ui.shown_text(first).as_deref(), Some("xone!"));
 }
 
 /// `PROSE-UI-143`, `PROSE-UI-178`: deleting a table takes its cells with it,
@@ -700,9 +732,10 @@ fn the_caret_of_a_deleted_block_collapses_beside_it() {
     );
 }
 
-/// `PROSE-UI-491`, `PROSE-UI-178`: with the caret in a table cell, Backspace
-/// and Delete take the grapheme beside it. Cells emptied keep the caret in the
-/// first one, and a row deleted under it puts it beside the table.
+/// `PROSE-UI-491`, `PROSE-UI-178`, `PROSE-FEAT-489`: with the caret in a table
+/// cell, Backspace and Delete take the grapheme beside it. Cells emptied keep
+/// the caret in the first one. A row its reader deletes puts it in the next
+/// row, and one a peer deletes puts it beside the table.
 #[test]
 fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     use crate::logic::outcome::block_id;
@@ -712,7 +745,7 @@ fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     rig.outbox.push(ProseCommand::InsertTable {
         parent_id: None,
         after_id: Some(first),
-        rows: Len::<ambre_bus::app::grid::Row>::new(2),
+        rows: Len::<ambre_bus::app::grid::Row>::new(3),
         cols: Len::<ambre_bus::app::grid::Col>::new(1),
     });
     rig.deliver();
@@ -741,13 +774,19 @@ fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     let emptied = block_id(first_block_of(&rig.logic, cell));
     assert_ne!(emptied, inside);
     assert_eq!(rig.caret().block_id, emptied);
-    rig.outbox.push(ProseCommand::DeleteTableLines {
+    let next = block_id(first_block_of(&rig.logic, cell_at(&rig.logic, table, 1, 0)));
+    let delete_first_row = || ProseCommand::DeleteTableLines {
         table_id: block_id(table),
         start: pos((0, 0)),
         end: pos((0, 0)),
         axis: crate::message::LineAxis::Rows,
-    });
+    };
+    rig.outbox.push(delete_first_row());
     rig.deliver();
+    rig.lay();
+    assert_eq!(rig.caret().block_id, next, "the row that took its place");
+    let mut other = a_collaborator(&rig);
+    receive(&mut rig, &mut other, delete_first_row());
     assert_eq!(rig.caret().block_id, first, "the text before the table");
 }
 
@@ -1407,25 +1446,26 @@ fn a_point_resolves_to_the_offset_drawn_there_under_zoom_and_scroll() {
     }
 }
 
-/// `PROSE-UI-184`: an insertion the document refuses, because its block was
-/// deleted meanwhile, leaves the view on the text the document holds.
+/// `PROSE-UI-184`: an insertion the document refuses leaves the view on the
+/// text the document holds. No key asks for one, so the test names a block
+/// that is not there.
 #[test]
 fn a_refused_insertion_leaves_the_view_on_the_documents_text() {
     let mut rig = Rig::new(&["one", "two"]);
     let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
-    let mut other = a_collaborator(&rig);
     rig.ui.set_caret((second, Pos::<DocChar>::new(3)));
     rig.type_text("!");
-    receive(
-        &mut rig,
-        &mut other,
-        ProseCommand::DeleteBlock { block_id: second },
-    );
+    for command in &mut rig.outbox {
+        if let ProseCommand::InsertText { block_id, .. } = command {
+            block_id.peer = ambre_core::PeerId::new(77);
+        }
+    }
     rig.deliver();
     rig.lay();
     assert!(rig.ui.inflight.is_empty());
     assert!(rig.ui.draft.is_empty());
-    assert_eq!(rig.caret().block_id, first);
+    assert_eq!(rig.ui.shown_text(second).as_deref(), Some("two"));
+    rig.ui.set_caret((first, Pos::<DocChar>::new(3)));
     rig.type_text("s");
     rig.deliver();
     assert_eq!(rig.logic.text_of(&first).as_deref(), Some("ones"));
@@ -1796,6 +1836,45 @@ fn a_press_in_a_header_or_a_footer_lands_in_its_text() {
         )),
         "the text goes to the footer"
     );
+}
+
+/// `PROSE-FEAT-171`: the chord of an alignment, with the caret in a header,
+/// aligns that header, and the panel reads it back. One undo takes it back.
+#[test]
+fn an_alignment_chord_aligns_the_band_that_holds_the_caret() {
+    use crate::message::Align;
+    let (mut rig, header, _) = banded();
+    let at = band_point(&rig, header, 4, 0);
+    assert!(rig.press(at, false, Instant::<PageLoad>::new(0.0)));
+    let mut keymap = ambre_commands::Keymap::new();
+    crate::ui::commands::bind_keys(&mut keymap);
+    let id = keymap
+        .resolve(ambre_commands::KeyBinding::primary_shift(
+            ambre_commands::KeyChar::R,
+        ))
+        .expect("the chord names a command");
+    assert!(rig.format(id).is_some());
+    let aligned = |rig: &Rig| {
+        let bands = crate::logic::document::read_bands(rig.logic.document(), rig.logic.roots());
+        (bands.header.align, bands.footer.align)
+    };
+    assert_eq!(aligned(&rig), (Align::Right, Align::Left));
+    assert_eq!(rig.logic.paragraph_style_of(&header).align, None);
+    let spot = (header, Pos::<DocChar>::new(4));
+    let read = rig.logic.handle_command(ProseCommand::ReadMarks {
+        anchor: spot,
+        focus: spot,
+    });
+    assert!(
+        read.display.iter().any(|event| matches!(
+            event,
+            ProseEvent::SelectionMarks { marks, .. }
+                if marks.values.align == ambre_commands::Reading::Uniform(Align::Right)
+        )),
+        "the panel shows the alignment of the band"
+    );
+    rig.logic.handle_command(ProseCommand::Undo);
+    assert_eq!(aligned(&rig), (Align::Left, Align::Left));
 }
 
 /// `PROSE-UI-033`: a band holds its own selection. A drag from it into the
@@ -2352,6 +2431,194 @@ fn a_mark_sent_before_a_remote_insertion_lands_on_its_text() {
         .map(|(text, _)| text.as_str())
         .collect();
     assert_eq!(bold, "world");
+}
+
+/// A collaborator writes `>> ` at the start of `block`. The Logic side takes
+/// it, and the view has not seen it yet.
+fn an_unseen_insertion(rig: &mut Rig, block: BlockId) {
+    let update = a_collaborator(rig)
+        .handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            text: ">> ".to_owned(),
+        })
+        .update
+        .expect("the change exported");
+    let _unseen = rig.logic.apply_remote(&update);
+}
+
+/// `PROSE-UI-185`: a comment on "world" stays on "world" when a collaborator
+/// typed before it.
+#[test]
+fn a_comment_sent_before_a_remote_insertion_lands_on_its_text() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    rig.logic
+        .set_user_id(ambre_core::id::Id::from_bytes([1; 16]));
+    an_unseen_insertion(&mut rig, block);
+    rig.select(block, 6, 11);
+    let command = rig
+        .ui
+        .take_intent(
+            crate::ui::annotate::AnnotationIntent::Comment {
+                text: "which one?".to_owned(),
+            },
+            ambre_core::Instant::<ambre_core::Authored>::new(10),
+        )
+        .expect("a comment");
+    rig.logic.handle_view_command(command);
+    let threads = rig.logic.comments();
+    assert_eq!(
+        (threads[0].anchor_start, threads[0].anchor_end),
+        (Pos::<DocChar>::new(9), Pos::<DocChar>::new(14))
+    );
+}
+
+/// `PROSE-UI-185`: the clearing of the formatting clears the words selected
+/// and leaves the others, and a copy takes the words selected.
+#[test]
+fn a_clearing_and_a_copy_sent_before_a_remote_insertion_take_their_text() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    rig.select(block, 0, 11);
+    let _ = rig.format(crate::ui::commands::BOLD);
+    an_unseen_insertion(&mut rig, block);
+    rig.select(block, 6, 11);
+    let (anchor, focus) = rig.ui.selection().expect("a selection");
+    let copied = rig.logic.handle_view_command(ProseCommand::CopyRange {
+        ticket: ambre_bus::CopyTicket::FIRST,
+        anchor,
+        focus,
+    });
+    assert!(copied.display.iter().any(
+        |event| matches!(event, ProseEvent::Clipboard { text, .. } if text.as_str() == "world")
+    ));
+    let _ = rig.format(crate::ui::commands::CLEAR_FORMATTING);
+    let bold: String = rig
+        .logic
+        .resolved_runs(&block)
+        .iter()
+        .filter(|(_, style)| style.bold.as_bool())
+        .map(|(text, _)| text.as_str())
+        .collect();
+    assert_eq!(bold, "hello ");
+}
+
+/// `PROSE-UI-185`: a footnote call and the field of a header go in where the
+/// user saw the caret.
+#[test]
+fn a_call_and_a_field_sent_before_a_remote_insertion_land_at_the_caret() {
+    let (mut rig, header, _) = banded();
+    let body = rig.blocks()[0];
+    for block in [body, header] {
+        an_unseen_insertion(&mut rig, block);
+    }
+    rig.logic.handle_view_command(ProseCommand::InsertFootnote {
+        block_id: body,
+        pos: Pos::<DocChar>::new(3),
+        note_text: "a note".to_owned(),
+    });
+    rig.logic
+        .handle_view_command(ProseCommand::InsertHeaderField {
+            field: crate::message::HeaderField::PageNumber,
+            target: crate::message::HfTarget::Regular,
+            pos: Pos::<DocChar>::new(3),
+        });
+    let carrier = crate::logic::document::CARRIER;
+    for (block, text) in [
+        (body, format!(">> the{carrier} body of the page")),
+        (header, format!(">> the{carrier} running head")),
+    ] {
+        assert_eq!(rig.logic.text_of(&block), Some(text));
+    }
+}
+
+/// `BUS-050`: a reader types, deletes and presses Enter. The page draws
+/// nothing of it and nothing leaves, and the caret still moves.
+#[test]
+fn a_reader_types_nothing_into_a_paragraph() {
+    let mut rig = Rig::new(&["hello"]);
+    let block = rig.blocks()[0];
+    caret_at(&mut rig, block, 2);
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<64>(),
+    );
+    let lane = ambre_bus::Lane::<ProseCommand>::new(tx);
+    let document = ambre_core::id::Id::from_bytes([7; 16]);
+    lane.set_role(document, ambre_core::Role::Viewer);
+    let mut outbox = ambre_bus::Outbox::new(lane.port());
+    let mut press = |rig: &mut Rig, input: ProseInput| {
+        let _ = rig.ui.handle_input(&input, &mut |command| {
+            crate::ui::state::send_edit(&mut outbox, document, command)
+        });
+    };
+    let key = |key| ProseInput::Key {
+        key,
+        mods: ambre_commands::ModifierKeys::NONE,
+    };
+    for input in [
+        ProseInput::Text("x".to_owned()),
+        key(ProseKey::Backspace),
+        key(ProseKey::Enter),
+    ] {
+        press(&mut rig, input);
+    }
+    assert_eq!(rig.ui.shown_text(block).as_deref(), Some("hello"));
+    assert!(rig.ui.splitting.is_none(), "the paragraph is drawn parted");
+    assert!(lane.take_read_only_attempt());
+    press(&mut rig, key(ProseKey::Right));
+    assert_eq!(
+        rig.ui.cursor.map(|caret| caret.offset),
+        Some(Pos::<DocChar>::new(3))
+    );
+    assert!(rx.try_iter().all(|sent| matches!(
+        sent,
+        ambre_bus::LogicCommand::App { command, .. } if !command.is_mutating()
+    )));
+}
+
+/// `BUS-051`: what a user typed just before they lost the right to write is
+/// drawn already. The gate takes each command, and the page goes back to the
+/// text of the document.
+#[test]
+fn a_write_the_gate_took_is_taken_back() {
+    for keys in [["x", "yz"].as_slice(), ["\n"].as_slice()] {
+        let mut rig = Rig::new(&["hello"]);
+        let block = rig.blocks()[0];
+        caret_at(&mut rig, block, 2);
+        for typed in keys {
+            if *typed == "\n" {
+                rig.key(ProseKey::Enter, false, false);
+            } else {
+                rig.type_text(typed);
+            }
+        }
+        assert!(
+            rig.ui.splitting.is_some() || rig.ui.shown_text(block).as_deref() != Some("hello"),
+            "the page draws ahead"
+        );
+        for command in std::mem::take(&mut rig.outbox) {
+            let outcome = if command.is_mutating() {
+                rig.logic.refuse_view_command(command)
+            } else {
+                rig.logic.handle_view_command(command)
+            };
+            assert!(outcome.update.is_none(), "a refused write left");
+            for event in &outcome.display {
+                rig.ui.apply_event(event);
+            }
+        }
+        assert_eq!(rig.ui.shown_text(block).as_deref(), Some("hello"));
+        assert!(rig.ui.splitting.is_none(), "the paragraph stays parted");
+        // Given the right back, the user types on.
+        rig.type_text("a");
+        rig.deliver();
+        assert!(
+            rig.logic
+                .text_of(&block)
+                .is_some_and(|text| text.contains('a'))
+        );
+    }
 }
 
 /// Put the caret at a place, with no selection.
@@ -3404,7 +3671,7 @@ fn long_rig() -> Rig {
 /// Flick a finger up the canvas at 2 px/ms, and lift it.
 fn flick_up(rig: &mut Rig) {
     rig.ui
-        .touch_start(view_at(300.0, 600.0), Instant::<PageLoad>::new(0.0));
+        .touch_down(view_at(300.0, 600.0), Instant::<PageLoad>::new(0.0));
     for step in 1..=5 {
         rig.ui.touch_move(
             view_at(300.0, 600.0 - 32.0 * step as f32),
@@ -3412,7 +3679,7 @@ fn flick_up(rig: &mut Rig) {
         );
     }
     assert_eq!(
-        rig.ui.touch_end(Instant::<PageLoad>::new(80.0)),
+        rig.ui.touch_up(Instant::<PageLoad>::new(80.0)),
         None,
         "a pan is no tap"
     );
@@ -3476,7 +3743,7 @@ fn a_press_stops_a_flick_and_the_motion_writes_nothing() {
     assert_eq!(rig.ui.fling_speed(), None);
     flick_up(&mut rig);
     rig.ui
-        .touch_start(view_at(10.0, 10.0), Instant::<PageLoad>::new(200.0));
+        .touch_down(view_at(10.0, 10.0), Instant::<PageLoad>::new(200.0));
     assert_eq!(rig.ui.fling_speed(), None);
     // Panning and flicking send nothing: the sent edits are the press's.
     assert!(rig.sent.is_empty());
@@ -3634,13 +3901,13 @@ fn a_paused_glide_keeps_the_column_moving_and_a_notch_never_does() {
 fn a_finger_that_barely_moves_is_a_tap() {
     let mut rig = long_rig();
     rig.ui
-        .touch_start(view_at(300.0, 400.0), Instant::<PageLoad>::new(0.0));
+        .touch_down(view_at(300.0, 400.0), Instant::<PageLoad>::new(0.0));
     assert!(
         !rig.ui
             .touch_move(view_at(303.0, 402.0), Instant::<PageLoad>::new(10.0))
     );
     assert_eq!(
-        rig.ui.touch_end(Instant::<PageLoad>::new(20.0)),
+        rig.ui.touch_up(Instant::<PageLoad>::new(20.0)),
         Some(view_at(300.0, 400.0))
     );
     assert_eq!(rig.ui.viewport.scroll_y, Px::<Doc>::new(0.0));
@@ -4541,10 +4808,13 @@ fn each_insert_of_the_creation_bar_lands_after_the_caret_block() {
         (INSERT_SEPARATOR, BlockType::HRule),
     ] {
         let mut rig = Rig::new(&["first", "last"]);
-        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        rig.input(ProseInput::Format(id));
+        assert!(rig.sent.is_empty(), "{id:?} with no caret");
         let first = rig.blocks()[0];
         caret_at(&mut rig, first, 2);
-        assert!(rig.format(id).is_some(), "{id:?}");
+        rig.input(ProseInput::Format(id));
+        rig.deliver();
+        rig.lay();
         let blocks = rig.blocks();
         assert_eq!(blocks.len(), 3, "{id:?}");
         assert_eq!(blocks.first(), Some(&first));
@@ -4778,6 +5048,47 @@ fn an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection() {
             assert_eq!(rig.logic.paragraph_style_of(&block).align, Some(align));
         }
         assert_eq!(rig.logic.paragraph_style_of(&third).align, None, "{id:?}");
+    }
+}
+
+/// `PROSE-UI-588`: a heading command sets its level on every paragraph the
+/// selection touches, and on no other. It gives the body back only when each
+/// one is of that level already. One undo takes each step back.
+#[test]
+fn a_heading_command_sets_its_level_then_gives_the_body_back() {
+    use crate::message::ParagraphKind::{Body, Heading};
+    use crate::ui::commands::HEADING_LEVELS;
+    let kinds = |rig: &Rig| -> Vec<_> {
+        let blocks = rig.blocks();
+        blocks
+            .iter()
+            .map(|b| rig.logic.paragraph_kind_of(b))
+            .collect()
+    };
+    for (id, level) in HEADING_LEVELS {
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+        caret_at(&mut rig, first, 2);
+        assert!(rig.format(id).is_some(), "{id:?} at a caret");
+        let one = vec![Some(Heading(level)), Some(Body), Some(Body)];
+        assert_eq!(kinds(&rig), one, "{id:?}");
+
+        // One paragraph of the two has the level: both take it.
+        rig.ui.cursor = Some(CursorPosition {
+            block_id: second,
+            offset: Pos::<DocChar>::new(3),
+            anchor: Some((first, Pos::<DocChar>::new(1))),
+        });
+        assert!(rig.format(id).is_some(), "{id:?} over a selection");
+        let both = vec![Some(Heading(level)), Some(Heading(level)), Some(Body)];
+        assert_eq!(kinds(&rig), both, "{id:?}");
+        assert!(rig.format(id).is_some(), "{id:?} again");
+        assert_eq!(kinds(&rig), vec![Some(Body); 3], "{id:?} again");
+        rig.logic.handle_command(ProseCommand::Undo);
+        assert_eq!(kinds(&rig), both, "one undo");
+        rig.logic.handle_command(ProseCommand::Undo);
+        assert_eq!(kinds(&rig), one, "a second undo");
     }
 }
 
@@ -5475,3 +5786,15 @@ mod typeset;
 /// The copy of a format from one text to another.
 #[path = "format_copy_tests.rs"]
 mod format_copy;
+
+/// The caret as the view tells it to the Logic thread and to the peers.
+#[path = "caret_told_tests.rs"]
+mod caret_told;
+
+/// The keys a user presses while a peer edits the same text.
+#[path = "race_tests.rs"]
+mod race;
+
+// Its own file, beside the race it shares its rig with.
+#[path = "entries_tests.rs"]
+mod entries;

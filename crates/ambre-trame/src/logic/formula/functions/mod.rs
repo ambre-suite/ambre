@@ -31,12 +31,12 @@ use builtins_a::{
     abs, and, arg, average, ceil_floor, concat_fn, count, counta, countblank, first_num,
     flatten_all, flatten_numeric, flatten_total, if_fn, int_fn, is_blank, is_number, is_truthy,
     left, len, lower, max, median, mid, min, mod_fn, not, one, or, power, product, rest_from,
-    right, round, round_dir, sqrt, subtotal, sum, sumproduct, trim, upper, xor,
+    right, round, round_to, sqrt, subtotal, sum, sumproduct, trim, upper, xor,
 };
 use builtins_b::{
     averageif, averageifs, compare_cells, countif, countifs, date, day, find_fn, iferror, index,
     keys_ascending, log_checked, log_fn, match_fn, month, proper, push_display, rept, sign,
-    substitute, sumif, sumifs, sumsq, text, trunc, unary_math, value_fn, vlookup, year,
+    substitute, sumif, sumifs, sumsq, text, unary_math, value_fn, vlookup, year,
 };
 // A list from a range reads its values, and matches a value, as a lookup does.
 pub(crate) use builtins_b::{range_cells, values_equal_ci};

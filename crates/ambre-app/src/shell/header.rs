@@ -250,7 +250,9 @@ pub(crate) fn listen_to_file_chords(
     menu: &'static FileMenu,
     on_command: Callback<StaticKey<Commands>>,
     shortcuts_open: RwSignal<ambre_chrome::Openness>,
+    toasts: Option<ambre_chrome::Toasts>,
 ) {
+    let access = ambre_chrome::PageAccess::here();
     let keys = window_event_listener(leptos::ev::keydown, move |ev| {
         if ev.default_prevented() {
             return;
@@ -264,6 +266,14 @@ pub(crate) fn listen_to_file_chords(
                     return;
                 };
                 on_command.run(id);
+            }
+            // A reader renames nothing, and the page says so (`CHROME-700`).
+            FileChord::Rename
+                if untrack(|| access.writing()) == ambre_chrome::Writing::ReadOnly =>
+            {
+                if let Some(toasts) = toasts {
+                    toasts.raise_once(ambre_chrome::ToastKind::Info, super::read_only_words());
+                }
             }
             FileChord::Rename => edit_the_name(),
             FileChord::Shortcuts => shortcuts_open.set(ambre_chrome::Openness::Open),
@@ -329,6 +339,8 @@ pub(crate) fn FileRows(
         sub.update(|s| *s = if *s == which { Submenu::None } else { which });
     };
     let expanded = move |which: Submenu| if sub.get() == which { "true" } else { "false" };
+    // The menu of a reader lists no entry that writes (`CHROME-696`).
+    let offers = |id| untrack(|| ambre_chrome::PageAccess::here().offers(id));
     let import = menu.import;
     let import_chord = ambre_chrome::commands::shared::IMPORT_CHORDS
         .first()
@@ -365,7 +377,7 @@ pub(crate) fn FileRows(
                 </div>
             </Show>
         </div>
-        <button
+        {offers(import).then(|| view! { <button
             role="menuitem"
             class="ambre-menu-item ambre-menu-import"
             data-reach=ambre_chrome::commands::Reach::Command(import).marker()
@@ -375,7 +387,7 @@ pub(crate) fn FileRows(
             <Icon icon=icondata::LuArrowUpFromLine />
             <span>{said(&words!("Import..."))}</span>
             {import_chord.map(|c| view! { <ambre_chrome::Kbd binding=c /> })}
-        </button>
+        </button> })}
         <div class="ambre-menu-sub">
             <button
                 role="menuitem"
@@ -420,11 +432,13 @@ pub(crate) fn FileRows(
         }}
         {view_rows(menu, booted, on_command)}
         {unavailable(icondata::LuHistory, words!("Version history"), StaticKey::new("ambre-menu-history"), None)}
-        <button role="menuitem" class="ambre-menu-item ambre-menu-rename" on:click=move |_| edit_the_name()>
-            <Icon icon=icondata::LuPencilLine />
-            <span>{said(&words!("Rename"))}</span>
-            <ambre_chrome::Kbd binding=RENAME_CHORD />
-        </button>
+        <ambre_chrome::WriterOnly>
+            <button role="menuitem" class="ambre-menu-item ambre-menu-rename" on:click=move |_| edit_the_name()>
+                <Icon icon=icondata::LuPencilLine />
+                <span>{said(&words!("Rename"))}</span>
+                <ambre_chrome::Kbd binding=RENAME_CHORD />
+            </button>
+        </ambre_chrome::WriterOnly>
         // The copy needs the relay, and a document the relay holds.
         <button
             role="menuitem"
@@ -439,12 +453,13 @@ pub(crate) fn FileRows(
             <span>{said(&words!("Duplicate"))}</span>
         </button>
         <hr class="ambre-menu-sep" />
+        {find_row(menu, booted, on_command)}
         {palette.map(|command| {
             let id = command.id;
             view! {
                 <button
                     role="menuitem"
-                    class="ambre-menu-item ambre-menu-search"
+                    class="ambre-menu-item ambre-menu-search ambre-menu-phone"
                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
                     on:click=move |_| on_command.run(id)
                 >
@@ -473,6 +488,29 @@ pub(crate) fn FileRows(
             <span>{said(&words!("Help"))}</span>
         </button>
     }
+}
+
+/// The row that opens the find panel, on a phone alone (`CHROME-704`).
+fn find_row(
+    menu: &'static FileMenu,
+    booted: DocType,
+    on_command: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
+    let command = ambre_chrome::commands::find(super::app_root::palette_table(booted), menu.find);
+    command.map(|command| {
+        let id = command.id;
+        view! {
+            <button
+                role="menuitem"
+                class="ambre-menu-item ambre-menu-find ambre-menu-phone"
+                data-reach=ambre_chrome::commands::Reach::Command(id).marker()
+                on:click=move |_| on_command.run(id)
+            >
+                <Icon icon=icondata::LuTextSearch />
+                <span>{ambre_chrome::commands::shown(&command.title)}</span>
+            </button>
+        }
+    })
 }
 
 /// The commands on the view that the Ambre menu of `booted` lists right
@@ -527,8 +565,10 @@ fn setup_rows(
 ) -> impl IntoView {
     let table = super::app_root::palette_table(booted);
     let glyph = super::app_root::palette_icon(booted);
+    let access = ambre_chrome::PageAccess::here();
     menu.setup_rows
         .iter()
+        .filter(|&&id| untrack(|| access.offers(id)))
         .filter_map(|&id| ambre_chrome::commands::find(table, id))
         .map(|command| {
             let id = command.id;
@@ -559,14 +599,15 @@ pub(crate) fn ShortcutsDialog(
     table: &'static [Command],
 ) -> impl IntoView {
     let title = words!("Keyboard shortcuts");
+    let access = ambre_chrome::PageAccess::here();
     view! {
         <ambre_chrome::Dialog open=open class={StaticKey::<CssClasses>::new("ambre-shortcuts")}>
             <h2>{said(&title)}</h2>
             <table class="ambre-shortcuts-table">
                 <tbody>
-                    {table
+                    {move || table
                         .iter()
-                        .filter(|command| !command.keybindings.is_empty())
+                        .filter(|command| !command.keybindings.is_empty() && access.offers(command.id))
                         .map(|command| {
                             view! {
                                 <tr>

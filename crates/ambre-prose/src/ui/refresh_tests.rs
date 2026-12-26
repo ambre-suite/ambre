@@ -827,9 +827,6 @@ writes! { ids;
     RemoveMark => ProseCommand::RemoveMark {
         block_id: ids.first, range: span(22, 25), key: MarkRoot::Link.key(),
     },
-    ClearInlineMarks => ProseCommand::ClearInlineMarks {
-        block_id: ids.first, range: span(0, 25),
-    },
     InsertBlock => ProseCommand::InsertBlock {
         parent_id: None,
         after_id: Some(ids.title),
@@ -839,9 +836,6 @@ writes! { ids;
     DeleteBlock => ProseCommand::DeleteBlock { block_id: ids.closing },
     MoveBlock => ProseCommand::MoveBlock {
         block_id: ids.closing, new_parent: None, after_id: Some(ids.title),
-    },
-    SetBlockStyle => ProseCommand::SetBlockStyle {
-        block_id: ids.first, style_id: ids.style.clone(),
     },
     Typeset => ProseCommand::Typeset(crate::message::Typeset {
         block_id: ids.first,
@@ -1039,6 +1033,7 @@ writes! { ids;
     }),
     SetSelectionKind => over!(ids, SetSelectionKind,
         kind: ParagraphKind::Heading(HeadingLevel::H3)),
+    ToggleSelectionHeading => over!(ids, ToggleSelectionHeading, level: HeadingLevel::H4),
     SetSelectionList => over!(ids, SetSelectionList,
         style: ListStyle::Bullet,
         marker: ListMarker { before: None, after: None }),
@@ -1174,11 +1169,9 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SplitBlock { .. } => Case::SplitBlock,
         C::ApplyMark { .. } => Case::ApplyMark,
         C::RemoveMark { .. } => Case::RemoveMark,
-        C::ClearInlineMarks { .. } => Case::ClearInlineMarks,
         C::InsertBlock { .. } => Case::InsertBlock,
         C::DeleteBlock { .. } => Case::DeleteBlock,
         C::MoveBlock { .. } => Case::MoveBlock,
-        C::SetBlockStyle { .. } => Case::SetBlockStyle,
         C::SetHeadingLevel { .. } => Case::SetHeadingLevel,
         C::SetCodeLang { .. } => Case::SetCodeLang,
         C::SetListStyle { .. } => Case::SetListStyle,
@@ -1233,6 +1226,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetSelectionParagraph { .. } => Case::SetSelectionParagraph,
         C::SetSelectionDropCap { .. } => Case::SetSelectionDropCap,
         C::SetSelectionKind { .. } => Case::SetSelectionKind,
+        C::ToggleSelectionHeading { .. } => Case::ToggleSelectionHeading,
         C::SetSelectionList { .. } => Case::SetSelectionList,
         C::SetSelectionStyle { .. } => Case::SetSelectionStyle,
         C::CreateStyleFromSelection { .. } => Case::CreateStyleFromSelection,
@@ -1276,8 +1270,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         // A copy reads the document. The gate leaves it out of its reads.
         | C::CopyRange { .. }
         | C::CopyPicture(..) => return Kind::Idle,
-        C::Noop
-        | C::Sync { .. }
+        C::Sync { .. }
         | C::RetryImageLoad { .. }
         | C::ShowPages { .. }
         | C::ShowBlock { .. }

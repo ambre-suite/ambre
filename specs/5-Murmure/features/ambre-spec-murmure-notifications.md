@@ -35,7 +35,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-507` | `POST` | A click on a notification of an open channel MUST open the channel at its message. | this spec section 3; `MURMURE-150` | `ambre_murmure::logic::channel_tests::a_remote_delta_names_the_message_it_brought_once` -- the engine names the message a remote delta created, once, and none for the user's own; `ambre_logic::channels::tests::a_message_of_another_member_is_news_and_names_a_mention` -- the news names the segment of its message; `ambre_murmure::tests::chrome_relay::a_notice_opens_its_channel_at_its_message` -- browser tier, the notice carries the message and the click rests the list on it, a closed channel's notice on the latest one | none | verified |
+| `MURMURE-507` | `POST` | A click on a notification of an open channel MUST open the channel at its message. | this spec section 3; `MURMURE-150` | `ambre_murmure::logic::channel_tests::a_remote_delta_names_the_message_it_brought_once` -- the engine names the message a remote delta created, once, and none for the user's own; `ambre_logic::channels::tests::a_message_of_another_member_is_news_and_names_a_mention` -- the news names the segment of its message; `ambre_murmure::tests::chrome_relay::a_notice_opens_its_channel_at_its_message` -- browser tier, the notice carries the message and the click rests the list on it, a closed channel's notice on the latest one; `ambre_app::notify::tests::a_click_on_a_notification_opens_its_message` -- wasm tier, the click event of a notification | none | verified |
 | `MURMURE-508` | `FRAME` | A click on a notification MUST NOT move the read cursor of another channel. | this spec section 3 | `ambre_murmure::tests::chrome_relay::a_notice_asks_nothing_of_another_channel` -- browser tier, the click asks Logic to open its own channel and nothing else | none | verified |
 
 The relay's copy of a level, the subscription of a device and the route of a message are
@@ -112,10 +112,13 @@ decides in `MurmureRelay::notice` of `ambre-murmure`. The page raises it in `not
 
 | Trigger | Behaviour |
 |---|---|
-| the first mention, when no permission was asked | the browser asks for the permission once |
-| a click on a notification | the channel opens at the message |
-| the level of a channel, from its menu | all, mentions, or none |
-| a push, with every tab closed | one notification that says Ambre has news, and names nothing |
+| a click on a notification | the channel opens at the message (`MURMURE-507`) |
+| the bell, in the header of a channel | every message, or the mentions alone (`MURMURE-278`, `MURMURE-918`) |
+
+| Event | Behaviour |
+|---|---|
+| the first mention, when no permission was asked | the browser asks for the permission once (`MURMURE-145`) |
+| a push, with every tab closed | one notification that says Ambre has news, and names nothing (`PUSH-028`) |
 
 ---
 

@@ -1540,6 +1540,11 @@ fn the_session_exits_and_the_warnings_each_reach_the_wiring() {
             RestEvent::SessionEnded,
             crate::keys_gate::Exit::EndedElsewhere,
         ),
+        // Here or on another device (`SYNC-388`).
+        (
+            RestEvent::AccountDeleted,
+            crate::keys_gate::Exit::AccountDeleted,
+        ),
     ] {
         assert!(matches!(
             switchboard
@@ -1898,6 +1903,12 @@ fn the_boot_after_an_end_from_another_device_says_so() {
             Some(Exit::EndedElsewhere),
             Arrival::EndedElsewhere,
         ),
+        // `CHROME-683`: and so does the boot after the account went.
+        (
+            Arrival::SignedOut,
+            Some(Exit::AccountDeleted),
+            Arrival::AccountDeleted,
+        ),
         (
             Arrival::SignedOut,
             Some(Exit::SignedOut),
@@ -1912,7 +1923,7 @@ fn the_boot_after_an_end_from_another_device_says_so() {
     ] {
         assert_eq!(arrived.after(exit), shown, "{arrived:?} {exit:?}");
     }
-    for exit in [Exit::SignedOut, Exit::EndedElsewhere] {
+    for exit in [Exit::SignedOut, Exit::EndedElsewhere, Exit::AccountDeleted] {
         assert_eq!(Exit::of(exit.word()), Some(exit));
     }
 }
@@ -2067,4 +2078,99 @@ fn an_open_of_an_erased_document_is_a_failed_open() {
             Effect::OpenFailed { document_id, .. }
         ] if *document_id == doc
     ));
+}
+
+/// `BUS-051`: a role that changes in the document in view is told, once per
+/// change. A role that comes with the open is not, nor one of a document the
+/// user does not see.
+#[test]
+fn a_role_that_changes_under_the_user_is_told() {
+    let [shown, other] = [1, 2].map(|n| Id::<Document>::from_bytes([n; 16]));
+    let told = |event: UiEvent| {
+        super::access(&event)
+            .into_iter()
+            .find_map(|access| access.notice(Some(shown)))
+            .map(|notice| notice.text)
+    };
+    let changed = |document_id, role| UiEvent::DocumentRole { document_id, role };
+    let (lost, back) = (
+        told(changed(shown, Role::Viewer)),
+        told(changed(shown, Role::Editor)),
+    );
+    assert!(lost.is_some_and(|words| words.contains("may not be saved")));
+    assert!(back.is_some_and(|words| words.contains("again")));
+    assert_eq!(told(changed(other, Role::Viewer)), None);
+    assert_eq!(
+        told(UiEvent::DocumentReady {
+            document_id: shown,
+            role: Role::Viewer,
+        }),
+        None
+    );
+}
+
+/// `BUS-052`: a reader is known before the open answers, from the list of
+/// their documents. A later list never undoes what the open said of the
+/// document in view, and a document lost takes no write.
+#[test]
+fn a_reader_is_known_before_the_open_answers() {
+    let [shown, other] = [1, 2].map(|n| Id::<Document>::from_bytes([n; 16]));
+    let listed = |document_id, role| super::Access {
+        document_id,
+        role,
+        came: super::Came::Listed,
+    };
+    let mut named = super::NamedRoles::default();
+    assert!(named.stands(listed(shown, Role::Viewer), Some(shown)));
+    let ready = UiEvent::DocumentReady {
+        document_id: shown,
+        role: Role::Editor,
+    };
+    for access in super::access(&ready) {
+        assert!(named.stands(access, Some(shown)));
+    }
+    assert!(!named.stands(listed(shown, Role::Viewer), Some(shown)));
+    assert!(named.stands(listed(other, Role::Viewer), Some(shown)));
+
+    for lost in [
+        UiEvent::DocumentTrash {
+            document_id: shown,
+            state: TrashState::Erased,
+        },
+        UiEvent::MemberRevoked {
+            document_id: shown,
+            revoked_user_id: Id::from_bytes([9; 16]),
+        },
+    ] {
+        let told = super::access(&lost);
+        assert_eq!(told.len(), 1);
+        assert_eq!(told[0].role, Role::Viewer);
+        assert!(
+            told[0].notice(Some(shown)).is_none(),
+            "the page has its own words"
+        );
+    }
+}
+
+/// `CHROME-699`: the page follows the last role of the document in view. The
+/// role of another document, or a document lost, says nothing of it.
+#[test]
+fn the_page_follows_the_role_of_the_document_in_view() {
+    let [shown, other] = [1, 2].map(|n| Id::<Document>::from_bytes([n; 16]));
+    let access = |role, came| super::Access {
+        document_id: shown,
+        role,
+        came,
+    };
+    let during = super::Came::DuringSession;
+    for (role, writing) in [
+        (Role::Viewer, ambre_chrome::Writing::ReadOnly),
+        (Role::Editor, ambre_chrome::Writing::Allowed),
+        (Role::Owner, ambre_chrome::Writing::Allowed),
+    ] {
+        assert_eq!(access(role, during).writing(Some(shown)), Some(writing));
+        assert_eq!(access(role, during).writing(Some(other)), None);
+    }
+    let lost = access(Role::Viewer, super::Came::WithLoss);
+    assert_eq!(lost.writing(Some(shown)), None);
 }

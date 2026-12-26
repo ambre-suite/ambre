@@ -43,10 +43,10 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-080` | `POST` | Inserting a line MUST move every line after it, with the values on it. | this spec section 3 | `ambre_trame::logic::tests::group2::insert_row_shifts_cells_down`; `::insert_and_delete_column_shift_cells` | none | verified |
-| `TRAME-374` | `POST` | An insert beside a selection MUST add as many lines as the rectangle of the active cell holds on that axis, on the side the gesture names. A selection that covers the whole axis MUST add one line. | this spec section 4 | `ambre_trame::logic::structural::insert::tests::an_insert_adds_as_many_lines_as_are_selected` -- the four sides, from either corner; `::a_disjoint_selection_counts_the_rectangle_of_the_active_cell`; `::an_axis_selected_whole_adds_one_line` | none | verified |
+| `TRAME-374` | `POST` | An insert beside a selection MUST add as many lines as the rectangle of the active cell holds on that axis, on the side the gesture names. A selection that covers the whole axis MUST add one line. | this spec section 4 | `ambre_trame::logic::structural::insert::tests::an_insert_adds_as_many_lines_as_are_selected` -- the four sides, from either corner; `::a_disjoint_selection_counts_the_rectangle_of_the_active_cell`; `::an_axis_selected_whole_adds_one_line`; `ambre_app::shell::trame_entries::an_insert_over_two_rows_adds_two` -- wasm tier, the entry of the menu | none | verified |
 | `TRAME-375` | `POST` | Several lines inserted at once MUST be one delta and one undo step. | this spec section 3 | `ambre_trame::logic::structural::insert::tests::several_lines_insert_in_one_delta_and_one_undo` -- the formulas of both peers follow, and one undo takes every line back | none | verified |
 | `TRAME-377` | `POST` | Lines inserted across a merged block MUST widen it, and a filter MUST keep the rows it hides and show each new row. | this spec section 3; `TRAME-085` | `ambre_trame::logic::structural::insert::tests::a_merge_and_a_filter_follow_an_insert_of_several_lines` | none | verified |
-| `TRAME-087` | `POST` | An insert from a menu or a header MUST land relative to the cell the user is on. | this spec section 4 | `ambre_trame::logic::tests::group2::insert_intents_land_relative_to_active_cell` | none | verified |
+| `TRAME-087` | `POST` | An insert from a menu or a header MUST land relative to the cell the user is on. | this spec section 4 | `ambre_trame::logic::tests::group2::insert_intents_land_relative_to_active_cell`; `ambre_app::shell::trame_entries::the_line_entries_insert_and_delete_beside_the_cell` | none | verified |
 | `TRAME-086` | `FRAME` | An insert past the end of the used range MUST write nothing. | this spec section 3 | `ambre_trame::logic::tests::group2::insert_beyond_used_range_is_noop` -- it asserts neither an event nor a delta comes out; `ambre_trame::logic::structural::insert::tests::several_lines_past_the_used_range_write_nothing` | none | verified |
 | `TRAME-171` | `FRAME` | Inserting a line inside a block a formula adds up MUST NOT push the last line of that block out of it. | this spec section 5 | `ambre_trame::logic::tests::group8::an_insert_inside_a_range_widens_it` | none | verified |
 
@@ -54,7 +54,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-081` | `POST` | Deleting a line MUST show none of its cells, and each MUST leave the document once no session can undo the delete. | this spec section 3; `TRAME-305` | `ambre_trame::logic::tests::group2::delete_row_shifts_cells_up_and_purges` -- a single line delete purges at once, and it asserts the absence through a snapshot round trip; `ambre_trame::logic::tests::group16::a_block_hidden_by_a_session_that_ended_is_removed_for_good` -- a block delete hides its cells, and the sweep removes them; `ambre_trame::logic::structural_tests::a_carried_engine_equals_a_full_rebuild` -- the purge reads the keys of the line from an index by line, which every test checks against a walk of the map at each purge. After each step of the proptest the index equals a walk of every cell and style map | none | verified |
+| `TRAME-081` | `POST` | Deleting a line MUST show none of its cells, and each MUST leave the document once no session can undo the delete. | this spec section 3; `TRAME-305` | `ambre_trame::logic::tests::group2::delete_row_shifts_cells_up_and_purges` -- a single line delete purges at once, and it asserts the absence through a snapshot round trip; `ambre_trame::logic::tests::group16::a_block_hidden_by_a_session_that_ended_is_removed_for_good` -- a block delete hides its cells, and the sweep removes them; `ambre_trame::logic::structural_tests::a_carried_engine_equals_a_full_rebuild` -- the purge reads the keys of the line from an index by line, which every test checks against a walk of the map at each purge. After each step of the proptest the index equals a walk of every cell and style map; `ambre_app::shell::trame_entries::the_line_entries_insert_and_delete_beside_the_cell` | none | verified |
 | `TRAME-082` | `POST` | Deleting a line MUST leave none of its formatting in the document either, once no session can undo the delete. | this spec section 6; `TRAME-305` | `ambre_trame::logic::tests::group2::deleted_line_leaves_no_formatting`; `ambre_trame::logic::tests::group16::a_block_hidden_by_a_session_that_ended_is_removed_for_good` -- the height of a hidden row leaves with the sweep | none | verified |
 | `TRAME-277` | `POST` | Deleting a line MUST rewrite, in each formula that sits on a cell, each reference to a line the sheet no longer holds into a literal `#REF!`, in the same undo step. | this spec section 3; `TRAME-008`; `TRAME-382` | `ambre_trame::logic::tests::group14::a_delete_freezes_each_reference_to_its_line_in_one_undo_step` -- it reads the stored text, then undoes; `ambre_trame::logic::unplaced_tests::a_formula_back_on_its_cell_freezes_at_the_next_edit` -- a formula that was under a removed line freezes once it is back on a cell | none | verified |
 | `TRAME-269` | `POST` | Deleting a line that two peers added at once MUST leave no copy of that line on the grid. | this spec section 3 | `ambre_trame::logic::tests::group14::a_delete_of_a_line_two_peers_added_leaves_no_copy`; `ambre_trame::logic::document::axis::axes::tests::a_delete_drops_every_element_and_a_move_moves_the_visible_one` | none | verified |
@@ -64,7 +64,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-083` | `POST` | Moving a line MUST carry the values on it. | this spec section 3 | `ambre_trame::logic::tests::group2::move_row_carries_cells_and_formula_follows_data`; `::move_column_carries_cells` | none | verified |
+| `TRAME-083` | `POST` | Moving a line MUST carry the values on it. | this spec section 3 | `ambre_trame::logic::tests::group2::move_row_carries_cells_and_formula_follows_data`; `::move_column_carries_cells`; `ambre_app::shell::trame_entries::a_drag_of_a_header_moves_its_line` | none | verified |
 | `TRAME-084` | `FRAME` | Moving a line MUST change no formula result. | this spec section 3 | `ambre_trame::logic::tests::group2::move_row_carries_cells_and_formula_follows_data` -- it reads the formula at its new position and gets its old answer | none | verified |
 | `TRAME-268` | `FRAME` | Moving a line MUST NOT show a second copy of a line that two peers added at once. | this spec section 3 | `ambre_trame::logic::tests::group14::a_move_shows_no_second_copy_of_a_line_two_peers_added`; `ambre_trame::logic::document::axis::axes::tests::a_delete_drops_every_element_and_a_move_moves_the_visible_one` | none | verified |
 | `TRAME-173` | `FRAME` | Releasing a line on the slot it came from MUST write nothing. | this spec section 4 | `ambre_trame::logic::tests::group11::a_line_released_on_its_slot_writes_nothing` | none | verified |
@@ -354,28 +354,33 @@ cap; `ui/view/input.rs` and `ui/view/interact.rs` -- the reorder drag and the in
 
 | Trigger | Operation | Specified in |
 |---|---|---|
-| the context menu, on a cell or a header | insert or delete, rows or columns | `features/ambre-spec-trame-context-menu.md` |
-| a click on a header boundary affordance | an insert at that boundary | `features/ambre-spec-trame-headers.md` |
-| a drag of a header body | a move of that line | this document |
+| the context menu, on a cell or a header | insert or delete, rows or columns | `features/ambre-spec-trame-context-menu.md` (`TRAME-087`, `TRAME-081`) |
+| a click on a header boundary affordance | an insert at that boundary | `features/ambre-spec-trame-headers.md` (`TRAME-UI-048`) |
+| a drag of a header body | a move of that line | this document (`TRAME-083`) |
 
 **The reorder drag**, on a header already selected as a whole axis:
 
 | Step | Behaviour |
 |---|---|
-| press on a selected header | starts a reorder rather than a new selection |
-| move | a bold guide marks the boundary the line would land at |
+| press on a selected header | starts a reorder rather than a new selection (`TRAME-UI-299`) |
+| move | a bold guide marks the boundary the line would land at (`TRAME-UI-299`) |
 | release on another slot | the line moves there, carrying everything on it (`TRAME-083`) |
-| release on its own slot | nothing is sent |
+| release on its own slot | nothing is sent (`TRAME-UI-299`) |
+
+**What an insert does:**
+
+| Gesture | Detail |
+|---|---|
+| an insert carries no coordinates | the menu and the header affordance both move the tracked active cell onto the target line, then send an intent -- above, below, left, right (`TRAME-087`) |
+| an insert counts the selection | it adds as many lines as the rectangle of the active cell holds, and the entry names the number (`TRAME-374`, `TRAME-UI-271`). A header boundary selects its own line first, so it adds one |
+| the new line is selected | so the insertion reads as a change, not as a silent shift (`TRAME-087`) |
 
 **Two properties of every insert and delete:**
 
 | Property | Detail |
 |---|---|
-| an insert carries no coordinates | the menu and the header affordance both move the tracked active cell onto the target line, then send an intent -- above, below, left, right (`TRAME-087`) |
-| an insert counts the selection | it adds as many lines as the rectangle of the active cell holds, and the entry names the number (`TRAME-374`, `TRAME-UI-271`). A header boundary selects its own line first, so it adds one |
-| the new line is selected | so the insertion reads as a change, not as a silent shift |
 | merges are recomputed first | a masked cell is out of the dependency graph before the engine step runs, and a masked cell makes that step a reseed (`TRAME-085`) |
-| the hidden rows need no work | the set is keyed by identity, so a filter survives a shift untouched |
+| the hidden rows need no work | the set is keyed by identity, so a filter survives a shift untouched (`TRAME-170`, `TRAME-FEAT-002`) |
 
 ---
 

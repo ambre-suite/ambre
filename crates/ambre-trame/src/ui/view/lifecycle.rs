@@ -44,7 +44,7 @@ impl TrameView {
             look: look_sig,
             active_sheet,
             filter_active,
-            find_result,
+            find,
             view_cmd,
             cover,
             followed,
@@ -106,7 +106,7 @@ impl TrameView {
             #[cfg(target_arch = "wasm32")]
             filter_active,
             #[cfg(target_arch = "wasm32")]
-            find_result,
+            find,
             #[cfg(target_arch = "wasm32")]
             followed,
             editor: None,
@@ -223,6 +223,8 @@ impl TrameView {
                 tracing::error!("Trame: the outbox is full, a lossless command was refused");
                 Err(SendError::Refused)
             }
+            // The shell tells the user (`BUS-050`).
+            SendOutcome::ReadOnly => Err(SendError::Refused),
             SendOutcome::Disconnected => {
                 tracing::error!("Trame: UI->Logic channel disconnected, a command was lost");
                 Err(SendError::Disconnected)
@@ -383,13 +385,14 @@ impl TrameView {
 
     /// Where the range bar sits: the centre of the top edge of the selection
     /// in view pixels. `None` hides the bar: a lone cell, an open edit, a drag
-    /// in progress, or a top row out of view (`CHROME-246`).
+    /// in progress, or a top row out of view (`CHROME-246`). A merged block
+    /// spans two cells or more, so it shows the bar alone (`TRAME-UI-292`).
     #[cfg_attr(
         all(not(target_arch = "wasm32"), not(test)),
         expect(dead_code, reason = "the browser frame alone publishes it")
     )]
     pub(crate) fn range_bar_anchor(&self) -> Option<crate::ui::panel::RangeBarAnchor> {
-        let bounds = self.state.selection.bounds();
+        let bounds = self.state.expand_to_merges(self.state.selection.bounds());
         let dragging = self.selecting_drag
             || self.fill_drag.is_some()
             || self.axis_drag.is_some()

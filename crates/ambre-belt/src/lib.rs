@@ -31,6 +31,9 @@ mod converter;
 /// The content policy of the page.
 #[cfg(test)]
 mod csp;
+/// The deletion of an account that shares documents.
+#[cfg(test)]
+mod deletion;
 /// The WebDriver client the belt drives a browser with.
 #[cfg(test)]
 mod driver;
@@ -67,6 +70,9 @@ mod prose;
 /// The identity provider of the loopback.
 #[cfg(test)]
 mod provider;
+/// What a member who may only read a document can do on its page.
+#[cfg(test)]
+mod reader;
 /// The relay binary, run as a deployment runs it.
 #[cfg(test)]
 mod relay;

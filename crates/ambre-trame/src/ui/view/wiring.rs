@@ -50,7 +50,7 @@ pub struct TrameSignals {
     /// Whether a filter is active on the sheet.
     pub filter_active: RwSignal<crate::chrome::SheetFilter>,
     /// The find counters.
-    pub find_result: RwSignal<Option<crate::chrome::FindPosition>>,
+    pub find: ambre_chrome::FindPort,
     /// A command the view performs itself, set by the command handler.
     pub view_cmd: RwSignal<Option<ambre_core::StaticKey<ambre_core::Commands>>>,
     /// What the shell's floating surfaces cover, as each one measures

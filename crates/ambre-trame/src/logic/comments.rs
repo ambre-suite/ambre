@@ -32,7 +32,7 @@ use loro::{Container, LoroList, LoroMap, LoroText, LoroValue, ValueOrContainer};
 
 use super::TrameState;
 use super::document::SheetIndex;
-use super::document::schema::{Fields, ReplyKey, SheetContainer, SheetRoot, ThreadKey};
+use super::document::schema::{Fields, ReplyKey, SheetRoot, ThreadKey};
 use super::outcome::TrameOutcome;
 use crate::message::{CellReply, CellThread, TrameConstruct, TrameEvent, TrameReport};
 use crate::{TOTAL_COLS, TOTAL_ROWS};
@@ -110,8 +110,7 @@ impl TrameState {
 
     /// The comment map of `sheet`.
     pub(super) fn comments_root(&self, sheet: &Id<Sheet>) -> LoroMap {
-        self.doc
-            .get_map(SheetContainer::of(SheetRoot::Comments, sheet).as_str())
+        self.sheet_map(SheetRoot::Comments, sheet)
     }
 
     /// Whether `sheet` holds a thread.
@@ -336,6 +335,26 @@ impl TrameState {
             *sheet == self.active_sheet && *at == self.doc.state_frontiers()
         });
         (!unchanged).then(|| self.sheet_comments_event())
+    }
+
+    /// Take each thread of the block `by` moves to the cell it lands on
+    /// (`TRAME-389`), uncommitted. A move to another sheet leaves the threads
+    /// on the cell they were opened on. A thread lives in the map of its
+    /// sheet, and this session would write the copy into another one. Its
+    /// replies would then name users who did not write them (`AUTHOR-039`).
+    pub(super) fn move_threads(&self, by: &super::formula::relocate::Relocation<'_>) {
+        if by.from_sheet != by.to_sheet {
+            return;
+        }
+        for thread in self.threads_of(by.from_sheet, by.to_index) {
+            let landed = thread
+                .at
+                .filter(|&at| by.from.contains(at))
+                .and_then(|at| by.to_index.key_at(by.landing(at)?));
+            if let Some((entry, key)) = self.thread_entry(&thread.id).zip(landed) {
+                let _ = entry.insert(ThreadKey::Anchor, key.as_str());
+            }
+        }
     }
 
     /// Every thread of `sheet`, in id order so two peers list them alike. Each

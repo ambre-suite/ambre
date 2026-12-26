@@ -3,9 +3,9 @@
 use super::*;
 
 impl ToileView {
-    /// Turn a menu `StaticKey<Commands>` into board mutation(s). `Paste` and `Select all`
-    /// are UI-only intents serviced here (the same-session clipboard / local
-    /// selection). Every other id is resolved against the selection by
+    /// Turn a menu `StaticKey<Commands>` into board mutation(s). `Select all`
+    /// is a UI-only intent serviced here, and the shell serves the clipboard
+    /// (`TOILE-UI-544`). Every other id is resolved against the selection by
     /// `menu::resolve_menu_command` and emitted. The shell reaches it through
     /// `drain_menu_cmd` on wasm; the host tests call it directly.
     #[cfg(any(test, target_arch = "wasm32"))]
@@ -153,15 +153,6 @@ impl ToileView {
             }
             return;
         }
-        if id == super::menu::PASTE {
-            // Menu paste uses the in-memory same-session blob; a cross-tab paste
-            // still rides the native Ctrl+V `paste` DOM event
-            // (`toile-viewport`).
-            if let Some(blob) = self.copies.kept().cloned() {
-                self.paste_clipboard(blob, PasteSource::Own);
-            }
-            return;
-        }
         // A removal the selection's membership cannot honour says so, rather
         // than send a command Logic would answer with nothing (`TOILE-UI-153`).
         if id == super::menu::REMOVE_FROM_FRAME
@@ -196,6 +187,10 @@ impl ToileView {
         if id == super::menu::ADD_TO_FRAME && cmds.is_empty() {
             self.notices
                 .publish(ambre_commands::shown(&NO_FRAME_CONTAINS));
+            return;
+        }
+        if id == super::menu::SPLIT_LINES && cmds.is_empty() {
+            self.notices.publish(ambre_commands::shown(&NO_LINES));
             return;
         }
         // A refused command ends the sequence: a cut whose copy went nowhere

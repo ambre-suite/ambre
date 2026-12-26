@@ -211,7 +211,7 @@ impl SyncState {
                 // Only when still wanted and not already reopened. A timer
                 // armed before a setup refusal must not retry it.
                 if self.ws.is_none()
-                    && !self.documents.is_empty()
+                    && self.socket_demand() == lifecycle::Demand::Needed
                     && self.setup_owed == KeySetupDebt::Settled
                 {
                     self.open_websocket();
@@ -371,7 +371,7 @@ impl SyncState {
         }
         self.inbound_held = InboundHold::Released;
         if self.ws.is_none()
-            && !self.documents.is_empty()
+            && self.socket_demand() == lifecycle::Demand::Needed
             && self.setup_owed == KeySetupDebt::Settled
         {
             self.lifecycle.reset();
@@ -412,14 +412,22 @@ impl SyncState {
         self.send_to_logic(LogicEvent::RelayLink { connected: link });
     }
 
+    /// Whether the worker still needs its socket: as long as it holds a
+    /// session, with or without an open document (`SYNC-395`). The socket can
+    /// drop before the settings document opens, and that open sends what it
+    /// holds on the same socket.
+    fn socket_demand(&self) -> lifecycle::Demand {
+        if self.signing_key.is_some() {
+            lifecycle::Demand::Needed
+        } else {
+            lifecycle::Demand::Unneeded
+        }
+    }
+
     /// Hands a close with `code`, or an error with none, to the lifecycle,
     /// then carries out what it decided.
     pub(super) fn socket_closed(&mut self, code: Option<Bounded<CloseCode>>) {
-        let demand = if self.documents.is_empty() {
-            crate::lifecycle::Demand::Unneeded
-        } else {
-            crate::lifecycle::Demand::Needed
-        };
+        let demand = self.socket_demand();
         let next = self
             .lifecycle
             .closed(code, demand, (self.clock)(), Self::jitter());

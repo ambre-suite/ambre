@@ -39,7 +39,7 @@ mod comments;
 /// The data sections of the panel: validation, conditional formats, the "+" row and the filter views.
 mod data_panel;
 /// The find and replace panel.
-mod find_replace;
+mod find;
 /// The formula bar: the name box, the `fx` mark and the editable input.
 mod formula_bar;
 /// What each command of the sheet means, for the shell (`ARCH-018`).
@@ -83,10 +83,10 @@ pub use commands::{
     new_doc_label, notify_event, status_label,
 };
 pub use data_panel::DataSignals;
-pub use find_replace::{FindMode, FindPosition, FindReplace, FindReplaceState, ReplaceRequest};
+pub use find::find_port;
 pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;
-pub use icons::icon_of;
+pub use icons::{icon_of, page_access};
 pub use panel::{CellAction, TramePanelSignals, cell_action, trame_panel};
 pub use popovers::{FilterPopover, FilterPopoverState, SheetFilter};
 pub use range_bar::{RangeBar, quick_entries};

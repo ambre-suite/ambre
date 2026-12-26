@@ -110,13 +110,14 @@ and the name is the unit two concurrent writers race for.
 
 | Question | Answer |
 |---|---|
-| How a name is written | a bareword inside a formula: `=SUM(TOTAL)` |
-| When the grammar tries it | last: after a function call, a qualified reference, an error literal and a plain reference |
+| How a name is written | a bareword inside a formula: `=SUM(TOTAL)` (`TRAME-064`) |
+| When the grammar tries it | last: after a function call, a qualified reference, an error literal and a plain reference (`TRAME-155`) |
 | What a name may be called | an ASCII letter or underscore, then ASCII letters, digits and underscores: a `Validated<DefinedName>`. `DefineName` also refuses a word the grammar reads first (`TRAME-155`) |
-| What `TRUEVALUE` is | a name. A bareword merely starting with `TRUE` is not the boolean |
-| Where a name may be used | any formula in the workbook. There is no per-sheet scope |
-| How a user defines one | no way. No name manager, no dialog, no menu entry sends either command |
-| What the formula bar shows | the name, never the coordinates: the expansion happens after the text is stored |
+| What `TRUEVALUE` is | a name. A bareword merely starting with `TRUE` is not the boolean (`TRAME-393`) |
+| Where a name may be used | any formula in the workbook. There is no per-sheet scope (`TRAME-062`) |
+| What the formula bar shows | the name, never the coordinates: the expansion happens after the text is stored (`TRAME-032`) |
+
+A user has no way to define a name: no name manager, dialog or menu entry sends either command.
 
 ---
 
@@ -136,8 +137,8 @@ and the name is the unit two concurrent writers race for.
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **No user can define a name.** The commands exist and the resolution works; the surface does not.
-  The `A user names a range` Story (`ambre-roadmap.md` V1) builds it, and decides what a name
-  manager shows for the four rules above.
+  The `A user names a range` Story (`ambre-roadmap.md`) builds it, and decides what a name manager
+  shows for the four rules above.
 * **A name's reference is positional.** A formula reference names its row and column
   (`TRAME-228`), but a name stores `A1` text, read again on each reseed. An insert above its target
   moves the name off the cells it named, and a delete does not break it. Whether a name follows

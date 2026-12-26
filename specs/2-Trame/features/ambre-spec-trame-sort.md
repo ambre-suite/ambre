@@ -25,11 +25,11 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-004` | `POST` | A sort MUST reorder the rows themselves, so every cell of a row travels with it, inside the range and outside it. | this spec section 3; `features/ambre-spec-trame-rows-and-columns.md` | `ambre_trame::logic::tests::group3::sort_range_ascending_moves_whole_rows` -- it reads a second column back in the new order; `ambre_trame::logic::tests::group4::sort_sheet_sorts_used_range_by_active_column` -- a key column that is not the first | none | verified |
+| `TRAME-004` | `POST` | A sort MUST reorder the rows themselves, so every cell of a row travels with it, inside the range and outside it. | this spec section 3; `features/ambre-spec-trame-rows-and-columns.md` | `ambre_trame::logic::tests::group3::sort_range_ascending_moves_whole_rows` -- it reads a second column back in the new order; `ambre_trame::logic::tests::group4::sort_sheet_sorts_used_range_by_active_column` -- a key column that is not the first; `ambre_app::shell::trame_entries::each_sort_entry_orders_its_rows` | none | verified |
 | `TRAME-178` | `FRAME` | A sort MUST NOT rewrite a cell. | this spec section 3, section 5 | `ambre_trame::logic::tests::group13::a_sort_rewrites_no_cell` -- the cells map is the same before and after, while the order changed | none | verified |
 | `TRAME-FEAT-010` | `POST` | A sort MUST order rows by their **evaluated** value. | this spec section 3 | `ambre_trame::logic::tests::group3::sort_range_ascending_moves_whole_rows`; `ambre_trame::logic::tests::group4::sort_range_sum_block_is_stable_under_internal_sort` -- their key column holds literals a parse turns into numbers | none | verified |
-| `TRAME-179` | `FRAME` | A sort MUST NOT move the header row, when one is declared. | this spec section 3 | `ambre_trame::logic::tests::group3::sort_range_descending_keeps_header`; `ambre_trame::logic::tests::group4::sort_range_multi_pins_header_row` -- both read the header back in place | none | verified |
-| `TRAME-FEAT-011` | `POST` | A multi-column sort MUST be lexicographic over its keys, each key applying its own direction. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_multi_lexicographic_with_per_key_direction` -- over a tie the second key breaks in the other direction | none | verified |
+| `TRAME-179` | `FRAME` | A sort MUST NOT move the header row, when one is declared. | this spec section 3 | `ambre_trame::logic::tests::group3::sort_range_descending_keeps_header`; `ambre_trame::logic::tests::group4::sort_range_multi_pins_header_row` -- both read the header back in place; `ambre_app::shell::trame_entries::the_sort_dialog_orders_by_each_level_under_the_header` | none | verified |
+| `TRAME-FEAT-011` | `POST` | A multi-column sort MUST be lexicographic over its keys, each key applying its own direction. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_multi_lexicographic_with_per_key_direction` -- over a tie the second key breaks in the other direction; `ambre_app::shell::trame_entries::the_sort_dialog_orders_by_each_level_under_the_header` | none | verified |
 | `TRAME-180` | `POST` | Two rows whose keys all compare equal MUST keep the order they had. | this spec section 3 | `ambre_trame::logic::tests::group13::equal_keys_keep_their_order` -- ascending and descending; `::a_sort_orders_text_whatever_its_case` -- two texts that differ in case alone | none | verified |
 | `TRAME-255` | `POST` | A sort MUST order two texts whatever their case. | this spec section 3 | `ambre_trame::logic::tests::group13::a_sort_orders_text_whatever_its_case` -- two texts that differ in case alone keep their order; `ambre_trame::logic::helpers::tests::comparator_is_a_total_order_with_nan` -- over texts that differ in case | none | verified |
 | `TRAME-FEAT-012` | `FRAME` | A sort that changes no row order MUST NOT emit a CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_multi_already_sorted_emits_no_delta`; `::sort_range_noops` -- both assert the outcome carries no update | none | verified |
@@ -39,7 +39,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-114` | `POST` | A sort MUST order the rows a filter hides together with the visible ones. | this spec section 2, row 3; section 5 | `ambre_trame::logic::tests::group13::a_hidden_row_is_ordered_too` | none | verified |
 | `TRAME-182` | `FRAME` | A sort MUST NOT move a row outside the range it was given. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_sum_block_is_stable_under_internal_sort` -- its two formula rows sit below the sorted block and are read back at their own positions | none | verified |
 | `TRAME-183` | `FRAME` | A sort MUST leave the active cell and the selected rectangle at their positions. | this spec section 4 | `ambre_trame::logic::tests::group4::sort_keeps_active_cell_and_selection_in_place` | none | verified |
-| `TRAME-FEAT-013` | `POST` | A sort invoked without an explicit range MUST resolve it from the tracked selection, in the Logic thread. | this spec section 4 | `ambre_trame::logic::tests::group4::sort_selection_resolves_against_tracked_selection`; `::sort_selection_multi_resolves_against_tracked_selection`; `::sort_sheet_sorts_used_range_by_active_column` | none | verified |
+| `TRAME-FEAT-013` | `POST` | A sort invoked without an explicit range MUST resolve it from the tracked selection, in the Logic thread. | this spec section 4 | `ambre_trame::logic::tests::group4::sort_selection_resolves_against_tracked_selection`; `::sort_selection_multi_resolves_against_tracked_selection`; `::sort_sheet_sorts_used_range_by_active_column`; `ambre_app::shell::trame_entries::each_sort_entry_orders_its_rows` | none | verified |
 | `TRAME-115` | `FAIL` | A sort naming a sheet other than the active one MUST change nothing, and MUST NOT be acknowledged. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_noops` -- it asserts the outcome carries neither an update nor a single display event | none | verified |
 | `TRAME-184` | `FAIL` | A sort left with no key inside the range MUST change nothing, and MUST NOT be acknowledged. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_multi_no_keys_is_noop` -- it runs over an empty key list and over a key naming a column outside the range | none | verified |
 | `TRAME-185` | `FAIL` | A sort over fewer than two sortable rows MUST change nothing, and MUST NOT be acknowledged. | this spec section 3 | `ambre_trame::logic::tests::group13::a_sort_of_fewer_than_two_rows_changes_nothing` | none | verified |
@@ -48,8 +48,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-101` | `OBS` | The dialog MUST offer exactly the columns the sort will order. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_sort_reply_opens_the_dialog_over_its_columns`; `ambre_trame::logic::tests::group4::sort_range_query_spans_the_used_width_of_a_row_band` | none | verified |
-| `TRAME-UI-150` | `INV` | The dialog MUST always hold at least one level, and never more levels than the range has columns. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_dialog_holds_one_level_to_one_per_column` | none | verified |
+| `TRAME-UI-101` | `OBS` | The dialog MUST offer exactly the columns the sort will order. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_sort_reply_opens_the_dialog_over_its_columns`; `ambre_trame::logic::tests::group4::sort_range_query_spans_the_used_width_of_a_row_band`; `ambre_app::shell::trame_entries::the_sort_dialog_offers_the_columns_the_sort_orders` | none | verified |
+| `TRAME-UI-150` | `INV` | The dialog MUST always hold at least one level, and never more levels than the range has columns. | this spec section 4 | `ambre_trame::ui::sort_form_state::tests::the_levels_stay_between_one_and_one_per_column`; `ambre_trame::tests::chrome_ui::the_dialog_holds_one_level_to_one_per_column`; `ambre_app::shell::trame_entries::the_sort_dialog_orders_by_each_level_under_the_header` | none | verified |
 
 ### 1.4 Apply the levels, or give up
 
@@ -158,7 +158,7 @@ preserving it and recomputing resolves every reference to its new position (`TRA
   `after_reorder`;
 * `logic/helpers.rs` -- `compare_cell_values`, the comparator;
 * `logic/structural.rs` -- `sort_selection`, `sort_sheet`, `sort_selection_multi`;
-* `chrome/sort_dialog.rs` -- the dialog;
+* `ui/sort_form_state.rs` -- the form state of the dialog, and `chrome/sort_dialog.rs` its view;
 * `chrome/commands.rs` -- the context-menu entries.
 
 ---
@@ -172,22 +172,22 @@ Everything the user touches. The menu that carries the entries is specified in
 
 | Trigger | Sends | Orders |
 |---|---|---|
-| context menu on a cell, "Sort ascending" or "Sort descending" | `SortSelectionAsc` / `SortSelectionDesc` | the tracked selection, by its first column |
-| context menu on a column header | the same two | the same range: a whole-column selection reaches Logic as a rectangle |
-| context menu on the corner | `SortSheetAsc` / `SortSheetDesc` | every materialized row, by the active column |
-| context menu, "Sort range..." | opens the dialog | nothing yet: the dialog emits `SortSelectionMulti` on apply |
+| context menu on a cell, "Sort A to Z" or "Sort Z to A" | `SortSelectionAsc` / `SortSelectionDesc` | the tracked selection, by its first column (`TRAME-FEAT-013`) |
+| context menu on a column header | the same two | the same range: a whole-column selection reaches Logic as a rectangle (`TRAME-FEAT-013`) |
+| context menu on the corner | `SortSheetAsc` / `SortSheetDesc` | every materialized row, by the active column (`TRAME-004`) |
+| "Sort range...", in the menu of a header or in the palette | opens the dialog | nothing yet: the dialog emits `SortSelectionMulti` on apply (`TRAME-UI-101`) |
 
 **The dialog**, a DOM component opened over the current selection:
 
 | Part | Behaviour |
 |---|---|
-| a level | a column picker and a direction, listed in decreasing priority |
-| "Add sort level" | appends a level on the first column no level uses; disabled once every column is used |
-| "Remove sort level" | disabled on the last remaining level: a sort needs one key |
-| "Data has header row" | pins the range's first row, and is off each time the dialog opens |
+| a level | a column picker and a direction, listed in decreasing priority (`TRAME-FEAT-011`) |
+| "Add sort level" | appends a level on the first column no level uses; disabled once every column is used (`TRAME-UI-150`) |
+| "Remove sort level" | disabled on the last remaining level: a sort needs one key (`TRAME-UI-150`) |
+| "Data has header row" | pins the range's first row, and is off each time the dialog opens (`TRAME-179`) |
 | the column picker | offers the columns of the range the Logic thread resolves from the selection, the one the sort orders; a row band spans the used width (`TRAME-UI-101`) |
 | "Sort" | drops a column a higher level already uses, then emits the levels (`TRAME-UI-102`) |
-| the backdrop, "Cancel", the close button | close the dialog and emit nothing |
+| the backdrop, "Cancel", the close button | close the dialog and emit nothing (`TRAME-UI-153`) |
 
 **What the user sees afterwards.** `SortComplete` acknowledges the command; the paired `DataReset`
 makes the viewport re-fetch, so the grid repaints in the new order with the same values.

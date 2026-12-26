@@ -48,6 +48,8 @@ pub fn FormulaBar(
     /// reads.
     locale: RwSignal<Option<crate::ui::locale::LocaleView>>,
 ) -> impl IntoView {
+    // A reader reads the formula, and types none (`CHROME-696`).
+    let access = ambre_chrome::PageAccess::here();
     let input_ref = NodeRef::<html::Input>::new();
     // A date whose day and month could swap shows its long form before the
     // commit (`LOCALE-022`).
@@ -134,6 +136,7 @@ pub fn FormulaBar(
             id="ambre-formula-input"
             class="formula-input"
             node_ref=input_ref
+            readonly=move || access.writing() == ambre_chrome::Writing::ReadOnly
             on:input=on_input
             on:keydown=on_keydown
         />

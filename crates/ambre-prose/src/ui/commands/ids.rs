@@ -38,6 +38,13 @@ pub const SUGGEST_CHANGES_CHORD: KeyBinding = KeyBinding::new(
     ambre_commands::Key::Char(KeyChar::Z),
 );
 
+/// Finding a text in the document, and replacing it.
+pub(super) const FIND_REPLACE: StaticKey<Categories> = StaticKey::<Categories>::new("find");
+/// Open the find panel on its query field (`FIND-020`).
+pub const FIND: StaticKey<Commands> = StaticKey::<Commands>::new("prose.find.open");
+/// Open the find panel with its replacement field (`FIND-020`).
+pub const REPLACE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.find.replace");
+
 /// Undo this peer's last change (`UNDO-001`).
 pub const UNDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.undo");
 /// Redo the last change undone.
@@ -336,4 +343,27 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
         || id == DROP_CAP
         || mark_key(id).is_some()
         || paragraph_align(id).is_some()
+        || super::headings::heading_level(id).is_some()
 }
+
+/// The commands that change no document: the page of a reader keeps these
+/// alone (`CHROME-696`, `CHROME-701`).
+pub const READS: &[StaticKey<Commands>] = &[
+    COPY,
+    FIND,
+    EXPORT_MENU,
+    SAVE_FILE,
+    EXPORT_MARKDOWN,
+    EXPORT_WORD,
+    EXPORT_WORD_REVIEWED,
+    EXPORT_ODT,
+    EXPORT_ODT_REVIEWED,
+    EXPORT_HTML,
+    EXPORT_HTML_REVIEWED,
+    EXPORT_PDF,
+    FIT_WINDOW,
+    ZOOM_TO_SELECTION,
+    FORMATTING_MARKS,
+    HEADINGS,
+    PALETTE,
+];

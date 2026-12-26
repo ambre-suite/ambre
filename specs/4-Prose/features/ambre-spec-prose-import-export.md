@@ -76,7 +76,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-IO-027` | `POST` | A user MUST be able to bring a file into the document. | this spec section 4 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks`; `ambre_prose::logic::interop::apply::tests::html::an_html_file_lands_as_blocks`; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the import | none | verified |
+| `PROSE-IO-027` | `POST` | A user MUST be able to bring a file into the document. | this spec section 4 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks`; `ambre_prose::logic::interop::apply::tests::html::an_html_file_lands_as_blocks`; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the import; `ambre_app::shell::prose_entries::the_import_entry_sends_the_file_picked` | none | verified |
 | `PROSE-IO-002` | `POST` | An import MUST write through a typed operation list the engine applies as one change. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks` -- the builder emits typed `ImportOp`s | none | verified |
 | `PROSE-IO-050` | `POST` | The commands MUST be built in tree order, parent before child. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks` -- a nested item and the cells land under their parent; structural -- `build` pushes a parent before it recurses | none | verified |
 | `PROSE-IO-051` | `POST` | The whole file MUST apply as one batch: one undo MUST take the import back. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::one_undo_takes_the_import_back`; `ambre_prose::logic::sliced::jobs::tests::an_edit_lands_the_import_first_and_undo_removes_it_whole` -- an import of many slices; `ambre_prose::logic::interop::apply::tests::word::one_undo_takes_back_a_word_import_with_a_reply` -- a Word file whose comment carries a reply, its thread and replies taken back by the same undo (`UNDO-017`) | none | verified |
@@ -88,6 +88,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-023` | `FRAME` | An import MUST NOT fetch a remote address a picture names. | this spec section 3; `ZK-001` | structural -- `crates/ambre-convert` declares no network crate, and the walk keeps no attribute of an `img`; `ambre_convert::engine::prose::html_doc::tests::a_remote_picture_is_reported_unresolved` -- the picture lands nowhere | none | verified |
 | `PROSE-IO-055` | `FRAME` | An import MUST NOT mutate the document before its reader has finished: the reader and the builder read no document, and the typed operation list is the only writer. | this spec section 3 | structural -- `build` reads no document, and `apply_import` alone writes | none | verified |
 | `PROSE-IO-011` | `FAIL` | A failed import MUST leave the document untouched: a partial application MUST NOT be observable. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::a_file_that_does_not_read_changes_nothing`; `ambre_prose::logic::interop::apply::tests::a_refusal_midway_leaves_nothing_for_the_next_commit` | none | verified |
+| `PROSE-IO-191` | `POST` | An import into a new document MUST give the title of the file as its name when the user gave none. | this spec section 3; `PROSE-FEAT-487` | not built | unbuilt -- lands with the `A user writes a header, a footer and a page number` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-192` | `POST` | An export with the review MUST write a suggested replacement as a deletion and an insertion by the same author. | this spec section 3; `PROSE-FEAT-492` | `ambre_prose::logic::interop::apply::tests::a_suggested_replacement_walks_out_as_a_deletion_and_an_insertion` -- the form every writer reads, one run under each change | none | verified |
 | `PROSE-IO-112` | `FAIL` | An import the CRDT engine refuses after its first write MUST take back every write through the inverse of its history step, sent to the peers as any other delta, and MUST answer the author with a typed refusal. | this spec section 3; `PROSE-IO-011`; `PROSE-IO-051`; `UNDO-002` | `ambre_prose::logic::sliced::jobs::tests::an_engine_error_midway_takes_the_import_back_on_every_peer` -- an engine error struck in the third slice, the author and a synchronised peer back to the document as it was; `ambre_prose::logic::sliced::jobs::tests::an_engine_error_in_the_first_slice_keeps_the_step_before_it`; `ambre_prose::logic::sliced::jobs::tests::an_import_refused_while_an_edit_lands_it_leaves_the_edit_alone`; `ambre_prose::logic::interop::apply::tests::word::a_refusal_after_the_replies_takes_the_import_back_on_every_peer` -- a Word import refused in its last slice once it wrote the replies of its thread, the author and a synchronised peer back to the document as it was; `ambre_crdt::history::tests::a_withdrawn_step_is_taken_back_and_forgotten`; cargo-fuzz -- `fuzz/fuzz_targets/prose_import.rs`, run by the CI `fuzz` job: an arbitrary form lands whole on two peers, or leaves both as they were | none | verified |
 | `PROSE-IO-113` | `FAIL` | An import refused after its history step was lost MUST take back every write from the record the writer kept, sent to the peers as any other delta, and MUST leave no step of it in the history. | this spec section 3; `PROSE-IO-011`; `PROSE-IO-112` | `ambre_prose::logic::sliced::jobs::tests::a_refusal_after_the_history_was_cleared_takes_the_import_back_on_every_peer` -- a commit no step replays clears the history after the first slice reached the peer, both peers back to the document as it was, and an undo then a redo bring no block of the import back; `ambre_prose::logic::sliced::jobs::tests::a_refusal_after_a_peer_edit_ended_the_step_keeps_only_the_edit`; `ambre_prose::logic::interop::apply::tests::word::a_refused_import_takes_its_styles_and_defaults_back` -- the named styles and the document defaults the last slice wrote | none | verified |
 | `PROSE-IO-120` | `FAIL` | A failed import MUST leave the undo history as it stood before the import: each step before it MUST undo and redo again, and no step of the import MUST stay. | this spec section 3; `PROSE-IO-011`; `PROSE-IO-112`; `PROSE-IO-113`; `UNDO-021` | `ambre_prose::logic::sliced::jobs::tests::a_refused_import_leaves_the_history_as_it_stood` -- a refusal in the third slice with the import's step held, after the history was lost midway, and after a peer's edit ended the step: the typing before the import undoes on both peers, then redoes; `ambre_prose::logic::sliced::jobs::tests::a_refused_import_keeps_the_redo_side`; `ambre_prose::logic::interop::apply::tests::a_file_that_does_not_read_keeps_the_typing_undoable` | none | verified |
@@ -98,13 +100,13 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-IO-028` | `POST` | A user MUST be able to take the document out as a file. | this spec section 4 | `ambre_logic::dispatch::tests::a_prose_document_saves_to_a_native_file_and_reopens` -- the save command goes through the real dispatcher; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the entry | none | verified |
+| `PROSE-IO-028` | `POST` | A user MUST be able to take the document out as a file. | this spec section 4 | `ambre_logic::dispatch::tests::a_prose_document_saves_to_a_native_file_and_reopens` -- the save command goes through the real dispatcher; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the entry; `ambre_app::shell::prose_entries::the_save_and_the_export_entries_ask_for_their_file` | none | verified |
 | `PROSE-IO-056` | `POST` | The exported bytes MUST reach the browser download path. | this spec section 4 | `ambre_prose::ui::state::tests::a_written_file_is_handed_to_the_host_once` -- the view holds the bytes for the host once; `ambre_belt::prose::tests::a_markdown_export_reaches_the_download_directory` -- browser tier: the typed paragraph lands in the download directory as Markdown | none | verified |
 | `PROSE-IO-003` | `POST` | An export MUST be idempotent: the same document exported twice MUST yield the same bytes, up to the stamp the format writes. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::an_export_is_idempotent_and_writes_nothing` | none | verified |
 | `PROSE-IO-020` | `POST` | An export MUST carry the media type of its bytes, so one download path serves every format. | this spec section 3 | `ambre_logic::dispatch::tests::a_prose_document_saves_to_a_native_file_and_reopens`; structural -- `ProseEvent::ExportReady` carries `media_type`, set from `ExportFormat::media_type` | none | verified |
 | `PROSE-IO-022` | `POST` | An export MUST omit the comments and the suggestions the user did not ask for. | this spec section 4; `ZK-001` | `ambre_prose::logic::interop::apply::tests::html::an_html_export_carries_the_review_only_when_asked` -- no thread, no suggestion and the text before the review, then both on the second entry; `ambre_prose::logic::interop::apply::tests::word::a_word_export_without_the_review_carries_none_of_it` | none | verified |
 | `PROSE-IO-057` | `POST` | An export walked in slices MUST report its progress after every slice but the last, against one total. | this spec section 3; `ambre-spec-budgets.md section 1`; `INTEROP-009` | `ambre_prose::logic::sliced::jobs::tests::a_large_export_walks_one_slice_at_a_time` -- each slice short of the end reports further on against one total, and the last one answers the file the whole walk writes | none | verified |
-| `PROSE-IO-017` | `FRAME` | An export to any format but PDF MUST NOT change the document: it MUST emit no CRDT delta. | this spec section 3 | `ambre_prose::logic::docfile::tests::an_export_changes_nothing` -- the version vector is the same after the export; `ambre_prose::logic::interop::apply::tests::an_export_is_idempotent_and_writes_nothing` | none | verified |
+| `PROSE-IO-017` | `FRAME` | An export to any format but PDF MUST NOT change the document: it MUST emit no CRDT delta. | this spec section 3 | `ambre_prose::logic::docfile::tests::an_export_changes_nothing` -- the version vector is the same after the export; `ambre_prose::logic::interop::apply::tests::an_export_is_idempotent_and_writes_nothing`; `ambre_app::shell::prose_entries::the_save_and_the_export_entries_ask_for_their_file` | none | verified |
 
 ### 1.4 Save a native file
 
@@ -236,9 +238,9 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 145 `verified`. The native file, the Markdown pair, the Word pair and the HTML
-  pair are built, and each runs in slices. The browser tier holds the download and the open from the
-  home screen.
+* **Verification.** 146 `verified`, 1 `unimplemented`. The native file, the Markdown pair, the Word
+  pair and the HTML pair are built, and each runs in slices. The browser tier holds the download and
+  the open from the home screen.
 
 ---
 
@@ -735,6 +737,10 @@ A Markdown and an HTML writer produce text, and the bus encodes it as UTF-8 byte
 one download path and types the download with the media type (`PROSE-IO-020`). The file name
 obeys `DOCFILE-019` and `DOCFILE-020`.
 
+**The title of a file.** The title of a document is its name, which the document never holds
+(`PROSE-FEAT-487`). An import into a new document hands the title of the file to the page. The page
+gives it as the name when the user gave none (`PROSE-IO-191`).
+
 **The native file.** Prose owns one pair of entry points over the shared container, and nothing
 else. The header layout, the version registry, the migration policy and the at-rest decision are
 `ambre-spec-docfile.md section 3`. Prose writes its own document-type byte (`PROSE-IO-058`), and a file
@@ -1094,11 +1100,14 @@ Toile file (`PROSE-IO-065`). The palette imports and exports Markdown, Word, Ope
 text and HTML. It exports Word, OpenDocument and HTML with the review from an entry of their own
 (`PROSE-IO-027`, `PROSE-IO-081`, `PROSE-IO-022`).
 
-| Trigger, once it exists | What must happen |
+| Trigger | Behaviour |
 |---|---|
-| the open entry, or a file dropped on the page | the file is read and applied as one batch (`PROSE-IO-051`) |
-| the save entry | the Logic thread serializes and answers with the bytes and their media type |
-| the export entry, per format | a dialog collects the options, then the same path runs |
+| an import entry of the palette, or `Import a file...` | a file chooser, then the file is applied as one batch (`PROSE-IO-027`, `PROSE-IO-051`) |
+| the save entry | the Logic thread serializes and answers with the bytes and their media type (`PROSE-IO-028`, `PROSE-IO-020`) |
+| the export entry, per format | the same path runs; the PDF export asks its options first (`PROSE-IO-028`, `PROSE-IO-130`) |
+
+| Event | What must happen |
+|---|---|
 | the answer | the view hands the bytes to the browser; the document does not change (`PROSE-IO-017`) |
 | the report | what the conversion lost, named construct by construct (`PROSE-IO-004`) |
 

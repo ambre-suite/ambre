@@ -441,3 +441,44 @@ async fn a_presence_frame_leaves_the_history_untouched(pool: sqlx::PgPool) {
     );
     let _ = state.redis.del(format!("doc:{{{doc_id}}}:presence")).await;
 }
+
+/// `SRV-488`: a reader made an editor writes at once. The relay had marked the
+/// socket read-only a moment ago, and it reads the row again before it refuses.
+/// A member who is still a reader is refused, and stays subscribed.
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs a database; run with --features db"
+)]
+async fn a_reader_made_an_editor_writes_at_once(pool: sqlx::PgPool) {
+    let state = state_on(pool.clone()).await;
+    let (doc_id, editor) = shared_document(&pool).await;
+    let key = FixedBytes::<PublicKey>::from_array([5u8; 32]);
+    let mut conn = conn_of(editor, key, doc_id, Duration::ZERO);
+    let mut written = async |role: ambre_core::Role| {
+        db::update_document_member_role(&pool, &doc_id, &editor, role, None)
+            .await
+            .expect("the role changes");
+        conn.doc_write.insert(doc_id, DocWrite::ReadOnly);
+        conn.doc_access_verified_at.insert(doc_id, Instant::now());
+        let (tx, mut rx) = mpsc::channel::<StoredPayload>(8);
+        handle_update(&state, &mut conn, update_for(key, doc_id), &tx).await;
+        assert!(conn.doc_subscriptions.contains(&doc_id));
+        let reply = rx.try_recv().expect("the update is not signed");
+        match ambre_protocol::ws::decode_server_msg(&ambre_core::Payload::new(
+            reply.expose_bytes().to_vec(),
+        )) {
+            Ok(ambre_protocol::ws::WsServerMsg::DeltaRefused { code, .. }) => code,
+            other => panic!("the relay answered {other:?}"),
+        }
+    };
+    assert_eq!(
+        written(ambre_core::Role::Viewer).await,
+        RefusalCode::Forbidden
+    );
+    // Past the role gate, the forged signature of this update is refused.
+    assert_eq!(
+        written(ambre_core::Role::Editor).await,
+        RefusalCode::InvalidSignature
+    );
+}

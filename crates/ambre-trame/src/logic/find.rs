@@ -15,9 +15,9 @@ use crate::logic::formula::text::CellText;
 use crate::logic::formula::text::fold_char;
 use crate::logic::formula::types::CellId;
 use ambre_bus::app::find::{FindText, Match};
-use ambre_core::Redacted;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
+use ambre_core::{Redacted, StepDirection};
 
 pub use crate::message::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 
@@ -60,11 +60,17 @@ impl TrameState {
     /// and reply with a [`TrameEvent::FindResult`] (`trame-find-replace`).
     /// Read-only: the receiver is shared, so the search cannot write the
     /// document (`FIND-001`). `matches` lists every hit of the sheet in
-    /// row-major order. `active` is the index of the first hit strictly after
-    /// the tracked active cell, wrapping to the top. The UI moves the active
-    /// cell onto that hit, so a repeated `FindNext` advances naturally. An
-    /// empty query clears the highlight: see [`Self::find_nothing`].
-    pub(super) fn find_next(&self, query: &FindText, options: FindOptions) -> TrameOutcome {
+    /// row-major order. `active` is the index of the hit adjacent to the tracked
+    /// active cell in `direction`, wrapping at either end (`FIND-003`). The UI
+    /// moves the active cell onto that hit, so a repeated `FindNext` advances
+    /// naturally. An empty query clears the highlight: see
+    /// [`Self::find_nothing`].
+    pub(super) fn find_step(
+        &self,
+        query: &FindText,
+        options: FindOptions,
+        direction: StepDirection,
+    ) -> TrameOutcome {
         let needle = fold_needle(query, options.case);
         // A find matches what this reader sees (`TRAME-108`).
         let forms = self.shown_forms();
@@ -81,14 +87,19 @@ impl TrameState {
                 matches.push(at);
             }
         }
-        // Pick the first hit strictly after the active cell (row-major), else wrap
-        // to the first hit overall.
-        let active = if matches.is_empty() {
-            None
-        } else {
-            let after = matches.iter().position(|&at| at > self.active);
-            Some(Pos::<Match>::from_usize(after.unwrap_or(0)))
-        };
+        // The hit strictly after the active cell (row-major), or strictly
+        // before it. None there wraps to the first hit, or to the last one.
+        let active = matches.len().checked_sub(1).map(|last| {
+            Pos::<Match>::from_usize(match direction {
+                StepDirection::Forward => {
+                    matches.iter().position(|&at| at > self.active).unwrap_or(0)
+                }
+                StepDirection::Backward => matches
+                    .iter()
+                    .rposition(|&at| at < self.active)
+                    .unwrap_or(last),
+            })
+        });
         TrameOutcome::display_only(vec![TrameEvent::FindResult { matches, active }])
     }
 
@@ -180,8 +191,8 @@ impl TrameState {
 
         // Recompute the match set so the UI can advance to (and highlight) the
         // next hit. After a successful replace the active cell no longer matches,
-        // so `find_next` naturally lands on the following one.
-        let next = self.find_next(query, options);
+        // so a step forward naturally lands on the following one.
+        let next = self.find_step(query, options, StepDirection::Forward);
 
         if replaced.is_zero() {
             // Nothing changed: just forward the advance (no commit needed).
@@ -276,9 +287,7 @@ impl TrameState {
             return Len::<Match>::ZERO;
         };
         let index = self.build_sheet_index(sheet_id);
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, sheet_id).as_str());
+        let map = self.sheet_map(SheetRoot::Cells, sheet_id);
         let mut edits: Vec<(CellPos, Option<CellText<StoredForm>>)> = Vec::new();
         let mut refusals = Vec::new();
         let mut warning = None;

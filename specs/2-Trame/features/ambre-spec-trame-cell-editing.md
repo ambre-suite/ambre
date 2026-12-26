@@ -26,8 +26,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-011` | `INV` | The viewport MUST carry each cell's raw text alongside its displayed value, so reopening the editor shows the formula. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::viewport_data_preserves_formula_raw_for_editing`; `::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
 | `TRAME-UI-050` | `INV` | The editor MUST hold no buffer of its own: every buffer operation resolves to the shared text core. | this spec section 3 | type-level -- `CellEditor` owns a `TextEditor` and nothing else, and reaches it through `Deref` and `DerefMut`, so no second buffer can exist; `ambre_trame::ui::grid::tests::editor_parity::parity_caret_motion_and_insert`; `::parity_shift_selection`; `::parity_select_replace_and_delete`; `::parity_backspace_and_delete_forward`; `::parity_selection_collapse_on_arrows` -- the behaviour equal to the core's | none | verified |
 | `TRAME-UI-055` | `INV` | The formula bar and the in-cell editor MUST show one buffer, never two. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_bar_and_the_cell_show_one_buffer` -- without the focus the bar reads the buffer, and with it the buffer reads the bar | none | verified |
-| `TRAME-UI-155` | `INV` | An edit session MUST open on a user gesture alone. | this spec section 4 | `ambre_trame::ui::view::tests::only_a_typed_text_opens_an_edit_from_the_formula_bar` -- the decision; `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- the frame sync feeding it: the focus alone opens nothing | none | verified |
-| `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `TRAME-UI-155` | `INV` | An edit session MUST open on a user gesture alone. | this spec section 4 | `ambre_trame::ui::view::tests::only_a_typed_text_opens_an_edit_from_the_formula_bar` -- the decision; `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- the frame sync feeding it: the focus alone opens nothing; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
+| `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TRAME-FEAT-085` | `INV` | A `ListRange` validation MUST name its range by the lines and the sheet id it covers, so an insert, a delete and a rename keep it on the same cells. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_follows_its_lines_and_its_sheet` -- a row inserted inside the range, then the source sheet renamed | none | verified |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
 | `TRAME-UI-091` | `OBS` | The name box MUST name the selected range, and the formula bar MUST show the content of its anchor, the cell the edit will reach. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- one cell, then a range swept with `Shift` and the arrows; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
@@ -42,10 +42,11 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-156` | `POST` | Opening a session on a cell that holds a formula MUST seed the buffer with the formula, never with its result. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_session_on_a_formula_starts_from_the_formula` -- a cell shown as `3` opens on `=1+2` | none | verified |
+| `TRAME-UI-156` | `POST` | Opening a session on a cell that holds a formula MUST seed the buffer with the formula, never with its result. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_session_on_a_formula_starts_from_the_formula` -- a cell shown as `3` opens on `=1+2`; `ambre_trame::ui::view::view_tests::entries::a_double_click_opens_the_editor_on_the_formula` | none | verified |
 | `TRAME-UI-157` | `POST` | `Alt+Enter` MUST be the only way to put a newline inside a cell. | this spec section 4; `research/ambre-trame-choices-study.md` section 3 | `ambre_trame::ui::view::view_tests::alt_enter_is_the_newline` -- `Alt+Enter` leaves the session open, and the bare `Enter` commits the two lines | none | verified |
 | `TRAME-UI-158` | `FRAME` | An open session MUST NOT write to the document before it is committed. | this spec section 3 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- typing, a composition and the buffer keys send no write | none | verified |
-| `TRAME-UI-159` | `FRAME` | While a session is open in Edit mode, a key that edits the buffer MUST NOT move the grid selection. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- after `F2`, the arrows, `Home`, `End`, the deletes, `Shift` and `Ctrl+A` leave the active cell and the selection put, and send no move | none | verified |
+| `TRAME-UI-159` | `FRAME` | While a session is open in Edit mode, a key that edits the buffer MUST NOT move the grid selection. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- after `F2`, the arrows, `Home`, `End`, the deletes, `Shift` and `Ctrl+A` leave the active cell and the selection put, and send no move; `ambre_trame::ui::view::view_tests::entries::each_editing_key_acts_on_the_text_alone` | none | verified |
+| `TRAME-UI-297` | `POST` | In an open session, `Ctrl+A` MUST select the whole buffer, never the grid. | this spec section 4 | `ambre_trame::ui::view::view_tests::entries::select_all_in_a_session_takes_the_text_alone` | none | verified |
 | `TRAME-UI-214` | `POST` | A session opened by a typed character that is no `=` MUST commit and move on a bare arrow. A session opened another way MUST move the caret on it, and `F2` MUST toggle the two. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_arrow_commits_after_a_typed_entry_and_moves_the_caret_after_f2` -- a typed entry, `F2` both ways, a session opened on `F2`, a typed formula | none | verified |
 | `TRAME-UI-255` | `POST` | While a formula is open in a cell, `F4` MUST turn the reference the caret touches to the next of `$A$1`, `A$1`, `$A1` and `A1`. | this spec section 4; `features/ambre-spec-trame-formula-engine.md section 4` | `ambre_trame::ui::view::view_tests::f4_turns_the_reference_at_the_caret_of_the_editor`; `ambre_xlsx::formula::tests::f4_turns_the_reference_under_the_caret_through_the_four_forms`; `::f4_turns_each_reference_of_a_sweep_alike_and_keeps_it_swept`; `::f4_leaves_what_is_no_reference`; `ambre_canvas::editor::tests::a_rewrite_sets_the_text_and_the_selection`; `ambre_belt::trame_grid::tests::f4_anchors_a_reference_and_a_copy_holds_it` | none | verified |
 | `TRAME-UI-256` | `POST` | `F4` in the formula bar MUST turn the reference its caret touches as it does in the cell, with the caret left after the reference. | this spec section 4; `TRAME-UI-255` | `ambre_belt::trame_grid::tests::f4_anchors_a_reference_and_a_copy_holds_it` -- two presses in the bar, the caret read after each, then the commit | none | verified |
@@ -59,8 +60,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-160` | `POST` | A commit MUST send the buffer's raw text to the cell the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_commit_past_the_used_range_follows_an_insert_above`; `ambre_trame::ui::grid::tests::session::a_commit_names_the_session_and_no_position`; `ambre_trame::ui::view::view_tests::moved_lines::the_screen_follows_its_lines_before_an_answer` -- the editor shows the cell it writes; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the value typed reads back in its cell; `ambre_belt::trame_grid::tests::a_text_follows_its_row_when_a_peer_moves_or_deletes_it` -- in two browsers, a peer inserts a row above the open editor | none | verified |
 | `TRAME-UI-054` | `POST` | A commit of empty text MUST clear the cell. | this spec section 3 | `ambre_trame::logic::tests::group1::edited_text_overrides_generated_label` -- it writes a value, then commits an empty `SetCellText`, and reads the cell back blank | none | verified |
 | `TRAME-UI-052` | `POST` | A commit MUST close the undo group, so one edit is one undo item. | this spec section 3 | `ambre_trame::logic::tests::group1::undo_then_redo_round_trips_a_cell_edit`; `group2::filtered_column_edit_is_one_undo_item`; `ambre_belt::trame_grid::tests::undo_takes_back_one_edit_and_redo_brings_it_back` -- in the browser, `Ctrl+Z` takes back the second commit alone | none | verified |
-| `TRAME-UI-161` | `POST` | A commit by `Enter` MUST move the selection down. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell below | none | verified |
-| `TRAME-UI-171` | `POST` | A commit by `Tab` MUST move the selection right. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell to the right | none | verified |
+| `TRAME-UI-161` | `POST` | A commit by `Enter` MUST move the selection down. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell below; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
+| `TRAME-UI-171` | `POST` | A commit by `Tab` MUST move the selection right. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell to the right; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
 | `TRAME-UI-183` | `FRAME` | A text or a key typed after a committing chord MUST NOT reach the buffer that chord commits. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_text_typed_before_the_commit_frame_reaches_the_next_cell`; `::a_grid_chord_pressed_before_the_commit_frame_follows_the_commit` -- `Ctrl+Home` and the other chords of the grid, after `Tab` and after `Enter`; `ambre_belt::trame_grid::tests::a_copied_range_pastes_with_its_formula_shifted` -- its setup types `21`, `Tab` and a formula in one burst | none | verified |
 | `TRAME-UI-276` | `POST` | While a cell is edited, the text input MUST follow its cell when a line above it changes size. | this spec section 4; `TRAME-UI-272` | `ambre_trame::ui::view::view_tests::the_input_pipe_follows_its_cell_when_a_row_above_grows` | none | verified |
 | `TRAME-UI-278` | `FRAME` | A text, a commit or a cancel of the formula bar MUST reach the cell the bar was on, whatever input of the grid comes before the frame that reads it. | this spec section 4, the formula bar; `TRAME-UI-169` | `ambre_trame::ui::view::view_tests::an_input_before_the_frame_follows_the_commit_of_the_bar` -- keys, a text and a press, after `Enter` and after `Tab`; `::an_input_before_the_frame_follows_the_cancel_of_the_bar`; `::a_press_before_the_frame_commits_the_text_of_the_bar`; `::a_text_of_the_bar_outlives_its_focus`; `::a_commit_of_the_bar_stays_in_its_document`; `ambre_trame::tests::chrome_ui::an_input_right_after_a_commit_of_the_bar_follows_it` -- wasm tier, the signals of the page, each action served once; `ambre_belt::trame_grid::tests::a_commit_of_the_bar_lands_with_no_frame_before_the_next_key` | none | verified |
@@ -78,14 +79,14 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-165` | `POST` | Escape MUST close the session and leave the cell reading as it was stored. | this spec section 4 | `ambre_trame::ui::view::view_tests::escape_closes_the_session_with_no_write` -- the cell and the bar read the stored value; `ambre_belt::trame_grid::tests::escape_leaves_the_cell_as_it_was_stored` -- in the browser, the live region and the formula bar | none | verified |
+| `TRAME-UI-165` | `POST` | Escape MUST close the session and leave the cell reading as it was stored. | this spec section 4 | `ambre_trame::ui::view::view_tests::escape_closes_the_session_with_no_write` -- the cell and the bar read the stored value; `ambre_belt::trame_grid::tests::escape_leaves_the_cell_as_it_was_stored` -- in the browser, the live region and the formula bar; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
 | `TRAME-UI-015` | `FRAME` | Escape MUST send no write: the release of the session MUST be the only command it emits. | this spec section 4 | `ambre_trame::ui::view::view_tests::escape_closes_the_session_with_no_write` -- the release is the one command sent | none | verified |
 
 ### 1.5 Fill the selection with one value
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-053` | `POST` | One value typed into a multi-cell selection MUST be one undo item, not one per cell. | this spec section 4 | `ambre_trame::logic::tests::group2::batch_write_is_one_undo_item` | none | verified |
+| `TRAME-UI-053` | `POST` | One value typed into a multi-cell selection MUST be one undo item, not one per cell. | this spec section 4 | `ambre_trame::logic::tests::group2::batch_write_is_one_undo_item`; `ambre_app::shell::trame_entries::undo_and_redo_walk_the_edits_from_each_way_in` | none | verified |
 | `TRAME-UI-166` | `POST` | A filled formula MUST reach each selected cell with each relative reference shifted by the offset of that cell from the active cell. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-UI-167` | `POST` | A fill MUST keep the selection and the active cell where they were. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_filled_formula_reaches_each_selected_cell_as_typed` | none | verified |
 | `TRAME-UI-168` | `FRAME` | A fill MUST NOT reach a cell outside the selection. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_filled_formula_reaches_each_selected_cell_as_typed` -- the batch names the four selected cells and no other | none | verified |
@@ -94,19 +95,19 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-169` | `POST` | A commit from the formula bar MUST write the bar's text, not the buffer the grid last held. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_commit_from_the_bar_writes_the_bar` -- the grid buffer reads `ab`, the bar `xyz`, and the commit carries `xyz`; `::a_commit_whose_bar_lost_the_focus_writes_the_text_of_the_bar` -- the focus leaves before the frame that reads the commit | none | verified |
-| `TRAME-UI-092` | `FRAME` | Typing in the formula bar MUST NOT move the focus out of it. | this spec section 4 | `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- opening the session from the bar asks the pipe for no focus | none | verified |
+| `TRAME-UI-169` | `POST` | A commit from the formula bar MUST write the bar's text, not the buffer the grid last held. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_commit_from_the_bar_writes_the_bar` -- the grid buffer reads `ab`, the bar `xyz`, and the commit carries `xyz`; `::a_commit_whose_bar_lost_the_focus_writes_the_text_of_the_bar` -- the focus leaves before the frame that reads the commit; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
+| `TRAME-UI-092` | `FRAME` | Typing in the formula bar MUST NOT move the focus out of it. | this spec section 4 | `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- opening the session from the bar asks the pipe for no focus; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
 | `TRAME-UI-254` | `POST` | On a cell being edited, the function MUST put `=` in front of a text that lacks it, and change no other text. The caret MUST stay on its letter, and the focus where it is. | this spec section 4, a command of the chrome; `CHROME-255` | `ambre_trame::ui::view::view_tests::the_function_goes_in_front_of_the_open_text`; `ambre_trame::ui::view::view_tests::the_function_leaves_an_open_formula_alone`; `ambre_trame::ui::view::view_tests::the_function_turns_a_typed_text_to_edit_mode`; `ambre_trame::ui::view::view_tests::the_function_keeps_a_composition_under_way`; `ambre_trame::ui::view::view_tests::the_function_follows_the_same_rule_in_the_bar`; `ambre_trame::ui::view::view_tests::stale_seed::a_function_on_an_old_text_leads_the_text_the_cell_holds`; `ambre_trame::tests::chrome_ui::insert_function_in_the_bar_keeps_its_caret` -- wasm tier, the caret and the focus of the bar | none | verified |
 
 ### 1.7 Write into a protected or validated range
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-FEAT-023` | `PRE` | The write MUST be judged against the user the session carries, never an identity read out of the payload. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `TRAME-FEAT-023` | `PRE` | The write MUST be judged against the user the session carries, never an identity read out of the payload. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TRAME-FEAT-021` | `POST` | A `Warn` validation MUST allow the mutation and surface a warning alongside it. | this spec section 3 | `ambre_trame::logic::tests::group18::a_warn_rule_writes_and_warns` -- the value lands with a warning, and an `Info` rule writes it and says nothing | none | verified |
 | `TRAME-FEAT-047` | `FRAME` | A blocked write MUST emit no CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- no delta, through the cell write and the edit commit | none | verified |
 | `TRAME-FEAT-020` | `FAIL` | A `Reject` validation MUST block the local mutation and name the rule it broke. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- the cell keeps its value and the error names the rule, the author's message or the rule itself; `ambre_trame::logic::tests::group18::each_validation_kind_admits_what_it_names` -- a list, a decimal and a whole range, a text length; `ambre_trame::logic::tests::group18::a_rule_is_stored_whole_and_replaced_by_an_overlap` -- a whole-column rule after a reload, and one rule replacing another | none | verified |
-| `TRAME-FEAT-048` | `FAIL` | A write by a user a protection does not allow MUST be blocked, and MUST answer with the protection's description. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `TRAME-FEAT-048` | `FAIL` | A write by a user a protection does not allow MUST be blocked, and MUST answer with the protection's description. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.8 Take in a write from a collaborator
 
@@ -177,7 +178,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 74 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 75 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -411,10 +412,10 @@ protection commands still answer with an empty outcome.
 
 | Gesture | Seeds the buffer with |
 |---|---|
-| a printable key | that character alone |
-| `F2` | the cell's raw text, caret at the end |
-| a double-click on the cell | the same as `F2` |
-| typing in the formula bar | the bar's text; the in-cell editor opens without stealing focus |
+| a printable key | that character alone (`TRAME-UI-214`) |
+| `F2` | the cell's raw text, caret at the end (`TRAME-UI-156`) |
+| a double-click on the cell | the same as `F2` (`TRAME-UI-156`) |
+| typing in the formula bar | the bar's text; the in-cell editor opens without stealing focus (`TRAME-UI-155`, `TRAME-UI-092`) |
 
 **Two modes, as Excel's.** A session opened by a typed character starts in Enter mode, unless the
 character is `=`. Every other session starts in Edit mode: `F2`, a double-click, the formula bar
@@ -428,18 +429,18 @@ session is open. The two undo chords are read before that split and reach the do
 
 | Key | Effect |
 |---|---|
-| `Enter` | commits and moves down |
-| `Tab` | commits and moves right |
-| `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one. It is Excel's chord, `Option+Return` on a Mac (`research/ambre-trame-choices-study.md` section 3) |
+| `Enter` | commits and moves down (`TRAME-UI-161`) |
+| `Tab` | commits and moves right (`TRAME-UI-171`) |
+| `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one. It is Excel's chord, `Option+Return` on a Mac (`research/ambre-trame-choices-study.md` section 3) (`TRAME-UI-157`) |
 | `Ctrl+Enter` | writes the value into every selected cell and keeps the selection (`TRAME-UI-053`) |
 | `Escape` | cancels: nothing leaves the UI thread (`TRAME-UI-015`) |
 | a bare arrow, in Enter mode | commits and moves one cell that way (`TRAME-UI-214`) |
-| `Up`, `Down`, in Edit mode | move the caret between the cell's lines, and never move to another cell |
-| `Left`, `Right`, in Edit mode, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis |
-| `F2` | turns Enter mode into Edit mode and back |
+| `Up`, `Down`, in Edit mode | move the caret between the cell's lines, and never move to another cell (`TRAME-UI-159`) |
+| `Left`, `Right`, in Edit mode, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis (`TRAME-UI-159`) |
+| `F2` | turns Enter mode into Edit mode and back (`TRAME-UI-214`) |
 | `F4` | turns the reference at the caret through its four `$` forms (`TRAME-UI-255`) |
-| `Backspace`, `Delete`, a printable character | edit the buffer |
-| `Ctrl+A` | selects the whole buffer, never the grid |
+| `Backspace`, `Delete`, a printable character | edit the buffer (`TRAME-UI-159`) |
+| `Ctrl+A` | selects the whole buffer, never the grid (`TRAME-UI-297`) |
 
 The four committing chords take effect just after the paint flush, because the buffer is only final
 there (`TRAME-UI-051`). A text or an editing key typed before that flush waits behind the commit, and
@@ -481,9 +482,9 @@ no formula bar, and the cell edits in place (`TRAME-UI-208`).
 |---|---|
 | the name box | names the selected range, such as `B2:D5`, or the active cell alone, and only shows it (`TRAME-UI-091`) |
 | the input | always editable. Focus or a keystroke opens a session on the active cell (`TRAME-UI-092`) |
-| `Enter` in the bar | commits and moves down; `Ctrl+Enter` fills the selection instead |
-| `Tab` in the bar | commits and moves right |
-| `Escape` in the bar | cancels, and the bar reverts to the cell's stored value |
+| `Enter` in the bar | commits and moves down; `Ctrl+Enter` fills the selection instead (`TRAME-UI-161`, `TRAME-UI-053`, `TRAME-UI-169`) |
+| `Tab` in the bar | commits and moves right (`TRAME-UI-171`, `TRAME-UI-169`) |
+| `Escape` in the bar | cancels, and the bar reverts to the cell's stored value (`TRAME-UI-165`) |
 | while a session is open | the bar and the in-cell editor show one buffer (`TRAME-UI-055`) |
 
 An input method that composes in the bar keeps its keys. The `Enter` that accepts a candidate commits
@@ -509,10 +510,10 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 
 | What | Drawn as |
 |---|---|
-| the edited cell | its own background and a focus border, painted under the shared core |
-| the buffer | the shared core's glyphs, selection band and blinking caret, including the live preedit |
-| a committed cell whose value has not arrived | unconfirmed, per `features/ambre-spec-trame-grid-viewport.md section 1` |
-| the formula bar | the range reference, and the anchor's content, or the buffer while editing |
+| the edited cell | its own background and a focus border, painted under the shared core (`TRAME-UI-050`) |
+| the buffer | the shared core's glyphs, selection band and blinking caret, including the live preedit (`TRAME-UI-050`) |
+| a committed cell whose value has not arrived | unconfirmed, per `features/ambre-spec-trame-grid-viewport.md section 1` (`TRAME-UI-027`) |
+| the formula bar | the range reference, and the anchor's content, or the buffer while editing (`TRAME-UI-055`) |
 
 ---
 

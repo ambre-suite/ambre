@@ -7,6 +7,7 @@
 use super::*;
 use crate::logic::formula::types::{CellValue, FormulaError, FunctionName};
 use ambre_bus::{Col, Row};
+use ambre_client_core::Dropped;
 use ambre_core::Validated;
 use ambre_core::index::Pos;
 use ambre_core::{Instant, SheetDateTime};
@@ -85,15 +86,15 @@ fn dispatch(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnCtx) -> O
         "COUNTIF" => countif(args),
         "INT" => int_fn(args),
         "MOD" => mod_fn(args),
-        "ROUNDUP" => round_dir(args, Rounding::Up),
-        "ROUNDDOWN" => round_dir(args, Rounding::Down),
+        "ROUNDUP" => round_to(args, Dropped::Away),
+        "ROUNDDOWN" => round_to(args, Dropped::Toward),
         "CEILING" => ceil_floor(args, Rounding::Up),
         "FLOOR" => ceil_floor(args, Rounding::Down),
         "PRODUCT" => product(args),
         "SUMPRODUCT" => sumproduct(args),
         "MEDIAN" => median(args),
         "COUNTBLANK" => countblank(args),
-        "TRUNC" => trunc(args),
+        "TRUNC" => round_to(args, Dropped::Toward),
         "SIGN" => sign(args),
         "SUMSQ" => sumsq(args),
         "EXP" => unary_math(args, f64::exp),

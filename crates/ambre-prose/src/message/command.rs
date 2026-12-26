@@ -10,7 +10,7 @@ use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
-use super::presence::CursorPosition;
+use super::presence::{CaretAudience, CursorPosition};
 use super::suggestion::SuggestionVerdict;
 use super::table::{
     CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace,
@@ -36,9 +36,6 @@ use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
 /// code points into the body of the block the command names (`PROSE-045`).
 #[derive(Clone, PartialEq)]
 pub enum ProseCommand {
-    /// Changes nothing, and is the one command a test drives the empty outcome
-    /// with (`PROSE-047`).
-    Noop,
     /// The view has taken every text change up to `seen`, the number the
     /// last one it applied carried. The Logic thread answers with
     /// [`ProseEvent::Synced`](super::ProseEvent::Synced) once everything sent before has landed.
@@ -91,10 +88,6 @@ pub enum ProseCommand {
         range: Span<DocChar>,
         key: MarkKey,
     },
-    ClearInlineMarks {
-        block_id: BlockId,
-        range: Span<DocChar>,
-    },
 
     // -- Block structure --
     /// `init` carries the attributes the block type needs at creation, so no
@@ -112,10 +105,6 @@ pub enum ProseCommand {
         block_id: BlockId,
         new_parent: Option<BlockId>,
         after_id: Option<BlockId>,
-    },
-    SetBlockStyle {
-        block_id: BlockId,
-        style_id: StyleId,
     },
     /// `features/ambre-spec-prose-headings.md`. `None` takes the level away,
     /// and the block becomes a paragraph (`PROSE-FEAT-092`). One command for the two directions of one control:
@@ -544,6 +533,14 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         kind: ParagraphKind,
     },
+    /// Make every block a selection covers a heading of `level`, or a body
+    /// paragraph when each one is that heading already, in one commit
+    /// (`PROSE-UI-588`).
+    ToggleSelectionHeading {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        level: HeadingLevel,
+    },
     /// Make every block a selection covers a list item of `style`, drawing
     /// `marker`, in one commit.
     SetSelectionList {
@@ -778,6 +775,7 @@ pub enum ProseCommand {
     /// ephemeral half. No user id is ever put on the wire.
     UpdateCursor {
         pos: CursorPosition,
+        told: CaretAudience,
     },
 
     // -- Local history (`features/ambre-spec-prose-undo.md`) --

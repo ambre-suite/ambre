@@ -936,46 +936,91 @@ fn committed(sent: &[TrameCommand]) -> Option<&str> {
     })
 }
 
-/// `TRAME-UI-064`: a cut clears its source only behind the paste. The copy
-/// clears nothing, and the paste goes out before the batch that clears.
+/// `TRAME-UI-064`: a cut writes nothing before its paste, and the paste is one
+/// command. The Logic thread empties the source, so the view sends no clear.
+/// A second paste carries the same cut: only the Logic thread knows whether
+/// the block left.
 #[test]
-fn a_cut_clears_its_source_behind_the_paste() {
+fn a_cut_and_its_paste_send_one_write() {
     let mut rig = Rig::new();
     rig.frame();
-    rig.view.state.select_rect(CellRect::spanning(
-        CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-        CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-    ));
+    rig.view.state.select_rect(rect(0, 0, 1, 1));
     assert_eq!(
         rig.view.clipboard_write(ClipboardWrite::Cut),
         ambre_bus::CopyOutcome::Deferred
     );
     let copied = rig.sent();
     assert!(
-        !writes(&copied),
-        "the cut wrote before any paste: {copied:?}"
+        !writes(&copied)
+            && copied
+                .iter()
+                .any(|c| matches!(c, TrameCommand::CutRange(_))),
+        "the cut sent {copied:?}"
     );
-    rig.view.state.select_rect(CellRect::spanning(
-        CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
-        CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
-    ));
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
-    let sent = rig.sent();
+    rig.view.state.select_rect(rect(5, 0, 5, 0));
+    for paste in ["first", "second"] {
+        rig.view.paste_clipboard(clip(0, "x"), PasteSource::Own);
+        let sent = rig.sent();
+        assert!(
+            matches!(
+                sent.as_slice(),
+                [TrameCommand::PasteCut { ticket, target, .. }]
+                    if *ticket == ambre_bus::CopyTicket::FIRST && target.row == ROW_5
+            ),
+            "the {paste} paste sent {sent:?}"
+        );
+        assert_eq!(rig.view.state.clipboard_anchor, None, "the marquee left");
+    }
+}
+
+/// `TRAME-386`: a paste is a move while the clipboard holds the cut of this
+/// grid. It is a copy after another copy, after Escape, as text alone, or from
+/// another source.
+#[test]
+fn a_paste_moves_the_cut_of_this_grid_alone() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let mut pasted = |between: &dyn Fn(&mut Rig), plain: bool, from: PasteSource| {
+        rig.view.state.select_rect(rect(0, 0, 1, 1));
+        let _ = rig.view.clipboard_write(ClipboardWrite::Cut);
+        between(&mut rig);
+        rig.sent();
+        let mut blob = clip(0, "x");
+        if plain {
+            blob.form = ambre_core::PasteForm::Plain;
+        }
+        rig.view.paste_clipboard(blob, from);
+        rig.sent()
+    };
+    let moved = pasted(&|_| {}, false, PasteSource::Own);
     assert!(
-        matches!(
-            sent.as_slice(),
-            [
-                TrameCommand::PasteRange { target_row: ROW_5, .. },
-                TrameCommand::SetCellsBatch { cells },
-            ] if cells.len() == 4 && cells.iter().all(|(at, t)| at.row <= ROW_1 && at.col <= COL_1 && t.is_empty())
+        matches!(moved.as_slice(), [TrameCommand::PasteCut { .. }]),
+        "sent {moved:?}"
+    );
+    let copies = [
+        pasted(&|_| {}, false, PasteSource::Foreign),
+        pasted(&|_| {}, true, PasteSource::Own),
+        pasted(
+            &|rig| {
+                rig.key(Key::Escape);
+            },
+            false,
+            PasteSource::Own,
         ),
-        "sent {sent:?}"
-    );
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
-    assert!(
-        matches!(rig.sent().as_slice(), [TrameCommand::PasteRange { .. }]),
-        "a second paste clears nothing"
-    );
+        pasted(
+            &|rig| {
+                let _ = rig.view.clipboard_write(ClipboardWrite::Copy);
+            },
+            false,
+            PasteSource::Own,
+        ),
+    ];
+    for sent in copies {
+        assert!(
+            matches!(sent.as_slice(), [TrameCommand::PasteRange { .. }]),
+            "sent {sent:?}"
+        );
+    }
 }
 
 /// `TRAME-UI-277`: a cut pasted on another sheet clears no cell there.
@@ -984,17 +1029,14 @@ fn a_cut_pasted_on_another_sheet_clears_nothing_there() {
     let mut rig = Rig::new();
     rig.frame();
     rig.view.state.select_rect(rect(0, 0, 1, 1));
-    assert_eq!(
-        rig.view.clipboard_write(ClipboardWrite::Cut),
-        ambre_bus::CopyOutcome::Deferred
-    );
+    let _ = rig.view.clipboard_write(ClipboardWrite::Cut);
     rig.sent();
     rig.view.state.active_sheet =
         ambre_core::id::Id::<ambre_core::id::Sheet>::from_text("s9".to_owned());
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
+    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Own);
     let sent = rig.sent();
     assert!(
-        matches!(sent.as_slice(), [TrameCommand::PasteRange { .. }]),
+        matches!(sent.as_slice(), [TrameCommand::PasteCut { .. }]),
         "sent {sent:?}"
     );
 }
@@ -1176,6 +1218,59 @@ fn the_range_bar_shows_over_a_range_alone() {
     );
     rig.view.selecting_drag = true;
     assert_eq!(rig.view.range_bar_anchor(), None, "a drag hides the bar");
+}
+
+/// `TRAME-UI-292`, `TRAME-UI-293`: a block merged, left, then pressed is one
+/// cell to the selection. The range bar shows over the whole block, and the
+/// menu learns it is merged. A plain cell shows neither.
+#[test]
+fn a_merged_block_pressed_alone_shows_the_range_bar() {
+    use crate::message::Merge;
+    let mut wired = Wired::filled();
+    let zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(1.0);
+    let _ = wired.rig.view.set_zoom(zoom);
+    wired.pump();
+    wired.rig.select_range((4, 1), (5, 2));
+    wired.pump();
+    assert!(wired.send(TrameCommand::MergeSelection));
+    for (row, bar, merged) in [
+        (7, false, Merge::Single),
+        (4, true, Merge::Merged),
+        (7, false, Merge::Single),
+    ] {
+        let (x, y) = wired.rig.cell_mid(row, 1);
+        wired.rig.click(x, y);
+        wired.pump();
+        let at = wired.rig.view.range_bar_anchor();
+        assert_eq!(at.is_some(), bar, "row {row}");
+        assert_eq!(wired.rig.view.active_merge(), merged, "row {row}");
+        if let Some(at) = at {
+            let of = |col| {
+                let cell = CellPos::new(Pos::new(4), Pos::new(col));
+                wired.rig.view.state.cell_pixel_rect(cell).expect("in view")
+            };
+            let middle = f64::midpoint(of(1).x0, of(2).x1);
+            assert!((f64::from(at.at.x.get()) - middle).abs() < 0.5);
+        }
+    }
+}
+
+/// `CHROME-457`, `CHROME-458`: a key on the grid is a command while no editor
+/// is open, so `Alt+S` sorts. It is typed text from the first letter of an
+/// edit to its end.
+#[test]
+fn a_key_is_typed_text_while_an_editor_is_open_alone() {
+    use ambre_canvas::Typing;
+    let mut rig = Rig::new();
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Commands);
+    rig.type_text("x");
+    assert_eq!(rig.view.text_input.typing(), Typing::Text, "with no frame");
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Text);
+    rig.key(Key::Escape);
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Commands);
 }
 
 /// `TRAME-UI-155` and `TRAME-UI-092`: the focus alone opens nothing. A text
@@ -2398,7 +2493,9 @@ fn a_refused_paste_leaves_the_cut_source() {
         CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
     ));
     rig.lose_logic();
-    rig.view.paste_clipboard(clip(0, "a"), PasteSource::Foreign);
+    let logged = errors_in(|| rig.view.paste_clipboard(clip(0, "a"), PasteSource::Own));
+    assert!(logged > 0, "the refused paste left no trace");
+    assert!(rig.view.cut_pending.is_some(), "the cut waits for a paste");
     assert_eq!(
         rig.view
             .cell_seed(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
@@ -2406,25 +2503,6 @@ fn a_refused_paste_leaves_the_cut_source() {
     );
     assert_eq!(rig.view.state.clipboard_anchor, Some(rect(0, 0, 0, 0)));
     assert_eq!(rig.view.state.active_row(), Pos::<Row>::new(5));
-}
-
-/// `TRAME-UI-125` and `TRAME-UI-142`: a source clear the Logic thread never
-/// receives keeps the cut range, and the loss is logged.
-#[test]
-fn a_refused_source_clear_keeps_the_cut_range() {
-    let mut rig = Rig::new();
-    rig.store((0, 0), "a", "a");
-    rig.frame();
-    rig.view.cut_pending = Some(rig.view.state.active_sheet.clone());
-    rig.view.state.clipboard_anchor = Some(rect(0, 0, 0, 0));
-    rig.lose_logic();
-    let logged = errors_in(|| rig.view.finish_paste());
-    assert!(logged > 0, "the refused clear left no trace");
-    assert_eq!(
-        rig.view
-            .cell_seed(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
-        "a"
-    );
 }
 
 /// `TRAME-UI-133`: a fill the Logic thread never receives leaves the
@@ -2512,6 +2590,78 @@ fn a_refused_clear_leaves_the_cell() {
             .cell_seed(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
         "a"
     );
+}
+
+/// `BUS-051`: a value typed just before the user lost the right to write is
+/// drawn already. The gate takes the command, and the cell, empty or not,
+/// reads again as the document holds it.
+#[test]
+fn a_write_the_gate_took_leaves_the_cell_as_it_was() {
+    let mut rig = Rig::new();
+    let mut logic = crate::TrameState::new();
+    logic.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "kept".to_owned(),
+    });
+    rig.frame();
+    let at = |row| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(0));
+    for command in rig.sent() {
+        for event in logic.handle_command(command).display {
+            rig.answer(event);
+        }
+    }
+    assert_eq!(rig.view.cell_seed(at(0)), "kept");
+    for _ in 0..2 {
+        rig.type_text("x");
+        rig.frame();
+        rig.key(Key::Enter);
+        rig.frame();
+    }
+    assert_eq!(rig.view.cell_seed(at(0)), "x", "the view draws ahead");
+    assert_eq!(rig.view.cell_seed(at(1)), "x", "the view draws ahead");
+    // The gate drops what writes, and serves what the view asks after.
+    rig.sent();
+    for event in logic.whole_state() {
+        rig.answer(event);
+    }
+    rig.frame();
+    for command in rig.sent() {
+        assert!(!command.is_mutating(), "the repair writes");
+        for event in logic.handle_command(command).display {
+            rig.answer(event);
+        }
+    }
+    assert_eq!(rig.view.cell_seed(at(0)), "kept");
+    assert_eq!(rig.view.cell_seed(at(1)), "");
+}
+
+/// `BUS-050`: a reader types on a cell and presses Enter. No editor opens,
+/// the cell keeps its value, and nothing leaves. Delete leaves it too, and
+/// the arrows still move.
+#[test]
+fn a_reader_types_nothing_into_a_cell() {
+    let mut rig = Rig::new();
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<64>(),
+    );
+    let lane = ambre_bus::Lane::new(tx);
+    lane.set_role(rig.view.document_id, ambre_core::Role::Viewer);
+    rig.view.outbox = ambre_bus::Outbox::new(lane.port());
+    rig.to_logic = rx;
+    rig.store((0, 0), "a", "a");
+    rig.frame();
+    rig.type_text("x");
+    rig.frame();
+    assert!(rig.view.editor.is_none(), "an editor opened");
+    rig.key(Key::Delete);
+    rig.key(Key::Enter);
+    rig.frame();
+    let first = CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0));
+    assert_eq!(rig.view.cell_seed(first), "a");
+    assert!(lane.take_read_only_attempt());
+    rig.key(Key::ArrowDown);
+    assert_ne!(rig.active(), (0, 0), "a reader still moves");
 }
 
 /// `TRAME-UI-142`: every lossless send the outbox refuses is logged. The
@@ -3528,6 +3678,11 @@ fn the_arrow_of_a_list_cell_opens_its_values() {
     );
 }
 
+/// What each key and each press of the grid does.
+#[cfg(test)]
+#[path = "entry_tests.rs"]
+mod entries;
+
 /// Every write of the workbook against a full refresh of the view.
 #[cfg(test)]
 #[path = "view_refresh_tests.rs"]
@@ -3537,6 +3692,11 @@ mod refresh;
 #[cfg(test)]
 #[path = "moved_lines_tests.rs"]
 mod moved_lines;
+
+/// Each act of a user beside the control that takes it back.
+#[cfg(test)]
+#[path = "opposites_tests.rs"]
+mod opposites;
 
 /// An editor that opens on a text the cell no longer holds.
 #[cfg(test)]
@@ -3723,5 +3883,32 @@ fn a_commit_of_the_bar_stays_in_its_document() {
             .collect();
         assert_eq!(homes, [before], "{session:?}");
         assert!(rig.view.editor.is_none(), "{session:?}");
+    }
+}
+
+/// `TRAME-UI-046`: the pointer moved over a header tints it, on each strip.
+/// The header of the active column, the corner left behind and the cells take
+/// no tint.
+#[test]
+fn a_header_under_the_pointer_takes_its_tint() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let hover = rig.theme.get().palette().header_hover;
+    let column = rig.view.state.col_x(Pos::<Col>::new(2)).get() + 30.0;
+    let row = rig.view.state.row_y(Pos::<Row>::new(3)).get() + 13.0;
+    let active = rig.view.state.col_x(Pos::<Col>::new(0)).get() + 30.0;
+    for (at, tints, what) in [
+        ((column, 13.0), 1, "a column"),
+        ((10.0, row), 1, "a row"),
+        ((active, 13.0), 0, "the active column"),
+        ((column, row), 0, "a cell"),
+    ] {
+        let _ = rig.view.handle_input(&InputEvent::PointerMove {
+            at: pointer(at.0, at.1),
+        });
+        let drawn = painted(&mut rig)
+            .count(|op| matches!(op, ambre_draw::testing::DrawOp::FillRect { color, .. } if *color == hover))
+            .get();
+        assert_eq!(drawn, tints, "{what}");
     }
 }

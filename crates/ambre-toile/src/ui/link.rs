@@ -142,7 +142,10 @@ pub fn link_at(
             DisplayNode::Element(e) => Some(e),
             DisplayNode::Connector(_) => None,
         })
-        .find(|e| e.link.is_some() && super::hit::exact_hit(e, world, pick))
+        .find(|e| {
+            e.link.is_some()
+                && super::hit::exact_hit(e, world, pick, crate::message::LockState::Unlocked)
+        })
         .and_then(|e| e.link.clone().map(|l| (e.id.clone(), l)))
 }
 

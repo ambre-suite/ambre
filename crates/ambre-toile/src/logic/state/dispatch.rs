@@ -219,6 +219,19 @@ impl ToileState {
             // The markup module reads it, so the file jobs serve it. A module
             // that did not load leaves the plain letters.
             ToileCommand::ReadPastedText { .. } => ToileOutcome::display_only(Vec::new()),
+            // A page waits on the markup module, so the file jobs serve it.
+            // What reaches here holds its letters alone.
+            ToileCommand::PasteForeign {
+                content,
+                at,
+                correlate,
+            } => self.paste_unconverted(
+                content,
+                at,
+                correlate,
+                ambre_core::StopCause::ConverterUnavailable,
+            ),
+            ToileCommand::SplitNote { id } => self.split_note(&id),
             ToileCommand::PasteElements { payload, at } => self.paste_elements(payload, at),
             ToileCommand::DuplicateElements { ids, delta } => self.duplicate_elements(&ids, delta),
             ToileCommand::Find {
@@ -538,13 +551,11 @@ impl ToileState {
             .filter_map(|key| {
                 let id = Id::<Element>::from_text(key.to_string());
                 let em = self.element_map(&id)?;
-                if codec::locked(&em) || codec::has_type(&em, ElementKind::Group) {
-                    None
-                } else {
-                    Some(id)
-                }
+                (!codec::has_type(&em, ElementKind::Group)).then_some(id)
             })
             .collect();
+        let held = self.under_lock(&ids);
+        ids.retain(|id| !held.contains(id));
         // By id, so every peer answers the same list (`TOILE-121`). The map's
         // own iteration order carries no such promise.
         ids.sort_unstable();

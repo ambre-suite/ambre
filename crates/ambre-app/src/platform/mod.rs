@@ -24,15 +24,17 @@ mod message_files;
 pub(crate) use message_files::{files_of, hand_files, install_murmure_file_drop};
 
 #[cfg(test)]
-pub(crate) use browser::apply_theme_attr;
+pub(crate) use browser::{ChordListeners, command_keys};
 pub(super) use browser::{
     SyncInbox, boot_hint, boot_theme, browser_language, device_choice, fetch_dev_mode,
-    forget_boot_hint, forget_volumes, inject_theme, install_board_file_drop,
+    forget_boot_hint, forget_volumes, forget_word, inject_theme, install_board_file_drop,
     install_canvas_context_menu, install_command_keys, keep_audio_only, keep_boot_hint,
     keep_device_choice, keep_gain, keep_setting_word, keep_volumes, keep_word, name_thread_script,
     post_to_worker, post_to_worker_with_port, reader_locale, relay_pressure, reload, set_theme,
     spawn_call_worker, spawn_sync_worker, stored_audio_only, stored_gain, stored_volumes,
     stored_word, switch_theme, system_scheme,
 };
+#[cfg(test)]
+pub(crate) use browser::{apply_theme_attr, listen_chords};
 #[cfg(feature = "dev-login")]
 pub(crate) use browser::{forget_dev_user, remember_dev_user, stored_dev_user};

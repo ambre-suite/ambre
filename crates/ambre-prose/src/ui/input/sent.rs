@@ -19,7 +19,7 @@ pub(in crate::ui) enum Sent {
     /// A command that turns a block into another kind and moves nothing. The
     /// input flows on, and Tab asks for the kind (`PROSE-UI-503`).
     Kind,
-    /// A question a key asks before it acts: the input waits for the answer.
+    /// A command whose answer the next input reads: the input waits for it.
     Question,
 }
 
@@ -91,6 +91,7 @@ impl Sent {
             // They may turn a block into a paragraph, a heading or an item.
             ProseCommand::SetHeadingLevel { .. }
             | ProseCommand::SetSelectionKind { .. }
+            | ProseCommand::ToggleSelectionHeading { .. }
             | ProseCommand::SetSelectionList { .. }
             | ProseCommand::SetSelectionStyle { .. }
             | ProseCommand::CopyFormat { .. }
@@ -98,17 +99,17 @@ impl Sent {
             | ProseCommand::IndentSelection { .. } => Self::Kind,
             // The key that asks acts on the answer.
             ProseCommand::ReadBlockKind { .. } => Self::Question,
+            // The next press on a box reads the state this one leaves
+            // (`PROSE-UI-570`).
+            ProseCommand::SetListStyle { .. } => Self::Question,
             // They write marks, styles or attributes over blocks that stay.
             ProseCommand::ApplyMark { .. }
             | ProseCommand::RemoveMark { .. }
-            | ProseCommand::ClearInlineMarks { .. }
             | ProseCommand::FormatSelection { .. }
             | ProseCommand::ClearSelectionMarks { .. }
             | ProseCommand::MarkSelection { .. }
             | ProseCommand::ClearSourceProperty { .. }
-            | ProseCommand::SetBlockStyle { .. }
             | ProseCommand::SetCodeLang { .. }
-            | ProseCommand::SetListStyle { .. }
             | ProseCommand::SetParagraphStyle { .. }
             | ProseCommand::SetTabStop { .. }
             | ProseCommand::SetSelectionParagraph { .. }
@@ -168,7 +169,6 @@ impl Sent {
             | ProseCommand::RetryImageLoad { .. }
             | ProseCommand::Interop(_)
             // They read, search or tell the view's state, and write nothing.
-            | ProseCommand::Noop
             | ProseCommand::Sync { .. }
             | ProseCommand::ShowPages { .. }
             | ProseCommand::ShowBlock { .. }
@@ -212,5 +212,7 @@ impl ProseUiState {
             }
         }
         self.inflight.push_back(edit);
+        self.end_start();
+        self.carry_told(&[edit.into()]);
     }
 }

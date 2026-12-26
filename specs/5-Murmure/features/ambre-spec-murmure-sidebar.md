@@ -180,13 +180,13 @@ exists, a fold lasts the page. The head names itself and carries its expanded st
 
 | Trigger | Behaviour |
 |---|---|
-| mute, in the header of the channel | the channel dims and stops counting; a second press unmutes |
-| hide, in the header of the channel | a dialog that the user stays a member, with leave as the other choice |
-| show, in the header of a hidden channel | the channel is back in the sidebar |
-| a drag in the sidebar | the channel moves, within a group or to another |
-| new group, in the sidebar menu | a group named by the user |
-| a press on the head of a group | the group folds to the channels it must keep in view, or unfolds |
-| bookmark, on a message | the message joins the bookmarks view |
+| mute, in the header of the channel | the channel dims and stops counting; a second press unmutes (`MURMURE-278`, `MURMURE-918`) |
+| hide, in the header of the channel | a dialog that the user stays a member, with leave as the other choice (`MURMURE-282`) |
+| show, in the header of a hidden channel | the channel is back in the sidebar (`MURMURE-919`) |
+| a drag in the sidebar | the channel moves, within a group or to another (`MURMURE-284`) |
+| new group, in the sidebar menu | a group named by the user (`MURMURE-285`) |
+| a press on the head of a group | the group folds to the channels it must keep in view, or unfolds (`MURMURE-720`) |
+| bookmark, on a message | the message joins the bookmarks view (`MURMURE-287`) |
 
 ---
 

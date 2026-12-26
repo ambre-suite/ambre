@@ -1,0 +1,72 @@
+# The command exceptions (ARCH-148, ambre-spec-testing.md section 2).
+# One line per variant of an application command that no view, no chrome and no launcher code builds.
+# The cause `engine` says the Logic side alone sends it, and the reason says why. The cause `story` says its
+# control is still to build, and the reason is the name of the open story of ambre-roadmap.md that builds it.
+# A fourth field names the command a view sends in its place, when one serves the page.
+command	cause	reason	sibling
+MurmureCommand::EndCall	engine	the Logic thread writes the end of a call once the relay counted the leave as the last
+MurmureCommand::Interop	story	Chat import
+MurmureCommand::Name	story	A user names and leaves a direct message
+MurmureCommand::PostCall	engine	the Logic thread posts the call message on the answer of the Sync worker, once the relay seated the starter
+ProseCommand::ApplyMark	story	The commands no page sends leave the engine	ProseCommand::MarkSelection
+ProseCommand::DeleteComment	story	A reviewer finishes a review
+ProseCommand::DeleteFootnote	story	A user adds a footnote
+ProseCommand::DeleteReply	story	A reviewer finishes a review
+ProseCommand::DeleteTableCol	story	The commands no page sends leave the engine	ProseCommand::DeleteTableLines
+ProseCommand::DeleteTableRow	story	The commands no page sends leave the engine	ProseCommand::DeleteTableLines
+ProseCommand::EditCommentReply	story	A user corrects a comment of a document
+ProseCommand::EditFootnote	story	A user adds a footnote
+ProseCommand::InsertCrossRef	story	A user inserts a cross reference
+ProseCommand::InsertFooterField	story	A user writes a header, a footer and a page number
+ProseCommand::InsertFootnote	story	A user adds a footnote
+ProseCommand::InsertHeaderField	story	A user writes a header, a footer and a page number
+ProseCommand::InsertImage	story	The commands no page sends leave the engine	ProseCommand::InsertImageFile
+ProseCommand::InsertTableCol	story	The commands no page sends leave the engine	ProseCommand::InsertTableLines
+ProseCommand::InsertTableRow	story	The commands no page sends leave the engine	ProseCommand::InsertTableLines
+ProseCommand::MoveBlock	story	A block moves by a handle
+ProseCommand::RemoveMark	story	The commands no page sends leave the engine	ProseCommand::MarkSelection
+ProseCommand::ReopenComment	story	A reviewer finishes a review
+ProseCommand::ResizeTableCol	story	The space of a paragraph and the width of a column
+ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
+ProseCommand::SetBandAlign	story	A user writes a header, a footer and a page number
+ProseCommand::SetCellStyle	story	The commands no page sends leave the engine	ProseCommand::FormatTableCells
+ProseCommand::SetCodeLang	story	A code block names its language
+ProseCommand::SetDifferentFirstPage	story	A user writes a header, a footer and a page number
+ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
+ProseCommand::SetFooterEnabled	story	A user writes a header, a footer and a page number
+ProseCommand::SetHeaderEnabled	story	A user writes a header, a footer and a page number
+ProseCommand::SetImageAlt	story	Picture menu
+ProseCommand::SetImageCaption	story	Picture menu
+ProseCommand::StampModified	story	A user writes a header, a footer and a page number
+ProseCommand::UpdateTocConfig	story	A user sets the depth of a table of contents
+SpaceCommand::AddCategory	story	A channel has a topic and a category
+SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
+SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel
+ToileCommand::BooleanOp	story	Boolean operations reach a surface
+ToileCommand::EditComment	story	The shapes, the comments and the links a board promises
+ToileCommand::React	story	The commands no page sends leave the engine	ToileCommand::ReactAll
+ToileCommand::Reorder	story	The commands no page sends leave the engine	ToileCommand::ReorderAll
+ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a board this client creates
+ToileCommand::SetAutoLayout	story	Auto-layout reaches a frame
+ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
+TrameCommand::AddValidation	story	The commands no page sends leave the engine	TrameCommand::WriteValidation
+TrameCommand::ApplyFilter	story	The commands no page sends leave the engine	TrameCommand::ApplyFilterToActiveColumn
+TrameCommand::ClearFilter	story	The commands no page sends leave the engine	TrameCommand::ClearActiveFilter
+TrameCommand::DefineName	story	A user names a range
+TrameCommand::DeleteColumn	story	The commands no page sends leave the engine	TrameCommand::DeleteSelectedCols
+TrameCommand::DeleteName	story	A user names a range
+TrameCommand::DeleteRow	story	The commands no page sends leave the engine	TrameCommand::DeleteSelectedRows
+TrameCommand::InsertColumn	story	The commands no page sends leave the engine	TrameCommand::InsertColLeft
+TrameCommand::InsertRow	story	The commands no page sends leave the engine	TrameCommand::InsertRowAbove
+TrameCommand::MergeCells	story	The commands no page sends leave the engine	TrameCommand::MergeSelection
+TrameCommand::OpenTemporaryView	story	A reader filters for their eyes alone
+TrameCommand::PasteText	story	The commands no page sends leave the engine	TrameCommand::PasteRange
+TrameCommand::Protection	story	Range protection
+TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
+TrameCommand::SetCellText	story	The commands no page sends leave the engine	TrameCommand::CommitCellEdit
+TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
+TrameCommand::SetReaderLocale	engine	the Logic thread hands the locale of the device to a sheet as it opens
+TrameCommand::SortRange	story	The commands no page sends leave the engine	TrameCommand::SortSelectionAsc
+TrameCommand::SortRangeMulti	story	The commands no page sends leave the engine	TrameCommand::SortSelectionMulti
+TrameCommand::UnmergeCells	story	The commands no page sends leave the engine	TrameCommand::UnmergeActive
+TrameCommand::UpdateCondFormat	story	A user edits a conditional format

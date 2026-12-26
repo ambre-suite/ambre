@@ -2,6 +2,7 @@
 
 use crate::message::{DocChar, ProseCommand};
 use crate::ui::caret::{Direction, Spot};
+use crate::ui::presence::Told;
 use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
 use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
 use ambre_core::Flags;
@@ -239,6 +240,9 @@ impl ProseUiState {
             self.hold(input);
             return Consumed::Yes;
         }
+        if matches!(input, ProseInput::Press { .. } | ProseInput::Tap { .. }) {
+            self.end_start();
+        }
         let (seen, mut sent_seen) = (self.seen, self.sent_seen);
         let mut synced = false;
         let mut sent: Vec<Sent> = Vec::new();
@@ -281,6 +285,9 @@ impl ProseUiState {
                 Sent::Text(edit, text) => self.draw_ahead(edit, text.as_deref()),
                 Sent::Barrier => {
                     barrier = true;
+                    // It moves text or the caret in a way the edits do not
+                    // tell, so the caret is told again (`PROSE-174`).
+                    self.caret_told = Told::Nothing;
                     self.kinds = KindsShown::Late;
                 }
                 Sent::Question => barrier = true,
@@ -345,7 +352,7 @@ impl ProseUiState {
     }
 
     /// Whether a structural command is still unanswered.
-    fn waiting(&self) -> bool {
+    pub(in crate::ui) fn waiting(&self) -> bool {
         self.syncs.contains(&SyncHold::Holds)
     }
 
@@ -633,6 +640,11 @@ impl ProseUiState {
         if key == ProseKey::Escape && self.end_format_copy().is_yes() {
             return Consumed::Yes;
         }
+        // The whole text needs no caret to start from (`PROSE-UI-167`).
+        if key == ProseKey::SelectAll {
+            self.select_all();
+            return Consumed::Yes;
+        }
         if self.cursor.is_none() {
             return Consumed::No;
         }
@@ -656,14 +668,11 @@ impl ProseUiState {
                 self.escape();
                 return Consumed::Yes;
             }
-            ProseKey::SelectAll => {
-                self.select_all();
-                return Consumed::Yes;
-            }
             // Taken above, before the caret is asked for, and the menu key
             // before any input is held.
             ProseKey::Undo
             | ProseKey::Redo
+            | ProseKey::SelectAll
             | ProseKey::Menu
             | ProseKey::Spelling(_)
             | ProseKey::Zoom(_)

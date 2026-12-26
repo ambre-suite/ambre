@@ -37,7 +37,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-624` | `INV` | The camera button MUST carry an accessible name, take the keyboard focus and carry its pressed state. | this spec section 3, the camera; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_camera_button_names_itself_and_carries_its_pressed_state` -- wasm tier: the camera control is a button with its name, which takes the focus and reads its pressed state; `ambre_murmure::ui::call_controls::tests::a_press_opens_the_camera_and_a_second_stops_it` -- the name says what a press does | none | verified |
 | `MURMURE-659` | `INV` | The fill button MUST carry an accessible name, take the keyboard focus and carry its pressed state. | this spec section 3, the video region; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_fill_button_names_itself_and_widens_the_call` -- wasm tier: a native button, which the keyboard reaches and presses | none | verified |
 | `MURMURE-669` | `INV` | The page buttons and each pin button MUST carry an accessible name and take the keyboard focus, and a pin button MUST carry its pressed state. | this spec section 3, the video region; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_page_buttons_name_themselves_and_turn_the_page`; `ambre_app::shell::murmure_regions::the_participants_button_names_itself_and_lists_each_participant` | none | verified |
-| `MURMURE-865` | `OBS` | The tile of another participant MUST show its pin button while the pointer is over it, and no other tile MUST show one. | this spec section 3, the video region; `research/ambre-chord-study.md section 6` | `ambre_murmure::ui::call_videos::tests::a_hovered_tile_shows_its_pin_button_alone` -- the hovered tile paints one button, and the member's own tile none | none | verified |
+| `MURMURE-865` | `OBS` | The tile of another participant MUST show its pin button while the pointer is over it, and no other tile MUST show one. | this spec section 3, the video region; `research/ambre-chord-study.md section 6` | `ambre_murmure::ui::call_videos::tests::a_hovered_tile_shows_its_pin_button_alone` -- the hovered tile paints one button, and the member's own tile none; `ambre_murmure::ui::view::state::tests::a_tile_shows_its_pin_button_while_the_pointer_is_over_it` -- the pointer moves over a tile, then away | none | verified |
 | `MURMURE-633` | `INV` | The share button MUST carry an accessible name, take the keyboard focus and carry its pressed state. | this spec section 3, the screen; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_share_button_names_itself_and_carries_its_pressed_state` -- wasm tier: the share control is a button with its name, which takes the focus and reads its pressed state; `ambre_murmure::ui::call_controls::tests::a_press_shares_the_screen_and_a_second_stops_it` -- the name says what a press does | none | verified |
 | `MURMURE-693` | `INV` | Each control of the call bubble and of the call pill MUST carry an accessible name and take the keyboard focus, and mute MUST carry its pressed state. | this spec section 3, away from the channel of the call; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier: mute and hang up name themselves at both widths; `ambre_app::shell::murmure_regions::the_bubble_publishes_the_box_of_its_mini_video` -- wasm tier: the faces are a button with its name and its pressed state, which takes the focus; structural -- the camera and the share of the bubble are the buttons of the header, which `MURMURE-624` and `MURMURE-633` hold | none | verified |
 | `MURMURE-689` | `OBS` | A sidebar entry whose channel holds a live call the page knows MUST show a call mark and no name. Off the channel the view shows, it MUST add the count of its participants, which the faces of `MURMURE-690` stand for on the channel shown. | this spec section 3, who is in the call; `ZK-024` | `ambre_murmure::ui::sidebar::entries::tests::a_live_call_shows_its_count_and_leaves_once_gone`; `ambre_app::shell::murmure_regions::a_live_call_shows_its_mark_its_count_and_its_faces_on_the_channel_shown` -- wasm tier: a mark and a count, no face off the channel shown; `ambre_app::shell::murmure_regions::a_crowded_call_keeps_four_faces_and_every_count_in_view` -- wasm tier: the entry of the channel shown reads no count; `ambre_logic::channels::tests::a_tick_asks_who_is_in_the_live_call_of_each_held_channel` | none | verified |
@@ -203,7 +203,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-700` | `POST` | The way back of the bubble, or a press on the pill, MUST show the channel of the call in Murmure. | this spec section 3, away from the channel of the call | `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier: a press on the grip shows the channel of the call, and the float leaves | none | verified |
 | `MURMURE-701` | `POST` | Showing another channel of Murmure, a thread or the channel list MUST keep the page in its call. | this spec section 3, away from the channel of the call | structural -- the call lives in the thread-local session of the page, which a change of the pane of Murmure leaves alone; `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier: the phase stays in a call across the change of channel | none | verified |
 | `MURMURE-726` | `POST` | Showing another application of the suite MUST keep the page in its call. | this spec section 3, away from the channel of the call; `1-Foundations/ambre-spec-launcher.md section 2` | not built | unbuilt -- lands with the `A call follows the member into another application` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `MURMURE-703` | `POST` | A drag of the call bubble MUST move it, and its release MUST rest it in the nearest corner of the content. | this spec section 3, away from the channel of the call | `ambre_murmure::ui::call_float::tests::a_released_bubble_rests_in_the_nearest_corner`; structural -- the bubble follows the pointer while a drag holds it, and its release sets the corner `Corner::nearest` answers | none | verified |
+| `MURMURE-703` | `POST` | A drag of the call bubble MUST move it, and its release MUST rest it in the nearest corner of the content. | this spec section 3, away from the channel of the call | `ambre_murmure::ui::call_float::tests::a_released_bubble_rests_in_the_nearest_corner`; structural -- the bubble follows the pointer while a drag holds it, and its release sets the corner `Corner::nearest` answers; `ambre_app::shell::murmure_regions::a_drag_of_the_bubble_moves_it_to_the_nearest_corner` -- wasm tier, a press, a move and a release | none | verified |
 | `MURMURE-851` | `POST` | While the member follows a presenter, a call bubble that no drag rested MUST rest in the bottom corner opposite the context panel. | this spec section 3, present a document; `MURMURE-703`; `MURMURE-797` | `ambre_murmure::ui::call_float::tests::a_followed_presenter_rests_the_bubble_opposite_the_panel`; `ambre_app::shell::murmure_regions::the_bubble_rests_clear_of_the_corner_and_opposite_a_followed_panel` -- wasm tier: the corner of the bubble while the member follows, for each side of the panel, then once free again | none | verified |
 | `MURMURE-702` | `FRAME` | Leaving the channel of a call, or coming back to it, MUST NOT write into a channel, nor move a read cursor, nor change the choice of videos. | this spec section 3, away from the channel of the call; `ZK-025` | `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier: the way back sends nothing; structural -- the float reads the participants and sets the pane, and no handler of it posts a choice of videos or a command | none | verified |
 
@@ -859,43 +859,46 @@ sync, under its own key (`MURMURE-709`).
 
 | Trigger | Behaviour |
 |---|---|
-| a start, from the page or the bus | a call starts, and a call message appears once the starter is seated |
-| Join call, in the menu of a live call message | the member joins the call |
-| the tick of a channel the view shows | each live call of the held segments is asked for, once per interval |
-| the last leave | the call message shows the call ended |
-| the call button in the header | the microphone opens, then a call starts in the shown channel, or the relay seats the member in its call |
-| mute, during a call | the others hear silence from the member, until a second press |
-| hang up, during a call | the member leaves the call |
-| a refused microphone | the header shows why the call did not start |
-| a chevron beside mute or the camera, in the header or the bubble | the device panel opens, and a second press closes it |
-| the call devices of Settings | the choice of microphone and of speaker, out of a call too |
-| a device chosen in the panel | the next call opens it, and a call in progress moves to it |
-| a chosen device that goes away | the call goes on with the default one, and the header says so |
-| a volume or the gain set in the panel | the call plays or sends at it, and the next call keeps it |
-| the audio-only switch of the panel | the camera stops and no camera video arrives, or both come back, and the next call keeps it |
-| the camera button, during a call | the camera goes into the call, or leaves it |
-| the share button, during a call | a screen or a window goes into the call, or leaves it |
-| a refused or a cancelled capture of the screen | the header shows why no screen is shared |
-| a share of another member, while the page shares | the share stops, and the header says so |
-| a refused camera | the call goes on with its audio, and the header shows why |
-| a video received | the video region shows it in the tile of its member, above the message list |
-| a call message of another member, in a direct message | the page rings, with an accept and a decline |
-| accept, on the ring alert | the member joins the call |
-| decline, on the ring alert | the end of the member goes into the call message, and the caller hangs up |
-| the ring timeout | the ring stops, and the caller hangs up |
-| a call joined or started | the video region shows a tile for each participant, and the member's own tile |
-| a participant who speaks | its tile is outlined |
-| the camera button, during a call | the member's own tile draws the camera mirrored, or its initials |
-| the fill button, during a call | the call takes the whole channel region above the composer, or its band again |
-| the participants button, during a call | the list of every participant opens, with a pin button for each |
-| a press on an arrow of the grid, or a page button of the header | the grid shows the next or the previous page, and the page asks the SFU for its videos |
-| the pointer over the tile of another participant | the tile shows its pin button |
-| a press on the pin button of a tile, or of the list | the participant is pinned large on every page, or unpinned |
-| the first picture of a received screen | the call widens into the scene, the screen across it and the faces in a strip |
-| another channel or another application, during a call | the call bubble on a desktop, the call pill on a phone |
-| the way back of the bubble, or a press on the pill | the channel of the call opens in Murmure |
-| a drag of the bubble | the bubble follows, and rests in the nearest corner |
-| Present, during a call | each participant who is a member follows the document of the presenter |
+| a start, from the page or the bus | a call starts, and a call message appears once the starter is seated (`MURMURE-599`, `MURMURE-408`) |
+| Join call, in the menu of a live call message | the member joins the call (`MURMURE-411`) |
+| the last leave | the call message shows the call ended (`MURMURE-591`) |
+| the call button in the header | the microphone opens, then a call starts in the shown channel, or the relay seats the member in its call (`MURMURE-599`) |
+| mute, during a call | the others hear silence from the member, until a second press (`MURMURE-603`) |
+| hang up, during a call | the member leaves the call (`MURMURE-604`) |
+| a refused microphone | the header shows why the call did not start (`MURMURE-602`) |
+| a chevron beside mute or the camera, in the header or the bubble | the device panel opens, and a second press closes it (`MURMURE-845`) |
+| the call devices of Settings | the choice of microphone and of speaker, out of a call too (`MURMURE-846`) |
+| a device chosen in the panel | the next call opens it, and a call in progress moves to it (`MURMURE-612`) |
+| a chosen device that goes away | the call goes on with the default one, and the header says so (`MURMURE-610`) |
+| a volume or the gain set in the panel | the call plays or sends at it, and the next call keeps it (`MURMURE-618`) |
+| the audio-only switch of the panel | the camera stops and no camera video arrives, or both come back, and the next call keeps it (`MURMURE-921`, `MURMURE-922`) |
+| the camera button, during a call | the camera goes into the call, or leaves it (`MURMURE-622`) |
+| the share button, during a call | a screen or a window goes into the call, or leaves it (`MURMURE-632`) |
+| a refused or a cancelled capture of the screen | the header shows why no screen is shared (`MURMURE-634`) |
+| a share of another member, while the page shares | the share stops, and the header says so (`MURMURE-630`) |
+| a refused camera | the call goes on with its audio, and the header shows why (`MURMURE-623`) |
+| a video received | the video region shows it in the tile of its member, above the message list (`MURMURE-620`) |
+| a call message of another member, in a direct message | the page rings, with an accept and a decline (`MURMURE-641`) |
+| accept, on the ring alert | the member joins the call (`MURMURE-642`) |
+| decline, on the ring alert | the end of the member goes into the call message, and the caller hangs up (`MURMURE-642`) |
+| the fill button, during a call | the call takes the whole channel region above the composer, or its band again (`MURMURE-657`) |
+| the participants button, during a call | the list of every participant opens, with a pin button for each (`MURMURE-668`) |
+| a press on an arrow of the grid, or a page button of the header | the grid shows the next or the previous page, and the page asks the SFU for its videos (`MURMURE-654`, `MURMURE-667`) |
+| the pointer over the tile of another participant | the tile shows its pin button (`MURMURE-865`) |
+| a press on the pin button of a tile, or of the list | the participant is pinned large on every page, or unpinned (`MURMURE-668`) |
+| another channel or another application, during a call | the call bubble on a desktop, the call pill on a phone (`MURMURE-696`, `MURMURE-697`) |
+| the way back of the bubble, or a press on the pill | the channel of the call opens in Murmure (`MURMURE-700`) |
+| a drag of the bubble | the bubble follows, and rests in the nearest corner (`MURMURE-703`) |
+| Present, during a call | each participant who is a member follows the document of the presenter (`MURMURE-705`) |
+
+| Event | Behaviour |
+|---|---|
+| the tick of a channel the view shows | each live call of the held segments is asked for, once per interval (`MURMURE-595`) |
+| the ring timeout | the ring stops, and the caller hangs up (`MURMURE-643`, `MURMURE-644`) |
+| a call joined or started | the video region shows a tile for each participant, and the member's own tile (`MURMURE-651`) |
+| a participant who speaks | its tile is outlined (`MURMURE-653`) |
+| the camera of the member goes into the call, or out of it | the member's own tile draws the camera mirrored, or its initials (`MURMURE-656`) |
+| the first picture of a received screen | the call widens into the scene, the screen across it and the faces in a strip (`MURMURE-692`) |
 
 ---
 

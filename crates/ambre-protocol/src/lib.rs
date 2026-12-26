@@ -35,6 +35,8 @@ pub mod membership;
 pub mod messages;
 /// The cleartext metadata the relay reads.
 pub mod public_data;
+/// The open sessions of an account.
+pub mod sessions;
 /// The messages that set up a call.
 pub mod signaling;
 /// The payload a snapshot confirmation signs.

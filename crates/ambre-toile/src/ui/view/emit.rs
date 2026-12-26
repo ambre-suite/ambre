@@ -110,6 +110,15 @@ impl ToileView {
         } else {
             None
         };
+        if matches!(
+            cmd,
+            ToileCommand::DuplicateElements { .. } | ToileCommand::PasteElements { .. }
+        ) {
+            self.copied_over = Some(self.selection.clone());
+        }
+        if cmd.is_mutating() {
+            self.paste_step(crate::ui::paste::PasteStep::Edited);
+        }
         let msg = LogicCommand::App {
             document_id: self.document_id,
             command: cmd,
@@ -124,6 +133,8 @@ impl ToileView {
                 tracing::error!("Toile: the outbox is full, edit refused");
                 false
             }
+            // The shell tells the user (`BUS-050`).
+            SendOutcome::ReadOnly => false,
             SendOutcome::Disconnected => {
                 tracing::error!("Toile: UI->Logic channel disconnected");
                 false

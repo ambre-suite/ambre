@@ -112,6 +112,8 @@ pub struct ToileView {
     pub(super) edit_typed: Vec<InputEvent>,
     /// The token the next placement's `CreateElement.correlate` carries.
     pub(super) next_create_token: ambre_bus::Token<ElementCreation>,
+    /// The moment right after a paste of one note (`TOILE-UI-530`).
+    pub(super) just_pasted: crate::ui::paste::JustPasted,
     /// The token of the next text pasted with HTML (`TOILE-UI-510`).
     pub(super) next_paste_token: ambre_bus::Token<TextPaste>,
     /// Deferred close: the editor commits its buffer as `SetText` and closes on
@@ -126,11 +128,12 @@ pub struct ToileView {
     /// Whether a pointer is down inside the editor (text selection drag).
     pub(super) edit_pointer_down: bool,
     /// Click-to-edit arming (Miro-style, `toile-text-editing`): set on a left press
-    /// that lands on an already-selected Sticky / Text element (id + press
-    /// position). A release near that position with the selection unchanged enters
-    /// edit; a drag past the slop (a move gesture) clears it. `None` when the press
-    /// did not qualify.
-    pub(super) click_edit_candidate: Option<(Id<Element>, Point)>,
+    /// that lands on an already-selected Sticky / Text element. A click with the
+    /// selection unchanged enters edit, and a drag does not (`TOILE-UI-547`).
+    /// `None` when the press did not qualify.
+    pub(super) click_edit_candidate: Option<Id<Element>>,
+    /// The selection when the last duplicate or paste left (`TOILE-UI-548`).
+    pub(super) copied_over: Option<Vec<Id<Element>>>,
 
     /// Last pointer position in screen (logical) pixels -- the zoom anchor.
     pub(super) last_pointer: Point,
@@ -310,7 +313,7 @@ pub struct ToileView {
     #[cfg(target_arch = "wasm32")]
     pub(super) present_mode: RwSignal<crate::message::PresentMode>,
     #[cfg(target_arch = "wasm32")]
-    pub(super) find_result: RwSignal<Option<crate::message::FindResults>>,
+    pub(super) find: crate::chrome::BoardFind,
     /// What the floating surfaces cover, as the chrome last measured it. Read
     /// when a fit lands, never written here (`ZOOM-011`). Wasm-only.
     #[cfg(target_arch = "wasm32")]
@@ -430,9 +433,10 @@ pub struct ToileView {
     /// The creation sent and not yet shown: its draft stays on screen and
     /// the board input waits behind it (`TOILE-UI-464`, `TOILE-UI-465`).
     pub(super) landing: Option<super::landing::Landing>,
-    /// The input a landed creation released, handed to the board in order
-    /// once the frame's drain ends (`TOILE-UI-465`).
-    pub(super) replay: std::collections::VecDeque<InputEvent>,
+    /// The input a landed creation released (`TOILE-UI-465`), or that waits
+    /// for the answer to a select-all (`TOILE-UI-541`). The board takes it in
+    /// order once the drain of the frame ends.
+    pub(super) replay: std::collections::VecDeque<super::landing::Held>,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so
     /// `Image` elements paint real pixels (`toile-media`). Each holds the

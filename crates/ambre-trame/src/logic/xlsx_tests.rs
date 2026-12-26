@@ -1850,6 +1850,39 @@ fn conditional_formats_survive_an_import_and_an_export() {
     assert_eq!(rules[0].highlight, data.conditional_formats[0].highlight);
 }
 
+/// `TRAME-397`: a number with an exponent runs in an imported formula, and
+/// leaves in it, beside the cell `E21`.
+#[test]
+fn a_number_with_an_exponent_survives_each_format() {
+    let formula = "E21*1E+21";
+    let book = workbook(vec![sheet(
+        "Data",
+        vec![
+            ("A1", excel(formula, xl::Value::Number(2e21))),
+            ("E21", num(2.0)),
+        ],
+    )]);
+    let ods = ambre_xlsx::write_ods(&book)
+        .expect("the workbook writes")
+        .bytes;
+    for format in [TrameExport::Xlsx, TrameExport::Ods] {
+        let mut state = TrameState::new();
+        match format {
+            TrameExport::Ods => import_ods(&mut state, ods.clone()),
+            _ => import(&mut state, file(&book)),
+        };
+        let first = CellPos::new(Pos::new(0), Pos::new(0));
+        assert_eq!(state.cell_source(first).as_str(), format!("={formula}"));
+        let id = state.active_cell_id(first);
+        assert!(matches!(
+            state.engine.evaluated_value(id),
+            Some(CellValue::Number(n)) if n == 2e21
+        ));
+        let (back, _) = export_as(&mut state, format);
+        assert_eq!(excel_text(content_at(&back, "Data", "A1")), formula);
+    }
+}
+
 /// `TRAME-IO-127`, `TRAME-IO-128`: an anchored formula comes in as Excel or
 /// OpenDocument wrote it, with no loss reported. It runs, and leaves with the
 /// same anchors.

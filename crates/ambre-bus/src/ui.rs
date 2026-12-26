@@ -98,6 +98,12 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         role: Role,
     },
 
+    /// The role of this client on an open document changed (`BUS-051`).
+    DocumentRole {
+        document_id: Id<Document>,
+        role: Role,
+    },
+
     /// Non-fatal sync warning (quarantine overflow, decrypt failure, ...).
     SyncWarning {
         document_id: Id<Document>,
@@ -393,6 +399,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             Self::DocumentReady { document_id, role } => {
                 UiEvent::DocumentReady { document_id, role }
             }
+            Self::DocumentRole { document_id, role } => UiEvent::DocumentRole { document_id, role },
             Self::SyncWarning { document_id, code } => UiEvent::SyncWarning { document_id, code },
             Self::DocumentTrash { document_id, state } => {
                 UiEvent::DocumentTrash { document_id, state }

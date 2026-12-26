@@ -37,6 +37,27 @@ impl Scripted {
         }
     }
 
+    /// Hands over `answer` after the scripted ones, a success as it is.
+    pub(crate) fn then_bytes(self, answer: Vec<u8>) -> Self {
+        self.answers.borrow_mut().push_back(Ok(Incoming {
+            status: HttpStatus::new(200),
+            body: Payload::<HttpBody>::new(answer),
+        }));
+        self
+    }
+
+    /// Hands over `answers` after the scripted ones.
+    pub(crate) fn then(
+        self,
+        answers: impl IntoIterator<Item = Result<(u16, serde_json::Value), String>>,
+    ) -> Self {
+        let next = Self::new(answers);
+        self.answers
+            .borrow_mut()
+            .append(&mut next.answers.borrow_mut());
+        self
+    }
+
     /// A transport answering once, a success whose body is `body` as written.
     pub(crate) fn body(body: &str) -> Self {
         let answer = Incoming {

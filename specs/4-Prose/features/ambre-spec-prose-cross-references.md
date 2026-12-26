@@ -28,13 +28,14 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-074` | `INV` | A reference whose target is gone MUST stay in the document. | this spec section 3; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
 | `PROSE-FEAT-133` | `CONC` | A target restored by an undo MUST make the reference resolve again on every peer. | this spec section 2; this spec section 3 | `ambre_prose::logic::xrefs::tests::a_target_an_undo_restores_resolves_again_on_the_other_peer` | none | verified |
 | `PROSE-UI-048` | `OBS` | A reference carrying its own label MUST keep showing that label when its target is gone. | this spec section 4 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
-| `PROSE-UI-084` | `INV` | A caret position MUST NOT fall inside the value a reference is drawn as. | this spec section 4; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_reference_is_one_character_to_the_caret` | none | verified |
+| `PROSE-UI-084` | `INV` | A caret position MUST NOT fall inside the value a reference is drawn as. | this spec section 4; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_reference_is_one_character_to_the_caret`; `ambre_prose::ui::input_tests::a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret` | none | verified |
 
 ### 1.2 Insert a cross reference
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-134` | `POST` | After the command, a reference naming the chosen target MUST sit at the position it was given. | this spec section 3; this spec section 4 | `ambre_prose::logic::xrefs::tests::a_reference_names_its_target_by_identity_and_writes_nothing_there`; `::the_resolved_list_names_where_each_reference_sits` | none | verified |
+| `PROSE-UI-583` | `POST` | A picker MUST offer the headings of the document and what the reference shows, and insert the reference at the caret. | this spec section 4 | not built | unbuilt -- lands with the `A user inserts a cross reference` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `PROSE-FEAT-135` | `FRAME` | Inserting a reference MUST NOT touch the target block: no anchor, no mark and no text is written there. | derived | `ambre_prose::logic::xrefs::tests::a_reference_names_its_target_by_identity_and_writes_nothing_there` | none | verified |
 
 ### 1.3 Click a reference
@@ -50,9 +51,9 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 1`, owned by pagination and by the headings.
 * **Boundary.** none of its own: a reference is a mark on the text, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 17 `verified`. The record's round trip is a unit test with no document
-  (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs two peers:
-  one deletes the target and undoes it, and the other sees the reference resolve again.
+* **Verification.** 17 `verified`, 1 `unimplemented`. The record's round trip is a unit test with no
+  document (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs
+  two peers: one deletes the target and undoes it, and the other sees the reference resolve again.
 
 ---
 
@@ -154,13 +155,14 @@ the view as `CrossRefsUpdated`, after an insert and at each pause in typing.
 
 | Trigger | Behaviour |
 |---|---|
-| the cross-reference entry of the insert menu | a picker of the document's headings, then a reference at the caret |
-| the kind control of the picker | a page number, a heading number, or a label to type |
+| the cross-reference entry of the insert menu | a picker of the document's headings, then a reference at the caret (`PROSE-UI-583`) |
+| the kind control of the picker | a page number, a heading number, or a label to type (`PROSE-UI-583`) |
 | a press with the platform's modifier on a reference | moves the view to its target (`PROSE-UI-085`), and writes nothing (`PROSE-UI-086`) |
-| a plain press on a reference | places the caret, as on any character |
+| a plain press on a reference | places the caret, as on any character (`PROSE-UI-084`) |
 | a tap on a reference, on a touch screen | places the caret and shows a chip whose Go action follows (`PROSE-UI-364`) |
-| a broken reference | drawn as a neutral broken mark, or as its own label |
-| deleting the character | removes the reference |
+| deleting the character | removes the reference (`PROSE-UI-491`) |
+
+A broken reference is drawn as a neutral broken mark, or as its own label (`PROSE-FEAT-014`).
 
 A reference is drawn as its resolved value and behaves as one character to the caret. It is
 selected whole and deleted whole, and no caret position falls inside it (`PROSE-UI-084`).

@@ -125,7 +125,13 @@ fn a_lossless_command_never_leaves_as_a_request() {
     >::of::<4>());
     let outbox = Outbox::new(Port::direct(tx));
     assert_eq!(
-        send_request(&outbox, a_document(), ProseCommand::Noop),
+        send_request(
+            &outbox,
+            a_document(),
+            ProseCommand::Sync {
+                seen: ambre_core::Seq::new(1),
+            }
+        ),
         SendResult::Dropped
     );
     assert!(rx.try_recv().is_err());
@@ -138,12 +144,24 @@ fn a_full_channel_holds_an_edit_rather_than_the_frame() {
     >::of::<1>());
     let mut outbox = Outbox::new(Port::direct(tx));
     assert_eq!(
-        send_edit(&mut outbox, a_document(), ProseCommand::Noop),
+        send_edit(
+            &mut outbox,
+            a_document(),
+            ProseCommand::Sync {
+                seen: ambre_core::Seq::new(1),
+            }
+        ),
         SendResult::Sent
     );
     // The channel holds one, so the second edit waits in the outbox. It
     // answers at once, and the edit is still on its way.
-    let held = send_edit(&mut outbox, a_document(), ProseCommand::Noop);
+    let held = send_edit(
+        &mut outbox,
+        a_document(),
+        ProseCommand::Sync {
+            seen: ambre_core::Seq::new(1),
+        },
+    );
     assert_eq!(held, SendResult::Held);
     assert!(held.accepted());
     assert!(outbox.is_busy());
@@ -160,7 +178,13 @@ fn a_closed_channel_is_told_apart_from_a_full_one() {
     drop(rx);
     let mut outbox = Outbox::new(Port::direct(tx));
     assert_eq!(
-        send_edit(&mut outbox, a_document(), ProseCommand::Noop),
+        send_edit(
+            &mut outbox,
+            a_document(),
+            ProseCommand::Sync {
+                seen: ambre_core::Seq::new(1),
+            }
+        ),
         SendResult::Disconnected
     );
     assert_eq!(
@@ -228,7 +252,7 @@ fn a_confirming_change_clears_the_draft_it_covers() {
         origin: crate::message::ChangeOrigin::Local,
         seq: ambre_core::Seq::ZERO,
         acked: ambre_core::Seq::<crate::message::TextAck>::nth(1),
-        edits: vec![typed],
+        edits: vec![typed.into()],
         removed: Vec::new(),
     });
     assert!(state.inflight.is_empty());

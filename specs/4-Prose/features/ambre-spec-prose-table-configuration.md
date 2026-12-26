@@ -28,7 +28,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-475` | `OBS` | The head of the panel MUST read `Cells` over the count of a selection of cells, and `Table` over the rows and columns of a selected table. | this spec section 4, the panel; `CHROME-241` | `ambre_prose::tests::chrome_table::a_selection_of_cells_opens_cell_and_rows_and_columns`; `ambre_prose::tests::chrome_table::a_selected_table_opens_table_and_cell`; `ambre_prose::ui::panel::tests::the_head_names_the_cells_or_the_table_and_counts_them` | none | verified |
 | `PROSE-UI-477` | `OBS` | Each cell of a selection of cells MUST be drawn tinted over its whole box, with no text selection inside it. | this spec section 4, the selection | `ambre_prose::ui::paint::tests::a_selection_of_cells_tints_each_cell_whole_and_draws_no_text_selection` | none | verified |
 | `PROSE-UI-478` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | `ambre_prose::tests::chrome_table::the_bar_over_cells_reads_fill_borders_merge_then_the_lines`; `ambre_prose::ui::cell_selection::tests::the_bar_of_the_cells_has_a_place_while_cells_are_held` | none | verified |
-| `PROSE-UI-479` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | `ambre_prose::tests::chrome_table::the_menu_of_a_cell_lists_the_table_after_the_clipboard` | none | verified |
+| `PROSE-UI-479` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | `ambre_prose::tests::chrome_table::the_menu_of_a_cell_lists_the_table_after_the_clipboard`; `ambre_app::shell::prose_entries::the_insert_entries_of_the_table_menu_act_at_the_caret` | none | verified |
 | `PROSE-UI-480` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | `ambre_prose::tests::chrome_table::a_selection_of_cells_raises_the_quick_sheet` | none | verified |
 | `PROSE-UI-481` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | `ambre_prose::ui::fling::tests::a_long_press_on_a_cell_asks_for_the_page_menu`; `ambre_prose::ui::fling::tests::a_short_tap_or_a_press_outside_a_table_asks_for_no_menu` | none | verified |
 | `PROSE-UI-482` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | `ambre_prose::ui::paint::tests::the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto` | none | verified |
@@ -117,10 +117,10 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-412` | `POST` | An insert above or below MUST insert one row for each row the selection spans. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::an_insert_puts_one_row_for_each_row_the_selection_spans` | none | verified |
-| `PROSE-FEAT-413` | `POST` | An insert left or right MUST insert one column for each column the selection spans. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::an_insert_puts_one_column_for_each_column_the_selection_spans` | none | verified |
-| `PROSE-FEAT-414` | `POST` | Delete row MUST delete every row the selection spans, in one undo item. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_row_removes_every_row_the_selection_spans_in_one_undo_item` | none | verified |
-| `PROSE-FEAT-415` | `POST` | Delete column MUST delete every column the selection spans, in one undo item. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_column_removes_every_column_the_selection_spans_in_one_undo_item` | none | verified |
+| `PROSE-FEAT-412` | `POST` | An insert above or below MUST insert one row for each row the selection spans. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::an_insert_puts_one_row_for_each_row_the_selection_spans`; `ambre_app::shell::prose_entries::the_insert_entries_of_the_table_menu_act_at_the_caret` | none | verified |
+| `PROSE-FEAT-413` | `POST` | An insert left or right MUST insert one column for each column the selection spans. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::an_insert_puts_one_column_for_each_column_the_selection_spans`; `ambre_app::shell::prose_entries::the_insert_entries_of_the_table_menu_act_at_the_caret` | none | verified |
+| `PROSE-FEAT-414` | `POST` | Delete row MUST delete every row the selection spans, in one undo item. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_row_removes_every_row_the_selection_spans_in_one_undo_item`; `ambre_app::shell::prose_entries::a_letter_typed_after_a_row_or_a_column_is_deleted_stays_in_the_table` | none | verified |
+| `PROSE-FEAT-415` | `POST` | Delete column MUST delete every column the selection spans, in one undo item. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_column_removes_every_column_the_selection_spans_in_one_undo_item`; `ambre_app::shell::prose_entries::a_letter_typed_after_a_row_or_a_column_is_deleted_stays_in_the_table` | none | verified |
 | `PROSE-FEAT-431` | `POST` | A delete of a header row MUST lower the count of header rows by one. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::a_header_row_inserted_or_deleted_moves_the_count` | none | verified |
 | `PROSE-FEAT-432` | `POST` | A row inserted above the last header row MUST raise the count of header rows by one. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::a_header_row_inserted_or_deleted_moves_the_count` | none | verified |
 
@@ -130,6 +130,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
+| `PROSE-FEAT-489` | `POST` | After Delete row or Delete column, the caret MUST land in the cell that took the place of the first one deleted, else in the last row or column. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::a_deleted_line_puts_the_caret_in_the_cell_that_took_its_place`; `ambre_app::shell::prose_entries::a_letter_typed_after_a_row_or_a_column_is_deleted_stays_in_the_table` -- wasm tier, from the menu entries; `ambre_prose::ui::input_tests::a_caret_in_a_cell_deletes_and_never_goes_missing` | none | verified |
 | `PROSE-FEAT-416` | `POST` | Repeat header rows MUST mark as header rows every row from the first of the table to the last the selection spans. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
 | `PROSE-FEAT-417` | `POST` | The same command over a header row MUST mark no header row. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
 | `PROSE-FEAT-418` | `FRAME` | Marking the header rows MUST NOT change the text, the format or the grid of a cell. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
@@ -148,16 +149,17 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block` | none | verified |
-| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::after_a_delete_the_caret_lands_beside_the_table` | none | verified |
+| `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block`; `ambre_prose::ui::cell_selection::tests::backspace_and_delete_over_a_selected_table_delete_it` | none | verified |
+| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::after_a_delete_the_caret_lands_beside_the_table`; `::after_a_delete_the_caret_never_lands_in_a_note` | none | verified |
 | `PROSE-FEAT-426` | `FRAME` | A delete of the table MUST NOT change a block outside the table. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block` | none | verified |
 
 ### 1.12 Clear the selected cells
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest` | none | verified |
+| `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest`; `ambre_prose::ui::cell_selection::tests::backspace_and_delete_over_cells_empty_them` | none | verified |
 | `PROSE-FEAT-428` | `FRAME` | Clearing cells MUST NOT change the grid, the widths, the merge map or the format of a cell. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest` | none | verified |
+| `PROSE-FEAT-490` | `FRAME` | Every cell MUST hold a paragraph, whatever a deletion crosses, whatever two people delete at once, and in a document opened without one. | this spec section 3, the structure; `PROSE-101` | `ambre_prose::ui::input_tests::race::a_deletion_across_the_edge_of_a_cell_empties_no_cell_of_its_paragraph` -- from the keys, both ways, and typed over; `::a_cell_that_lost_its_paragraph_takes_letters_again_at_the_opening`; `::a_cell_two_people_empty_between_them_keeps_one_paragraph` | none | verified |
 
 ### 1.13 Move between the cells with the keyboard
 
@@ -172,10 +174,10 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 81 `verified`. Every gesture of section 3 is built as a command, and the view
-  tints the selection of cells. The panel, the bar, the menu and the size picker show the table,
-  and Word and OpenDocument carry it. The keys of section 4 walk and type in a cell.
-  The table model under it is held by `features/ambre-spec-prose-tables.md`.
+* **Verification.** 83 `verified`. Every gesture of section 3 is built as a command, and the view
+  tints the selection of cells. The panel, the bar, the menu and the size picker show the table, and
+  Word and OpenDocument carry it. The keys of section 4 walk and type in a cell. The table model
+  under it is held by `features/ambre-spec-prose-tables.md`.
 
 ---
 
@@ -280,6 +282,11 @@ A delete or an insert inside the header rows moves the count with it (`PROSE-FEA
 (`PROSE-FEAT-424`). A clear keeps each cell and replaces its blocks by one empty paragraph
 (`PROSE-FEAT-427`).
 
+A caret stands in a paragraph, so a cell is never without one (`PROSE-FEAT-490`). A deletion that
+crosses the edge of a cell joins nothing across it. What the selection left on each side stays
+there, and a cell taken whole keeps its first paragraph, empty. Two people can still empty a cell
+between them. Each peer then grows a paragraph in it, and one of the two stays on both sides.
+
 **Word and ODF.** What each property becomes on the way out, and what an import reads.
 
 | Property | Word | OpenDocument |
@@ -335,11 +342,11 @@ A size past the bounds writes nothing (`PROSE-FEAT-440`).
 
 The sections:
 
-| Section | Rows | Drawn by |
+| Element | Rows | Drawn by |
 |---|---|---|
 | Cell | Fill, Borders, Alignment (left, centre, right, justify), Vertical, Merge, then Padding | the shared component (`CHROME-651`); Padding is Prose's own row (`CHROME-640`) |
 | Rows and columns | the Row group and the Column group (`CHROME-643`), then Size: the column width, the row height (`CHROME-650`), and Distribute columns | the shared component; Distribute columns is Prose's own |
-| Table | Width (full width, or a length), Place (three icons), Repeat header rows (a toggle), Select row, Select column, Select table, then Delete table | Prose |
+| Table | Width (full width, or a length), Place (three icons), Repeat header rows (a toggle), Select row, Select column, Select table, then Delete table | Prose (`PROSE-FEAT-419`, `PROSE-FEAT-420`, `PROSE-FEAT-446`, `PROSE-FEAT-424`) |
 
 A caret in a cell leads with its text, so its cell sections close the panel, folded but for Cell.
 A selection of cells leads with the cell. A selected table leads with the table. A length reads in
@@ -364,7 +371,7 @@ while the table holds the caret, never on a hover alone (`CHROME-183`).
 
 | Key | Behaviour |
 |---|---|
-| Tab, Shift with Tab | the next or the previous cell; a new row past the last (`features/ambre-spec-prose-tables.md section 4`) |
+| Tab, Shift with Tab | the next or the previous cell; a new row past the last (`features/ambre-spec-prose-tables.md section 4`) (`PROSE-UI-567`, `PROSE-UI-568`, `PROSE-UI-572`) |
 | Ctrl with Tab | a tab character in the cell (`PROSE-FEAT-430`), as Word binds it. A browser tab that keeps the chord for itself never hands it to the page |
 | an arrow past the text of a cell | the next cell in that direction (`PROSE-FEAT-429`) |
 | Shift with an arrow past the text of a cell | a selection of cells (`PROSE-FEAT-443`) |

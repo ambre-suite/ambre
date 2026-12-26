@@ -8,7 +8,7 @@ use loro::{LoroTree, TreeID, TreeParentId};
 
 use super::ProseState;
 use super::table_selection::CellSelection;
-use super::tables::descendants;
+use super::tables::{Grid, descendants};
 use crate::logic::document::{self, RefusalCause, WriteError};
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{BlockType, DocChar, LineAxis, LineSide, ProseEvent};
@@ -109,10 +109,33 @@ impl ProseState {
                 .rev()
                 .try_for_each(|col| self.drop_col(table, Pos::<Col>::from_usize(col))),
         };
-        match written {
-            Ok(()) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
+        if let Err(refused) = written {
+            return refused;
         }
+        let landing = self.landing_in_table(table, rect.top_left);
+        self.commit_with(
+            landing
+                .map(|block| ProseEvent::CaretPlaced {
+                    block: block_id(block),
+                    offset: Pos::<DocChar>::ZERO,
+                })
+                .into_iter()
+                .collect(),
+        )
+    }
+
+    /// The first text of the cell that took the place `at`, or of the nearest
+    /// one before it when the last lines went (`PROSE-FEAT-489`). `None` once
+    /// the table went with its last line.
+    fn landing_in_table(&self, table: &TreeID, at: CellPos) -> Option<TreeID> {
+        let tree = document::blocks(&self.doc);
+        let grid = Grid::read(&tree, table)?;
+        let row = grid.rows.get(at.row.to_usize()).or(grid.rows.last())?;
+        let cells = document::children_of(&tree, Some(*row));
+        let cell = cells.get(at.col.to_usize()).or(cells.last())?;
+        descendants(&tree, cell)
+            .into_iter()
+            .find(|id| document::block_type_of(&tree, id).is_some_and(|t| t.has_body()))
     }
 
     /// Remove the table and every block under it (`PROSE-FEAT-424`). The
@@ -139,13 +162,15 @@ impl ProseState {
     }
 
     /// Where the caret lands once `block` is gone. It is the start of the
-    /// first text block after it, else the end of the last one before it.
+    /// first text block after it, else the end of the last one before it. The
+    /// text of a note or a band stands beside nothing.
     fn landing_beside(&self, tree: &LoroTree, block: &TreeID) -> Option<(TreeID, Pos<DocChar>)> {
         let parent = match tree.parent(*block) {
             Some(TreeParentId::Node(parent)) => Some(parent),
             _ => None,
         };
-        let siblings = document::children_of(tree, parent);
+        let mut siblings = document::children_of(tree, parent);
+        siblings.retain(|id| !document::is_aside(tree, id));
         let at = siblings.iter().position(|sibling| sibling == block)?;
         let has_body =
             |id: &TreeID| document::block_type_of(tree, id).is_some_and(|t| t.has_body());

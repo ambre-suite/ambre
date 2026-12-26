@@ -55,10 +55,7 @@ impl TrameState {
             let Some(index) = indices.get(&idx) else {
                 continue;
             };
-            let LoroValue::Map(cells) = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, &sheet_id).as_str())
-                .get_value()
+            let LoroValue::Map(cells) = self.sheet_map(SheetRoot::Cells, &sheet_id).get_value()
             else {
                 continue;
             };

@@ -6,10 +6,10 @@ use super::*;
 
 /// How many times a rotation is posted when members keep joining between its
 /// read and its post (`SYNC-143`). Each try reads the members again.
-pub(super) const ROTATION_TRIES: ambre_core::Count<RotationTries> = ambre_core::Count::new(3);
+pub(crate) const ROTATION_TRIES: ambre_core::Count<RotationTries> = ambre_core::Count::new(3);
 
 /// The posts of one rotation, the first included.
-pub(super) enum RotationTries {}
+pub(crate) enum RotationTries {}
 
 impl ambre_core::NarrowCount for RotationTries {
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =

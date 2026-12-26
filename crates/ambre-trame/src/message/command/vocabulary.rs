@@ -319,16 +319,11 @@ pub enum TrameCommand {
     RequestActiveColumnValues,
     /// Request the aggregates (Sum / Average / Count / Min / Max) of the tracked selection,
     /// for the status bar (`trame-status-bar`). The selection can exceed the viewport, so
-    /// only the Logic thread (which holds every cell) can compute them. Parameterless: the
-    /// Logic thread resolves the active sheet and the tracked selection rectangle, the same
-    /// convention as the sort / filter / [`RequestActiveColumnValues`] siblings. The spec
-    /// sketch passed `sheet_id`/`range`, but this codebase resolves geometry Logic-side.
+    /// only the Logic thread (which holds every cell) can compute them.
     ///
     /// Replies with [`TrameEvent::SelectionStats`](super::super::TrameEvent::SelectionStats). A
     /// read-only query: no CRDT delta. The UI sends it only on a multi-cell selection; a
     /// lone cell shows no aggregates.
-    ///
-    /// [`RequestActiveColumnValues`]: TrameCommand::RequestActiveColumnValues
     RequestSelectionStats,
     /// Resolve the range a parameterless sort would order (`trame-sort`), so the
     /// sort dialog offers exactly its columns (`TRAME-UI-101`). A band selection
@@ -348,12 +343,16 @@ pub enum TrameCommand {
     /// [`TrameEvent::ColumnContent`](super::super::TrameEvent::ColumnContent). A
     /// read-only query: no CRDT delta.
     RequestColumnContent { col: Pos<Col> },
-    /// Build the clipboard payload for the tracked selection (`trame-clipboard`). The
-    /// Logic thread alone holds the document data, so it serializes the selected cells
-    /// (never culled to a viewport) into a [`ClipboardPayload`]. It replies with
+    /// Build the [`ClipboardPayload`] of the tracked selection from the document
+    /// (`trame-clipboard`). It replies with
     /// [`TrameEvent::Clipboard`](super::super::TrameEvent::Clipboard), which echoes the
     /// ticket. Non-mutating.
     CopyRange(ambre_bus::CopyTicket),
+    /// Answer the tracked selection as [`CopyRange`](TrameCommand::CopyRange)
+    /// does, and remember it as the block the next
+    /// [`PasteCut`](TrameCommand::PasteCut) of this ticket moves
+    /// (`TRAME-391`). The document does not change until that paste.
+    CutRange(ambre_bus::CopyTicket),
     /// Apply a shared filter to the active cell's column (`trame-shared-filter`).
     /// The parameterless-geometry sibling of [`ApplyFilter`]: the Logic thread
     /// resolves `sheet_id`/`col` from the tracked active cell, so the UI only
@@ -371,38 +370,33 @@ pub enum TrameCommand {
     ClearActiveFilter,
 
     /// Paste a clipboard [`ClipboardPayload`] with its top-left landing on `(target_row,
-    /// target_col)` (`trame-clipboard`). The Logic thread is the only holder of document
-    /// data, so the paste happens here, relative-formula reindexing and style application
-    /// included. Every pasted cell lands at `(target_row + dr, target_col + dc)`, a
-    /// formula's relative references shift by `(target_row - src_row, target_col -
-    /// src_col)`, and the carried [`CellStyle`] (plus bold/italic) is written verbatim. The
-    /// whole paste is a single undo group. Replies with a [`DataReset`] so the UI
-    /// re-fetches the pasted region; a paste blocked by a protected range (Post-MVP)
-    /// replies [`TrameEvent::PasteRejected`](super::super::TrameEvent::PasteRejected).
-    ///
-    /// [`DataReset`]: super::super::TrameEvent::DataReset
+    /// target_col)` (`trame-clipboard`). A formula's relative references shift by
+    /// `(target_row - src_row, target_col - src_col)`, and the carried
+    /// [`CellStyle`] (plus bold/italic) is written verbatim. The whole paste is
+    /// one undo group. Replies with a
+    /// [`DataReset`](super::super::TrameEvent::DataReset). A paste a protected range blocks
+    /// (Post-MVP) replies [`TrameEvent::PasteRejected`](super::super::TrameEvent::PasteRejected).
     PasteRange {
         target_row: Pos<Row>,
         target_col: Pos<Col>,
         payload: ClipboardPayload,
     },
 
+    /// Move the block of the cut `ticket` with its top-left on `target`
+    /// (`TRAME-391`), as one undo item. `payload` is the copy the cut answered
+    /// with, pasted once the block is no longer there to move (`TRAME-386`).
+    PasteCut {
+        ticket: ambre_bus::CopyTicket,
+        target: CellPos,
+        payload: ClipboardPayload,
+    },
+
     /// Paste plain tab-separated `text` at the tracked active cell (`trame-clipboard`). The
-    /// parameterless-geometry sibling of [`PasteRange`](TrameCommand::PasteRange). The
     /// Logic thread resolves the target from the active cell it keeps via
-    /// [`SetActiveCell`](TrameCommand::SetActiveCell). A toolbar/menu Paste button reads
-    /// the OS clipboard asynchronously and has no view state, so it pastes without knowing
-    /// the cursor. Each field becomes a literal cell (no relative-formula reindexing, the
+    /// [`SetActiveCell`](TrameCommand::SetActiveCell): a toolbar or menu Paste button
+    /// has no cursor. Each field becomes a literal cell (no relative-formula reindexing, the
     /// source is external). Replies with a [`DataReset`](super::super::TrameEvent::DataReset).
     PasteText { text: String },
-
-    /// Paste a typed [`ClipboardPayload`] at the tracked active cell (`trame-clipboard`).
-    /// The parameterless-geometry sibling of [`PasteRange`](TrameCommand::PasteRange). The
-    /// Logic thread resolves the target from the active cell it keeps. The toolbar/menu
-    /// Paste button reads the OS clipboard asynchronously via the Clipboard API and has no
-    /// view state. It gets the same styled, formula-reindexed paste as a native Ctrl+V. The
-    /// reindex offset is `active - payload.src`.
-    PasteClipboardAtActive { payload: ClipboardPayload },
 
     /// Autofill the `src` rectangle into `dest` (`trame-autofill`). `dest` contains `src`
     /// and extends it along a single axis (the fill handle locks to one direction); the
@@ -424,10 +418,12 @@ pub enum TrameCommand {
         mode: FillMode,
     },
 
-    /// Find the next cell whose displayed value matches `query`, starting from the tracked
-    /// active cell and wrapping around the active sheet (`trame-find-replace`). Read-only:
-    /// the Logic thread scans the materialized extent, comparing each cell's *displayed*
-    /// value (formula results included). The scan reads only the case and the extent of
+    /// Find the match of `query` next to the tracked active cell, on its displayed value.
+    /// The step goes as `direction` says and wraps around the active sheet
+    /// (`trame-find-replace`).
+    ///
+    /// Read-only: the Logic thread scans the materialized extent, comparing each cell's
+    /// *displayed* value (formula results included). The scan reads only the case and the extent of
     /// `options`: it is case-folded unless [`CaseMatch::Sensitive`](super::super::CaseMatch), by
     /// exact equality for [`MatchExtent::WholeCell`](super::super::MatchExtent), else by substring.
     /// Produces a [`FindResult`](crate::message::TrameEvent::FindResult) with every match on the
@@ -436,6 +432,7 @@ pub enum TrameCommand {
     /// emptied field: the reply carries no match, which clears the highlight (`FIND-005`).
     FindNext {
         query: Option<ambre_bus::app::find::FindQuery<super::super::FindOptions>>,
+        direction: ambre_core::StepDirection,
     },
 
     /// Replace every match of `query` with `replacement` across the active sheet (or all

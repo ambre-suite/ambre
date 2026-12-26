@@ -144,7 +144,10 @@ fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues)
         .collect();
     let choices = BAR_KINDS
         .iter()
-        .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
+        .map(|(kind, label)| ambre_chrome::ChoiceView {
+            hint: crate::ui::commands::kind_chord(*kind).map(|chord| chord.to_string()),
+            ..ambre_chrome::ChoiceView::text(ambre_commands::shown(label))
+        })
         .chain(
             styles
                 .iter()
@@ -352,6 +355,12 @@ pub const fn creation_mode() -> ambre_core::StaticKey<ambre_core::Commands> {
     crate::ui::commands::INSERT_TEXT
 }
 
+/// What a page of this application offers its user (`CHROME-696`).
+#[must_use]
+pub fn page_access() -> ambre_chrome::PageAccess {
+    ambre_chrome::PageAccess::new(crate::ui::commands::READS)
+}
+
 /// The glyph a command of the page declares, resolved to its asset.
 #[must_use]
 pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
@@ -406,6 +415,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "file-import-outline" => icondata::LuArrowUpFromLine,
         "file-export-outline" => icondata::LuArrowDownToLine,
         "content-save" => icondata::LuSave,
+        "search" => icondata::LuSearch,
         "undo" => icondata::LuUndo2,
         "redo" => icondata::LuRedo2,
         "style-new" => icondata::LuPlus,
@@ -444,21 +454,34 @@ pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
             ambre_commands::tr!("Editing")
         }
     };
+    let access = ambre_chrome::PageAccess::here();
     command.map(|command| {
-        let pressed = Signal::derive(move || Pressed::from_bool(suggesting()));
-        let icon = icon_of(command).unwrap_or(icondata::LuPen);
-        view! {
-            <span class="statusbar-mode" role="status">
-                <ambre_chrome::IconButton
-                    icon=icon
-                    tip=Signal::stored(ambre_chrome::CommandTip::of(command))
-                    pressed=Some(pressed)
-                    on_press=on_press
-                    class="ambre-mode-chip"
-                >
-                    <span class="ambre-mode-chip-label">{words}</span>
-                </ambre_chrome::IconButton>
-            </span>
+        move || {
+            // A reader has no mode to turn (`CHROME-696`).
+            if access.writing() == ambre_chrome::Writing::ReadOnly {
+                return view! {
+                    <span class="statusbar-mode" role="status">
+                        <span class="ambre-mode-chip-label">{ambre_commands::tr!("Viewing")}</span>
+                    </span>
+                }
+                .into_any();
+            }
+            let pressed = Signal::derive(move || Pressed::from_bool(suggesting()));
+            let icon = icon_of(command).unwrap_or(icondata::LuPen);
+            view! {
+                <span class="statusbar-mode" role="status">
+                    <ambre_chrome::IconButton
+                        icon=icon
+                        tip=Signal::stored(ambre_chrome::CommandTip::of(command))
+                        pressed=Some(pressed)
+                        on_press=on_press
+                        class="ambre-mode-chip"
+                    >
+                        <span class="ambre-mode-chip-label">{words}</span>
+                    </ambre_chrome::IconButton>
+                </span>
+            }
+            .into_any()
         }
     })
 }

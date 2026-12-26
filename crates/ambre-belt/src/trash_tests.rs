@@ -73,6 +73,32 @@ async fn counted(page: &Page, figure: &str) {
         .await;
 }
 
+/// Whether the page offers to change its document: Share in the header, and
+/// the insertion bar over the content.
+const EDITS: &str = "['.ambre-primary-button', '.ambre-creation-bar'] \
+    .every(s => document.querySelector(s)?.checkVisibility())";
+
+/// Whether a toast offers Undo now.
+async fn offers_undo(page: &Page) -> bool {
+    let offers = "return [...document.querySelectorAll('.ambre-toast-action')] \
+                    .some(e => e.textContent.includes('Undo'));";
+    page.browser.script(offers, json!([])).await == json!(true)
+}
+
+/// Presses `key` with Control held.
+async fn ctrl(page: &Page, key: &str) {
+    let press = |kind: &str, key: &str| json!({ "type": kind, "value": key });
+    let actions = [
+        press("keyDown", "\u{e009}"),
+        press("keyDown", key),
+        press("keyUp", key),
+        press("keyUp", "\u{e009}"),
+    ];
+    page.browser
+        .perform(json!([{ "type": "key", "id": "keyboard", "actions": actions }]))
+        .await;
+}
+
 /// `CHROME-659`, `CHROME-662`: a delete from the home closes the page of a member. The toast
 /// undoes it, and that page comes back with its text. A second
 /// delete goes through the trash, whose restore does the same. The final
@@ -136,8 +162,10 @@ async fn a_deleted_document_waits_in_the_trash_and_comes_back() {
              && left('.ambre-home-cols span:nth-child(5)') === left('.ambre-trash-left'); })()",
     )
     .await;
+    assert!(offers_undo(&alice).await, "the toast of the delete stands");
     click(&alice, ".ambre-trash-restore", "").await;
     listed(&alice, 0).await;
+    assert!(!offers_undo(&alice).await, "nothing is left to undo");
     until(&bob, "the page back", none).await;
     counted(&bob, "9 characters").await;
     click(&alice, "button.ambre-home-nav", "Documents").await;
@@ -195,14 +223,21 @@ async fn the_owner_restores_from_the_page_of_the_document() {
            .startsWith('This document is in your trash')",
     )
     .await;
+    until(&open, "no Share, no insertion bar", &format!("!{EDITS}")).await;
+    // Select all, then bold: two real chords, and letters between them.
+    ctrl(&open, "a").await;
+    open.type_keys("lost").await;
+    ctrl(&open, "b").await;
+    open.wait_toast("This document is in your trash").await;
     click(&open, ".ambre-gone-card .ambre-btn-primary", "Restore").await;
     until(
         &open,
         "the page back",
-        "!document.querySelector('.ambre-gone-card')",
+        &format!("!document.querySelector('.ambre-gone-card, .ambre-doc-loading') && {EDITS}"),
     )
     .await;
     counted(&open, "9 characters").await;
+    write(&open, "more", "13 characters").await;
 }
 
 /// `CHROME-663`, `CHROME-664`, `CHROME-671`: Duplicate in the Ambre menu of an open document

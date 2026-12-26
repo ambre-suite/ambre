@@ -122,6 +122,9 @@ mod console_trace;
 /// The create the launcher asked the Logic thread for.
 #[cfg(target_arch = "wasm32")]
 mod creating;
+/// What the page holds of the deletion of the account.
+#[cfg(target_arch = "wasm32")]
+mod deletion;
 /// The development sign-in, behind the `dev-login` feature (`ZK-045`).
 #[cfg(target_arch = "wasm32")]
 mod dev_login;
@@ -211,6 +214,10 @@ mod vault;
 #[cfg(test)]
 #[cfg(target_arch = "wasm32")]
 wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
+/// The page the wasm tests share, given back clean to each one.
+#[cfg(test)]
+#[cfg(target_arch = "wasm32")]
+mod test_page;
 
 #[cfg(target_arch = "wasm32")]
 use host::{AppView, ClipboardPaste, DocSwitcher};

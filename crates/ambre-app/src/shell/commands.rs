@@ -9,7 +9,7 @@
 // Nothing here matches on an application's id.
 // ============================================================================
 
-use ambre_bus::Embed;
+use ambre_bus::{DocType, Embed};
 use ambre_chrome::{CommandHandler, KeyRoute, ShellAction};
 use ambre_core::{Commands, StaticKey};
 use ambre_draw::Consumed;
@@ -19,7 +19,8 @@ use ambre_toile::chrome::ToileHandler;
 use ambre_trame::chrome::TrameHandler;
 
 use super::super::*;
-use super::app_root::{exec_clipboard, read_clipboard};
+use super::app_root::{exec_clipboard, palette_command, read_clipboard};
+use ambre_chrome::{ToastKind, ToastVoice};
 
 /// The booted application's handler. The set is closed, as `AppView`'s is:
 /// naming the applications is the launcher's integration.
@@ -54,6 +55,8 @@ trait EmbeddedHandler {
         id: StaticKey<Commands>,
         target: ambre_chrome::KeyTarget,
     ) -> KeyRoute<AppCommand>;
+    fn find(&self) -> Option<ambre_chrome::FindPort>;
+    fn on_find(&self, ask: ambre_chrome::FindAsk) -> Option<AppCommand>;
     fn sealed_save(
         &self,
         passphrase: ambre_core::Confidential<ambre_core::Passphrase>,
@@ -81,6 +84,14 @@ where
         CommandHandler::on_key(self, id, target).map(AppCommand::embed)
     }
 
+    fn find(&self) -> Option<ambre_chrome::FindPort> {
+        CommandHandler::find(self)
+    }
+
+    fn on_find(&self, ask: ambre_chrome::FindAsk) -> Option<AppCommand> {
+        CommandHandler::on_find(self, ask).map(AppCommand::embed)
+    }
+
     fn sealed_save(
         &self,
         passphrase: ambre_core::Confidential<ambre_core::Passphrase>,
@@ -96,6 +107,16 @@ impl AppHandler {
             Self::Toile(h) => h,
             Self::Prose(h) => h,
             Self::Murmure(h) => h,
+        }
+    }
+
+    /// The application the handler serves.
+    fn kind(&self) -> DocType {
+        match self {
+            Self::Trame(_) => DocType::Trame,
+            Self::Toile(_) => DocType::Toile,
+            Self::Prose(_) => DocType::Prose,
+            Self::Murmure(_) => DocType::Murmure,
         }
     }
 
@@ -122,11 +143,18 @@ impl AppHandler {
 pub(crate) struct CommandPath {
     pub(crate) handler: AppHandler,
     pub(crate) current_doc: RwSignal<Option<Id<Document>>>,
+    /// What the page offers its user, by their role (`CHROME-696`).
+    pub(crate) access: ambre_chrome::PageAccess,
     pub(crate) to_logic: crate::outbox::ShellOutbox,
     /// The canvas, once it runs. Its formula bar goes before a command.
     pub(crate) canvas: StoredValue<Option<crate::host::DocSwitcher>, LocalStorage>,
     pub(crate) clipboard_paste: ambre_bus::conduit::Sender<ClipboardPaste>,
     pub(crate) toasts: Toasts,
+    /// Whether the document waits in the trash, and the words of its card.
+    pub(crate) chrome_status: RwSignal<ChromeStatus>,
+    pub(crate) trash: RwSignal<crate::trash::Trash>,
+    /// The last refusal shown, which the next one replaces.
+    pub(crate) refusal: StoredValue<Option<ambre_chrome::RaisedToast>>,
     /// The command palette, a shell overlay.
     pub(crate) palette_open: RwSignal<ambre_chrome::Openness>,
     /// The passphrase prompt of a sealed save, a shell overlay.
@@ -144,16 +172,90 @@ pub(crate) struct CommandPath {
 /// runs once. A repeat of the copy would cycle its mode. The event loses its
 /// default too: the browser holds a command on some chords.
 pub(crate) fn spends(id: StaticKey<Commands>, event: &web_sys::KeyboardEvent) -> Consumed {
-    let spent = event.repeat() && ambre_prose::ui::commands::format_step(id).is_some();
+    let spent = event.repeat()
+        && (ambre_prose::ui::commands::format_step(id).is_some()
+            || ambre_prose::ui::commands::heading_level(id).is_some());
     if spent {
         event.prevent_default();
     }
     Consumed::yes_if(spent)
 }
 
+/// What a reader reads when they try to change the document (`BUS-051`).
+pub(crate) fn read_only_words() -> &'static str {
+    ambre_chrome::commands::tr!("You can read this document, not change it.")
+}
+
 impl CommandPath {
+    /// Take each role `ev` names. Every view writes through one lane, so the
+    /// lane learns the role before any view hears of it (`BUS-050`). The page
+    /// then shows or hides its controls (`CHROME-699`).
+    pub(crate) fn hear_roles(
+        &self,
+        ev: &ambre_logic::app::UiEvent,
+        named: &mut crate::switchboard::NamedRoles,
+    ) {
+        for access in crate::switchboard::access(ev) {
+            let shown = self.current_doc.get_untracked();
+            if !named.stands(access, shown) {
+                continue;
+            }
+            let changed = self.to_logic.set_role(access.document_id, access.role);
+            if let Some(writing) = access.writing(shown) {
+                self.access.set(writing);
+            }
+            if changed && let Some(notice) = access.notice(shown) {
+                self.toasts.raise_once(notice.kind, notice.text);
+            }
+        }
+    }
+
+    /// Refuse the command `id` where the page cannot run it. `true` when the
+    /// command stops here. The page of a deleted document says the words of
+    /// its card (`CHROME-685`). The page of a reader says that they can only
+    /// read (`CHROME-700`).
+    fn refuses(&self, id: StaticKey<Commands>) -> bool {
+        self.refuses_gone(id) || self.refuses_read_only(id)
+    }
+
+    /// Refuse a command the page of a reader does not offer.
+    fn refuses_read_only(&self, id: StaticKey<Commands>) -> bool {
+        let refused = !untrack(|| self.access.offers(id));
+        if refused {
+            self.toasts.raise_once(ToastKind::Info, read_only_words());
+        }
+        refused
+    }
+
+    /// Refuse the command `id` on the page of a deleted document. The palette
+    /// still opens: it lists the rows of the shell too.
+    fn refuses_gone(&self, id: StaticKey<Commands>) -> bool {
+        let gone = self.chrome_status.with_untracked(|status| status.gone);
+        let (Some(state), Some(document_id)) = (gone, self.current_doc.get_untracked()) else {
+            return false;
+        };
+        if palette_command(self.handler.kind()).is_some_and(|palette| palette.id == id) {
+            return false;
+        }
+        let words = self
+            .trash
+            .with_untracked(|trash| trash.refusal(document_id, state));
+        // A key held down repeats: one toast stands for all of them.
+        if let Some(last) = self.refusal.get_value() {
+            last.dismiss();
+        }
+        let toast = self
+            .toasts
+            .raise(ToastKind::Warning, ToastVoice::Announced, words);
+        self.refusal.set_value(Some(toast));
+        true
+    }
+
     /// Run the command `id` from a toolbar, a menu or the palette.
     pub(crate) fn run(&self, id: StaticKey<Commands>) {
+        if self.refuses(id) {
+            return;
+        }
         for action in self.handler.get().on_command(id) {
             self.perform(action);
         }
@@ -162,6 +264,10 @@ impl CommandPath {
     /// Run the chord that resolved to `id`. `false` when the key yields to the
     /// focused field, whose default must then stand.
     pub(crate) fn key(&self, id: StaticKey<Commands>, target: ambre_chrome::KeyTarget) -> bool {
+        // A field of the chrome keeps its keys, which change no document.
+        if target != ambre_chrome::KeyTarget::TextField && self.refuses(id) {
+            return true;
+        }
         match self.handler.get().on_key(id, target) {
             KeyRoute::Yield => false,
             KeyRoute::Run(actions) => {
@@ -178,6 +284,21 @@ impl CommandPath {
     pub(crate) fn refuse_seal(&self, weakness: ambre_core::PassphraseWeakness) {
         self.seal_open.set(ambre_chrome::Openness::Open);
         self.seal_refusal.set(Some(weakness));
+    }
+
+    /// The find panel of the page, its asks sent as commands of the
+    /// application as they come.
+    pub(crate) fn find(&self) -> Option<ambre_chrome::FindPort> {
+        let port = self.handler.get().find()?;
+        let path = self.clone();
+        Effect::new(move |_| {
+            for ask in port.take() {
+                if let Some(command) = path.handler.get().on_find(ask) {
+                    path.send(command);
+                }
+            }
+        });
+        Some(port)
     }
 
     /// End the sealed save with the passphrase the prompt collected.

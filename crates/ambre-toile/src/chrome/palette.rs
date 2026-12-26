@@ -153,19 +153,27 @@ fn menu_button(
         }
     });
     let label = ambre_commands::shown(&menu.words()).to_owned();
-    let icon = match menu {
+    let access = ambre_chrome::PageAccess::here();
+    let offered = menu.members().iter().filter(|&&id| access.offers(id));
+    let commands: Vec<_> = offered
+        .filter_map(|&id| ambre_commands::find(registry::COMMANDS, id))
+        .collect();
+    // A menu left with one command shows its icon.
+    let alone = match commands.as_slice() {
+        [command] => command.icon.and_then(icons::resolve),
+        _ => None,
+    };
+    let icon = alone.unwrap_or(match menu {
         CreationMenu::Draw => icondata::LuPenTool,
         CreationMenu::Insert => icondata::LuPlus,
-    };
+    });
     // Draw is a mode: it reads pressed while one of its tools is armed.
     // Insert arms nothing, so it sets no `aria-pressed`.
     let pressed = (menu == CreationMenu::Draw).then(|| {
         Signal::derive(move || ambre_chrome::Pressed::from_bool(menu.holds(active.get())))
     });
-    let items = menu
-        .members()
-        .iter()
-        .filter_map(|&id| ambre_commands::find(registry::COMMANDS, id))
+    let items = commands
+        .into_iter()
         .map(|command| {
             let id = command.id;
             let chord = command.chord();
@@ -257,19 +265,25 @@ pub fn ToolPalette(
         command: TOOL_STICKY,
         view: ViewFn::from(move || sticky_button(active)),
     };
-    // Each menu draws in the slot of its first member; its other members
-    // draw nothing in the bar itself.
+    // A tool that writes leaves the hand of a user who lost the right to
+    // write (`CHROME-699`).
+    let access = ambre_chrome::PageAccess::here();
+    Effect::new(move |_| {
+        if command_for_tool(active.get()).is_some_and(|id| !access.offers(id)) {
+            active.set(Tool::Select);
+        }
+    });
+    // Each menu draws in the slot of the first member the page offers; its
+    // other members draw nothing in the bar itself.
     let menus = CreationMenu::ALL.into_iter().flat_map(|menu| {
         menu.members()
             .iter()
-            .enumerate()
-            .map(move |(at, &command)| ambre_chrome::CreationSlot {
+            .map(move |&command| ambre_chrome::CreationSlot {
                 command,
-                view: if at == 0 {
-                    ViewFn::from(move || menu_button(menu, active, run))
-                } else {
-                    ViewFn::from(|| ())
-                },
+                view: ViewFn::from(move || {
+                    let first = menu.members().iter().find(|&&id| access.offers(id));
+                    (first == Some(&command)).then(|| menu_button(menu, active, run))
+                }),
             })
     });
     let slots: Vec<_> = std::iter::once(sticky).chain(menus).collect();

@@ -115,6 +115,15 @@ impl Then<'_> {
                 target_col,
                 payload,
             } => self.block(target_row, target_col, (payload.rows, payload.cols)),
+            // The Logic thread holds the source by its lines, so the target
+            // alone is a position.
+            C::PasteCut {
+                target, payload, ..
+            } => self.block(
+                &mut target.row,
+                &mut target.col,
+                (payload.rows, payload.cols),
+            ),
             C::FillRange {
                 sheet_id,
                 src,
@@ -175,12 +184,12 @@ impl Then<'_> {
             | C::SortSelectionMulti { .. }
             | C::ApplyFilterToActiveColumn { .. }
             | C::PasteText { .. }
-            | C::PasteClipboardAtActive { .. }
             | C::ReplaceOne { .. }
             | C::Freeze(_)
             | C::WriteValidation { .. }
             | C::AddComment { .. }
-            | C::CopyRange(_) => self.selection(),
+            | C::CopyRange(_)
+            | C::CutRange(_) => self.selection(),
             // The rest names no line of the sheet on screen, or reads alone
             // and is asked again with the selection.
             C::ScrollViewport { .. }
@@ -298,8 +307,8 @@ impl TrameState {
 }
 
 /// Whether what its author sent after `cmd` counts on it. An insert, a delete,
-/// a move and a sort change which line each position names. A cut clears its
-/// source right after its paste.
+/// a move and a sort change which line each position names. What follows a
+/// paste was meant for the cells it fills.
 pub(super) const fn others_count_on(cmd: &TrameCommand) -> bool {
     use TrameCommand as C;
     matches!(
@@ -324,7 +333,7 @@ pub(super) const fn others_count_on(cmd: &TrameCommand) -> bool {
             | C::SortSheetDesc
             | C::SortSelectionMulti { .. }
             | C::PasteRange { .. }
+            | C::PasteCut { .. }
             | C::PasteText { .. }
-            | C::PasteClipboardAtActive { .. }
     )
 }

@@ -113,9 +113,9 @@ pub(crate) use tree::is_hidden;
 pub use tree::{BlockRef, block_type_of, style_of};
 pub(crate) use tree::{Live, block_id, live, live_children, live_roots};
 pub(crate) use tree::{
-    TocSettings, attrs_at, attrs_read, children_of, create_block, grow_root, grown_empty_roots,
-    heading_level_of, hide_block, hiding, is_ancestor_of, list_style_of, nesting_allows, node_of,
-    roots, seed, toc_settings,
+    TocSettings, attrs_at, attrs_read, children_of, create_block, grow, grow_root, grown_empty,
+    grown_empty_roots, heading_level_of, hide_block, hiding, is_ancestor_of, list_style_of,
+    nesting_allows, node_of, roots, seed, toc_settings,
 };
 pub(crate) use values::{read_bool, read_i64, read_string};
 pub use values::{read_locale, read_title, read_updated_at};

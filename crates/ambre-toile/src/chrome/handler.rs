@@ -14,15 +14,17 @@
 
 use crate::message::ToileCommand;
 use ambre_chrome::{CommandHandler, FileAccept, KeyRoute, Openness, ShellAction, Toasts};
-use ambre_core::{Commands, StaticKey};
+use ambre_commands::ClipboardWrite;
+use ambre_core::{Commands, PasteForm, StaticKey};
 use ambre_draw::Point;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
-use super::find::FindPanelState;
+use super::find::BoardFind;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
+use crate::ui::menu;
 use crate::ui::menu_bar::{PRESENT, PRESENT_FROM, PRESENT_VIEW};
 use crate::ui::palette::tool_for_command;
 
@@ -76,8 +78,8 @@ impl Default for ToileDialogs {
 /// is too.
 #[derive(Clone, Copy)]
 pub struct ToileHandler {
-    /// Whether the find panel shows.
-    pub find: RwSignal<FindPanelState>,
+    /// The find panel.
+    pub find: BoardFind,
     /// The tool a chord arms.
     pub tool: RwSignal<Tool>,
     /// The id the canvas view resolves against its selection, next frame.
@@ -98,10 +100,21 @@ impl CommandHandler for ToileHandler {
 
     fn on_command(&self, id: StaticKey<Commands>) -> Vec<ShellAction<ToileCommand>> {
         let dialogs = self.dialogs;
+        // The view runs no tool: it reads the one the bar, a key and a row of
+        // the palette arm alike (`TOILE-UI-543`).
+        if let Some(tool) = tool_for_command(id) {
+            self.tool.set(tool);
+            return Vec::new();
+        }
         match id {
+            // The browser holds the clipboard, so an entry takes the path of
+            // its key (`TOILE-UI-544`).
+            menu::COPY => return vec![ShellAction::Copy(ClipboardWrite::Copy)],
+            menu::CUT => return vec![ShellAction::Copy(ClipboardWrite::Cut)],
+            menu::PASTE => return vec![ShellAction::Paste(PasteForm::Rich)],
             PALETTE => return vec![ShellAction::OpenPalette],
             SAVE_SEALED_FILE => return vec![ShellAction::OpenSealedSave],
-            FIND => self.find.set(FindPanelState::Open),
+            FIND => self.find.port.open(ambre_chrome::FindMode::Find, None),
             // The file dialog is the board's (`TOILE-IO-020`): the board learns
             // of the file only once its bytes are read.
             IMPORT_FILE => open_picker(Picker::Import, self.dropped, self.toasts),
@@ -183,11 +196,19 @@ impl CommandHandler for ToileHandler {
             // F5 starts the presentation, as the entry of the Ambre menu does,
             // and keeps the browser from reloading the page (`TOILE-UI-437`).
             PRESENT | PRESENT_FROM | PRESENT_VIEW => return KeyRoute::Run(self.on_command(id)),
-            FIND => self.find.set(FindPanelState::Open),
+            FIND => self.find.port.open(ambre_chrome::FindMode::Find, None),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}
         }
         KeyRoute::Run(Vec::new())
+    }
+
+    fn find(&self) -> Option<ambre_chrome::FindPort> {
+        Some(self.find.port)
+    }
+
+    fn on_find(&self, ask: ambre_chrome::FindAsk) -> Option<ToileCommand> {
+        self.find.command(ask)
     }
 
     fn sealed_save(

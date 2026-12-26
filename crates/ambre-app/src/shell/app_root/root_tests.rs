@@ -620,6 +620,7 @@ async fn the_header_links_home_and_names_the_open_document() {
             "ambre-menu-history",
             "ambre-menu-rename",
             "ambre-menu-duplicate",
+            "ambre-menu-find",
             "ambre-menu-search",
             "ambre-menu-shortcuts",
             "ambre-menu-help",
@@ -633,7 +634,8 @@ async fn the_header_links_home_and_names_the_open_document() {
     assert!(names[2].starts_with("Import..."), "{}", names[2]);
     assert_eq!(names[4], "Page setup...");
     assert!(names[5].starts_with("Print"), "{}", names[5]);
-    assert!(names[10].starts_with("Keyboard shortcuts"), "{}", names[10]);
+    assert_eq!(names[9], "Find and replace");
+    assert!(names[11].starts_with("Keyboard shortcuts"), "{}", names[11]);
     assert!(
         entries
             .iter()
@@ -720,6 +722,12 @@ async fn the_header_links_home_and_names_the_open_document() {
 
     click(brand);
     leptos::task::tick().await;
+    click(".ambre-menu-find");
+    leptos::task::tick().await;
+    assert_eq!(ran.get_untracked(), Some(ambre_prose::ui::commands::FIND));
+
+    click(brand);
+    leptos::task::tick().await;
     click(".ambre-menu-search");
     leptos::task::tick().await;
     assert_eq!(
@@ -741,6 +749,8 @@ async fn the_header_links_home_and_names_the_open_document() {
     leptos::task::tick().await;
     let name = query(".ambre-doc-name").expect("the name of the open document");
     let name: &web_sys::HtmlInputElement = name.dyn_ref().expect("a field");
+    // The field takes its text in the task after the one that draws it.
+    leptos::task::tick().await;
     assert_eq!(name.value(), "Plan");
 
     // A plain click moves the address bar home, which the frame loop reads.
@@ -1875,6 +1885,7 @@ async fn header_shown_at(width: u32) -> (bool, bool, bool, bool) {
                         on_command=on_command
                         about_open=RwSignal::new(ambre_chrome::Openness::Closed)
                         file_menu=file_menu(DocType::Trame)
+                        booted=DocType::Trame
                     />
                     {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command /> })}
                 </header>
@@ -1904,6 +1915,7 @@ async fn header_shown_at(width: u32) -> (bool, bool, bool, bool) {
             != "none"
     };
     let search = shown(".ambre-menu-search");
+    assert_eq!(shown(".ambre-menu-find"), search, "one rule for both");
     let label = shown(".ambre-command-search-label");
     // The way home is one row of the menu, as tall as the next: no rule
     // of the home screen lays it out.

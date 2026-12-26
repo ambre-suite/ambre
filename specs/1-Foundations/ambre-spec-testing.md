@@ -95,6 +95,36 @@ threat (`ARCH-047`). Two examples:
 * a function that lends a bare secret out under another name;
 * a build outside the compiles of the lint (`ARCH-077`).
 
+**The entry gate proves an act of the user from its event** (`ARCH-149`, `ARCH-150`). A test that
+builds the command by hand stays green while the key of that command does nothing.
+
+* `just entry-proof` reads each table row of a SURFACE section of the four applications. It holds
+  the rows a change adds or edits, and every row of an application `CAUGHT_UP` names.
+* It also holds every row of the shared surface, in the documents `SHARED` names. They are the find,
+  the launcher, the shell, the membership and the key verification. The user settings, the call media
+  and the call proofs complete them. The test of any application proves such a row.
+* A held row cites a rule. The gate reads the tests of that rule, and follows the helpers they call
+  in the test code of their crate. One test must reach an event root.
+  A root is `handle_input` with an input of the host, `touch_down` for a finger, `dispatch_event` or
+  `click` on an element, or an action of WebDriver. In the browser tier only WebDriver counts: a
+  click by script also presses a hidden or covered element.
+* The gate warns of a cited rule that no entry proves when another rule proves the row.
+* An act no user starts, such as a remote edit or an answer of the engine, stands in a table whose
+  first header is `Event`. A drawing or a value stands in a reference table that `REFERENCE` names.
+  Such a row cites its rule and owes no event. The gate refuses it when its first cell names a key,
+  a press or a menu.
+* The gate reads text. It misses a test that sends an unrelated event, then builds the command by
+  hand. It also misses a key other than the one the row names. A reviewer holds both.
+
+**The command gate finds a feature nobody can reach** (`ARCH-148`):
+* `just commands` runs the driver over the shipped Wasm build of the six crates that hold a command;
+* it refuses a variant that no view, no chrome and no launcher code builds, each alias and macro
+  resolved;
+* a line of `ambre-commands.tsv` excuses a variant. Its cause is `engine`, sent by the Logic side
+  alone, or `story`, the name of the open story that builds its control.
+* a fourth field names the sibling a view sends in place of the variant, and the gate checks that a
+  view builds it.
+
 Test code is what a test build compiles: `cfg(test)`, a test macro, an integration test, a bench
 and an example. A module name and a feature such as `test-helpers` mark none: a release build
 can compile either. A site is a field, a parameter, a return, a constant, a static, an alias or an
@@ -353,6 +383,17 @@ Eight `ambre-toile` PDF tests sat behind `--features pdf`. Both features are in 
 `just test-wasm` covers `ambre-trame`, `ambre-chrome`, `ambre-toile`, `ambre-logic`, `ambre-prose`,
 `ambre-murmure` and `ambre-app`.
 
+**Each test of `ambre-app` finds a clean page** (`ARCH-152`). One browser page runs the suite, in an
+order that follows the hash of the build. So an edit of one line moved the tests, and a listener or
+a field one test left failed another.
+
+* `crates/ambre-app/src/test_page.js` hears the line the harness writes before each test. There it
+  takes back the listeners of the window and the document, and the children the body gained.
+* It takes back the attributes, the address, the intervals and the storage too.
+* It does not dispose a signal owner, close a store or a worker, or cancel a timeout. A test whose
+  effect outlives it cleans that effect itself, as `mount_owned` does.
+* The suites of the other crates have no such guard.
+
 ---
 
 ## 5. THE THREE SEAMS
@@ -373,8 +414,9 @@ A Leptos component mixes three things, and only one of them is pure Rust.
 
 * **Extraction** moves the third part into a free function in a non-gated module, which the component
   calls. The component shrinks to a shell: DOM input, pure function, signal.
-* **Extraction is an optimization, not a rule.** The wasm tier already covers presentation logic end
-  to end, and it is a first-class way to test the chrome.
+* **A form is always extracted** (`CHROME-693`): its `State`, `Msg` and `update` are tested on host.
+* **Elsewhere, extraction is an optimization, not a rule.** The wasm tier already covers
+  presentation logic end to end, and it is a first-class way to test the chrome.
 * **Prefer it where it is cheap**, because the wasm tier is slow, and coverage and `proptest` both
   run far better on host. Skip it for thin glue not worth a refactor.
 * **What never extracts:** anything intrinsically DOM. Popover positioning through

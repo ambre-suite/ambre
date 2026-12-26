@@ -212,6 +212,17 @@ fn a_full_store_pauses_editing_until_the_change_is_safe() {
         !edit(&mut state),
         "an edit was taken while the store is full"
     );
+    // The view drew the letter, so it hears the text to go back to (`BUS-051`).
+    assert!(
+        drain(&ui).iter().any(|event| matches!(
+            event,
+            UiEvent::Viewport {
+                event: AppEvent::Prose(_),
+                ..
+            }
+        )),
+        "the view keeps a letter nothing holds"
+    );
     state.handle_logic_command(LogicCommand::LocalStoreFull {
         document_id,
         room: ambre_bus::StoreRoom::Free,

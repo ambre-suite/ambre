@@ -279,7 +279,7 @@ fn every_layout_row_resolves_in_the_registry() {
     for scope in scopes {
         for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
             for link in LINKS {
-                for row in context_layout(scope, filter, link) {
+                for row in context_layout(scope, filter, link, crate::message::Merge::Single) {
                     let MenuRow::Command(id) = row else { continue };
                     assert!(
                         title(id, &Locale::En).is_some(),
@@ -299,7 +299,12 @@ fn every_layout_row_resolves_in_the_registry() {
 fn the_cell_menu_lists_the_rows_of_the_mockup() {
     use MenuRow::{Command as C, Separator as S};
     assert_eq!(
-        context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::None),
+        context_layout(
+            CtxScope::Cell,
+            SheetFilter::Unfiltered,
+            MenuLink::None,
+            crate::message::Merge::Single
+        ),
         [
             C(CUT),
             C(COPY),
@@ -325,6 +330,30 @@ fn the_cell_menu_lists_the_rows_of_the_mockup() {
     );
 }
 
+/// `TRAME-UI-293`: the menu of a merged cell offers unmerge in the place of
+/// merge, and no other row moves.
+#[test]
+fn the_menu_of_a_merged_cell_offers_unmerge_in_place_of_merge() {
+    use crate::message::Merge;
+    let rows = |merged| {
+        context_layout(
+            CtxScope::Cell,
+            SheetFilter::Unfiltered,
+            MenuLink::None,
+            merged,
+        )
+    };
+    let swapped: Vec<_> = rows(Merge::Single)
+        .into_iter()
+        .map(|row| match row {
+            MenuRow::Command(MERGE) => MenuRow::Command(UNMERGE),
+            row => row,
+        })
+        .collect();
+    assert_eq!(rows(Merge::Merged), swapped);
+    assert!(swapped.contains(&MenuRow::Command(UNMERGE)));
+}
+
 /// Every state of the link of a cell a menu may offer.
 const LINKS: [MenuLink; 4] = [
     MenuLink::None,
@@ -339,7 +368,12 @@ const LINKS: [MenuLink; 4] = [
 #[test]
 fn the_cell_menu_offers_what_the_link_of_its_cell_allows() {
     let entries = |link| {
-        let rows = context_layout(CtxScope::Cell, SheetFilter::Unfiltered, link);
+        let rows = context_layout(
+            CtxScope::Cell,
+            SheetFilter::Unfiltered,
+            link,
+            crate::message::Merge::Single,
+        );
         (
             rows.contains(&MenuRow::Command(OPEN_LINK)),
             rows.contains(&MenuRow::Command(REMOVE_LINK)),
@@ -350,13 +384,31 @@ fn the_cell_menu_offers_what_the_link_of_its_cell_allows() {
     assert_eq!(entries(MenuLink::Stored), (true, true));
     assert_eq!(entries(MenuLink::Unopenable), (false, true));
     for scope in [CtxScope::Column, CtxScope::Row, CtxScope::Corner] {
-        let rows = context_layout(scope, SheetFilter::Unfiltered, MenuLink::Stored);
+        let rows = context_layout(
+            scope,
+            SheetFilter::Unfiltered,
+            MenuLink::Stored,
+            crate::message::Merge::Single,
+        );
         assert!(!rows.contains(&MenuRow::Command(OPEN_LINK)), "{scope:?}");
         assert!(!rows.contains(&MenuRow::Command(REMOVE_LINK)), "{scope:?}");
     }
     assert_eq!(
-        context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::None).len() + 3,
-        context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::Stored).len(),
+        context_layout(
+            CtxScope::Cell,
+            SheetFilter::Unfiltered,
+            MenuLink::None,
+            crate::message::Merge::Single
+        )
+        .len()
+            + 3,
+        context_layout(
+            CtxScope::Cell,
+            SheetFilter::Unfiltered,
+            MenuLink::Stored,
+            crate::message::Merge::Single
+        )
+        .len(),
         "two entries and their separator"
     );
 }
@@ -366,7 +418,12 @@ fn the_cell_menu_offers_what_the_link_of_its_cell_allows() {
 fn the_filter_entry_switches_with_the_filter_state() {
     assert_eq!(filter_command(SheetFilter::Unfiltered), FILTER_COLUMN);
     assert_eq!(filter_command(SheetFilter::Filtered), CLEAR_FILTER);
-    let cell = context_layout(CtxScope::Cell, SheetFilter::Filtered, MenuLink::None);
+    let cell = context_layout(
+        CtxScope::Cell,
+        SheetFilter::Filtered,
+        MenuLink::None,
+        crate::message::Merge::Single,
+    );
     assert!(cell.contains(&MenuRow::Command(CLEAR_FILTER)));
     assert!(!cell.contains(&MenuRow::Command(FILTER_COLUMN)));
 }
@@ -484,7 +541,12 @@ fn each_page_entry_patches_one_field_of_the_active_sheet() {
 #[test]
 fn a_row_menu_never_offers_to_filter() {
     for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
-        let rows = context_layout(CtxScope::Row, filter, MenuLink::None);
+        let rows = context_layout(
+            CtxScope::Row,
+            filter,
+            MenuLink::None,
+            crate::message::Merge::Single,
+        );
         assert!(!rows.contains(&MenuRow::Command(FILTER_COLUMN)), "{rows:?}");
         assert_eq!(
             rows.contains(&MenuRow::Command(CLEAR_FILTER)),
@@ -492,6 +554,48 @@ fn a_row_menu_never_offers_to_filter() {
         );
     }
     // The column menu, by contrast, offers it.
-    let cols = context_layout(CtxScope::Column, SheetFilter::Unfiltered, MenuLink::None);
+    let cols = context_layout(
+        CtxScope::Column,
+        SheetFilter::Unfiltered,
+        MenuLink::None,
+        crate::message::Merge::Single,
+    );
     assert!(cols.contains(&MenuRow::Command(FILTER_COLUMN)));
+}
+
+/// `CHROME-701`: a reader keeps each export and the palette. They get no
+/// import, no command of the creation bar that inserts, and no undo.
+#[test]
+fn the_page_of_a_reader_keeps_what_changes_no_document() {
+    for &id in READS {
+        assert!(
+            ambre_commands::find(COMMANDS, id).is_some(),
+            "{id:?} is in no table"
+        );
+    }
+    for row in FILE_MENU.exports {
+        assert!(READS.contains(&row.command), "{:?}", row.command);
+    }
+    assert!(READS.contains(&PALETTE));
+    for id in [
+        FILE_MENU.import,
+        UNDO,
+        REDO,
+        shared::CUT,
+        shared::PASTE,
+        ADD_SHEET,
+    ] {
+        assert!(!READS.contains(&id), "{id:?}");
+    }
+}
+
+/// `CHROME-701`: each command of a reader that reaches the engine at once
+/// changes no document.
+#[test]
+fn no_command_of_a_reader_writes_the_workbook() {
+    let writers: Vec<_> = READS
+        .iter()
+        .filter(|&&id| command_to_app(id).is_some_and(|command| command.is_mutating()))
+        .collect();
+    assert!(writers.is_empty(), "{writers:?}");
 }

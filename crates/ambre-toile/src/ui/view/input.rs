@@ -104,9 +104,12 @@ impl ToileView {
                 ) {
                     self.gesture_commit_pending = true;
                 }
-                if self.send_edit(cmd)
-                    && let Some((token, draft)) = landing
-                {
+                if !self.send_edit(cmd) {
+                    // Nothing lands, so nothing takes the preview off
+                    // (`BUS-018`).
+                    self.gesture_commit_pending = false;
+                    self.edit_open_on_create = None;
+                } else if let Some((token, draft)) = landing {
                     self.await_landing(token, draft);
                 }
             }
@@ -229,11 +232,16 @@ impl ToileView {
             self.kinetic.press(at, now);
             return Consumed::Yes;
         }
-        self.handle_input(&InputEvent::PointerDown {
+        // A finger trembles more than a mouse, as in every other view
+        // (`KINETIC-003`, `TOILE-UI-547`).
+        self.machine.set_reach(ambre_draw::kinetic::TAP_SLOP);
+        let consumed = self.handle_input(&InputEvent::PointerDown {
             at,
             button: PointerButton::Primary,
             mods: ModifierKeys::NONE,
-        })
+        });
+        self.machine.set_reach(super::embed::CLICK_SLOP);
+        consumed
     }
 
     /// A finger moved: a panning finger drags the board past the tap slop,

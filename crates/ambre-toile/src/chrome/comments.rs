@@ -129,6 +129,7 @@ pub fn CommentsPanel(
                                         </div>
                                     }).collect_view()}
                                 </div>
+                                <ambre_chrome::WriterOnly>
                                 <div class="ambre-comments-reply">
                                     <input
                                         type="text"
@@ -148,17 +149,21 @@ pub fn CommentsPanel(
                                     </button>
                                     <button
                                         class="ambre-comments-resolve"
-                                        on:click=move |_| on_intent.run(CommentIntent::Resolve {
-                                            thread: id.clone(),
-                                            state: match resolved {
-                                                crate::ui::comments::ThreadState::Open => crate::ui::comments::ThreadState::Resolved,
-                                                crate::ui::comments::ThreadState::Resolved => crate::ui::comments::ThreadState::Open,
-                                            },
-                                        })
+                                        on:click={
+                                            let id = id.clone();
+                                            move |_| on_intent.run(CommentIntent::Resolve {
+                                                thread: id.clone(),
+                                                state: match resolved {
+                                                    crate::ui::comments::ThreadState::Open => crate::ui::comments::ThreadState::Resolved,
+                                                    crate::ui::comments::ThreadState::Resolved => crate::ui::comments::ThreadState::Open,
+                                                },
+                                            })
+                                        }
                                     >
                                         {if resolved == crate::ui::comments::ThreadState::Resolved { ambre_commands::tr!("Reopen") } else { ambre_commands::tr!("Resolve") }}
                                     </button>
                                 </div>
+                                </ambre_chrome::WriterOnly>
                             </div>
                         }
                     })}

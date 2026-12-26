@@ -163,6 +163,8 @@ impl TrameView {
         // viewport pans (published on change only).
         self.publish_anchor();
 
+        self.sync_pipe_typing();
+
         // Caret blink: while editing, flip the phase every half-period and dirty
         // the overlay so it redraws. Costs one overlay redraw per ~530 ms; idle
         // (non-editing) frames never touch it.

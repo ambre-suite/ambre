@@ -24,6 +24,15 @@ pub(crate) fn trash_state(code: ambre_core::RefusalCode) -> Option<TrashState> {
     }
 }
 
+/// What the relay's refusal of an edit did to an open document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Refused {
+    /// Sync sends nothing more of it until it reopens (`SYNC-156`).
+    Held,
+    /// It reopens, since the user got the right to write back.
+    Reopening,
+}
+
 impl LogicState {
     /// The view of a document closed: the document reaches the local store,
     /// then leaves memory (`RESID-001`, `RESID-006`).
@@ -104,7 +113,61 @@ impl LogicState {
     pub(crate) fn document_trash(&mut self, document_id: Id<Document>, state: TrashState) {
         if state != TrashState::Restored {
             self.document_lost(document_id);
-        } else if let Some(doc_type) = self.docs.get(&document_id).map(|doc| doc.state.doc_type()) {
+        } else {
+            self.reopen_from_copy(document_id);
+        }
+        self.send_to_ui(UiEvent::DocumentTrash { document_id, state });
+    }
+
+    /// The role of this client on an open document changed (`SYNC-377`).
+    ///
+    /// Sync sends nothing more of a document the relay refused an edit of,
+    /// until it reopens (`SYNC-156`). So a right given back after a refusal
+    /// reopens the document first, and the page hears of it once the document
+    /// is ready (`BUS-053`).
+    pub(crate) fn role_changed(&mut self, document_id: Id<Document>, role: ambre_core::Role) {
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            return;
+        };
+        let regained = role.can_write_document() && !doc.role.can_write_document();
+        doc.role = role;
+        if regained && let Some(held) = self.refused.get_mut(&document_id) {
+            *held = Refused::Reopening;
+            self.reopen_from_copy(document_id);
+            return;
+        }
+        self.send_to_ui(UiEvent::DocumentRole { document_id, role });
+    }
+
+    /// Note that the relay refused an edit of `document_id`.
+    pub(crate) fn edit_refused(&mut self, document_id: Id<Document>) {
+        self.refused.insert(document_id, Refused::Held);
+    }
+
+    /// The page opens `document_id` afresh, and Sync sends its edits again.
+    pub(crate) fn opened_afresh(&mut self, document_id: Id<Document>) {
+        if self.refused.get(&document_id) == Some(&Refused::Held) {
+            self.refused.remove(&document_id);
+        }
+    }
+
+    /// The document is ready. A right given back that had to wait for the
+    /// open is told now (`BUS-053`).
+    pub(crate) fn tell_regained(&mut self, document_id: Id<Document>, role: ambre_core::Role) {
+        if self.refused.get(&document_id) != Some(&Refused::Reopening) {
+            return;
+        }
+        self.refused.remove(&document_id);
+        if role.can_write_document() {
+            self.send_to_ui(UiEvent::DocumentRole { document_id, role });
+        }
+    }
+
+    /// Starts the open of `document_id` over from the local copy, as a reopen
+    /// does. What this device never sent goes out under the session that wrote
+    /// it (`RESID-047`, `AUTHOR-028`).
+    fn reopen_from_copy(&mut self, document_id: Id<Document>) {
+        if let Some(doc_type) = self.docs.get(&document_id).map(|doc| doc.state.doc_type()) {
             self.settle_import(document_id);
             self.drop_sends(document_id);
             // What the last pass owes the store lands before the read.
@@ -123,7 +186,6 @@ impl LogicState {
                 doc_type,
             });
         }
-        self.send_to_ui(UiEvent::DocumentTrash { document_id, state });
     }
 
     /// The relay takes no more write of `document_id` from this user: it is in

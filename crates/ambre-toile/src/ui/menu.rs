@@ -110,6 +110,8 @@ pub const REMOVE_FROM_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("t
 /// Open the text of the lone selected note or text (`CHROME-338`). A view
 /// intent: the inline editor is the view's.
 pub const EDIT_TEXT: StaticKey<Commands> = StaticKey::<Commands>::new("toile.edit.text");
+/// Make one note of each line of the lone selected note (`TOILE-UI-531`).
+pub const SPLIT_LINES: StaticKey<Commands> = StaticKey::<Commands>::new("toile.note.split");
 /// Select every element on the board (local, never synced).
 pub const SELECT_ALL: StaticKey<Commands> = StaticKey::<Commands>::new("toile.selection.all");
 /// Take the one selected frame out as a PNG image, clipped to its rect
@@ -167,6 +169,7 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     ADD_TO_FRAME,
     REMOVE_FROM_FRAME,
     EXPORT_FRAME_PNG,
+    SPLIT_LINES,
     SELECT_ALL,
     EDIT_TEXT,
     REACT_THUMBSUP,
@@ -205,6 +208,9 @@ pub struct CtxScope {
     pub keyed: Option<ambre_core::Point<Px<ambre_core::View>>>,
     /// The selection is one frame alone -> Export frame as PNG applies.
     pub frame: Option<Id<Element>>,
+    /// The selection is one note of two lines or more -> One note per line
+    /// applies.
+    pub lines: NoteLines,
 }
 
 impl CtxScope {
@@ -225,6 +231,13 @@ ambre_core::define_flag! {
     pub enum GroupHeld {
         NoGroup,
         Group,
+    }
+
+    /// Whether a selection is one unlocked note of two lines or more, which
+    /// can split into one note per line.
+    pub enum NoteLines {
+        Whole,
+        Splits,
     }
 
     /// Whether a frame holds any element of a selection.
@@ -279,6 +292,26 @@ fn find_element<'a>(
     id: &Id<Element>,
 ) -> Option<&'a DisplayElement> {
     elements.iter().find(|e| &e.id == id)
+}
+
+/// The one note `selection` holds, when a split makes two notes of it or more.
+/// That is an unlocked note with two lines that hold a letter (`TOILE-UI-531`).
+pub fn splittable<'a>(
+    selection: &'a [Id<Element>],
+    selected: &[DisplayElement],
+) -> Option<&'a Id<Element>> {
+    let [id] = selection else {
+        return None;
+    };
+    let note = find_element(selected, id)?;
+    let lines = note
+        .geom
+        .body()?
+        .text()
+        .lines()
+        .filter(|line| !line.trim().is_empty());
+    (note.kind == ElementKind::Sticky && note.locked == LockState::Unlocked && lines.count() > 1)
+        .then_some(id)
 }
 
 /// True if `outer` fully contains `inner` (edges inclusive).
@@ -341,6 +374,7 @@ pub fn ctx_scope_for(
         framed: FrameHeld::from_bool(selection.iter().any(|id| framed.contains(id))),
         keyed: None,
         frame,
+        lines: NoteLines::from_bool(splittable(selection, selected).is_some()),
     }
 }
 
@@ -408,7 +442,8 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     if multi || !group {
         ids.push(Some(GROUP));
     }
-    if group {
+    // The lock of a group holds its members in it (`TOILE-367`).
+    if group && !any_locked {
         ids.push(Some(UNGROUP));
     }
     if any_unlocked {
@@ -447,6 +482,11 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
         if framed {
             ids.push(Some(REMOVE_FROM_FRAME));
         }
+    }
+
+    // A note of several lines makes one note of each.
+    if scope.lines == NoteLines::Splits {
+        ids.extend([None, Some(SPLIT_LINES)]);
     }
 
     // A frame alone leaves as an image of itself.
@@ -568,6 +608,10 @@ pub fn resolve_menu_command(
             }
             _ => Vec::new(),
         },
+        SPLIT_LINES => splittable(selection, selected)
+            .map(|id| ToileCommand::SplitNote { id: id.clone() })
+            .into_iter()
+            .collect(),
         // Reactions: set / clear the local user's reaction on each
         // selected target. One `React` per element; the emoji glyph is looked up
         // from the fixed picker set.

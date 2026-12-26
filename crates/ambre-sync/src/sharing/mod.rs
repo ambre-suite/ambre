@@ -34,7 +34,7 @@ pub(crate) use revoke::{
     Applied, ChannelLeaveParams, LeaveParams, RevokeParams, leave_channel_task, leave_task,
     revoke_task,
 };
-use revoke::{ROTATION_TRIES, RotationTries};
+pub(crate) use revoke::{ROTATION_TRIES, RotationTries};
 use rotation::link_to;
 pub(crate) use rotation::{
     RoleChangeParams, RotateChannelParams, SettleParams, role_change_task, rotate_channel_task,

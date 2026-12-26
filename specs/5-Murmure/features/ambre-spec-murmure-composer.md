@@ -282,17 +282,17 @@ changed text.
 
 | Trigger | Behaviour |
 |---|---|
-| Enter | send |
-| Shift+Enter | a line break |
-| Alt+Enter, in a thread | the box checked or unchecked |
-| `@` | the mention list of `features/ambre-spec-murmure-mentions.md` |
-| `:` then a name | the emoji list of `features/ambre-spec-murmure-emoji.md` |
-| a file dropped or pasted | an attachment (`features/ambre-spec-murmure-attachments.md`) |
-| Escape while editing | the edit is cancelled |
-| `Ctrl+Z`, `Ctrl+Shift+Z` | undo or redo the last edit of the draft |
-| `Ctrl+B`, `Ctrl+I`, `Ctrl+Shift+X`, `Ctrl+E` | bold, italic, strikethrough, inline code, as in Prose |
-| a selection | the format bar of Prose, with the Murmure marks |
-| attach, emoji, mention, send | the file picker, the emoji picker, `@` at the caret, the send |
+| Enter | send (`MURMURE-199`) |
+| Shift+Enter | a line break (`MURMURE-200`) |
+| Alt+Enter, in a thread | the box checked or unchecked (`MURMURE-534`) |
+| `@` | the mention list of `features/ambre-spec-murmure-mentions.md` (`MURMURE-551`) |
+| `:` then a name | the emoji list of `features/ambre-spec-murmure-emoji.md` (`MURMURE-949`) |
+| a file dropped or pasted | an attachment (`features/ambre-spec-murmure-attachments.md`) (`MURMURE-926`, `MURMURE-927`) |
+| Escape while editing | the edit is cancelled (`MURMURE-204`) |
+| `Ctrl+Z`, `Ctrl+Shift+Z` | undo or redo the last edit of the draft (`MURMURE-433`) |
+| `Ctrl+B`, `Ctrl+I`, `Ctrl+Shift+X`, `Ctrl+E` | bold, italic, strikethrough, inline code, as in Prose (`MURMURE-431`) |
+| a selection | the format bar of Prose, with the Murmure marks (`MURMURE-432`) |
+| attach, emoji, mention, send | the file picker, the emoji picker, `@` at the caret, the send (`MURMURE-790`, `MURMURE-791`, `MURMURE-792`, `MURMURE-793`) |
 
 ---
 

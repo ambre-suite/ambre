@@ -100,7 +100,17 @@ fn an_authored_text_prints_its_length_alone() {
         ),
         format!(
             "{:?}",
-            TrameCommand::PasteClipboardAtActive {
+            TrameCommand::PasteRange {
+                target_row: at.0,
+                target_col: at.1,
+                payload: payload.clone(),
+            }
+        ),
+        format!(
+            "{:?}",
+            TrameCommand::PasteCut {
+                ticket: ambre_bus::CopyTicket::FIRST,
+                target: ambre_bus::CellPos::ORIGIN,
                 payload: payload.clone(),
             }
         ),

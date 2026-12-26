@@ -97,6 +97,7 @@ impl ToileView {
             // inline editor opens on it once its `DisplayViewport` lands
             // (`toile-text-editing`).
             ToileEvent::ElementCreated { id, correlate } => {
+                self.claim_pasted(&id, correlate);
                 if correlate.is_some_and(|token| self.edit_open_on_create == Some(token)) {
                     self.edit_open_on_create = None;
                     self.edit_pending_open = Some(id);
@@ -108,7 +109,7 @@ impl ToileView {
             // The panel's counter and step origin are published here.
             ToileEvent::FindResults(fr) => {
                 #[cfg(target_arch = "wasm32")]
-                self.find_result.set(Some(fr.clone()));
+                self.find.found(&fr);
                 self.find_hits = fr.hits;
                 self.find_focus = fr.focus.clone();
                 if let Some(focus) = fr.focus {
@@ -189,10 +190,16 @@ impl ToileView {
                 {
                     self.edit_frame = Some(elements.remove(at));
                 }
+                // The lock of the lone selected element is part of its words,
+                // so a change of it is heard (`TOILE-UI-537`).
+                let relocked = matches!(
+                    (&self.selection_data[..], &elements[..]),
+                    ([was], [now]) if was.id == now.id && was.locked != now.locked
+                );
                 self.selection_data = elements;
                 self.selection_framed = framed;
                 self.needs_full = true;
-                if std::mem::take(&mut self.announce_next_data) {
+                if std::mem::take(&mut self.announce_next_data) || relocked {
                     self.announce_selection();
                 }
             }
@@ -208,6 +215,9 @@ impl ToileView {
                 }
                 self.drop_lost_caption_editor(&gone);
             }
+            ToileEvent::NoteSplit(notes) => self.claim_split(notes),
+            ToileEvent::Copied(copies) => self.claim_copies(copies),
+            ToileEvent::Regrouped { from, into } => self.claim_regrouped(&from, into),
             // Every element id on the board, for select-all (`TOILE-UI-033`).
             ToileEvent::BoardIds(ids) => {
                 if std::mem::take(&mut self.select_all_pending) {
@@ -262,6 +272,7 @@ impl ToileView {
             ToileEvent::Error(e) => {
                 tracing::warn!("Toile rejected: {e}");
                 self.notice_refused_edit(&e);
+                self.notice_refused_paste(&e);
                 // A rejected transform never yields a new frame; drop the
                 // optimistic preview so the object reverts to its real (unchanged)
                 // geometry.

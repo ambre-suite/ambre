@@ -174,6 +174,11 @@ impl ToileView {
             self.queue_viewport();
         }
         self.step_edge_pan(now);
+        // A finger held still off the elements it grabs opens the context menu
+        // where it went down (`TOILE-UI-536`, `KINETIC-014`).
+        if let Some(at) = self.kinetic.held(now) {
+            self.handle_right_click(super::driver::on_screen(at), Some(at));
+        }
 
         // Keep the status-bar aggregates (`toile-status-bar`) in step with the
         // selection. On a change, ask Logic for the fresh count/bounds. The reply
@@ -183,6 +188,9 @@ impl ToileView {
         if self.selection != self.last_stats_sel {
             self.last_stats_sel = self.selection.clone();
             self.watch_notes();
+            let selected = std::mem::take(&mut self.selection);
+            self.paste_step(crate::ui::paste::PasteStep::Selection(&selected));
+            self.selection = selected;
             if self.selection.is_empty() {
                 // Empty selection: clear the band, then ask for the count of
                 // the board, which the band shows instead (`TOILE-UI-107`,
@@ -495,7 +503,10 @@ impl ToileView {
         if self.defer_input(ev).is_yes() {
             return Consumed::Yes;
         }
-        if self.behind_close(ev).is_yes() {
+        if let Some(consumed) = self.behind_close(ev) {
+            return consumed;
+        }
+        if self.behind_select_all(ev).is_yes() {
             return Consumed::Yes;
         }
         // The chrome arms a tool and runs a palette command at once, and the

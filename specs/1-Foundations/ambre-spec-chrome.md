@@ -49,6 +49,8 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-202` | `OBS` | The format bar MUST show the frame of a floating bar, and its controls MUST NOT show the native button of the browser. | this spec section 2; `CHROME-105` | `ambre_canvas::theme::stylesheet_tests::the_format_bar_has_the_frame_of_a_floating_bar` -- the bar sets a ground, a border, a radius and a shadow, and a control drops the native look | none | verified |
 | `CHROME-203` | `OBS` | The header of a document page MUST name the open document. | this spec section 2; `CHROME-080` | `ambre_app::shell::app_root::root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, the name the list holds shows once a document is open, and no name shows without one | none | verified |
 | `CHROME-206` | `OBS` | An application that zooms MUST show its zoom in the status bar, at the end of the band, and in no other bar. | this spec section 2; `ambre-spec-zoom.md` | `ambre_toile::tests::chrome_ui::the_zoom_chip_closes_the_status_bar` -- wasm tier, the board band ends on the zoom chip; `ambre_toile::tests::chrome_ui::the_zoom_chip_ends_the_band_under_the_shell_stylesheet` -- wasm tier, the shell stylesheet keeps the toggles left of the zoom; `ambre_trame::tests::chrome_ui::the_zoom_chip_closes_the_status_bar` -- the same read over the grid band; `ambre_app::host::prose::view::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the same read over the page band | none | verified |
+| `CHROME-693` | `INV` | The decisions of a form MUST live in a file that names no type of the interface toolkit or of the browser, and that the host compiles. | this spec section 2 | ci-gate -- `scripts/crate_boundaries.py`, run by `just crate-boundaries` in the CI `lint` job, reads each `*_form_state.rs` above its tests and each file that declares an `enum Msg`: it refuses one that names Leptos, a signal or a DOM binding, one declared for the browser alone, one without its `State`, `Msg` and `update`, and an `enum Msg` outside a `*_form_state.rs` | none | verified |
+| `CHROME-695` | `INV` | An open form MUST keep what the user entered, and the focus of the field, when a change of another user reaches it. | this spec section 2; `CHROME-693` | `ambre_trame::ui::filter_form_state::tests::a_moved_column_keeps_what_the_user_wrote`; `::a_list_told_again_keeps_the_unchecked_values`; `::properties::an_open_popover_keeps_its_condition` -- Trame, the filter, on host; `ambre_trame::tests::chrome_forms::a_column_a_peer_moves_leaves_the_typed_condition_and_its_focus` -- Trame, the field is the same element, with its text and the focus; `ambre_trame::ui::sort_form_state::tests::a_moved_range_keeps_the_levels_and_the_header` -- Trame, the sort, on host; `ambre_trame::tests::chrome_forms::a_range_a_peer_moves_leaves_the_levels_and_the_focus` -- Trame, the sort in a browser | none | verified |
 
 ### 1.2 A floating menu is placed
 
@@ -111,7 +113,7 @@ numbering over the seven documents the DOM side produces.
 |---|---|---|---|---|---|---|
 | `CHROME-273` | `OBS` | The status bar MUST be 32 pixels tall and lay its controls on one line. | this spec section 2 | `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- wasm tier, under the shell stylesheet: the band of the board, the widest, measures 32 pixels and every child sits inside it | none | verified |
 | `CHROME-270` | `OBS` | The zoom chip MUST read its factor as a whole percent, with no space before the sign, followed by a chevron. | this spec section 2; `CHROME-206` | `ambre_chrome::chrome_ui::the_zoom_readout_follows_its_signal` -- `125%`, then `200%` after a change; `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- the readout and its chevron | none | verified |
-| `CHROME-271` | `OBS` | The zoom menu MUST list, under the ladder, the fit commands its application offers, the zoom to the selection only while something is selected, and then a note naming the range of the application. | this spec section 2; `ambre-spec-zoom.md` | `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- the ladder, Fit to window, Zoom to selection and the note, the zoom to the selection gone with nothing selected, and a row running its command; `ambre_app::host::prose::view::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the page offers Fit to window alone, and its note names 25% to 400% | none | verified |
+| `CHROME-271` | `OBS` | The zoom menu MUST list, under the ladder, the fit commands its application offers, the zoom to the selection only while something is selected, and then a note naming the range of the application. | this spec section 2; `ambre-spec-zoom.md` | `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- the ladder, Fit to window, Zoom to selection and the note, the zoom to the selection gone with nothing selected, and a row running its command; `ambre_app::host::prose::view::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the page offers Fit to window alone, and its note names 25% to 400%; `ambre_app::shell::trame_entries::the_zoom_entries_scale_the_grid` | none | verified |
 | `CHROME-274` | `OBS` | The zoom menu MUST open above its chip and end at the chip's right edge. | this spec section 2 | `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- wasm tier, the boxes of the menu and of the chip under the shell stylesheet | none | verified |
 | `CHROME-601` | `OBS` | Each step of the ladder of the zoom menu MUST be 35 px tall, within 1 px, at 13 px. | this spec section 2; `CHROME-271` | `ambre_toile::tests::chrome_ui::a_step_of_the_zoom_menu_is_35_px_tall` -- wasm tier, each step of a board's ladder under the theme and the shell stylesheet, in both themes | none | verified |
 | `CHROME-625` | `OBS` | The zoom menu MUST take the height of the canvas over its chip, so a canvas tall enough shows the ladder, the fits and the note with no scroll. | this spec section 2; `CHROME-271`; `CHROME-274` | `ambre_toile::tests::chrome_ui::the_zoom_menu_takes_the_room_over_its_chip` -- wasm tier, under the theme and the shell stylesheet: the open menu may grow to the height of the window less the header, the status bar and the clearance of 14 px | none | verified |
@@ -152,7 +154,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 81 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 83 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.
@@ -232,9 +234,17 @@ its last close lands. That event then describes a state already gone, and the co
 (`CHROME-106`).
 
 **The application's own chrome.** An application builds its specific components on this toolkit, in
-its own crate. Those are a formula bar, a filter popover, a find panel, a selection toolbar and a
-style inspector. The rule is one line, shared upstream and specific in the application crate. The crate
+its own crate. Those are a formula bar, a filter popover, a selection toolbar and a style
+inspector. The rule is one line, shared upstream and specific in the application crate. The crate
 graph holds it (`CHROME-002`).
+
+**A form.** A form is a chrome screen that decides: it holds input the user has not sent yet, and a
+rule says what that input becomes. Its form state is one plain value, and each change goes through
+one function. That function takes a form message, which names what happened, and returns the asks,
+which the view carries out. A form is tested on the host, with no browser (`CHROME-693`).
+
+A screen that only shows values and runs commands holds no form state. `ai/ambre-rust-style.md`
+says how to write a form.
 
 **Code:** `crates/ambre-chrome/src/app_shell.rs` holds the grid, and
 `crates/ambre-chrome/src/context_menu.rs` the menu and its placement function.
@@ -317,6 +327,7 @@ without a blur, and it is lighter than the scrim of a dialog.
 | The contextual bar, never a ribbon | an office-style ribbon as the default | a ribbon is dense, adapts badly to a narrow window and is hostile on a phone. One bar showing what the selection can do carries the same commands in less space, and a ribbon remains generable from the registry later as an option |
 | The shared toolkit carries only what two applications share | every application's chrome in the shared crate | a component in the shared crate that one application uses is a dependency inversion with no payoff, and it is how a shared crate learns the name of an application. The line is the crate graph, which the compiler holds |
 | A drag is debounced by the caller, not by the command | debouncing inside the command dispatch | a slider and a text field want different quiet periods, and a command that debounced itself would have to guess one. The debouncer is a value a component keeps, which is why the rule is about the caller and not about the command |
+| One form state per form | one form state per panel | each section of a panel then needs its share of one state, so the application needs a registry of its own. The spike that ended before 2026-12-26 read 19 KB more in Main |
 | The frame chip is shared and its panel is not | a per-application status bar built from scratch | each application would invent its own read-out for a frame rate that reads the same everywhere. The timings behind it are per renderer, so the chip is one component and the panel is a slot |
 
 ---
@@ -324,7 +335,7 @@ without a blur, and it is lighter than the scrim of a dialog.
 ## 5. NOT BUILT, AND NOT YET RULED
 
 * **Four floating shells exist and `CHROME-004` names one.** The shared menu has the placement
-  arithmetic and the keyboard model. Trame's filter popover, Trame's find panel and Toile's
+  arithmetic and the keyboard model. Trame's filter popover, the find panel and Toile's
   selection toolbar each have their own, and reuse only the value controls. The three keyboard
   models are not the same model.
 * **Closing a menu does not restore focus.** The roving tabindex moves the DOM focus into the menu

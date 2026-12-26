@@ -33,6 +33,9 @@ fn a_general_number_rounds_before_it_shows_marks() {
     assert_eq!(general("-3.14159", 50.0), "-3.14");
     assert_eq!(general("-.55555", 50.0), "-0.56");
     assert_eq!(general("1234.5678", 50.0), "1235");
+    // A half goes away from zero, as in every other text (`TRAME-395`).
+    assert_eq!(general("2.675", 40.0), "2.68");
+    assert_eq!(general("1234.5", 50.0), "1235");
     // A rounding that leaves zeros drops them, and the mark with them.
     assert_eq!(general("9.99999", 40.0), "10");
     assert_eq!(general("-0.00012", 40.0), "0");

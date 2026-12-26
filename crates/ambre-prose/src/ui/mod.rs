@@ -22,6 +22,8 @@ pub mod caret;
 pub(crate) mod caret_table;
 /// The selection of cells: a rectangle of one table's grid.
 pub mod cell_selection;
+/// The box of a checklist item, and the press that ticks it.
+mod checkbox;
 /// The page column and the camera over it.
 pub mod column;
 /// The command registry: one command per affordance of the shell.
@@ -44,6 +46,8 @@ mod highlight;
 pub mod hit;
 /// The key, press and typed-text handlers of the view.
 pub mod input;
+/// The shaped marker of a list item.
+pub(crate) mod marker_shape;
 /// The page in view, and the label at the bottom right of the canvas.
 pub mod page_label;
 /// The paint of the pages.
@@ -58,6 +62,8 @@ pub mod panel_properties;
 pub mod panel_table;
 /// The handles of a selected picture and the resize a drag sends.
 pub mod picture_handles;
+/// The presence sample the view sends as its caret moves.
+mod presence;
 /// A page as a print draws it.
 pub mod print;
 /// The keystroke latency probes: echo, confirmation and draw.
@@ -108,6 +114,10 @@ pub use scroll::WINDOW_SLACK;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod input_tests;
+/// The pairs of opposite actions of a document, each taken back.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod opposites_tests;
 /// The view tests, and the helpers other test modules build pages with.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]

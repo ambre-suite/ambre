@@ -164,6 +164,24 @@ fn after_a_delete_the_caret_lands_beside_the_table() {
     assert_eq!(caret(&outcome), Some((first, Pos::<DocChar>::new(5))));
 }
 
+/// The text of a footnote is no block after the table: Enter would be refused
+/// there (`PROSE-FEAT-425`).
+#[test]
+fn after_a_delete_the_caret_never_lands_in_a_note() {
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
+    let first = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertFootnote {
+        block_id: first,
+        pos: Pos::<DocChar>::ZERO,
+        note_text: "note".to_owned(),
+    });
+    let outcome = state.handle_command(ProseCommand::DeleteTable {
+        table_id: block_id(table),
+    });
+    // The call of the note is the one character of the paragraph.
+    assert_eq!(caret(&outcome), Some((first, Pos::<DocChar>::new(1))));
+}
+
 /// Clearing cells leaves one empty paragraph in each selected cell
 /// (`PROSE-FEAT-427`). The grid, the widths, the merges and the format of
 /// each cell stay (`PROSE-FEAT-428`).
@@ -212,4 +230,35 @@ fn clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest() {
         .fill
         .map(|f| f.rgb());
     assert_eq!(fill, Some(Rgb::from_bits(0xfb_e7d2)));
+}
+
+/// `PROSE-FEAT-489`: a deleted row or column puts the caret in the cell that
+/// took its place, else in the last one. A table deleted with its last line
+/// takes no caret.
+#[test]
+fn a_deleted_line_puts_the_caret_in_the_cell_that_took_its_place() {
+    let cases = [
+        ((0, 1), (0, 1), LineAxis::Rows, Some("11")),
+        ((2, 0), (2, 0), LineAxis::Rows, Some("10")),
+        ((1, 0), (1, 1), LineAxis::Cols, Some("12")),
+        ((1, 2), (1, 2), LineAxis::Cols, Some("11")),
+        ((0, 0), (2, 0), LineAxis::Rows, None),
+    ];
+    for (start, end, axis, lands) in cases {
+        let (mut state, table) = labelled(3, 3);
+        let outcome = state.handle_command(ProseCommand::DeleteTableLines {
+            table_id: block_id(table),
+            start: pos(start),
+            end: pos(end),
+            axis,
+        });
+        let caret = outcome.display.iter().find_map(|event| match event {
+            ProseEvent::CaretPlaced { block, offset } => {
+                assert_eq!(*offset, Pos::<DocChar>::ZERO);
+                state.text_of(block)
+            }
+            _ => None,
+        });
+        assert_eq!(caret.as_deref(), lands, "{start:?} {end:?} {axis:?}");
+    }
 }

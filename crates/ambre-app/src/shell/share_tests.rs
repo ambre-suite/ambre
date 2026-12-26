@@ -72,6 +72,31 @@ async fn a_member_who_does_not_own_the_document_leaves_it_from_their_row() {
     root.remove();
 }
 
+/// `SYNC-392`: a role picked on the row of a member asks the relay for that
+/// role, for that member, on this document.
+#[wasm_bindgen_test]
+fn a_role_picked_on_a_row_asks_for_that_role() {
+    let (root, sent, document_id) = mount(1);
+    let roles = root.query_selector_all("select").unwrap();
+    let role: web_sys::HtmlSelectElement = roles.item(1).unwrap().dyn_into().unwrap();
+    role.set_value("viewer");
+    role.dispatch_event(&web_sys::Event::new("change").unwrap())
+        .unwrap();
+    let sent = sent.get_untracked();
+    assert!(
+        matches!(
+            sent[..],
+            [RestCommand::UpdateDocumentMemberRole {
+                document_id: d,
+                user_id,
+                role: Role::Viewer,
+            }] if d == document_id && user_id == Id::from_bytes([2; 16])
+        ),
+        "{sent:?}"
+    );
+    root.remove();
+}
+
 /// `SYNC-142`: an owner's own row offers no departure and no revoke.
 #[wasm_bindgen_test]
 fn an_owner_is_offered_no_departure() {
@@ -95,6 +120,41 @@ fn each_row_offers_the_action_its_owner_may_take() {
     assert_eq!(row_action(me, Role::Viewer, Some(me)), RowAction::Leave);
     assert_eq!(row_action(me, Role::Owner, Some(me)), RowAction::None);
     assert_eq!(row_action(me, Role::Editor, None), RowAction::Revoke);
+}
+
+/// `SYNC-393`, `CHROME-073`: a press on Share asks the relay for the members.
+/// An address typed there and submitted asks for the key of that invitee
+/// alone: nothing is shared yet.
+#[wasm_bindgen_test]
+async fn the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee() {
+    let mut page = crate::shell::trame_page::Page::open().await;
+    let id = page.document_id();
+    page.asked.clear();
+    page.press_on(".ambre-header-end .ambre-primary-button")
+        .await;
+    assert!(
+        matches!(page.asked[..], [RestCommand::ListDocumentMembers { document_id }] if document_id == id),
+        "{:?}",
+        page.asked
+    );
+    page.asked.clear();
+    page.type_in(".ambre-share-input", " bob@example.org ")
+        .await;
+    page.press_on(".ambre-share-invite button").await;
+    let [
+        RestCommand::FetchInviteeKey {
+            document_id,
+            invitee_email,
+        },
+    ] = &page.asked[..]
+    else {
+        panic!("the key of the invitee alone: {:?}", page.asked);
+    };
+    assert_eq!(*document_id, id);
+    assert_eq!(*invitee_email, ambre_bus::Email::from("bob@example.org"));
+    // The hold of an open modal outlives the page, and the tests that follow
+    // would run under it.
+    page.close_dialog().await;
 }
 
 /// `SYNC-245`: the dialog shows the link of the last invite of the

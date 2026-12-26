@@ -381,18 +381,25 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // icon (`CHROME-324`, `CHROME-413`). A press merges the range. A lone
     // cell has nothing to merge or split, so both halves are off on it
     // (`CHROME-478`). The arrow opens merge horizontally, merge vertically
-    // and unmerge, in text with their icons (`CHROME-419`).
+    // and unmerge, in text with their icons (`CHROME-419`). Over one merged
+    // cell the arrow offers unmerge alone (`TRAME-UI-291`).
     // The shared controls hand one neutral edit, which the sheet turns into
     // one style patch or one command (`CHROME-648`).
     let on_edit = Callback::new(move |edit: CellEdit| match cell_action(edit) {
         CellAction::Style(patch) => on_style.run(patch),
         CellAction::Command(id) => on_command.run(id),
     });
+    let lone_merge = Memo::new(move |_| {
+        shape.get() == panel::SelectionShape::Cell
+            && style.merged.get() == crate::message::Merge::Merged
+    });
     let merge_row = move || {
+        let lone_merge = lone_merge.get();
         let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
         let options = panel::MERGE_VARIANTS
             .into_iter()
             .zip(MERGE_OPTIONS)
+            .filter(|&(id, _)| !lone_merge || id == registry::UNMERGE)
             .filter_map(|(id, gesture)| find(id).map(|c| (c, gesture)))
             .collect::<Vec<_>>();
         let can_merge = Signal::derive(move || match shape.get() {
@@ -407,6 +414,9 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         options=options
                         icon_of=super::icons::of
                         availability=can_merge
+                        arrow=Signal::derive(move || {
+                            if lone_merge { Availability::Enabled } else { can_merge.get() }
+                        })
                         on_edit=on_edit
                     />
                 </Field>
@@ -509,8 +519,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             <Field label=title(panel::BORDERS)>
                 <span class="ambre-kit-control" data-reach=reach(panel::BORDERS)>
                     <BorderGrid line=style.border_line colour=style.border_color on_edit=on_edit />
-                    <BorderColour colour=style.border_color />
-                    <BorderLineList line=style.border_line />
+                    <BorderColour
+                        colour=style.border_color
+                        on_pick=Callback::new(move |c| style.border_color.set(c))
+                    />
+                    <BorderLineList
+                        line=style.border_line
+                        on_pick=Callback::new(move |l| style.border_line.set(l))
+                    />
                 </span>
             </Field>
             <Field label=ambre_commands::tr!("Alignment")>
@@ -532,10 +548,15 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 // The wrap is a list whose button previews the current
                 // choice (`CHROME-399`).
                 <span class="ambre-kit-control" data-reach=reach(panel::WRAP)>
-                    <WrapList style=style on_style=on_style />
+                    <WrapList
+                        wrap=style.wrap
+                        on_pick=Callback::new(move |wrap| {
+                            on_style.run(StylePatch { wrap: Some(wrap), ..Default::default() })
+                        })
+                    />
                 </span>
             </Field>
-            {merge_row()}
+            {merge_row}
         }
         .into_any()
     };
@@ -682,14 +703,32 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 .unwrap_or_default()
         })
     };
-    PanelContent {
+    // A reader still opens a filter view, which is theirs alone, and reads
+    // the threads of the cell (`CHROME-698`).
+    let read = Signal::derive(move || {
+        let views = (!data.views.with(|v| v.views.is_empty())).then(|| {
+            PanelSection::new(
+                panel::SORT_FILTER,
+                ambre_commands::tr!("Filter views"),
+                icondata::LuFunnel,
+                move || super::data_panel::filter_views(data, on_data),
+            )
+        });
+        let threads = shown.with(|keys| keys.contains(&panel::COMMENTS));
+        views
+            .into_iter()
+            .chain(threads.then(|| section_of(panel::COMMENTS)).flatten())
+            .collect::<Vec<_>>()
+    });
+    let written = PanelContent {
         title: Signal::derive(move || selection.with(PanelSelection::title)),
         subtitle: Signal::derive(move || {
             let name = sheet_name();
             selection.with(|s| s.subtitle(&name))
         }),
         sections,
-    }
+    };
+    ambre_chrome::PageAccess::here().panel(written, read)
 }
 
 /// The horizontal alignments a sheet cell offers. Auto shows as the side it

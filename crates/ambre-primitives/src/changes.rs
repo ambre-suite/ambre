@@ -64,6 +64,27 @@ pub fn scope(root: &Path) -> Result<Scope, String> {
     Ok(select(&changes, &members(root)?))
 }
 
+/// The scope of a run over the crates `names` alone.
+///
+/// # Errors
+///
+/// A message when cargo cannot answer, or when a name is no member.
+pub fn only(root: &Path, names: &[&str]) -> Result<Scope, String> {
+    let members: std::collections::BTreeMap<CrateName, String> = members(root)?
+        .into_iter()
+        .map(|member| (member.name, member.dir))
+        .collect();
+    let read: std::collections::BTreeSet<CrateName> =
+        names.iter().map(|name| CrateName::new(name)).collect();
+    if let Some(gone) = read.iter().find(|name| !members.contains_key(name)) {
+        return Err(format!(
+            "{} is no member of the workspace, so the gate cannot read it, and fails closed",
+            gone.as_str()
+        ));
+    }
+    Ok(Scope::Crates { read, members })
+}
+
 /// The workspace members, each with its directory below `root`.
 fn members(root: &Path) -> Result<Vec<Member>, String> {
     let graph = Graph::parse(&metadata(root)?)?;

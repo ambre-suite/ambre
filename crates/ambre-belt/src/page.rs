@@ -10,6 +10,10 @@ use crate::driver::{Browser, Engine as BrowserEngine};
 use crate::relay::Relay;
 use crate::serve;
 
+/// A document shared, and its invite link.
+#[path = "page_share.rs"]
+mod share;
+
 /// How long the application may take to boot in a headless browser. The wasm
 /// compiles there with no cache, and the canvas draws on a software device.
 pub const BOOT: Duration = Duration::from_secs(60);
@@ -22,6 +26,9 @@ pub struct Page {
     pub browser: Browser,
     pub origin: String,
     pub downloads: PathBuf,
+    /// The sockets of a page [`Page::home`] serves. Any other page takes no
+    /// cut from it.
+    pub link: serve::Link,
     /// Held so the relay outlives every page in front of it. A page of a
     /// stack that runs apart holds none.
     _relay: Option<Arc<Relay>>,
@@ -81,13 +88,16 @@ impl Page {
     pub async fn home(relay: Arc<Relay>) -> Self {
         let downloads = std::env::temp_dir().join(format!("belt-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&downloads).expect("a download directory");
-        let origin = serve::spawn(serve::dist_dir(), relay.base.clone(), relay.exchange).await;
+        let link = serve::Link::default();
+        let origin =
+            serve::spawn_over(serve::dist_dir(), relay.base.clone(), relay.exchange, &link).await;
         let browser = Browser::start(&downloads).await;
         browser.goto(&format!("{origin}/")).await;
         Self {
             browser,
             origin,
             downloads,
+            link,
             _relay: Some(relay),
         }
     }
@@ -104,6 +114,7 @@ impl Page {
             browser,
             origin: origin.to_owned(),
             downloads,
+            link: serve::Link::default(),
             _relay: None,
         }
     }
@@ -114,6 +125,7 @@ impl Page {
             browser,
             origin,
             downloads,
+            link: serve::Link::default(),
             _relay: Some(relay),
         }
     }
@@ -125,140 +137,6 @@ impl Page {
                 .as_ref()
                 .expect("a page served by the belt, in front of its own relay"),
         )
-    }
-
-    /// Invites the user `name` to the open document as an editor, through the
-    /// share dialog, and confirms the first sight of their key. Waits until
-    /// the member list shows them. The invite link the dialog shows is kept
-    /// for [`Page::invite_link`].
-    pub async fn share_with(&self, name: &str) {
-        self.submit_invite(name).await;
-        self.browser
-            .wait_for(
-                "the key confirmation",
-                "const b = document.querySelector('.ambre-tofu-confirm'); \
-                 if (!b) return false; b.click(); return true;",
-                STEP,
-            )
-            .await;
-        self.wait_shared_with(name).await;
-    }
-
-    /// Invites `name` again, whose key this page confirmed before, so no
-    /// confirmation shows. Waits as [`Page::share_with`] does.
-    pub async fn share_again_with(&self, name: &str) {
-        self.submit_invite(name).await;
-        self.wait_shared_with(name).await;
-    }
-
-    /// Opens the share dialog and submits `name` in its invite field.
-    async fn submit_invite(&self, name: &str) {
-        let name = Value::String(name.to_owned());
-        self.browser
-            .wait_for(
-                "the share dialog",
-                &format!(
-                    "const i = document.querySelector('.ambre-share-input'); \
-                     if (!i || !i.checkVisibility()) {{ \
-                       document.querySelector('.ambre-header-end .ambre-primary-button').click(); \
-                       return false; }} \
-                     i.value = {name}; \
-                     i.dispatchEvent(new Event('input', {{ bubbles: true }})); \
-                     document.querySelector('.ambre-share-invite').requestSubmit(); \
-                     return true;"
-                ),
-                STEP,
-            )
-            .await;
-    }
-
-    /// Waits until the member list of the share dialog shows `name`, keeps
-    /// the invite link and closes the dialog.
-    async fn wait_shared_with(&self, name: &str) {
-        let name = Value::String(name.to_owned());
-        self.browser
-            .wait_for(
-                &format!("{name} among the members"),
-                &format!(
-                    "if (![...document.querySelectorAll('.ambre-share-member-name')] \
-                       .some(e => e.textContent.includes({name}))) return false; \
-                     const l = document.querySelector('.ambre-share-link-input'); \
-                     if (!l || !l.value) return false; \
-                     window.__beltInviteLink = l.value; \
-                     document.querySelector('.ambre-share-panel .ambre-dialog-actions button').click(); \
-                     return true;"
-                ),
-                STEP,
-            )
-            .await;
-    }
-
-    /// The path and the fragment of the invite link that the last
-    /// [`Page::share_with`] read off the dialog. The link is the document's
-    /// route, pinned to this page's user as the inviter (`SYNC-208`). An open with no link fails
-    /// closed (`SYNC-210`).
-    pub async fn invite_link(&self) -> String {
-        self.browser
-            .wait_for("the invite link", "return !!window.__beltInviteLink;", STEP)
-            .await;
-        let link = self
-            .browser
-            .script(
-                "const u = new URL(window.__beltInviteLink); return u.pathname + u.hash;",
-                json!([]),
-            )
-            .await;
-        link.as_str().expect("an invite link").to_owned()
-    }
-
-    /// Opens the share dialog, presses its copy button with the pointer, as a
-    /// hand does, and answers what the clipboard then holds. A click a script
-    /// dispatches carries no user activation, and Firefox refuses a clipboard
-    /// write without one (`SYNC-245`).
-    pub async fn copy_invite_link(&self) -> String {
-        let at = self
-            .browser
-            .wait_for(
-                "the copy button of the invite link",
-                "const b = document.querySelector('.ambre-share-link-copy'); \
-                 if (!b || !b.checkVisibility()) { \
-                   document.querySelector('.ambre-header-end .ambre-primary-button').click(); \
-                   return null; } \
-                 b.scrollIntoView(); \
-                 const r = b.getBoundingClientRect(); \
-                 return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];",
-                STEP,
-            )
-            .await;
-        let (x, y) = (at[0].as_i64().unwrap_or(0), at[1].as_i64().unwrap_or(0));
-        self.browser
-            .perform(json!([{ "type": "pointer", "id": "mouse",
-                "parameters": { "pointerType": "mouse" }, "actions": [
-                    { "type": "pointerMove", "x": x, "y": y },
-                    { "type": "pointerDown", "button": 0 },
-                    { "type": "pointerUp", "button": 0 },
-                ] }]))
-            .await;
-        let outcome = self
-            .browser
-            .wait_for(
-                "the outcome of the copy",
-                "const o = document.querySelector('.ambre-share-link-outcome'); \
-                 return o && o.textContent ? o.textContent : null;",
-                STEP,
-            )
-            .await;
-        assert_eq!(outcome, json!("Copied"), "the copy did not land");
-        self.browser.permit("clipboard-read").await;
-        let held = self
-            .browser
-            .script_async(
-                "const done = arguments[0]; \
-                 navigator.clipboard.readText().then(done).catch(e => done('refused: ' + e.name));",
-                json!([]),
-            )
-            .await;
-        held.as_str().expect("the text of the clipboard").to_owned()
     }
 
     /// Waits until the document's canvas is laid out.
@@ -505,6 +383,27 @@ impl Page {
             .await;
     }
 
+    /// Presses the middle of the element `selector` names, once it shows.
+    pub async fn press_on(&self, selector: &str) {
+        let at = self
+            .browser
+            .wait_for(
+                selector,
+                &format!(
+                    "const el = document.querySelector({selector:?}); if (!el) return null;\
+                     const box = el.getBoundingClientRect(); if (!box.width) return null;\
+                     return [box.x + box.width / 2, box.y + box.height / 2];"
+                ),
+                STEP,
+            )
+            .await;
+        let p = (
+            at[0].as_f64().expect("a place across"),
+            at[1].as_f64().expect("a place down"),
+        );
+        self.browser.perform(json!([drag(p, p, 0)])).await;
+    }
+
     /// Types `text` where the focus stands.
     pub async fn type_keys(&self, text: &str) {
         let keys: Vec<Value> = text
@@ -573,6 +472,9 @@ impl Page {
     /// final name, then moves the `.part` onto that name. A file is taken
     /// once two looks in a row list the same files and sizes with no partial
     /// file. A file gone between the look and the read is not finished yet.
+    ///
+    /// The file leaves the directory with the answer. Left there, it would
+    /// answer the next download of the page too.
     pub async fn download(&self) -> (String, Vec<u8>) {
         let deadline = std::time::Instant::now() + STEP;
         let mut before = Vec::new();
@@ -613,14 +515,18 @@ fn settled<'a>(before: &[(PathBuf, u64)], now: &'a [(PathBuf, u64)]) -> Option<&
         .flatten()
 }
 
-/// The name and the bytes of `path`, or `None` when the file left after the
-/// look. The browser may still be moving its partial file onto the name.
+/// Takes `path` off the directory: its name and its bytes, or `None` when the
+/// file left after the look. The browser may still be moving its partial file
+/// onto the name.
 fn take(path: &PathBuf) -> Option<(String, Vec<u8>)> {
     let name = path
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     match std::fs::read(path) {
-        Ok(bytes) => Some((name, bytes)),
+        Ok(bytes) => {
+            std::fs::remove_file(path).expect("a finished download leaves the directory");
+            Some((name, bytes))
+        }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => panic!("the downloaded file {}: {e}", path.display()),
     }

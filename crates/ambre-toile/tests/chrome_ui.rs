@@ -1137,6 +1137,46 @@ fn context_menu_multi_selection_offers_group() {
     root.remove();
 }
 
+/// `TOILE-UI-538`: the context menu holds each act of the pairs and its
+/// opposite. A press on an entry reports the command of that entry.
+#[wasm_bindgen_test]
+fn each_menu_entry_of_the_pairs_reports_its_command() {
+    let owner = Owner::new();
+    owner.set();
+    let picked = || CtxScope {
+        site: ClickSite::Selection,
+        count: Count::<Elements>::new(2),
+        locks: LockMix::Unlocked,
+        ..CtxScope::default()
+    };
+    let grouped = CtxScope {
+        groups: GroupHeld::Group,
+        ..picked()
+    };
+    let over_a_frame = CtxScope {
+        containing_frame: Some(ambre_core::Id::<ambre_core::id::Element>::from_text(
+            "frame".to_owned(),
+        )),
+        ..picked()
+    };
+    let framed = CtxScope {
+        framed: menu::FrameHeld::Framed,
+        ..picked()
+    };
+    for (scope, label, id) in [
+        (picked(), "Delete", menu::DELETE),
+        (picked(), "Group", menu::GROUP),
+        (grouped, "Ungroup", menu::UNGROUP),
+        (over_a_frame, "Add to frame", menu::ADD_TO_FRAME),
+        (framed, "Remove from frame", menu::REMOVE_FROM_FRAME),
+    ] {
+        let (root, fired) = mount_ctx_menu(scope);
+        assert!(click_ctx_item(&root, label), "{label} is in the menu");
+        assert_eq!(fired.get_untracked(), Some(id), "{label}");
+        root.remove();
+    }
+}
+
 /// `TOILE-UI-047`: a locked selection shows the Unlock row and no Lock row.
 #[wasm_bindgen_test]
 fn context_menu_locked_selection_offers_only_unlock() {
@@ -1482,7 +1522,7 @@ async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
     .unwrap();
     let menu_cmd = RwSignal::new(None);
     let handler = ToileHandler {
-        find: RwSignal::new(ambre_toile::chrome::FindPanelState::Closed),
+        find: ambre_toile::chrome::BoardFind::new(),
         tool: RwSignal::new(Tool::Select),
         menu_cmd,
         dropped: RwSignal::new(None),
@@ -1592,6 +1632,25 @@ async fn the_note_swatches_open_above_the_creation_bar() {
 /// percentage.
 #[wasm_bindgen_test]
 async fn the_palette_reports_zoom_in() {
+    assert_eq!(chosen_in_the_palette("Zoom in").await, Some(ZOOM_IN));
+}
+
+/// `TOILE-UI-538`: a press on each palette entry that sets a reaction or a
+/// link, or takes it back, reports the command of that entry.
+#[wasm_bindgen_test]
+async fn each_palette_entry_of_the_pairs_reports_its_command() {
+    for (label, id) in [
+        ("React: heart", menu::REACT_HEART),
+        ("Clear my reaction", menu::REACT_CLEAR),
+        ("Link...", ambre_toile::ui::menu_bar::LINK_SET),
+        ("Remove link", ambre_toile::ui::menu_bar::LINK_CLEAR),
+    ] {
+        assert_eq!(chosen_in_the_palette(label).await, Some(id), "{label}");
+    }
+}
+
+/// The command a press on the palette row `label` reports.
+async fn chosen_in_the_palette(label: &str) -> Option<StaticKey<Commands>> {
     let owner = Owner::new();
     owner.set();
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
@@ -1608,7 +1667,7 @@ async fn the_palette_reports_zoom_in() {
     });
     leptos::task::tick().await;
     let rows = root.query_selector_all(".ambre-palette-row").unwrap();
-    let zoom_in = (0..rows.length())
+    let row = (0..rows.length())
         .filter_map(|i| rows.item(i))
         .filter_map(|row| row.dyn_into::<web_sys::Element>().ok())
         .find(|row| {
@@ -1617,13 +1676,12 @@ async fn the_palette_reports_zoom_in() {
                 .flatten()
                 .and_then(|l| l.text_content())
                 .as_deref()
-                == Some("Zoom in")
+                == Some(label)
         })
-        .expect("a Zoom in row in the palette");
-    zoom_in.dyn_into::<web_sys::HtmlElement>().unwrap().click();
-    assert_eq!(fired.get_untracked(), Some(ZOOM_IN));
-
+        .expect("a row of that label in the palette");
+    row.dyn_into::<web_sys::HtmlElement>().unwrap().click();
     root.remove();
+    fired.get_untracked()
 }
 
 /// `mirror_event` projects the authoritative Undo/Redo availability from
@@ -1681,6 +1739,7 @@ fn selection_toolbar_delete_fires_command() {
         locks: LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
     let on_command = Callback::new(move |id: StaticKey<Commands>| fired.set(Some(id)));
@@ -1769,6 +1828,7 @@ fn the_button_bars_announce_the_registry_labels() {
         locks: LockMix::Both,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(None::<StyleModel>);
     let on_style = Callback::new(move |_e: StyleEdit| {});
@@ -1839,6 +1899,7 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
         locks: LockMix::Both,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(None::<StyleModel>);
     let on_style = Callback::new(move |_e: StyleEdit| {});
@@ -2879,6 +2940,7 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
         locks: LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(None::<StyleModel>);
     let cover = RwSignal::new(Cover::default());
@@ -3658,6 +3720,7 @@ async fn a_board_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         locks: LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(Some(styled_lone()));
     let toolbar = mount_in_container(move || {
@@ -4026,6 +4089,7 @@ fn each_bar_entry_shows_alone(kind: ambre_toile::ui::panel::PanelKind, model: St
         locks: LockMix::Both,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(Some(model));
     let toolbar = mount_in_container(move || {
@@ -4072,6 +4136,7 @@ async fn the_colour_triggers_of_the_board_bar_take_their_names_from_the_registry
         locks: LockMix::Unlocked,
         fill: None,
         mixed: Default::default(),
+        lead: None,
     }));
     let model = RwSignal::new(Some(styled(Styled::Elements)));
     let toolbar = mount_in_container(move || {
@@ -4157,7 +4222,7 @@ fn the_chord_of_import_opens_the_one_picker_of_the_board() {
           window.__ambrePicked.push(this.type + ' ' + this.accept); };";
     js_sys::eval(hook).expect("the hook");
     let handler = ambre_toile::chrome::ToileHandler {
-        find: RwSignal::new(ambre_toile::chrome::FindPanelState::Closed),
+        find: ambre_toile::chrome::BoardFind::new(),
         tool: RwSignal::new(ambre_toile::ui::Tool::Select),
         menu_cmd: RwSignal::new(None),
         dropped: RwSignal::new(None),

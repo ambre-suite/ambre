@@ -139,6 +139,7 @@ describe! {
     REMOVE_FROM_FRAME: menu::REMOVE_FROM_FRAME, words!("Remove from frame"), Some(StaticKey::<Icons>::new("selection-drag")), &[], OBJECT, ContextPanel;
     EXPORT_FRAME_PNG: menu::EXPORT_FRAME_PNG, words!("Export frame as PNG"), Some(StaticKey::<Icons>::new("file-image-outline")), &[], OBJECT, ContextPanel;
     EDIT_TEXT: menu::EDIT_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[KeyBinding::new(ModifierKeys::NONE, Key::Enter)], OBJECT, ContextPanel => words!("Edits the text of the shape");
+    SPLIT_LINES: menu::SPLIT_LINES, words!("One note per line"), Some(StaticKey::<Icons>::new("note-split")), &[], OBJECT, ContextPanel => words!("Makes one note of each line");
     SELECT_ALL: menu::SELECT_ALL, words!("Select all"), Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
     REACT_THUMBSUP: menu::REACT_THUMBSUP, words!("React: thumbs up"), Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;
     REACT_HEART: menu::REACT_HEART, words!("React: heart"), Some(StaticKey::<Icons>::new("heart")), &[], REACTION, ContextPanel;
@@ -206,6 +207,40 @@ pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.chord())
 }
 
+/// The commands that change no document: the page of a reader keeps these
+/// alone (`CHROME-696`, `CHROME-701`).
+pub const READS: &[StaticKey<Commands>] = &[
+    menu::COPY,
+    menu::SELECT_ALL,
+    menu::EXPORT_FRAME_PNG,
+    menu_bar::COMMENTS,
+    menu_bar::ZOOM_IN,
+    menu_bar::ZOOM_OUT,
+    menu_bar::ZOOM_RESET,
+    menu_bar::ZOOM_FIT,
+    menu_bar::ZOOM_TO_SELECTION,
+    menu_bar::GRID,
+    menu_bar::SNAP,
+    menu_bar::POINTER_AUTO,
+    menu_bar::POINTER_MOUSE,
+    menu_bar::POINTER_TRACKPAD,
+    menu_bar::PRESENT,
+    menu_bar::PRESENT_FROM,
+    menu_bar::PRESENT_VIEW,
+    menu_bar::SAVE_FILE,
+    menu_bar::SAVE_SEALED_FILE,
+    menu_bar::EXPORT_SVG,
+    menu_bar::EXPORT_PNG,
+    menu_bar::EXPORT_PDF,
+    menu_bar::EXPORT_PPTX,
+    menu_bar::EXPORT_SHOWCASE,
+    palette::TOOL_SELECT,
+    palette::TOOL_HAND,
+    palette::TOOL_LASER,
+    FIND,
+    PALETTE,
+];
+
 /// The commands outside the tools whose chords the launcher keymap routes:
 /// Find, the palette and Start presentation (`TOILE-UI-437`). The board
 /// decodes its other chords on the canvas, so binding them here would decode
@@ -234,6 +269,7 @@ pub fn bind_routed_keys(keymap: &mut ambre_commands::Keymap) {
 /// (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: menu_bar::IMPORT_FILE,
+    find: FIND,
     exports: &[
         export_row(
             menu_bar::EXPORT_PNG,

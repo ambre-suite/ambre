@@ -71,7 +71,7 @@ pub use crate::message::AddressError;
 pub use crate::ui::embed::{EmbedTarget, PlacedEmbed};
 pub use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts as accepts_file};
 pub use crate::ui::link::{LinkEdit, ShellNav};
-pub use find::{FindPanel, FindPanelState, FindRequest};
+pub use find::BoardFind;
 
 // The pins, the pick, the badge and the panel's filter are pure and host-tested
 // in `ui::comments` (like `ui::find`); the launcher names them through
@@ -83,7 +83,7 @@ pub use menu::context_entries_for;
 mod icons;
 /// The entry points the launcher calls on Toile.
 mod launcher;
-pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label};
+pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label, page_access};
 
 pub use palette::{ToolPalette, creation_run};
 pub use presenter::{FollowAgain, FollowChip, PresentSplit, PresenterPanel};

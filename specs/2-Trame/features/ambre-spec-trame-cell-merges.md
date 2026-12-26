@@ -28,6 +28,9 @@ eight kinds and the status values are normative in `ambre-spec-template.md`.
 | `TRAME-028` | `OBS` | A cell hidden by a merge MUST show nothing while the merge lasts. | this spec section 2, row 1 | `ambre_trame::logic::tests::group3::concurrent_value_under_merge_is_masked_then_restored`; `ambre_trame::ui::renderer::tests::draw_cells_renders_merge_master_over_its_span` | none | verified |
 | `TRAME-UI-112` | `OBS` | The fill handle MUST sit on the bottom-right corner of the merged block. | this spec section 4 | `ambre_trame::ui::grid::tests::group1::fill_handle_sits_on_merge_extent_corner` | none | verified |
 | `TRAME-IO-016` | `IO` | Merges MUST survive an import and export round trip. | this spec section 6 | `ambre_trame::logic::xlsx_tests::merges_survive_an_import_and_an_export` -- a merge read from a file is a merge of the grid, and leaves as the same range | none | verified |
+| `TRAME-UI-291` | `OBS` | Over one merged cell, the arrow of the merge button of the panel MUST be on and offer unmerge alone. | this spec section 4; `CHROME-440`; `CHROME-478` | `ambre_trame::chrome_ui::the_merge_arrow_offers_unmerge_over_one_merged_cell` -- wasm tier; `ambre_belt::trame_grid::tests::a_merged_block_pressed_alone_splits_from_each_place` -- a real press on a block left before, then the panel, the bar and the menu in turn split it | none | verified |
+| `TRAME-UI-292` | `OBS` | Over one merged cell, the range bar MUST show above the whole block, with unmerge in place of merge. | this spec section 4; `CHROME-246` | `ambre_trame::ui::view::view_tests::a_merged_block_pressed_alone_shows_the_range_bar`; `ambre_belt::trame_grid::tests::a_merged_block_pressed_alone_splits_from_each_place` | none | verified |
+| `TRAME-UI-293` | `OBS` | The context menu of a merged cell MUST offer unmerge in place of merge. | this spec section 4; `CHROME-215` | `ambre_trame::ui::commands::tests::the_menu_of_a_merged_cell_offers_unmerge_in_place_of_merge`; `ambre_trame::ui::view::view_tests::a_merged_block_pressed_alone_shows_the_range_bar` -- what the menu reads of the cell; `ambre_belt::trame_grid::tests::a_merged_block_pressed_alone_splits_from_each_place` | none | verified |
 
 ### 1.2 Merge cells
 
@@ -35,7 +38,7 @@ The user joins the selected rectangle into one block.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-130` | `POST` | The rectangle MUST carry exactly one merge entry, keyed by its top-left cell. | this spec section 3 | `ambre_trame::logic::tests::group2::merge_marks_master_span_and_blanks_covered` | none | verified |
+| `TRAME-130` | `POST` | The rectangle MUST carry exactly one merge entry, keyed by its top-left cell. | this spec section 3 | `ambre_trame::logic::tests::group2::merge_marks_master_span_and_blanks_covered`; `ambre_app::shell::trame_entries::the_merge_entries_merge_and_split` | none | verified |
 | `TRAME-027` | `FRAME` | A merge MUST NOT remove or change the text of a cell it covers. | this spec section 2, row 1 | `ambre_trame::logic::tests::group3::concurrent_value_under_merge_is_masked_then_restored` | none | verified |
 | `TRAME-131` | `FRAME` | A merge MUST NOT change a cell outside its rectangle. | derived | `ambre_trame::logic::tests::group11::a_merge_leaves_its_neighbours` -- it reads every cell around the rectangle | none | verified |
 | `TRAME-019` | `POST` | A merge over a non-empty covered cell MUST warn the user, then keep the value of the top-left cell alone. | this spec section 5; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
@@ -51,7 +54,7 @@ thread resolves it against the selection it tracks, so the active cell may sit o
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-145` | `POST` | Every merge the selection crosses MUST be split, including one the selection only clips. | this spec section 4 | `ambre_trame::logic::tests::group3::unmerge_active_splits_every_merge_in_selection`; `::unmerge_selection_grows_to_cover_straddling_merge` | none | verified |
-| `TRAME-135` | `POST` | The merge entry MUST be gone from the document. | this spec section 3 | `ambre_trame::logic::tests::group2::unmerge_restores_covered_cells` | none | verified |
+| `TRAME-135` | `POST` | The merge entry MUST be gone from the document. | this spec section 3 | `ambre_trame::logic::tests::group2::unmerge_restores_covered_cells`; `ambre_app::shell::trame_entries::the_merge_entries_merge_and_split` | none | verified |
 | `TRAME-030` | `POST` | Removing a merge MUST make every value it hid readable again, with no further edit. | this spec section 2, row 2 | `ambre_trame::logic::tests::group3::concurrent_value_under_merge_is_masked_then_restored`; `ambre_trame::logic::tests::group2::unmerge_restores_covered_cells` | none | verified |
 | `TRAME-146` | `POST` | A value the merge hid MUST take part in computation again. | this spec section 2, row 2 | `ambre_trame::logic::tests::group11::an_unmerge_returns_a_masked_value_to_the_formulas` -- a formula over the freed cell reads its value | none | verified |
 | `TRAME-UI-113` | `POST` | The selection after the split MUST cover every cell the split freed. | this spec section 4 | `ambre_trame::logic::tests::group3::unmerge_selection_grows_to_cover_straddling_merge`; `::unmerge_two_vertical_merges_selected_by_masters` | none | verified |
@@ -101,7 +104,7 @@ block. Each block is a merge of its own, under every rule above.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-318` | `POST` | Each row, or each column, of the selection MUST carry one merge entry, keyed by its first cell. | this spec section 4; `TRAME-130` | `ambre_trame::logic::tests::group3::merge_across_joins_each_row_as_one_undo_item`; `::merge_down_joins_each_column` | none | verified |
+| `TRAME-318` | `POST` | Each row, or each column, of the selection MUST carry one merge entry, keyed by its first cell. | this spec section 4; `TRAME-130` | `ambre_trame::logic::tests::group3::merge_across_joins_each_row_as_one_undo_item`; `::merge_down_joins_each_column`; `ambre_app::shell::trame_entries::the_merge_entries_merge_and_split` | none | verified |
 | `TRAME-319` | `POST` | The blocks of one gesture MUST be one undo item. | this spec section 4; `TRAME-093` | `ambre_trame::logic::tests::group3::merge_across_joins_each_row_as_one_undo_item` -- one undo takes back every row | none | verified |
 | `TRAME-322` | `POST` | The blocks of one gesture MUST reach a peer as one delta. | this spec section 4; `TRAME-094` | `ambre_trame::logic::tests::group3::merge_across_joins_each_row_as_one_undo_item` -- the gesture hands one delta out | none | verified |
 | `TRAME-323` | `FRAME` | Merging each row or each column MUST NOT change the text of any cell. | this spec section 4; `TRAME-027`, `TRAME-131` | `ambre_trame::logic::tests::group3::merge_lines_keep_every_text` -- the text of each block master and of each cell around the range reads as before | none | verified |
@@ -113,7 +116,7 @@ block. Each block is a merge of its own, under every rule above.
   `ambre-spec-budgets.md` budgets no merge operation.
 * **Boundary.** none of its own: the merge is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 43 `verified`, 2 `unimplemented`. Each frame condition is isolated. A merge
+* **Verification.** 46 `verified`, 2 `unimplemented`. Each frame condition is isolated. A merge
   reads its neighbours back, a fill reads its source back, and a selection move writes nothing
   (`TRAME-131`, `TRAME-142`, `TRAME-UI-115`). Each guard is driven down the path it refuses
   (`TRAME-137`, `TRAME-143`, `TRAME-148`), and the fill's tiles, styles and formulas are read back
@@ -203,10 +206,11 @@ Everything the user touches. The grid machinery modified here is specified elsew
 
 | Trigger | Sends | Behaviour |
 |---|---|---|
-| context menu, "Merge cells" | `StaticKey<Commands>::MergeSelection` | over the selection the Logic thread tracks. A single cell is a silent no-op; a non-empty covered cell replies `MergeRejected`, shown as a toast |
-| context menu, "Unmerge" | `StaticKey<Commands>::UnmergeActive` | over the selection the Logic thread tracks: every merge it crosses is split, and the selection grows over every freed cell. A selection crossing no merge is a no-op |
-| toolbar, the merge button | `StaticKey<Commands>::MergeSelection` | the same path: the `ToolbarAction::Merge` control reuses `merge_selection` |
-| the arrow of the merge button, "Merge horizontally" or "Merge vertically" | `MERGE_ACROSS` or `MERGE_DOWN`, to `TrameCommand::MergeSelectionLines` | over the selection the Logic thread tracks: one block per row or per column, in one commit. A line of one cell is skipped; a non-empty covered cell replies `MergeRejected` and writes nothing |
+| context menu, "Merge cells" | `StaticKey<Commands>::MergeSelection` | over the selection the Logic thread tracks. A single cell is a silent no-op; a non-empty covered cell replies `MergeRejected`, shown as a toast (`TRAME-130`) |
+| context menu, "Unmerge" | `StaticKey<Commands>::UnmergeActive` | over the selection the Logic thread tracks: every merge it crosses is split, and the selection grows over every freed cell. A selection crossing no merge is a no-op (`TRAME-135`) |
+| panel, range bar or context menu, over one merged cell | `StaticKey<Commands>::UnmergeActive` | a press on a block selects its master alone. The arrow of the merge button offers unmerge alone, and the bar and the menu show Unmerge in place of Merge (`TRAME-UI-291` to `TRAME-UI-293`) |
+| toolbar, the merge button | `StaticKey<Commands>::MergeSelection` | the same path: the `ToolbarAction::Merge` control reuses `merge_selection` (`TRAME-130`) |
+| the arrow of the merge button, "Merge horizontally" or "Merge vertically" | `MERGE_ACROSS` or `MERGE_DOWN`, to `TrameCommand::MergeSelectionLines` | over the selection the Logic thread tracks: one block per row or per column, in one commit. A line of one cell is skipped; a non-empty covered cell replies `MergeRejected` and writes nothing (`TRAME-318`) |
 
 Both carry no geometry. The DOM context menu dispatches a bare `StaticKey<Commands>`, and the Logic thread
 resolves it against the active cell and selection it already tracks.

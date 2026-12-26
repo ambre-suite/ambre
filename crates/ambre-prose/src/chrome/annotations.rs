@@ -3,7 +3,7 @@
 //! (`features/ambre-spec-prose-comments.md section 4`,
 //! `features/ambre-spec-prose-track-changes.md section 4`).
 
-use crate::message::SuggestionKind;
+use crate::message::SuggestionChange;
 use crate::ui::annotate::AnnotationIntent;
 use ambre_chrome::For;
 use ambre_core::id::{Comment, Id};
@@ -97,6 +97,7 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                     }).collect_view()
                 })}
             </button>
+            <ambre_chrome::WriterOnly>
             <div class="ambre-prose-thread-actions">
                 <input
                     type="text"
@@ -134,6 +135,7 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                     {ambre_commands::tr!("Resolve")}
                 </button>
             </div>
+            </ambre_chrome::WriterOnly>
         </div>
     }
 }
@@ -146,12 +148,16 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
         let origin = signals.canvas_origin.get();
         signals.hovered.get().map(|hovered| {
             let suggestion_id = hovered.suggestion_id;
-            let (accept, reject) = match hovered.kind {
-                SuggestionKind::Insertion => (
+            let (accept, reject) = match hovered.change {
+                SuggestionChange::Insertion => (
                     ambre_commands::tr!("Accept the insertion"),
                     ambre_commands::tr!("Reject the insertion"),
                 ),
-                SuggestionKind::Deletion => (
+                SuggestionChange::Replacement => (
+                    ambre_commands::tr!("Accept the replacement"),
+                    ambre_commands::tr!("Reject the replacement"),
+                ),
+                SuggestionChange::Deletion => (
                     ambre_commands::tr!("Accept the deletion"),
                     ambre_commands::tr!("Reject the deletion"),
                 ),

@@ -6,14 +6,14 @@
 //! (`PROSE-FEAT-035`). Every offset is a count of code points, the unit a
 //! block's text is indexed in (`PROSE-045`).
 
-use crate::message::{DocChar, FindRefusal, FindReveal};
+use crate::message::{DocChar, FindRefusal, FindReveal, SuggestionKind};
 use ambre_bus::app::find::{FindQuery, Match};
 use ambre_core::StepDirection;
 use ambre_core::index::Delta;
 use ambre_core::index::{Len, Pos, Span};
 use loro::TreeID;
 
-use crate::logic::document;
+use crate::logic::document::{self, suggest};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{FindMatch, FindOptions, ProseEvent, ProseRefusal};
 
@@ -116,12 +116,27 @@ impl ProseState {
                 let text = document::get_block_text(&self.doc, &id).to_string();
                 match_offsets(&text, query)
                     .into_iter()
+                    .filter(move |range| !self.is_settled(&id, *range))
                     .map(move |range| FindMatch {
                         block_id: block_id(id),
                         range,
                     })
             })
             .collect()
+    }
+
+    /// Whether this session suggests, and the text of `range` is suggested
+    /// for deletion already: a replacement has nothing left to propose there
+    /// (`PROSE-FEAT-491`).
+    fn is_settled(&self, block: &TreeID, range: Span<DocChar>) -> bool {
+        self.is_suggesting()
+            && suggest::runs(&self.doc, block, range.start, range.end)
+                .iter()
+                .all(|run| {
+                    run.marks
+                        .iter()
+                        .any(|(kind, _)| *kind == SuggestionKind::Deletion)
+                })
     }
 
     /// Open a search. It reads the document and writes nothing
@@ -171,8 +186,9 @@ impl ProseState {
         }])
     }
 
-    /// Replace the current match, then search again: the index stays where it
-    /// was, on the match that followed the one replaced (`PROSE-FEAT-153`).
+    /// Replace the current match, then search again. The walk goes to the
+    /// first match past the text just written, and wraps (`FIND-011`). That
+    /// text may hold the query, and it is not replaced twice.
     pub(super) fn replace_one(&mut self, replacement: &str) -> ProseOutcome {
         let Some(session) = self.find.as_ref() else {
             return Self::err_no_search();
@@ -188,14 +204,27 @@ impl ProseState {
         // A collaborator's change may have moved or removed the match since
         // the view saw it. A range no fresh search reports is not replaced:
         // the view gets the fresh list instead.
-        if !self.find_all(&session.query).contains(&hit) {
-            return ProseOutcome::display_only(self.refresh_matches(at));
+        let fresh = self.find_all(&session.query);
+        if !fresh.contains(&hit) {
+            return ProseOutcome::display_only(self.refresh_matches(|_| at));
         }
-        if let Err(outcome) = self.replace_range(&tree_id(hit.block_id), hit.range, replacement) {
-            return outcome;
-        }
+        // The write moves no match of an earlier block.
+        let before = fresh.iter().position(|m| m.block_id == hit.block_id);
+        let end = match self.rewrite(&hit, replacement) {
+            Ok(end) => end,
+            Err(outcome) => return outcome,
+        };
+        let next = |matches: &[FindMatch]| {
+            let passed = matches
+                .iter()
+                .filter(|m| m.block_id == hit.block_id && m.range.start < end)
+                .count();
+            Some(Pos::<Match>::from_usize(
+                before.unwrap_or_default() + passed,
+            ))
+        };
         let mut outcome = self.commit_with(Vec::new());
-        outcome.display.extend(self.refresh_matches(at));
+        outcome.display.extend(self.refresh_matches(next));
         outcome
     }
 
@@ -209,21 +238,46 @@ impl ProseState {
         // change, and a stale range would replace the wrong characters.
         let matches = self.find_all(&session.query);
         if matches.is_empty() {
-            return ProseOutcome::display_only(self.refresh_matches(None));
+            return ProseOutcome::display_only(self.refresh_matches(|_| None));
         }
         for hit in matches.iter().rev() {
-            if let Err(outcome) = self.replace_range(&tree_id(hit.block_id), hit.range, replacement)
-            {
+            if let Err(outcome) = self.rewrite(hit, replacement) {
                 return outcome;
             }
         }
         let mut outcome = self.commit_with(Vec::new());
-        outcome.display.extend(self.refresh_matches(None));
+        outcome.display.extend(self.refresh_matches(|_| None));
+        outcome.display.push(ProseEvent::ReplaceDone {
+            replaced: Len::<Match>::of(matches.len()),
+            mode: self.edit_mode,
+        });
         outcome
     }
 
-    /// Delete one range of one block and insert the replacement in its place,
+    /// Rewrite one match, uncommitted, and answer where the new text ends.
+    /// While suggesting, the new text is a suggestion (`PROSE-FEAT-492`).
+    fn rewrite(
+        &mut self,
+        hit: &FindMatch,
+        replacement: &str,
+    ) -> Result<Pos<DocChar>, ProseOutcome> {
+        let block = tree_id(hit.block_id);
+        if self.is_suggesting() {
+            return self.propose_replace(&block, hit.range, replacement);
+        }
+        self.replace_range(&block, hit.range, replacement)?;
+        let written = ambre_core::char_len(replacement).as_axis::<DocChar>();
+        Ok(hit.range.start + written)
+    }
+
+    /// Put the replacement in the place of one range of one block,
     /// uncommitted.
+    ///
+    /// It goes in after the first character of the range, before anything is
+    /// deleted, so it takes the marks of that character (`PROSE-FEAT-486`). A
+    /// link or a thread that ends there grows over nothing, so it is written
+    /// again over the replacement.
+    /// It takes no suggestion, as typed text takes none (`PROSE-FEAT-266`).
     pub(super) fn replace_range(
         &mut self,
         id: &TreeID,
@@ -237,24 +291,43 @@ impl ProseState {
         if end > body.len_unicode() || start > end {
             return Err(Self::err_bad_range());
         }
-        if start < end {
-            body.delete(start, end - start).map_err(Self::err_write)?;
+        let len = ambre_core::char_len(replacement).as_axis::<DocChar>();
+        let written = Span::<DocChar>::from_len(Pos::from_usize((start + 1).min(end)), len);
+        let (at, after) = (written.start.to_usize(), written.end.to_usize());
+        if !written.is_empty() {
+            let first = suggest::anchors(&body, Span::<DocChar>::new(range.start, written.start))
+                .map_err(Self::err_write)?;
+            body.insert(at, replacement).map_err(Self::err_write)?;
+            suggest::strip_inherited(&body, written).map_err(Self::err_write)?;
+            let taken = suggest::anchors(&body, written).map_err(Self::err_write)?;
+            for (key, value) in first {
+                if !taken.iter().any(|(held, _)| *held == key) {
+                    body.mark(at..after, &key, value).map_err(Self::err_write)?;
+                }
+            }
         }
-        if !replacement.is_empty() {
-            body.insert(start, replacement).map_err(Self::err_write)?;
+        // The end first, so the start of the range does not move.
+        for (from, count) in [(after, end - at), (start, at - start)] {
+            if count > 0 {
+                body.delete(from, count).map_err(Self::err_write)?;
+            }
         }
         Ok(())
     }
 
     /// Search again under the same query after a write, and answer with the
-    /// new list. The index is kept when it still names a match.
-    fn refresh_matches(&mut self, keep: Option<Pos<Match>>) -> Vec<ProseEvent> {
+    /// new list. `keep` reads the index off that list, and one past its end
+    /// wraps to the first match.
+    fn refresh_matches(
+        &mut self,
+        keep: impl FnOnce(&[FindMatch]) -> Option<Pos<Match>>,
+    ) -> Vec<ProseEvent> {
         let Some(query) = self.find.as_ref().map(|s| s.query.clone()) else {
             return Vec::new();
         };
         let matches = self.find_all(&query);
         let count = Len::<Match>::of(matches.len());
-        let current = match keep {
+        let current = match keep(&matches) {
             Some(at) if at < count.as_end() => Some(at),
             _ if !count.is_zero() => Some(Pos::<Match>::ZERO),
             _ => None,
