@@ -24,7 +24,6 @@ impl fmt::Debug for ProseCommand {
             };
         }
         match self {
-            Self::Noop => f.write_str("Noop"),
             Self::Sync { seen } => fields!("Sync", seen),
             Self::InsertText {
                 block_id,
@@ -46,9 +45,6 @@ impl fmt::Debug for ProseCommand {
                 range,
                 key,
             } => fields!("RemoveMark", block_id, range, key),
-            Self::ClearInlineMarks { block_id, range } => {
-                fields!("ClearInlineMarks", block_id, range)
-            }
             Self::InsertBlock {
                 parent_id,
                 after_id,
@@ -61,9 +57,6 @@ impl fmt::Debug for ProseCommand {
                 new_parent,
                 after_id,
             } => fields!("MoveBlock", block_id, new_parent, after_id),
-            Self::SetBlockStyle { block_id, style_id } => {
-                fields!("SetBlockStyle", block_id, style_id)
-            }
             Self::SetHeadingLevel { block_id, level } => {
                 fields!("SetHeadingLevel", block_id, level)
             }
@@ -409,8 +402,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::ListStyles
             | Self::CountWords
             | Self::UpdateCursor { .. } => ambre_bus::Traffic::Lossy,
-            Self::Noop
-            | Self::Sync { .. }
+            Self::Sync { .. }
             | Self::ReadBlockKind { .. }
             | Self::InsertText { .. }
             | Self::DeleteText { .. }
@@ -419,11 +411,9 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SplitBlock { .. }
             | Self::ApplyMark { .. }
             | Self::RemoveMark { .. }
-            | Self::ClearInlineMarks { .. }
             | Self::InsertBlock { .. }
             | Self::DeleteBlock { .. }
             | Self::MoveBlock { .. }
-            | Self::SetBlockStyle { .. }
             | Self::SetHeadingLevel { .. }
             | Self::SetCodeLang { .. }
             | Self::SetListStyle { .. }
@@ -540,8 +530,7 @@ impl ProseCommand {
     pub fn is_mutating(&self) -> bool {
         !matches!(
             self,
-            Self::Noop
-                | Self::Sync { .. }
+            Self::Sync { .. }
                 | Self::UpdateCursor { .. }
                 | Self::CountWords
                 | Self::ShowPages { .. }
@@ -593,7 +582,6 @@ impl ProseCommand {
     #[must_use]
     pub fn name(&self) -> StaticKey<CommandNames> {
         StaticKey::new(match self {
-            Self::Noop => "nothing",
             Self::Sync { .. } => "catching up",
             Self::InsertText { .. } | Self::Typeset(_) => "typing",
             Self::CopyRange { .. } | Self::CopyPicture(..) => "copying",
@@ -603,11 +591,9 @@ impl ProseCommand {
             Self::SplitBlock { .. } => "splitting the block",
             Self::ApplyMark { .. } => "applying the style",
             Self::RemoveMark { .. } => "removing the style",
-            Self::ClearInlineMarks { .. } => "clearing the styles",
             Self::InsertBlock { .. } => "inserting a block",
             Self::DeleteBlock { .. } => "deleting the block",
             Self::MoveBlock { .. } => "moving the block",
-            Self::SetBlockStyle { .. } => "setting the block style",
             Self::SetHeadingLevel { .. } => "setting the heading level",
             Self::SetListStyle { .. } => "setting the list style",
             Self::StartTypedList { .. } => "starting a list",

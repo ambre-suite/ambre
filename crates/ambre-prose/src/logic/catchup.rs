@@ -344,10 +344,6 @@ impl ProseState {
                 range: sync.range(block_id, range),
                 key,
             },
-            ProseCommand::ClearInlineMarks { block_id, range } => ProseCommand::ClearInlineMarks {
-                block_id,
-                range: sync.range(block_id, range),
-            },
             ProseCommand::FormatSelection {
                 anchor,
                 focus,

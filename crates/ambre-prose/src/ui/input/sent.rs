@@ -101,12 +101,10 @@ impl Sent {
             // They write marks, styles or attributes over blocks that stay.
             ProseCommand::ApplyMark { .. }
             | ProseCommand::RemoveMark { .. }
-            | ProseCommand::ClearInlineMarks { .. }
             | ProseCommand::FormatSelection { .. }
             | ProseCommand::ClearSelectionMarks { .. }
             | ProseCommand::MarkSelection { .. }
             | ProseCommand::ClearSourceProperty { .. }
-            | ProseCommand::SetBlockStyle { .. }
             | ProseCommand::SetCodeLang { .. }
             | ProseCommand::SetListStyle { .. }
             | ProseCommand::SetParagraphStyle { .. }
@@ -168,7 +166,6 @@ impl Sent {
             | ProseCommand::RetryImageLoad { .. }
             | ProseCommand::Interop(_)
             // They read, search or tell the view's state, and write nothing.
-            | ProseCommand::Noop
             | ProseCommand::Sync { .. }
             | ProseCommand::ShowPages { .. }
             | ProseCommand::ShowBlock { .. }

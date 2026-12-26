@@ -396,14 +396,6 @@ pub enum TrameCommand {
     /// source is external). Replies with a [`DataReset`](super::super::TrameEvent::DataReset).
     PasteText { text: String },
 
-    /// Paste a typed [`ClipboardPayload`] at the tracked active cell (`trame-clipboard`).
-    /// The parameterless-geometry sibling of [`PasteRange`](TrameCommand::PasteRange). The
-    /// Logic thread resolves the target from the active cell it keeps. The toolbar/menu
-    /// Paste button reads the OS clipboard asynchronously via the Clipboard API and has no
-    /// view state. It gets the same styled, formula-reindexed paste as a native Ctrl+V. The
-    /// reindex offset is `active - payload.src`.
-    PasteClipboardAtActive { payload: ClipboardPayload },
-
     /// Autofill the `src` rectangle into `dest` (`trame-autofill`). `dest` contains `src`
     /// and extends it along a single axis (the fill handle locks to one direction); the
     /// cells of `dest \ src` are the fill region.

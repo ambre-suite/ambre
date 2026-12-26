@@ -336,7 +336,6 @@ list is `ambre-roadmap.md` E5.
 // ambre_prose::message -- the content plane. Move on a link, no serde.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ProseCommand {
-    Noop,
     /// The view has taken every text change up to `seen`; the answer is `Synced`.
     Sync          { seen: Seq<TextChangeSeq> },
 
@@ -361,7 +360,6 @@ pub enum ProseCommand {
     /// checks the value again under `key`.
     ApplyMark     { block_id: BlockId, range: Span<DocChar>, key: MarkKey, value: Option<MarkValue> },
     RemoveMark    { block_id: BlockId, range: Span<DocChar>, key: MarkKey },
-    ClearInlineMarks { block_id: BlockId, range: Span<DocChar> },
     /// Reading the styles of a selection for the format bar. It writes nothing; the answer is
     /// `SelectionMarks` (`features/ambre-spec-prose-toolbar.md`).
     ReadMarks     { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
@@ -378,7 +376,6 @@ pub enum ProseCommand {
                     init: BlockInit, style_id: Option<StyleId> },
     DeleteBlock   { block_id: BlockId },
     MoveBlock     { block_id: BlockId, new_parent: Option<BlockId>, after_id: Option<BlockId> },
-    SetBlockStyle { block_id: BlockId, style_id: StyleId },
     /// `features/ambre-spec-prose-headings.md`; the level is clamped to 1..=6.
     SetHeadingLevel { block_id: BlockId, level: Option<HeadingLevel> },
     SetCodeLang     { block_id: BlockId, lang: Option<Validated<CodeLang>> },

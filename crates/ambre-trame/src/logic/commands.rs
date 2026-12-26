@@ -395,9 +395,6 @@ impl TrameState {
                 payload,
             } => self.paste_range(CellPos::new(target_row, target_col), payload),
             TrameCommand::PasteText { text } => self.paste_text(&text),
-            TrameCommand::PasteClipboardAtActive { payload } => {
-                self.paste_range(self.active, payload)
-            }
             TrameCommand::FillRange {
                 sheet_id,
                 src,

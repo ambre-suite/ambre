@@ -120,7 +120,7 @@ impl ProseState {
         }
         match command {
             // Answered by `catch_up` before dispatch.
-            ProseCommand::Noop | ProseCommand::Sync { .. } => ProseOutcome::nothing(),
+            ProseCommand::Sync { .. } => ProseOutcome::nothing(),
             ProseCommand::ShowPages { first, last } => self.show_pages(first, last),
             ProseCommand::ShowBlock { block_id } => self.show_block(&tree_id(block_id)),
             ProseCommand::FlowWidth { width, anchor } => self.set_flow_width(width, anchor),
@@ -153,9 +153,6 @@ impl ProseState {
                 range,
                 key,
             } => self.remove_mark(&tree_id(block_id), range, &key),
-            ProseCommand::ClearInlineMarks { block_id, range } => {
-                self.clear_inline_marks(&tree_id(block_id), range)
-            }
             ProseCommand::InsertBlock {
                 parent_id,
                 after_id,
@@ -177,9 +174,6 @@ impl ProseState {
                 new_parent.map(tree_id),
                 after_id.map(tree_id),
             ),
-            ProseCommand::SetBlockStyle { block_id, style_id } => {
-                self.set_block_style(&tree_id(block_id), &style_id)
-            }
             ProseCommand::SetHeadingLevel { block_id, level } => {
                 self.set_heading_level(&tree_id(block_id), level)
             }

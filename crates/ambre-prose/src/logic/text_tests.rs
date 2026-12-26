@@ -171,10 +171,12 @@ fn enter_at_the_end_of_a_heading_opens_a_body_paragraph() {
 #[test]
 fn the_join_keeps_the_first_paragraphs_identity_and_style() {
     let (mut state, ids) = document_of(&["one", "two"]);
-    state.handle_command(ProseCommand::SetBlockStyle {
-        block_id: ids[0],
-        style_id: crate::message::StyleId::new("quote".to_owned()),
-    });
+    let tree = crate::logic::document::blocks(&state.doc);
+    crate::logic::document::node_of(&tree, &crate::logic::outcome::tree_id(ids[0]))
+        .expect("the first paragraph")
+        .insert(crate::logic::document::NodeKey::Style, "quote")
+        .expect("a style is written");
+    state.doc.commit();
     state.handle_command(ProseCommand::DeleteRange {
         anchor: (ids[0], Pos::<DocChar>::new(3)),
         focus: (ids[1], Pos::<DocChar>::ZERO),

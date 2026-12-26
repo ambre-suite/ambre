@@ -411,7 +411,9 @@ fn two_peers() -> (ProseState, ProseState) {
     let mut bob = bob;
     bob.import_snapshot(&snapshot)
         .expect("bob opens alice's document");
-    let _ = alice.handle_command(ProseCommand::Noop);
+    let _ = alice.handle_command(ProseCommand::Sync {
+        seen: ambre_core::Seq::new(1),
+    });
     (alice, bob)
 }
 
