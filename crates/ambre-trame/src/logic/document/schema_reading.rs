@@ -490,6 +490,20 @@ fn sheet_reading(
                 rule.rule
             ))
         }
+        SheetRoot::Protections => {
+            let held = reader
+                .protections_of(sheet, index)
+                .into_iter()
+                .find(|held| held.id.as_str() == key)?;
+            Some(format!(
+                "{}:{} is held by {:?}, with {:?} beside, for {:?}",
+                cell(held.rect.top_left),
+                cell(held.rect.bottom_right),
+                held.author,
+                held.terms.allowed,
+                held.terms.description
+            ))
+        }
         SheetRoot::FilterViews => {
             let (name, col, kind) = reader.saved_view_reading(sheet, key)?;
             Some(format!(

@@ -2043,9 +2043,19 @@ msgstr "Dupliquer"
 msgid "Each member of the channel is notified of this message."
 msgstr "Chaque membre du canal est notifié de ce message."
 
-#: crates/ambre-trame/src/chrome/commands.rs
-msgid "Edit blocked: {description}"
-msgstr "Modification bloquée : {description}"
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "{range} is protected. Ask the owner to let you write here."
+msgstr "{range} est protégée. Demandez au propriétaire de vous laisser y écrire."
+
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "{range} is protected: {reason}. Ask the owner to let you write here."
+msgstr "{range} est protégée : {reason}. Demandez au propriétaire de vous laisser y écrire."
+
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "{count} protected cell kept its value."
+msgid_plural "{count} protected cells kept their value."
+msgstr[0] "{count} cellule protégée a gardé sa valeur."
+msgstr[1] "{count} cellules protégées ont gardé leur valeur."
 
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Edit message"
@@ -5150,9 +5160,13 @@ msgstr "Propriété"
 msgid "protection"
 msgstr "protection"
 
-#: crates/ambre-trame/src/chrome/commands.rs
-msgid "Protection violated by a collaborator: {description}"
-msgstr "Protection enfreinte par un collaborateur : {description}"
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "A collaborator wrote in {range}, which is protected."
+msgstr "Un collaborateur a écrit dans {range}, qui est protégée."
+
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "A collaborator wrote in {range}, which is protected: {reason}."
+msgstr "Un collaborateur a écrit dans {range}, qui est protégée : {reason}."
 
 #: crates/ambre-app/src/shell/settings_dialog.rs
 msgid "Punctuation typed in Prose"

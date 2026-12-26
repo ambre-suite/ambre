@@ -27,7 +27,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-050` | `INV` | The editor MUST hold no buffer of its own: every buffer operation resolves to the shared text core. | this spec section 3 | type-level -- `CellEditor` owns a `TextEditor` and nothing else, and reaches it through `Deref` and `DerefMut`, so no second buffer can exist; `ambre_trame::ui::grid::tests::editor_parity::parity_caret_motion_and_insert`; `::parity_shift_selection`; `::parity_select_replace_and_delete`; `::parity_backspace_and_delete_forward`; `::parity_selection_collapse_on_arrows` -- the behaviour equal to the core's | none | verified |
 | `TRAME-UI-055` | `INV` | The formula bar and the in-cell editor MUST show one buffer, never two. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_bar_and_the_cell_show_one_buffer` -- without the focus the bar reads the buffer, and with it the buffer reads the bar | none | verified |
 | `TRAME-UI-155` | `INV` | An edit session MUST open on a user gesture alone. | this spec section 4 | `ambre_trame::ui::view::tests::only_a_typed_text_opens_an_edit_from_the_formula_bar` -- the decision; `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- the frame sync feeding it: the focus alone opens nothing; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
-| `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-FEAT-024` | `INV` | Protection MUST identify its author by `Id<User>`, never by `pub_key`. | this spec section 3 | type-level -- `ProtectionRecord` holds an `Id<User>` for its author and for each user allowed, and no key | none | verified |
+| `TRAME-FEAT-103` | `INV` | A protected range MUST follow its lines through an insert, a delete and a move of a line, and keep its rectangle through a sort. One with no line left goes. | this spec section 3; `TRAME-227` | `ambre_trame::logic::protections::tests::a_range_follows_its_lines` -- each edit, to a peer, then undone; `::a_range_over_whole_columns_stays_whole` | none | verified |
+| `TRAME-FEAT-107` | `CONC` | Two protections made at once MUST both stay, and a line inserted meanwhile MUST move their ranges on every peer. | this spec section 3 | `ambre_trame::logic::protections::tests::a_protection_and_a_peer_edit_at_once_converge` | none | verified |
 | `TRAME-FEAT-085` | `INV` | A `ListRange` validation MUST name its range by the lines and the sheet id it covers, so an insert, a delete and a rename keep it on the same cells. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_follows_its_lines_and_its_sheet` -- a row inserted inside the range, then the source sheet renamed | none | verified |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
 | `TRAME-UI-091` | `OBS` | The name box MUST name the selected range, and the formula bar MUST show the content of its anchor, the cell the edit will reach. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- one cell, then a range swept with `Shift` and the arrows; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
@@ -103,12 +105,16 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-FEAT-023` | `PRE` | The write MUST be judged against the user the session carries, never an identity read out of the payload. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-FEAT-023` | `PRE` | The write MUST be judged against the user the session carries, never an identity read out of the payload. | this spec section 3 | `ambre_trame::logic::protections::tests::the_author_the_allowed_and_an_owner_write` -- one workbook, four sessions | none | verified |
+| `TRAME-FEAT-104` | `POST` | The author of a protection, each user it allows and each owner of the document MUST write in its range. | this spec section 3 | `ambre_trame::logic::protections::tests::the_author_the_allowed_and_an_owner_write`; `ambre_logic::dispatch::tests::a_protection_reads_the_role_and_the_members` -- the role Sync resolves | none | verified |
 | `TRAME-FEAT-021` | `POST` | A `Warn` validation MUST allow the mutation and surface a warning alongside it. | this spec section 3 | `ambre_trame::logic::tests::group18::a_warn_rule_writes_and_warns` -- the value lands with a warning | none | verified |
 | `TRAME-FEAT-101` | `POST` | An `Info` validation MUST write the value and show the message of the rule as a plain notice. | this spec section 3 | `ambre_trame::logic::tests::group18::an_info_rule_writes_and_shows_its_message` -- the value lands, with the rule itself as the default words | none | verified |
 | `TRAME-FEAT-047` | `FRAME` | A blocked write MUST emit no CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- no delta, through the cell write and the edit commit | none | verified |
 | `TRAME-FEAT-020` | `FAIL` | A `Reject` validation MUST block the local mutation and name the rule it broke. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- the cell keeps its value and the error names the rule, the author's message or the rule itself; `ambre_trame::logic::tests::group18::each_validation_kind_admits_what_it_names` -- a list, a decimal and a whole range, a text length; `ambre_trame::logic::tests::group18::a_rule_is_stored_whole_and_replaced_by_an_overlap` -- a whole-column rule after a reload, and one rule replacing another | none | verified |
-| `TRAME-FEAT-048` | `FAIL` | A write by a user a protection does not allow MUST be blocked, and MUST answer with the protection's description. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-FEAT-048` | `FAIL` | A write by a user a protection does not allow MUST be refused, and MUST name the range and the reason its author gave. | this spec section 3 | `ambre_trame::logic::protections::tests::a_typed_value_is_refused_in_a_closed_cell`; `::a_command_over_a_closed_range_is_refused_whole` -- thirteen commands that move or join cells; `::a_command_beside_a_closed_range_lands`; `::a_cut_leaves_and_reaches_no_closed_cell`; `ambre_trame::ui::protections::tests::a_refusal_names_the_range_the_reason_and_the_cells_left` | none | verified |
+| `TRAME-FEAT-102` | `FAIL` | A batch over a protected range MUST leave each cell of it as it was, write every other cell, and count the cells it left. | this spec section 3; `TRAME-FEAT-081` | `ambre_trame::ui::protections::tests::a_refusal_names_the_range_the_reason_and_the_cells_left`; `ambre_trame::logic::protections::tests::a_batch_writes_the_open_cells_and_counts_the_others` -- a typed selection, a paste, a fill, a replace-all and a style | none | verified |
+| `TRAME-FEAT-105` | `FAIL` | A change or a removal of a protection by a user who is neither its author nor an owner of the document MUST be refused. | this spec section 3 | `ambre_trame::logic::protections::tests::the_author_and_an_owner_alone_change_a_protection` -- a user allowed to write is refused, and the author stays through a change | none | verified |
+| `TRAME-FEAT-106` | `FRAME` | An undo MUST NOT take a protection back. | `features/ambre-spec-trame-undo.md section 3` | `ambre_trame::logic::protections::tests::an_undo_leaves_a_protection` | none | verified |
 
 ### 1.8 Take in a write from a collaborator
 
@@ -119,8 +125,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-083` | `POST` | A `DateRange` validation MUST admit a value whose date serial lies between its bounds, each end admitted, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_date_rule_admits_the_dates_between_its_bounds` -- a typed date in range, one past each end, an open end, and a text | none | verified |
 | `TRAME-FEAT-084` | `POST` | A `ListRange` validation MUST admit a value equal, the case folded, to the value a cell of its range shows, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_from_a_range_admits_what_the_range_shows` -- a text, a number, a formula result, and a value the range lacks | none | verified |
 | `TRAME-FEAT-086` | `FAIL` | A `ListRange` validation over more than `LIST_RANGE_MAX_CELLS` cells, or over a sheet no tab carries, MUST be refused as not supported. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_too_large_or_off_the_workbook_is_refused` -- a whole column, and an unknown sheet id | none | verified |
-| `TRAME-FEAT-022` | `POST` | A remote delta violating a local validation or protection MUST be applied. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the peer's value stays applied | none | verified |
-| `TRAME-FEAT-050` | `POST` | A remote delta applied against a local validation or protection MUST surface a warning. | this spec section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the receiving peer is warned | none | verified |
+| `TRAME-FEAT-022` | `POST` | A remote delta violating a local validation or protection MUST be applied. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the peer's value stays applied; `ambre_trame::logic::protections::tests::a_peer_write_under_a_protection_lands_and_warns` | none | verified |
+| `TRAME-FEAT-050` | `POST` | A remote delta applied against a local validation or protection MUST surface a warning. | this spec section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the receiving peer is warned; `ambre_trame::logic::protections::tests::a_peer_write_under_a_protection_lands_and_warns` -- a write of an owner warns nobody; `ambre_trame::ui::protections::tests::a_breach_names_the_range_and_the_reason` | none | verified |
 | `TRAME-FEAT-049` | `FRAME` | Taking in a remote delta MUST NOT refuse it, whatever local rule it breaks. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the delta merges whole, whatever rule it breaks | none | verified |
 
 ### 1.9 Complete a name being typed
@@ -182,11 +188,10 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 79 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 88 `verified`, 5 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
-  validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
-  protection gate of section 3, whose handlers do nothing.
+  validation gate and the protections hold through a write, a commit and a merged delta.
 
 ---
 
@@ -318,12 +323,11 @@ A text typed on the grid replaces the cell, so its session carries no `seen`.
 * `ui/grid/cell.rs` -- `CellEditor` and its delegation to the shared core;
 * `ui/view/frame.rs` -- the formula-bar mirror and the deferred commit drain.
 
-**The gate.** Two containers declared in `ambre-spec-trame-schema.md section 3`. The validations
-are built; the protections are not:
+**The gate.** Two containers declared in `ambre-spec-trame-schema.md section 3`:
 
 | Container | Keyed by | Holds |
 |---|---|---|
-| `protections_{sheet}` | the two corners of the range | the owner, the users it also allows, and a description |
+| `protections_{sheet}` | a minted id | the range, its author, the users it also allows, and the reason |
 | `validations_{sheet}` | the cell key of the top-left cell | the extent from it, the predicate, what a failure does, and the message to show |
 
 A rule over a whole column materializes its top-left cell alone, never the column. A new rule
@@ -367,9 +371,9 @@ rule.
 
 **Steps, when a local write reaches the Logic thread:**
 
-1. find the protection covering the cell; a cell no protection covers passes (not built);
-2. refuse the write when this user is neither the owner nor allowed, and reply with the description
-   (`TRAME-FEAT-023`);
+1. find the protection covering the cell; a cell no protection covers passes;
+2. refuse the write when this user is not one `TRAME-FEAT-104` names, and reply with the range and
+   the reason (`TRAME-FEAT-048`). A batch leaves the cell and goes on (`TRAME-FEAT-102`);
 3. find the validation covering the cell, and test the value against it;
 4. refuse the write on a failing `Reject` rule, and emit no delta (`TRAME-FEAT-020`);
 5. write, and add a warning to the reply, on a failing `Warn` rule (`TRAME-FEAT-021`). A failing
@@ -381,6 +385,26 @@ rule.
    first message when no rule warned (`TRAME-FEAT-081`, `TRAME-FEAT-082`);
 7. continue into the ordinary path: mutate, recompute, broadcast.
 
+**Protections.** A protection guards against a mistake and is no access right. To keep a person
+from writing, an owner makes them a viewer. Its range is a reference in the stored form of a formula,
+so each corner names its lines (`TRAME-FEAT-103`). A cell under two protections is open to a user
+both allow.
+
+A command that moves or joins cells changes all of them or none, so it is refused whole:
+
+| Command | Refused when |
+|---|---|
+| a delete of rows or columns, a sort | one of its lines crosses a closed range |
+| an insert, a move of a line | the line lands between two lines of a closed range, or leaves it |
+| a merge, an unmerge, a link, a cut | one of its cells is closed |
+| a delete of a sheet | the sheet holds a closed range |
+
+A line inserted beside a range, a size, a filter, a name, a comment and a rule pass. An undo and a
+redo pass too: a user takes back their own writes alone.
+
+The Sync thread resolves the role of this user, and the members the relay lists name the other
+owners. Until they are listed, a peer's write raises no warning, for the peer may be an owner.
+
 **Steps, when a remote delta arrives:** the delta is applied first and tested afterwards. The
 test uses the author the Sync thread resolved and handed down, never an identity read out of the
 payload. A
@@ -388,6 +412,8 @@ violation raises a warning and changes nothing else (`TRAME-FEAT-022`, `TRAME-FE
 is the `Id<User>` the session carries, never a public key, which rotates (`TRAME-FEAT-024`).
 
 **Code.** `logic/validations.rs` holds the store and the warning a merged delta raises.
+`logic/protections.rs` holds the same for the protections, and `logic/protection_gate.rs` the refusal
+of a whole command.
 
 `logic/data_rules.rs` answers what the panel lists. `RequestDataRules { scope }` answers with
 `DataRules`. It holds the first validation, in the order of the gate, whose range meets the
@@ -405,8 +431,7 @@ view raises the intent with the bottom-left corner of the cell, and the launcher
 A pick sends one `SetCellsBatch` of one cell, so one undo takes it back (`TRAME-UI-248`).
 
 `logic/validation_gate.rs` holds the gate every local write path takes, and the values of a list
-from a range. `chrome/commands.rs` turns each event into a toast. The
-protection commands still answer with an empty outcome.
+from a range. `chrome/commands.rs` turns each event into a toast.
 
 ---
 
@@ -535,7 +560,8 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 | A refusal answers, and never stays silent | dropping the write with no reply | a write that vanishes teaches the user that the application is unreliable; a message naming the rule teaches the rule |
 | A remote delta is applied even when it violates a local rule | refusing the remote delta | it breaks convergence, leaving two peers on two documents, which costs more than a value out of range. So a rule is an input aid, never an integrity barrier, and the configuration surface must say so |
 | Protection is enforced by the client, not by the server | a server-side check | it would need the plaintext. The relay is blind and holds ciphertext, so it cannot read a range, let alone judge a write against one. A modified client can therefore bypass a protection, and the invitation surface must say so |
-| A protection names its owner by user, not by device key | storing the public key, which is what the earlier design carried | a device key rotates when a member is revoked, and every protection naming one would then refuse its own owner |
+| Two protections of one range both stay | one register per range, the last writer taking it | the terms of the first author would vanish without a word, and with them the users they let write |
+| A protection names its author by user, not by device key | storing the public key, which is what the earlier design carried | a device key rotates when a member is revoked, and every protection naming one would then refuse its own owner |
 | A filled selection is one batch command | one command per cell, in a loop | a stream of one command per cell would be one undo item per cell, and an undo of "type this everywhere" must be one step |
 | Both completions are answered on the UI thread | asking the Logic thread for the candidate list on each keystroke | a completion appears between two keystrokes, and a round trip cannot promise that. The function catalogue is fixed at compile time and the neighbouring values are already in the current window |
 
@@ -565,10 +591,10 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **The pointer maps to one line.** `editor_local_point` returns a local `y` of zero, so a click in
   a multi-line cell resolves against the first line. `Alt+Enter` and the up and down caret moves are
   built, which is what makes the gap visible.
-* **The protection gate is decided and unbuilt** (`TRAME-FEAT-023`, `TRAME-FEAT-024`,
-  `TRAME-FEAT-048`). Its handlers return an empty outcome, so a protection never blocks a user. The
-  validation gate is built, and no surface yet offers to create a rule: an Excel import writes one,
-  and the command does.
-* **A structural delete passes no gate.** A cell write, an edit commit, a paste, a fill and a
-  replace-all take it. A delete of a row moves values under a rule, and no rule states whether it
-  must.
+* **No surface protects a range yet.** The command does. The section of the panel lands with the
+  Range protection Story (`ambre-roadmap.md`).
+* **A structural delete passes no validation.** A cell write, an edit commit, a paste, a fill and a
+  replace-all take the gate. A delete of a row moves values under a rule, and no rule states whether
+  it must.
+* **A validation does not widen.** It stores the cell of its top left and an extent. A row inserted
+  inside it leaves the last row out, and a delete of its first row drops it.

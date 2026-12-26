@@ -35,6 +35,8 @@ impl TrameState {
         gone: &[Uid],
         new: SheetIndex,
     ) -> Walk {
+        self.reanchor_names(edit, &new);
+        self.reanchor_protections(edit, &new);
         if self.engine_needs_reseed() {
             self.reanchor_every_formula(edit, &new);
             return Walk {
@@ -196,26 +198,19 @@ impl TrameState {
             text,
             placement,
         } = read;
-        let active = &self.active_sheet;
         let Some(body) = text.strip_prefix('=') else {
             return;
         };
         // Another sheet's formula reads this one only through a qualifier.
-        if sheet != active && !may_qualify(body) {
+        if *sheet != self.active_sheet && !may_qualify(body) {
             return;
         }
         let Ok(ast) = parse_formula(body) else {
             return;
         };
         let edited = |q: Option<&SheetQualifier>| match q {
-            None => sheet == active,
-            Some(SheetQualifier::Id(id)) => id == active,
-            Some(SheetQualifier::Name(name)) => {
-                self.engine_sheet_by_name
-                    .get(&name.key())
-                    .and_then(|idx| self.sheets_by_idx.get(idx.to_usize()))
-                    == Some(active)
-            }
+            None => *sheet == self.active_sheet,
+            Some(q) => self.names_active(q),
         };
         // Most formulas name no line the edit moves: those render and write
         // nothing.
@@ -226,6 +221,46 @@ impl TrameState {
         let after = render::render(&after);
         if after != body {
             let _ = map.insert(key, format!("={after}").as_str());
+        }
+    }
+
+    /// Carry the definition of each name across the edit, as a formula that
+    /// reads the same cells (`TRAME-403`).
+    fn reanchor_names(&self, edit: AxisEdit, new: &SheetIndex) {
+        if self.named.is_empty() {
+            return;
+        }
+        let map = self.doc.get_map(Root::NamedRanges.as_str());
+        let mut names: Vec<_> = self.named.keys().collect();
+        // One edit writes the same operations on every run.
+        names.sort_unstable();
+        for name in names {
+            let Some(loro::ValueOrContainer::Value(LoroValue::String(text))) =
+                map.get(name.as_str())
+            else {
+                continue;
+            };
+            let Ok(ast) = parse_formula(&text) else {
+                continue;
+            };
+            let edited = |q: Option<&SheetQualifier>| q.is_some_and(|q| self.names_active(q));
+            let after = identity::reanchor(ast, &edited, &self.index, new, edit, Placement::Placed);
+            if let Some(after) = after {
+                let _ = map.insert(name.as_str(), render::render(&after).as_str());
+            }
+        }
+    }
+
+    /// Whether `q` names the active sheet.
+    fn names_active(&self, q: &SheetQualifier) -> bool {
+        match q {
+            SheetQualifier::Id(id) => *id == self.active_sheet,
+            SheetQualifier::Name(name) => {
+                self.engine_sheet_by_name
+                    .get(&name.key())
+                    .and_then(|idx| self.sheets_by_idx.get(idx.to_usize()))
+                    == Some(&self.active_sheet)
+            }
         }
     }
 
@@ -291,6 +326,7 @@ impl TrameState {
             self.reseed_engine();
             return;
         }
+        self.place_names();
         // The active sheet's layout is lent to the engine for the call, not
         // copied, as the remote step lends it.
         let mut indices = self.other_engine_indices();
@@ -355,7 +391,7 @@ impl TrameState {
         if self.axes().move_line(from, to).is_none() {
             return TrameOutcome::display_only(vec![]);
         }
-        let edit = L::edit(LineEdit::Reorder);
+        let edit = L::edit(LineEdit::Move);
         let walk = self.reanchor_formulas(edit, &[], self.next_index(edit, None));
         self.doc.commit();
         self.after_reorder(walk)

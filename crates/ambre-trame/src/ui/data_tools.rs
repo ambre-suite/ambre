@@ -19,8 +19,8 @@ use ambre_core::{Commands, PanelSections, Rgb, StaticKey};
 use super::commands as cmd;
 use super::panel;
 use crate::message::{
-    CondFormatEntry, CondFormatKind, CondStyle, ListArrow, RuleScope, ValidationEntry,
-    ValidationKind, Weight,
+    CondFormatEntry, CondFormatKind, CondStyle, ListArrow, RuleScope, SheetProtections,
+    ValidationEntry, ValidationKind, Weight,
 };
 
 pub use super::panel::{COND_FORMATS, VALIDATION};
@@ -44,6 +44,8 @@ pub struct SelectionRules {
     pub validation: Option<ValidationEntry>,
     /// The conditional formats of `scope`.
     pub cond_formats: Vec<CondFormatEntry>,
+    /// The protections of the sheet, and the members they may name.
+    pub protections: SheetProtections,
     /// Whether the active cell shows the arrow of a list.
     pub list_arrow: ListArrow,
     /// The rules the conditional section lists: of the selection or of the

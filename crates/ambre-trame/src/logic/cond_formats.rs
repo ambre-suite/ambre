@@ -10,10 +10,12 @@ use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::shift::shift_expr;
 use crate::logic::formula::text::CellText;
-use crate::message::{CondFormatKind, CondFormatPriority, CondStyle, TrameRefusal, literal_of};
-use ambre_core::Rank;
+use crate::message::{
+    CondFormatKind, CondFormatPriority, CondStyle, Percent, Ranks, TrameRefusal, literal_of,
+};
 use ambre_core::id::CondFormat;
 use ambre_core::index::Len;
+use ambre_core::{Count, Rank, Rgb};
 use serde::{Deserialize, Serialize};
 use std::cell::OnceCell;
 
@@ -38,7 +40,10 @@ pub(in crate::logic) struct CondFormatRecord {
 pub(in crate::logic) enum StoredCondRule {
     GreaterThan(String),
     LessThan(String),
-    Between { low: String, high: String },
+    Between {
+        low: String,
+        high: String,
+    },
     Equal(String),
     Contains(String),
     StartsWith(String),
@@ -46,6 +51,24 @@ pub(in crate::logic) enum StoredCondRule {
     IsEmpty,
     IsNotEmpty,
     IsError,
+    /// The colour of each value between the lowest and the highest one of the
+    /// range. No command writes this kind or one below it yet.
+    ColorScale2 {
+        min_color: Rgb,
+        max_color: Rgb,
+    },
+    ColorScale3 {
+        min_color: Rgb,
+        mid_color: Rgb,
+        max_color: Rgb,
+    },
+    DataBar {
+        color: Rgb,
+    },
+    TopN(Count<Ranks>),
+    BottomN(Count<Ranks>),
+    TopNPercent(Bounded<Percent>),
+    BottomNPercent(Bounded<Percent>),
 }
 
 /// One conditional format of a sheet, placed at its grid rectangle.
@@ -237,7 +260,8 @@ impl TrameState {
             | CondFormatKind::DataBar { .. }
             | CondFormatKind::TopN(_)
             | CondFormatKind::BottomN(_)
-            | CondFormatKind::TopNPercent(_) => return None,
+            | CondFormatKind::TopNPercent(_)
+            | CondFormatKind::BottomNPercent(_) => return None,
         })
     }
 
@@ -503,6 +527,27 @@ impl StoredCondRule {
             Self::IsEmpty => CondFormatKind::IsEmpty,
             Self::IsNotEmpty => CondFormatKind::IsNotEmpty,
             Self::IsError => CondFormatKind::IsError,
+            Self::ColorScale2 {
+                min_color,
+                max_color,
+            } => CondFormatKind::ColorScale2 {
+                min_color,
+                max_color,
+            },
+            Self::ColorScale3 {
+                min_color,
+                mid_color,
+                max_color,
+            } => CondFormatKind::ColorScale3 {
+                min_color,
+                mid_color,
+                max_color,
+            },
+            Self::DataBar { color } => CondFormatKind::DataBar { color },
+            Self::TopN(count) => CondFormatKind::TopN(count),
+            Self::BottomN(count) => CondFormatKind::BottomN(count),
+            Self::TopNPercent(share) => CondFormatKind::TopNPercent(share),
+            Self::BottomNPercent(share) => CondFormatKind::BottomNPercent(share),
         }
     }
 }

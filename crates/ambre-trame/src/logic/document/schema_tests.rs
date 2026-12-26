@@ -1203,3 +1203,103 @@ fn a_version_16_build_refuses_a_workbook_of_anchored_formulas() {
     let mut reader = TrameState::new();
     reader.import_snapshot(&bytes).expect("version 17 reads it");
 }
+
+/// Every text of the quote prefix step goes in the order of the keys, so two
+/// peers write the same operations.
+#[test]
+fn the_quote_prefix_step_writes_in_the_order_of_the_keys() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(crate::logic::document::schema::Root::Sheets.as_str())
+        .insert(default_sheet().as_str(), "Sheet1")
+        .expect("a sheet");
+    let cells = doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str());
+    let keys: Vec<String> = (0..40_u64)
+        .map(|n| format!("{:016x}_00000000:0", n.wrapping_mul(0x9E37_79B9_7F4A_7C15)))
+        .collect();
+    for key in &keys {
+        cells.insert(key, "'text").expect("a cell");
+    }
+    doc.commit();
+    let before = doc.oplog_vv();
+    quote_prefix_v12(&doc).expect("the step runs");
+    let written = serde_json::to_value(
+        doc.export_json_updates_without_peer_compression(&before, &doc.oplog_vv()),
+    )
+    .expect("the operations read");
+    let order: Vec<&str> = written["changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|change| change["ops"].as_array())
+        .flatten()
+        .filter_map(|op| op["content"]["key"].as_str())
+        .filter(|key| key.contains(':'))
+        .collect();
+    let mut sorted: Vec<&str> = keys.iter().map(String::as_str).collect();
+    sorted.sort_unstable();
+    assert_eq!(order, sorted);
+}
+
+/// `TRAME-404`: a name of version 17 reads the cells it read, and follows
+/// them from there. A text that names no cells stays as it is.
+#[test]
+fn a_version_17_name_reads_its_cells_and_follows_them() {
+    let mut old = TrameState::new();
+    for row in 0..2 {
+        old.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), "4".to_owned());
+    }
+    old.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(2),
+        "=SUM(TOTAL)".to_owned(),
+    );
+    let doc = LoroDoc::new();
+    doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 17_i64)
+        .expect("version 17");
+    let names = doc.get_map(crate::logic::document::schema::Root::NamedRanges.as_str());
+    names.insert("TOTAL", "A1:A2").expect("a name");
+    names.insert("LOST", "nothing here").expect("a name");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 18 migrates it");
+    let total = |state: &TrameState, row| {
+        state
+            .pack_cells(crate::CellRect::cell(crate::CellPos::new(
+                Pos::new(row),
+                Pos::new(2),
+            )))
+            .remove(0)
+            .text
+    };
+    assert_eq!(total(&reader, 0), "8");
+    reader.act(crate::logic::gestures::insert(Pos::<Row>::new(0)));
+    assert_eq!(total(&reader, 1), "8");
+    let kept = reader
+        .doc
+        .get_map(crate::logic::document::schema::Root::NamedRanges.as_str())
+        .get("LOST")
+        .and_then(|v| v.into_value().ok());
+    assert_eq!(kept, Some("nothing here".into()));
+}
+
+/// `TRAME-405`: a build of version 17 would write into a protected range
+/// without a word. It refuses the workbook whole.
+#[test]
+fn a_version_17_build_refuses_a_version_18_workbook() {
+    let bytes = TrameState::new().export_snapshot();
+    let version_17 = Version::<Schema>::new(17);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..16], version_17, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_17,
+        }
+    );
+}

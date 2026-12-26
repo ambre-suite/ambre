@@ -11,9 +11,7 @@ use super::super::cells::SheetLines;
 use super::super::*;
 use super::writes::{Step, Writes};
 use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
-use crate::logic::formula::identity;
 use crate::logic::formula::relocate::{Reader, Relocation, covers};
-use crate::logic::formula::types::SheetQualifier;
 use crate::logic::validations::{StoredRule, ValidationRecord};
 
 /// What an entry of a sheet lays over a rectangle of cells.
@@ -192,8 +190,7 @@ impl TrameState {
         }
     }
 
-    /// Carry the target of each defined name. A name stores positions, so its
-    /// new target is written as positions too (`TRAME-062`).
+    /// Carry the target of each defined name (`TRAME-388`).
     pub(super) fn move_names(
         &self,
         by: &Relocation<'_>,
@@ -207,17 +204,11 @@ impl TrameState {
         if names.is_empty() {
             return;
         }
-        // An unqualified target, which an older build stored, reads the first
-        // sheet of the strip.
-        let first = self.sheet_order_ids().into_iter().next();
+        // Every target names its sheet, so it reads none of its own.
         let reader = Reader {
-            before: first.as_ref(),
-            after: first.as_ref(),
+            before: None,
+            after: None,
             serves: MergeSpan::CELL,
-        };
-        let index_of = |q: Option<&SheetQualifier>| match q {
-            Some(SheetQualifier::Id(id)) => lines.of(id, None),
-            q => lines.of(first.as_ref()?, q),
         };
         for (name, target) in names.iter() {
             let LoroValue::String(target) = target else {
@@ -227,8 +218,7 @@ impl TrameState {
                 .ok()
                 .and_then(|target| self.relocated_expr(target, by, reader, lines));
             if let Some(after) = after {
-                let target = render::render(&identity::unbind(after, &index_of));
-                writes.add(Step::Put, &map, name, target.into());
+                writes.add(Step::Put, &map, name, render::render(&after).into());
             }
         }
     }
@@ -244,8 +234,15 @@ fn operands(rule: &mut StoredCondRule) -> Vec<&mut String> {
         | StoredCondRule::StartsWith(v)
         | StoredCondRule::Formula(v) => vec![v],
         StoredCondRule::Between { low, high } => vec![low, high],
-        StoredCondRule::IsEmpty | StoredCondRule::IsNotEmpty | StoredCondRule::IsError => {
-            Vec::new()
-        }
+        StoredCondRule::IsEmpty
+        | StoredCondRule::IsNotEmpty
+        | StoredCondRule::IsError
+        | StoredCondRule::ColorScale2 { .. }
+        | StoredCondRule::ColorScale3 { .. }
+        | StoredCondRule::DataBar { .. }
+        | StoredCondRule::TopN(_)
+        | StoredCondRule::BottomN(_)
+        | StoredCondRule::TopNPercent(_)
+        | StoredCondRule::BottomNPercent(_) => Vec::new(),
     }
 }

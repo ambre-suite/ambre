@@ -553,6 +553,15 @@ impl Entity for CondFormat {
     type Repr = String;
 }
 
+/// One protection of a range of a Trame sheet, which an update or a removal
+/// names (`trame-cell-editing`).
+pub enum Protection {}
+impl sealed::Sealed for Protection {}
+impl Entity for Protection {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("ProtectionId");
+    type Repr = String;
+}
+
 impl From<Id<Frame>> for Id<Element> {
     fn from(frame: Id<Frame>) -> Self {
         Self::from_raw(frame.raw)

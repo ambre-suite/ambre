@@ -113,6 +113,10 @@ mod packing;
 mod page_setup;
 /// The PDF export of a sheet.
 mod print;
+/// What a protection refuses.
+mod protection_gate;
+/// The protections of a sheet.
+mod protections;
 /// The remote apply, carried by what the import changed (`TRAME-282`).
 mod remote;
 /// The rename of a defined name, with the formulas that use it.

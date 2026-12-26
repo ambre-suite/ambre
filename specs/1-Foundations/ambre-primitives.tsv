@@ -742,7 +742,6 @@ ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocab
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::ReplaceOne.replacement | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SaveFilterView.name | field | String	free-text	user label of a filter view
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetCellsBatch.cells | field | Vec<(CellPos,String)>	free-text	cell text / query / user message
-ambre-trame | src/message/command/protection.rs | crate::message::command::protection | ProtectionWrite::Set.description | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::is_mutating() | ret | bool	generic	predicate
 ambre-trame | src/logic/print.rs | crate::logic::print | TrameState::is_printing() | ret | bool	generic	predicate
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::lets_print_run() | ret | bool	generic	predicate
@@ -6874,3 +6873,29 @@ ambre-primitives | src/ways.rs | crate::ways | home_shows(shown) | param | &Show
 ambre-primitives | src/ways.rs | crate::ways | region() | ret | &'static str	free-text	the name of a region, which a person reads
 ambre-primitives | src/ways.rs | crate::ways | region(home) | param | &str	generic	the name of a variant, matched against the records of the driver
 ambre-prose | src/chrome/bands.rs | crate::chrome::bands | hex() | ret | String	foreign-api	a CSS colour
+ambre-core | src/id.rs | crate::id | <Protection as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | protected_ranges_v18() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | crosses() | ret | bool	generic	predicate: whether two runs of lines share one
+ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | meets() | ret | bool	generic	predicate: whether a command changes a cell of a range
+ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | moves_through() | ret | bool	generic	predicate: whether a moved line leaves a run or parts it
+ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | splits() | ret | bool	generic	predicate: whether a line put at a place parts a run
+ambre-trame | src/logic/protections.rs | crate::logic::protections | Carried::To.0 | field | String	foreign-api	the canonical text of the reference a protection covers, as its register stores it
+ambre-trame | src/logic/protections.rs | crate::logic::protections | PROTECTION_MAX_ENTRIES | const | usize	local	the most entries a walk of the protection map reads, a bound on what a peer can make it read
+ambre-trame | src/logic/protections.rs | crate::logic::protections | ProtectionRecord.description | field | String	free-text	the reason the author of a protection typed, stored whole in the register
+ambre-trame | src/logic/protections.rs | crate::logic::protections | ProtectionRecord.range | field | String	foreign-api	the canonical text of the reference a protection covers, as its register stores it
+ambre-trame | src/logic/protections.rs | crate::logic::protections | carried(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
+ambre-trame | src/logic/protections.rs | crate::logic::protections | line_moved(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
+ambre-trame | src/logic/protections.rs | crate::logic::protections | placed(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
+ambre-trame | src/logic/protections.rs | crate::logic::protections | sorted(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
+ambre-trame | src/logic/protections.rs | crate::logic::protections | written(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
+ambre-trame | src/logic/protections.rs | crate::logic::protections | stored() | ret | String	foreign-api	the canonical text of the reference a protection covers, as its register stores it
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::names_active() | ret | bool	generic	predicate: whether a stored reference names the active sheet
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | Gate::has_rules() | ret | bool	generic	predicate: whether the gate judges a text by a rule
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::opens() | ret | bool	generic	predicate: whether no protection closes a cell
+ambre-trame | src/message/command/protection.rs | crate::message::command::protection | ProtectionTerms.description | field | String	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protections.rs | crate::ui::protections | breach() | ret | String	free-text	a sentence of the interface, built from a translated template
+ambre-trame | src/ui/protections.rs | crate::ui::protections | refusal() | ret | String	free-text	a sentence of the interface, built from a translated template
+ambre-trame | src/ui/protections.rs | crate::ui::protections | breach(reason) | param | &str	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protections.rs | crate::ui::protections | refusal(reason) | param | &str	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protections.rs | crate::ui::protections | sentence() | ret | &str	free-text	the reason the author of a protection typed, without its last stop
+ambre-trame | src/ui/protections.rs | crate::ui::protections | sentence(reason) | param | &str	free-text	the reason the author of a protection typed

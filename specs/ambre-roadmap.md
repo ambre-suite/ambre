@@ -147,7 +147,7 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | `[ ]` A user names a range | MVP | the engine defines, resolves and imports a name, and no surface sends the commands. A user names the selection, lists the names, edits and deletes one, and goes to it. Done when a row binding each reads `verified` |
 | `[ ]` A user edits a conditional format | MVP | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
 | `[ ]` A reader filters for their eyes alone | MVP | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
-| `[ ]` Range protection | MVP | the command exists and its handler does nothing, so anybody writes anywhere. An owner of a range names who else may edit it, and the others see a refusal with its reason. A protection guards against a mistake and is no access right: the relay reads no cell, so a modified client can still write, and the warning of `TRAME-FEAT-050` tells the peers. Done when each row bound to this story reads `verified` |
+| `[ ]` Range protection | MVP | the engine holds the protections, and no surface makes one, so anybody writes anywhere. An owner of a range names who else may edit it, and the others see a refusal with its reason. A protection guards against a mistake and is no access right: the relay reads no cell, so a modified client can still write, and the warning of `TRAME-FEAT-050` tells the peers. Done when each row bound to this story reads `verified` |
 
 ### Toile
 

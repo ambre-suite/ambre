@@ -95,6 +95,8 @@ pub(super) enum Verdict {
     Warn(Notice),
     /// A `Reject` rule refuses the value: write nothing, and say so.
     Reject(String),
+    /// The cell is closed to this user, whatever the value.
+    Closed(super::protections::Protected),
 }
 
 /// What a rule says of a value it lets in.
@@ -265,6 +267,7 @@ impl TrameState {
     ) -> TrameOutcome {
         let warning = match self.validate_write(at, typed.text.as_str()) {
             Verdict::Reject(message) => return self.refuse_write(at, message),
+            Verdict::Closed(by) => return self.deny_write(at, &by),
             Verdict::Warn(notice) => Some(self.warn_write(at, notice)),
             Verdict::Pass => None,
         };
@@ -322,7 +325,7 @@ impl TrameState {
         keys: impl IntoIterator<Item = &'a CellKey>,
     ) -> Option<TrameEvent> {
         let gate = self.gate();
-        if gate.is_open() {
+        if !gate.has_rules() {
             return None;
         }
         keys.into_iter()

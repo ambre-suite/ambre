@@ -334,6 +334,37 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
+        // Version 17: a workbook of two rows and one column under a name, whose
+        // target held positions. The step to 18 writes the lines there
+        // (`TRAME-404`).
+        17 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 17_i64)
+                .expect("version 17");
+            doc.get_map(crate::logic::document::schema::Root::Sheets.as_str())
+                .insert(sheet.as_str(), "Sheet1")
+                .expect("a sheet");
+            for (root, lines) in [
+                (
+                    SheetRoot::Rows,
+                    &["0000000000000001_00000000", "0000000000000001_00000001"][..],
+                ),
+                (SheetRoot::Cols, &["0000000000000001_00000002"]),
+            ] {
+                let list = doc.get_movable_list(SheetContainer::of(root, &sheet).as_str());
+                for line in lines {
+                    list.push(*line).expect("a line");
+                }
+            }
+            doc.get_map(crate::logic::document::schema::Root::NamedRanges.as_str())
+                .insert("TOTAL", "A1:A2")
+                .expect("a name");
+            doc.commit();
+            doc
+        }
         _ => panic!("the step from version {from} has no canonical workbook: write one here"),
     }
 }

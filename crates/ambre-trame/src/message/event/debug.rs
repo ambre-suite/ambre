@@ -143,6 +143,7 @@ impl std::fmt::Debug for TrameEvent {
                 selection,
                 validation,
                 cond_formats,
+                protections,
                 list_arrow,
             } => fields!(
                 "DataRules",
@@ -150,6 +151,7 @@ impl std::fmt::Debug for TrameEvent {
                 selection,
                 validation,
                 cond_formats,
+                protections,
                 list_arrow
             ),
             // A value of the list is cell content: its count alone prints.
@@ -192,25 +194,30 @@ impl std::fmt::Debug for TrameEvent {
                 version,
                 row,
                 col,
+                range,
+                left,
                 description,
-            } => at_cell!(
-                "ProtectionDenied",
-                version,
-                row,
-                col,
-                "description",
-                description
-            ),
+            } => f
+                .debug_struct("ProtectionDenied")
+                .field("version", version)
+                .field("row", row)
+                .field("col", col)
+                .field("range", range)
+                .field("left", left)
+                .field("description", &RedactedChars::of(description))
+                .finish(),
             Self::Interop(event) => f.debug_tuple("Interop").field(event).finish(),
             Self::ProtectionViolationWarning {
                 row,
                 col,
+                range,
                 from_user_id,
                 description,
             } => f
                 .debug_struct("ProtectionViolationWarning")
                 .field("row", row)
                 .field("col", col)
+                .field("range", range)
                 .field("from_user_id", from_user_id)
                 .field("description", &RedactedChars::of(description))
                 .finish(),

@@ -25,11 +25,13 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-064` | `INV` | A formula using a name MUST read the cells the name covers now, not the values they held when it was defined. | this spec section 3 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes` -- it edits a covered cell and reads the new total | none | verified |
 | `TRAME-067` | `INV` | A name reaching another sheet MUST survive that sheet being renamed. | this spec section 5 | `ambre_trame::logic::tests::group1::name_on_another_sheet_survives_its_rename` | none | verified |
 | `TRAME-373` | `INV` | A name MUST cover the same cells whether its definition was typed with `$` or without, and wherever a formula that reads it is copied. | this spec section 3; `features/ambre-spec-trame-formula-engine.md` (`TRAME-219`, `TRAME-367`) | `ambre_trame::logic::tests::group25::a_name_reads_as_absolute` -- two anchored definitions stored as the bare one, and a formula pasted elsewhere | none | verified |
+| `TRAME-403` | `INV` | A name MUST follow the cells it covers through each edit of the lines, as a range of a formula does. | this spec section 3; `TRAME-228`; `TRAME-227` | `ambre_trame::logic::named::tests::a_name_follows_the_rows_inserted_above_and_inside`; `::a_name_shrinks_with_its_rows_and_breaks_with_the_last`; `::a_name_keeps_its_rectangle_through_a_sort` -- each on the peer that edits and on one that opens the document | none | verified |
 | `TRAME-063` | `IO` | A name MUST survive closing and reopening the document. | this spec section 3 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes` -- it runs over a snapshot export and import | none | verified |
 | `TRAME-065` | `OBS` | A formula reading a name that no longer exists MUST show an error. | this spec section 5 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes`; `ambre_trame::logic::formula::parser::tests::undefined_name_is_error` | none | verified |
 | `TRAME-068` | `CONC` | Two users defining the same name at once MUST converge on one definition. | this spec section 2, row 1 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- proptest: concurrent defines and removals of one name, the named-range map compared on both peers | none | verified |
 | `TRAME-399` | `CONC` | Two users renaming one name at once MUST converge, on the names as on the formulas. | this spec section 2, row 5 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- proptest: concurrent defines, renames and removals, the names and the cells compared on both peers | none | verified |
 | `TRAME-401` | `CONC` | A formula written with the old name while another user renames it MUST keep its text and show an error. | this spec section 2, row 6; `TRAME-065` | `ambre_trame::logic::rename_name_tests::a_formula_written_with_the_old_name_meanwhile_shows_an_error` | none | verified |
+| `TRAME-406` | `CONC` | A line inserted while another user renames the name MUST leave the name on its cells for both. | this spec section 2, row 7; `TRAME-399` | `ambre_trame::logic::named::tests::an_insert_and_a_rename_at_once_keep_the_total` | none | verified |
 
 ### 1.2 Give a range a name
 
@@ -56,7 +58,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no name resolution.
 * **Boundary.** none of its own: a name is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 16 `verified`. What holds is the definition. It is refused when it could not
+* **Verification.** 18 `verified`. What holds is the definition. It is refused when it could not
   resolve. It is stored by sheet id, so every reader resolves one target whatever tab it looks at
   (`TRAME-021`). The convergence property drives concurrent definitions and removals of one name.
 
@@ -71,6 +73,7 @@ status values are normative in `ambre-spec-template.md`.
 | defines `TOTAL` as `A1:A3` while on `Sheet1` | reads `=SUM(TOTAL)` while on `Sheet2` | one definition, one text | different numbers, from the same document (`TRAME-062`) | none |
 | renames `TOTAL` to `Sales` | renames `TOTAL` to `Rate` | both names, over the same range | each formula reads one of the two, and the same total (`TRAME-399`) | the convergence property |
 | renames `TOTAL` to `Sales` | writes `=SUM(TOTAL)` in the same second | the formula, and no name to reach | both read `#NAME?` in that cell (`TRAME-401`) | `ambre_trame::logic::rename_name_tests::a_formula_written_with_the_old_name_meanwhile_shows_an_error` |
+| inserts a row above the range | renames `TOTAL` to `Sales` | the row, and the name on the cells it covered | the same total as before (`TRAME-406`) | `ambre_trame::logic::named::tests::an_insert_and_a_rename_at_once_keep_the_total` |
 | edits `A2`, inside `TOTAL` | reads `=SUM(TOTAL)` | the edit | the same new total (`TRAME-064`) | the same test |
 
 ---
@@ -78,8 +81,9 @@ status values are normative in `ambre-spec-template.md`.
 ## 3. MODEL
 
 **Container.** `named_ranges`, a workbook-level map declared in
-`ambre-spec-trame-schema.md section 3`. The key is the name, the value is the reference in A1 text,
-and the name is the unit two concurrent writers race for.
+`ambre-spec-trame-schema.md section 3`. The key is the name. The value is a reference in the stored form
+of a formula, each corner named by its lines (`TRAME-403`). The name is the unit two concurrent
+writers race for.
 
 **Commands** (`ambre-bus`):
 
@@ -147,7 +151,7 @@ A user has no way to define a name: no name manager, dialog or menu entry sends 
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
-| A name is stored as reference text | storing the row and column uids the name covered when it was defined | the document must survive a reload into an engine with no memory of the session, and a uid pair means nothing to a file a user may inspect. |
+| A name is stored in the form of a formula, by its lines | storing the reference as A1 text, read again on each reseed | an insert above the range moved the name off its cells, and a delete never broke it. A formula beside it followed the same edit, so `=SUM(TOTAL)` and `=SUM(A1:A3)` parted. |
 | A name is expanded before compilation | a `PushName` instruction resolved at evaluation | it makes names a third reference shape, needing its own binding rule, its own dirty rule and its own cycle rule. Expanded before compilation, the compiler, the graph and the machine handle exactly two. |
 | A name cannot be defined in terms of another | resolving names transitively, with a depth limit | names would then form a graph of their own, needing a second cycle detector before the first one runs (`TRAME-066`). |
 | The namespace is the workbook | sheet-scoped names, as the file formats carry | a name is a vocabulary a document agrees on; scoping it per sheet means two definitions of `TOTAL` that look identical in the formula bar. |
@@ -162,7 +166,3 @@ A user has no way to define a name: no name manager, dialog or menu entry sends 
 * **No user can define a name.** The commands exist and the resolution works; the surface does not.
   The `A user names a range` Story (`ambre-roadmap.md`) builds it, and decides what a name manager
   shows for the four rules above.
-* **A name's reference is positional.** A formula reference names its row and column
-  (`TRAME-228`), but a name stores `A1` text, read again on each reseed. An insert above its target
-  moves the name off the cells it named, and a delete does not break it. Whether a name follows
-  its cells is not ruled; storing it in the formula's form would make it so.

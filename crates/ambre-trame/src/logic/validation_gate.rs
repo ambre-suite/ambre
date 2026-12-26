@@ -6,6 +6,7 @@
 // reads the values its range shows, once per batch and only when a value
 // meets it.
 
+use super::protections::Protected;
 use super::validations::{Validation, Verdict, hold_notice};
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
@@ -19,10 +20,12 @@ use std::cell::OnceCell;
 /// A test reads every one of them, once per batch of writes.
 pub(super) const LIST_RANGE_MAX_CELLS: u64 = 10_000;
 
-/// The validations of one sheet, read once for a batch of writes, with the
-/// values of each list from a range read on first use.
+/// The validations of one sheet and its ranges closed to this user, read
+/// once for a batch of writes. The values of each list from a range are read
+/// on first use.
 pub(super) struct Gate {
     entries: Vec<Entry>,
+    closed: Vec<Protected>,
 }
 
 /// One rule of a gate, with the values of its range once read.
@@ -39,9 +42,20 @@ impl Gate {
             .retain(|e| !super::formula::relocate::covers(block, e.rule.rect));
     }
 
-    /// Whether no rule covers any cell, so every write passes.
+    /// Whether no rule and no protection covers any cell, so every write
+    /// passes.
     pub(super) fn is_open(&self) -> bool {
-        self.entries.is_empty()
+        self.entries.is_empty() && self.closed.is_empty()
+    }
+
+    /// Whether a rule covers a cell.
+    pub(super) fn has_rules(&self) -> bool {
+        !self.entries.is_empty()
+    }
+
+    /// The protection that closes a cell of `rect` to this user.
+    pub(super) fn closing(&self, rect: CellRect) -> Option<&Protected> {
+        self.closed.iter().find(|p| p.rect.overlaps(rect))
     }
 
     /// The entry whose rule covers `at`: the first in key order.
@@ -53,29 +67,33 @@ impl Gate {
 impl TrameState {
     /// The gate of the active sheet.
     pub(super) fn gate(&self) -> Gate {
-        Self::gate_over(self.validations())
+        self.gate_of(&self.active_sheet, &self.index)
     }
 
     /// The gate of `sheet`, its rules placed through `index`.
     pub(super) fn gate_of(&self, sheet: &Id<Sheet>, index: &SheetIndex) -> Gate {
-        Self::gate_over(self.validations_of(sheet, index))
-    }
-
-    fn gate_over(rules: Vec<Validation>) -> Gate {
-        let entries = rules
+        let entries = self
+            .validations_of(sheet, index)
             .into_iter()
             .map(|rule| Entry {
                 rule,
                 list: OnceCell::new(),
             })
             .collect();
-        Gate { entries }
+        Gate {
+            entries,
+            closed: self.closed_to_me(sheet, index),
+        }
     }
 
     /// Judge a local write of `text` at `at` against the rule of `gate`
     /// that covers the cell (`TRAME-FEAT-020`, `TRAME-FEAT-021`). A cleared
-    /// cell and a formula pass: the rule reads what the user types.
+    /// cell and a formula pass: the rule reads what the user types. A cell
+    /// closed to this user takes no value at all (`TRAME-FEAT-048`).
     pub(super) fn judge(&self, gate: &Gate, at: CellPos, text: &str) -> Verdict {
+        if let Some(by) = gate.closing(CellRect::cell(at)) {
+            return Verdict::Closed(by.clone());
+        }
         let Some(entry) = gate.covering(at) else {
             return Verdict::Pass;
         };
@@ -133,7 +151,24 @@ impl TrameState {
                     .push(WriteRefusal::Invalid { at, message });
                 false
             }
+            Verdict::Closed(by) => {
+                self.write_refusals.push(WriteRefusal::Protected { at, by });
+                false
+            }
         }
+    }
+
+    /// Whether `gate` lets this user write in every cell of `rect`. The
+    /// refusal is recorded otherwise.
+    pub(super) fn opens(&mut self, gate: &Gate, rect: CellRect) -> bool {
+        let Some(by) = gate.closing(rect) else {
+            return true;
+        };
+        self.write_refusals.push(WriteRefusal::Protected {
+            at: rect.top_left,
+            by: by.clone(),
+        });
+        false
     }
 
     /// The values the cells of `range` on `sheet` show, as the engine

@@ -93,6 +93,7 @@ toile ZTarget::Index	story	Every choice of a command has a control
 trame CellFormat::Custom	story	A user types a number format
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
 trame CondFormatKind::BottomN	story	Data tools, second pass
+trame CondFormatKind::BottomNPercent	story	Data tools, second pass
 trame CondFormatKind::ColorScale2	story	Data tools, second pass
 trame CondFormatKind::ColorScale3	story	Data tools, second pass
 trame CondFormatKind::DataBar	story	Data tools, second pass

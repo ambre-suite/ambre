@@ -30,6 +30,8 @@ pub mod grid;
 pub mod locale;
 /// What the context panel of the sheet shows.
 pub mod panel;
+/// What the view says of the protected ranges.
+pub mod protections;
 /// The renderer of the grid on the screen, in a cells layer and an overlay.
 pub mod renderer;
 /// The form state of the multi-column sort dialog.

@@ -33,6 +33,8 @@ mod schema_shape;
 mod schema_steps;
 /// The uid of a line, the key of a cell, and the parse of both.
 mod sheet_index;
+/// The sheets of a workbook and the order of their tabs.
+mod tabs;
 
 #[cfg(test)]
 pub(crate) use axis::generation_owner;
@@ -46,3 +48,4 @@ pub use axis::{
 };
 pub use line::Line;
 pub use sheet_index::{CellKey, LineRead, Uid, parse_cell_key};
+pub(in crate::logic) use tabs::{live_sheets, stored_sheets, tab_order};

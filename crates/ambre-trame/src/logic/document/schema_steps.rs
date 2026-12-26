@@ -9,7 +9,71 @@ use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Id, Sheet};
 use loro::{LoroDoc, LoroValue};
 
+use super::axis::Axes;
+use super::tabs::tab_order;
+use crate::logic::formula::parser::parse_formula;
+use crate::logic::formula::types::{Expr, SheetQualifier};
+use crate::logic::formula::{identity, render};
+
 use super::schema::{DefaultsKey, Root, SheetContainer, SheetRoot, stamp};
+
+/// Version 17 to 18: a defined name keeps the lines of its cells, each sheet
+/// may hold protected ranges in `protections_{sheet}`, and a rule may colour
+/// the lowest percent (`ambre-spec-trame-schema.md section 7`).
+///
+/// A version-17 name holds positions. The step writes the line now at each
+/// one, so the name reads the cells it read and follows them from there
+/// (`TRAME-404`). A name with no sheet takes the first tab, where version 17
+/// read it. A text that names no cells keeps its bytes.
+///
+/// No version-17 workbook holds a protection or such a rule. A peer of version
+/// 17 would write into a protected range without a word, and read each name as
+/// undefined. The raised version keeps such a peer from opening the workbook
+/// (`TRAME-405`).
+pub(super) fn protected_ranges_v18(doc: &LoroDoc) -> Result<(), String> {
+    let names = doc.get_map(Root::NamedRanges.as_str());
+    let LoroValue::Map(held) = names.get_value() else {
+        return Err("the names root is no map".to_owned());
+    };
+    if !held.is_empty() {
+        let tabs = tab_order(doc);
+        let layouts: Vec<_> = tabs.iter().map(|id| Axes::of(doc, id).index()).collect();
+        let index_of = |q: Option<&SheetQualifier>| {
+            let Some(SheetQualifier::Id(id)) = q else {
+                return None;
+            };
+            layouts.get(tabs.iter().position(|tab| tab == id)?)
+        };
+        // Every peer writes the same operations in the same order.
+        let mut held: Vec<_> = held.iter().collect();
+        held.sort_unstable_by_key(|(name, _)| *name);
+        for (name, target) in held {
+            let LoroValue::String(target) = target else {
+                continue;
+            };
+            let qualified = match parse_formula(target) {
+                Ok(bare @ (Expr::CellRef(_) | Expr::Range(_))) => match tabs.first() {
+                    Some(first) => Expr::SheetRef {
+                        sheet: SheetQualifier::Id(first.clone()),
+                        inner: Box::new(bare),
+                    },
+                    None => continue,
+                },
+                Ok(qualified @ Expr::SheetRef { .. }) => qualified,
+                _ => continue,
+            };
+            let bound = render::render(&identity::bind(qualified, &index_of));
+            if bound != **target {
+                names
+                    .insert(name, bound.as_str())
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 16 to 17: a stored formula may anchor an axis of a reference with
 /// `$` (`ambre-spec-trame-schema.md section 7`).
@@ -93,14 +157,19 @@ pub(super) fn quote_prefix_v12(doc: &LoroDoc) -> Result<(), String> {
     let LoroValue::Map(sheets) = doc.get_map(Root::Sheets.as_str()).get_value() else {
         return Err("the sheets root is no map".to_owned());
     };
-    for sheet in sheets.keys() {
+    // Every peer writes the same operations in the same order.
+    let mut sheets: Vec<_> = sheets.keys().collect();
+    sheets.sort_unstable();
+    for sheet in sheets {
         let cells = doc.get_map(
             SheetContainer::of(SheetRoot::Cells, &Id::<Sheet>::from_text(sheet.clone())).as_str(),
         );
         let LoroValue::Map(held) = cells.get_value() else {
             continue;
         };
-        for (key, value) in held.iter() {
+        let mut held: Vec<_> = held.iter().collect();
+        held.sort_unstable_by_key(|(key, _)| *key);
+        for (key, value) in held {
             if let LoroValue::String(text) = value
                 && text.starts_with(ambre_xlsx::book::QUOTE_PREFIX)
             {

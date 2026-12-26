@@ -4010,6 +4010,7 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
                 message: String::new(),
             }),
             cond_formats: vec![],
+            protections: Box::default(),
             list_arrow: ListArrow::Shown,
         });
     });

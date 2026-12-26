@@ -47,7 +47,9 @@ pub enum LineEdit<L: Line> {
     /// The `n` lines from position `at` removed.
     Delete { at: Pos<L>, n: Len<L> },
     /// The lines permuted, with none added or removed: a sort or a move.
-    Reorder,
+    Sort,
+    /// One line, taken from its place and put at another.
+    Move,
 }
 
 /// A structural edit and the axis it changes.
@@ -443,7 +445,7 @@ enum Survivor {
 /// to the nearest survivor on the side `side` names.
 fn moved<L: Line>(edit: LineEdit<L>, pos: Pos<L>, side: Survivor) -> Option<Pos<L>> {
     match edit {
-        LineEdit::Reorder => Some(pos),
+        LineEdit::Sort | LineEdit::Move => Some(pos),
         LineEdit::Insert { at, n } => Some(if pos >= at { pos + n } else { pos }),
         LineEdit::Delete { at, n } if pos >= at + n => pos.checked_sub(n),
         LineEdit::Delete { at, .. } if pos >= at => match side {
