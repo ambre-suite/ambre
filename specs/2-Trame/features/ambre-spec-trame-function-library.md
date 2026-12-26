@@ -49,6 +49,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-247` | `POST` | An annuity function MUST read a type argument other than zero as a payment at the start of each period. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::an_annuity_type_other_than_zero_reads_as_the_start` -- `PMT`, `FV`, `PV`, `NPER` and `RATE` given a type of 2 and of -1 | none | verified |
 | `TRAME-253` | `POST` | `LEFT` and `RIGHT` MUST read a blank count as 0, a numeric text as its number. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::left_and_right_read_their_count_as_mid_does` -- a blank and a numeric text count | none | verified |
 | `TRAME-250` | `POST` | `MID` MUST read a blank count as 0, a numeric text as its number. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::mid_reads_a_blank_count_as_zero` -- a blank length and start, a numeric and a non-numeric text start | none | verified |
+| `TRAME-396` | `POST` | `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC` and `TEXT` MUST cut the decimal that the display of a number rounds. | `features/ambre-spec-trame-number-formats.md section 2` (`TRAME-395`) | `ambre_trame::logic::tests::group28::the_functions_round_as_the_display_does`; `::a_directed_rounding_reads_the_same_decimal`; `ambre_client_core::decimal::tests::an_exponent_form_carries` | none | verified |
 | `TRAME-057` | `POST` | A function given a range MUST be able to answer a reference into it, not only a value. | this spec section 5 | not built | unbuilt -- lands with the `Functions that answer a reference` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-058` | `POST` | A lookup MUST be expressible without counting columns from the key. | this spec section 5 | not built | unbuilt -- lands with the `Functions that answer a reference` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-059` | `POST` | A user MUST be able to name a formula of their own and call it. | this spec section 5 | not built | unbuilt -- lands with the `User-defined functions` Story (`ambre-roadmap.md` E6) | unimplemented |
@@ -79,7 +80,7 @@ status values are normative in `ambre-spec-template.md`.
   `features/ambre-spec-trame-formula-engine.md` owns.
 * **Boundary.** none: a function reads cells and returns a value in the Logic thread. It opens no
   path, and `ZK-001` seals what the document sends.
-* **Verification.** 37 `verified`, 6 `unimplemented`. What holds is the arithmetic core and the
+* **Verification.** 38 `verified`, 6 `unimplemented`. What holds is the arithmetic core and the
   edges of the library. A total is rounded once from an exact sum, so its order cannot change it
   (`TRAME-199`), and one past the largest number reads `#NUM!` (`TRAME-244`). A lookup refuses keys
   out of order, and no function can read the clock for itself. The seven unimplemented rows are

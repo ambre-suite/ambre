@@ -5,7 +5,8 @@
 use super::*;
 use crate::logic::formula::text::{BoundedText, TEXT_MAX_CHARS, TextTooLong};
 use crate::logic::formula::types::{Arg, Value};
-use ambre_core::index::{Axis, Len, MapsTo, MeasuresAs, Pos};
+use ambre_client_core::{Decimal, DecimalPlace};
+use ambre_core::index::{Axis, Delta, Len, MapsTo, MeasuresAs, Pos};
 
 /// PROPER(text) -- capitalize the first letter of each word, lowercase the rest.
 pub(crate) fn proper(args: &[CellValue]) -> CellValue {
@@ -171,7 +172,7 @@ pub(crate) fn text(args: &[CellValue]) -> CellValue {
     };
     let thousands = fmt.split('.').next().unwrap_or("").contains(',');
 
-    let mut out = format!("{:.*}", decimals, num);
+    let mut out = Decimal::new(num).fixed(Delta::ZERO, Len::<DecimalPlace>::of(decimals));
     if thousands {
         out = group_thousands(&out);
     }
@@ -571,24 +572,6 @@ pub(crate) fn push_display(
         CellValue::Range(r) => r.values.iter().try_for_each(|v| out.push(&v.to_display())),
         other => out.push(&other.to_display()),
     }
-}
-
-/// TRUNC(number, [digits]) -- truncate toward zero at `digits` decimals.
-pub(crate) fn trunc(args: &[CellValue]) -> CellValue {
-    let num = match first_num(args) {
-        Some(n) => n,
-        None => return CellValue::Error(FormulaError::TypeError),
-    };
-    let digits = if args.len() >= 2 {
-        flatten_numeric(one(args, Pos::<Arg>::new(1)))
-            .first()
-            .copied()
-            .unwrap_or(0.0) as i32
-    } else {
-        0
-    };
-    let factor = 10f64.powi(digits);
-    CellValue::Number((num * factor).trunc() / factor)
 }
 
 /// SIGN(number) -- -1, 0 or 1.
