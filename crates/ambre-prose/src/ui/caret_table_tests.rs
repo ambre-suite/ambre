@@ -613,10 +613,10 @@ fn the_slash_menu_opens_under_a_line_in_a_cell() {
     assert!((at_right.x.get() - at_left.x.get() - first_column(&page)).abs() < 0.5);
 }
 
-/// `PROSE-UI-476`: a comment anchored in a cell lines its thread up with the
-/// line it is anchored on.
+/// `PROSE-UI-659`: a comment anchored in a cell is brought into the
+/// window by a press on its thread.
 #[test]
-fn a_thread_anchored_in_a_cell_lines_up_with_its_line() {
+fn a_press_on_a_thread_shows_its_cell() {
     let (mut page, _, right) = two_cells_alike();
     let comment_id = ambre_core::id::Id::<ambre_core::id::Comment>::mint();
     page.ui
@@ -631,14 +631,15 @@ fn a_thread_anchored_in_a_cell_lines_up_with_its_line() {
                 replies: Vec::new(),
             }],
         });
-    let anchors = page.ui.thread_anchors();
-    let anchor = anchors.first().expect("the thread shows");
+    page.ui.viewport.height = Px::<View>::new(60.0);
+    page.ui.viewport.scroll_y = Px::<ambre_core::Doc>::ZERO;
+    let (before, _) = caret_on_canvas(&page, right, 6);
+    assert!(before > 60.0, "the cell starts out of the window: {before}");
+    let focus = crate::ui::annotate::AnnotationIntent::Focus { comment_id };
+    let now = ambre_core::Instant::<ambre_core::Authored>::new(1);
+    assert_eq!(page.ui.take_intent(focus, now), None);
     let (top, _) = caret_on_canvas(&page, right, 6);
-    assert!(
-        (anchor.y.get() - top).abs() < 0.5,
-        "{} against {top}",
-        anchor.y.get()
-    );
+    assert!((0.0..60.0).contains(&top), "the line is at {top}");
 }
 
 /// `PROSE-FEAT-429`: an arrow past the text of a cell puts the caret in the

@@ -424,6 +424,7 @@ async fn a_selection_of_cells_raises_the_quick_sheet() {
         title: Signal::stored("Cells".to_owned()),
         subtitle: Signal::stored("4 cells".to_owned()),
         sections: Signal::stored(Vec::new()),
+        aside: None,
     };
     let container = document().create_element("div").unwrap();
     document().body().unwrap().append_child(&container).unwrap();

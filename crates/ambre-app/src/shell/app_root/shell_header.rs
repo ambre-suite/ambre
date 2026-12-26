@@ -50,6 +50,10 @@ pub(super) fn ShellHeader(
         Signal<ambre_chrome::Selection>,
         RwSignal<ambre_chrome::Fold>,
     )>,
+    /// The button of a second view of the context panel. The stylesheet shows
+    /// it here on a phone alone, where the panel is a sheet (`CHROME-242`).
+    #[prop(optional_no_strip)]
+    aside: Option<Callback<(), AnyView>>,
     /// Undo and Redo, which the header of a phone shows (`CHROME-713`). A page
     /// that binds no document passes none.
     #[prop(optional_no_strip)]
@@ -109,6 +113,7 @@ pub(super) fn ShellHeader(
         />
         {expiry_chip(docs, current_doc)}
         {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
+        {aside.map(|aside| view! { <span class="ambre-header-aside">{aside.run(())}</span> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
         // After the properties button, so its coming and going moves neither
         // Undo nor Redo (`CHROME-713`).

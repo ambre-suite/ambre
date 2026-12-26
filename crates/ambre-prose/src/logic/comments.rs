@@ -367,10 +367,11 @@ impl ProseState {
     /// Commit a comment command out of the undo stack, and answer the list
     /// it leaves.
     fn commit_comments(&mut self) -> ProseOutcome {
-        let threads = comment::threads(&self.doc, &self.roots, &self.binder());
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
-        self.commit_with(vec![ProseEvent::CommentsUpdated { threads }])
+        self.commit_then(|state| ProseEvent::CommentsUpdated {
+            threads: state.comments(),
+        })
     }
 }
 

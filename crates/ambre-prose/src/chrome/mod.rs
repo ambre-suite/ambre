@@ -53,12 +53,13 @@ pub use menu::{MenuSelection, cell_entries, context_entries, note_entries};
 pub use notify::{notify_event, offer_undo};
 pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;
+/// The Review view of the context panel.
+mod review;
 /// The signals the chrome and the shell share with the view.
 mod signals;
 pub use signals::{History, ProseSignals};
-/// The comment panel and the suggestion popover.
+/// The suggestion popover.
 mod annotations;
-pub use annotations::{ProseCommentsPanel, ProseCommentsPanelProps};
 pub use annotations::{ProseSuggestionPopover, ProseSuggestionPopoverProps};
 /// The format bar, the mode chip, and the glyph of each command.
 mod format_bar;

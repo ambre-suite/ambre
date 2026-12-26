@@ -62,6 +62,9 @@ pub(super) const ACCEPT_SUGGESTION_TITLE: ambre_commands::TitleWords =
 pub(super) const REJECT_SUGGESTION_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Reject the suggestion");
 
+pub(super) const SHOW_REVIEW_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Show the review");
+
 pub(super) const SUGGEST_CHANGES_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Suggest changes");
 

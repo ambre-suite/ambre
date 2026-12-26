@@ -860,6 +860,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     on_command=on_command
                     booted=booted
                     properties=properties
+                    aside=panel_content.aside
                     history=history
                     app_actions=app_actions.clone()
                 />
@@ -918,6 +919,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             title=panel_content.title
                             subtitle=panel_content.subtitle
                             sections=panel_content.sections
+                            aside=panel_content.aside
                             cover=shell_cover
                             sheet=Some(phone_sheet)
                             lead=sheet_lead()
@@ -1345,10 +1347,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             </WriterOnly>
         })}
 
-        // Prose annotations: the comment panel and the suggestion popover,
-        // both DOM chrome (`PROSE-UI-050`, `PROSE-UI-052`).
+        // Prose annotations: the suggestion popover, which is DOM chrome
+        // (`PROSE-UI-052`).
         {boot_is_prose.then(|| view! {
-            <ambre_prose::chrome::ProseCommentsPanel signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
             <ambre_prose::chrome::ProseNoteTip signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />

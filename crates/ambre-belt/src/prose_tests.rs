@@ -998,11 +998,11 @@ async fn two_peers_typing_in_two_paragraphs_converge() {
     assert_eq!(theirs, ours);
 }
 
-/// The thread texts the comment panel shows, in page order.
+/// The messages the review shows, in page order.
 async fn panel_replies(page: &Page) -> Vec<String> {
     page.browser
         .script(
-            "return [...document.querySelectorAll('.ambre-prose-reply-text')] \
+            "return [...document.querySelectorAll('.ambre-review-thread .ambre-review-text')] \
                .map(e => e.textContent);",
             json!([]),
         )
@@ -1014,14 +1014,14 @@ async fn panel_replies(page: &Page) -> Vec<String> {
         .collect()
 }
 
-/// Waits until the comment panel shows `reply` among its replies.
+/// Waits until the review shows `reply` among its messages.
 async fn wait_reply(page: &Page, reply: &str) {
     let reply = Value::String(reply.to_owned());
     page.browser
         .wait_for(
             &format!("the reply {reply} in the panel"),
             &format!(
-                "return [...document.querySelectorAll('.ambre-prose-reply-text')] \
+                "return [...document.querySelectorAll('.ambre-review-thread .ambre-review-text')] \
                    .some(e => e.textContent === {reply});"
             ),
             STEP,
@@ -1056,10 +1056,8 @@ async fn open_fixture_with_a_thread(page: &Page) {
     page.wait_canvas().await;
 }
 
-/// `PROSE-FEAT-190`: a reply posted from the comment panel lands last in
-/// its thread, as the panel then shows it. No gesture opens a thread yet
-/// (`ambre-spec-prose-comments.md` section 6), so the thread comes from a
-/// file. A file opens as a document of its own, never shared
+/// `PROSE-FEAT-190`: a reply posted from the review lands last in its
+/// thread, as the review then shows it. The thread comes from a file. A file opens as a document of its own, never shared
 /// (`ambre-spec-docfile.md`), so no second browser reads the reply.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
@@ -1071,11 +1069,24 @@ async fn a_reply_posted_from_the_panel_lands_last_in_its_thread() {
     page.sign_in(&format!("belt-{}", uuid::Uuid::new_v4()))
         .await;
     open_fixture_with_a_thread(&page).await;
+    page.browser
+        .wait_for(
+            "the count of the open thread",
+            "return document.querySelector('.ambre-ctx-head .ambre-review-count')?.textContent === '1';",
+            STEP,
+        )
+        .await;
+    page.browser
+        .script(
+            "document.querySelector('.ambre-ctx-head .ambre-review-button').click();",
+            json!([]),
+        )
+        .await;
     wait_reply(&page, "Net.").await;
 
     page.browser
         .script(
-            "const i = document.querySelector('.ambre-prose-thread-input'); \
+            "const i = document.querySelector('.ambre-review-thread input'); \
              i.focus(); i.value = 'Gross, in fact.'; \
              i.dispatchEvent(new Event('input', { bubbles: true }));",
             json!([]),
@@ -1083,7 +1094,8 @@ async fn a_reply_posted_from_the_panel_lands_last_in_its_thread() {
         .await;
     page.browser
         .script(
-            "document.querySelector('.ambre-prose-thread-send').click();",
+            "[...document.querySelectorAll('.ambre-review-thread .ambre-action')] \
+               .find(b => b.textContent === 'Send').click();",
             json!([]),
         )
         .await;
