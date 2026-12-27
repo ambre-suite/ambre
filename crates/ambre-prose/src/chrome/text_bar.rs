@@ -152,6 +152,14 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
                         icon=icondata::LuList
                         label=ambre_commands::tr!("Bulleted list")
                         reach=Some(ambre_commands::Reach::Property(crate::ui::panel::KIND))
+                        availability=Signal::derive(move || {
+                            use crate::ui::why_off::Block;
+                            use ambre_core::Flag as _;
+                            let block = signals.place.with(|place| place.block);
+                            ambre_core::Availability::from_bool(
+                                !matches!(block, Block::Code | Block::Contents),
+                            )
+                        })
                         on_press=Callback::new(list)
                         class=ICON_CLASSES.as_str()
                     />

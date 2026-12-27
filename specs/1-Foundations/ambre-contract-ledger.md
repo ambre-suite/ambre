@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7841 rows: 7444 shipped, of which 19 loose. 397 unbuilt.**
+**7846 rows: 7449 shipped, of which 19 loose. 397 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2789 | 906 | 1290 | 1640 | 800 | 7425 |
+| `verified` | 2789 | 906 | 1290 | 1645 | 800 | 7430 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 159 | 44 | 29 | 15 | 150 | 397 |
@@ -153,13 +153,13 @@
 | `ambre-spec-prose-clipboard.md` | 58 | 58 | 58 |  |  |
 | `ambre-spec-prose-code-blocks.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-prose-comments.md` | 55 | 55 | 55 |  |  |
-| `ambre-spec-prose-cross-references.md` | 23 | 23 | 23 |  |  |
+| `ambre-spec-prose-cross-references.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-prose-drop-caps.md` | 26 | 26 | 26 |  |  |
 | `ambre-spec-prose-engine.md` | 53 | 53 | 53 |  |  |
 | `ambre-spec-prose-find-replace.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-prose-footnotes.md` | 38 | 38 | 38 |  |  |
 | `ambre-spec-prose-formatting-marks.md` | 15 | 15 | 15 |  |  |
-| `ambre-spec-prose-headers-footers.md` | 51 | 51 | 51 |  |  |
+| `ambre-spec-prose-headers-footers.md` | 52 | 52 | 52 |  |  |
 | `ambre-spec-prose-headings.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-prose-images.md` | 105 | 105 | 105 |  |  |
 | `ambre-spec-prose-import-export.md` | 148 | 148 | 148 |  |  |
@@ -173,12 +173,12 @@
 | `ambre-spec-prose-slash-command.md` | 21 | 19 | 19 |  | 2 |
 | `ambre-spec-prose-spell-check.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-prose-style-management.md` | 84 | 84 | 84 |  |  |
-| `ambre-spec-prose-table-configuration.md` | 84 | 84 | 84 |  |  |
+| `ambre-spec-prose-table-configuration.md` | 85 | 85 | 85 |  |  |
 | `ambre-spec-prose-table-of-contents.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-prose-tables.md` | 66 | 66 | 66 |  |  |
 | `ambre-spec-prose-tabs.md` | 27 | 27 | 27 |  |  |
 | `ambre-spec-prose-text-editing.md` | 58 | 58 | 58 |  |  |
-| `ambre-spec-prose-toolbar.md` | 112 | 111 | 111 |  | 1 |
+| `ambre-spec-prose-toolbar.md` | 114 | 113 | 113 |  | 1 |
 | `ambre-spec-prose-track-changes.md` | 48 | 46 | 46 |  | 2 |
 | `ambre-spec-prose-typographic-punctuation.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-prose-undo.md` | 6 | 6 | 6 |  |  |
@@ -290,13 +290,13 @@
 | `ambre-spec-prose-clipboard.md` | PROSE-157,163; PROSE-FEAT-460; PROSE-UI-013,040..044,105..112,219..227,234..235,237..240,249,511..516,518..519,521..532,541..545 |
 | `ambre-spec-prose-code-blocks.md` | PROSE-FEAT-503..505,515; PROSE-IO-194..195; PROSE-UI-652..656,676..679,681,683 |
 | `ambre-spec-prose-comments.md` | PROSE-FEAT-001,009,075..081,185..204,279,295..297,358,502,506,514; PROSE-UI-049..050,144,231..232,412,657..667,684 |
-| `ambre-spec-prose-cross-references.md` | PROSE-FEAT-014,072..074,128..135,512..513; PROSE-UI-048,084..086,364,583,686,694..695 |
+| `ambre-spec-prose-cross-references.md` | PROSE-FEAT-014,072..074,128..135,512..513; PROSE-UI-048,084..086,364,583,686,694..695,702 |
 | `ambre-spec-prose-drop-caps.md` | PROSE-FEAT-380..391; PROSE-IO-173..178; PROSE-UI-445..452 |
 | `ambre-spec-prose-engine.md` | PROSE-001,003..004,023..026,043..048,050..063,098,104..106,126,129..132,174..179; PROSE-FEAT-005..006; PROSE-IO-042; PROSE-UI-001..002,010,015,149..150,490,596 |
 | `ambre-spec-prose-find-replace.md` | PROSE-FEAT-033..036,148,150..153,155..159,289,448,469,486,491..492; PROSE-UI-592..595 |
 | `ambre-spec-prose-footnotes.md` | PROSE-FEAT-013,069..071,095..101,280,305..308,499..500; PROSE-UI-621..637,649..651 |
 | `ambre-spec-prose-formatting-marks.md` | PROSE-UI-430..444 |
-| `ambre-spec-prose-headers-footers.md` | PROSE-006; PROSE-FEAT-063..068,160..172,281..285,487,495..498; PROSE-UI-047,133,602..620 |
+| `ambre-spec-prose-headers-footers.md` | PROSE-006; PROSE-FEAT-063..068,160..172,281..285,487,495..498; PROSE-UI-047,133,602..620,701 |
 | `ambre-spec-prose-headings.md` | PROSE-FEAT-029..031,090..094,482..484; PROSE-UI-587..589,591 |
 | `ambre-spec-prose-images.md` | PROSE-155; PROSE-FEAT-052..059,205..226,286,314..332,449,459,485,494; PROSE-IO-007..008,040..041,105..110,187..190; PROSE-UI-046,145..146,241..246,492..498,505..510,517,520,581,599..601,642..648,682 |
 | `ambre-spec-prose-import-export.md` | PROSE-IO-001..006,009..014,016..028,043..102,111..129,132..172,191..193 |
@@ -311,12 +311,12 @@
 | `ambre-spec-prose-slash-command.md` | PROSE-UI-058..062,087..095,174..175,193..196,499 |
 | `ambre-spec-prose-spell-check.md` | PROSE-FEAT-019,041..043,102..112,333..335,392..393; PROSE-UI-247..248,464..471 |
 | `ambre-spec-prose-style-management.md` | PROSE-STYLE-001..084 |
-| `ambre-spec-prose-table-configuration.md` | PROSE-FEAT-394..446,489..490; PROSE-IO-179..186; PROSE-UI-472..489,500..501,691 |
+| `ambre-spec-prose-table-configuration.md` | PROSE-FEAT-394..446,489..490; PROSE-IO-179..186; PROSE-UI-472..489,500..501,691,699 |
 | `ambre-spec-prose-table-of-contents.md` | PROSE-FEAT-003,060..062,113..118,291..292,447,501; PROSE-UI-082..083,365,582,638..641,680 |
 | `ambre-spec-prose-tables.md` | PROSE-009,040,156,159; PROSE-FEAT-017,044..051,227..256,293..294,369,493,507; PROSE-UI-147,179..181,411,567..569,572,580,597,669..675 |
 | `ambre-spec-prose-tabs.md` | PROSE-FEAT-340..357; PROSE-UI-367..374,503 |
 | `ambre-spec-prose-text-editing.md` | PROSE-037..039,041..042,101,116,124,148,190; PROSE-UI-004..005,027..030,134..143,176..178,182..185,197..204,206,208,213..216,491,502,565..566,579,584..586,590,598,696 |
-| `ambre-spec-prose-toolbar.md` | PROSE-UI-053..057,096..104,188..192,252..254,258..267,271,277..279,281..282,290..295,300..301,309..328,330..331,333..345,347..351,366,391..393,395..398,406,408..410,533..540,575,668,689..690,692..693 |
+| `ambre-spec-prose-toolbar.md` | PROSE-UI-053..057,096..104,188..192,252..254,258..267,271,277..279,281..282,290..295,300..301,309..328,330..331,333..345,347..351,366,391..393,395..398,406,408..410,533..540,575,668,689..690,692..693,698,700 |
 | `ambre-spec-prose-track-changes.md` | PROSE-FEAT-004,010..011,082..089,257..277,300..304,359; PROSE-UI-051..052,148,272..276,329,332 |
 | `ambre-spec-prose-typographic-punctuation.md` | PROSE-FEAT-470..481; PROSE-UI-546..547 |
 | `ambre-spec-prose-undo.md` | PROSE-133..135; PROSE-UI-045,073..074 |

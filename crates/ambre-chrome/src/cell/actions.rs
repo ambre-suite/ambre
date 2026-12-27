@@ -45,8 +45,9 @@ pub fn CellFill(
 /// `options`, in text with their icons (`CHROME-419`), and moves the focus
 /// into them (`CHROME-027`). Each option hands its gesture, so the
 /// application turns one neutral edit into one command (`CHROME-648`). The
-/// commands give the faces alone. `availability` turns the icon off, and
-/// `arrow` the arrow (`CHROME-478`).
+/// commands give the faces alone. `availability` turns the icon off, as the
+/// reason the page gives for `main` does (`CHROME-727`), and `arrow` the
+/// arrow (`CHROME-478`).
 #[component]
 pub fn MergeSplit(
     main: &'static Command,
@@ -100,8 +101,11 @@ pub fn MergeSplit(
         >
             <IconButton
                 icon=icon_of(main).unwrap_or(icondata::LuTableCellsMerge)
-                tip=Signal::stored(CommandTip::of(main))
-                availability=availability
+                tip=Signal::derive(move || CommandTip::of(main).off(access.why_off(main.id)))
+                availability=Signal::derive(move || match access.why_off(main.id) {
+                    Some(_) => Availability::Disabled,
+                    None => availability.get(),
+                })
                 on_press=Callback::new(move |()| on_edit.run(CellEdit::Merge(MergeGesture::Merge)))
             />
             <IconButton

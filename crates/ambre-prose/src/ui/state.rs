@@ -223,6 +223,8 @@ pub struct ProseUiState {
     /// Whether the next selection made with the pointer takes the format
     /// copied (`PROSE-UI-533`).
     pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
+    /// Whether the user copied a format since the document opened.
+    pub(crate) format_taken: crate::ui::why_off::FormatTaken,
     /// The cells Select row, column or table picked, while the caret stays.
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.
