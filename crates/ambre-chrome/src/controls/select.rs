@@ -221,6 +221,7 @@ pub fn Select(
     view! {
         <span class="ambre-select" node_ref=root data-reach=reach.map(|r| r.marker())>
             <button
+                r#type="button"
                 class="ambre-select-trigger"
                 node_ref=trigger
                 data-size=size.as_str()

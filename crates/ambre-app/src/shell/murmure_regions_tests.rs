@@ -5011,9 +5011,16 @@ async fn a_new_private_channel_offers_to_invite_until_someone_writes() {
         .await;
     let who = |frame: &Frame| frame.texts(".murmure-create-who b").concat();
     assert!(who(&frame).contains("can find it, join it and read it"));
+    // Neither choice is the button Enter presses: with a name typed, a press on
+    // one creates nothing.
+    frame.type_into(".murmure-new-channel-field", "budget").await;
     frame
         .click(".murmure-new-channel [role=\"radio\"]:nth-of-type(2)")
         .await;
+    assert!(
+        frame.sent.get_untracked().is_empty(),
+        "a choice submits nothing"
+    );
     assert_eq!(who(&frame), "Only you hold its key at first.");
     submit_form(&frame, "murmure-new-channel", "budget-2027").await;
     let channel = sent_channel(&frame.sent.get_untracked());
