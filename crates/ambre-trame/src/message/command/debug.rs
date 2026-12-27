@@ -249,6 +249,18 @@ impl std::fmt::Debug for TrameCommand {
                 .field("text", &RedactedChars::of(text))
                 .field("now", now)
                 .finish(),
+            Self::EditReply {
+                thread,
+                reply,
+                text,
+                now,
+            } => f
+                .debug_struct("EditReply")
+                .field("thread", thread)
+                .field("reply", reply)
+                .field("text", &RedactedChars::of(text))
+                .field("now", now)
+                .finish(),
             Self::SetCommentState { thread, state } => {
                 fields!("SetCommentState", thread, state)
             }

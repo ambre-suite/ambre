@@ -564,6 +564,10 @@ fn comment_reading(reader: &TrameState, stored: &Stored, sheet: &Id<Sheet>) -> O
                         reply.created_at.to_i64_saturating()
                     )
                 }
+                ReplyKey::Edited => format!(
+                    "reply {n} corrected at {} ms",
+                    reply.edited_at?.to_i64_saturating()
+                ),
                 ReplyKey::Text => format!("reply {n} reads {:?}", reply.text),
             })
         }

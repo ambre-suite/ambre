@@ -455,6 +455,14 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
         text: "why?".to_owned(),
         now: ambre_core::Instant::<ambre_core::Authored>::new(1_000),
     });
+    // Its author corrects the reply (`TRAME-FEAT-109`).
+    let thread = state.threads_of(&default_sheet(), &state.index).remove(0);
+    state.handle_command(TrameCommand::EditReply {
+        thread: thread.id,
+        reply: thread.replies[0].id,
+        text: "why so?".to_owned(),
+        now: ambre_core::Instant::<ambre_core::Authored>::new(2_000),
+    });
     // A link on the active cell, apart from its text (`TRAME-FEAT-076`).
     state.handle_command(TrameCommand::SetCellLink {
         link: Some(ambre_core::LinkUrl::from("https://example.com")),

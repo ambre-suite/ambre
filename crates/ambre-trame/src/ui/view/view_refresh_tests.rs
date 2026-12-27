@@ -96,6 +96,8 @@ struct Ids {
     /// The sheet whose cells read `data`.
     other: Id<Sheet>,
     thread: Id<Thread>,
+    /// The first reply of the thread, which `user` wrote.
+    reply: crate::message::ReplyId,
     format: Id<CondFormat>,
     /// A format that draws after `format`, over the same cells.
     later_format: Id<CondFormat>,
@@ -259,7 +261,9 @@ fn workbook() -> (TrameState, Ids) {
         out.extend(st.handle_command(cmd).display);
     }
     let thread = out.iter().find_map(|e| match e {
-        TrameEvent::SheetComments(threads) => threads.first().map(|t| t.id.clone()),
+        TrameEvent::SheetComments(threads) => {
+            threads.first().map(|t| (t.id.clone(), t.replies[0].id))
+        }
         _ => None,
     });
     let formats = out.iter().rev().find_map(|e| match e {
@@ -274,11 +278,13 @@ fn workbook() -> (TrameState, Ids) {
         TrameEvent::FilterViewSaved { view_id } => Some(view_id.clone()),
         _ => None,
     });
+    let (thread, reply) = thread.expect("the thread is open");
     let ids = Ids {
         user,
         data,
         other,
-        thread: thread.expect("the thread is open"),
+        thread,
+        reply,
         format,
         later_format,
         view: view.expect("the view is saved"),
@@ -928,6 +934,12 @@ writes! { ids;
         text: "because".to_owned(),
         now: NOW,
     },
+    EditReply => TrameCommand::EditReply {
+        thread: ids.thread.clone(),
+        reply: ids.reply,
+        text: "corrected".to_owned(),
+        now: NOW,
+    },
     SetCommentState => TrameCommand::SetCommentState {
         thread: ids.thread.clone(),
         state: ambre_core::ThreadState::Resolved,
@@ -1022,6 +1034,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::RemoveValidation { .. } => Case::RemoveValidation,
         C::AddComment { .. } => Case::AddComment,
         C::ReplyComment { .. } => Case::ReplyComment,
+        C::EditReply { .. } => Case::EditReply,
         C::SetCommentState { .. } => Case::SetCommentState,
         C::DeleteComment { .. } => Case::DeleteComment,
         // The two ends of a session and the seal of its undo step: the text

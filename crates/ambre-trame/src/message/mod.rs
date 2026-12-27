@@ -54,7 +54,7 @@ pub use command::{
     SheetName, SheetNameKey, SheetNameRefusal, SheetProtections, SizeRefusal, TitleRow,
     TrameCommand, TrameExport, TrameImport, TrameInterop, WorkbookImport, inserted_lines,
 };
-pub use comments::{CellReply, CellThread};
+pub use comments::{CellReply, CellThread, ReplyId, ReplyOwner};
 pub use event::{
     CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, LineLayout,
     LineMoves, LineNow, LineRun, ListArrow, Merge, NumericStats, Overwide, RowFilter, SheetTab,
