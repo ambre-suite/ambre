@@ -1,4 +1,5 @@
 use super::*;
+use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_bus::{
     ActivityKind, Authored, ContentHash, FoldAnswer, Instant, LeaseAnswer, MediaType, Octets,
     RestCommand, RestEvent,
@@ -855,7 +856,7 @@ fn threaded_channel() -> (Id<Channel>, ChannelState, Id<Segment>, Id<Document>) 
     for document_id in [thread, successor.document_id()] {
         if document_id == successor.document_id() {
             stored
-                .close_into(old, successor, ambre_murmure::Successor::Created, NOW)
+                .close_into(old, successor, ambre_murmure::Successor::Created)
                 .expect("close");
         }
         let peer = crate::test_peer();
@@ -3519,6 +3520,127 @@ fn finalizes(
         .collect()
 }
 
+/// The member who finalized the segment left before `meta` said so. The next
+/// one who asks for the lease learns it, and `meta` marks the segment, so the
+/// channel can close another one.
+#[test]
+fn a_segment_final_at_the_relay_is_marked_by_the_next_member_who_asks() {
+    let (mut state, ui, sync) = harness();
+    let (channel_id, closing) = closed_channel(&mut state, &sync);
+    command(&mut state, channel_id, MurmureCommand::Tick { now: NOW });
+    assert_eq!(finalizes(&sync), [(closing, None)], "the lease is asked");
+    let shown = |ui: &Receiver<UiEvent>| {
+        let told = channel_events(ui);
+        let count = |is: fn(&MurmureEvent) -> bool| told.iter().filter(|(_, e)| is(e)).count();
+        (
+            count(|e| matches!(e, MurmureEvent::SegmentOrder { .. })),
+            count(|e| matches!(e, MurmureEvent::Messages { .. })),
+        )
+    };
+    let peer = crate::test_peer();
+    let channel = state.rt_mut().channels_mut().get_mut(&channel_id);
+    let channel = channel.expect("open");
+    channel
+        .adopt_session(
+            channel.active_id().document_id(),
+            peer,
+            ambre_core::Payload::<ambre_core::PeerEntryBytes>::new(
+                peer.get().to_le_bytes().to_vec(),
+            ),
+        )
+        .expect("adopt");
+    command(&mut state, channel_id, send("before", Vec::new()));
+    shown(&ui);
+    drain(&sync);
+    let meta = state.rt().channels()[&channel_id].meta_id().document_id();
+    for sent_to in [vec![meta], vec![]] {
+        state.handle_logic_event(LogicEvent::FinalizeLeaseAnswered {
+            channel_id,
+            segment: closing,
+            answer: LeaseAnswer::Final,
+        });
+        let updated: Vec<Id<Document>> = drain(&sync)
+            .into_iter()
+            .filter_map(|c| match c {
+                SyncCommand::SendUpdate { document_id, .. } => Some(document_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(updated, sent_to, "meta says it once");
+    }
+    assert_eq!(state.rt().channels()[&channel_id].closing_id(), None);
+    // `meta` moved and its order did not, so the view hears nothing of it.
+    command(&mut state, channel_id, send("after", Vec::new()));
+    assert_eq!(shown(&ui), (0, 1));
+}
+
+/// A channel was already stuck: its `meta` names a closing segment the relay
+/// holds as final. A member who opens it for the first time asks at the first
+/// tick, and marks it. An answer that comes before their identity on `meta`
+/// is asked again.
+#[test]
+fn a_channel_already_stuck_heals_when_any_member_opens_it() {
+    let (mut before, _before_ui, before_sync) = harness();
+    let (channel_id, closing) = closed_channel(&mut before, &before_sync);
+    let stuck = &before.rt().channels()[&channel_id];
+    let meta = stuck.meta_id().document_id();
+
+    let (mut state, _ui, sync) = harness();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(stuck),
+    });
+    serve(&mut state, stuck, meta);
+    serve(&mut state, stuck, stuck.active_id().document_id());
+    serve(&mut state, stuck, closing.document_id());
+    drain(&sync);
+    let is_final = |state: &mut LogicState| {
+        state.handle_logic_event(LogicEvent::FinalizeLeaseAnswered {
+            channel_id,
+            segment: closing,
+            answer: LeaseAnswer::Final,
+        });
+    };
+
+    command(&mut state, channel_id, MurmureCommand::Tick { now: NOW });
+    assert_eq!(finalizes(&sync), [(closing, None)], "the open asks");
+    is_final(&mut state);
+    assert_eq!(
+        state.rt().channels()[&channel_id].closing_id(),
+        Some(closing),
+        "no identity to write with yet"
+    );
+
+    let peer = crate::test_peer();
+    let entry =
+        ambre_core::Payload::<ambre_core::PeerEntryBytes>::new(peer.get().to_le_bytes().to_vec());
+    let channel = state.rt_mut().channels_mut().get_mut(&channel_id);
+    let channel = channel.expect("open");
+    channel.adopt_session(meta, peer, entry).expect("adopt");
+    drain(&sync);
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::Tick { now: at(1_000) },
+    );
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::Tick { now: at(60_000) },
+    );
+    assert_eq!(finalizes(&sync), [(closing, None)], "it asks again");
+    is_final(&mut state);
+    let marked = drain(&sync)
+        .iter()
+        .filter(
+            |c| matches!(c, SyncCommand::SendUpdate { document_id, .. } if *document_id == meta),
+        )
+        .count();
+    assert_eq!(marked, 1);
+    assert_eq!(state.rt().channels()[&channel_id].closing_id(), None);
+}
+
 /// The finalization of the Murmure segments spec, in Logic. The tick
 /// past the close asks for the lease, and the relay's deferral is waited
 /// out. The snapshot leaves once the deltas up to the horizon are in,
@@ -3680,7 +3802,7 @@ fn a_channel_that_opens_on_no_message_opens_the_segment_before() {
             .channels_mut()
             .remove(&channel_id)
             .expect("channel");
-        let (mut state, _ui, sync) = harness();
+        let (mut state, ui, sync) = harness();
         state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
         state.handle_logic_event(LogicEvent::ChannelDocuments {
             channel_id,
@@ -3690,6 +3812,20 @@ fn a_channel_that_opens_on_no_message_opens_the_segment_before() {
         drain(&sync);
         serve(&mut state, &stored, stored.active_id().document_id());
         assert!(state.rt().channels().contains_key(&channel_id));
+        // The view hears the order of the segments once, before the first
+        // message it places.
+        let told: Vec<Option<Vec<Id<Segment>>>> = drain(&ui)
+            .into_iter()
+            .filter_map(|event| match event {
+                UiEvent::Channel { event, .. } => match event {
+                    MurmureEvent::SegmentOrder { segments } => Some(Some(segments)),
+                    MurmureEvent::Messages { .. } => Some(None),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        assert_eq!(told, [Some(vec![last, stored.active_id()]), None]);
         let opened = sent(&sync)
             .into_iter()
             .filter(|s| *s == Sent::Open(last.document_id()))
@@ -4061,8 +4197,10 @@ fn a_message_refused_by_the_lock_leaves_for_the_active_segment() {
             moved.as_slice(),
             [
                 (_, MurmureEvent::Withdrawn { messages: gone }),
+                (_, MurmureEvent::SegmentOrder { segments }),
                 (_, MurmureEvent::Messages { segment, messages }),
             ] if *segment == successor
+                && *segments == [old, successor]
                 && messages[0].text == "one"
                 && gone.len() == 1
                 && gone[0] != messages[0].id
@@ -4127,6 +4265,105 @@ fn messages_refused_before_the_close_is_known_wait_for_the_successor() {
     assert!(texts(&state, old).is_empty());
     command(&mut state, channel_id, MurmureCommand::Tick { now: at(5) });
     assert!(sent_to(&sync, successor).is_empty(), "they leave once");
+}
+
+/// The lock refused a message, and its author closes the channel or leaves it
+/// before the successor takes that message. The author is told once. A channel
+/// that owes nothing tells nothing.
+#[test]
+fn a_channel_that_closes_on_a_refused_message_says_it_was_not_sent() {
+    for (refuse, leaves) in [(true, false), (true, true), (false, false)] {
+        let (mut state, ui, sync) = harness();
+        let (channel_id, old) = small_channel(&mut state, 100);
+        command(&mut state, channel_id, send("one", Vec::new()));
+        let deltas = sent_to(&sync, old);
+        if refuse {
+            state.handle_logic_event(LogicEvent::DeltasLocked {
+                document_id: old.document_id(),
+                deltas,
+            });
+        }
+        drain(&ui);
+        if leaves {
+            state.route(|m| m.end_channel(channel_id));
+        } else {
+            state.handle_logic_command(LogicCommand::CloseChannel { channel_id });
+        }
+        let told = drain(&ui)
+            .iter()
+            .filter(|event| {
+                matches!(event, UiEvent::SyncWarning { document_id, code: SyncWarningCode::MessageNotSent }
+                    if *document_id == old.document_id())
+            })
+            .count();
+        assert_eq!(
+            told,
+            usize::from(refuse),
+            "refused {refuse}, leaves {leaves}"
+        );
+    }
+}
+
+/// The member who closed a segment went before writing the successor. The next member who opens and may write founds it, and sends its
+/// first update. A reader does not, nor a member whose copy failed to
+/// open, nor one whose identity is late.
+#[test]
+fn an_empty_successor_is_founded_by_the_next_member_who_opens() {
+    use ambre_bus::Role::{Editor, Viewer};
+    for (role, blank, identity, founds) in [
+        (Editor, true, true, true),
+        (Viewer, true, true, false),
+        (Editor, false, true, false),
+        (Editor, true, false, false),
+    ] {
+        let (mut state, ui, sync) = harness();
+        signed_in(&mut state, Id::<User>::mint());
+        let (channel_id, mut stored) = stored_channel();
+        let documents = listing(&stored);
+        let (old, successor) = (stored.active_id(), Id::<Segment>::mint());
+        stored
+            .close_into(old, successor, ambre_murmure::Successor::Created)
+            .expect("close");
+        state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+        state.handle_logic_event(LogicEvent::ChannelDocuments {
+            channel_id,
+            documents,
+        });
+        let meta = stored.meta_id().document_id();
+        state.handle_logic_event(LogicEvent::RemoteSnapshot {
+            document_id: meta,
+            covered_seq: Seq::<Relay>::new(1),
+            payload: stored.snapshot(meta).expect("snapshot"),
+        });
+        state.handle_logic_event(LogicEvent::DocumentReady {
+            document_id: meta,
+            role,
+        });
+        serve(&mut state, &stored, old.document_id());
+        drain(&sync);
+        let document_id = successor.document_id();
+        let peer = identity.then(|| state.grant_identity(document_id));
+        if blank {
+            state.handle_logic_event(LogicEvent::DocumentBlank { document_id });
+        }
+        state.handle_logic_event(LogicEvent::DocumentReady { document_id, role });
+
+        let case = format!("{role:?}, blank {blank}, identity {identity}");
+        let open = state
+            .rt()
+            .channels()
+            .get(&channel_id)
+            .map(ChannelState::active_id);
+        assert_eq!(open, founds.then_some(successor), "{case}");
+        let first = sent_to(&sync, successor);
+        assert_eq!(first.len(), usize::from(founds), "{case}");
+        if let Some(first) = first.first() {
+            assert!(crate::sent_by(first.as_bytes(), peer.expect("a peer")));
+            drain(&ui);
+            command(&mut state, channel_id, send("hello", Vec::new()));
+            assert_eq!(sent_to(&sync, successor).len(), 1, "it takes a message");
+        }
+    }
 }
 
 /// The deltas of one channel's active segment that left for the Sync
@@ -4859,6 +5096,105 @@ fn a_delta_of_an_unnamed_signer_stops_the_snapshot_and_the_confirmation() {
     }
 }
 
+/// Two members open a channel from the `meta`
+/// snapshot of a member who left, and read two pins. Bob confirms what the
+/// other seals, and a closed and reopened channel seals the same.
+#[test]
+fn a_member_confirms_the_meta_snapshot_another_sealed() {
+    let (channel_id, stored) = stored_channel();
+    let mut alice = crate::identified(stored);
+    let meta = alice.meta_id().document_id();
+    let segment = alice.active_id();
+    let sent: Vec<_> = ["one", "two"]
+        .map(|text| {
+            let draft = MessageDraft {
+                text: text.to_owned(),
+                mentions: Vec::new(),
+                styles: Vec::new(),
+            };
+            let sent = alice.send(&draft, Id::<User>::mint(), NOW).expect("send");
+            let MurmureEvent::Messages { messages, .. } = sent.event else {
+                panic!("a new message");
+            };
+            messages[0].id
+        })
+        .into();
+    let opened = |alice: &ChannelState| {
+        let (mut state, ui, sync, store) = harness_with_store();
+        state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+        state.handle_logic_event(LogicEvent::ChannelDocuments {
+            channel_id,
+            documents: listing(alice),
+        });
+        serve(&mut state, alice, meta);
+        serve(&mut state, alice, segment.document_id());
+        drain(&ui);
+        drain(&sync);
+        (state, sync, store)
+    };
+    let (mut bob, bob_sync, _bob_store) = opened(&alice);
+    let (mut ada, _ada_sync, ada_store) = opened(&alice);
+    for (seq, message) in (2..).zip(&sent) {
+        let pin = alice
+            .pin(segment, *message, NOW)
+            .expect("pin")
+            .expect("a delta");
+        for state in [&mut bob, &mut ada] {
+            state.handle_logic_event(LogicEvent::RemoteUpdate {
+                document_id: meta,
+                delta: crate::remote_delta(seq, pin.clone()),
+            });
+        }
+    }
+    let seal = |state: &mut LogicState| {
+        state
+            .route(|r| r.channel_snapshot(meta))
+            .expect("an open channel")
+    };
+    let (sealed, covered) = seal(&mut ada);
+    assert_eq!(covered, Seq::<Relay>::new(3));
+    assert_eq!(
+        channel_verdict(&mut bob, &bob_sync, meta, covered, sealed.into_bytes()),
+        SnapshotVerdict::Match { extras: Vec::new() }
+    );
+
+    ada.handle_logic_command(LogicCommand::CloseChannel { channel_id });
+    let copies: Vec<_> = drain(&ada_store)
+        .into_iter()
+        .filter_map(|(id, write)| match write {
+            PersistWrite::Snapshot(copy) => Some((id, copy)),
+            _ => None,
+        })
+        .collect();
+    ada.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    ada.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&alice),
+    });
+    // The `meta` opens first, then the segment it names.
+    for document_id in [meta, segment.document_id()] {
+        let copy = copies.iter().find(|(id, _)| *id == document_id);
+        ada.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id,
+            doc_type: DocType::Murmure,
+            snapshot: copy.map(|(_, copy)| copy.clone()),
+            deltas: Vec::new(),
+            sessions: Vec::new(),
+        });
+        ada.handle_logic_event(LogicEvent::DocumentReady {
+            document_id,
+            role: ambre_bus::Role::Editor,
+        });
+    }
+    let (sealed, covered) = seal(&mut ada);
+    assert_eq!(covered, Seq::<Relay>::new(3));
+    assert_eq!(
+        channel_verdict(&mut bob, &bob_sync, meta, covered, sealed.into_bytes()),
+        SnapshotVerdict::Match { extras: Vec::new() },
+        "after a reopen"
+    );
+}
+
 /// `AUTHOR-052`: a delta of `meta` waits on an operation nobody sent. Bob's
 /// snapshot of `meta` stops below it, he confirms none past it, and he is told
 /// once that something is missing.
@@ -4868,7 +5204,7 @@ fn a_meta_delta_that_waits_stops_the_snapshot_and_the_confirmation() {
     let document_id = m.alice.meta_id().document_id();
     let whole = m.alice.snapshot(document_id).expect("alice");
     m.bob
-        .route(|r| r.record_channel_seq(document_id, Seq::<Relay>::new(1), None));
+        .route(|r| r.note_murmure_snapshot(document_id, Seq::<Relay>::new(1), &whole));
     for seq in [2, 3] {
         m.bob.handle_logic_event(LogicEvent::RemoteUpdate {
             document_id,
@@ -4921,6 +5257,96 @@ fn a_meta_delta_that_waits_as_the_channel_opens_stops_the_snapshot() {
         .expect("an open channel");
     assert_eq!(covered, Seq::<Relay>::new(1));
     assert_eq!(crate::unreadable(drain(&ui)), [meta]);
+}
+
+/// `AUTHOR-052`: the same, once `meta` is in and while the segment of the
+/// channel is still on its way.
+#[test]
+fn a_meta_delta_that_waits_while_the_segment_arrives_stops_the_snapshot() {
+    let (mut state, ui, _sync) = harness();
+    let (channel_id, stored) = stored_channel();
+    let meta = stored.meta_id().document_id();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&stored),
+    });
+    serve(&mut state, &stored, meta);
+    let whole = stored.snapshot(meta).expect("the meta");
+    state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: meta,
+        delta: crate::waiting_delta(2, whole.as_bytes()),
+    });
+    serve(&mut state, &stored, stored.active_id().document_id());
+    let (_, covered) = state
+        .route(|m| m.channel_snapshot(meta))
+        .expect("an open channel");
+    assert_eq!(covered, Seq::<Relay>::new(1));
+    assert_eq!(crate::unreadable(drain(&ui)), [meta]);
+}
+
+/// Messages of one author in the active segment of `alice`, as the relay
+/// numbers them from 2 on. The first one never reaches it.
+fn messages_past_a_lost_one(alice: &mut ChannelState, author: Id<User>) -> Vec<LogicEvent> {
+    let document_id = alice.active_id().document_id();
+    let sent = ["lost", "two", "three"].map(|text| {
+        let draft = MessageDraft {
+            text: text.to_owned(),
+            mentions: Vec::new(),
+            styles: Vec::new(),
+        };
+        alice.send(&draft, author, NOW).expect("send").delta
+    });
+    let peer = alice.peer(document_id).expect("a session");
+    (2..)
+        .zip(sent.into_iter().skip(1))
+        .map(|(seq, delta)| LogicEvent::RemoteUpdate {
+            document_id,
+            delta: ambre_bus::SignedDelta {
+                peer,
+                user: Some(author),
+                ..crate::remote_delta(seq, delta)
+            },
+        })
+        .collect()
+}
+
+/// Two messages of Alice wait on one the relay never sent.
+/// Bob cannot read them, and he is told once, whether they reach an open
+/// channel or one that opens.
+#[test]
+fn a_message_that_waits_on_a_missing_one_is_told_once() {
+    let mut m = members();
+    let active = m.active.document_id();
+    for event in messages_past_a_lost_one(&mut m.alice, m.author) {
+        m.bob.handle_logic_event(event);
+    }
+    assert_eq!(crate::unreadable(drain(&m.bob_ui)), [active]);
+
+    let (mut state, ui, _sync) = harness();
+    let (channel_id, mut stored) = stored_channel();
+    let active = stored.active_id().document_id();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&stored),
+    });
+    serve(&mut state, &stored, stored.meta_id().document_id());
+    state.handle_logic_event(LogicEvent::RemoteSnapshot {
+        document_id: active,
+        covered_seq: Seq::<Relay>::new(1),
+        payload: stored.snapshot(active).expect("snapshot"),
+    });
+    for event in messages_past_a_lost_one(&mut stored, Id::<User>::mint()) {
+        state.handle_logic_event(event);
+    }
+    assert_eq!(crate::unreadable(drain(&ui)), [], "nothing before the open");
+    state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: active,
+        role: ambre_bus::Role::Editor,
+    });
+    assert!(state.rt().channels().contains_key(&channel_id), "it opens");
+    assert_eq!(crate::unreadable(drain(&ui)), [active]);
 }
 
 /// Bob seals a snapshot while a message of his own has no number yet. Carol,
@@ -5143,7 +5569,7 @@ fn a_remote_close_fetches_its_successor() {
     );
     let successor = Id::<Segment>::mint();
     let closed = bob
-        .close_into(old, successor, ambre_murmure::Successor::Created, NOW)
+        .close_into(old, successor, ambre_murmure::Successor::Created)
         .expect("bob closes");
     let closed_meta = closed.meta;
     drain(&sync);
@@ -5181,7 +5607,7 @@ fn a_tick_fetches_again_a_successor_that_failed_to_open() {
     );
     let successor = Id::<Segment>::mint();
     let closed = bob
-        .close_into(old, successor, ambre_murmure::Successor::Created, NOW)
+        .close_into(old, successor, ambre_murmure::Successor::Created)
         .expect("bob closes");
     let closed_meta = closed.meta;
     assert!(state.route(|m| m.apply_channel_remote(

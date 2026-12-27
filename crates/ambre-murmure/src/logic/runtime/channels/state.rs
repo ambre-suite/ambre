@@ -8,6 +8,7 @@ use ambre_bus::{DocType, Request, SyncCommand};
 use ambre_bus::{Mentions, Relay, Seq, Unread};
 use ambre_core::Flag as _;
 use ambre_core::id::{Channel, Document, Id, Meta, Segment, Space, User};
+use loro::VersionVector;
 use std::collections::HashMap;
 
 /// This user's read cursor on one channel document (the Murmure unread spec).
@@ -37,10 +38,11 @@ pub(crate) struct ClosedChannel {
     /// since the close.
     pub(super) counted: HashMap<Id<Document>, Counts>,
     /// The horizon of each document's copy in the local store, until a
-    /// reopen asks for it.
-    pub(super) copies: HashMap<Id<Document>, Seq<Relay>>,
-    /// The copies a reopen is reading back, each with its horizon.
-    pub(super) reading: HashMap<Id<Document>, Seq<Relay>>,
+    /// reopen asks for it, with the version the relay numbered up to there.
+    /// The copy may hold more: what this session wrote last.
+    pub(super) copies: HashMap<Id<Document>, (Seq<Relay>, VersionVector)>,
+    /// The copies a reopen is reading back, each as in `copies`.
+    pub(super) reading: HashMap<Id<Document>, (Seq<Relay>, VersionVector)>,
 }
 
 /// Every document of an open channel that may carry a read cursor: those it

@@ -201,7 +201,7 @@ fn a_failed_link_drops_the_own_thread_and_a_locked_root_waits() {
     let segment = state.active_id();
     let successor = Id::<Segment>::mint();
     state
-        .close_into(segment, successor, crate::Successor::Created, NOW)
+        .close_into(segment, successor, crate::Successor::Created)
         .expect("close");
     let peer = next_peer();
     state
@@ -456,7 +456,7 @@ fn a_reply_to_its_thread_alone_needs_no_active_session() {
     let (thread, _, _) = threaded(&mut state, root);
     let successor = Id::<Segment>::mint();
     state
-        .close_into(state.active_id(), successor, crate::Successor::Created, NOW)
+        .close_into(state.active_id(), successor, crate::Successor::Created)
         .expect("close");
     assert!(matches!(
         state.reply(root, &draft("both"), alice, NOW, crate::message::ReplyEcho::AlsoInChannel),
@@ -860,7 +860,13 @@ fn a_reply_takes_no_thread_field_from_another_member() {
         signer(&alice, thread, alice_user),
     )
     .expect("waits");
+    // One more delta waits on one that never came.
+    let (late, stranger) = crate::logic::delta::waiting_on_a_lost_one();
+    bob.apply_signed(thread, Seq::<Relay>::new(3), &late, stranger)
+        .expect("kept");
     bob.older_ready(thread).expect("admitted");
+    assert_eq!(bob.take_cut(), [thread]);
+    assert_eq!(bob.take_cut(), [], "told once");
     let peer = next_peer();
     bob.adopt_session(
         thread,

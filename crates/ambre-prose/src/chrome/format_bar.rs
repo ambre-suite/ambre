@@ -302,7 +302,7 @@ fn bar_prompt(
                 placeholder=placeholder
                 prop:value=shown
                 on:input=move |ev| draft.set(Some(event_target_value(&ev)))
-                on:keydown=move |ev: web_sys::KeyboardEvent| match ev.key().as_str() {
+                on:keydown=move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
                     "Enter" => {
                         ev.prevent_default();
                         submit(event_target_value(&ev));

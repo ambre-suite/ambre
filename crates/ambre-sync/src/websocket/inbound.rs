@@ -196,6 +196,9 @@ impl SyncState {
                 // the per-update path.
                 if let Some(doc_state) = self.documents.get_mut(&document_id) {
                     doc_state.numbers.answered(updates.last().map(|u| u.seq));
+                    if doc_state.is_blank() {
+                        self.send_to_logic(LogicEvent::DocumentBlank { document_id });
+                    }
                 }
                 let mut deltas: Vec<SignedDelta> = Vec::new();
                 let mut opened = Vec::new();

@@ -242,6 +242,15 @@ crate::define_flag! {
         Created,
     }
 
+    /// Whether the relay holds the final snapshot of a segment a lease was
+    /// asked for (`SRV-499`).
+    pub enum Finality {
+        /// The segment still waits for its final snapshot.
+        Closing,
+        /// A member finalized it.
+        Final,
+    }
+
     /// Whether a document owes a key rotation: a member left and nobody
     /// re-keyed since (`SRV-122`, `SYNC-128`).
     pub enum RotationDebt {

@@ -79,7 +79,7 @@ pub fn comments_section(
                     on:input=move |ev| draft.set(event_target_value(&ev))
                     on:keydown=move |ev: web_sys::KeyboardEvent| {
                         // Enter posts; Shift+Enter breaks the line.
-                        if ev.key() == "Enter" && !ev.shift_key() {
+                        if ambre_chrome::typed_key(&ev) == "Enter" && !ev.shift_key() {
                             ev.prevent_default();
                             post();
                         }
@@ -145,7 +145,7 @@ fn thread_card(thread: CellThread, on_comment: Callback<CommentIntent>) -> impl 
     let delete =
         Callback::new(move |()| on_comment.run(CommentIntent::Delete { thread: id.clone() }));
     let on_key = move |ev: web_sys::KeyboardEvent| {
-        if ev.key() == "Enter" {
+        if ambre_chrome::typed_key(&ev) == "Enter" {
             ev.prevent_default();
             answer.run(());
         }

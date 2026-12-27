@@ -17,6 +17,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-182` | `OBS` | Messages MUST be shown oldest at the top and newest at the bottom. | this spec section 3 | `ambre_murmure::ui::list::messages::tests::segments_read_oldest_at_the_top_whatever_their_order_of_arrival` -- the closing segment reads above the active one, whichever arrives first; `ambre_murmure::ui::list::messages::tests::a_changed_message_takes_its_place_and_a_moved_one_leaves_its_old_segment` -- a delta replaces in place and never shows a message twice; `ambre_murmure::ui::paint::painter::tests::the_rows_paint_top_to_bottom_under_one_header` -- the rows paint top to bottom in list order | none | verified |
+| `MURMURE-958` | `OBS` | The list MUST place the segments of a channel in the order its `meta` lists them, and never by a time. | this spec section 3; `MURMURE-182`, `MURMURE-066` | `ambre_murmure::ui::list::messages::tests::a_late_clock_moves_no_segment` -- a segment whose first message reads ten minutes ahead stays above the next one, and one `meta` names later moves to its place; `ambre_logic::channels::tests::a_channel_that_opens_on_no_message_opens_the_segment_before` -- an opening tells the order once, before its first messages | none | verified |
 | `MURMURE-183` | `OBS` | Consecutive messages of one author inside the grouping span MUST share one header. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_murmure::ui::list::messages::tests::one_author_inside_the_span_shares_one_header` -- inside the span one header, past it, another author or a notice a new one; `ambre_murmure::ui::list::messages::tests::a_clock_running_back_keeps_the_group` -- a clock running back keeps the group; `ambre_murmure::ui::paint::painter::tests::the_rows_paint_top_to_bottom_under_one_header` -- one author name paints over three bodies | none | verified |
 | `MURMURE-184` | `OBS` | The first unread message MUST follow a separator that marks it. | this spec section 3; `features/ambre-spec-murmure-unread.md`; `MURMURE-499` | `ambre_murmure::ui::list::messages::tests::the_unread_line_holds_while_its_channel_stays_on_screen` -- the line keeps the first message known while its channel stays on screen, and starts over on another; `ambre_murmure::ui::paint::painter::tests::the_unread_line_paints_above_the_first_unread_message` -- the label paints between the read rows and the first unread one; `ambre_murmure::ui::view::state::tests::the_unread_line_stays_after_the_channel_is_marked_read` -- the view marks the channel read and the line still paints | none | verified |
 | `MURMURE-185` | `OBS` | A deleted message MUST show as deleted, with no text. | this spec section 3; `MURMURE-087` | `ambre_murmure::ui::list::messages::tests::a_deleted_message_shows_a_muted_line` -- a deleted message shows a muted stand-in line; `ambre_murmure::ui::paint::painter::tests::a_deleted_body_paints_muted_and_a_reply_count_in_the_accent` -- the stand-in paints in the muted colour, and no body text paints | none | verified |
@@ -120,7 +121,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   memory rows of section 6 hold the loaded segments.
 * **Boundary.** none: the list paints what the engine decrypted, and holds no key. A band shows
   only what `meta` already tells every member: the span of a segment.
-* **Verification.** 55 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
+* **Verification.** 56 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
   words and the paint of the rows and the bands. It holds the scroll, the jumps, the focus and the
   thread's list too, the actions of a message and the selection. The browser tier holds each canvas,
   the finger, the local time and the live region. It holds the menu's listener, the dialog of a
@@ -148,6 +149,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 **CRDT containers.** none of its own: the list reads the messages of the loaded segments through
 the engine.
+
+**The order.** `meta` alone orders the segments (`MURMURE-958`). The engine tells the list before
+the messages it places, and again when it changes. The time of a message is the clock of its author.
 
 **Virtualized in one dimension.** The list keeps the height of each message it measured, and paints
 the messages that cross the viewport plus a margin. The scroll anchor is a message, not a pixel

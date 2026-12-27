@@ -103,6 +103,8 @@ mod status;
 mod tip;
 /// Toasts: transient notifications in an ARIA live region.
 mod toast;
+/// The key of a keyboard event, unless an input method took it.
+mod typed_key;
 
 pub use access::{PageAccess, WriterOnly, Writing};
 pub use actions::{
@@ -181,3 +183,4 @@ pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, CountedTitleOf, untipped_icons};
 pub use toast::{RaisedToast, ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};
+pub use typed_key::typed_key;

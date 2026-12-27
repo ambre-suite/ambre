@@ -1656,6 +1656,7 @@ ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::take_said() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::take_typed() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer/editing.rs | crate::ui::composer::editing | Composer::text(text) | param | &str	free-text	text, label or user content
+ambre-murmure | src/ui/composer/keys.rs | crate::ui::composer::keys | Composer::sends() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Editing.original | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History.last | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History.redo | field | Vec<String>	free-text	text, label or user content
@@ -1703,6 +1704,10 @@ ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::Crdt.0 
 ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::WrongKind.found | field | String	generic	the stored kind word a document carried where another kind was expected, echoed in the refusal
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Band::retries() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Conversations::absorb() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | After::Compose.0 | field | String	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | After::Text.0 | field | String	free-text	text, label or user content
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::arrange() | ret | bool	generic	state flag/predicate: whether a segment of the list moved
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | rank_in() | ret | usize	local	the sort key of a segment in the private segments of the list, compared and never kept
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::is_empty() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::place() | ret | usize	local	the place of a segment in the private segments of the list, which the one caller indexes at once
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | Row<'a>::announcement() | ret | String	free-text	text, label or user content
@@ -6566,7 +6571,6 @@ ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | Imported
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::RenameFilterView.name | field | String	free-text	the new name of a filter view, which a person typed
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | DataSignals::open() | ret | bool	generic	whether the command opens a section
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | field_names() | ret | [&'static str;2]	free-text	the labels of the two fields of a kind of rule
-ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | INPUT_METHOD_KEY | const | u32	foreign-api	key code the DOM reports for a key an input method took
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | EditAnchor.stale | field | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::begin_cell_edit(seen) | param | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::fill_cell_edit(text) | param | &str	free-text	free text: user content, label, message or display string
@@ -7145,6 +7149,12 @@ ambre-primitives | src/ways.rs | crate::ways | places(problems) | param | &mut V
 ambre-murmure | src/logic/channel/pinning.rs | crate::logic::channel::pinning | read_pin(key) | param | &str	foreign-api	a pinned map key as Loro hands it back, parsed into an Id<Message> at once
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | pins_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/channel/confirming.rs | crate::logic::channel::confirming | is_empty_root() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/runtime/headers.rs | crate::logic::runtime::headers | holds() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/channel/state.rs | crate::logic::channel::state | ChannelState::founds_active() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.repeats | field | &'a dyn Fn(&ContainerID,&JsonOpContent)->bool	generic	predicate result
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | repeats_founding() | ret | bool	generic	predicate result
+ambre-sync | src/document.rs | crate::document | SyncDocumentState::is_blank() | ret | bool	generic	predicate result
 ambre-opc | src/dom.rs | crate::dom | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-opc | src/dom.rs | crate::dom | Attr.value | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-opc | src/dom.rs | crate::dom | Element.binds | field | bool	local	whether the element binds a namespace prefix, read by the parse loop alone
@@ -7338,3 +7348,6 @@ ambre-prose | src/message/block.rs | crate::message::block | BlockType::ends_pag
 ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
 ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
 ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
+ambre-chrome | src/typed_key.rs | crate::typed_key | ENTER_CODE | const | u32	foreign-api	key code the DOM reports for a key an input method took
+ambre-chrome | src/typed_key.rs | crate::typed_key | INPUT_METHOD_CODE | const | u32	foreign-api	key code the DOM reports for a key an input method took
+ambre-chrome | src/typed_key.rs | crate::typed_key | typed_key() | ret | String	foreign-api	the name of a key as the DOM spells it

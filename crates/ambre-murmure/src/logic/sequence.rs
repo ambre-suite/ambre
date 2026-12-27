@@ -378,6 +378,14 @@ fn blob_meta(payload: LoroPayloadRef<'_>) -> Result<ImportBlobMetadata, LoroErro
     loro_part(payload).meta()
 }
 
+/// The version a snapshot, framed or bare, brings a document to. Empty for
+/// bytes that read as none.
+pub(crate) fn version_of(snapshot: &Payload<SnapshotBytes>) -> VersionVector {
+    blob_meta(LoroPayloadRef::Snapshot(snapshot))
+        .map(|meta| meta.partial_end_vv)
+        .unwrap_or_default()
+}
+
 /// The rows a framed snapshot carries, `None` for a bare one.
 fn table(
     payload: &Payload<SnapshotBytes>,

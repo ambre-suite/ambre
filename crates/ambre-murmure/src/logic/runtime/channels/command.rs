@@ -282,7 +282,7 @@ impl<D> Runtime<D> {
                 };
                 let posted = channel.post_call(call, author, now).map(Some);
                 self.send_change(channel_id, posted);
-                self.close_if_full(channel_id, now);
+                self.close_if_full(channel_id);
             }
             MurmureCommand::EndCall { call, now } => {
                 let Some(user) = self.my_user_id else {
@@ -334,7 +334,7 @@ impl<D> Runtime<D> {
                             channel_id,
                             event: sent.event,
                         });
-                        self.close_if_full(channel_id, now);
+                        self.close_if_full(channel_id);
                     }
                     Err(error) => {
                         tracing::warn!("Logic: send on channel {channel_id} refused: {error}");
@@ -633,7 +633,7 @@ impl<D> Runtime<D> {
                     now,
                     also_in_channel,
                 ) {
-                    Ok(replied) => self.send_reply(channel_id, replied, now),
+                    Ok(replied) => self.send_reply(channel_id, replied),
                     Err(error) => {
                         tracing::warn!("Logic: reply on channel {channel_id} refused: {error}");
                     }
@@ -656,7 +656,7 @@ impl<D> Runtime<D> {
                     .get(&channel_id)
                     .is_some_and(ChannelState::owes_rotation_close)
                 {
-                    self.close_if_full(channel_id, now);
+                    self.close_if_full(channel_id);
                 }
                 let watchers = self.channel_watchers.entry(channel_id).or_default();
                 let changed = watchers.tick(now);

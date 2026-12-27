@@ -516,7 +516,7 @@ pub fn ContextPanel(
             DockSide::Right => "ArrowLeft",
             DockSide::Left => "ArrowRight",
         };
-        let step = match ev.key().as_str() {
+        let step = match crate::typed_key(&ev).as_str() {
             k if k == away => KEY_STEP.get(),
             k if k == toward_canvas => -KEY_STEP.get(),
             _ => return,

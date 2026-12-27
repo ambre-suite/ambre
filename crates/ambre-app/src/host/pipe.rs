@@ -153,11 +153,13 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                 plain_c.set(
                     event.shift_key()
                         && (event.ctrl_key() || event.meta_key())
-                        && event.key().eq_ignore_ascii_case("v"),
+                        && ambre_chrome::typed_key(&event).eq_ignore_ascii_case("v"),
                 );
                 // A key the chord set does not model reaches no view, and
                 // keeps its default (`UI-THREAD-028`).
-                let Some(key) = ambre_chrome::commands::Key::from_dom(&event.key()) else {
+                let Some(key) =
+                    ambre_chrome::commands::Key::from_dom(&ambre_chrome::typed_key(&event))
+                else {
                     return;
                 };
                 let consumed = host_c.borrow_mut().handle_input(&InputEvent::Key {
@@ -199,7 +201,12 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                 if event.target().is_some_and(|t| is_other_editable(&t, &pipe)) {
                     return;
                 }
-                if let Some(key) = ambre_chrome::commands::Key::from_dom(&event.key()) {
+                #[expect(
+                    clippy::disallowed_methods,
+                    reason = "a release disarms a held key, whoever took it since"
+                )]
+                let name = event.key();
+                if let Some(key) = ambre_chrome::commands::Key::from_dom(&name) {
                     let _ = host_c.borrow_mut().handle_input(&InputEvent::KeyUp { key });
                 }
             },

@@ -366,7 +366,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         on:keydown=move |e| {
                             // Escape empties the query and keeps the focus in
                             // the field (`CHROME-125`).
-                            if e.key() == "Escape" {
+                            if ambre_chrome::typed_key(&e) == "Escape" {
                                 query.set(String::new());
                             }
                         }
