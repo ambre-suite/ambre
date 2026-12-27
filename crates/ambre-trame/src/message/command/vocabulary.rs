@@ -674,6 +674,15 @@ pub enum TrameCommand {
         now: Instant<Authored>,
     },
 
+    /// Write `text` in place of the text of `reply`, which only its author
+    /// may (`TRAME-FEAT-108`). The reply then says when it was corrected.
+    EditReply {
+        thread: Id<Thread>,
+        reply: crate::message::ReplyId,
+        text: String,
+        now: Instant<Authored>,
+    },
+
     /// Resolve or reopen `thread` of the active sheet (`TRAME-FEAT-063`).
     SetCommentState {
         thread: Id<Thread>,

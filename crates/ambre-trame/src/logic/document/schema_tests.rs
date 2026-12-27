@@ -1456,3 +1456,51 @@ fn a_version_18_build_refuses_a_version_19_workbook() {
         }
     );
 }
+
+/// `TRAME-433`: no build of version 19 stores a correction, so its workbook
+/// reads as it was, and no reply says it was corrected.
+#[test]
+fn a_version_19_workbook_reads_with_no_correction() {
+    let user = ambre_core::Id::<ambre_core::id::User>::mint();
+    let mut old = TrameState::new();
+    old.set_user_id(user);
+    old.handle_command(crate::TrameCommand::AddComment {
+        text: "why?".to_owned(),
+        now: ambre_core::Instant::<ambre_core::Authored>::new(1_000),
+    });
+    let doc = LoroDoc::new();
+    doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 19_i64)
+        .expect("version 19");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader.admit_signer(
+        ambre_core::PeerId::new(old.doc.peer_id()),
+        Some(user),
+        ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]),
+    );
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 20 migrates it");
+    let threads = reader.threads_of(&reader.active_sheet, &reader.index);
+    let reply = &threads[0].replies[0];
+    assert_eq!((reply.text.as_str(), reply.edited_at), ("why?", None));
+}
+
+/// `TRAME-434`: a build of version 19 would show a corrected reply with no
+/// word that it changed. It refuses the workbook whole.
+#[test]
+fn a_version_19_build_refuses_a_version_20_workbook() {
+    let bytes = TrameState::new().export_snapshot();
+    let version_19 = Version::<Schema>::new(19);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..18], version_19, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_19,
+        }
+    );
+}

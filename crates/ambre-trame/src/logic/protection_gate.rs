@@ -135,6 +135,7 @@ impl TrameState {
             | C::GoTo(_)
             | C::AddComment { .. }
             | C::ReplyComment { .. }
+            | C::EditReply { .. }
             | C::SetCommentState { .. }
             | C::DeleteComment { .. }
             // A rule and a filter say how the cells read, and write none.
