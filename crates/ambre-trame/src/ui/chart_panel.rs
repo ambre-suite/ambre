@@ -326,11 +326,12 @@ impl ChartPanel {
     pub fn day_places(&self) -> Option<FileAcross> {
         let kind = self.choices.look.kind;
         let spaces = !kind.is_round() && kind != ChartKind::Scatter;
-        (spaces && self.days == DayLabels::Yes).then(|| match (self.choices.places, kind) {
-            (Some(places), _) => places,
-            (None, ChartKind::Lines | ChartKind::Area) => FileAcross::Dates,
-            (None, _) => FileAcross::Labels,
-        })
+        let own = match kind {
+            ChartKind::Lines | ChartKind::Area => FileAcross::Dates,
+            _ => FileAcross::Labels,
+        };
+        let places = self.choices.places.unwrap_or(own);
+        (spaces && self.days == DayLabels::Yes).then_some(places)
     }
 
     /// The parts the kind of the chart leaves the user to set.
