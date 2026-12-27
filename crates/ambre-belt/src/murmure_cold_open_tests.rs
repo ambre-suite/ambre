@@ -213,12 +213,15 @@ async fn a_channel_opens_for_everyone_after_a_member_leaves_its_space() {
         )
         .await;
     send(&ada_page, CHANNEL, "Ada two").await;
-    // The page says nowhere that the relay took a write.
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
-
     let mut texts = ["Ada two", "Bob one", "Ada one"]
         .map(str::to_owned)
         .to_vec();
+    // No page says that its words left. A second device that reads them does,
+    // and Ada can then close her page.
+    let ada_again = murmure(Arc::clone(&relay), &ada).await;
+    open(&ada_again, "general").await;
+    read_upward(&ada_again, &texts).await;
+    ada_again.browser.goto("about:blank").await;
     reload(&ada_page).await;
     open(&ada_page, "general").await;
     read_upward(&ada_page, &texts).await;
@@ -234,7 +237,6 @@ async fn a_channel_opens_for_everyone_after_a_member_leaves_its_space() {
     send(&bob_page, CHANNEL, "Bob two").await;
     read_arrival(&ada_page, "Bob two").await;
     texts.insert(0, "Bob two".to_owned());
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
     reload(&carol_page).await;
     open(&carol_page, "general").await;
     read_upward(&carol_page, &texts).await;
