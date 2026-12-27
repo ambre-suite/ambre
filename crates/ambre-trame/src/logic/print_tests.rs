@@ -55,7 +55,7 @@ fn options(fit: PrintFit, title_row: TitleRow) -> PdfExport {
         range: PrintRange::UsedRange,
         fit,
         title_row,
-        page: PageSetupPatch::default(),
+        ..PdfExport::default()
     }
 }
 
@@ -1081,4 +1081,162 @@ fn an_export_past_the_page_bound_stops_and_builds_no_page() {
         Err(StopCause::PastBound)
     );
     assert!(!state.is_printing());
+}
+
+/// A sheet of four rows with a chart of `kind` at `cell`, under a title.
+fn charted(kind: ambre_chart::ChartKind, cell: CellPos) -> TrameState {
+    use crate::message::{FloatingPlace, FloatingWrite};
+    let mut state = sheet(5, 3, |r, c| match (r, c) {
+        (0, 0) => String::new(),
+        (0, c) => format!("Region{c}"),
+        (r, 0) => format!("Month{r}"),
+        (r, c) => format!("{}", r * 10 + c),
+    });
+    let write = |state: &mut TrameState, write| {
+        let sheet_id = state.active_sheet.clone();
+        state.handle_command(TrameCommand::Floating { sheet_id, write })
+    };
+    let place = FloatingPlace {
+        cell,
+        inset: ambre_core::Point::new(Px::<Doc>::new(4.0), Px::<Doc>::new(4.0)),
+        size: ambre_core::Size::new(Px::<Doc>::new(420.0), Px::<Doc>::new(280.0)),
+    };
+    let range = range(5, 3);
+    let made = write(&mut state, FloatingWrite::AddChart { range, place });
+    let id = made.display.iter().find_map(|event| match event {
+        TrameEvent::Floating(sheet) => sheet.made.clone(),
+        _ => None,
+    });
+    let title = Some(ambre_core::Validated::new("Turnover"));
+    write(
+        &mut state,
+        FloatingWrite::Set {
+            id: id.expect("the chart is made"),
+            settings: vec![
+                ambre_chart::ChartSetting::Kind(kind),
+                ambre_chart::ChartSetting::Title(title),
+            ],
+        },
+    );
+    state
+}
+
+/// `CHART-025`: a PDF draws the chart over its cells, as vectors.
+/// The page holds the title, a label and the name of each series.
+#[test]
+fn a_chart_prints_over_its_cells() {
+    let mut state = charted(
+        ambre_chart::ChartKind::Columns,
+        CellPos::new(row(6), col(0)),
+    );
+    let (_, file) = export(
+        &mut state,
+        &mut shipped_font_context(),
+        PdfExport::default(),
+    );
+    let pages = page_words(&file);
+    assert_eq!(pages.len(), 1, "the chart needs no page of its own");
+    let count = |word: &str| pages[0].iter().filter(|held| *held == word).count();
+    assert_eq!(count("Turnover"), 1);
+    assert_eq!(count("Month2"), 2, "once in its cell, once under the chart");
+    assert_eq!(count("Region1"), 2);
+    let text = String::from_utf8_lossy(&file);
+    assert!(!text.contains("/Subtype /Image"));
+}
+
+/// `CHART-025`, `TRAME-IO-132`: a chart past the last cell widens the printed
+/// range. One across a page edge stands on both pages, below the title row.
+#[test]
+fn a_chart_past_the_cells_opens_the_pages_it_needs() {
+    let place = CellPos::new(row(38), col(0));
+    let mut state = charted(ambre_chart::ChartKind::Lines, place);
+    let options = options(PrintFit::ActualSize, TitleRow::Repeated);
+    state.print_start(options).expect("it starts");
+    let mut font_cx = shipped_font_context();
+    let mut areas = Vec::new();
+    while state.is_printing() {
+        state.print_slice(&mut font_cx, PrintPace::Slice);
+        areas.push(state.is_printing());
+    }
+    assert!(areas.len() > 1, "the chart crosses the edge of a page");
+    let (_, file) = export(&mut state, &mut font_cx, options);
+    let pages = page_words(&file);
+    assert_eq!(pages.len(), 2);
+    let turnover = |page: &Vec<String>| page.iter().filter(|word| *word == "Turnover").count();
+    assert_eq!(turnover(&pages[0]), 1, "the title stands on the first page");
+    // The second page shows the foot of the chart, below the title row.
+    assert!(pages[1].iter().filter(|word| *word == "Region1").count() >= 1);
+}
+
+/// `CHART-026`: a file takes the light colours, whatever the screen shows.
+#[test]
+fn a_printed_chart_takes_the_light_colours() {
+    let state = charted(ambre_chart::ChartKind::Columns, CellPos::ORIGIN);
+    let mut objects = super::super::print_objects::PrintedObjects::new(state.floating_views());
+    let (widths, heights) = (HashMap::default(), HashMap::default());
+    let cut = PageCut {
+        cols: Span::new(col(0), col(9)),
+        rows: Span::new(row(0), row(30)),
+        title: None,
+    };
+    let page = ObjectPage {
+        cut: &cut,
+        axes: axes(&widths, &heights, &[]),
+        zoom: Scale::<Doc, View>::positive(1.0),
+        setup: PageSetup::default(),
+        border: Theme::Light.palette().sheet_border,
+    };
+    let mut surface = RecordingSurface::default();
+    objects.paint(&mut surface, &page, &mut shipped_font_context());
+    let light = ambre_chart::ChartInks::LIGHT.of_slot(Pos::new(0));
+    let painted = format!("{:?}", surface.ops());
+    assert!(painted.contains(&format!("{light:?}")), "{painted}");
+    let dark = ambre_chart::ChartInks::DARK.of_slot(Pos::new(0));
+    assert!(!painted.contains(&format!("{dark:?}")));
+}
+
+/// `CHART-056`: the word that names the pooled slices of a pie leaves in the
+/// language of the user who exports.
+#[test]
+fn a_printed_chart_speaks_the_language_of_the_user() {
+    for (language, word) in [
+        (ambre_commands::Locale::En, "Others"),
+        (ambre_commands::Locale::Fr, "Autres"),
+    ] {
+        let mut state = sheet(41, 2, |r, c| match (r, c) {
+            (r, 0) => format!("Part{r}"),
+            (0, _) => "Share".to_owned(),
+            (r, _) => format!("{r}"),
+        });
+        let sheet_id = state.active_sheet.clone();
+        let place = crate::message::FloatingPlace {
+            cell: CellPos::new(row(0), col(3)),
+            inset: ambre_core::Point::new(Px::<Doc>::ZERO, Px::<Doc>::ZERO),
+            size: ambre_core::Size::new(Px::<Doc>::new(420.0), Px::<Doc>::new(900.0)),
+        };
+        let add = crate::message::FloatingWrite::AddChart {
+            range: range(41, 2),
+            place,
+        };
+        state.handle_command(TrameCommand::Floating {
+            sheet_id: sheet_id.clone(),
+            write: add,
+        });
+        let id = state.floating_views()[0].id.clone();
+        let pie = ambre_chart::ChartSetting::Kind(ambre_chart::ChartKind::Pie);
+        state.handle_command(TrameCommand::Floating {
+            sheet_id,
+            write: crate::message::FloatingWrite::Set {
+                id,
+                settings: vec![pie],
+            },
+        });
+        let options = PdfExport {
+            language,
+            ..PdfExport::default()
+        };
+        let (_, file) = export(&mut state, &mut shipped_font_context(), options);
+        let words = page_words(&file).concat();
+        assert!(words.iter().any(|held| held == word), "{word}: {words:?}");
+    }
 }

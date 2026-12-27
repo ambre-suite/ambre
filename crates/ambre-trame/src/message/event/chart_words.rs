@@ -39,5 +39,6 @@ pub(super) const fn part_words(of: ChartLoss) -> TitleWords {
         ChartLoss::LongSeries => ambre_commands::words!("values past the bound of a chart"),
         ChartLoss::AxisFormat => ambre_commands::words!("number format of a chart axis"),
         ChartLoss::SolidView => ambre_commands::words!("angles of a chart in three dimensions"),
+        ChartLoss::Ranges => ambre_commands::words!("ranges of a chart"),
     }
 }

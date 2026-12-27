@@ -28,6 +28,7 @@ use ambre_core::{Count, PrintUnit, Pt, Scale, StopCause, Surface, View};
 use ambre_draw::list::{ListRecorder, PrintDocument, PrintPage, RecorderTables};
 use ambre_draw::{Affine, DocumentWalk, DrawSurface, FontContext, Rect};
 
+use super::print_objects::{ObjectPage, PrintedObjects};
 use super::*;
 use crate::message::{PageSetup, PdfExport, PrintFit, PrintRange, TitleRow, TrameReport};
 use crate::render::{
@@ -378,6 +379,8 @@ pub(super) struct PrintJob {
     /// The pages recorded so far, and every face once.
     document: PrintDocument,
     tables: RecorderTables,
+    /// The charts over the cells, read once every row is measured.
+    objects: Option<PrintedObjects>,
     /// The shaped text of the cells, kept from page to page.
     text_cache: TextCache,
     /// The name the file is handed to the browser under.
@@ -467,6 +470,7 @@ impl TrameState {
                 height: paper.height.in_unit::<Pt>(),
             }),
             tables: RecorderTables::default(),
+            objects: None,
             text_cache: TextCache::new(),
             filename,
             printed: Count::ZERO,
@@ -506,8 +510,8 @@ impl TrameState {
     }
 
     /// The cells of the active sheet a print covers. They run from the first
-    /// cell to the last one that holds a value, a style or a merged block. `None` on
-    /// a sheet with none of the three.
+    /// cell to the last one that holds a value, a style or a merged block, or that
+    /// a chart covers. `None` on a sheet with none of the four.
     fn print_extent(&self) -> Option<CellRect> {
         let index = self.index.clone();
         let values = self.used_extent(&self.active_sheet, &index);
@@ -517,6 +521,7 @@ impl TrameState {
             .into_iter()
             .chain(styled)
             .chain(merged)
+            .chain(self.floating_extent())
             .reduce(|a, b| CellPos::new(a.row.max(b.row), a.col.max(b.col)))?;
         Some(CellRect::spanning(CellPos::ORIGIN, last))
     }
@@ -531,6 +536,8 @@ impl TrameState {
         };
         let indices = self.engine_indices();
         self.engine.compute_all_dirty(&indices);
+        // The words of a chart leave in the language the user reads.
+        ambre_commands::show_locale(job.options.language);
         while !job.unmeasured.is_empty() {
             self.measure_print(&mut job);
             if job.unmeasured.is_empty() {
@@ -569,6 +576,20 @@ impl TrameState {
             };
             let mut recorder = ListRecorder::new(&mut job.document, &mut job.tables);
             paint_page(&mut recorder, &cut, &view, &mut walk, job.zoom, job.setup);
+            let page = ObjectPage {
+                cut: &cut,
+                axes: SheetAxes {
+                    row_heights: &job.row_heights,
+                    ..view.axes
+                },
+                zoom: job.zoom,
+                setup: job.setup,
+                border: palette.sheet_border,
+            };
+            let objects = job
+                .objects
+                .get_or_insert_with(|| PrintedObjects::new(self.floating_views()));
+            objects.paint(&mut recorder, &page, font_cx);
             recorder.finish();
             job.printed = job.printed.incremented();
             if pace == PrintPace::Slice {

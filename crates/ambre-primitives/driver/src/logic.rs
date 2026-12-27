@@ -179,6 +179,16 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "ambre_trame::ui::grid::cell",
         "the cell data the viewport packer builds, which the export packs once per page",
     ),
+    (
+        "crates/ambre-trame/src/logic/print_objects.rs",
+        "ambre_trame::render::chart",
+        "the box and the painter of a chart over the cells, so a page prints the chart the screen shows",
+    ),
+    (
+        "crates/ambre-trame/src/logic/print_objects.rs",
+        "ambre_trame::render::walk",
+        "the lines of the sheet the walk lays out, which place a chart on a page over its cells",
+    ),
 ];
 
 /// Whether a file, from the workspace root, is Logic code: an application

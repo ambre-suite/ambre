@@ -6,7 +6,8 @@
 //! the relay (`ZK-001`).
 
 use super::cells::SheetLines;
-use super::xlsx::{SheetFile, break_dangling, failed, verbatim_formula};
+use super::xlsx::{SheetFile, failed};
+use super::xlsx_cells::{break_dangling, verbatim_formula};
 use super::*;
 use crate::logic::formula::text::CellText;
 use crate::logic::formula::types::FormulaError;
@@ -220,6 +221,7 @@ impl TrameState {
                 },
                 notes: self.excel_notes(&id, &index),
                 links: self.excel_links(&id, &index),
+                charts: self.exported_charts(&id, &index, &lines, report),
             });
         }
         (book, title)

@@ -129,7 +129,7 @@ impl TrameState {
 
     /// What places the points: the choice of the user, or what the labels
     /// hold. A line over days stands at true intervals (`CHART-019`).
-    fn placing(
+    pub(super) fn placing(
         &self,
         record: &ChartRecord,
         range: &RangeLines,
@@ -242,7 +242,7 @@ impl TrameState {
 }
 
 /// `lines` in the order the user gave, the ones it lacks after them.
-fn ordered(lines: &[RangeLine], order: &[Uid]) -> Vec<RangeLine> {
+pub(super) fn ordered(lines: &[RangeLine], order: &[Uid]) -> Vec<RangeLine> {
     let rank = |line: &RangeLine| {
         order
             .iter()
