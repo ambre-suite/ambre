@@ -2420,7 +2420,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-formulabar .name-box[aria-invalid="true"] {
-    color: var(--danger);
+    color: var(--error);
 }
 
 /* The `fx` mark: italic and faint. The mockup sets it in its page serif,
