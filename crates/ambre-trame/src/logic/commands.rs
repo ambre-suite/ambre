@@ -323,6 +323,7 @@ impl TrameState {
             }),
             TrameCommand::DeleteName { name } => self.delete_name(&name),
             TrameCommand::CountNameUses { name } => self.count_name_uses(name),
+            TrameCommand::TryPattern { pattern } => self.try_pattern(pattern),
             TrameCommand::GoTo(to) => self.go_to(&to),
             TrameCommand::ActivateSheet { sheet_id } => self.activate_sheet(&sheet_id),
             TrameCommand::CreateSheet { name } => self.create_sheet(&name),

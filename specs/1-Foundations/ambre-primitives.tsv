@@ -7313,3 +7313,16 @@ ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Msg::NewN
 ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Row::Line.name | field | String	free-text	the name of a view, as a user types it
 ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | State.new_name | field | String	free-text	the name of a view, as a user types it
 ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | State::new_name() | ret | &str	free-text	the name of a view, as a user types it
+ambre-trame | src/chrome/number_pattern_panel.rs | crate::chrome::number_pattern_panel | ready_words() | ret | [&'static str;READY.len()]	free-text	a sentence of the interface, translated
+ambre-trame | src/chrome/number_pattern_panel.rs | crate::chrome::number_pattern_panel | result_words() | ret | String	free-text	a sentence of the interface, translated
+ambre-trame | src/logic/number_format.rs | crate::logic::number_format | check_pattern(pattern) | param | &str	free-text	a number pattern, as a user types it
+ambre-trame | src/logic/try_pattern.rs | crate::logic::try_pattern | TrameState::try_pattern(pattern) | param | Redacted<String>	free-text	a number pattern, as a user types it
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::TryPattern.pattern | field | ambre_core::Redacted<String>	free-text	a number pattern, as a user types it
+ambre-trame | src/message/number_pattern.rs | crate::message::number_pattern | PatternShown::Number.0 | field | Redacted<String>	free-text	the text a cell shows, redacted in a log
+ambre-trame | src/message/number_pattern.rs | crate::message::number_pattern | PatternShown::Word.0 | field | Redacted<String>	free-text	the text a cell shows, redacted in a log
+ambre-trame | src/message/number_pattern.rs | crate::message::number_pattern | PatternTry.pattern | field | Redacted<String>	free-text	a number pattern, as a user types it
+ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | Msg::Typed.0 | field | String	free-text	a number pattern, as a user types it
+ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | READY | const | [&str;5]	free-text	the ready patterns, in the pattern language of the spreadsheets
+ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State.cell | field | String	free-text	a number pattern, as a user types it
+ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State.typed | field | Option<String>	free-text	a number pattern, as a user types it
+ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State::pattern() | ret | &str	free-text	a number pattern, as a user types it

@@ -195,6 +195,7 @@ impl TrameRelay {
             TrameEvent::FilterApplied { .. } | TrameEvent::FilterCleared => {
                 self.filter_popover.set(None);
             }
+            TrameEvent::PatternTried(answer) => self.data.pattern.set(Some(answer.clone())),
             TrameEvent::SheetComments(threads) => self.threads.set(threads.clone()),
             // The view publishes the active sheet it adopts.
             TrameEvent::SheetList { sheets, hidden, .. } => {

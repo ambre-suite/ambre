@@ -306,6 +306,7 @@ impl TrameView {
             | TrameEvent::ProtectionDenied { .. }
             | TrameEvent::Names(_)
             | TrameEvent::NameUses { .. }
+            | TrameEvent::PatternTried(_)
             | TrameEvent::ProtectionViolationWarning { .. } => {}
         }
     }

@@ -5028,6 +5028,29 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
+/* The number pattern of the panel, its result and its buttons
+   (`TRAME-UI-330`). The line of the result keeps its height while the answer
+   is on its way. */
+.ambre-trame-pattern {
+    font-family: var(--font-mono);
+}
+
+.ambre-trame-pattern-result {
+    min-height: 1.4em;
+    overflow-wrap: anywhere;
+}
+
+.ambre-trame-pattern-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.ambre-trame-pattern-row button {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-small);
+}
+
 /* A name of the panel: the press that goes to its cells (`TRAME-UI-313`). */
 .ambre-trame-name-go {
     display: flex;
@@ -5054,6 +5077,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-trame-protect-note,
+.ambre-trame-pattern-row,
 .ambre-trame-protect-add,
 .ambre-trame-protect-who {
     grid-column: 1 / -1;

@@ -67,6 +67,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RenameName { .. }
             | Self::DeleteName { .. }
             | Self::CountNameUses { .. }
+            | Self::TryPattern { .. }
             | Self::GoTo(_)
             | Self::ActivateSheet { .. }
             | Self::CreateSheet { .. }
@@ -153,6 +154,7 @@ impl TrameCommand {
                 | Self::ActivateSheet { .. }
                 | Self::GoTo(_)
                 | Self::CountNameUses { .. }
+                | Self::TryPattern { .. }
                 | Self::ActivateFilterView { .. }
                 | Self::OpenTemporaryView { .. }
                 | Self::LeaveFilterView { .. }
