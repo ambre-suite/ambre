@@ -6570,7 +6570,6 @@ ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | Imported
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::RenameFilterView.name | field | String	free-text	the new name of a filter view, which a person typed
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | DataSignals::open() | ret | bool	generic	whether the command opens a section
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | field_names() | ret | [&'static str;2]	free-text	the labels of the two fields of a kind of rule
-ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | INPUT_METHOD_KEY | const | u32	foreign-api	key code the DOM reports for a key an input method took
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | EditAnchor.stale | field | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::begin_cell_edit(seen) | param | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::fill_cell_edit(text) | param | &str	free-text	free text: user content, label, message or display string
@@ -7326,3 +7325,6 @@ ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Msg::NewN
 ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Row::Line.name | field | String	free-text	the name of a view, as a user types it
 ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | State.new_name | field | String	free-text	the name of a view, as a user types it
 ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | State::new_name() | ret | &str	free-text	the name of a view, as a user types it
+ambre-chrome | src/typed_key.rs | crate::typed_key | ENTER_CODE | const | u32	foreign-api	key code the DOM reports for a key an input method took
+ambre-chrome | src/typed_key.rs | crate::typed_key | INPUT_METHOD_CODE | const | u32	foreign-api	key code the DOM reports for a key an input method took
+ambre-chrome | src/typed_key.rs | crate::typed_key | typed_key() | ret | String	foreign-api	the name of a key as the DOM spells it

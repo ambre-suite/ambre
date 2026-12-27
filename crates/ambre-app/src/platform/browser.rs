@@ -646,7 +646,10 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
 
 /// Whether `event` is a character with no modifier but `Shift`.
 fn is_bare_character(event: &web_sys::KeyboardEvent) -> bool {
-    !event.ctrl_key() && !event.meta_key() && !event.alt_key() && event.key().chars().count() == 1
+    !event.ctrl_key()
+        && !event.meta_key()
+        && !event.alt_key()
+        && ambre_chrome::typed_key(event).chars().count() == 1
 }
 
 /// Whether the content pipe of the page says that a key is typed text.

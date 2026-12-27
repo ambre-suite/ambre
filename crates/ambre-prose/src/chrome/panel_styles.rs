@@ -295,7 +295,7 @@ fn name_form(signals: ProseSignals, renamed: Option<StyleId>) -> AnyView {
                     class="ambre-prose-style-name"
                     aria-label=label.clone()
                     placeholder=label
-                    on:keydown=move |ev: web_sys::KeyboardEvent| match ev.key().as_str() {
+                    on:keydown=move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
                         "Enter" => {
                             ev.prevent_default();
                             submit(event_target_value(&ev));
@@ -343,7 +343,7 @@ fn style_row(signals: ProseSignals, row: StyleRow) -> impl IntoView {
     let keys = {
         let style = style.clone();
         move |ev: web_sys::KeyboardEvent| {
-            let id = match ev.key().as_str() {
+            let id = match ambre_chrome::typed_key(&ev).as_str() {
                 "Enter" => EDIT_STYLE,
                 "F2" => RENAME_STYLE,
                 "Delete" => DELETE_STYLE,

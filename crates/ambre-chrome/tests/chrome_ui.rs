@@ -47,6 +47,27 @@ wasm_bindgen_test_configure!(run_in_browser);
 const A: StaticKey<Commands> = StaticKey::<Commands>::new("test.a");
 const B: StaticKey<Commands> = StaticKey::<Commands>::new("test.b");
 
+/// `CHROME-729`: a key an input method took has no name a field acts on. Its
+/// code says so in every browser. An Enter with its own code is the page's,
+/// even while a keyboard of Android composes a plain word.
+#[wasm_bindgen_test]
+fn a_key_an_input_method_took_has_no_name() {
+    for (composing, code, wanted) in [
+        (false, 13, "Enter"),
+        (false, 229, "Process"),
+        (true, 229, "Process"),
+        (true, 0, "Process"),
+        (true, 13, "Enter"),
+    ] {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key("Enter");
+        init.set_key_code(code);
+        init.set_is_composing(composing);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
+        assert_eq!(ambre_chrome::typed_key(&ev.unwrap()), wanted, "{code}");
+    }
+}
+
 // -- Reactive belt: CommandStates (no DOM) -----------------------------------
 
 #[wasm_bindgen_test]

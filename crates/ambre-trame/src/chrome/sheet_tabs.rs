@@ -189,7 +189,7 @@ pub fn SheetTabs(
                                     }
                                     on:keydown={
                                         let rename_id = rename_id.clone();
-                                        move |ev: web_sys::KeyboardEvent| match ev.key().as_str() {
+                                        move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
                                             // A name the rule refuses keeps the editor open,
                                             // its reason on the field (`TRAME-234`).
                                             "Enter" => match SheetName::new(&event_target_value(&ev)) {

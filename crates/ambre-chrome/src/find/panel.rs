@@ -48,17 +48,18 @@ pub fn FindPanel(port: FindPort) -> impl IntoView {
         }
     });
 
-    let on_key = move |ev: web_sys::KeyboardEvent, enter: FindMsg| match ev.key().as_str() {
-        "Enter" => {
-            ev.prevent_default();
-            port.send(enter);
-        }
-        "Escape" => {
-            ev.prevent_default();
-            port.send(FindMsg::Close);
-        }
-        _ => {}
-    };
+    let on_key =
+        move |ev: web_sys::KeyboardEvent, enter: FindMsg| match crate::typed_key(&ev).as_str() {
+            "Enter" => {
+                ev.prevent_default();
+                port.send(enter);
+            }
+            "Escape" => {
+                ev.prevent_default();
+                port.send(FindMsg::Close);
+            }
+            _ => {}
+        };
     let step_button = move |direction, icon, words: &'static str, class| {
         view! {
             <IconButton

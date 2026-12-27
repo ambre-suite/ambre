@@ -397,7 +397,7 @@ pub fn CommandPalette(
         let step = move |by: Delta<PaletteLine>| {
             focused.update(|at| *at = at.wrapped(by, len).unwrap_or(Pos::ZERO));
         };
-        match ev.key().as_str() {
+        match crate::typed_key(&ev).as_str() {
             "ArrowDown" => {
                 ev.prevent_default();
                 step(Delta::new(1));

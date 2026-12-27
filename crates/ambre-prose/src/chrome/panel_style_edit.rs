@@ -351,7 +351,7 @@ fn name_field(signals: ProseSignals, style: StyleId) -> impl IntoView {
                     aria-label=label
                     prop:value=current
                     on:keydown=move |ev: web_sys::KeyboardEvent| {
-                        if ev.key() == "Enter" {
+                        if ambre_chrome::typed_key(&ev) == "Enter" {
                             ev.prevent_default();
                             signals.pick_text_write(TextValue::RenameStyle {
                                 style: style.clone(),

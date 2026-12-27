@@ -141,7 +141,7 @@ fn fill_window(
     });
     // The keys of the show reach the window too: the presenter looks at it.
     let keys = Closure::<dyn Fn(web_sys::KeyboardEvent)>::new(move |ev: web_sys::KeyboardEvent| {
-        let intent = match ev.key().as_str() {
+        let intent = match ambre_chrome::typed_key(&ev).as_str() {
             "ArrowRight" | "ArrowDown" | "PageDown" | " " => PresenterIntent::Next,
             "ArrowLeft" | "ArrowUp" | "PageUp" => PresenterIntent::Prev,
             "Escape" => PresenterIntent::Exit,

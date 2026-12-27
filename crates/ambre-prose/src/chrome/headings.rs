@@ -89,7 +89,7 @@ fn heard(ev: &web_sys::Event, act: &Cell<Option<Act>>) -> Option<()> {
             .ok()?
             .and_then(|nav| nav.query_selector("ul").ok()?)
     };
-    let to = match ev.unchecked_ref::<web_sys::KeyboardEvent>().key().as_str() {
+    let to = match ambre_chrome::typed_key(ev.unchecked_ref()).as_str() {
         "Escape" => {
             act.set(Some(Act::Close));
             None

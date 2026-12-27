@@ -207,7 +207,7 @@ pub(super) fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView
                         on:keydown=move |ev| {
                             // `Shift+F10` opens the menu, as on the content
                             // (`CHROME-516`).
-                            if ev.shift_key() && ev.key() == "F10" {
+                            if ev.shift_key() && ambre_chrome::typed_key(&ev) == "F10" {
                                 ev.prevent_default();
                                 open.run(());
                             }
@@ -475,7 +475,7 @@ pub(super) fn rename_field(rows: Rows, id: Id<Document>) -> impl IntoView {
             node_ref=field_ref
             aria-label=ambre_chrome::commands::tr!("Name")
             value=seed
-            on:keydown=move |e| match e.key().as_str() {
+            on:keydown=move |e| match ambre_chrome::typed_key(&e).as_str() {
                 "Enter" => commit(),
                 "Escape" => rows.renaming.set(None),
                 _ => {}
