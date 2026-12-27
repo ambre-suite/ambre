@@ -190,6 +190,10 @@ impl ProseUiState {
             self.open_table_picker();
             return Consumed::Yes;
         }
+        if item.command == crate::ui::slash::SlashCommand::Reference {
+            self.open_ref_picker(send);
+            return Consumed::Yes;
+        }
         send(item.command.resolve(menu.origin.0));
         Consumed::Yes
     }

@@ -9303,6 +9303,76 @@ msgstr "Choisissez un remplissage, une couleur de texte ou le gras."
 msgid "Save the format"
 msgstr "Enregistrer la mise en forme"
 
+#: crates/ambre-prose/src/ui/commands/notes.rs
+msgid "Cross reference"
+msgstr "Renvoi"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Cross reference: off while you suggest changes"
+msgstr "Renvoi : indisponible pendant que vous suggérez des modifications"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Its caption"
+msgstr "Sa légende"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Its text"
+msgstr "Son texte"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgctxt "reference"
+msgid "Page"
+msgstr "Page"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgctxt "reference"
+msgid "Number"
+msgstr "Numéro"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Own words"
+msgstr "Vos mots"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Figures"
+msgstr "Figures"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Picture with no caption"
+msgstr "Image sans légende"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Nothing holds \"{query}\"."
+msgstr "Rien ne contient « {query} »."
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "The document has no heading."
+msgstr "Le document n'a aucun titre."
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "The document has no picture."
+msgstr "Le document n'a aucune image."
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "The document has no note."
+msgstr "Le document n'a aucune note."
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "page {page}"
+msgstr "page {page}"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "The reference shows"
+msgstr "Le renvoi affiche"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Search a target"
+msgstr "Chercher une cible"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Target of the reference"
+msgstr "Cible du renvoi"
+
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "For everyone"
 msgstr "Pour tout le monde"

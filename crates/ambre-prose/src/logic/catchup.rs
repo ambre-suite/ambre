@@ -257,6 +257,7 @@ impl ProseState {
             | ProseCommand::CountSelection { .. }
             | ProseCommand::Spelling(SpellingCommand::SuggestSpelling { .. }) => {}
             // These name no place in a text.
+            ProseCommand::ListRefTargets => {}
             ProseCommand::InsertBlock { .. }
             | ProseCommand::DeleteBlock { .. }
             | ProseCommand::MoveBlock { .. }

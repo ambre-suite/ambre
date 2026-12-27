@@ -7364,3 +7364,8 @@ ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_fo
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State.cell | field | String	free-text	a number pattern, as a user types it
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State.typed | field | Option<String>	free-text	a number pattern, as a user types it
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State::pattern() | ret | &str	free-text	a number pattern, as a user types it
+ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | nothing_words() | ret | String	free-text	the line an empty list of targets shows
+ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | nothing_words(query) | param | &str	free-text	what the user typed in the search field
+ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | row_label() | ret | String	free-text	the name of a target in the list, the user's words
+ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | words_of() | ret | String	free-text	the user's words of a block, on one line
+ambre-prose | src/message/annotation.rs | crate::message::annotation | RefTarget.words | field | String	free-text	user content

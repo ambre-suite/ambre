@@ -161,6 +161,7 @@ impl CommandHandler for ProseHandler {
             || matches!(id, CONTENTS_NUMBERS | CONTENTS_DELETE | PICTURE_DELETE)
             || crate::ui::commands::NOTE_MENU.contains(&id)
             || id == crate::ui::commands::FOOTNOTE
+            || id == crate::ui::commands::INSERT_REFERENCE
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
             || matches!(id, UNDO | REDO)
         {

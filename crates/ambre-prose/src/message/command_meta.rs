@@ -316,6 +316,7 @@ impl fmt::Debug for ProseCommand {
                 target,
                 kind,
             } => fields!("InsertCrossRef", block_id, pos, target, kind),
+            Self::ListRefTargets => f.write_str("ListRefTargets"),
             Self::FollowCrossRef { block_id, pos } => fields!("FollowCrossRef", block_id, pos),
             Self::UpdateCursor { pos, told } => fields!("UpdateCursor", pos, told),
             Self::Undo => f.write_str("Undo"),
@@ -434,6 +435,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::Find(_)
             | Self::Spelling(_)
             | Self::InsertCrossRef { .. }
+            | Self::ListRefTargets
             | Self::FollowCrossRef { .. }
             | Self::Undo
             | Self::Redo
@@ -484,6 +486,7 @@ impl ProseCommand {
                 )
                 | Self::CopyRange { .. }
                 | Self::CopyPicture(..)
+                | Self::ListRefTargets
                 | Self::FollowCrossRef { .. }
                 | Self::RetryImageLoad { .. }
         ) && match self {
@@ -607,6 +610,7 @@ impl ProseCommand {
             Self::Spelling(command) => return command.name(),
             Self::Style(command) => return command.name(),
             Self::InsertCrossRef { .. } => "inserting a cross reference",
+            Self::ListRefTargets => "listing what a reference can name",
             Self::FollowCrossRef { .. } => "following the cross reference",
             Self::UpdateCursor { .. } => "moving the cursor",
             Self::Undo => "undoing",

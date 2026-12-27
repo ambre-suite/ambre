@@ -59,7 +59,8 @@ mod typeset;
 
 pub use annotation::{
     AnchorState, CommentReply, CommentThread, CrossRefKind, CrossRefTarget, FootnoteEntry,
-    LinkSpan, ReplyOwner, ResolvedCrossRef, Resolver, Suggestion, SuggestionChange, SuggestionSpan,
+    LinkSpan, RefGroup, RefTarget, ReplyOwner, ResolvedCrossRef, Resolver, Suggestion,
+    SuggestionChange, SuggestionSpan,
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};

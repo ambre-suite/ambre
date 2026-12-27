@@ -18,7 +18,10 @@ use crate::logic::document;
 use crate::logic::document::{note, numbering};
 use crate::logic::layout::pass::PageLayout;
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::{CrossRefKind, CrossRefTarget, FootnoteCall, Page, ResolvedCrossRef};
+use crate::message::{
+    BlockType, CrossRefKind, CrossRefTarget, FootnoteCall, Page, RefGroup, RefTarget,
+    ResolvedCrossRef,
+};
 
 /// The record's wire form. `postcard` prefixes a label with its length, so
 /// no character of it can be read as a delimiter.
@@ -172,6 +175,86 @@ impl Ordinals {
     }
 }
 
+/// The words of a block on one line: the caption of a picture, or the text of
+/// any other. A field or a call in the text is no word, and a line break is a
+/// space. Every read copies the words, so a text past the bound is cut
+/// (`PROSE-154`).
+fn words_of(document: &LoroDoc, tree: &loro::LoroTree, id: &TreeID) -> String {
+    let text = match document::picture::read_image(tree, id) {
+        Some(image) => image.caption.as_str().to_owned(),
+        None => document::get_block_text(document, id).to_string(),
+    };
+    let kept = text.replace(document::CARRIER, "");
+    let words = kept.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cut = words.char_indices().nth(MAX_WORDS.to_usize());
+    match cut.and_then(|(at, _)| words.get(..at)) {
+        Some(head) => format!("{}\u{2026}", head.trim_end()),
+        None => words,
+    }
+}
+
+/// What a reference can name: each heading that holds a word, each picture,
+/// then each note a call reaches (`PROSE-UI-583`). The page is the one it
+/// starts on in `layout`, a table standing for the blocks in it.
+#[must_use]
+pub fn targets(document: &LoroDoc, roots: &Roots, layout: Option<&PageLayout>) -> Vec<RefTarget> {
+    let Some(tree) = document::blocks_read(document, roots) else {
+        return Vec::new();
+    };
+    let mut starts = std::collections::HashMap::new();
+    let mut notes = std::collections::HashMap::new();
+    for placed in layout.iter().flat_map(|layout| &layout.blocks) {
+        starts.insert(placed.block_id, placed.page_start.number());
+        for note in &placed.notes {
+            notes.insert(note.footnote_id, note.page.number());
+        }
+    }
+    let page = |id: TreeID| {
+        let mut at = Some(id);
+        while let Some(id) = at {
+            if let Some(page) = starts.get(&id) {
+                return Some(*page);
+            }
+            at = match tree.parent(id) {
+                Some(loro::TreeParentId::Node(parent)) => Some(parent),
+                _ => None,
+            };
+        }
+        None
+    };
+    let (mut headings, mut figures) = (Vec::new(), Vec::new());
+    for id in document::flow(&tree) {
+        let (list, group) = match document::block_type_of(&tree, &id) {
+            Some(BlockType::Heading) => (&mut headings, RefGroup::Headings),
+            Some(BlockType::Image) => (&mut figures, RefGroup::Figures),
+            _ => continue,
+        };
+        let words = words_of(document, &tree, &id);
+        if words.is_empty() && group == RefGroup::Headings {
+            continue;
+        }
+        list.push(RefTarget {
+            target: CrossRefTarget::Block(block_id(id)),
+            group,
+            words,
+            number: None,
+            page: page(id),
+        });
+    }
+    let called = note::ordinals(document, roots)
+        .into_iter()
+        .map(|(id, number)| RefTarget {
+            target: CrossRefTarget::Note(id),
+            group: RefGroup::Notes,
+            words: note::block(document, roots, &id)
+                .map(|block| words_of(document, &tree, &block))
+                .unwrap_or_default(),
+            number: Some(number),
+            page: notes.get(&id).copied(),
+        });
+    headings.into_iter().chain(figures).chain(called).collect()
+}
+
 /// What a reference to `target` shows, or `None` for the broken mark
 /// (`PROSE-FEAT-014`).
 ///
@@ -203,27 +286,9 @@ pub fn resolve(
                 CrossRefKind::Number => {
                     numbering::compute_heading_number(&tree, &id).map(|number| number.to_string())
                 }
-                // A field or a call in the text is no word, and a line break is
-                // a space. Every read copies the words, so a text past the
-                // bound is cut (`PROSE-154`).
-                CrossRefKind::Words => {
-                    let text = match document::picture::read_image(&tree, &id) {
-                        Some(image) => image.caption.as_str().to_owned(),
-                        None => document::get_block_text(document, &id).to_string(),
-                    };
-                    let kept = text.replace(document::CARRIER, "");
-                    let words = kept.split_whitespace().collect::<Vec<_>>().join(" ");
-                    let cut = words.char_indices().nth(MAX_WORDS.to_usize());
-                    let words = match cut.and_then(|(at, _)| words.get(..at)) {
-                        Some(head) => format!("{}\u{2026}", head.trim_end()),
-                        None => words,
-                    };
-                    if words.is_empty() {
-                        page()
-                    } else {
-                        Some(words)
-                    }
-                }
+                CrossRefKind::Words => Some(words_of(document, &tree, &id))
+                    .filter(|words| !words.is_empty())
+                    .or_else(page),
                 CrossRefKind::PageNumber | CrossRefKind::CustomText(_) => page(),
             }
         }

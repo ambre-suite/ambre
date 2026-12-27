@@ -138,6 +138,13 @@ pub struct ProseSignals {
     pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// A press of the size picker, until the view drains it.
     pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
+    /// Where the picker of a cross reference hangs, under the caret. `None`
+    /// closes it (`PROSE-UI-583`).
+    pub ref_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
+    /// What that picker lists, `None` until the document answers.
+    pub ref_targets: RwSignal<Option<Vec<crate::message::RefTarget>>>,
+    /// A press of that picker, until the view drains it.
+    pub ref_pick: RwSignal<Option<crate::ui::references::RefPick>>,
     /// The steps of a drag of files over the page, in order, until the view
     /// drains them (`PROSE-UI-599`).
     pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
@@ -282,6 +289,9 @@ impl ProseSignals {
             cell_bar: RwSignal::new(None),
             table_picker: RwSignal::new(None),
             table_pick: RwSignal::new(None),
+            ref_picker: RwSignal::new(None),
+            ref_targets: RwSignal::new(None),
+            ref_pick: RwSignal::new(None),
             file_drag: RwSignal::new(Vec::new()),
             picker_size: RwSignal::new(None),
             place: RwSignal::new(crate::ui::why_off::Place::default()),

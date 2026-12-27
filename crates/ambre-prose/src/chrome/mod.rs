@@ -96,6 +96,9 @@ pub use scroll_bar::{BAR_WIDTH, ProseScrollBar, ProseScrollBarProps};
 mod page_label;
 pub use page_label::{ProsePageLabel, ProsePageLabelProps};
 
+/// The picker of a cross reference.
+mod ref_picker;
+pub use ref_picker::{ProseRefPicker, ProseRefPickerProps};
 /// The size picker of a new table.
 mod table_picker;
 pub use table_picker::{ProseTablePicker, ProseTablePickerProps, table_entry};

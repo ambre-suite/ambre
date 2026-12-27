@@ -140,6 +140,7 @@ impl PagePalette {
                 self.accent.multiply_alpha(0.3)
             }
             HighlightKind::Misspelled => self.error,
+            HighlightKind::Reference | HighlightKind::BrokenReference => self.accent,
         }
     }
 }
@@ -470,8 +471,20 @@ impl PageWalk<'_> {
                 let rect = to_rect(placed, &rect);
                 // A misspelled word keeps its text bare: the wave alone
                 // marks it (`PROSE-UI-247`).
+                let ink = palette.highlight(mark.kind);
                 if mark.kind == HighlightKind::Misspelled {
-                    wave(surface, palette.highlight(mark.kind), &rect);
+                    wave(surface, ink, &rect);
+                    continue;
+                }
+                // So does a reference: one line, or dashes once its target is
+                // gone (`PROSE-UI-695`).
+                let dash = match mark.kind {
+                    HighlightKind::Reference => Some(Px::<Surface>::new(rect.width())),
+                    HighlightKind::BrokenReference => Some(BROKEN_DASH),
+                    _ => None,
+                };
+                if let Some(dash) = dash {
+                    dashes(surface, ink, &rect, dash);
                     continue;
                 }
                 surface.fill_rect(rect, palette.highlight(mark.kind));
@@ -515,7 +528,9 @@ impl PageWalk<'_> {
                     HighlightKind::Comment
                     | HighlightKind::Find
                     | HighlightKind::NoteCall
-                    | HighlightKind::Misspelled => {}
+                    | HighlightKind::Misspelled
+                    | HighlightKind::Reference
+                    | HighlightKind::BrokenReference => {}
                 }
             }
         }
@@ -526,6 +541,21 @@ impl PageWalk<'_> {
 /// The pitch of the wave under a misspelled word: half a period, in pixels
 /// of the surface, and its height.
 const WAVE_STEP: Px<Surface> = Px::<Surface>::new(2.0);
+
+/// The dash of the line under a broken reference, and the gap after it.
+const BROKEN_DASH: Px<Surface> = Px::<Surface>::new(3.0);
+
+/// Draw dashes along the bottom of `rect`, each `dash` long. A dash as long as
+/// the rectangle is a whole line.
+fn dashes(surface: &mut dyn DrawSurface, color: Color, rect: &Rect, dash: Px<Surface>) {
+    let (step, base) = (dash.get().max(1.0), rect.y1 - 1.0);
+    let mut x = rect.x0;
+    while x < rect.x1 {
+        let line = ambre_draw::Line::new((x, base), ((x + step).min(rect.x1), base));
+        surface.stroke_line(line, color, Px::<Surface>::new(1.0));
+        x += step * 2.0;
+    }
+}
 
 /// Draw a wavy line along the bottom of `rect`, one stroke per half period,
 /// so a misspelled word reads apart from an underlined one.
