@@ -829,3 +829,56 @@ fn a_picture_with_no_caret_lands_last() {
     assert_eq!(roots.len(), 3);
     assert_eq!(state.block_type_of(&roots[2]), Some(BlockType::Image));
 }
+
+/// `PROSE-186`, `PROSE-187`: a picture stands alone until the text runs beside
+/// it. A word or a distance this build does not take reads as the default, and
+/// the document keeps it.
+#[test]
+fn an_unknown_wrap_reads_as_alone_and_is_kept() {
+    use crate::logic::outcome::tree_id;
+    use crate::message::ImageWrap;
+    use ambre_core::{PrintLength, Pt};
+    let (mut state, block) = with_picture(1, &hash_of('a'));
+    let fresh = record(&state, block);
+    assert_eq!(fresh.wrap, Some(ImageWrap::Alone));
+    assert_eq!(fresh.distance, PrintLength::<Pt>::new(8.5));
+    state.handle_command(ProseCommand::SetImageWrap {
+        block_id: block,
+        wrap: ImageWrap::Side,
+    });
+    let distance = |state: &mut ProseState, points: f32| {
+        state.handle_command(ProseCommand::SetImageDistance {
+            block_id: block,
+            distance: PrintLength::<Pt>::new(points),
+        })
+    };
+    let _ = distance(&mut state, 12.0);
+    for refused in [-1.0, 72.5, f32::NAN] {
+        assert!(distance(&mut state, refused).update.is_none());
+    }
+    let beside = record(&state, block);
+    assert_eq!(beside.wrap, Some(ImageWrap::Side));
+    assert_eq!(beside.distance, PrintLength::<Pt>::new(12.0));
+    let attrs = || {
+        document::attrs_read(&document::blocks(&state.doc), &tree_id(block)).expect("the picture")
+    };
+    attrs().insert(AttrKey::ImageWrap, "tight").expect("a peer");
+    attrs()
+        .insert(AttrKey::ImageDistance, 1e300)
+        .expect("a peer");
+    state.doc.commit();
+    let read = record(&state, block);
+    assert_eq!(read.wrap, None);
+    assert_eq!(read.distance, PrintLength::<Pt>::new(8.5));
+    let mut copy = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
+    copy.import_snapshot(&state.export_snapshot())
+        .expect("the document opens");
+    let kept = document::attrs_read(&document::blocks(&copy.doc), &tree_id(block))
+        .and_then(|attrs| document::read_string(&attrs, AttrKey::ImageWrap));
+    assert_eq!(kept.as_deref(), Some("tight"));
+    state.handle_command(ProseCommand::SetImageWrap {
+        block_id: block,
+        wrap: ImageWrap::Alone,
+    });
+    assert_eq!(record(&state, block).wrap, Some(ImageWrap::Alone));
+}

@@ -30,10 +30,13 @@ pub(crate) fn palette_untagged(kind: DocType) -> &'static [StaticKey<Commands>] 
 
 /// What a page of `kind` offers its user (`CHROME-696`). Murmure binds no
 /// document, so its page hides nothing.
-pub(crate) fn page_access(kind: DocType) -> ambre_chrome::PageAccess {
+pub(crate) fn page_access(
+    kind: DocType,
+    prose: ambre_prose::chrome::ProseSignals,
+) -> ambre_chrome::PageAccess {
     match kind {
         DocType::Toile => toile_chrome::page_access(),
-        DocType::Prose => ambre_prose::chrome::page_access(),
+        DocType::Prose => ambre_prose::chrome::page_access(prose),
         DocType::Trame => trame_chrome::page_access(),
         DocType::Murmure | DocType::Settings => ambre_chrome::PageAccess::default(),
     }
@@ -84,7 +87,7 @@ pub(crate) fn creation_bar(
     on_command: Callback<StaticKey<Commands>>,
     cover: RwSignal<ambre_client_core::cover::Cover>,
 ) -> AnyView {
-    creation_bar_with(kind, tool, on_command, cover, Vec::new(), None)
+    creation_bar_with(kind, tool, on_command, cover, Vec::new())
 }
 
 /// The creation bar of a page of `kind`. Each of `slots` draws in place of
@@ -95,7 +98,6 @@ pub(crate) fn creation_bar_with(
     on_command: Callback<StaticKey<Commands>>,
     cover: RwSignal<ambre_client_core::cover::Cover>,
     slots: Vec<ambre_chrome::CreationSlot>,
-    off: Option<Callback<StaticKey<Commands>, Option<&'static str>>>,
 ) -> AnyView {
     let (resolve, mode): (
         fn(&ambre_chrome::commands::Command) -> Option<icondata::Icon>,
@@ -120,7 +122,6 @@ pub(crate) fn creation_bar_with(
             cover=cover
             armed=mode.map(|id| Signal::stored(Some(id)))
             slots=slots
-            off=off.filter(|_| kind == DocType::Prose)
         />
     }
     .into_any()

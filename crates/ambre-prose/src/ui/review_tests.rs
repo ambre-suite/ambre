@@ -10,6 +10,7 @@ fn message(owner: ReplyOwner, text: &str) -> CommentReply {
         user_id: Id::<User>::from_bytes([u8::from(owner == ReplyOwner::Me); 16]),
         owner,
         created_at: Instant::<Authored>::new(0),
+        edited_at: None,
         text: text.to_owned(),
     }
 }

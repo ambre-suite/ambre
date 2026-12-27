@@ -50,7 +50,6 @@ Run: `just entry-proof`. `--report` prints the answer of every row instead.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import re
 import subprocess
 import sys
@@ -77,7 +76,7 @@ APPLICATIONS = {
     "5-Murmure": "murmure",
 }
 # The applications whose every row is held, and not the changed rows alone.
-CAUGHT_UP: tuple[str, ...] = ("2-Trame",)
+CAUGHT_UP: tuple[str, ...] = ("2-Trame", "3-Toile")
 
 # The documents of the foundations whose every row is held: the shared surface a
 # user meets. The other documents state the relay, the workers and the renderer.
@@ -85,15 +84,6 @@ SHARED = frozenset({
     f"1-Foundations/ambre-spec-{name}.md"
     for name in ("call-media", "call-proofs", "find", "key-verification", "launcher",
                  "membership", "shell", "user-settings")
-})
-
-# The rows edited between the last landing and this gate, by the digest of their
-# text. Each belongs to an application another change was writing that day. An
-# edit moves the digest, so the row is then held. A digest that names no row
-# fails, so the list only shrinks.
-AWAITED = frozenset({
-    "cebd3ea142fd",  # ambre-spec-toile-connectors: `Delete` with an arrow selected
-    "ae7dfa38be2a",  # ambre-spec-toile-connectors: a z-order entry with an arrow selected
 })
 
 # The first header cell of a table that states no act of the user.
@@ -506,16 +496,12 @@ def unproved(row: Row, rules: dict[str, Rule], code: TestCode) -> list[str]:
     ]
 
 
-def digest(row: Row) -> str:
-    return hashlib.sha256(row.text.encode()).hexdigest()[:12]
-
-
 def held_rows(rows: Iterable[Row], base: set[tuple[str, str]]) -> list[Row]:
     """The rows the gate holds: each row the base lacks, and each caught-up application."""
     return [
         row for row in rows
         if row.layer in CAUGHT_UP or row.layer not in APPLICATIONS
-        or (row.key not in base and digest(row) not in AWAITED)
+        or row.key not in base
     ]
 
 
@@ -577,10 +563,6 @@ def main() -> int:
         held = held_rows(rows, base_rows())
     except LookupError as missing:
         print(f"entry-proof: {base_not_found(missing.args[0])}", file=sys.stderr)
-        return 1
-    gone = AWAITED - {digest(row) for row in rows}
-    if gone:
-        print(f"entry-proof: drop {sorted(gone)} from AWAITED, no row reads so", file=sys.stderr)
         return 1
     failed = 0
     for row in held:

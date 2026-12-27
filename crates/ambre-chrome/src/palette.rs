@@ -236,6 +236,8 @@ struct Drawn {
     home: Option<Home>,
     /// The chord, the two-step chord or the slash word (`CHROME-574`).
     chord: Option<Chip>,
+    /// Why the command cannot run now (`CHROME-727`).
+    off: Option<&'static str>,
 }
 
 /// What a drawn row runs once chosen.
@@ -255,10 +257,8 @@ enum Chosen {
 /// closes the overlay. An application may supply `entries` too, listed first,
 /// and `on_entry` receives the key of the one chosen.
 ///
-/// Every row reads enabled. The command store is `Rc` and stays in the mount
-/// owner, out of the `Send` router subtree, so this view cannot subscribe to it.
-/// The palette therefore offers Undo on an empty history (`ambre-spec-chrome.md`
-/// section 5).
+/// A command that cannot run now shows off with its reason, which the
+/// [`PageAccess`](crate::PageAccess) of the page gives (`CHROME-727`).
 #[component]
 pub fn CommandPalette(
     /// Visibility, driven by the launcher when the palette command is invoked.
@@ -299,6 +299,8 @@ pub fn CommandPalette(
     let query = RwSignal::new(String::new());
     let focused = RwSignal::new(Pos::<PaletteLine>::ZERO);
     let input_ref = NodeRef::<html::Input>::new();
+    // What the list says of the last row pressed that is off.
+    let said = RwSignal::new(None::<&'static str>);
 
     // Each open starts from a blank query on the first row, and takes the
     // caret. A palette that reopens on the last search is a palette that runs
@@ -306,6 +308,7 @@ pub fn CommandPalette(
     Effect::new(move |_| {
         if open.get() == crate::Openness::Open {
             query.set(String::new());
+            said.set(None);
             focused.set(Pos::ZERO);
             if let Some(el) = input_ref.get() {
                 let _ = el.focus();
@@ -328,12 +331,16 @@ pub fn CommandPalette(
             icon: Some(icondata::LuTextSearch),
             home: None,
             chord: None,
+            off: None,
         });
         self::rows(&entries, table, &counted, shell, &query, &crate::language())
             .into_iter()
             // The rows a reader gets change no document (`CHROME-696`).
             .filter(|row| match row {
-                PaletteRow::Command(c) => access.offers(c.id),
+                // The palette opens nothing new from itself.
+                PaletteRow::Command(c) => {
+                    access.offers(c.id) && !c.keybindings.contains(&shared::PALETTE_CHORD)
+                }
                 _ => true,
             })
             .map(|row| match row {
@@ -344,6 +351,7 @@ pub fn CommandPalette(
                     icon: None,
                     home: None,
                     chord: None,
+                    off: None,
                 },
                 PaletteRow::Command(c) => Drawn {
                     chosen: Chosen::Command(c.id),
@@ -354,6 +362,7 @@ pub fn CommandPalette(
                     icon: icon(c),
                     home: (!untagged.contains(&c.id)).then_some(c.home),
                     chord: c.chip(),
+                    off: access.why_off(c.id).map(|why| ambre_commands::shown(&why)),
                 },
                 PaletteRow::Shell(row) => Drawn {
                     chosen: Chosen::Shell(row),
@@ -362,13 +371,19 @@ pub fn CommandPalette(
                     icon: Some(row.icon()),
                     home: Some(row.home()),
                     chord: row.chord().map(Chip::Chord),
+                    off: None,
                 },
             })
             .chain(find)
             .collect::<Vec<_>>()
     });
 
-    let run = move |chosen: Chosen| {
+    let run = move |chosen: Chosen, off: Option<&'static str>| {
+        // A row that is off keeps the palette open, and says why.
+        if off.is_some() {
+            said.set(off);
+            return;
+        }
         open.set(crate::Openness::Closed);
         match chosen {
             Chosen::Command(id) => on_command.run(id),
@@ -409,7 +424,7 @@ pub fn CommandPalette(
             "Enter" => {
                 ev.prevent_default();
                 if let Some(row) = rows.get_untracked().get(focused.get_untracked().to_usize()) {
-                    run(row.chosen);
+                    run(row.chosen, row.off);
                 }
             }
             "Escape" => open.set(crate::Openness::Closed),
@@ -441,6 +456,7 @@ pub fn CommandPalette(
                     on:input=move |ev| {
                         query.set(event_target_value(&ev));
                         focused.set(Pos::ZERO);
+                        said.set(None);
                     }
                     on:keydown=on_keydown
                 />
@@ -462,12 +478,14 @@ pub fn CommandPalette(
                             .enumerate()
                             .map(|(i, row)| {
                                 let i = Pos::<PaletteLine>::from_usize(i);
-                                let Drawn { chosen, label, hint, icon, home, chord } = row;
+                                let Drawn { chosen, label, hint, icon, home, chord, off } = row;
                                 view! {
                                     <li
                                         class="ambre-palette-row"
                                         class:focused=move || focused.get() == i
+                                        class:off=off.is_some()
                                         role="option"
+                                        aria-disabled=off.map(|_| "true")
                                         aria-selected=move || {
                                             crate::menu::Selected::from_bool(focused.get() == i).aria()
                                         }
@@ -479,7 +497,7 @@ pub fn CommandPalette(
                                                 focused.set(i);
                                             }
                                         }
-                                        on:click=move |_| run(chosen)
+                                        on:click=move |_| run(chosen, off)
                                     >
                                         // The slot holds its width without a glyph,
                                         // so every name starts on one line.
@@ -488,6 +506,7 @@ pub fn CommandPalette(
                                         </span>
                                         <span class="ambre-palette-label">{label}</span>
                                         {hint
+                                            .or(off)
                                             .map(|hint| {
                                                 view! {
                                                     <span class="ambre-palette-hint">{hint}</span>
@@ -499,6 +518,7 @@ pub fn CommandPalette(
                                         // chord or a slash word sits where a chord
                                         // does (`CHROME-573`, `CHROME-574`).
                                         {chord
+                                            .filter(|_| off.is_none())
                                             .map(|kb| {
                                                 view! {
                                                     <span class="ambre-palette-kbd">
@@ -521,6 +541,7 @@ pub fn CommandPalette(
                         (empty, rows)
                     }}
                 </ul>
+                <p class="ambre-palette-said" role="status">{move || said.get()}</p>
                 // The keys of the list, and what the tag says (`CHROME-283`).
                 <div class="ambre-palette-foot">
                     <span>

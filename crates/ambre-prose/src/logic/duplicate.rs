@@ -12,6 +12,9 @@ use ambre_crdt::replant::{Moved, Pictures, Rules, Slot, Travels, pictures_under,
 use loro::{Container, LoroDoc, LoroValue};
 
 use super::ProseState;
+use super::outcome::{block_id, tree_id};
+use crate::message::CrossRefTarget;
+
 use super::document::{self, AnnotKey, AttrKey, ReplyKey, comment, suggest, xref};
 
 /// What changes in a Prose document that is copied for `reader`.
@@ -48,7 +51,13 @@ impl Rules for Copied<'_> {
         {
             // A reference to a deleted block keeps its target, and reads as
             // broken in the copy as it does in the source.
-            let target = moved.get(&target).unwrap_or(target);
+            // A note keeps its identity in the copy.
+            let target = match target {
+                CrossRefTarget::Block(block) => {
+                    CrossRefTarget::Block(moved.get(&tree_id(block)).map_or(block, block_id))
+                }
+                CrossRefTarget::Note(note) => CrossRefTarget::Note(note),
+            };
             return Some(xref::encode(target, &kind).as_str().into());
         }
         Some(value)

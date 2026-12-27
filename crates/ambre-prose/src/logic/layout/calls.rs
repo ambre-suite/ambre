@@ -164,10 +164,11 @@ fn shape(
         end: Len::<Byte>::of(text.len()).as_end(),
         size: None,
         call: None,
+        reference: None,
         underline: ambre_core::Underline::default(),
         strike: ambre_core::Strikethrough::default(),
         highlight: None,
-        ..*span
+        ..span.clone()
     }];
     let layout = shape_draft(font_cx, layout_cx, (&text, &marks), &small);
     (layout, text)
@@ -186,8 +187,7 @@ impl ParleyRunData {
         };
         self.numbers = numbered(&self.text, &self.marks)
             .filter_map(|(at, span, ordinal)| {
-                let before = self.text.get(..at.start.to_usize())?;
-                let first = ambre_core::char_len(before).as_axis::<RunChar>().as_end();
+                let first = self.offset_of_byte(at.start);
                 let box_of = self.range_boxes(Span::<RunChar>::from_len(first, Len::ONE));
                 let line = self.line_at_byte(at.start);
                 let (shaped, shift) = self.line(line)?;

@@ -5,7 +5,7 @@
 
 use crate::logic::layout::measure::BlockLine;
 use crate::logic::layout::place::{BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
-use crate::message::{BlockType, Page};
+use crate::message::Page;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Px};
 
@@ -29,7 +29,7 @@ pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement
     let mut y = pad;
     let mut pending: Option<Px<Doc>> = None;
     for block in blocks {
-        let height = if block.block_type == BlockType::PageBreak {
+        let height = if block.block_type.ends_page() {
             // A manual break is a print rule: the flow keeps its entry, so
             // a reader still finds it, and takes no room for it.
             Px::<Doc>::ZERO
@@ -47,7 +47,7 @@ pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement
         entry.notes = notes;
         placed.push(entry);
         y = top + height + foot;
-        if block.block_type != BlockType::PageBreak {
+        if !block.block_type.ends_page() {
             pending = Some(block.space_after);
         }
     }

@@ -114,6 +114,7 @@ pub(crate) fn reply_author(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Optio
         ReplyKey::Author,
         ReplyKey::User,
         ReplyKey::Created,
+        ReplyKey::Edited,
         ReplyKey::Text,
     ];
     binder.author(map, &keys).filter(|user| *user == stored)
@@ -136,6 +137,7 @@ fn read_reply(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Option<CommentRepl
         created_at: Instant::<Authored>::from_i64(
             document::read_i64(map, ReplyKey::Created).unwrap_or(0),
         ),
+        edited_at: document::read_i64(map, ReplyKey::Edited).map(Instant::<Authored>::from_i64),
         text,
     })
 }

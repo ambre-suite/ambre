@@ -8,7 +8,9 @@ use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast as _;
 
 use super::ProseSignals;
+use super::overlay::hex;
 use crate::message::{BlockId, CodeLang, CodeName, Language};
+use crate::ui::paint::PAPER;
 use crate::ui::panel::{CODE_LANGUAGE, CodeAsk};
 
 /// The list of languages, open for one block under the button that opened it.
@@ -118,6 +120,7 @@ pub fn ProseCodeNames(signals: ProseSignals) -> impl IntoView {
         Some(view! {
             <div
                 class="ambre-prose-band ambre-code-names"
+                style=("--prose-ink", hex(PAPER.ink))
                 style:left=format!("{}px", origin.x.get())
                 style:top=format!("{}px", origin.y.get())
                 style:width=px(names.canvas.0)

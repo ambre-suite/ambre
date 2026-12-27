@@ -118,6 +118,8 @@ pub mod toolbar;
 pub mod walk;
 /// The glyphs of one run, as the walk draws them.
 pub(crate) mod walk_run;
+/// Why a command cannot run where the caret is.
+pub mod why_off;
 /// The page zoom, through the one zoom engine.
 pub mod zoom;
 pub(crate) use highlight::answered_span;

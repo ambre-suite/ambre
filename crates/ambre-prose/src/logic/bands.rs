@@ -183,10 +183,15 @@ impl ProseState {
         let Some(band_align) = document::BandAlign::of(align) else {
             return ProseOutcome::refused(ProseRefusal::BandJustified);
         };
-        let Some(register) = document::read_bands(&self.doc, &self.roots).register_of(id) else {
+        let register = match document::read_bands(&self.doc, &self.roots).register_of(id) {
+            Some(key) => self.register(key),
+            // The band of a part a section break opens.
+            None => document::section::band_register(&document::blocks(&self.doc), id),
+        };
+        let Some(register) = register else {
             return Self::err_no_block(id);
         };
-        let written = self.register(register).and_then(|map| {
+        let written = Some(register).and_then(|map| {
             map.insert(document::BandKey::Align, band_align.as_str())
                 .ok()
         });

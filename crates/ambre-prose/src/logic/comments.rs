@@ -159,29 +159,40 @@ impl ProseState {
     }
 
     /// Rewrite reply `reply` of thread `id`. Only its author may
-    /// (`PROSE-FEAT-195`, `PROSE-FEAT-080`).
+    /// (`PROSE-FEAT-195`, `PROSE-FEAT-080`), and the reply then says when it
+    /// was corrected (`PROSE-FEAT-514`).
     pub(super) fn edit_reply(
         &mut self,
         id: &Id<Comment>,
         reply: &Id<Reply>,
         text: &str,
+        now: Instant<Authored>,
     ) -> ProseOutcome {
         let (list, index) = match self.own_reply(id, reply) {
             Ok(found) => found,
             Err(outcome) => return outcome,
         };
-        let body = comment::reply_at(&list, index).and_then(|map| {
+        let found = comment::reply_at(&list, index).and_then(|map| {
             match map.get(document::ReplyKey::Text) {
-                Some(loro::ValueOrContainer::Container(loro::Container::Text(text))) => Some(text),
+                Some(loro::ValueOrContainer::Container(loro::Container::Text(text))) => {
+                    Some((map, text))
+                }
                 _ => None,
             }
         });
-        let Some(body) = body else {
+        let Some((map, body)) = found else {
             return Self::err_write(document::WriteError::Refused(
                 document::RefusalCause::ReplyEmpty,
             ));
         };
+        // A text sent back as it was corrects nothing, so no mark says so.
+        if body.to_string() == text {
+            return ProseOutcome::nothing();
+        }
         if let Err(e) = body.update(text, UpdateOptions::default()) {
+            return Self::err_write(e);
+        }
+        if let Err(e) = map.insert(document::ReplyKey::Edited, now.to_i64_saturating()) {
             return Self::err_write(e);
         }
         self.commit_comments()

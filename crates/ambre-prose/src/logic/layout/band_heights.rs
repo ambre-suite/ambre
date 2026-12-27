@@ -6,6 +6,7 @@ use crate::logic::Roots;
 use crate::logic::document;
 use crate::logic::layout::geometry::PageBox;
 use crate::logic::layout::measure::Measurer;
+use crate::logic::layout::ref_texts::RefTexts;
 use crate::logic::layout::run::ShapedRun;
 use ambre_core::{Doc, Px};
 use loro::{LoroDoc, TreeID};
@@ -41,13 +42,14 @@ impl BandHeights {
         measurer: &mut Measurer,
         document: &LoroDoc,
         roots: &Roots,
+        refs: &RefTexts,
         content_width: Px<Doc>,
     ) -> Self {
         let bands = document::read_bands(document, roots);
         let mut runs = Vec::new();
         let mut height = |band: document::Band, shown: bool| match band.block {
             Some(id) if shown => {
-                let measured = measure_band(measurer, document, roots, &id, content_width);
+                let measured = measure_band(measurer, (document, roots, refs), &id, content_width);
                 if let Some(run) = measured.run {
                     runs.push((id, run));
                 }

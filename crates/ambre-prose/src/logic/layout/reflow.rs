@@ -19,9 +19,11 @@ use crate::logic::layout::geometry::PageBox;
 use crate::logic::layout::measure::{Block, Measurer, ShapedRuns};
 use crate::logic::layout::pass::{self, PageLayout};
 use crate::logic::layout::place::{self, BlockLayout, MeasuredBlock, Placement};
+use crate::logic::layout::ref_texts::{RefPages, RefTexts};
 use crate::logic::layout::run::LayoutVersion;
 use crate::logic::layout::run::{Flow, ShapedLayout, TextEnds, text_ends};
 use crate::message::{BlockType, Page};
+use ambre_core::Flag as _;
 use ambre_core::Ordinal;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Count, Doc, Px};
@@ -56,6 +58,16 @@ pub enum Sheet {
     Flow(Px<Doc>),
 }
 
+ambre_core::define_flag! {
+    /// Whether a layout draws a cross reference, whose text a pause settles.
+    pub(crate) enum DrawsRefs {
+        /// No block it shaped holds one.
+        None,
+        /// At least one block holds one.
+        Some,
+    }
+}
+
 /// How many layouts one settling of the tables of contents ran.
 pub enum Passes {}
 
@@ -80,6 +92,8 @@ pub struct Paginator {
     /// The page each heading started on when the tables of contents were
     /// last measured. Only [`Paginator::settle_toc`] moves it.
     pub(super) toc_pages: HashMap<TreeID, Ordinal<Page>>,
+    /// What each cross reference the layout met is drawn as.
+    pub(super) refs: RefTexts,
     /// The bands the last layout was placed under (`PROSE-076`).
     pub(super) bands: pass::BandHeights,
     /// The footnotes the last layout was placed with (`PROSE-117`).
@@ -121,6 +135,7 @@ impl Paginator {
             measured: Vec::new(),
             layout: PageLayout::default(),
             toc_pages: HashMap::new(),
+            refs: RefTexts::default(),
             bands: pass::BandHeights::default(),
             notes: pass::NotePlan::default(),
             version: ambre_core::Seq::ZERO,
@@ -169,6 +184,7 @@ impl Paginator {
                 &mut self.measurer,
                 document,
                 roots,
+                &self.refs,
                 page_box.content_width,
             ),
             Sheet::Flow(_) => pass::BandHeights::default(),
@@ -267,12 +283,18 @@ impl Paginator {
         // Every block is about to be shaped again, so what an earlier run was
         // missing says nothing about this one (`PROSE-110`).
         self.measurer.forget_missing();
+        self.refs.clear();
         // The bands first: they decide the height every page leaves the body
         // (`PROSE-076`).
         self.bands = self.bands_of(document, roots, page_box);
         // Every note numbered before the first block is placed (`PROSE-117`).
-        self.notes =
-            pass::NotePlan::read(&mut self.measurer, document, roots, page_box.content_width);
+        self.notes = pass::NotePlan::read(
+            &mut self.measurer,
+            document,
+            roots,
+            &self.refs,
+            page_box.content_width,
+        );
         let body_height = self.bands.body_height(&page_box);
         let near = widened(self.near);
         let near_last = near.last().unwrap_or(near.start);
@@ -285,7 +307,7 @@ impl Paginator {
         };
         let measured = pass::measure_document_with(
             &mut self.measurer,
-            (document, roots),
+            (document, roots, &self.refs),
             (page_box.content_width, &self.defaults),
             (&HashMap::new(), &HashMap::new()),
             &self.toc_pages,
@@ -304,6 +326,9 @@ impl Paginator {
     /// shaped twice (`PROSE-083`). A page-box change is not an edit this path
     /// takes: it falls back to a full recomputation (`PROSE-082`).
     pub fn reflow(&mut self, document: &LoroDoc, roots: &Roots, dirty: &[TreeID]) -> &PageLayout {
+        let mut dirty = dirty.to_vec();
+        dirty.extend(self.refresh_refs(document, roots));
+        let dirty = dirty.as_slice();
         let page_box = self.box_of(document, roots);
         // A band is out of the flow, so no dirty set names it. Measuring the
         // four again is a few short paragraphs, and a band that moved changes
@@ -320,7 +345,7 @@ impl Paginator {
             // (`PROSE-111`).
             return self.full(document, roots);
         }
-        let (key, calls) = pass::NotePlan::key_of(document, roots);
+        let (key, calls) = pass::NotePlan::key_of(document, roots, &self.refs);
         if key != self.notes.key {
             // A call added or removed renumbers every later note, and a note
             // edited changes its reservation: no cached block answers for
@@ -401,14 +426,56 @@ impl Paginator {
         let mut passes = Count::<Passes>::ZERO;
         while passes < TOC_SETTLE_PASSES {
             let pages = toc::heading_pages(&tree, &self.layout.blocks);
-            if pages == self.toc_pages {
+            let referring = self.refresh_refs(document, roots);
+            if pages == self.toc_pages && referring.is_empty() {
                 break;
             }
             self.toc_pages = pages;
-            let _ = self.reflow(document, roots, &[]);
+            let _ = self.reflow(document, roots, &referring);
             passes = passes.incremented();
         }
         passes
+    }
+
+    /// Read the page of every block off the layout on hand, for the
+    /// references. A flow keeps the pages it was given: its slices are no
+    /// page (`PROSE-UI-357`).
+    fn read_ref_pages(&mut self) {
+        if self.sheet == Sheet::Paged {
+            self.refs
+                .take_pages(Arc::new(RefPages::of(&self.layout, &self.order)));
+        }
+    }
+
+    /// Resolve the references again, and answer the blocks one changed in
+    /// (`PROSE-FEAT-130`).
+    fn refresh_refs(&self, document: &LoroDoc, roots: &Roots) -> Vec<TreeID> {
+        self.refs.refresh(document, roots)
+    }
+
+    /// Whether the layout draws a cross reference.
+    pub(crate) fn draws_refs(&self) -> DrawsRefs {
+        DrawsRefs::from_bool(!self.refs.is_empty())
+    }
+
+    /// The pages the references were last resolved against.
+    pub(crate) fn ref_pages(&self) -> Arc<RefPages> {
+        self.refs.pages()
+    }
+
+    /// Resolve the references of a flow against the pages of the paged
+    /// layout. Answers the blocks one changed in.
+    pub(crate) fn take_ref_pages(
+        &mut self,
+        document: &LoroDoc,
+        roots: &Roots,
+        pages: Arc<RefPages>,
+    ) -> Vec<TreeID> {
+        if Arc::ptr_eq(&self.refs.pages(), &pages) {
+            return Vec::new();
+        }
+        self.refs.take_pages(pages);
+        self.refs.refresh(document, roots)
     }
 
     /// The heading pages the tables of contents were last measured on.
@@ -442,7 +509,7 @@ impl Paginator {
             .collect();
         pass::measure_document_with(
             &mut self.measurer,
-            (document, roots),
+            (document, roots, &self.refs),
             (page_box.content_width, &self.defaults),
             (&cached, &previous),
             &self.toc_pages,
@@ -547,6 +614,7 @@ impl Paginator {
         }
         self.layout.first_dirty_page = Some(first_dirty);
         self.layout.missing_scripts = self.measurer.missing();
+        self.read_ref_pages();
     }
 }
 

@@ -586,7 +586,7 @@ impl ProseUiState {
             }
             // A page break holds no text: its mark is a line across the
             // column where it stands (`PROSE-UI-434`).
-            if block.block_type == crate::message::BlockType::PageBreak {
+            if block.block_type.ends_page() {
                 frame.breaks.push(BreakLine {
                     top,
                     x0: left,
@@ -792,3 +792,9 @@ impl ProseUiState {
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "paint_tests.rs"]
 pub(in crate::ui) mod tests;
+
+/// The paint tests of a cross reference.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "cross_ref_tests.rs"]
+mod cross_ref_tests;
