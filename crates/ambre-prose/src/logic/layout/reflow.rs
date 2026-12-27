@@ -522,6 +522,9 @@ impl Paginator {
     ///
     /// Placement resumes on the cursor the block before `from` left behind,
     /// and stops as soon as the cursor rejoins what it was (`PROSE-100`).
+    ///
+    /// It starts one block early. A heading goes to the next page with the
+    /// block after it, so a change of that block may move it (`PROSE-074`).
     fn replace_tail(
         &self,
         measured: &[MeasuredBlock],
@@ -529,6 +532,7 @@ impl Paginator {
         from: Pos<Block>,
     ) -> Placement {
         let body_height = self.bands.body_height(&page_box);
+        let from = from.prev().unwrap_or(from);
         // A flow is arithmetic over the heights alone, a few microseconds a
         // thousand blocks, so it is placed whole rather than resumed.
         if matches!(self.sheet, Sheet::Flow(_)) {
@@ -544,11 +548,16 @@ impl Paginator {
         };
         // The tail can only be reused when the sequence still has the same
         // shape. An inserted or deleted block shifts every index after it, so
-        // an old entry would then answer for another block.
+        // an old entry would then answer for another block. So does a block
+        // that moved, or a second one an edit changed: the cursor may rejoin
+        // before it.
         let same_shape = measured.len() == self.measured.len();
+        let settled = past_last_difference(&self.measured, measured);
         let stopped =
             place::place_tail_until(measured, from, &mut cursor, &mut placed, |index, live| {
-                same_shape && self.cursor_before(index, body_height) == Some(*live)
+                same_shape
+                    && index >= settled
+                    && self.cursor_before(index, body_height) == Some(*live)
             });
         let Some(stop) = stopped else {
             return Placement {
@@ -634,6 +643,19 @@ fn first_difference(before: &[MeasuredBlock], after: &[MeasuredBlock]) -> Option
     (0..before.len().max(after.len()))
         .find(|&index| before.get(index) != after.get(index))
         .map(Pos::<Block>::from_usize)
+}
+
+/// The index after the last block that differs, in two sequences of one
+/// length. Every block from there on is the one it was.
+#[must_use]
+fn past_last_difference(before: &[MeasuredBlock], after: &[MeasuredBlock]) -> Pos<Block> {
+    let same = before
+        .iter()
+        .rev()
+        .zip(after.iter().rev())
+        .take_while(|(old, new)| old == new)
+        .count();
+    Pos::<Block>::from_usize(after.len().saturating_sub(same))
 }
 
 /// The first page the new layout differs from the old one on (`PROSE-067`).
