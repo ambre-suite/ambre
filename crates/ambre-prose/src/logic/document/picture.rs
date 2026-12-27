@@ -8,8 +8,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use super::values::read_pt;
 use ambre_core::{
-    ContentHash, Count, Doc, Image, MediaBytes, Octets, Payload, Px, Seq, Size, Validated,
+    ContentHash, Count, Doc, Image, MediaBytes, Octets, Payload, PrintLength, Pt, Px, Seq, Size,
+    Validated,
 };
 
 use crate::message::{
@@ -500,6 +502,30 @@ pub struct ImageRecord {
     /// The stored display size. A side that holds nothing reads as zero.
     pub size: DisplaySize,
     pub align: crate::message::ImageAlign,
+    /// Where the text runs, or `None` for a word this build does not know. It
+    /// reads as alone, and an export names it (`PROSE-186`).
+    pub wrap: Option<crate::message::ImageWrap>,
+    /// The distance between the picture and the text beside it.
+    pub distance: PrintLength<Pt>,
+}
+
+ambre_core::crdt_names! {
+    /// The words a picture stores for the text around it. A picture that
+    /// stores none stands alone.
+    pub(crate) enum WrapWord {
+        Side = "side",
+    }
+}
+
+/// The distance a picture that stores none keeps from its text: 3 mm.
+const DISTANCE: PrintLength<Pt> = PrintLength::<Pt>::new(8.5);
+
+/// The widest distance between a picture and its text: an inch.
+const MAX_DISTANCE: PrintLength<Pt> = PrintLength::<Pt>::new(72.0);
+
+/// Whether a picture may stand `distance` from its text (`PROSE-187`).
+pub(crate) fn admits_distance(distance: PrintLength<Pt>) -> bool {
+    distance.is_finite() && distance >= PrintLength::<Pt>::ZERO && distance <= MAX_DISTANCE
 }
 
 /// The record of the live image block `id`, or `None` for any other block.
@@ -533,7 +559,19 @@ pub(crate) fn read_image(tree: &loro::LoroTree, id: &loro::TreeID) -> Option<Ima
         }
         _ => crate::message::ImageAlign::Block,
     };
+    let wrap = match value(AttrKey::ImageWrap) {
+        None => Some(crate::message::ImageWrap::Alone),
+        Some(LoroValue::String(word)) => <WrapWord as ambre_core::crdt::CrdtName>::parse(&word)
+            .map(|WrapWord::Side| crate::message::ImageWrap::Side),
+        Some(_) => None,
+    };
     Some(ImageRecord {
+        wrap,
+        distance: attrs
+            .as_ref()
+            .and_then(|attrs| read_pt(attrs, AttrKey::ImageDistance))
+            .filter(|distance| admits_distance(*distance))
+            .unwrap_or(DISTANCE),
         address: Validated::<ContentHash>::parse(text(AttrKey::ContentHash)).ok(),
         alt: Validated::new(text(AttrKey::ImageAlt)),
         caption: Validated::new(text(AttrKey::ImageCaption)),

@@ -547,7 +547,68 @@ pub(super) fn document_of_every_key() -> ProseState {
     // keep the names and the counters version 1 froze them under.
     write_a_picture(&mut state);
     write_the_styles(&mut state, root);
+    write_a_section(&mut state);
     state
+}
+
+/// Version 10: a picture with text beside it, and a section break with every
+/// setting of its part. Written last, so no earlier line moves.
+fn write_a_section(state: &mut ProseState) {
+    use crate::message::{
+        BandState, FirstPage, ImageWrap, PageMargin, PageNumbering, PageStart, SectionBands,
+        SectionEdit,
+    };
+    use ambre_core::{Bounded, Mm};
+    let Some(picture) = last_child(state) else {
+        panic!("the scenario inserted a picture");
+    };
+    state.handle_command(ProseCommand::SetImageWrap {
+        block_id: picture,
+        wrap: ImageWrap::Side,
+    });
+    state.handle_command(ProseCommand::SetImageDistance {
+        block_id: picture,
+        distance: PrintLength::<Pt>::new(12.0),
+    });
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(picture),
+        init: BlockInit::SectionBreak,
+        style_id: None,
+    });
+    let Some(opened) = state.root_blocks().last().copied() else {
+        panic!("the scenario inserted a section break");
+    };
+    let mm = PrintLength::<Mm>::new;
+    let margin = |margin, to| SectionEdit::Margin { margin, to: mm(to) };
+    for edit in [
+        SectionEdit::Sheet {
+            width: mm(297.0),
+            height: mm(210.0),
+        },
+        margin(PageMargin::Top, 11.0),
+        margin(PageMargin::Bottom, 12.0),
+        margin(PageMargin::Left, 13.0),
+        margin(PageMargin::Right, 14.0),
+        SectionEdit::Bands(SectionBands::Own),
+        SectionEdit::Header(BandState::On),
+        SectionEdit::Footer(BandState::On),
+        SectionEdit::FirstPage(FirstPage::OwnBands),
+        SectionEdit::Numbers(PageNumbering::From(Bounded::<PageStart>::of_u16::<5>())),
+    ] {
+        state.handle_command(ProseCommand::SetSection {
+            block_id: opened,
+            edit,
+        });
+    }
+    let bands = state.sections().last().map(|part| part.bands);
+    let Some(footer) = bands.and_then(|bands| bands.footer.block) else {
+        panic!("the bands come with the break");
+    };
+    state.handle_command(ProseCommand::SetBandAlign {
+        block_id: crate::logic::outcome::block_id(footer),
+        align: Align::Right,
+    });
 }
 
 /// An edited built-in with every field a style holds, and a character style
@@ -654,6 +715,19 @@ fn write_a_thread(state: &mut ProseState, root: crate::message::BlockId) {
         text: "A reply.".to_owned(),
         now: Instant::<Authored>::new(2),
     });
+    let Some(second) = state
+        .comments()
+        .first()
+        .and_then(|t| t.replies.get(1).cloned())
+    else {
+        panic!("the scenario replied to the thread");
+    };
+    state.handle_command(ProseCommand::EditCommentReply {
+        comment_id: thread.comment_id,
+        reply_id: second.reply_id,
+        new_text: "A corrected reply.".to_owned(),
+        now: Instant::<Authored>::new(3),
+    });
 }
 
 /// A suggested insertion and a suggested deletion on `root`, the mode off
@@ -676,7 +750,8 @@ fn write_a_suggestion(state: &mut ProseState, root: crate::message::BlockId) {
     });
 }
 
-/// A footnote and a cross reference to `root`, both called from `root`.
+/// A footnote called from `root`, and three cross references there: to the
+/// page and the words of `root`, and to the number of the note.
 fn write_a_note_and_a_reference(state: &mut ProseState, root: crate::message::BlockId) {
     state.handle_command(ProseCommand::InsertFootnote {
         block_id: root,
@@ -686,9 +761,31 @@ fn write_a_note_and_a_reference(state: &mut ProseState, root: crate::message::Bl
     state.handle_command(ProseCommand::InsertCrossRef {
         block_id: root,
         pos: Pos::<DocChar>::ZERO,
-        target_block_id: root,
+        target: crate::message::CrossRefTarget::Block(root),
         kind: crate::message::CrossRefKind::PageNumber,
     });
+    let Some(note) = state.footnotes().into_iter().next() else {
+        panic!("the scenario inserted a note");
+    };
+    // At the end, past the span that carries every mark.
+    let end = Pos::<DocChar>::from_usize(state.text_of(&root).unwrap_or_default().chars().count());
+    for (target, kind) in [
+        (
+            crate::message::CrossRefTarget::Block(root),
+            crate::message::CrossRefKind::Words,
+        ),
+        (
+            crate::message::CrossRefTarget::Note(note.footnote_id),
+            crate::message::CrossRefKind::Number,
+        ),
+    ] {
+        state.handle_command(ProseCommand::InsertCrossRef {
+            block_id: root,
+            pos: end,
+            target,
+            kind,
+        });
+    }
 }
 
 /// A two by two table after `root`, its first row merged and its last cell
@@ -911,6 +1008,18 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
             let _ = meta.insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 8_i64);
             let _ = meta.insert("title", "");
+            doc.commit();
+            doc
+        }
+        // Version 9: a document with no correction time and
+        // no reference to a note. The step to 10 rewrites nothing but the
+        // register.
+        9 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 9_i64);
             doc.commit();
             doc
         }

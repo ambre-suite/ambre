@@ -58,12 +58,12 @@ impl Paginator {
     /// `PROSE-IO-039`).
     pub fn print_reshape(
         &mut self,
-        document: &LoroDoc,
+        (document, roots): (&LoroDoc, &Roots),
         ids: &[TreeID],
     ) -> Vec<(TreeID, ShapedRun)> {
         pass::reshape(
             &mut self.measurer,
-            document,
+            (document, roots, &self.refs),
             (self.page_box.content_width, &self.defaults),
             &self.toc_pages,
             &self.notes,
@@ -125,7 +125,7 @@ impl Paginator {
                     continue;
                 };
                 let on = document::band::BandPage { page, count, name };
-                let shown = document::band::resolve(document, roots, &id, on);
+                let shown = document::band::resolve(document, roots, &self.refs, &id, on);
                 let mut style = crate::logic::layout::effective::EffectiveStyle::resolve(
                     &self.defaults,
                     &tree,
@@ -219,7 +219,11 @@ impl Paginator {
     /// One in the margin keeps its run when it holds one, and is never shaped
     /// for it, so a short scroll back shapes nothing (`PROSE-138`). Answers
     /// how many runs it shaped again.
-    pub fn hold(&mut self, document: &LoroDoc, pages: Span<Page>) -> Count<ShapedRuns> {
+    pub fn hold(
+        &mut self,
+        (document, roots): (&LoroDoc, &Roots),
+        pages: Span<Page>,
+    ) -> Count<ShapedRuns> {
         let pages = self.clamp(pages);
         self.near = pages;
         let shown = self.blocks_between(pages).to_usize_range();
@@ -240,7 +244,7 @@ impl Paginator {
         let before = self.measurer.shaped();
         let runs = pass::reshape(
             &mut self.measurer,
-            document,
+            (document, roots, &self.refs),
             (self.page_box.content_width, &self.defaults),
             &self.toc_pages,
             &self.notes,

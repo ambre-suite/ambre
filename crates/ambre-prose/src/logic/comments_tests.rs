@@ -170,6 +170,7 @@ fn each_command_answers_the_threads_it_leaves() {
             comment_id: thread.comment_id,
             reply_id: thread.replies[1].reply_id,
             new_text: "it is quick".to_owned(),
+            now,
         }
     });
     run(&|thread| ProseCommand::ResolveComment {
@@ -375,7 +376,7 @@ fn another_member_may_close_reopen_and_delete_a_thread() {
 
 /// Editing a reply rewrites its text in place, its author's alone, and
 /// leaves the flag, the mark and the stamp (`PROSE-FEAT-195`,
-/// `PROSE-FEAT-080`, `PROSE-FEAT-196`).
+/// `PROSE-FEAT-080`, `PROSE-FEAT-196`). It says when (`PROSE-FEAT-514`).
 #[test]
 fn a_reply_is_edited_in_place_by_its_author_alone() {
     let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "Hello");
@@ -387,6 +388,7 @@ fn a_reply_is_edited_in_place_by_its_author_alone() {
         comment_id: id,
         reply_id: second,
         new_text: text.to_owned(),
+        now: Instant::<Authored>::new(20),
     };
     let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
     assert_eq!(
@@ -394,6 +396,12 @@ fn a_reply_is_edited_in_place_by_its_author_alone() {
         Some(ProseRefusal::NotYourReply)
     );
     assert_eq!(texts(&bob, id), vec!["One.", "Two."]);
+    alice.handle_command(edit("Two."));
+    let same = thread(&alice, id);
+    assert_eq!(
+        same.replies[1].edited_at, None,
+        "a text sent back as it was is no correction"
+    );
     alice.handle_command(edit("Deux."));
     let t = thread(&alice, id);
     assert_eq!(texts(&alice, id), vec!["One.", "Deux."]);
@@ -404,6 +412,18 @@ fn a_reply_is_edited_in_place_by_its_author_alone() {
     );
     assert_eq!(t.replies[1].user_id, ALICE);
     assert_eq!(t.replies[1].created_at, Instant::<Authored>::new(11));
+    assert_eq!(
+        t.replies[1].edited_at,
+        Some(Instant::<Authored>::new(20)),
+        "the corrected reply says when"
+    );
+    assert_eq!(t.replies[0].edited_at, None, "and the other says nothing");
+    let read = join(&mut alice, ambre_core::PeerId::new(3), BOB);
+    assert_eq!(
+        thread(&read, id).replies[1].edited_at,
+        Some(Instant::<Authored>::new(20)),
+        "another member reads the same"
+    );
 }
 
 /// Deleting a reply takes it out and keeps the order around it, its

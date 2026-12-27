@@ -1649,7 +1649,7 @@ fn referenced() -> (Rig, BlockId) {
     rig.outbox.push(ProseCommand::InsertCrossRef {
         block_id: block,
         pos: Pos::<DocChar>::new(4),
-        target_block_id: target,
+        target: crate::message::CrossRefTarget::Block(target),
         kind: crate::message::CrossRefKind::CustomText("Figure".to_owned()),
     });
     rig.deliver();

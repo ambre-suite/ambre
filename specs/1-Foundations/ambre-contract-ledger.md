@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7804 rows: 7406 shipped, of which 19 loose. 398 unbuilt.**
+**7819 rows: 7421 shipped, of which 19 loose. 398 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2785 | 901 | 1290 | 1618 | 793 | 7387 |
+| `verified` | 2785 | 901 | 1290 | 1633 | 793 | 7402 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 159 | 44 | 29 | 16 | 150 | 398 |
@@ -149,11 +149,11 @@
 | `ambre-spec-toile-vector-paths.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-toile-viewport.md` | 51 | 49 | 49 |  | 2 |
 | `ambre-spec-toile-z-order.md` | 16 | 16 | 16 |  |  |
-| `ambre-spec-prose-schema.md` | 38 | 38 | 38 |  |  |
+| `ambre-spec-prose-schema.md` | 48 | 48 | 48 |  |  |
 | `ambre-spec-prose-clipboard.md` | 58 | 58 | 58 |  |  |
 | `ambre-spec-prose-code-blocks.md` | 17 | 17 | 17 |  |  |
-| `ambre-spec-prose-comments.md` | 53 | 53 | 53 |  |  |
-| `ambre-spec-prose-cross-references.md` | 18 | 17 | 17 |  | 1 |
+| `ambre-spec-prose-comments.md` | 55 | 55 | 55 |  |  |
+| `ambre-spec-prose-cross-references.md` | 21 | 20 | 20 |  | 1 |
 | `ambre-spec-prose-drop-caps.md` | 26 | 26 | 26 |  |  |
 | `ambre-spec-prose-engine.md` | 53 | 53 | 53 |  |  |
 | `ambre-spec-prose-find-replace.md` | 24 | 24 | 24 |  |  |
@@ -289,8 +289,8 @@
 | `ambre-spec-prose-accessibility.md` | PROSE-UI-066..069,077..081 |
 | `ambre-spec-prose-clipboard.md` | PROSE-157,163; PROSE-FEAT-460; PROSE-UI-013,040..044,105..112,219..227,234..235,237..240,249,511..516,518..519,521..532,541..545 |
 | `ambre-spec-prose-code-blocks.md` | PROSE-FEAT-503..505,515; PROSE-IO-194..195; PROSE-UI-652..656,676..679,681,683 |
-| `ambre-spec-prose-comments.md` | PROSE-FEAT-001,009,075..081,185..204,279,295..297,358,502,506; PROSE-UI-049..050,144,231..232,412,657..667 |
-| `ambre-spec-prose-cross-references.md` | PROSE-FEAT-014,072..074,128..135; PROSE-UI-048,084..086,364,583 |
+| `ambre-spec-prose-comments.md` | PROSE-FEAT-001,009,075..081,185..204,279,295..297,358,502,506,514; PROSE-UI-049..050,144,231..232,412,657..667,684 |
+| `ambre-spec-prose-cross-references.md` | PROSE-FEAT-014,072..074,128..135,512..513; PROSE-UI-048,084..086,364,583,686 |
 | `ambre-spec-prose-drop-caps.md` | PROSE-FEAT-380..391; PROSE-IO-173..178; PROSE-UI-445..452 |
 | `ambre-spec-prose-engine.md` | PROSE-001,003..004,023..026,043..048,050..063,098,104..106,126,129..132,174..179; PROSE-FEAT-005..006; PROSE-IO-042; PROSE-UI-001..002,010,015,149..150,490,596 |
 | `ambre-spec-prose-find-replace.md` | PROSE-FEAT-033..036,148,150..153,155..159,289,448,469,486,491..492; PROSE-UI-592..595 |
@@ -306,7 +306,7 @@
 | `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147,154,158,164..171 |
 | `ambre-spec-prose-pdf-export.md` | PROSE-IO-029,031..033,035,037..039,103..104,130..131 |
 | `ambre-spec-prose-ruler.md` | PROSE-UI-063..065,075..076,228..230,257,284,307..308,346,375..390,413..415,453..463 |
-| `ambre-spec-prose-schema.md` | PROSE-002,007..008,027..028,030..032,085..097,118..122,144..146,150..153,160..162,172..173 |
+| `ambre-spec-prose-schema.md` | PROSE-002,007..008,027..028,030..032,085..097,118..122,144..146,150..153,160..162,172..173,180..189 |
 | `ambre-spec-prose-selection.md` | PROSE-UI-008..009,031..039,070..072,151..171,186..187,233,416..424,576..578,685 |
 | `ambre-spec-prose-slash-command.md` | PROSE-UI-058..062,087..095,174..175,193..196,499 |
 | `ambre-spec-prose-spell-check.md` | PROSE-FEAT-019,041..043,102..112,333..335,392..393; PROSE-UI-247..248,464..471 |

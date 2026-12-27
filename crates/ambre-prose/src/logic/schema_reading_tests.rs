@@ -649,10 +649,79 @@ fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Optio
         document::AttrKey::ImageAlt => format!("described {:?}", picture()?.alt.as_str()),
         document::AttrKey::ImageCaption => format!("captioned {:?}", picture()?.caption.as_str()),
         document::AttrKey::ImageAlign => format!("placed {:?}", picture()?.align),
+        document::AttrKey::ImageWrap => format!("wrapped {:?}", picture()?.wrap),
+        document::AttrKey::ImageDistance => {
+            format!("{} pt from its text", picture()?.distance.get())
+        }
+        key @ (document::AttrKey::Sheet
+        | document::AttrKey::MarginTop
+        | document::AttrKey::MarginBottom
+        | document::AttrKey::MarginLeft
+        | document::AttrKey::MarginRight
+        | document::AttrKey::OwnBands
+        | document::AttrKey::OwnFirstPage
+        | document::AttrKey::NumStart
+        | document::AttrKey::Header
+        | document::AttrKey::Footer
+        | document::AttrKey::HeaderFirst
+        | document::AttrKey::FooterFirst) => section_reading(reader, id, key, stored)?,
         document::AttrKey::ContentHash => match picture()?.address {
             Some(address) => format!("shows the picture at {}", address.as_str()),
             None => "shows no picture".to_owned(),
         },
+    })
+}
+
+/// The reading of one setting of a section break, through the part it opens.
+fn section_reading(
+    reader: &ProseState,
+    id: &TreeID,
+    key: document::AttrKey,
+    stored: &Stored,
+) -> Option<String> {
+    let part = reader
+        .sections()
+        .into_iter()
+        .find(|part| part.opened_by == Some(*id))?;
+    let bands = part.bands;
+    let (band, enabled) = match key {
+        document::AttrKey::Sheet => {
+            return Some(format!(
+                "a part on a sheet of {} by {} mm",
+                part.page.width.get(),
+                part.page.height.get()
+            ));
+        }
+        document::AttrKey::MarginTop => {
+            return Some(format!("{} mm above", part.page.margin_top.get()));
+        }
+        document::AttrKey::MarginBottom => {
+            return Some(format!("{} mm below", part.page.margin_bottom.get()));
+        }
+        document::AttrKey::MarginLeft => {
+            return Some(format!("{} mm on the left", part.page.margin_left.get()));
+        }
+        document::AttrKey::MarginRight => {
+            return Some(format!("{} mm on the right", part.page.margin_right.get()));
+        }
+        document::AttrKey::OwnBands => return Some(format!("bands {:?}", part.source)),
+        document::AttrKey::OwnFirstPage => {
+            return Some(format!("first page {:?}", bands.different_first_page));
+        }
+        document::AttrKey::NumStart => return Some(format!("numbered {:?}", part.numbers)),
+        document::AttrKey::Header => (bands.header, Some(bands.header_enabled)),
+        document::AttrKey::Footer => (bands.footer, Some(bands.footer_enabled)),
+        document::AttrKey::HeaderFirst => (bands.header_first, None),
+        document::AttrKey::FooterFirst => (bands.footer_first, None),
+        _ => return None,
+    };
+    let name = key.as_str();
+    Some(match document::BandKey::parse(stored.key(3)?)? {
+        document::BandKey::Enabled => format!("{name} shown {}", enabled?.is_on()),
+        document::BandKey::Block => {
+            format!("{name} drawn from {}", block_name(reader, &band.block?))
+        }
+        document::BandKey::Align => format!("{name} aligned {:?}", band.align),
     })
 }
 
@@ -685,6 +754,9 @@ fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
                     }
                     document::ReplyKey::User => format!("by user {}", reply.user_id),
                     document::ReplyKey::Created => format!("at {} ms", reply.created_at.get()),
+                    document::ReplyKey::Edited => {
+                        format!("corrected at {} ms", reply.edited_at?.get())
+                    }
                     document::ReplyKey::Text => format!("reads {:?}", reply.text),
                 };
                 format!("reply {} {what}", at + 1)
@@ -779,6 +851,7 @@ fn mark_reading(
             crate::logic::document::band::resolve(
                 &reader.doc,
                 &reader.roots,
+                &crate::logic::layout::ref_texts::RefTexts::default(),
                 block,
                 crate::logic::document::band::BandPage {
                     page: Pos::<crate::message::Page>::ZERO,
@@ -796,7 +869,7 @@ fn mark_reading(
         // (`PROSE-IO-161`).
         let text = crate::logic::document::get_block_text(&reader.doc, block);
         let sheet = crate::logic::document::sheet::read_sheet(&reader.doc, &reader.roots);
-        let (_, spans) = crate::logic::layout::marked::marked_text(&text, &sheet);
+        let (_, spans) = crate::logic::layout::marked::marked_text(&text, &sheet, &|_| None);
         if mark == crate::logic::document::mark::MarkRoot::Caps.as_str() {
             format!(
                 "drawn in capitals {}",
@@ -846,7 +919,12 @@ fn mark_reading(
         }) {
             Some(found) => format!(
                 "refers to {} showing {:?}",
-                block_name(reader, &crate::logic::outcome::tree_id(found.target)),
+                match found.target {
+                    crate::message::CrossRefTarget::Block(block) => {
+                        block_name(reader, &crate::logic::outcome::tree_id(block))
+                    }
+                    crate::message::CrossRefTarget::Note(_) => "a note".to_owned(),
+                },
                 found.shown
             ),
             None => "refers to nothing".to_owned(),

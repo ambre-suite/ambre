@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | ---: | ---: |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
 | `prose-code-blocks` | A code block names its language at its top left. | implemented | 17 |  |
-| `prose-comments` | A discussion attached to a passage of the text. | implemented | 53 |  |
+| `prose-comments` | A discussion attached to a passage of the text. | implemented | 55 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | implemented | 53 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
@@ -44,11 +44,11 @@
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 54 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 21 |  |
-| `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | partial | 18 |  |
+| `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | partial | 21 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 112 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**35 features: 29 implemented, 5 partial, 1 design-only. 1596 contract rows, 0 loose.**
+**35 features: 29 implemented, 5 partial, 1 design-only. 1601 contract rows, 0 loose.**

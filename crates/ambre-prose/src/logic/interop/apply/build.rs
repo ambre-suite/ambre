@@ -537,7 +537,7 @@ fn lifted_block(kind: BlockType) -> LiftedBlock {
         BlockType::Table | BlockType::TableRow | BlockType::TableCell => LiftedBlock::Table,
         BlockType::CodeBlock => LiftedBlock::CodeBlock,
         BlockType::Image => LiftedBlock::Image,
-        BlockType::PageBreak => LiftedBlock::PageBreak,
+        BlockType::PageBreak | BlockType::SectionBreak => LiftedBlock::PageBreak,
         BlockType::HRule => LiftedBlock::Rule,
         BlockType::Toc => LiftedBlock::TableOfContents,
     }

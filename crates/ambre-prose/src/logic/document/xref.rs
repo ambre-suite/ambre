@@ -2,20 +2,23 @@
 //! (`features/ambre-spec-prose-cross-references.md`).
 //!
 //! A reference is one carrier character marked `ref`, whose value is a
-//! length-prefixed record in hex (`PROSE-FEAT-072`). The record names the
-//! target by its tree id, never by its text (`PROSE-FEAT-073`). What it shows
-//! is resolved here from a layout and the heading numbers, and never written
-//! back (`PROSE-FEAT-129`).
+//! length-prefixed record in hex (`PROSE-FEAT-072`). The record names a block
+//! by its tree id, and a note by the identity its call names, never by its
+//! text (`PROSE-FEAT-073`). What it shows is resolved here from a layout and
+//! the document, and never written back (`PROSE-FEAT-129`).
 
+use ambre_core::Ordinal;
+use ambre_core::id::{Footnote, Id};
+use ambre_core::index::Pos;
 use loro::{LoroDoc, TreeID};
 use serde::{Deserialize, Serialize};
 
 use crate::logic::Roots;
 use crate::logic::document;
-use crate::logic::document::numbering;
+use crate::logic::document::{note, numbering};
 use crate::logic::layout::pass::PageLayout;
-use crate::logic::outcome::block_id;
-use crate::message::{CrossRefKind, ResolvedCrossRef};
+use crate::logic::outcome::{block_id, tree_id};
+use crate::message::{CrossRefKind, CrossRefTarget, FootnoteCall, Page, ResolvedCrossRef};
 
 /// The record's wire form. `postcard` prefixes a label with its length, so
 /// no character of it can be read as a delimiter.
@@ -39,6 +42,15 @@ pub(crate) const MARK_MAX_HEX: ambre_core::index::Len<ambre_core::Byte> =
     ambre_core::index::Len::<ambre_core::Byte>::new(1_024);
 
 impl CrossRefMark {
+    /// `record` in hex, two digits a byte.
+    fn of(record: &impl Serialize) -> Self {
+        Self(
+            postcard::to_allocvec(record)
+                .map(|bytes| bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+                .unwrap_or_default(),
+        )
+    }
+
     /// Whether [`decode`] reads this value back: a value past
     /// `MARK_MAX_HEX` reads as no reference, so no command writes one.
     #[must_use]
@@ -53,44 +65,111 @@ impl CrossRefMark {
     }
 }
 
+/// The record of a reference to a note.
+#[derive(Serialize, Deserialize)]
+struct NoteRecord {
+    note: Id<Footnote>,
+    kind: CrossRefKind,
+}
+
+/// The longest words a reference shows, before the ellipsis of a cut.
+const MAX_WORDS: ambre_core::index::Len<ambre_core::Char> =
+    ambre_core::index::Len::<ambre_core::Char>::new(160);
+
 /// The mark value of a reference to `target`.
 #[must_use]
-pub fn encode(target: TreeID, kind: &CrossRefKind) -> CrossRefMark {
-    let record = Record {
-        peer: ambre_core::PeerId::new(target.peer),
-        counter: ambre_core::OpCounter::new(target.counter),
-        kind: kind.clone(),
-    };
-    CrossRefMark(
-        postcard::to_allocvec(&record)
-            .map(|bytes| bytes.iter().map(|byte| format!("{byte:02x}")).collect())
-            .unwrap_or_default(),
-    )
+pub fn encode(target: CrossRefTarget, kind: &CrossRefKind) -> CrossRefMark {
+    let kind = kind.clone();
+    match target {
+        CrossRefTarget::Block(block) => {
+            let id = tree_id(block);
+            CrossRefMark::of(&Record {
+                peer: ambre_core::PeerId::new(id.peer),
+                counter: ambre_core::OpCounter::new(id.counter),
+                kind,
+            })
+        }
+        // No hex digit is an `n`, so no record of a block starts with it
+        // (`PROSE-FEAT-513`).
+        CrossRefTarget::Note(note) => CrossRefMark(format!(
+            "n{}",
+            CrossRefMark::of(&NoteRecord { note, kind }).0
+        )),
+    }
 }
 
 /// The target and the kind a mark value names. A value that is not a record
 /// this build writes reads as `None`, and so does one past `MARK_MAX_HEX`.
 #[must_use]
-pub fn decode(value: &str) -> Option<(TreeID, CrossRefKind)> {
-    if !value.len().is_multiple_of(2)
-        || !value.is_ascii()
-        || ambre_core::index::Len::<ambre_core::Byte>::of(value.len()) > MARK_MAX_HEX
-    {
+pub fn decode(value: &str) -> Option<(CrossRefTarget, CrossRefKind)> {
+    if ambre_core::index::Len::<ambre_core::Byte>::of(value.len()) > MARK_MAX_HEX {
         return None;
     }
-    let bytes: Option<Vec<u8>> = (0..value.len())
+    let (hex, names_note) = match value.strip_prefix('n') {
+        Some(note) => (note, true),
+        None => (value, false),
+    };
+    if !hex.len().is_multiple_of(2) || !hex.is_ascii() {
+        return None;
+    }
+    let bytes: Option<Vec<u8>> = (0..hex.len())
         .step_by(2)
         .map(|at| {
-            value
-                .get(at..at + 2)
+            hex.get(at..at + 2)
                 .and_then(|pair| u8::from_str_radix(pair, 16).ok())
         })
         .collect();
-    let record: Record = postcard::from_bytes(&bytes?).ok()?;
-    Some((
-        TreeID::new(record.peer.get(), record.counter.get()),
-        record.kind,
-    ))
+    let bytes = bytes?;
+    if names_note {
+        let record: NoteRecord = postcard::from_bytes(&bytes).ok()?;
+        return Some((CrossRefTarget::Note(record.note), record.kind));
+    }
+    let record: Record = postcard::from_bytes(&bytes).ok()?;
+    let block = TreeID::new(record.peer.get(), record.counter.get());
+    Some((CrossRefTarget::Block(block_id(block)), record.kind))
+}
+
+/// The block of the body that shows `target` in `layout`, and the page the
+/// target starts on (`PROSE-FEAT-130`). A note is found under the block that
+/// calls it, at the foot of its own page.
+#[must_use]
+pub fn place(layout: &PageLayout, target: CrossRefTarget) -> Option<(TreeID, Pos<Page>)> {
+    layout.blocks.iter().find_map(|placed| {
+        let page = match target {
+            CrossRefTarget::Block(block) => {
+                (placed.block_id == tree_id(block)).then_some(placed.page_start)
+            }
+            CrossRefTarget::Note(note) => placed
+                .notes
+                .iter()
+                .find(|called| called.footnote_id == note)
+                .map(|called| called.page),
+        };
+        page.map(|page| (placed.block_id, page))
+    })
+}
+
+/// The page a target starts on in the layout a reference is drawn on.
+pub type PageOf<'a> = dyn Fn(CrossRefTarget) -> Option<Pos<Page>> + 'a;
+
+/// The number of each note, read once for all the references of one pass.
+#[derive(Default)]
+pub struct Ordinals(std::cell::OnceCell<Vec<(Id<Footnote>, Ordinal<FootnoteCall>)>>);
+
+impl Ordinals {
+    /// The number the call of `id` is drawn with, when a call reaches it.
+    fn number(
+        &self,
+        document: &LoroDoc,
+        roots: &Roots,
+        id: Id<Footnote>,
+    ) -> Option<Ordinal<FootnoteCall>> {
+        self.0
+            .get_or_init(|| note::ordinals(document, roots))
+            .iter()
+            .find(|(note, _)| *note == id)
+            .map(|(_, number)| *number)
+    }
 }
 
 /// What a reference to `target` shows, or `None` for the broken mark
@@ -99,32 +178,63 @@ pub fn decode(value: &str) -> Option<(TreeID, CrossRefKind)> {
 /// A label needs no target and survives it (`PROSE-UI-048`). Otherwise the
 /// target is read by its own id and no other: a gone target is broken, never
 /// a neighbour's value (`PROSE-FEAT-132`). A page is the one the target starts
-/// on in `layout` (`PROSE-FEAT-130`); a section is the number its heading is
-/// drawn with (`PROSE-FEAT-131`). A document without the tree holds no
-/// target, and the read attaches nothing (`PROSE-142`).
+/// on in `layout` (`PROSE-FEAT-130`). A number is the one its heading or its
+/// note is drawn with (`PROSE-FEAT-131`, `PROSE-FEAT-513`). A target with no
+/// words of its own shows its page (`PROSE-FEAT-512`). A document without the
+/// tree holds no target, and the read attaches nothing (`PROSE-142`).
 #[must_use]
 pub fn resolve(
     document: &LoroDoc,
     roots: &Roots,
-    layout: Option<&PageLayout>,
-    target: &TreeID,
+    (page_of, ordinals): (&PageOf<'_>, &Ordinals),
+    target: CrossRefTarget,
     kind: &CrossRefKind,
 ) -> Option<String> {
     if let CrossRefKind::CustomText(label) = kind {
         return Some(label.clone());
     }
     let tree = document::blocks_read(document, roots)?;
-    document::node_of(&tree, target)?;
-    match kind {
-        CrossRefKind::PageNumber => layout?
-            .blocks
-            .iter()
-            .find(|placed| placed.block_id == *target)
-            .map(|placed| placed.page_start.number().to_string()),
-        CrossRefKind::HeadingNumber => {
-            numbering::compute_heading_number(&tree, target).map(|number| number.to_string())
+    let page = || page_of(target).map(|page| page.number().to_string());
+    match target {
+        CrossRefTarget::Block(block) => {
+            let id = tree_id(block);
+            document::node_of(&tree, &id)?;
+            match kind {
+                CrossRefKind::Number => {
+                    numbering::compute_heading_number(&tree, &id).map(|number| number.to_string())
+                }
+                // A field or a call in the text is no word, and a line break is
+                // a space. Every read copies the words, so a text past the
+                // bound is cut (`PROSE-154`).
+                CrossRefKind::Words => {
+                    let text = match document::picture::read_image(&tree, &id) {
+                        Some(image) => image.caption.as_str().to_owned(),
+                        None => document::get_block_text(document, &id).to_string(),
+                    };
+                    let kept = text.replace(document::CARRIER, "");
+                    let words = kept.split_whitespace().collect::<Vec<_>>().join(" ");
+                    let cut = words.char_indices().nth(MAX_WORDS.to_usize());
+                    let words = match cut.and_then(|(at, _)| words.get(..at)) {
+                        Some(head) => format!("{}\u{2026}", head.trim_end()),
+                        None => words,
+                    };
+                    if words.is_empty() {
+                        page()
+                    } else {
+                        Some(words)
+                    }
+                }
+                CrossRefKind::PageNumber | CrossRefKind::CustomText(_) => page(),
+            }
         }
-        CrossRefKind::CustomText(_) => None,
+        // A note no call reaches has no number, and no page shows it.
+        CrossRefTarget::Note(note) => {
+            let number = ordinals.number(document, roots, note)?.to_string();
+            match kind {
+                CrossRefKind::PageNumber => page(),
+                _ => Some(number),
+            }
+        }
     }
 }
 
@@ -137,6 +247,8 @@ pub fn resolve_all(
     roots: &Roots,
     layout: Option<&PageLayout>,
 ) -> Vec<ResolvedCrossRef> {
+    let page = |target| place(layout?, target).map(|(_, page)| page);
+    let ordinals = Ordinals::default();
     document::anchors(
         document,
         roots,
@@ -149,8 +261,8 @@ pub fn resolve_all(
         ResolvedCrossRef {
             block_id: block_id(anchor.block),
             offset: anchor.offset,
-            target: block_id(target),
-            shown: resolve(document, roots, layout, &target, &kind),
+            target,
+            shown: resolve(document, roots, (&page, &ordinals), target, &kind),
         }
     })
     .collect()

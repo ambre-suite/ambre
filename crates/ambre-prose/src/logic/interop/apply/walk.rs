@@ -637,6 +637,12 @@ impl ProseState {
                 &document::read_paragraph_style(tree, &id),
             ))),
             BlockType::PageBreak => IrBlock::PageBreak,
+            // The form holds no part yet: the pages after it start where they
+            // did, in the format of the first.
+            BlockType::SectionBreak if document::section::opens_part(tree, &id) => {
+                IrBlock::PageBreak
+            }
+            BlockType::SectionBreak => return None,
             BlockType::HRule => IrBlock::HRule,
             BlockType::Toc => IrBlock::Toc,
         })

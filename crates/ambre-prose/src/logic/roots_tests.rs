@@ -122,10 +122,22 @@ const TREE_READERS: [Reader; 12] = [
         assert!(crate::logic::document::link::links(document, roots).is_empty());
     }),
     ("xref::resolve", |document, roots| {
-        let kind = crate::message::CrossRefKind::HeadingNumber;
-        let target = loro::TreeID::new(1, 0);
+        let kind = crate::message::CrossRefKind::Number;
+        let target = crate::message::CrossRefTarget::Block(crate::logic::outcome::block_id(
+            loro::TreeID::new(1, 0),
+        ));
         assert!(
-            crate::logic::document::xref::resolve(document, roots, None, &target, &kind).is_none()
+            crate::logic::document::xref::resolve(
+                document,
+                roots,
+                (
+                    &|_| None,
+                    &crate::logic::document::xref::Ordinals::default()
+                ),
+                target,
+                &kind
+            )
+            .is_none()
         );
     }),
     ("xref::resolve_all", |document, roots| {

@@ -242,6 +242,13 @@ pub enum ProseRefusal {
     /// A picture command aimed at a block that holds no picture.
     #[error("block {0} holds no picture")]
     NotAPicture(BlockId),
+    /// A distance outside 0 to 72 points between a picture and its text
+    /// (`PROSE-187`).
+    #[error("a picture stands 0 to 72 points from its text")]
+    PictureDistance,
+    /// A block that is no section break of the body (`PROSE-181`).
+    #[error("block {0} opens no part of the document")]
+    NotASectionBreak(BlockId),
     /// A picture resized to a width or a height of zero (`PROSE-FEAT-058`).
     #[error("a picture cannot be resized to a width or a height of zero")]
     PictureWithoutArea,
@@ -319,6 +326,8 @@ impl fmt::Debug for ProseRefusal {
             Self::DropCapRefused => f.write_str("DropCapRefused"),
             Self::PageWithoutContent => f.write_str("PageWithoutContent"),
             Self::NotAPicture(block) => tuple!("NotAPicture", block),
+            Self::PictureDistance => f.write_str("PictureDistance"),
+            Self::NotASectionBreak(block) => tuple!("NotASectionBreak", block),
             Self::PictureWithoutArea => f.write_str("PictureWithoutArea"),
             Self::PictureUnreadable => f.write_str("PictureUnreadable"),
             Self::PictureNotStored => f.write_str("PictureNotStored"),

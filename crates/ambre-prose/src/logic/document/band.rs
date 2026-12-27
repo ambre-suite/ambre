@@ -16,6 +16,7 @@ use super::tree::node_of;
 use super::values::{read_bool, read_string};
 use crate::logic::Roots;
 use crate::logic::document;
+use crate::logic::document::mark::MarkRoot;
 use crate::logic::layout::run::RunChar;
 use crate::message::{Align, BandState, FirstPage};
 use crate::message::{DateFieldFormat, HeaderField, Page};
@@ -105,7 +106,13 @@ pub fn past_field(
 
 /// The text of `block` as `on` draws it, each field replaced by its value.
 #[must_use]
-pub fn resolve(document: &LoroDoc, roots: &Roots, block: &TreeID, on: BandPage) -> BandText {
+pub(crate) fn resolve(
+    document: &LoroDoc,
+    roots: &Roots,
+    refs: &crate::logic::layout::ref_texts::RefTexts,
+    block: &TreeID,
+    on: BandPage,
+) -> BandText {
     let text = document::get_block_text(document, block);
     let mut out = BandText::default();
     let end = |text: &str| ambre_core::char_len(text).as_axis::<RunChar>().as_end();
@@ -114,21 +121,38 @@ pub fn resolve(document: &LoroDoc, roots: &Roots, block: &TreeID, on: BandPage) 
         let TextDelta::Insert { insert, attributes } = span else {
             continue;
         };
+        // A reference shows its text as a field shows its value
+        // (`PROSE-UI-686`).
+        let reference = attributes
+            .as_ref()
+            .and_then(|attributes| attributes.get(MarkRoot::CrossRef.as_str()))
+            .and_then(|value| match value {
+                loro::LoroValue::String(value) if insert.contains(document::CARRIER) => Some(
+                    refs.shown(document, roots, *block, value)
+                        .as_str()
+                        .to_owned(),
+                ),
+                _ => None,
+            });
         let field = attributes.as_ref().and_then(|attributes| {
             attributes
                 .iter()
                 .find(|(key, _)| key.starts_with("f:"))
                 .map(|(key, value)| field_of(key, value))
         });
-        let Some(field) = field else {
+        // A field of a kind this build does not know shows nothing.
+        let shown = field
+            .map(|field| {
+                field
+                    .map(|field| field_value(document, roots, field, on))
+                    .unwrap_or_default()
+            })
+            .or(reference);
+        let Some(shown) = shown else {
             out.text.push_str(&insert);
             at += ambre_core::char_len(&insert).as_axis::<RunChar>();
             continue;
         };
-        // A field of a kind this build does not know shows nothing.
-        let shown = field
-            .map(|field| field_value(document, roots, field, on))
-            .unwrap_or_default();
         // One value per field character: a span may carry several fields that
         // share a key and a value.
         for _ in insert.chars() {
@@ -557,8 +581,8 @@ impl BandAlign {
     }
 }
 
-fn read_band(meta: &Fields<MetaKey>, key: MetaKey) -> Band {
-    let Some(map) = map_read(meta, key).map(Fields::<BandKey>::new) else {
+fn read_band<K: ambre_core::crdt::FieldKey>(holder: &Fields<K>, key: K) -> Band {
+    let Some(map) = map_read(holder, key).map(Fields::<BandKey>::new) else {
         return Band::default();
     };
     let block = read_string(&map, BandKey::Block).and_then(|s| TreeID::try_from(s.as_str()).ok());
@@ -576,30 +600,47 @@ pub fn read_bands(doc: &LoroDoc, roots: &Roots) -> Bands {
     let Some(meta) = meta_read(doc, roots) else {
         return Bands::default();
     };
-    let enabled = |key: MetaKey| {
+    bands_in(
+        &meta,
+        [
+            MetaKey::Header,
+            MetaKey::Footer,
+            MetaKey::HeaderFirst,
+            MetaKey::FooterFirst,
+        ],
+        MetaKey::DifferentFirstPage,
+        blocks_read(doc, roots).as_ref(),
+    )
+}
+
+/// The bands `holder` stores under four keys: the header, the footer, and the
+/// same two of the first page. `first_page` is the switch of the last two.
+pub(super) fn bands_in<K: ambre_core::crdt::FieldKey>(
+    holder: &Fields<K>,
+    [header, footer, header_first, footer_first]: [K; 4],
+    first_page: K,
+    tree: Option<&LoroTree>,
+) -> Bands {
+    let enabled = |key: K| {
         BandState::on_if(
-            map_read(&meta, key)
+            map_read(holder, key)
                 .is_some_and(|map| read_bool(&Fields::new(map), BandKey::Enabled) == Some(true)),
         )
     };
-    let tree = blocks_read(doc, roots);
     let live = |band: Band| Band {
         block: band.block.filter(|id| {
-            tree.as_ref()
-                .is_some_and(|tree| tree.contains(*id) && node_of(tree, id).is_some())
+            tree.is_some_and(|tree| tree.contains(*id) && node_of(tree, id).is_some())
         }),
         ..band
     };
     Bands {
-        header: live(read_band(&meta, MetaKey::Header)),
-        footer: live(read_band(&meta, MetaKey::Footer)),
-        header_first: live(read_band(&meta, MetaKey::HeaderFirst)),
-        footer_first: live(read_band(&meta, MetaKey::FooterFirst)),
-        header_enabled: enabled(MetaKey::Header),
-        footer_enabled: enabled(MetaKey::Footer),
-        different_first_page: FirstPage::own_if(
-            read_bool(&meta, MetaKey::DifferentFirstPage) == Some(true),
-        ),
+        header: live(read_band(holder, header)),
+        footer: live(read_band(holder, footer)),
+        header_first: live(read_band(holder, header_first)),
+        footer_first: live(read_band(holder, footer_first)),
+        header_enabled: enabled(header),
+        footer_enabled: enabled(footer),
+        different_first_page: FirstPage::own_if(read_bool(holder, first_page) == Some(true)),
     }
 }
 

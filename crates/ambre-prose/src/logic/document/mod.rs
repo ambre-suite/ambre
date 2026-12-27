@@ -42,6 +42,8 @@ pub mod picture;
 pub(crate) mod rebase;
 /// The persisted version register and the migration registry.
 pub mod schema;
+/// The parts of a document, one per section break.
+pub mod section;
 /// The named styles of a document: the `styles` store and the walk up a style's parents.
 pub mod sheet;
 /// The built-in and paragraph styles, and the cascade that resolves the look of a run.

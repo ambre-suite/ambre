@@ -9,6 +9,7 @@ use ambre_core::Count;
 use ambre_core::index::{Axis, Len, MeasuresAs, Pos};
 use parley::{FontContext, Layout, LayoutContext, LineHeight};
 
+use super::drawn_refs::Drawn;
 use super::drop_cap;
 use super::edit_window::reshape_window;
 pub use super::effective::EffectiveStyle;
@@ -16,11 +17,11 @@ pub use super::marked::{MarkedSpan, TextKind, marked_text};
 use super::paragraph_build::build;
 use crate::logic::document;
 use crate::logic::layout::fonts;
-use crate::logic::layout::run::{ParleyRunData, ShapedRun};
+use crate::logic::layout::run::{ParleyRunData, RunChar, ShapedRun};
 use crate::message::{DocChar, LineHeight as StoredLineHeight, ParagraphStyle};
 use ambre_bus::app::grid::Row;
+use ambre_core::Weight;
 use ambre_core::{Doc, Flags, Px};
-use ambre_core::{Weight, char_to_byte};
 use ambre_draw::{BundledFamily, LazyScripts, ParleyBrush};
 use loro::{LoroDoc, TreeID};
 
@@ -288,7 +289,11 @@ impl Measurer {
         offsets: &[Pos<DocChar>],
         previous: Option<&ShapedRun>,
     ) -> (TextMetrics, Vec<Pos<BlockLine>>, ShapedRun) {
-        let run = previous
+        let drawn = Drawn::of(text, marks);
+        let (text, marks) = drawn
+            .as_ref()
+            .map_or((text, marks), |drawn| (&drawn.text, &drawn.marks));
+        let mut data = previous
             .and_then(|old| self.shape_window(old.data(), (text, marks), style, width))
             .unwrap_or_else(|| {
                 let mut data = self
@@ -301,12 +306,16 @@ impl Measurer {
                         )
                     });
                 data.shaped_in(style, marks, width);
-                ShapedRun::from_data(data.with_numbers(&mut self.font_cx, &mut self.layout_cx))
+                data
             });
+        if let Some(drawn) = drawn {
+            drawn.count(&mut data);
+        }
+        let run = ShapedRun::from_data(data.with_numbers(&mut self.font_cx, &mut self.layout_cx));
         let lines = offsets
             .iter()
             .map(|offset| {
-                let byte = char_to_byte(text, offset.as_axis::<ambre_core::Char>());
+                let byte = run.data().byte_of(offset.as_axis::<RunChar>());
                 run.data().line_at_byte(byte).as_axis::<BlockLine>()
             })
             .collect();
@@ -355,7 +364,7 @@ impl Measurer {
         (text, marks): (&str, &[MarkedSpan]),
         style: &EffectiveStyle,
         width: Px<Doc>,
-    ) -> Option<ShapedRun> {
+    ) -> Option<ParleyRunData> {
         let Self {
             font_cx,
             layout_cx,
@@ -374,8 +383,7 @@ impl Measurer {
             },
         )?;
         self.shaped = self.shaped.incremented();
-        let data = data.with_numbers(&mut self.font_cx, &mut self.layout_cx);
-        Some(ShapedRun::from_data(data))
+        Some(data)
     }
 
     /// Measure one block of the document, reading its text and its style.
@@ -507,15 +515,24 @@ pub fn reshape_paragraph(
     style: &EffectiveStyle,
     width: Px<Doc>,
 ) -> ShapedRun {
+    let drawn = Drawn::of(text, marks);
+    let (shown, spans) = drawn
+        .as_ref()
+        .map_or((text, marks), |drawn| (&drawn.text, &drawn.marks));
     let windowed = reshape_window(
         previous,
-        (text, marks),
+        (shown, spans),
         style,
         width,
         &mut |part, spans, style| shape_paragraph(font_cx, layout_cx, (part, spans), style, width),
     );
     match windowed {
-        Some(data) => ShapedRun::from_data(data.with_numbers(font_cx, layout_cx)),
+        Some(mut data) => {
+            if let Some(drawn) = drawn {
+                drawn.count(&mut data);
+            }
+            ShapedRun::from_data(data.with_numbers(font_cx, layout_cx))
+        }
         None => shape_block(font_cx, layout_cx, (text, marks), style, width),
     }
 }
@@ -529,12 +546,19 @@ pub fn shape_block(
     style: &EffectiveStyle,
     width: Px<Doc>,
 ) -> ShapedRun {
+    let drawn = Drawn::of(text, marks);
+    let (text, marks) = drawn
+        .as_ref()
+        .map_or((text, marks), |drawn| (&drawn.text, &drawn.marks));
     let mut data = drop_cap::shape_with_cap(font_cx, layout_cx, (text, marks), style, width)
         .unwrap_or_else(|| {
             let layout = shape_paragraph(font_cx, layout_cx, (text, marks), style, width);
             ParleyRunData::new(text, layout, style.indent_left)
         });
     data.shaped_as(style, marks);
+    if let Some(drawn) = drawn {
+        drawn.count(&mut data);
+    }
     ShapedRun::from_data(data.with_numbers(font_cx, layout_cx))
 }
 
