@@ -30,27 +30,13 @@ pub enum PageNumbering {
     From(Bounded<PageStart>),
 }
 
-/// Whose header and footer a part draws.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SectionBands {
-    /// Those of the part before.
-    #[default]
-    AsBefore,
-    /// Its own.
-    Own,
-}
-
-impl SectionBands {
-    /// The bands a stored switch names.
-    #[must_use]
-    pub fn own_if(own: bool) -> Self {
-        if own { Self::Own } else { Self::AsBefore }
-    }
-
-    /// The switch as the document stores it.
-    #[must_use]
-    pub fn are_own(self) -> bool {
-        self == Self::Own
+ambre_core::define_flag! {
+    /// Whose header and footer a part draws.
+    pub enum SectionBands {
+        /// Those of the part before.
+        AsBefore,
+        /// Its own.
+        Own,
     }
 }
 

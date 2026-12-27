@@ -509,8 +509,13 @@ pub struct ImageRecord {
     pub distance: PrintLength<Pt>,
 }
 
-/// The word a picture stores for the text beside it.
-pub(crate) const WRAP_SIDE: &str = "side";
+ambre_core::crdt_names! {
+    /// The words a picture stores for the text around it. A picture that
+    /// stores none stands alone.
+    pub(crate) enum WrapWord {
+        Side = "side",
+    }
+}
 
 /// The distance a picture that stores none keeps from its text: 3 mm.
 const DISTANCE: PrintLength<Pt> = PrintLength::<Pt>::new(8.5);
@@ -556,9 +561,8 @@ pub(crate) fn read_image(tree: &loro::LoroTree, id: &loro::TreeID) -> Option<Ima
     };
     let wrap = match value(AttrKey::ImageWrap) {
         None => Some(crate::message::ImageWrap::Alone),
-        Some(LoroValue::String(word)) if word.as_str() == WRAP_SIDE => {
-            Some(crate::message::ImageWrap::Side)
-        }
+        Some(LoroValue::String(word)) => <WrapWord as ambre_core::crdt::CrdtName>::parse(&word)
+            .map(|WrapWord::Side| crate::message::ImageWrap::Side),
         Some(_) => None,
     };
     Some(ImageRecord {

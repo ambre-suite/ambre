@@ -123,7 +123,7 @@ impl MarkedSpan {
 pub fn marked_text(
     text: &LoroText,
     sheet: &crate::logic::document::sheet::StyleSheet,
-    shown: &dyn Fn(&str) -> Option<Arc<str>>,
+    shown: &dyn Fn(&str) -> Option<ShownRef>,
 ) -> (String, Vec<MarkedSpan>) {
     let mut out = String::new();
     let mut spans = Vec::new();
@@ -182,9 +182,7 @@ pub fn marked_text(
             // The plan of the notes knows the number, not the text.
             call: None,
             reference: match own(MarkRoot::CrossRef.as_str()) {
-                Some(LoroValue::String(value)) if insert.contains(CARRIER) => {
-                    shown(value).map(ShownRef::new)
-                }
+                Some(LoroValue::String(value)) if insert.contains(CARRIER) => shown(value),
                 _ => None,
             },
         };

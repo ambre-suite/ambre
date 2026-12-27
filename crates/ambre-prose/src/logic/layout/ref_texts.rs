@@ -7,6 +7,7 @@
 //! block, and shapes only the blocks whose references changed. A document
 //! with no reference pays nothing.
 
+use super::marked::ShownRef;
 use super::pass::PageLayout;
 use super::run::Flow;
 use crate::logic::Roots;
@@ -75,7 +76,7 @@ impl RefPages {
 
 /// One reference: what it shows, and the blocks that hold it.
 struct Entry {
-    shown: Arc<str>,
+    shown: ShownRef,
     blocks: HashSet<TreeID>,
 }
 
@@ -94,17 +95,17 @@ impl RefTexts {
         roots: &Roots,
         block: TreeID,
         value: &str,
-    ) -> Arc<str> {
+    ) -> ShownRef {
         let mut entries = self.entries.borrow_mut();
         if let Some(entry) = entries.get_mut(value) {
             entry.blocks.insert(block);
-            return Arc::clone(&entry.shown);
+            return entry.shown.clone();
         }
         let shown = self.read(document, roots, value, &xref::Ordinals::default());
         entries.insert(
             value.to_owned(),
             Entry {
-                shown: Arc::clone(&shown),
+                shown: shown.clone(),
                 blocks: HashSet::from([block]),
             },
         );
@@ -118,9 +119,9 @@ impl RefTexts {
         roots: &Roots,
         value: &str,
         ordinals: &xref::Ordinals,
-    ) -> Arc<str> {
+    ) -> ShownRef {
         let Some((target, kind)) = xref::decode(value) else {
-            return BROKEN.into();
+            return ShownRef::new(BROKEN.into());
         };
         let page = |target| self.pages.page(document, target);
         let shown = xref::resolve(document, roots, (&page, ordinals), target, &kind);
@@ -137,9 +138,9 @@ impl RefTexts {
             None => String::new(),
         };
         if shown.trim().is_empty() {
-            BROKEN.into()
+            ShownRef::new(BROKEN.into())
         } else {
-            shown.into()
+            ShownRef::new(shown.into())
         }
     }
 

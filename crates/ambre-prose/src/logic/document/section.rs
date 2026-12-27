@@ -19,7 +19,7 @@ use crate::logic::Roots;
 use crate::message::{
     BlockType, FirstPage, PageMargin, PageNumbering, PageStart, SectionBands, SectionEdit,
 };
-use ambre_core::{Bounded, Mm, PrintLength};
+use ambre_core::{Bounded, Flag as _, Mm, PrintLength};
 use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
 
 /// The four band registers of a break, in the order [`bands_in`] reads them.
@@ -69,14 +69,14 @@ pub fn first_section(doc: &LoroDoc, roots: &Roots) -> Section {
 #[must_use]
 pub(crate) fn section_after(tree: &LoroTree, id: &TreeID, before: &Section) -> Section {
     let attrs = attrs_read(tree, id);
-    let source = SectionBands::own_if(
+    let source = SectionBands::from_bool(
         attrs
             .as_ref()
             .and_then(|attrs| read_bool(attrs, AttrKey::OwnBands))
             == Some(true),
     );
     let bands = match &attrs {
-        Some(attrs) if source.are_own() => own_bands(tree, attrs),
+        Some(attrs) if source.as_bool() => own_bands(tree, attrs),
         // The first page of the part before was its own: this part draws the
         // pair of the pages after it.
         _ => Bands {
@@ -159,11 +159,11 @@ fn margin_key(margin: PageMargin) -> AttrKey {
 
 /// The two sides of a sheet, as `297x210`. They are one value, so two members
 /// who set two sheets at once leave one of the two, and no mix of both.
-fn sheet_text(width: PrintLength<Mm>, height: PrintLength<Mm>) -> String {
-    format!("{}x{}", width.get(), height.get())
+fn sheet_value(width: PrintLength<Mm>, height: PrintLength<Mm>) -> loro::LoroValue {
+    format!("{}x{}", width.get(), height.get()).into()
 }
 
-/// The inverse of [`sheet_text`], `None` for a text that names no sheet.
+/// The inverse of [`sheet_value`], `None` for a text that names no sheet.
 fn parse_sheet(text: &str) -> Option<(PrintLength<Mm>, PrintLength<Mm>)> {
     let side = |text: &str| {
         text.parse::<f32>()
@@ -223,7 +223,7 @@ pub(crate) fn write_section(
                 height,
                 ..held
             })?;
-            attrs.insert(AttrKey::Sheet, sheet_text(width, height))?;
+            attrs.insert(AttrKey::Sheet, sheet_value(width, height))?;
         }
         SectionEdit::Margin { margin, to } => {
             if !to.is_finite() || to < PrintLength::<Mm>::ZERO {
@@ -239,7 +239,7 @@ pub(crate) fn write_section(
             roomy(page)?;
             attrs.insert(margin_key(margin), f64::from(to.get()))?;
         }
-        SectionEdit::Bands(bands) => attrs.insert(AttrKey::OwnBands, bands.are_own())?,
+        SectionEdit::Bands(bands) => attrs.insert(AttrKey::OwnBands, bands.as_bool())?,
         SectionEdit::Header(shown) => {
             Fields::<BandKey>::new(attrs.ensure_mergeable_map(AttrKey::Header)?)
                 .insert(BandKey::Enabled, shown.is_on())?;

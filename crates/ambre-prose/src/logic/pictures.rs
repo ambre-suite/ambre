@@ -305,7 +305,10 @@ impl ProseState {
         match wrap {
             ImageWrap::Side => self.write_attrs(
                 id,
-                &[(AttrKey::ImageWrap, document::picture::WRAP_SIDE.into())],
+                &[(
+                    AttrKey::ImageWrap,
+                    ambre_core::crdt::CrdtName::as_str(document::picture::WrapWord::Side).into(),
+                )],
             ),
             ImageWrap::Alone => {
                 let tree = document::blocks(&self.doc);

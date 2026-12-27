@@ -7307,3 +7307,25 @@ ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_sta
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Draft.values | field | [String;2]	free-text	a text the user types in the form
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::ValueTyped.1 | field | String	free-text	a text the user types in the form
+ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | <WrapWord as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the word, which crdt_names! writes as the enum's own spelling
+ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | admits_distance() | ret | bool	generic	predicate result: whether a picture may stand at the distance
+ambre-prose | src/logic/document/section.rs | crate::logic::document::section | opens_part() | ret | bool	generic	predicate result: whether the block is a section break of the body
+ambre-prose | src/logic/document/section.rs | crate::logic::document::section | parse_sheet(text) | param | &str	foreign-api	a sheet as the Loro attribute map yields it, read at once into its two typed sides
+ambre-prose | src/logic/layout/drawn_refs.rs | crate::logic::layout::drawn_refs | Drawn.text | field | String	free-text	a block's text with each reference replaced by what it shows, which the shaper reads
+ambre-prose | src/logic/layout/drawn_refs.rs | crate::logic::layout::drawn_refs | Drawn::of(text) | param | &str	free-text	a block's user text, scanned for the carriers of its references
+ambre-prose | src/logic/layout/drawn_refs.rs | crate::logic::layout::drawn_refs | Stored.text | field | String	free-text	a block's user text as the document holds it, kept beside the drawn one
+ambre-prose | src/logic/layout/marked.rs | crate::logic::layout::marked | ShownRef.0 | field | Arc<str>	newtype-inner	the words a reference is drawn as, inside their newtype
+ambre-prose | src/logic/layout/marked.rs | crate::logic::layout::marked | ShownRef::as_str() | ret | &str	newtype-inner	the words the newtype wraps, handed to the shaper
+ambre-prose | src/logic/layout/marked.rs | crate::logic::layout::marked | ShownRef::new(shown) | param | Arc<str>	newtype-inner	the words the newtype wraps
+ambre-prose | src/logic/layout/marked.rs | crate::logic::layout::marked | marked_text(shown) | param | &dyn Fn(&str)->Option<ShownRef>	foreign-api	the value a Loro mark stores, as its text delta hands it back
+ambre-prose | src/logic/layout/ref_texts.rs | crate::logic::layout::ref_texts | BROKEN | const | &str	free-text	the sign a person reads in the place of a reference whose target is gone
+ambre-prose | src/logic/layout/ref_texts.rs | crate::logic::layout::ref_texts | WAITING | const | &str	free-text	the sign a person reads until a layout places the target
+ambre-prose | src/logic/layout/ref_texts.rs | crate::logic::layout::ref_texts | RefTexts.entries | field | RefCell<HashMap<String,Entry>>	foreign-api	keyed by the value a Loro mark stores, looked up as its text delta hands it back
+ambre-prose | src/logic/layout/ref_texts.rs | crate::logic::layout::ref_texts | RefTexts::is_empty() | ret | bool	generic	predicate result
+ambre-prose | src/logic/layout/ref_texts.rs | crate::logic::layout::ref_texts | RefTexts::read(value) | param | &str	foreign-api	the value a Loro mark stores, which xref::decode reads
+ambre-prose | src/logic/layout/ref_texts.rs | crate::logic::layout::ref_texts | RefTexts::shown(value) | param | &str	foreign-api	the value a Loro mark stores, which xref::decode reads
+ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ParleyRunData::drawn_text() | ret | &str	free-text	the text the glyphs were shaped from, with what each reference shows
+ambre-prose | src/message/block.rs | crate::message::block | BlockType::ends_page() | ret | bool	generic	predicate result: whether the block ends its page
+ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds

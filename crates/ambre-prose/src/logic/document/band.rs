@@ -127,9 +127,11 @@ pub(crate) fn resolve(
             .as_ref()
             .and_then(|attributes| attributes.get(MarkRoot::CrossRef.as_str()))
             .and_then(|value| match value {
-                loro::LoroValue::String(value) if insert.contains(document::CARRIER) => {
-                    Some(refs.shown(document, roots, *block, value).to_string())
-                }
+                loro::LoroValue::String(value) if insert.contains(document::CARRIER) => Some(
+                    refs.shown(document, roots, *block, value)
+                        .as_str()
+                        .to_owned(),
+                ),
                 _ => None,
             });
         let field = attributes.as_ref().and_then(|attributes| {
