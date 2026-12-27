@@ -15,10 +15,11 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
+| `prose-block-moves` | A key moves the paragraph, the item, the picture or the table of the caret past the block before it or after it. | implemented | 7 |  |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
 | `prose-code-blocks` | A code block names its language at its top left. | implemented | 17 |  |
 | `prose-comments` | A discussion attached to a passage of the text. | implemented | 55 |  |
-| `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 23 |  |
+| `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 24 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | implemented | 53 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
@@ -51,4 +52,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**35 features: 30 implemented, 4 partial, 1 design-only. 1606 contract rows, 0 loose.**
+**36 features: 31 implemented, 4 partial, 1 design-only. 1614 contract rows, 0 loose.**

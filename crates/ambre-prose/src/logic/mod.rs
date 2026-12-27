@@ -10,6 +10,8 @@ mod carried;
 
 /// The headers, the footers and their fields.
 mod bands;
+/// The blocks of a selection moved by one place.
+mod block_moves;
 /// The block lifecycle, the nesting guard and the style registers.
 mod blocks;
 /// The commands of the view caught up with the changes it had not seen.

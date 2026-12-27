@@ -414,6 +414,8 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "table-header" => icondata::LuHeading,
         "picture-alt" => icondata::LuText,
         "picture-caption" => icondata::LuCaptions,
+        "block-up" => icondata::LuArrowUp,
+        "block-down" => icondata::LuArrowDown,
         "contents" => icondata::LuTableOfContents,
         "contents-numbers" => icondata::LuListOrdered,
         "table-remove" => icondata::LuTrash2,
