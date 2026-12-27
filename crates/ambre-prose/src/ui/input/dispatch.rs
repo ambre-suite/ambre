@@ -359,6 +359,8 @@ impl ProseUiState {
             ProseInput::Format(id) => {
                 if let Some(step) = crate::ui::commands::format_step(*id) {
                     self.copy_format(step, send);
+                } else if let Some(step) = crate::ui::commands::move_step(*id) {
+                    self.move_blocks(step, send);
                 } else if let Some(side) = crate::ui::commands::band_side(*id) {
                     self.enter_band(side, None, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {

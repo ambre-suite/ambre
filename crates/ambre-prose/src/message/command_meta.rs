@@ -281,6 +281,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 step,
             } => fields!("IndentSelection", anchor, focus, step),
+            Self::MoveSelection {
+                anchor,
+                focus,
+                step,
+            } => fields!("MoveSelection", anchor, focus, step),
             Self::SetDefaultFont { font } => fields!("SetDefaultFont", font),
             Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::InsertFootnote {
@@ -425,6 +430,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionStyle { .. }
             | Self::CopyFormat { .. }
             | Self::IndentSelection { .. }
+            | Self::MoveSelection { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
             | Self::InsertFootnote { .. }
@@ -600,6 +606,7 @@ impl ProseCommand {
             Self::SetSelectionStyle { .. } => "setting a style of the document",
             Self::CopyFormat { .. } => "copying the formatting",
             Self::IndentSelection { .. } => "indenting the paragraphs",
+            Self::MoveSelection { .. } => "moving the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",
             Self::InsertFootnote { .. } => "inserting a footnote",

@@ -121,7 +121,11 @@ async fn the_slash_menu_opens_the_picker_of_each_target() {
     page.press_on(ENTRY).await;
     page.press_labelled(SEGMENT, "Notes").await;
     assert_eq!(page.texts(ROWS), ["1. whypage 1"]);
-    page.press_labelled(BUTTON, "Insert").await;
+    let row = page.el(ROWS);
+    let _ = row
+        .dispatch_event(&super::prose_page::mouse("dblclick"))
+        .unwrap();
+    page.settle().await;
     assert_eq!(shown(&page), some(&["The red card", "1"]));
     assert_eq!(line(&page), format!("{CARRIER}{CARRIER}See "));
 }
@@ -152,7 +156,7 @@ async fn the_picker_asks_what_the_reference_shows() {
     assert_eq!(shown(&page), some(&["1", "2", "over there"]));
 }
 
-/// `PROSE-UI-583`: Escape, Cancel and a press outside close the picker, and a
+/// `PROSE-UI-699`: Escape, Cancel and a press outside close the picker, and a
 /// search that finds nothing offers no insert. None of them writes.
 #[wasm_bindgen_test]
 async fn the_picker_closes_and_writes_nothing() {

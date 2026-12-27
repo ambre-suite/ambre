@@ -84,7 +84,7 @@ pub(super) fn pointer_down(target: &web_sys::HtmlElement) {
 }
 
 /// A bubbling event the page may cancel, as the browser raises one.
-fn mouse(kind: &str) -> web_sys::MouseEvent {
+pub(super) fn mouse(kind: &str) -> web_sys::MouseEvent {
     let init = web_sys::MouseEventInit::new();
     init.set_bubbles(true);
     init.set_cancelable(true);

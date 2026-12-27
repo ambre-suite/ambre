@@ -61,6 +61,9 @@ impl ProseKey {
             (Key::F(FunctionKey::F7), ModifierKeys::SHIFT) => {
                 return Some(Self::Spelling(crate::ui::annotate::SpellingStep::Previous));
             }
+            // The two chords that move a block are commands of the keymap
+            // (`PROSE-UI-700`), and move no caret.
+            (Key::ArrowUp | Key::ArrowDown, ModifierKeys::ALT_SHIFT) => return None,
             _ => {}
         }
         // The zoom chords are the suite's, decided once (`ZOOM-004`).

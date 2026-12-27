@@ -491,6 +491,11 @@ impl ProseState {
                 focus,
                 step,
             } => self.indent_selection(anchor, focus, step),
+            ProseCommand::MoveSelection {
+                anchor,
+                focus,
+                step,
+            } => self.move_selection(anchor, focus, step),
             ProseCommand::SetDefaultFont { font } => self.set_default_font(font),
             ProseCommand::SeedNewDocument => self.seed_new_document(),
             ProseCommand::Find(FindCommand::FindStart { query }) => self.find_start(query),

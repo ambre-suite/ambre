@@ -18,6 +18,8 @@ mod annotate_spelling;
 pub mod band;
 /// The block a menu press falls on.
 mod block_menu;
+/// The blocks a key moves, and the caret that goes with them.
+mod block_moves;
 /// What the view builds from a shaped run to draw it, kept between frames.
 pub mod cache;
 /// The caret and the selection, and what a press or a drag makes of them.

@@ -64,7 +64,7 @@ crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU	menu	Ambre menu
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.find	menu	Ambre menu
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-prose/src/ui/commands/table.rs#UNTAGGED	gap	the commands the palette tags with no home
-crates/ambre-prose/src/ui/commands/table.rs#bind_keys	nothing	the keys of the page
+crates/ambre-prose/src/ui/commands/keys.rs#bind_keys	nothing	the keys of the page
 crates/ambre-prose/src/ui/input/dispatch.rs#act	nothing	the code that runs a command
 crates/ambre-prose/src/ui/note.rs#note_command	nothing	the code that runs a command
 crates/ambre-prose/src/ui/panel.rs	button	Context panel

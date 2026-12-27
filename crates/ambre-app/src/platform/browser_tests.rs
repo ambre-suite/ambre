@@ -566,6 +566,17 @@ fn a_character_off_the_pipe_is_text_when_the_pipe_takes_text() {
 /// Whether `target_is_editable` reads `el` as a text field, for a key
 /// `key` with the primary modifier held or not.
 fn reads_editable(el: &web_sys::Element, key: &str, ctrl: bool) -> bool {
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_ctrl_key(ctrl);
+    reads_editable_with(el, key, &init)
+}
+
+/// The same, with the modifiers `init` holds.
+fn reads_editable_with(
+    el: &web_sys::Element,
+    key: &str,
+    init: &web_sys::KeyboardEventInit,
+) -> bool {
     use std::cell::Cell;
     use std::rc::Rc;
     use wasm_bindgen::JsCast;
@@ -578,10 +589,8 @@ fn reads_editable(el: &web_sys::Element, key: &str, ctrl: bool) -> bool {
     });
     el.add_event_listener_with_callback("keydown", listener.as_ref().unchecked_ref())
         .expect("a listener");
-    let init = web_sys::KeyboardEventInit::new();
     init.set_key(key);
-    init.set_ctrl_key(ctrl);
-    let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+    let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", init)
         .expect("an event");
     el.dispatch_event(&ev).expect("dispatched");
     el.remove_event_listener_with_callback("keydown", listener.as_ref().unchecked_ref())
@@ -613,6 +622,28 @@ fn a_modifier_chord_on_a_typing_pipe_is_the_pages() {
         reads_editable(&field, "b", true),
         "Ctrl+B in a chrome field"
     );
+    field.remove();
+    pipe.element().remove();
+}
+
+/// `CHROME-730`: an arrow held with Alt on the pipe is a key of the keymap. A
+/// letter held with Alt stays typed text there, and a chrome field keeps both.
+#[wasm_bindgen_test]
+fn an_arrow_held_with_alt_on_the_pipe_is_a_chord() {
+    let document = leptos::prelude::document();
+    let body = document.body().expect("a body");
+    let pipe = ambre_canvas::TextInput::create(&document, &body);
+    let field = document.create_element("input").expect("an input");
+    body.append_child(&field).expect("attached");
+    let held = |el: &web_sys::Element, key: &str| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_alt_key(true);
+        init.set_shift_key(true);
+        reads_editable_with(el, key, &init)
+    };
+    assert!(!held(pipe.element(), "ArrowUp"));
+    assert!(held(pipe.element(), "s"));
+    assert!(held(&field, "ArrowUp"));
     field.remove();
     pipe.element().remove();
 }

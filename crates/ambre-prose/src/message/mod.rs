@@ -100,8 +100,8 @@ pub use table::{
 };
 pub use toc::{HeadingEntry, HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
-    ActiveMarks, DefaultFont, FormatStep, IndentStep, MarkAction, ParagraphKind, SelectionValues,
-    StyleChoice, StyleLook, TriState,
+    ActiveMarks, DefaultFont, FormatStep, IndentStep, MarkAction, MoveStep, ParagraphKind,
+    SelectionValues, StyleChoice, StyleLook, TriState,
 };
 pub use typeset::Typeset;
 // The kinds the intermediate form names live in its own crate, so the Office

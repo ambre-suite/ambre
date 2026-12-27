@@ -123,6 +123,7 @@ impl Sent {
             | ProseCommand::SetImageCaption { .. }
             // They move a block, which keeps its id, its text and the caret.
             | ProseCommand::MoveBlock { .. }
+            | ProseCommand::MoveSelection { .. }
             | ProseCommand::IndentList { .. }
             // They size or draw a table, and keep each cell.
             | ProseCommand::ResizeTableCol { .. }

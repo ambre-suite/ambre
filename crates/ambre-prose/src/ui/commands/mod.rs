@@ -14,6 +14,8 @@ mod cells;
 mod headings;
 /// The command ids and categories, the menus and the mark each format control sets.
 mod ids;
+/// The key bindings the shell holds.
+mod keys;
 /// The commands of a footnote.
 mod notes;
 /// The question of the PDF export.
@@ -22,14 +24,14 @@ mod pdf;
 mod review;
 /// The rows of the spelling group of the page menu.
 mod spelling;
-/// The command table, the file menu and the shell key bindings.
+/// The command table and the file menu.
 mod table;
 /// The title of each command, in every locale.
 mod titles;
 
 pub use blocks::{
-    CONTENTS_DELETE, CONTENTS_LEVELS, CONTENTS_MENU, CONTENTS_NUMBERS, PICTURE_ALT,
-    PICTURE_CAPTION, PICTURE_DELETE, PICTURE_MENU,
+    CONTENTS_DELETE, CONTENTS_LEVELS, CONTENTS_MENU, CONTENTS_NUMBERS, MOVE_DOWN, MOVE_UP,
+    PICTURE_ALT, PICTURE_CAPTION, PICTURE_DELETE, PICTURE_MENU, move_step,
 };
 pub use cells::{
     TABLE_CONTEXT_MENU, TABLE_DELETE, TABLE_DELETE_COLS, TABLE_DELETE_ROWS, TABLE_DISTRIBUTE,
@@ -53,13 +55,14 @@ pub use ids::{
     SUGGEST_CHANGES_CHORD, SUPERSCRIPT, UNDERLINE, UNDO, UPDATE_STYLE, ZOOM_TO_SELECTION,
     band_side, format_step, formats_selection, mark_key, paragraph_align,
 };
+pub use keys::bind_keys;
 pub use notes::REFERENCE_ITEM;
 pub use pdf::{PDF_LANGUAGES, PdfLanguage, pdf_options};
 pub use spelling::{
     SPELL_ADD, SPELL_IGNORE_ALL, SPELL_NONE, SPELL_PICKS, SPELL_WAITING, SPELLING_COMMANDS,
     SpellingPick, SpellingRow, SuggestionRow, spelling_rows,
 };
-pub use table::{COMMANDS, FILE_MENU, UNTAGGED, bind_keys};
+pub use table::{COMMANDS, FILE_MENU, UNTAGGED};
 pub use titles::{LINK_CHORD, SEPARATOR_ITEM, TABLE_ITEM};
 
 /// The defect checks of the command table.
