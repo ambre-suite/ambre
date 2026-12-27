@@ -1158,3 +1158,6 @@ async fn a_merged_block_pressed_alone_splits_from_each_place() {
         wait_name_box(&page, "B2").await;
     }
 }
+
+#[path = "trame_charts_tests.rs"]
+mod charts;

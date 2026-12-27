@@ -30,6 +30,8 @@
 
 /// The dropdown of a list cell, under the cell or as a phone sheet.
 mod cell_list;
+/// The sections of the panel over a selected chart.
+mod chart_panel;
 /// The themed colour defaults of the formatting controls.
 mod color;
 /// The chrome half of the command surface: ids, keymap, dispatch, event mirror.

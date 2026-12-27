@@ -7363,3 +7363,45 @@ ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_sta
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Draft.values | field | [String;2]	free-text	a text the user types in the form
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::ValueTyped.1 | field | String	free-text	a text the user types in the form
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | axis_title(name) | param | &'static str	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | series_choice(name) | param | String	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | series_line(name) | param | String	free-text	the name of a series, as the cells give it
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | switch(on) | param | impl Fn()->bool+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | switch(turn) | param | impl Fn(bool)+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(name) | param | &'static str	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(placeholder) | param | Signal<String>	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(shown) | param | impl Fn()->String+Send+Sync+'static	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(write) | param | impl Fn(String)+Send+Sync+'static	free-text	a label or a text of the panel
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | Heard::text() | ret | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | Msg::Typed.1 | field | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State.highest | field | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State.lowest | field | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State.step | field | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State::put(text) | param | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State::text() | ret | &str	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisFormat as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisSide as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <EmptyCells as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <LegendPlace as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <SeriesShape as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <Stacking as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <ValueLabels as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | AxisFormat::code(currency) | param | &str	free-text	the symbol of a currency, shown to the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel.built | field | String	free-text	the words a screen reader says
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel.currency | field | &'static str	free-text	the symbol of a currency, shown to the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel.description | field | String	free-text	the words a screen reader says
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::describe(text) | param | &str	free-text	the words a screen reader says
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::left_out() | ret | Option<String>	free-text	a sentence of the interface, translated
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_axes() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_bars() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_lines() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::measures_across() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::mixes() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::stacks() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::tints_series() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | Named::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | written(text) | param | &str	free-text	a label or a text of the panel
+ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | Msg::Typed.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | State.text | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | State::text() | ret | &str	free-text	the cells as a user reads or types them, such as C2:C8

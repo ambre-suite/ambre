@@ -3910,3 +3910,8 @@ fn a_header_under_the_pointer_takes_its_tint() {
 #[cfg(test)]
 #[path = "floating_tests.rs"]
 mod floating;
+
+/// What the panel of a chart asks for, and what the sheet makes of it.
+#[cfg(test)]
+#[path = "chart_panel_tests.rs"]
+mod chart_panel;

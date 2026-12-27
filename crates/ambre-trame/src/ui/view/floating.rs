@@ -49,6 +49,16 @@ impl TrameView {
             || self.resize_drag.is_some()
     }
 
+    /// The selected chart, as the context panel shows it.
+    #[cfg_attr(
+        all(not(target_arch = "wasm32"), not(test)),
+        expect(dead_code, reason = "the browser frame alone publishes it")
+    )]
+    pub(crate) fn chart_shown(&self) -> Option<crate::ui::chart_panel::ChartPanel> {
+        let view = self.state.floating.selected()?;
+        crate::ui::chart_panel::ChartPanel::of(&self.state.active_sheet, view)
+    }
+
     /// Select `id`, or leave the objects with `None`.
     pub(crate) fn select_floating(&mut self, id: Option<Id<Floating>>) {
         if self.state.floating.selected().map(|view| &view.id) == id.as_ref() {
@@ -56,9 +66,27 @@ impl TrameView {
         }
         self.state.floating.select(id);
         self.edit_dirty = true;
+        self.announce_floating();
+    }
+
+    /// Take the objects the Logic thread answers with. A new one is selected,
+    /// and a deleted one gives the cells back, so each is said.
+    pub(super) fn take_floating(&mut self, sheet: crate::message::FloatingSheet) {
+        let before = self.state.floating.selected().map(|view| view.id.clone());
+        self.state.floating.take(sheet);
+        self.needs_full = true;
+        if self.state.floating.selected().map(|view| &view.id) != before.as_ref() {
+            self.announce_floating();
+        }
+    }
+
+    /// Say the selected object, or the active cell once none is.
+    fn announce_floating(&mut self) {
         if let Some(view) = self.state.floating.selected() {
             let words = crate::ui::floating::spoken(view);
             self.text_input.announce(&words);
+        } else {
+            self.announce_active();
         }
     }
 

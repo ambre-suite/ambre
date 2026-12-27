@@ -2,7 +2,7 @@
 
 /// The objects the view holds, and the one the user selected.
 mod views;
-pub use views::FloatingViews;
+pub use views::{FloatingViews, PanelNews};
 
 /// A gesture on one object: a move, or a resize by a handle.
 mod drag;
@@ -13,6 +13,7 @@ mod stand;
 
 /// What a screen reader says of an object.
 mod spoken;
+pub(crate) use spoken::built;
 pub use spoken::{kind_name, spoken};
 
 /// The unit tests of the gestures.

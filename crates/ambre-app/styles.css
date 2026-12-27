@@ -4961,6 +4961,10 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     white-space: nowrap;
 }
 
+.ambre-trame-rule > .ambre-color {
+    flex: none;
+}
+
 .ambre-trame-rule > .ambre-trame-rule-swatch {
     flex: none;
     width: 14px;
@@ -4969,6 +4973,18 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     border-radius: var(--radius-sm);
 }
 
+
+/* The eight kinds of a chart, in two rows of four over both columns
+   (`TRAME-UI-328`). */
+.ambre-trame-kinds {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-kinds > .ambre-segments {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+}
 
 /* The kit: a label before a control, controls side by side. A field lays
    its two parts into the two columns of the section. */

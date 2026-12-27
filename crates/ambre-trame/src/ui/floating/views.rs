@@ -15,6 +15,14 @@ struct Held {
     laid: Option<Laid>,
 }
 
+ambre_core::define_flag! {
+    /// Whether the panel shows an older state of the selected object.
+    pub enum PanelNews {
+        None,
+        Waiting,
+    }
+}
+
 /// The objects of the active sheet, from the back to the front.
 #[derive(Default)]
 pub struct FloatingViews {
@@ -24,6 +32,8 @@ pub struct FloatingViews {
     /// Where a gesture left an object, until the Logic thread answers.
     dropped: Option<(Id<Floating>, FloatingPlace)>,
     layout_cx: LayoutContext<ParleyBrush>,
+    /// Whether the selected object changed since the panel last read it.
+    news: PanelNews,
 }
 
 impl FloatingViews {
@@ -40,6 +50,7 @@ impl FloatingViews {
             let at = known.iter().position(|held| held.view.id == *id)?;
             Some(known.swap_remove(at))
         };
+        self.news = PanelNews::Waiting;
         self.held = sheet.order.iter().filter_map(&mut held).collect();
         self.dropped = None;
         if sheet.made.is_some() {
@@ -60,6 +71,12 @@ impl FloatingViews {
         self.selected = None;
         self.drag = None;
         self.dropped = None;
+        self.news = PanelNews::Waiting;
+    }
+
+    /// Whether the panel must read the selected object again, once per change.
+    pub const fn take_news(&mut self) -> PanelNews {
+        std::mem::replace(&mut self.news, PanelNews::None)
     }
 
     /// The objects, from the back to the front.
@@ -76,6 +93,7 @@ impl FloatingViews {
 
     pub fn select(&mut self, id: Option<Id<Floating>>) {
         self.selected = id;
+        self.news = PanelNews::Waiting;
     }
 
     /// The object past the selected one, back to the first after the last.

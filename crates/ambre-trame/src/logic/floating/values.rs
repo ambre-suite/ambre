@@ -116,6 +116,7 @@ impl TrameState {
                 .map(|line| SeriesView {
                     id: chart_line(line.uid),
                     name: range.name(line.slot, &sheet),
+                    slot: line.slot,
                     look: of(line).look,
                     shown: of(line).shown,
                 })

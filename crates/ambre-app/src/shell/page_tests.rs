@@ -135,6 +135,7 @@ pub(super) fn trame_signals(
         formula_ref: RwSignal::new(String::new()),
         selection_ref: RwSignal::new(Default::default()),
         range_bar: RwSignal::new(None),
+        chart: RwSignal::new(None),
         sheet_setup: RwSignal::new(None),
         formula_text: RwSignal::new(String::new()),
         formula_action: RwSignal::new(None),

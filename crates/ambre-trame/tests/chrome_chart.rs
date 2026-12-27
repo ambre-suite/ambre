@@ -1,0 +1,466 @@
+//! The panel over a selected chart in a real page: each control sends its
+//! command, from the press or the key a user makes. What a command does to
+//! the document is a host test (`ui::view::view_tests::chart_panel`).
+#![cfg(target_arch = "wasm32")]
+#![expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
+)]
+
+use ambre_chart::{
+    AxisRole, AxisSetting, ChartChoices, ChartKind, ChartSetting, EmptyCells, GridLines,
+    LegendPlace, MarkerDots, SeriesLook, SeriesSetting, SeriesShape, Smoothing, Stacking,
+    ValueLabels,
+};
+use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+use ambre_core::id::{Id, Sheet};
+use ambre_core::index::Pos;
+use ambre_core::{Count, Validated};
+use ambre_trame::chrome::{self, StyleState};
+use ambre_trame::message::{
+    CellPos, CellRect, ChartHeads, ChartSource, FloatingWrite, LineNames, SeriesChange, SeriesIn,
+    SeriesShown, SeriesView, TrameCommand,
+};
+use ambre_trame::ui::chart_panel::{ChartPanel, DayLabels};
+use ambre_trame::ui::panel;
+use leptos::mount::mount_to;
+use leptos::prelude::*;
+use wasm_bindgen::JsCast;
+use wasm_bindgen_test::*;
+
+wasm_bindgen_test_configure!(run_in_browser);
+
+/// Waits until the effects a press or a signal started have run.
+async fn settle() {
+    for _ in 0..2 {
+        wait(0).await;
+    }
+}
+
+async fn wait(ms: i32) {
+    let tick = js_sys::Promise::new(&mut |resolve, _| {
+        web_sys::window()
+            .unwrap()
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms)
+            .unwrap();
+    });
+    wasm_bindgen_futures::JsFuture::from(tick).await.unwrap();
+}
+
+/// A chart of two series over A1:C4.
+fn shown() -> ChartPanel {
+    let line = |at: u32, name: &str| SeriesView {
+        id: Id::from_text(format!("line-{at}")),
+        name: Validated::new(name.to_owned()),
+        slot: Pos::new(at),
+        look: SeriesLook::default(),
+        shown: SeriesShown::Shown,
+    };
+    ChartPanel {
+        sheet: Id::from_text("s0".to_owned()),
+        id: Id::from_text("chart-1".to_owned()),
+        choices: ChartChoices::default(),
+        source: Some(ChartSource {
+            range: CellRect::spanning(CellPos::ORIGIN, CellPos::new(Pos::new(3), Pos::new(2))),
+            series_in: SeriesIn::Columns,
+            heads: ChartHeads {
+                series: LineNames::Names,
+                places: LineNames::Names,
+            },
+        }),
+        series: vec![line(1, "Units"), line(2, "Sales")],
+        description: String::new(),
+        built: "Columns. Units and Sales.".to_owned(),
+        forms: ambre_client_core::NumberForms::NEUTRAL,
+        currency: "$",
+        days: DayLabels::No,
+        unread: None,
+    }
+}
+
+/// A mounted panel over a selected chart, and what its controls sent.
+struct Page {
+    owner: Owner,
+    root: web_sys::Element,
+    data: chrome::DataSignals,
+    sent: RwSignal<Vec<FloatingWrite>>,
+    ran: RwSignal<Vec<ambre_core::StaticKey<ambre_core::Commands>>>,
+}
+
+impl Page {
+    async fn over(chart: Option<ChartPanel>) -> Self {
+        let owner = Owner::new();
+        owner.set();
+        let data = chrome::DataSignals::new();
+        data.chart.set(chart);
+        let sent = RwSignal::new(Vec::new());
+        let ran = RwSignal::new(Vec::new());
+        let doc = web_sys::window().unwrap().document().unwrap();
+        let root = doc.create_element("div").unwrap();
+        doc.body().unwrap().append_child(&root).unwrap();
+        StoredValue::new_local(mount_to(root.clone().unchecked_into(), move || {
+            let content = chrome::trame_panel(chrome::TramePanelSignals {
+                style: StyleState::new(),
+                theme: RwSignal::new(ambre_canvas::Theme::Light),
+                on_command: Callback::new(move |id| ran.update(|all| all.push(id))),
+                on_style: Callback::new(|_| {}),
+                on_link: Callback::new(|_| {}),
+                selection: RwSignal::new(panel::PanelSelection {
+                    reference: Validated::new("B2"),
+                    cells: Count::new(1),
+                    ..Default::default()
+                }),
+                sheet: RwSignal::new(None),
+                sheets: RwSignal::new(Vec::new()),
+                active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+                on_size: Callback::new(|_| {}),
+                on_rename: Callback::new(|_| {}),
+                threads: RwSignal::new(Vec::new()),
+                on_comment: Callback::new(|_| {}),
+                data,
+                on_data: Callback::new(move |command| {
+                    // The sections of the cells ask for what they list.
+                    if let TrameCommand::Floating { write, .. } = command {
+                        sent.update(|all| all.push(write));
+                    }
+                }),
+            });
+            let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+            view! {
+                <ContextPanel
+                    prefs=prefs
+                    title=content.title
+                    sections=content.sections
+                    cover=RwSignal::new(ambre_client_core::cover::Cover::default())
+                />
+            }
+        }));
+        let page = Self {
+            owner,
+            root,
+            data,
+            sent,
+            ran,
+        };
+        settle().await;
+        page.unfold().await;
+        page
+    }
+
+    async fn unfold(&self) {
+        let heads = self
+            .root
+            .query_selector_all(".ambre-ctx-section[data-folded=\"true\"] .ambre-ctx-section-head")
+            .unwrap();
+        for at in 0..heads.length() {
+            let head: web_sys::HtmlElement = heads.item(at).unwrap().dyn_into().unwrap();
+            head.click();
+        }
+        settle().await;
+    }
+
+    /// The control a screen reader calls `name`.
+    fn named(&self, name: &str) -> web_sys::HtmlElement {
+        let all = self
+            .root
+            .query_selector_all("button, input, [role=\"radio\"]")
+            .unwrap();
+        (0..all.length())
+            .filter_map(|at| all.item(at)?.dyn_into::<web_sys::HtmlElement>().ok())
+            .find(|el| {
+                el.get_attribute("aria-label").as_deref() == Some(name)
+                    || el.text_content().as_deref().map(str::trim) == Some(name)
+            })
+            .unwrap_or_else(|| panic!("no control is called {name}"))
+    }
+
+    fn shows(&self, words: &str) -> bool {
+        self.root.text_content().unwrap_or_default().contains(words)
+    }
+
+    /// Press `name`, and take what it sent.
+    async fn press(&self, name: &str) -> Vec<FloatingWrite> {
+        self.named(name).click();
+        settle().await;
+        self.taken()
+    }
+
+    /// Type `text` in the field `name`, then leave it.
+    async fn write(&self, name: &str, text: &str) -> Vec<FloatingWrite> {
+        let field: web_sys::HtmlInputElement = self.named(name).dyn_into().unwrap();
+        field.set_value(text);
+        for event in ["input", "change"] {
+            field
+                .dispatch_event(&web_sys::Event::new(event).unwrap())
+                .unwrap();
+        }
+        settle().await;
+        self.taken()
+    }
+
+    fn taken(&self) -> Vec<FloatingWrite> {
+        self.sent.try_update(std::mem::take).unwrap()
+    }
+
+    async fn edit(&self, edit: impl FnOnce(&mut ChartPanel)) {
+        self.data
+            .chart
+            .update(|chart| edit(chart.as_mut().expect("a chart")));
+        settle().await;
+    }
+}
+
+impl Drop for Page {
+    fn drop(&mut self) {
+        self.owner.cleanup();
+        self.root.remove();
+    }
+}
+
+fn set(setting: ChartSetting) -> Vec<FloatingWrite> {
+    vec![FloatingWrite::Set {
+        id: Id::from_text("chart-1".to_owned()),
+        settings: vec![setting],
+    }]
+}
+
+fn series(at: u32, change: SeriesChange) -> Vec<FloatingWrite> {
+    vec![FloatingWrite::Series {
+        id: Id::from_text("chart-1".to_owned()),
+        series: Id::from_text(format!("line-{at}")),
+        change,
+    }]
+}
+
+/// `TRAME-UI-328`: a selected chart takes the panel, and the cells come back
+/// when the user leaves it.
+#[wasm_bindgen_test]
+async fn a_selected_chart_takes_the_panel_and_gives_it_back() {
+    let page = Page::over(None).await;
+    assert!(page.shows("B2") && !page.shows("Legend"));
+    page.data.chart.set(Some(shown()));
+    settle().await;
+    assert!(page.shows("Legend") && !page.shows("B2"));
+    page.data.chart.set(None);
+    settle().await;
+    assert!(page.shows("B2") && !page.shows("Legend"));
+}
+
+/// `TRAME-UI-328`: a press on a kind or on a choice writes that setting, and
+/// a kind that offers less hides the rest.
+#[wasm_bindgen_test]
+async fn a_press_on_a_choice_writes_it() {
+    let page = Page::over(Some(shown())).await;
+    for (name, setting) in [
+        ("Pie", ChartSetting::Kind(ChartKind::Pie)),
+        ("Stacked", ChartSetting::Stacking(Stacking::Stacked)),
+        ("100%", ChartSetting::Stacking(Stacking::Full)),
+        ("Zero", ChartSetting::Empty(EmptyCells::Zero)),
+        ("Right", ChartSetting::Legend(LegendPlace::Right)),
+        ("Value", ChartSetting::Labels(Some(ValueLabels::Value))),
+    ] {
+        assert_eq!(page.press(name).await, set(setting), "{name}");
+    }
+    page.edit(|chart| chart.choices.look.kind = ChartKind::Pie)
+        .await;
+    assert!(!page.shows("Stacked") && !page.shows("Axes"));
+    page.edit(|chart| chart.choices.look.kind = ChartKind::Columns)
+        .await;
+    assert!(page.shows("Stacked") && page.shows("Axes"));
+}
+
+/// `TRAME-UI-328`: a line of the panel turns a setting on, then off.
+#[wasm_bindgen_test]
+async fn a_switch_turns_a_setting_on_and_off() {
+    let page = Page::over(Some(shown())).await;
+    let grid = |lines| set(ChartSetting::Axis(AxisRole::Main, AxisSetting::Grid(lines)));
+    assert_eq!(page.press("Grid lines").await, grid(GridLines::Hidden));
+    page.edit(|chart| chart.choices.look.main.grid = GridLines::Hidden)
+        .await;
+    assert_eq!(page.press("Grid lines").await, grid(GridLines::Shown));
+    page.edit(|chart| chart.choices.look.kind = ChartKind::Lines)
+        .await;
+    let every = |setting| {
+        vec![FloatingWrite::EverySeries {
+            id: Id::from_text("chart-1".to_owned()),
+            series: shown().series.into_iter().map(|line| line.id).collect(),
+            setting,
+        }]
+    };
+    let smooth = page.press("Smoothed line").await;
+    assert_eq!(smooth, every(SeriesSetting::Smoothing(Smoothing::Smooth)));
+    let before = SeriesLook::default().markers;
+    let turned = match before {
+        MarkerDots::Shown => MarkerDots::Hidden,
+        MarkerDots::Hidden => MarkerDots::Shown,
+    };
+    let dots = page.press("Markers").await;
+    assert_eq!(dots, every(SeriesSetting::Markers(turned)));
+}
+
+/// `TRAME-UI-328`, `CHART-028`: a text leaves its field once, and an empty
+/// one is none.
+#[wasm_bindgen_test]
+async fn a_text_is_written_when_the_user_leaves_its_field() {
+    let page = Page::over(Some(shown())).await;
+    let title = ChartSetting::Title(Some(Validated::new("Sales".to_owned())));
+    assert_eq!(page.write("Title", "Sales").await, set(title));
+    assert_eq!(
+        page.write("Title", "").await,
+        set(ChartSetting::Title(None))
+    );
+    let across = AxisSetting::Title(Some(Validated::new("Month".to_owned())));
+    let across = ChartSetting::Axis(AxisRole::Across, across);
+    assert_eq!(page.write("Across", "Month").await, set(across));
+    let said: web_sys::HtmlInputElement = page.named("Said").dyn_into().unwrap();
+    assert_eq!(said.placeholder(), "Columns. Units and Sales.");
+    let described = vec![FloatingWrite::Describe {
+        id: Id::from_text("chart-1".to_owned()),
+        text: "Sales fell".to_owned(),
+    }];
+    assert_eq!(page.write("Said", "Sales fell").await, described);
+}
+
+/// `TRAME-UI-329`: the cells of the chart are typed, refused when they name
+/// none, and read the other way at a press.
+#[wasm_bindgen_test]
+async fn the_cells_of_a_chart_are_typed_and_swapped() {
+    let page = Page::over(Some(shown())).await;
+    let sent = page.write("Cells", "A1:D9").await;
+    let [FloatingWrite::Source { source, .. }] = sent.as_slice() else {
+        panic!("{sent:?}");
+    };
+    assert_eq!(
+        source.range.bottom_right,
+        CellPos::new(Pos::new(8), Pos::new(3))
+    );
+    assert!(page.write("Cells", "nowhere").await.is_empty());
+    let field = page.named("Cells");
+    assert_eq!(field.get_attribute("aria-invalid").as_deref(), Some("true"));
+    assert!(
+        page.root
+            .query_selector("[role=\"alert\"]")
+            .unwrap()
+            .is_some()
+    );
+    let sent = page.press("Switch rows and columns").await;
+    let [FloatingWrite::Source { source, .. }] = sent.as_slice() else {
+        panic!("{sent:?}");
+    };
+    assert_eq!(source.series_in, SeriesIn::Rows);
+}
+
+/// `TRAME-UI-331`: the lines of the series raise, take out and add one.
+#[wasm_bindgen_test]
+async fn the_buttons_of_a_series_raise_it_take_it_out_and_add_one() {
+    let page = Page::over(Some(shown())).await;
+    assert!(page.press("Move Units up").await.is_empty(), "it is first");
+    let sent = page.press("Move Sales up").await;
+    let [FloatingWrite::Order { order, .. }] = sent.as_slice() else {
+        panic!("{sent:?}");
+    };
+    let order: Vec<_> = order.iter().map(|id| id.as_str()).collect();
+    assert_eq!(order, ["line-2", "line-1"]);
+    let hide = SeriesChange::Shown(SeriesShown::Hidden);
+    let sent = page.press("Take Units out of the chart").await;
+    assert_eq!(sent, series(1, hide));
+    page.edit(|chart| chart.series.first_mut().unwrap().shown = SeriesShown::Hidden)
+        .await;
+    assert!(!page.shows("Units"));
+    let show = SeriesChange::Shown(SeriesShown::Shown);
+    assert_eq!(page.press("Add a series").await, series(1, show));
+    assert!(
+        page.press("Take Sales out of the chart").await.is_empty(),
+        "the last one stays"
+    );
+}
+
+/// `TRAME-UI-331`: a combined chart picks the shape of a series in a list.
+#[wasm_bindgen_test]
+async fn a_combined_chart_picks_the_shape_of_a_series() {
+    let mut chart = shown();
+    chart.choices.look.kind = ChartKind::Combined;
+    let page = Page::over(Some(chart)).await;
+    page.named("Shape of Units").click();
+    settle().await;
+    let doc = web_sys::window().unwrap().document().unwrap();
+    let options = doc.query_selector_all("[role=\"option\"]").unwrap();
+    assert!(options.length() >= 2, "the shapes");
+    let line = (0..options.length())
+        .filter_map(|at| options.item(at)?.dyn_into::<web_sys::HtmlElement>().ok())
+        .find(|el| el.text_content().unwrap_or_default().contains("Line"))
+        .expect("a line");
+    line.click();
+    settle().await;
+    let shape = SeriesChange::Look(SeriesSetting::Shape(Some(SeriesShape::Line)));
+    assert_eq!(page.taken(), series(1, shape));
+}
+
+/// `TRAME-UI-330`: the ends of an axis are typed, refused with their reason,
+/// and automatic again once emptied.
+#[wasm_bindgen_test]
+async fn the_ends_of_an_axis_are_typed_and_emptied() {
+    let page = Page::over(Some(shown())).await;
+    let main = |setting| set(ChartSetting::Axis(AxisRole::Main, setting));
+    let ten = ambre_core::Bounded::new(10.0);
+    let sent = page.write("Maximum", "10").await;
+    assert_eq!(sent, main(AxisSetting::Highest(ten)));
+    page.edit(|chart| chart.choices.look.main.highest = ten)
+        .await;
+    assert!(page.write("Minimum", "20").await.is_empty());
+    assert!(page.shows("The minimum stays under the maximum."));
+    let sent = page.write("Maximum", "").await;
+    assert_eq!(sent, main(AxisSetting::Highest(None)));
+}
+
+/// `TRAME-UI-328`: a value that comes back builds no control again, so the
+/// field a user fills keeps the focus.
+#[wasm_bindgen_test]
+async fn a_new_value_keeps_the_controls_in_place() {
+    let page = Page::over(Some(shown())).await;
+    let title = page.named("Title");
+    title.focus().unwrap();
+    page.edit(|chart| {
+        chart.choices.look.legend = LegendPlace::Right;
+        chart.choices.look.main.highest = ambre_core::Bounded::new(4.0);
+        chart.built = "Columns.".to_owned();
+    })
+    .await;
+    assert!(page.named("Title").is_same_node(Some(&title)));
+    let doc = web_sys::window().unwrap().document().unwrap();
+    assert!(title.is_same_node(doc.active_element().as_deref()));
+}
+
+/// `TRAME-UI-328`: the slider of the gap writes its last place.
+#[wasm_bindgen_test]
+async fn the_slider_of_the_gap_writes_its_place() {
+    let page = Page::over(Some(shown())).await;
+    let slider: web_sys::HtmlInputElement = page.named("Gap between bars").dyn_into().unwrap();
+    slider.set_value("0");
+    slider
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    wait(400).await;
+    let gap = ambre_core::Bounded::new(0).unwrap();
+    assert_eq!(page.taken(), set(ChartSetting::Gap(gap)));
+}
+
+/// `TRAME-UI-321`: the panel deletes the chart through its command.
+#[wasm_bindgen_test]
+async fn the_panel_deletes_the_chart() {
+    let page = Page::over(Some(shown())).await;
+    let delete = ambre_trame::ui::commands::DELETE_CHART;
+    let marker = ambre_chrome::commands::Reach::Command(delete).marker();
+    let button: web_sys::HtmlElement = page
+        .root
+        .query_selector(&format!("[data-reach=\"{marker}\"]"))
+        .unwrap()
+        .expect("the button")
+        .dyn_into()
+        .unwrap();
+    button.click();
+    settle().await;
+    assert_eq!(page.ran.get_untracked(), [delete]);
+}

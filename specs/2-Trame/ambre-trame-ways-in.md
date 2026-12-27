@@ -43,7 +43,7 @@ None.
 | Data validation... | Cell menu | Context panel |  | yes |
 | Delete column | Cell menu, Column menu | Context panel |  | yes |
 | Delete row | Cell menu, Row menu | Context panel |  | yes |
-| Delete the chart | Chart menu |  |  | yes |
+| Delete the chart | Chart menu | Context panel |  | yes |
 | Duplicate the chart | Chart menu |  |  | yes |
 | Export CSV | Ambre menu |  |  | yes |
 | Export Excel workbook | Ambre menu |  |  | yes |
@@ -109,20 +109,31 @@ The palette lists none of these values.
 
 | Value | Where |
 | :--- | :--- |
+| Axis | Context panel |
 | Borders | Context panel |
+| Cells | Context panel |
 | Column width | Context panel |
 | Comment thread | Context panel |
 | Conditional formats | Context panel |
 | Decimals | Context panel |
+| Description | Context panel |
+| Empty cells | Context panel |
 | Fill colour | Context panel, Range bar |
 | Filter views | Context panel |
 | Font | Context panel |
 | Font size | Context panel |
+| Format of the axis | Context panel |
 | Frozen columns | Context panel |
 | Frozen rows | Context panel |
+| Gap between bars | Context panel |
+| Grid lines | Context panel |
 | Horizontal alignment | Context panel |
+| Kind | Context panel |
+| Labels | Context panel |
+| Legend | Context panel |
 | Link | Context panel |
 | Margins | Context panel |
+| Markers | Context panel |
 | Names | Context panel |
 | New conditional format | Context panel |
 | Number format | Context panel, Range bar |
@@ -131,9 +142,15 @@ The palette lists none of these values.
 | Paper | Context panel |
 | Protected cells | Context panel |
 | Row height | Context panel |
+| Series | Context panel |
+| Series of the chart | Context panel |
 | Sheet name | Context panel |
+| Smoothed line | Context panel |
 | Strikethrough | Context panel |
+| Switch rows and columns | Context panel |
 | Text colour | Context panel |
+| Title | Context panel |
+| True intervals | Context panel |
 | Underline | Context panel |
 | Validation rule | Context panel |
 | Vertical alignment | Context panel |

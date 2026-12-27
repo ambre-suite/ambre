@@ -9267,3 +9267,159 @@ msgstr "Choisissez un remplissage, une couleur de texte ou le gras."
 #: crates/ambre-trame/src/chrome/cond_format_panel.rs
 msgid "Save the format"
 msgstr "Enregistrer la mise en forme"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "A screen reader says this text. Left empty, Ambre writes it from the figures."
+msgstr "Un lecteur d’écran dit ce texte. Laissé vide, Ambre l’écrit à partir des chiffres."
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Add a series"
+msgstr "Ajouter une série"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Apart"
+msgstr "Séparées"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "As the cells"
+msgstr "Comme les cellules"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Axes"
+msgstr "Axes"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Axis"
+msgstr "Axe"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Axis of {name}"
+msgstr "Axe de {name}"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Chart"
+msgstr "Graphique"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Colour of {name}"
+msgstr "Couleur de {name}"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Data"
+msgstr "Données"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Description"
+msgstr "Description"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Empty cells"
+msgstr "Cellules vides"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Format of the axis"
+msgstr "Format de l’axe"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Gap between bars"
+msgstr "Écart entre les barres"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Grid lines"
+msgstr "Quadrillage"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Joined"
+msgstr "Reliées"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Labels"
+msgstr "Étiquettes"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Legend"
+msgstr "Légende"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Look"
+msgstr "Aspect"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Main axis"
+msgstr "Axe principal"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Markers"
+msgstr "Points"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Move {name} up"
+msgstr "Monter {name}"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "No title"
+msgstr "Sans titre"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Said"
+msgstr "Texte lu"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Second axis"
+msgstr "Second axe"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Series"
+msgstr "Séries"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Series of the chart"
+msgstr "Séries du graphique"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Shape of {name}"
+msgstr "Forme de {name}"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Smoothed line"
+msgstr "Ligne lissée"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Stacked"
+msgstr "Empilées"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Step"
+msgstr "Pas"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Switch rows and columns"
+msgstr "Permuter lignes et colonnes"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Take {name} out of the chart"
+msgstr "Retirer {name} du graphique"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "The minimum stays under the maximum."
+msgstr "Le minimum reste sous le maximum."
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "The step is more than zero."
+msgstr "Le pas est supérieur à zéro."
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "True intervals"
+msgstr "Vrais intervalles"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Write a number, or nothing."
+msgstr "Écrivez un nombre, ou rien."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Zero"
+msgstr "Zéro"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "{cell} holds no number, so its point is missing."
+msgstr "{cell} ne contient pas de nombre : son point manque."

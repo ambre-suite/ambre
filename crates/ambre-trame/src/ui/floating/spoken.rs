@@ -35,7 +35,7 @@ pub fn spoken(view: &FloatingView) -> String {
 }
 
 /// The kind, the title, the count of series and of points, and the two ends.
-fn built(chart: &ChartView) -> String {
+pub(crate) fn built(chart: &ChartView) -> String {
     let facts = summary(&chart.drawing);
     let kind = kind_name(facts.kind);
     let mut said = match &facts.title {

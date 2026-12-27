@@ -62,6 +62,17 @@ impl TrameState {
                     SeriesChange::Shown(shown) => put_shown(&map, line, shown),
                 }
             }),
+            FloatingWrite::EverySeries {
+                id,
+                series,
+                setting,
+            } => self.edit_floating(&id, |entry| {
+                let Some(map) = series_of(&entry) else {
+                    return Ok(());
+                };
+                let mut lines = series.iter().filter_map(line_of);
+                lines.try_for_each(|line| put_series(&map, line, setting))
+            }),
             FloatingWrite::Order { id, order } => self.edit_floating(&id, |entry| {
                 let order: Vec<Uid> = order.iter().filter_map(line_of).collect();
                 put_order(&Fields::new(entry), &order)
@@ -203,17 +214,20 @@ impl TrameState {
         })
     }
 
-    /// Point the chart `id` at `source`. The settings of a series stay with
-    /// its line, so a line both ranges hold keeps its colour.
+    /// Point the chart `id` at `source`, on the sheet it reads today. The
+    /// settings of a series stay with its line, so a line both ranges hold
+    /// keeps its colour.
     fn put_chart_source(&self, id: &Id<Floating>, source: &ChartSource) -> LoroResult<()> {
         let Some(mut chart) = self.record_of(id).and_then(|record| record.chart) else {
             return Ok(());
         };
-        chart.range = Some(FollowingRange::on(
-            &self.active_sheet,
-            source.range,
-            &self.index,
-        ));
+        let read = chart.range.as_ref().and_then(FollowingRange::sheet);
+        let sheet = read.unwrap_or_else(|| self.active_sheet.clone());
+        let lines = self.sheet_lines();
+        let Some(index) = lines.of(&sheet, None) else {
+            return Ok(());
+        };
+        chart.range = Some(FollowingRange::on(&sheet, source.range, index));
         chart.series_in = source.series_in;
         chart.heads = source.heads;
         self.edit_floating(id, |entry| put_source(&Fields::new(entry), &chart))

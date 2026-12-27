@@ -4,6 +4,8 @@
 use super::*;
 use ambre_core::index::Pos;
 use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
+#[cfg(target_arch = "wasm32")]
+use leptos::prelude::WithUntracked as _;
 
 impl TrameView {
     /// Swap the active document in place (SPA route change). Drop every
@@ -197,6 +199,12 @@ impl TrameView {
             let bar = self.range_bar_anchor();
             if self.range_bar.get_untracked() != bar {
                 self.range_bar.set(bar);
+            }
+            if self.state.floating.take_news() == crate::ui::floating::PanelNews::Waiting {
+                let chart = self.chart_shown();
+                if self.chart_panel.with_untracked(|shown| *shown != chart) {
+                    self.chart_panel.set(chart);
+                }
             }
         }
     }

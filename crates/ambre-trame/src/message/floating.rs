@@ -4,9 +4,12 @@
 //! A chart is the one kind this build makes. A picture takes the same place,
 //! the same order and the same commands.
 
-use ambre_chart::{ChartChoices, ChartSetting, ChartText, Drawing, SeriesLook, SeriesSetting};
+use ambre_chart::{
+    ChartChoices, ChartSetting, ChartText, Drawing, SeriesLook, SeriesSetting, SeriesSlot,
+};
 use ambre_client_core::NumberForms;
 use ambre_core::id::{ChartLine, Floating, Id, Sheet};
+use ambre_core::index::Pos;
 use ambre_core::{Doc, Point, Px, Size, Validated};
 
 use super::{CellPos, CellRect, CellStyle};
@@ -122,6 +125,12 @@ pub enum FloatingWrite {
         series: Id<ChartLine>,
         change: SeriesChange,
     },
+    /// One setting of each of `series`, in one step of the history.
+    EverySeries {
+        id: Id<Floating>,
+        series: Vec<Id<ChartLine>>,
+        setting: SeriesSetting,
+    },
     /// The order of the series, every one of them named.
     Order {
         id: Id<Floating>,
@@ -152,6 +161,7 @@ impl std::fmt::Debug for FloatingWrite {
             Self::Describe { id, .. } => ("Describe", id),
             Self::Set { id, .. } => ("Set", id),
             Self::Series { id, .. } => ("Series", id),
+            Self::EverySeries { id, .. } => ("EverySeries", id),
             Self::Order { id, .. } => ("Order", id),
             Self::Source { id, .. } => ("Source", id),
             Self::Duplicate { id } => ("Duplicate", id),
@@ -173,6 +183,8 @@ pub struct SourceView {
 pub struct SeriesView {
     pub id: Id<ChartLine>,
     pub name: Validated<ChartText>,
+    /// Its line in the range, which picks the colour the theme gives it.
+    pub slot: Pos<SeriesSlot>,
     pub look: SeriesLook,
     pub shown: SeriesShown,
 }

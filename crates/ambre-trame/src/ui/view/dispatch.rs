@@ -147,8 +147,7 @@ impl TrameView {
             }
             // The charts and the pictures over the cells of the active sheet.
             TrameEvent::Floating(sheet) => {
-                self.state.floating.take(*sheet);
-                self.needs_full = true;
+                self.take_floating(*sheet);
             }
             // The views of a sheet: the header strips of the active sheet
             // take the grey ground while this reader has a view open

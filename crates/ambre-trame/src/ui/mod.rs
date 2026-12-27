@@ -14,6 +14,14 @@
 
 /// The dropdown of a list cell: closed, asked, or shown with its values.
 pub mod cell_list;
+/// The ends and the step of an axis of a chart, as the user types them.
+pub mod chart_axis_form_state;
+/// What the panel shows of the selected chart.
+pub mod chart_panel;
+/// The cells a chart reads, as the user types them.
+pub mod chart_range_form_state;
+/// The sections of the panel over a selected chart, and their controls.
+pub mod chart_sections;
 /// The command registry: one description per affordance, and the context menus.
 pub mod commands;
 /// What the comments section of the context panel shows and asks.

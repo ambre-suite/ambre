@@ -30,6 +30,8 @@ pub struct TrameSignals {
     /// Where the range bar sits over a selection of two cells or more, in
     /// view pixels. `None` hides the bar (`CHROME-246`).
     pub range_bar: RwSignal<Option<crate::ui::panel::RangeBarAnchor>>,
+    /// The chart the user selected, which the context panel shows.
+    pub chart: RwSignal<Option<crate::ui::chart_panel::ChartPanel>>,
     /// The page setup and the frozen pane of the active sheet, which the
     /// context panel shows. `None` before the first sheet list.
     pub sheet_setup: RwSignal<Option<crate::ui::panel::ActiveSheet>>,

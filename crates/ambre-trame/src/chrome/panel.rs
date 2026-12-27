@@ -139,7 +139,9 @@ fn run_place(
 pub(super) use super::panel_style::{fill, number_format};
 
 /// The property `id`, as the panel describes it.
-fn property(id: StaticKey<ambre_core::Properties>) -> Option<&'static ambre_commands::Property> {
+pub(super) fn property(
+    id: StaticKey<ambre_core::Properties>,
+) -> Option<&'static ambre_commands::Property> {
     panel::PROPERTIES.iter().find(|p| p.id == id)
 }
 
@@ -711,13 +713,33 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             .chain(threads.then(|| section_of(panel::COMMENTS)).flatten())
             .collect::<Vec<_>>()
     });
+    // A selected chart has the panel, in place of the cells (`TRAME-UI-328`).
+    // Its controls read the chart, so a new value builds no section again.
+    let parts = Memo::new(move |_| {
+        data.chart.with(|chart| {
+            chart
+                .as_ref()
+                .map(crate::ui::chart_panel::ChartPanel::parts)
+        })
+    });
     let written = PanelContent {
-        title: Signal::derive(move || selection.with(PanelSelection::title)),
+        title: Signal::derive(move || match parts.get() {
+            Some(_) => ambre_commands::tr!("Chart").to_owned(),
+            None => selection.with(PanelSelection::title),
+        }),
         subtitle: Signal::derive(move || {
             let name = sheet_name();
-            selection.with(|s| s.subtitle(&name))
+            match parts.get() {
+                Some(_) => name,
+                None => selection.with(|s| s.subtitle(&name)),
+            }
         }),
-        sections,
+        sections: Signal::derive(move || match parts.get() {
+            Some(parts) => {
+                super::chart_panel::chart_sections(data, parts, theme, on_data, on_command)
+            }
+            None => sections.get(),
+        }),
         aside: None,
     };
     ambre_chrome::PageAccess::here().panel(written, read)
