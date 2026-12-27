@@ -9338,3 +9338,60 @@ msgstr "Inviter quelqu’un"
 
 msgid "new-channel"
 msgstr "nouveau-canal"
+
+msgid "Which members"
+msgstr "Quels membres"
+
+msgid "In #{name} ({count})"
+msgstr "Dans #{name} ({count})"
+
+msgid "In the space ({count})"
+msgstr "Dans l’espace ({count})"
+
+msgid "Members of the space"
+msgstr "Membres de l’espace"
+
+msgid "Members of the channel"
+msgstr "Membres du canal"
+
+msgid "Members no signed entry lets in"
+msgstr "Membres qu’aucune entrée signée n’admet"
+
+msgid "The members did not load"
+msgstr "Les membres n’ont pas été chargés"
+
+msgid "Nothing is shown from an older answer."
+msgstr "Rien n’est affiché d’une réponse plus ancienne."
+
+msgid "Nothing proves that they may read this channel. Ask its owner before you write anything sensitive."
+msgstr "Rien ne prouve un droit de lire ce canal. Interrogez son propriétaire avant d’écrire quoi que ce soit de sensible."
+
+msgid "The server lists {name}, and no signed entry lets them in."
+msgstr "Le serveur liste {name}, et aucune entrée signée ne l’admet."
+
+msgid "The server lists {count} people that no signed entry lets in."
+msgstr "Le serveur liste {count} personnes qu’aucune entrée signée n’admet."
+
+msgid "Everyone in {space} can read #{name}."
+msgstr "Tout le monde dans {space} peut lire #{name}."
+
+msgid "One person joined it."
+msgstr "Une personne l’a rejoint."
+
+msgid "These {count} people joined it."
+msgstr "Ces {count} personnes l’ont rejoint."
+
+msgid "Only you hold the key of this channel."
+msgstr "Vous seul détenez la clé de ce canal."
+
+msgid "Only the two of you hold the key."
+msgstr "Vous deux seuls en détenez la clé."
+
+msgid "Only these {count} people hold the key of {name}."
+msgstr "Seules ces {count} personnes détiennent la clé de {name}."
+
+msgid "Nobody else can read it, not even an owner of {space}."
+msgstr "Personne d’autre ne peut le lire, pas même un propriétaire de {space}."
+
+msgid "No signed entry links this member"
+msgstr "Aucune entrée signée ne relie ce membre"

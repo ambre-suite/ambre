@@ -911,9 +911,9 @@ async fn the_font_list_is_the_shared_select_and_shows_each_family_in_its_own_fac
     root.remove();
 }
 
-/// `CHROME-731`: a control inside a form submits nothing. The first button of
-/// a form that submits is also the one Enter presses, so a choice left to the
-/// default of the browser would be picked by a person who only typed a name.
+/// `CHROME-731`: a control inside a form submits nothing. Enter presses the
+/// first button of a form that submits. A choice with no type would then be
+/// picked by a person who only typed a name.
 #[wasm_bindgen_test]
 async fn no_shared_control_submits_the_form_that_holds_it() {
     let owner = Owner::new();

@@ -105,6 +105,7 @@ impl MurmureRelay {
         if let UiEvent::Channel { channel_id, event } = ev {
             self.settle_fresh(*channel_id, event);
         }
+        self.hear_listing(ev);
         match ev {
             UiEvent::Rest {
                 evt: RestEvent::SessionReady { user_id, .. },
@@ -204,13 +205,7 @@ impl MurmureRelay {
                 channel_id,
                 event: MurmureEvent::Members { members },
             } => {
-                let listed = members
-                    .iter()
-                    .map(|member| (member.user_id, member.display_name.clone()))
-                    .collect();
-                self.channel_members.update(|m| {
-                    m.insert(*channel_id, listed);
-                });
+                self.members_listed(*channel_id, members.clone());
                 let waiting: Vec<_> = members
                     .iter()
                     .filter(|member| member.consent == ambre_bus::Consent::Pending)

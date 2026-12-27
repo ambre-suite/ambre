@@ -1811,7 +1811,7 @@ async fn the_member_list_shows_each_member_by_name_initials_and_presence() {
     assert!(frame.absorb(members).await.is_empty());
     frame.select("sales").await;
     assert!(frame.query(".murmure-members").is_none(), "closed at first");
-    frame.click(".murmure-members-toggle").await;
+    frame.space_members().await;
     assert_eq!(
         frame.pane.get_untracked(),
         MurmurePane::Members {
@@ -1888,7 +1888,7 @@ async fn a_click_on_another_member_fetches_their_key() {
     assert!(frame.absorb(session).await.is_empty());
     assert!(frame.absorb(members).await.is_empty());
     frame.select("sales").await;
-    frame.click(".murmure-members-toggle").await;
+    frame.space_members().await;
     assert_eq!(
         frame.texts(".murmure-member-open .murmure-member-name"),
         ["Bob"]
@@ -1967,7 +1967,7 @@ async fn the_presence_marks_differ_in_shape_as_well_as_in_colour() {
     let frame = acme.frame().await;
     assert!(frame.absorb(alice_and_bob(&acme).1).await.is_empty());
     frame.select("general").await;
-    frame.click(".murmure-members-toggle").await;
+    frame.space_members().await;
     let online = ".murmure-presence[data-presence=\"online\"]";
     let offline = ".murmure-presence[data-presence=\"offline\"]";
     assert_eq!(frame.style_of(online, "border-top-width"), "0px");
@@ -2042,7 +2042,7 @@ async fn the_member_list_marks_who_watches_the_channel() {
             .is_empty()
     );
     frame.select("sales").await;
-    frame.click(".murmure-members-toggle").await;
+    frame.space_members().await;
     assert_eq!(
         frame.texts(".murmure-member-name"),
         ["Alice", "Bob", "Carol"]
@@ -2054,7 +2054,7 @@ async fn the_member_list_marks_who_watches_the_channel() {
     assert_eq!(label.as_deref(), Some("In this channel"));
 
     frame.select("general").await;
-    frame.click(".murmure-members-toggle").await;
+    frame.space_members().await;
     assert_eq!(
         marks(&frame),
         [here.clone(), offline.clone(), offline.clone()],
@@ -2062,7 +2062,7 @@ async fn the_member_list_marks_who_watches_the_channel() {
     );
 
     frame.select("sales").await;
-    frame.click(".murmure-members-toggle").await;
+    frame.space_members().await;
     assert_eq!(marks(&frame), [here.clone(), here.clone(), offline.clone()]);
     assert!(
         frame
@@ -2102,7 +2102,7 @@ async fn the_mark_of_the_channel_differs_in_shape_from_the_others() {
     let watching = ambre_murmure::ui::testing::watchers(acme.general, vec![carol]);
     assert!(frame.absorb(watching).await.is_empty());
     frame.select("general").await;
-    frame.click(".murmure-members-toggle").await;
+    frame.space_members().await;
     let here = ".murmure-presence[data-presence=\"here\"]";
     let online = ".murmure-presence[data-presence=\"online\"]";
     let offline = ".murmure-presence[data-presence=\"offline\"]";
@@ -2125,18 +2125,203 @@ async fn the_mark_of_the_channel_differs_in_shape_from_the_others() {
     );
 }
 
-/// A private channel and a direct message have members of their own, so
-/// their header offers no member list of the space.
+impl Frame {
+    /// Opens the member list of the channel shown, on the members of its space.
+    async fn space_members(&self) {
+        self.click(".murmure-members-toggle").await;
+        self.click(".murmure-members [role=\"radio\"]:nth-of-type(2)")
+            .await;
+    }
+
+    /// The request of the last listing of members the page sent.
+    fn listing_asked(&self) -> (Id<Channel>, ambre_core::Seq<ambre_bus::Request>) {
+        self.sent
+            .get_untracked()
+            .iter()
+            .rev()
+            .find_map(|command| match command {
+                LogicCommand::Channel {
+                    channel_id,
+                    command: ambre_murmure::message::MurmureCommand::ListMembers { id },
+                } => Some((*channel_id, *id)),
+                _ => None,
+            })
+            .expect("the panel asks for its members")
+    }
+}
+
+/// A member of a channel, as its signed log reads.
+fn channel_member(
+    name: &str,
+    role: ambre_bus::Role,
+    standing: ambre_bus::MemberStanding,
+) -> ambre_bus::MemberInfo {
+    ambre_bus::MemberInfo {
+        user_id: Id::<User>::mint(),
+        display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse(name).unwrap(),
+        email: ambre_core::Email::from("someone@test.local"),
+        role,
+        standing,
+        consent: ambre_bus::Consent::Accepted,
+        avatar: None,
+    }
+}
+
+/// `MURMURE-975`, `MURMURE-976`, `MURMURE-978`: a private channel lists who
+/// holds its key, by role. A row nobody signed for stands apart, and the
+/// sentence warns in place of its claim.
 #[wasm_bindgen_test]
-async fn a_private_channel_or_a_direct_message_offers_no_member_list() {
+async fn a_private_channel_says_who_reads_it_and_sets_an_unsigned_row_apart() {
+    use ambre_bus::{MemberStanding, Role};
     let acme = Acme::new();
     let frame = acme.frame().await;
-    for name in ["Direct message", "Private channel"] {
-        frame.select(name).await;
-        assert!(frame.query(".murmure-members-toggle").is_none(), "{name}");
-    }
+    frame.select("Private channel").await;
+    frame.click(".murmure-members-toggle").await;
+    assert!(
+        frame.query(".murmure-members-claim").is_none(),
+        "no answer yet, so no claim"
+    );
+    let (channel, id) = frame.listing_asked();
+    assert_eq!(channel, acme.board);
+    let mut members = vec![
+        channel_member("Karim", Role::Editor, MemberStanding::Verified),
+        channel_member("Lea", Role::Owner, MemberStanding::Verified),
+    ];
+    let answer = |members: &[ambre_bus::MemberInfo], id| UiEvent::Rest {
+        id: Some(id),
+        evt: ambre_bus::RestEvent::DocumentMembers {
+            document_id: Id::mint(),
+            members: members.to_vec(),
+        },
+    };
+    frame.absorb(answer(&members, id)).await;
+    assert_eq!(frame.texts(".murmure-member-name"), ["Lea", "Karim"]);
+    assert_eq!(frame.texts(".murmure-member-role"), ["Owner", "Editor"]);
+    let claim = frame.texts(".murmure-members-claim").concat();
+    assert!(
+        claim.contains("Only these 2 people hold the key"),
+        "{claim}"
+    );
+    assert!(claim.contains("not even an owner of Acme"), "{claim}");
+    assert!(
+        frame.query(".murmure-members [role=\"radio\"]").is_none(),
+        "one list alone"
+    );
+
+    members.push(channel_member(
+        "Samia",
+        Role::Editor,
+        MemberStanding::Unverified,
+    ));
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.board,
+            event: ambre_murmure::message::MurmureEvent::Members { members },
+        })
+        .await;
+    assert_eq!(
+        frame.texts(".murmure-members-unproven .murmure-member-name"),
+        ["Samia"]
+    );
+    assert_eq!(frame.texts(".murmure-member-doubt"), ["Unverified"]);
+    assert_eq!(
+        frame.texts(".murmure-members-signed .murmure-member-name"),
+        ["Lea", "Karim"]
+    );
+    let claim = frame
+        .texts(".murmure-members-claim[role=\"alert\"]")
+        .concat();
+    assert!(claim.contains("The server lists Samia"), "{claim}");
+    assert!(!claim.contains("hold the key"), "{claim}");
+
+    frame.click(".murmure-members-invite").await;
+    assert!(frame.query(".murmure-invite-picker").is_some());
+}
+
+/// `MURMURE-976`, `MURMURE-978`: a public channel lists who joined it, and
+/// says the whole space reads it. A direct message shows no role.
+#[wasm_bindgen_test]
+async fn a_public_channel_and_a_direct_message_say_who_reads_them() {
+    use ambre_bus::{MemberStanding, Role};
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let listed = |channel_id, members| UiEvent::Channel {
+        channel_id,
+        event: ambre_murmure::message::MurmureEvent::Members { members },
+    };
+    let two = || {
+        vec![
+            channel_member("Lea", Role::Editor, MemberStanding::Verified),
+            channel_member("Tom", Role::Editor, MemberStanding::Verified),
+        ]
+    };
+    frame.absorb(listed(acme.general, two())).await;
+    frame.absorb(listed(acme.direct, two())).await;
     frame.select("general").await;
-    assert!(frame.query(".murmure-members-toggle").is_some());
+    frame.click(".murmure-members-toggle").await;
+    let claim = frame.texts(".murmure-members-claim").concat();
+    assert!(
+        claim.contains("Everyone in Acme can read #general."),
+        "{claim}"
+    );
+    assert!(claim.contains("These 2 people joined it."), "{claim}");
+    assert_eq!(
+        frame.texts(".murmure-members [role=\"radio\"]"),
+        ["In #general (2)", "In the space (0)"]
+    );
+    assert!(frame.query(".murmure-members-invite").is_none());
+
+    frame.select("Direct message").await;
+    frame.click(".murmure-members-toggle").await;
+    assert_eq!(
+        frame.texts(".murmure-members-claim"),
+        ["Only the two of you hold the key. "]
+    );
+    assert_eq!(frame.query_all_len(".murmure-member-role"), 0);
+}
+
+/// `MURMURE-977`: a listing that fails shows no member of an older answer, and
+/// Retry asks again.
+#[wasm_bindgen_test]
+async fn a_member_list_that_did_not_load_names_nobody_and_retries() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let rows = vec![channel_member(
+        "Lea",
+        ambre_bus::Role::Owner,
+        ambre_bus::MemberStanding::Verified,
+    )];
+    let listed = |rows: &[ambre_bus::MemberInfo]| UiEvent::Channel {
+        channel_id: acme.board,
+        event: ambre_murmure::message::MurmureEvent::Members {
+            members: rows.to_vec(),
+        },
+    };
+    frame.absorb(listed(&rows)).await;
+    frame.select("Private channel").await;
+    frame.click(".murmure-members-toggle").await;
+    assert_eq!(frame.texts(".murmure-member-name"), ["Lea"]);
+    let (_, first) = frame.listing_asked();
+    frame
+        .absorb(UiEvent::ApiError {
+            id: Some(first),
+            request: ambre_bus::ApiRequest::ListDocumentMembers,
+            failure: ambre_bus::ApiFailure::refused(ambre_bus::RefusalCode::Forbidden),
+        })
+        .await;
+    assert!(frame.texts(".murmure-member-name").is_empty());
+    assert!(
+        frame
+            .texts(".murmure-members-failed")
+            .concat()
+            .contains("The members did not load")
+    );
+    frame.click(".murmure-members-retry").await;
+    let (channel, second) = frame.listing_asked();
+    assert_eq!(channel, acme.board);
+    assert_ne!(first, second);
+    frame.absorb(listed(&rows)).await;
+    assert_eq!(frame.texts(".murmure-member-name"), ["Lea"]);
 }
 
 /// Each refresh asks the Logic thread to send this user's presence on every
@@ -5013,7 +5198,9 @@ async fn a_new_private_channel_offers_to_invite_until_someone_writes() {
     assert!(who(&frame).contains("can find it, join it and read it"));
     // Neither choice is the button Enter presses: with a name typed, a press on
     // one creates nothing.
-    frame.type_into(".murmure-new-channel-field", "budget").await;
+    frame
+        .type_into(".murmure-new-channel-field", "budget")
+        .await;
     frame
         .click(".murmure-new-channel [role=\"radio\"]:nth-of-type(2)")
         .await;

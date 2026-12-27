@@ -4573,12 +4573,25 @@ button.ambre-code-name:focus-visible {
 .murmure-members {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-2) 0;
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
 }
 
 .murmure-members-filter {
     margin: 0 var(--space-4);
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-small);
+}
+
+.murmure-members-filter:focus {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: -1px;
+    border-color: transparent;
 }
 
 .murmure-members ul {
@@ -4615,6 +4628,124 @@ button.ambre-code-name:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.murmure-member-who {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.murmure-member-who small {
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+}
+
+.murmure-member-role {
+    flex: none;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.murmure-member-doubt {
+    flex: none;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--error);
+    border-radius: var(--radius-sm);
+    color: var(--error);
+    font-size: var(--font-xs);
+    font-weight: 600;
+}
+
+.murmure-members > .ambre-segments {
+    margin: 0 var(--space-4);
+}
+
+.murmure-members > .ambre-segments button {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.murmure-members > .ambre-segments button > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The sentence that says who reads the channel (`MURMURE-976`). */
+.murmure-members-claim {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    margin: 0 var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    line-height: 1.5;
+}
+
+.murmure-members-claim b {
+    color: var(--text);
+}
+
+.murmure-members-claim > span:first-child {
+    margin-top: 2px;
+}
+
+.murmure-members-claim[data-tone="warning"] {
+    background: color-mix(in srgb, var(--error) 8%, var(--surface));
+}
+
+.murmure-members-claim[data-tone="warning"] > span:first-child {
+    color: var(--error);
+}
+
+.murmure-members .murmure-members-unproven {
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border);
+}
+
+.murmure-members-invite,
+.murmure-members-retry {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-3);
+    margin: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-6);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.murmure-members-invite:hover,
+.murmure-members-retry:hover {
+    background: var(--surface-2);
+}
+
+.murmure-members-failed {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-10) var(--space-4);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    text-align: center;
+}
+
+.murmure-members-failed b {
+    color: var(--text);
+    font-size: var(--font-body);
+}
+
+.murmure-members-failed .murmure-members-retry {
+    align-self: center;
 }
 
 /* Online is a filled dot, offline a hollow ring, and a member in the channel

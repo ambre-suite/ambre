@@ -2434,6 +2434,34 @@ fn a_file_uploads_and_downloads_under_the_channels_meta() {
     );
 }
 
+/// The members of a channel are listed on its `meta`, whose signed log says
+/// who holds its key, and never on the space.
+#[test]
+fn the_members_of_a_channel_are_listed_on_its_meta() {
+    let (mut state, _ui, sync) = harness();
+    signed_in(&mut state, Id::<User>::mint());
+    let (channel_id, _) = open_channel(&mut state);
+    let meta = state.rt().channels()[&channel_id].meta_id().document_id();
+    let asked = Seq::nth(43);
+    drain(&sync);
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::ListMembers { id: asked },
+    );
+    let sent = drain(&sync);
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [SyncCommand::Rest {
+                id,
+                cmd: RestCommand::ListDocumentMembers { document_id },
+            }] if *id == asked && *document_id == meta
+        ),
+        "got {sent:?}"
+    );
+}
+
 /// A picture uploads without the text its file holds, its
 /// pixels untouched. A file of another kind, or one that only starts as a
 /// picture does, uploads whole.

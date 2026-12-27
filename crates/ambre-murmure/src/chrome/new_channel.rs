@@ -281,7 +281,7 @@ impl MurmureRelay {
     }
 
     /// The name of `space` as the page shows it.
-    fn space_name(&self, space: Id<Space>) -> String {
+    pub(super) fn space_name(&self, space: Id<Space>) -> String {
         self.sidebar
             .with(|s| {
                 s.space_heads()

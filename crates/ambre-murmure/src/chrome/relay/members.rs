@@ -11,14 +11,15 @@ use leptos::prelude::*;
 use std::collections::HashSet;
 
 impl MurmureRelay {
-    /// Whether the channel the pane shows is a public channel of a space,
-    /// whose members the member list shows.
+    /// Whether the pane shows a channel, whose members the member list
+    /// shows (`MURMURE-978`).
     pub fn has_members(&self) -> Signal<bool> {
         let (sidebar, pane) = (self.sidebar, self.pane);
         Signal::derive(move || {
-            pane.get()
-                .shown_channel()
-                .is_some_and(|channel| sidebar.with(|s| s.public_space_of(channel).is_some()))
+            pane.get().shown_channel().is_some_and(|channel| {
+                sidebar
+                    .with(|s| s.place_of(channel).is_some() || s.public_space_of(channel).is_some())
+            })
         })
     }
 
@@ -154,7 +155,7 @@ impl MurmureRelay {
             let me = me.get();
             let mut seen: HashSet<Id<User>> = in_channel.with(|m| {
                 m.get(&channel)
-                    .map(|listed| listed.keys().copied().collect())
+                    .map(|listed| listed.iter().map(|row| row.user_id).collect())
                     .unwrap_or_default()
             });
             seen.extend(me);
@@ -201,7 +202,7 @@ impl MurmureRelay {
     fn in_channel(&self, channel: Id<Channel>, user: Id<User>) -> bool {
         self.channel_members.with_untracked(|m| {
             m.get(&channel)
-                .is_some_and(|listed| listed.contains_key(&user))
+                .is_some_and(|listed| listed.iter().any(|row| row.user_id == user))
         })
     }
 
@@ -213,7 +214,12 @@ impl MurmureRelay {
     ) -> Vec<(Id<User>, ambre_core::Validated<ambre_core::DisplayName>)> {
         self.channel_members.with_untracked(|m| {
             m.get(&channel)
-                .map(|listed| listed.iter().map(|(u, n)| (*u, n.clone())).collect())
+                .map(|listed| {
+                    listed
+                        .iter()
+                        .map(|row| (row.user_id, row.display_name.clone()))
+                        .collect()
+                })
                 .unwrap_or_default()
         })
     }

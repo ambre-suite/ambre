@@ -11,6 +11,8 @@ mod dialogs;
 mod handler;
 /// The channel and thread headers, and the member list.
 mod header;
+/// The panel that lists the members of a channel.
+mod member_list;
 /// The dialog that creates a channel, and the card of a new private one.
 mod new_channel;
 /// The panels that float over the canvas.
@@ -38,7 +40,8 @@ pub use dialogs::{
     ChannelMentionConfirm, DeleteConfirm, LinkConfirm, LinkTarget, UnprovenThreadsConfirm,
 };
 pub use handler::MurmureHandler;
-pub use header::{ChannelHeader, InviteControl, MemberList, ThreadHeader};
+pub use header::{ChannelHeader, InviteControl, ThreadHeader};
+pub use member_list::MemberList;
 pub use new_channel::{ChannelReady, NewChannelDialog};
 pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts};
 pub use quiet::ChannelQuiet;

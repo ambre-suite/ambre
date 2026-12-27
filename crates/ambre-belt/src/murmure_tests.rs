@@ -791,8 +791,10 @@ pub(crate) async fn message_member(page: &Page, name: &str) {
                 "const m = [...document.querySelectorAll('.murmure-member-open')] \
                    .find(b => b.querySelector('.murmure-member-name')?.textContent === {name}); \
                  if (m) {{ m.click(); return true; }} \
-                 const t = document.querySelector('.murmure-members-toggle'); \
-                 if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); \
+                 const tab = document.querySelector('.murmure-members [aria-checked=\"false\"]'); \
+                 if (tab) tab.click(); \
+                 else if (!document.querySelector('.murmure-members')) \
+                   document.querySelector('.murmure-members-toggle')?.click(); \
                  return false;"
             ),
             STEP,

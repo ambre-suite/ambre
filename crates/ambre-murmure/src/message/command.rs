@@ -46,6 +46,11 @@ pub enum MurmureCommand {
         /// about (`MURMURE-231`). [`Confirmation::Unconfirmed`] on a first send.
         confirmed: Confirmation,
     },
+    /// List the members of the channel afresh, checked against its signed log
+    /// (`SYNC-103`). The answer is the `DocumentMembers` of request `id`.
+    ListMembers {
+        id: ambre_core::Seq<ambre_bus::Request>,
+    },
     /// Load the final segment listed before `segment`, because the view
     /// scrolled past the oldest message it holds (`MURMURE-023`).
     LoadOlder { segment: Id<Segment> },
@@ -194,6 +199,7 @@ impl MurmureCommand {
             // The removal it runs again writes the log of the `meta`.
             | Self::EraseUnproven { .. } => true,
             Self::LoadOlder { .. }
+            | Self::ListMembers { .. }
             | Self::FetchFile { .. }
             | Self::ShowPicture { .. }
             | Self::MarkRead
@@ -219,7 +225,7 @@ impl ambre_bus::Mutation for MurmureCommand {
     /// each tick period, and the typing indicator on the next key. Every
     /// other command carries intent the user gave once, or the view records
     /// it as asked before it leaves. A picture, a load of older messages, a
-    /// read mark, a retry and a fetch are such requests. The match is
+    /// list, a read mark, a retry and a fetch are such requests. The match is
     /// exhaustive, so a new command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
@@ -240,6 +246,7 @@ impl ambre_bus::Mutation for MurmureCommand {
             | Self::Reply { .. }
             | Self::Retry { .. }
             | Self::SeekRoot { .. }
+            | Self::ListMembers { .. }
             | Self::UploadFile { .. }
             | Self::FetchFile { .. }
             | Self::ShowPicture { .. }

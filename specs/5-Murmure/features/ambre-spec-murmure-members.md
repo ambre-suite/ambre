@@ -23,6 +23,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-897` | `INV` | The `@` list MUST show the handle beside a name that another member of the channel holds, letter case aside. | this spec section 3; `MURMURE-551`, `MURMURE-896` | `ambre_murmure::ui::mention_list::tests::the_list_shows_the_handle_beside_a_name_two_members_hold` -- two members of one name each show a handle, and a third name stays bare | none | verified |
 | `MURMURE-442` | `OBS` | The member list MUST mark each member as online or offline. | this spec section 3 | `ambre_app::shell::murmure_regions::the_member_list_shows_each_member_by_name_initials_and_presence` -- browser tier, an online and an offline member each carry their mark and its word | none | verified |
 | `MURMURE-443` | `OBS` | Each presence state MUST differ from the others in shape as well as in colour. | this spec section 3; `ambre-spec-accessibility.md` | `ambre_app::shell::murmure_regions::the_presence_marks_differ_in_shape_as_well_as_in_colour` -- browser tier, the computed style reads a filled dot online and a hollow ring offline, in two colours | none | verified |
+| `MURMURE-975` | `INV` | A member of a channel that no signed entry vouches for MUST show apart from the members who read it. | this spec section 3, who reads a channel; `SYNC-103`, `SYNC-108` | `ambre_murmure::ui::channel_members_form_state::tests::a_row_the_log_does_not_vouch_for_never_counts_as_a_reader` -- an unverified and a revoked row, whatever their role; `ambre_app::shell::murmure_regions::a_private_channel_says_who_reads_it_and_sets_an_unsigned_row_apart` -- wasm tier: the row carries its mark, and the sentence warns | none | verified |
+| `MURMURE-976` | `OBS` | The member list of a channel MUST say who can read the channel. | this spec section 3, who reads a channel; `MURMURE-975` | `ambre_murmure::ui::channel_members_form_state::tests::the_sentence_says_who_reads` -- a public channel, a private one and a direct message, alone, two and more; `ambre_app::shell::murmure_regions::a_private_channel_says_who_reads_it_and_sets_an_unsigned_row_apart` -- wasm tier: a private channel; `ambre_app::shell::murmure_regions::a_public_channel_and_a_direct_message_say_who_reads_them` -- wasm tier: the two others; `ambre_belt::murmure::tests::private_channel::a_private_channel_shows_to_the_member_invited_alone` -- browser tier: two members read that they alone hold the key | none | verified |
+| `MURMURE-977` | `OBS` | A member list of a channel that did not load MUST show no member of an older answer. | this spec section 3, who reads a channel; `MURMURE-975` | `ambre_murmure::ui::channel_members_form_state::tests::a_failed_listing_hides_the_older_rows_until_an_answer`; `ambre_murmure::ui::channel_members_form_state::tests::a_failure_shows_for_the_last_request_alone` -- random answers and failures; `ambre_app::shell::murmure_regions::a_member_list_that_did_not_load_names_nobody_and_retries` -- wasm tier: the failure names nobody, and Retry asks again | none | verified |
+| `MURMURE-978` | `OBS` | The header of a private channel or a direct message MUST offer the list of its members. | this spec section 4; `MURMURE-441` | `ambre_app::shell::murmure_regions::a_private_channel_says_who_reads_it_and_sets_an_unsigned_row_apart` -- wasm tier; `ambre_app::shell::murmure_regions::a_public_channel_and_a_direct_message_say_who_reads_them` -- wasm tier; `ambre_logic::channels::tests::the_members_of_a_channel_are_listed_on_its_meta` -- the list comes from the document that holds the key | none | verified |
 | `MURMURE-519` | `OBS` | The member list opened from a channel MUST mark the members who watch that channel, and only while they watch it. | this spec section 3; `MURMURE-126`; `MURMURE-127` | `ambre_app::shell::murmure_regions::the_member_list_marks_who_watches_the_channel` -- browser tier, a member watching and this user carry the mark, the list of another channel marks this user alone, and the mark leaves with the watcher | none | verified |
 | `MURMURE-520` | `OBS` | The mark of a member in the channel MUST differ in shape from the online and offline marks. | this spec section 3; `MURMURE-443` | `ambre_app::shell::murmure_regions::the_mark_of_the_channel_differs_in_shape_from_the_others` -- browser tier, the computed style reads a dot inside a ring, in a colour of its own | none | verified |
 | `MURMURE-444` | `INV` | The presence of a member in a space MUST ride the ephemerals of the space document. | this spec section 3; `ambre-spec-presence.md`; `ZK-005` | `ambre_logic::spaces::tests::opening_a_space_sends_this_users_presence_on_its_document_alone` -- the one sample goes on the space document, which the Sync worker seals under its key | none | verified |
@@ -74,7 +78,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   (`ambre-spec-budgets.md section 8`). Each picture costs the avatar row of its section 6.
 * **Boundary.** the presence sample is sealed under the key of the space document (`ZK-005`). The
   relay learns the member list and the display names it already holds (`ZK-018`).
-* **Verification.** 21 `verified`, 5 `unimplemented`. The engine and the Logic thread hold the list,
+* **Verification.** 25 `verified`, 5 `unimplemented`. The engine and the Logic thread hold the list,
   the presence and the filter. The browser tier draws the list beside a channel, with its watchers
   marked. A member chosen there or in the palette opens a direct message.
 
@@ -109,6 +113,10 @@ that cross, the later one stands.
 
 The space asks for no rows of its own (`MURMURE-472`): it keeps the reading the subscription
 makes (`SYNC-150`), even while it opens.
+
+**Who reads a channel.** The list of a channel comes from the signed log of its `meta`, walked on
+the device (`SYNC-103`). A row the log vouches for holds the key. The panel asks for a fresh list
+each time it opens. A public channel names those who joined it, then the space, which reads it too.
 
 **Presence in a space.** Each client that holds a space open sends one presence sample on the space
 document, once per refresh period of `ambre-spec-budgets.md section 8`. The sample is an ephemeral
@@ -156,7 +164,7 @@ the member reads it (`ambre-spec-user-settings.md`). A connection copies it into
 
 | Trigger | Behaviour |
 |---|---|
-| the members button of the header of a channel in a space | the member list of the space opens in the right column, and closes on a second press (`ambre-spec-murmure-layout.md`) (`MURMURE-441`) |
+| the members button of the header of a channel | who reads the channel, in the right column, and closes on a second press (`MURMURE-976`). A public channel has a second list, the members of its space (`MURMURE-441`) |
 | typing in the filter of the member list | the list keeps the members whose display name matches (`MURMURE-453`) |
 | typing in the palette | the matching members follow the channels and the direct messages (`MURMURE-452`) |
 | choosing a member, in the list or in the palette | the direct message with that member opens, created on first use (`MURMURE-455`) |
@@ -178,9 +186,6 @@ the member reads it (`ambre-spec-user-settings.md`). A connection copies it into
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **A private channel or a direct message lists no members.** The list shows the members of the
-  space, so its button shows on a channel in a space alone. The members of a channel wait on the
-  `The members of a channel` Story (`ambre-roadmap.md` E5).
 * **Do not disturb is not ruled.** It changes who a notification wakes, so it waits on the
   notification design (`ambre-spec-murmure-notifications.md`).
 * **A space of thousands of members is not ruled.** The list and the presence scale with the

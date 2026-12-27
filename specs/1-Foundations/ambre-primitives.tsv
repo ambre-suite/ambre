@@ -467,6 +467,14 @@ ambre-docx | src/write/styles.rs | crate::write::styles | role_style(written) | 
 ambre-docx | src/write/styles.rs | crate::write::styles | taken_ids() | ret | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
 ambre-docx | src/write/styles.rs | crate::write::styles | alignment_value() | ret | &'static str	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/bands.rs | crate::bands | chain(id) | param | Option<&str>	foreign-api	the style id a paragraph names, as the file spells it, matched against WordStyle.id
+ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | MemberRow.choose | field | Option<(Callback<()>,&'static str)>	free-text	the verb of the row, titled on its button
+ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | Watching::of(here) | param | bool	generic	predicate result, whether the set of the watchers holds the member
+ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | claim_words() | ret | (String,String)	free-text	the sentence a person reads: its first words, then the rest
+ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | claim_words(name) | param | &str	free-text	the name of the channel as the header reads it
+ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | claim_words(space) | param | &str	free-text	the name of the space as the switcher reads it, empty for a direct message
+ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | doubt_of() | ret | Option<(&'static str,&'static str)>	free-text	the closed set's display label, and what it means
+ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | message_member() | ret | Option<(Callback<()>,&'static str)>	free-text	the verb of the row, titled on its button
+ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | role_word() | ret | &'static str	free-text	the closed set's display label
 ambre-murmure | src/chrome/new_channel.rs | crate::chrome::new_channel | MurmureRelay::space_name() | ret | String	free-text	the name of a space a person reads in the dialog, or the words of a space with none
 ambre-murmure | src/chrome/new_channel.rs | crate::chrome::new_channel | open_label() | ret | &'static str	free-text	the closed set's display label
 ambre-murmure | src/message/content.rs | crate::message::content | Attachment.name | field | String	free-text	file name as the author's file system gave it
@@ -495,6 +503,9 @@ ambre-murmure | src/ui/channel_form_state.rs | crate::ui::channel_form_state | S
 ambre-murmure | src/ui/channel_form_state.rs | crate::ui::channel_form_state | State::is_refused() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/channel_form_state.rs | crate::ui::channel_form_state | State::is_waiting() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/channel_form_state.rs | crate::ui::channel_form_state | State::name() | ret | &str	free-text	the name a person types, drawn back in its field
+ambre-murmure | src/ui/channel_members_form_state.rs | crate::ui::channel_members_form_state | Msg::QueryTyped.0 | field | String	free-text	the text of the filter as the DOM hands it
+ambre-murmure | src/ui/channel_members_form_state.rs | crate::ui::channel_members_form_state | State.query | field | String	free-text	the words of the filter, which never leave the page
+ambre-murmure | src/ui/channel_members_form_state.rs | crate::ui::channel_members_form_state | State::query() | ret | &str	free-text	the words of the filter, drawn back in its field
 ambre-odt | src/package.rs | crate::package | <PackagePictures<'_,'_> as read::Pictures>::picture(path) | param | &str	foreign-api	a part path of the OpenDocument package, as the file spells it
 ambre-odt | src/error.rs | crate::error | OdtError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
 ambre-odt | src/package.rs | crate::package | part_name(name) | param | &str	foreign-api	a part path of the OpenDocument package, as the file spells it
@@ -1631,7 +1642,6 @@ ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | Sear
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | SearchGroup.matches | field | Vec<(MessageRef,String)>	free-text	text, label or user content
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | coverage() | ret | String	free-text	text, label or user content
 ambre-murmure | src/chrome/channel_list.rs | crate::chrome::channel_list | entry_view(unnamed) | param | &'static str	free-text	text, label or user content
-ambre-murmure | src/chrome/header.rs | crate::chrome::header | member_view(choose) | param | Option<(Callback<()>,&'static str)>	free-text	text, label or user content
 ambre-murmure | src/chrome/shell.rs | crate::chrome::shell | panel_label() | ret | &'static str	free-text	text, label or user content
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | segments() | ret | String	free-text	text, label or user content
 ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::invite_to_space(email) | param | String	free-text	the text of the invite field as the DOM hands it, blank included; the Email is built from it inside, trimmed

@@ -249,6 +249,7 @@ impl<D> Runtime<D> {
             | MurmureCommand::Tick { .. }
             | MurmureCommand::Typing { .. }
             | MurmureCommand::Retry { .. }
+            | MurmureCommand::ListMembers { .. }
             | MurmureCommand::FetchFile { .. }
             | MurmureCommand::ShowPicture { .. }
             | MurmureCommand::EraseUnproven { .. }
@@ -364,6 +365,13 @@ impl<D> Runtime<D> {
                 self.ask(SyncCommand::Rest {
                     id,
                     cmd: RestCommand::UploadMedia { document_id, data },
+                });
+            }
+            MurmureCommand::ListMembers { id } => {
+                let document_id = channel.meta_id().document_id();
+                self.ask(SyncCommand::Rest {
+                    id,
+                    cmd: RestCommand::ListDocumentMembers { document_id },
                 });
             }
             MurmureCommand::FetchFile { id, media_ref } => {

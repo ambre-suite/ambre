@@ -56,7 +56,7 @@ pub struct MurmureRelay {
     /// The channels this page asked the Logic thread to open.
     pub(super) opened: RwSignal<HashSet<Id<Channel>>>,
     /// The member list of each open space, as its last event drew it.
-    pub(super) members: RwSignal<HashMap<Id<Space>, Vec<MemberView>>>,
+    pub(in crate::chrome) members: RwSignal<HashMap<Id<Space>, Vec<MemberView>>>,
     /// This user, once the session names them. The palette never offers a
     /// direct message with oneself.
     pub(in crate::chrome) me: RwSignal<Option<Id<User>>>,
@@ -65,16 +65,13 @@ pub struct MurmureRelay {
     /// The member whose key was fetched for an invite, and the channel it
     /// goes into. The answer becomes that invite, not a direct message.
     pub(super) inviting: RwSignal<Option<(Id<User>, Id<Channel>)>>,
-    /// The members of each open channel by name, as the Logic thread last
-    /// listed them. The invite control offers none of them, and the `@`
-    /// list offers them all (`MURMURE-551`).
-    #[expect(
-        clippy::type_complexity,
-        reason = "each `Id<_>` names its kind, and no alias may hide it"
-    )]
-    pub(super) channel_members: RwSignal<
-        HashMap<Id<Channel>, HashMap<Id<User>, ambre_core::Validated<ambre_core::DisplayName>>>,
-    >,
+    /// The members of each open channel, as the Logic thread last listed
+    /// them. The invite control offers none of them, the `@` list offers them
+    /// all (`MURMURE-551`), and the panel says who reads (`MURMURE-975`).
+    pub(in crate::chrome) channel_members:
+        RwSignal<HashMap<Id<Channel>, Vec<ambre_bus::MemberInfo>>>,
+    /// The panel that lists them.
+    pub(in crate::chrome) members_panel: RwSignal<crate::ui::channel_members_form_state::State>,
     /// The `@` list a region of the page shows, `None` while none is open
     /// (`MURMURE-555`).
     pub mentions: RwSignal<Option<MentionList>>,
@@ -188,6 +185,7 @@ impl MurmureRelay {
             search: RwSignal::new(SearchBox::default()),
             inviting: RwSignal::new(None),
             channel_members: RwSignal::new(HashMap::new()),
+            members_panel: RwSignal::new(crate::ui::channel_members_form_state::State::default()),
             mentions: RwSignal::new(None),
             picked: RwSignal::new(None),
             mark_bar: RwSignal::new(None),

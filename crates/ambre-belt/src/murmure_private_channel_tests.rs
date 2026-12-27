@@ -29,8 +29,8 @@ async fn tap(page: &Page, selector: &str) {
 
 /// `MURMURE-969`, `MURMURE-971`, `MURMURE-972`: Ada creates a private channel
 /// from the `+` of the private group, and writes in it. Bob is a member of the
-/// space, and sees nothing of it. She invites him from the card, and he reads
-/// what she wrote before.
+/// space, and sees nothing of it. She invites him, and he reads what she wrote
+/// before. The member list of each names the two of them (`MURMURE-976`).
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -94,4 +94,18 @@ async fn a_private_channel_shows_to_the_member_invited_alone() {
     read_latest(&bob_page, CHANNEL, "Before the invite").await;
     send(&bob_page, CHANNEL, "Now I read it").await;
     read_latest(&ada_page, CHANNEL, "Now I read it").await;
+
+    // Each of them reads who holds the key, from the log their page walked.
+    for page in [&ada_page, &bob_page] {
+        tap(page, ".murmure-members-toggle").await;
+        page.browser
+            .wait_for(
+                "the two who hold the key",
+                "return document.querySelector('.murmure-members-claim') \
+                   ?.textContent.includes('Only these 2 people hold the key of budget.') \
+                   && document.querySelectorAll('.murmure-members-signed li').length === 2;",
+                STEP,
+            )
+            .await;
+    }
 }

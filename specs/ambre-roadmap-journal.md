@@ -1316,6 +1316,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A picture pastes into a message | MVP | the composer takes the text of a paste alone, so a screenshot is saved to a file and attached. A picture or a file of the clipboard becomes an attachment of the draft, in a channel, a direct message and a thread, and a file dropped on a thread lands there. Done when a row binding each reads `verified` |
 | `[x]` The hover bar of a message | MVP | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, laid over the hovered row, reads the same command table, and a phone keeps its long press. Done when a row binding each reads `verified` |
 | `[x]` A user creates a private channel | MVP | the form creates a public channel alone, although the engine seals a private one. The form asks which of the two, and says who will read it. Done when a row binding each reads `verified` |
+| `[x]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
 
 ### Import and export
 
