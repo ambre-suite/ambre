@@ -5130,6 +5130,53 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
+/* The replies of a cell: the name, the day, the word that says a reply was
+   corrected, and the button of its author (`TRAME-UI-338`, `TRAME-UI-340`). */
+.ambre-trame-comments,
+.ambre-trame-comment-thread,
+.ambre-trame-comment-new,
+.ambre-trame-comment-reply {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.ambre-trame-comment-reply {
+    gap: var(--space-1);
+}
+
+.ambre-trame-comment-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: var(--font-small);
+}
+
+.ambre-trame-comment-author {
+    font-weight: 600;
+}
+
+.ambre-trame-comment-day,
+.ambre-trame-comment-edited {
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+}
+
+.ambre-trame-comment-edit {
+    margin-inline-start: auto;
+}
+
+.ambre-trame-comment-text {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.ambre-trame-comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
 /* A name of the panel: the press that goes to its cells (`TRAME-UI-313`). */
 .ambre-trame-name-go {
     display: flex;

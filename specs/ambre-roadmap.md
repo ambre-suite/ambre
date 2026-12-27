@@ -174,7 +174,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A user corrects a comment of a document | MVP | the author of a message corrects it in the review of Prose, and nothing says that it was edited. The thread view of Trame and of Toile offers no edit. The author corrects their comment or their reply from the thread in the three applications, and it says that it was edited. Done when a row binding each reads `verified` |
 | `[ ]` A sheet colours its cells by their values | MVP | the engine stores scales of two and three colours, bars in the cells and the highest or lowest values, and an import alone brings one. The panel of the conditional formats creates and edits each. Done when a row binding each reads `verified` |
 | `[ ]` A paragraph offers every setting it stores | MVP | the engine keeps a paragraph with the next, keeps its lines together, sets an exact line, the dots before a tab stop and six heading levels, and no control sets them. The inner borders of a table have none either, in Prose and in Trame. Done when a row binding each reads `verified` |
 | `[ ]` The last stored choices get their control | MVP | the engine writes the date of a header in three formats, and joins two shapes by what they do not share. The page offers one format and no such join. Done when a row binding each reads `verified` |

@@ -3534,12 +3534,126 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
     ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
 }
 
+/// The context panel over the cell of `selection`, holding `threads`. What
+/// its comments section asks lands in `sent`.
+fn comments_panel(
+    threads: RwSignal<Vec<ambre_trame::message::CellThread>>,
+    selection: RwSignal<ambre_trame::ui::panel::PanelSelection>,
+    sent: RwSignal<Vec<ambre_trame::ui::comments::CommentIntent>>,
+) -> web_sys::Element {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
+            on_rename: Callback::new(|_| {}),
+            threads,
+            on_comment: Callback::new(move |intent| sent.update(|all| all.push(intent))),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    })
+}
+
+/// `TRAME-UI-341`: a reply of another user lands in an open thread. The reply
+/// and the correction under way keep their words, and the field its focus.
+#[wasm_bindgen_test]
+async fn a_reply_of_a_peer_leaves_what_the_user_types() {
+    use ambre_core::id::{Thread, User};
+    use ambre_core::{Authored, Instant, PeerId, ThreadState};
+    use ambre_trame::message::{CellPos, CellReply, CellThread, ReplyId, ReplyOwner};
+    use ambre_trame::ui::comments::CommentIntent;
+    let at = CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1));
+    let reply = |n: u64, owner: ReplyOwner, text: &str| CellReply {
+        id: ReplyId {
+            peer: PeerId::new(n),
+            counter: ambre_core::OpCounter::new(0),
+        },
+        author: None,
+        user: Id::<User>::mint(),
+        owner,
+        created_at: Instant::<Authored>::new(0),
+        edited_at: None,
+        text: text.to_owned(),
+    };
+    let mine = reply(1, ReplyOwner::Me, "tipo");
+    let thread = CellThread {
+        id: Id::<Thread>::mint_from(PeerId::new(1), ambre_core::IdCounter::ZERO),
+        at: Some(at),
+        state: ThreadState::Open,
+        replies: vec![mine.clone()],
+    };
+    let threads = RwSignal::new(vec![thread.clone()]);
+    let selection = RwSignal::new(ambre_trame::ui::panel::PanelSelection {
+        active: at,
+        ..Default::default()
+    });
+    let sent = RwSignal::new(Vec::<CommentIntent>::new());
+    let container = comments_panel(threads, selection, sent);
+    leptos::task::tick().await;
+    let answer: web_sys::HtmlInputElement = container
+        .query_selector(".ambre-trame-comment-answer")
+        .unwrap()
+        .expect("the reply field")
+        .dyn_into()
+        .unwrap();
+    answer.set_value("half a rep");
+    let input = web_sys::Event::new("input").unwrap();
+    answer.dispatch_event(&input).unwrap();
+    button(&container, ".ambre-trame-comment-edit").click();
+    leptos::task::tick().await;
+    let field: web_sys::HtmlTextAreaElement = container
+        .query_selector(".ambre-trame-comment-correction")
+        .unwrap()
+        .expect("the field of the correction")
+        .dyn_into()
+        .unwrap();
+    assert_eq!(field.value(), "tipo");
+    field.set_value("typ");
+    field
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+
+    threads.update(|all| all[0].replies.push(reply(2, ReplyOwner::Another, "ok")));
+    leptos::task::tick().await;
+    let edits = container
+        .query_selector_all(".ambre-trame-comment-edit")
+        .unwrap();
+    assert_eq!(edits.length(), 1, "the reply of another user has no Edit");
+    assert!(field.is_connected() && answer.is_connected());
+    assert_eq!(field.value(), "typ");
+    assert_eq!(answer.value(), "half a rep");
+    assert!(
+        field.matches(":focus").unwrap(),
+        "the field keeps the caret"
+    );
+
+    button(&container, ".ambre-trame-comment-save").click();
+    assert!(
+        sent.get_untracked()
+            == [CommentIntent::Edit {
+                thread: thread.id,
+                reply: mine.id,
+                text: "typ".to_owned(),
+            }]
+    );
+}
+
 /// `TRAME-UI-222`: the comments section shows the threads of the active
 /// cell under their names, and no other. Its field opens a thread, and a
 /// thread's buttons resolve it and delete it.
 #[wasm_bindgen_test]
 async fn the_comments_section_shows_the_threads_of_the_active_cell() {
-    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     use ambre_core::id::{Thread, User};
     use ambre_core::{Authored, DisplayName, Instant, ThreadState, Validated};
     use ambre_trame::message::{CellPos, CellReply, CellThread, ReplyId, ReplyOwner};
@@ -3572,27 +3686,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
         ..panel::PanelSelection::default()
     });
     let sent = RwSignal::new(Vec::<CommentIntent>::new());
-    let container = mount_in_container(move || {
-        let content = chrome::trame_panel(chrome::TramePanelSignals {
-            style: StyleState::new(),
-            theme: RwSignal::new(ambre_canvas::Theme::Light),
-            on_command: Callback::new(|_| {}),
-            on_style: Callback::new(|_| {}),
-            on_link: Callback::new(|_| {}),
-            selection,
-            sheet: RwSignal::new(None),
-            sheets: RwSignal::new(Vec::new()),
-            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
-            on_size: Callback::new(|_| {}),
-            on_rename: Callback::new(|_| {}),
-            threads,
-            on_comment: Callback::new(move |intent| sent.update(|all| all.push(intent))),
-            data: chrome::DataSignals::new(),
-            on_data: Callback::new(|_| {}),
-        });
-        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
-        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
-    });
+    let container = comments_panel(threads, selection, sent);
     leptos::task::tick().await;
     let section = format!(
         ".ambre-ctx-section[data-section=\"{}\"]",

@@ -77,12 +77,16 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-224` | `OBS` | The comments section MUST NOT send a comment or a reply whose text is blank. | this spec section 4 | `ambre_trame::ui::comments::tests::each_control_becomes_its_comment_command` -- a blank comment and an empty reply become no command, and each other press its command | none | verified |
 | `TRAME-UI-225` | `OBS` | The context menu of a cell MUST end on Comment, which shows the panel, opens its comments section and puts the caret in its comment field. | this spec section 4; `CHROME-215` | `ambre_trame::ui::commands::tests::the_cell_menu_lists_the_rows_of_the_mockup` -- the last group of the cell menu; `ambre_trame::ui::panel::tests::the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel` -- the comments section reaches the entry; `ambre_app::shell::trame_entries::a_thread_lives_from_its_entry_to_its_deletion` | none | verified |
 | `TRAME-UI-223` | `OBS` | The marks and the panel MUST show the comments as they stand after a change of a peer, a sort or a move. | this spec section 4 | `ambre_trame::logic::comments::tests::a_peer_change_sends_the_threads_again` -- a peer's thread and a peer's insert send the threads, placed again; `ambre_trame::logic::comments::tests::a_window_answer_sends_the_threads_only_after_a_change` -- a window answer sends them once per change | none | verified |
+| `TRAME-UI-338` | `OBS` | The comments section MUST offer to correct each reply of the user, and no other reply. | this spec section 4; `TRAME-FEAT-108` | `ambre_app::shell::trame_entries::the_author_corrects_their_reply` -- from Comment to the new text; `ambre_trame::tests::chrome_ui::a_reply_of_a_peer_leaves_what_the_user_types` -- one Edit button for two replies; `ambre_trame::ui::comment_edit_form_state::tests::a_save_sends_the_new_text_of_that_reply` | none | verified |
+| `TRAME-UI-339` | `OBS` | The comments section MUST NOT send a correction that is blank, unchanged or given up. | this spec section 4; `TRAME-FEAT-110` | `ambre_trame::ui::comment_edit_form_state::tests::a_blank_unchanged_or_dismissed_correction_sends_nothing`; `ambre_app::shell::trame_entries::the_author_corrects_their_reply` -- Save is off on a blank text, and Escape keeps the reply | none | verified |
+| `TRAME-UI-340` | `OBS` | A corrected reply MUST read "edited" beside its day. | this spec section 4; `TRAME-FEAT-109` | `ambre_app::shell::trame_entries::the_author_corrects_their_reply` | none | verified |
+| `TRAME-UI-341` | `INV` | A reply of another user MUST leave what the user types in the same thread, and the focus of the field, as they are. | this spec section 4; `CHROME-695` | `ambre_trame::tests::chrome_ui::a_reply_of_a_peer_leaves_what_the_user_types` -- a reply lands over a half-typed reply and an open correction | none | verified |
 
 * **Budget.** none of its own yet. The sheet sends its threads to the view only when the workbook
   changed since the last send, so a scroll sends none.
 * **Boundary.** none of its own: a comment is document content, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 28 `verified`.
+* **Verification.** 32 `verified`.
 
 ---
 
@@ -157,6 +161,7 @@ reached a thread or a commented line. A window answer carries them once the work
 |---|---|
 | the comment field of the context panel, then Enter | a thread on the active cell (`TRAME-FEAT-058`) |
 | the reply field of a thread | a reply, and a reopen when the thread was resolved (`TRAME-FEAT-061`, `TRAME-FEAT-066`) |
+| Edit, beside a reply of the user | turns its text into a field. Enter or Save sends the correction, Escape or Cancel gives it up (`TRAME-UI-338`, `TRAME-UI-339`) |
 | the resolve control of a thread | resolves it, or reopens it (`TRAME-FEAT-063`) |
 | the delete control of a thread | removes it (`TRAME-FEAT-064`) |
 | Comment, in the context menu of a cell or the palette | shows the panel and its comments section, the comment field focused (`TRAME-UI-225`) |
@@ -164,11 +169,11 @@ reached a thread or a commented line. A window answer carries them once the work
 **The mark** is a small triangle in the top-right corner of a cell that holds an open thread
 (`TRAME-UI-221`). A resolved thread shows no mark.
 
-**The panel section** lists the threads of the active cell, each reply under its author, and a field
-that comments on the cell (`TRAME-UI-222`). It holds no state of its own: it shows what the last
-`SheetComments` said. It shows over a cell that holds a thread, after the data sections and before
-Sheet (`CHROME-436`). Comment and the "+" row open it over any other cell, so Comment finds its
-field in the page. A blank text sends nothing (`TRAME-UI-224`).
+**The panel section** lists the threads of the active cell, and a field that comments on it
+(`TRAME-UI-222`). Each reply stands under its author and its day. It holds the texts being typed and nothing
+else: the rest is what the last `SheetComments` said. It shows over a cell that holds a thread, after
+the data sections and before Sheet (`CHROME-436`). Comment and the "+" row open it over any other
+cell, so Comment finds its field in the page. A blank text sends nothing (`TRAME-UI-224`).
 
 ---
 
@@ -187,7 +192,6 @@ field in the page. A blank text sends nothing (`TRAME-UI-224`).
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **A reply cannot be deleted alone.** The thread is deleted whole, by anyone.
-* **No screen corrects a reply yet.** The engine holds the command (`TRAME-FEAT-108`).
 * **The creation bar offers no comment yet.** It lands with its own story, which needs this one.
 * **Nothing says who may comment.** A viewer's rights over a thread are a permission question no row
   covers (`ambre-spec-membership.md`).
