@@ -119,8 +119,15 @@ impl ProseUiState {
         if let Some(index) = self.flow_index(&tree_id(block)) {
             return Some((index, None));
         }
-        let seat = self.cell_seats.iter().find(|seat| seat.block == block)?;
+        let seat = self.unloaded_seat(block)?;
         Some((self.flow_index(&seat.table)?, Some(seat.place)))
+    }
+
+    /// Where `block` sat in its table, while that table is not loaded. A
+    /// table in view says itself what it holds: a merge may hide the cell.
+    pub(super) fn unloaded_seat(&self, block: BlockId) -> Option<CellSeat> {
+        let seat = self.cell_seats.iter().find(|seat| seat.block == block)?;
+        (!self.shaped.tables.contains_key(&seat.table)).then_some(*seat)
     }
 
     /// Remember where the ends of the selection sit in their tables, before

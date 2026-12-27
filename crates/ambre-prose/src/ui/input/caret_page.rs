@@ -92,7 +92,7 @@ impl ProseUiState {
     /// of text (`PROSE-UI-698`).
     fn reads_beside(&self, input: &ProseInput) -> bool {
         let caret = self.cursor.filter(|caret| caret.anchor.is_some());
-        let in_cell = caret.is_some_and(|c| self.flow_index(&tree_id(c.block_id)).is_none());
+        let in_cell = caret.is_some_and(|caret| self.unloaded_seat(caret.block_id).is_some());
         let edits = matches!(
             input,
             ProseInput::Text(_)
