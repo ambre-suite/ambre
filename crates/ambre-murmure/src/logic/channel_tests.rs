@@ -6,7 +6,9 @@ use ambre_bus::Char;
 use ambre_core::index::Span;
 use std::collections::{HashMap, HashSet};
 
-use crate::message::{Mention, MentionTarget, MessageDraft, MurmureEvent, Notice, Unreadable};
+use crate::message::{
+    ChannelPlacing, Mention, MentionTarget, MessageDraft, MurmureEvent, Notice, Unreadable,
+};
 use ambre_bus::{Authored, Instant};
 use ambre_core::id::{Channel, Document, Id, Meta, Segment, User};
 use ambre_core::schema::SchemaError;
@@ -912,6 +914,48 @@ fn a_name_one_member_sets_reaches_every_member() {
         alice.name().as_ref().map(ambre_core::Validated::as_str),
         Some("holiday")
     );
+}
+
+/// `MURMURE-967`: Alice places a private channel, and Bob reads the topic and
+/// the category from its `meta`. An empty placing clears both. A public
+/// channel and a direct message take neither there.
+#[test]
+fn a_private_channel_holds_its_topic_and_its_category_for_its_members() {
+    let mut alice = ChannelState::create(
+        Id::<Channel>::mint(),
+        ChannelType::Private,
+        Some(&crate::logic::fit_name("offsite")),
+        NOW,
+    )
+    .expect("create")
+    .identify();
+    let mut bob = second_member(&alice);
+    let empty = ChannelPlacing::default();
+    assert_eq!(bob.placing(), empty);
+    let placed = ChannelPlacing {
+        topic: ambre_core::Validated::<ambre_bus::ChannelTopic>::parse("June in Lyon").ok(),
+        category: Some(Id::mint()),
+    };
+    for placing in [&placed, &empty] {
+        let delta = alice.place_private(placing).expect("place");
+        bob.apply_remote(alice.meta_id().document_id(), (&delta).into())
+            .expect("apply");
+        assert_eq!((&alice.placing(), &bob.placing()), (placing, placing));
+        assert_eq!(
+            bob.name().as_ref().map(ambre_core::Validated::as_str),
+            Some("offsite")
+        );
+    }
+    for kind in [ChannelType::Public, ChannelType::Direct] {
+        let mut other = ChannelState::create(Id::<Channel>::mint(), kind, None, NOW)
+            .expect("create")
+            .identify();
+        assert_eq!(
+            other.place_private(&placed),
+            Err(MurmureError::NotPrivate(other.channel_id()))
+        );
+        assert_eq!(other.placing(), empty);
+    }
 }
 
 #[test]

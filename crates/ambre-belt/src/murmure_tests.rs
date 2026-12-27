@@ -865,7 +865,7 @@ async fn a_direct_message_outlives_the_leave_of_its_creator() {
     open(&ada_page, &bob).await;
     read_latest(&ada_page, CHANNEL, "Words of Bob").await;
 
-    let space = last_asked("/api/spaces/", "/channels");
+    let space = last_invited_space();
     let direct = last_asked("/api/channels/", "/documents");
     bob_page
         .browser
@@ -906,6 +906,12 @@ async fn open_left_direct(page: &Page) {
         )
         .await;
     page.wait_canvas().await;
+}
+
+/// The space a page of this test last invited a member into. A page that only
+/// opens a space asks the relay nothing that names it.
+pub(crate) fn last_invited_space() -> String {
+    last_asked("/api/documents/", "/share")
 }
 
 /// The segment between `before` and `after` in the latest `/api` path a page
@@ -1105,16 +1111,8 @@ async fn three_clients_decode_each_others_sealed_audio_through_the_sfu() {
     // Carol leaves the channel: the log no longer holds her, and the others switch their
     // keys within the delay (`CALL-027`, `CALL-060`).
     // The leave goes through the Logic thread, which names the documents of the sealed
-    // `meta` (`SYNC-320`). The space is the one listed last, as the channel is.
-    let space = crate::serve::asked()
-        .iter()
-        .rev()
-        .find_map(|path| {
-            path.strip_prefix("/api/spaces/")?
-                .strip_suffix("/channels")
-                .map(str::to_owned)
-        })
-        .expect("a page listed the channels of its space");
+    // `meta` (`SYNC-320`).
+    let space = last_invited_space();
     let left = carol_page
         .browser
         .script(

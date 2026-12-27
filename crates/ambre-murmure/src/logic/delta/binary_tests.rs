@@ -305,6 +305,17 @@ fn the_writes_of_an_honest_member_pass() {
                     .expect("a write");
             }),
         ),
+        (
+            "a topic and a category",
+            Box::new(|d| {
+                let channel = schema::root_map(d, Root::Channel);
+                channel.insert("topic", "the offsite").expect("a write");
+                let category = Id::<ambre_core::id::Category>::mint();
+                channel
+                    .insert("category_id", category.to_string())
+                    .expect("a write");
+            }),
+        ),
     ];
     for (what, write) in honest {
         let payload = written(&doc, |d| write(d));

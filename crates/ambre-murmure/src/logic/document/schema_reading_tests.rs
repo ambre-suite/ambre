@@ -342,6 +342,15 @@ fn root_reading(
         (Root::Channel, DocumentKind::Meta) => match ChannelKey::parse(key?)? {
             ChannelKey::Name => Some(format!("named {:?}", reader.channel.name()?.as_str())),
             ChannelKey::Type => Some(format!("{:?}", reader.channel.channel_type()?)),
+            ChannelKey::Topic => {
+                let topic = reader.channel.placing().topic?;
+                Some(format!("about {:?}", topic.as_str()))
+            }
+            ChannelKey::Category => {
+                let category = reader.channel.placing().category?;
+                (stored.value == category.to_string().as_str().into())
+                    .then(|| "in the category it names".to_owned())
+            }
         },
         (Root::Segments, DocumentKind::Meta) => segment_reading(reader, stored),
         (Root::Pinned, DocumentKind::Meta) => pin_reading(reader, stored),

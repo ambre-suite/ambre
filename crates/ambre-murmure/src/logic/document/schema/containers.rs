@@ -125,6 +125,12 @@ ambre_core::crdt_names! {
     pub(crate) enum ChannelKey: FieldKey {
         Type = "type",
         Name = "name",
+        /// The topic of a private channel. The catalogue holds the one of a
+        /// public channel (`MURMURE-967`).
+        Topic = "topic",
+        /// The category of the space a private channel shows in, by its
+        /// identifier. Its members alone read it.
+        Category = "category_id",
     }
 }
 

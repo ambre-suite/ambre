@@ -8,7 +8,7 @@ use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::Sequence;
 use crate::logic::session::Session;
-use crate::message::{MurmureEvent, Unreadable};
+use crate::message::{ChannelPlacing, MurmureEvent, Unreadable};
 use ambre_bus::{ActivitySummary, Authored, Instant, Messages};
 use ambre_core::Count;
 use ambre_core::id::{Channel, Document, Id, Message, Meta, Segment};
@@ -692,6 +692,57 @@ impl ChannelState {
             delta: session.export(doc)?,
             event: MurmureEvent::Named { name },
         })
+    }
+
+    /// The topic of a private channel and its category, as its `meta` holds
+    /// them (`MURMURE-967`). A public channel reads none here: its catalogue
+    /// entry holds both. So does a value no build wrote.
+    pub fn placing(&self) -> ChannelPlacing {
+        let channel = crate::logic::document::schema::channel(&self.meta.doc);
+        ChannelPlacing {
+            topic: schema::string(&channel, ChannelKey::Topic).and_then(|text| {
+                ambre_core::Validated::<ambre_bus::ChannelTopic>::parse(text).ok()
+            }),
+            category: schema::string(&channel, ChannelKey::Category)
+                .and_then(|id| Id::<ambre_core::id::Category>::parse_str(&id).ok()),
+        }
+    }
+
+    /// Give a private channel its topic and its category, and return the delta
+    /// of its `meta` (`MURMURE-967`). What `placing` leaves out is cleared.
+    ///
+    /// # Errors
+    /// [`MurmureError::NotPrivate`] for any other channel: a public one is
+    /// placed in the catalogue, and a direct message has no space.
+    /// [`MurmureError::Crdt`] when Loro refuses a write or the export.
+    /// [`MurmureError::NoSession`] before the PeerID of `meta` landed.
+    pub fn place_private(
+        &mut self,
+        placing: &ChannelPlacing,
+    ) -> Result<Payload<DeltaBytes>, MurmureError> {
+        if self.channel_type() != Some(ChannelType::Private) {
+            return Err(MurmureError::NotPrivate(self.channel_id));
+        }
+        self.write_placing(placing)
+    }
+
+    /// [`place_private`](Self::place_private), whatever the channel is.
+    pub(in crate::logic) fn write_placing(
+        &mut self,
+        placing: &ChannelPlacing,
+    ) -> Result<Payload<DeltaBytes>, MurmureError> {
+        let (doc, session) = self.meta.session()?;
+        let channel = crate::logic::document::schema::channel(doc);
+        let topic = placing.topic.as_ref().map(|t| t.as_str().to_owned());
+        let category = placing.category.map(|id| id.to_string());
+        for (key, value) in [(ChannelKey::Topic, topic), (ChannelKey::Category, category)] {
+            match value {
+                Some(value) => channel.insert(key, value)?,
+                None if channel.get(key).is_some() => channel.delete(key)?,
+                None => {}
+            }
+        }
+        session.export(doc)
     }
 
     /// Every operation of one held document, as one Loro update.

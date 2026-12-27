@@ -339,14 +339,7 @@ impl SpaceState {
             Some(name) => entry.insert(EntryKey::Name, name.as_str())?,
             None => clear(&entry, EntryKey::Name)?,
         }
-        match listing.topic {
-            Some(topic) => entry.insert(EntryKey::Topic, topic.as_str())?,
-            None => clear(&entry, EntryKey::Topic)?,
-        }
-        match listing.category {
-            Some(category) => entry.insert(EntryKey::Category, category.to_string())?,
-            None => clear(&entry, EntryKey::Category)?,
-        }
+        place(&entry, listing.topic, listing.category)?;
         entry.insert(EntryKey::Position, listing.position.to_stored())?;
         entry.insert(EntryKey::Key, listing.key.as_bytes().to_vec())?;
         self.export()
@@ -411,6 +404,25 @@ impl SpaceState {
         }
         self.writable()?;
         clear(&entry, EntryKey::DeletedAt)?;
+        self.export().map(Some)
+    }
+
+    /// Give a listed channel its topic and its category, and return the delta
+    /// (`MURMURE-968`). What `placing` leaves out is cleared. The name, the
+    /// place and the key stay. `None` when the catalogue does not list it.
+    ///
+    /// # Errors
+    /// [`MurmureError::Crdt`] when Loro refuses the write or the export.
+    pub fn place_channel(
+        &mut self,
+        channel_id: Id<Channel>,
+        placing: &crate::message::ChannelPlacing,
+    ) -> Result<Option<Payload<DeltaBytes>>, MurmureError> {
+        let Some(entry) = self.listed(channel_id) else {
+            return Ok(None);
+        };
+        self.writable()?;
+        place(&entry, placing.topic.as_ref(), placing.category)?;
         self.export().map(Some)
     }
 
@@ -581,6 +593,23 @@ fn write_created(
         space.insert(SpaceKey::Colour, mark.colour.word())?;
     }
     doc.commit();
+    Ok(())
+}
+
+/// Writes the topic and the category of an entry, or clears each one absent.
+fn place(
+    entry: &Fields<EntryKey>,
+    topic: Option<&Validated<ChannelTopic>>,
+    category: Option<Id<Category>>,
+) -> Result<(), MurmureError> {
+    match topic {
+        Some(topic) => entry.insert(EntryKey::Topic, topic.as_str())?,
+        None => clear(entry, EntryKey::Topic)?,
+    }
+    match category {
+        Some(category) => entry.insert(EntryKey::Category, category.to_string())?,
+        None => clear(entry, EntryKey::Category)?,
+    }
     Ok(())
 }
 

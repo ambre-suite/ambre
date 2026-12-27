@@ -20,6 +20,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-046` | `INV` | A direct message MUST belong to no space. | this spec section 3; `ambre-spec-murmure-schema.md section 3` | `ambre_server::routes::channels::tests::a_direct_message_has_no_space_and_no_owner` -- the relay holds the channel under no space | none | verified |
 | `MURMURE-047` | `INV` | The relay MUST NOT create a direct message for a set of members that already has one, concurrent requests included. | this spec section 3; `SRV-176` | `ambre_server::routes::channels::tests::racing_requests_create_one_direct_message` -- two racing requests create one; `ambre_server::routes::channels::tests::the_same_members_reach_the_same_direct_message` -- a later request from either side creates none | none | verified |
 | `MURMURE-252` | `INV` | A direct message MUST have no owner. | this spec section 3; `SRV-015` | `ambre_server::routes::channels::tests::a_direct_message_has_no_space_and_no_owner` -- every member row is an editor; `ambre_server::routes::channels::tests::a_direct_message_with_an_owner_is_refused` -- a log that keeps an owner is refused | none | verified |
+| `MURMURE-967` | `INV` | The topic and the category of a private channel MUST live in its `meta` alone. | this spec section 3; `MURMURE-050`; `ZK-001` | `ambre_murmure::logic::channel_tests::a_private_channel_holds_its_topic_and_its_category_for_its_members` -- another member reads both, a clear removes both, and a public channel or a direct message takes neither; `ambre_murmure::logic::delta::binary::tests::the_writes_of_an_honest_member_pass` -- a member writes both | none | verified |
 | `MURMURE-264` | `INV` | The relay MUST keep the key links of a channel under its `meta` document, where they serve every document of the channel. | this spec section 3; `SYNC-117` | `ambre_server::routes::channels::tests::a_channel_link_is_kept_under_meta_and_served_for_a_segment` -- database tier | none | verified |
 | `MURMURE-333` | `OBS` | An archived channel MUST show as archived, with no composer. | this spec section 3 | not built | unbuilt -- lands with the `Archived channels` Story (`ambre-roadmap.md` E5) | unimplemented |
 
@@ -144,7 +145,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotation costs one close and one wrap per remaining member.
 * **Boundary.** the relay learns the members of each channel, which `ambre-spec-zero-knowledge.md`
   accepts as the membership graph. The name of a direct message is sealed in `meta`.
-* **Verification.** 51 `verified`, 15 `unimplemented`. The relay holds a private channel, its leave,
+* **Verification.** 52 `verified`, 15 `unimplemented`. The relay holds a private channel, its leave,
   its delete and its key links. A client creates, deletes and leaves one, and learns its user's
   channels. A direct message opens, is reused and takes a name; an invite opens a channel, and
   announces a third member. A rotation closes the active segment and locks the ones it leaves;
@@ -170,8 +171,13 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 ## 3. MODEL
 
 **CRDT containers.** the `meta` document of `ambre-spec-murmure-schema.md section 3`: its
-`channel` map holds the type, the optional name and the channel topic, a `Validated<ChannelTopic>`. A channel
-topic is the text a member types, never the relay topic that `ambre-spec-broadcast.md` names.
+`channel` map holds the type and the optional name. A private channel adds its topic, a
+`Validated<ChannelTopic>`, and its category. A channel topic is the text a member types, never the
+relay topic that `ambre-spec-broadcast.md` names.
+
+**A private channel can sit in a category of its space.** Its `meta` names the category, sealed under
+the key of the channel (`MURMURE-967`). The catalogue holds nothing of it (`MURMURE-050`), so a
+member of the space outside the channel cannot see that it exists.
 
 **A direct message is reused.** The relay holds the members of every channel, so it finds a direct
 message whose members are exactly the requested set. It learns nothing new by doing so

@@ -566,7 +566,9 @@ amendments:thread_receipts/{id}: string
 amendments:thread_receipts: map
 amendments:threads/{id}: string
 amendments:threads: map
+meta:channel/category_id: string
 meta:channel/name: string
+meta:channel/topic: string
 meta:channel/type: string
 meta:channel: map
 meta:header/channel_id: string

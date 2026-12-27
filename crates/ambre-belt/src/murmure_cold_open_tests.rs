@@ -97,19 +97,6 @@ async fn a_newcomer_reads_a_space_and_a_channel_the_relay_trimmed() {
     read_upward(&carol_page, &texts).await;
 }
 
-/// The space the pages of this test listed last.
-fn listed_space() -> String {
-    crate::serve::asked()
-        .iter()
-        .rev()
-        .find_map(|path| {
-            path.strip_prefix("/api/spaces/")?
-                .strip_suffix("/channels")
-                .map(str::to_owned)
-        })
-        .expect("a page listed the channels of its space")
-}
-
 /// `MURMURE-950`, `AUTHOR-050`: Bob adds a channel, says a word in it and goes
 /// away. Dave leaves the space, so Ada rotates its key and sends a snapshot of
 /// it at once (`SYNC-048`). The relay drops what she sent below it. Carol opens
@@ -136,7 +123,7 @@ async fn a_space_opens_after_the_trim_its_rotation_brings() {
     read_latest(&ada_page, CHANNEL, "Bob one").await;
     let link = invite_into_space(&ada_page, &dave).await;
     follow(&dave_page, &link).await;
-    let space = listed_space();
+    let space = last_invited_space();
     bob_page.browser.goto("about:blank").await;
 
     // The space is open there once its catalogue shows.
@@ -196,7 +183,7 @@ async fn a_channel_opens_for_everyone_after_a_member_leaves_its_space() {
     send(&bob_page, CHANNEL, "Bob one").await;
     read_arrival(&ada_page, "Bob one").await;
 
-    let space = listed_space();
+    let space = last_invited_space();
     bob_page
         .browser
         .script(
@@ -264,7 +251,7 @@ async fn a_newcomer_reads_all_that_a_returned_member_wrote_alone() {
     send(&bob_page, CHANNEL, "Bob one").await;
     read_arrival(&ada_page, "Bob one").await;
 
-    let space = listed_space();
+    let space = last_invited_space();
     bob_page
         .browser
         .script(
@@ -494,7 +481,7 @@ async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
         .browser
         .script(
             "window.wasmBindings.leave_space(arguments[0]); return true;",
-            json!([listed_space()]),
+            json!([last_invited_space()]),
         )
         .await;
     dave_page

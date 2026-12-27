@@ -491,6 +491,53 @@ fn the_delete_of_a_listed_channel_stays_in_its_entry_until_a_restore() {
     }
 }
 
+/// `MURMURE-968`: a new topic and category replace the old ones, and an empty
+/// placing clears both. The rest of the entry stays, and the other entry too.
+#[test]
+fn a_listed_channel_changes_its_topic_and_its_category_alone() {
+    let space_id = Id::<Space>::mint();
+    let mut space = SpaceState::create(space_id, &crate::logic::fit_name("Acme"), NOW)
+        .expect("create")
+        .identify();
+    let channels = [
+        channel(ChannelType::Public, "plans"),
+        channel(ChannelType::Public, "general"),
+    ];
+    for channel in &channels {
+        space
+            .list_channel(channel, &listing(sealed(1)))
+            .expect("list");
+    }
+    let id = channels[0].channel_id();
+    let before = space.catalogue();
+    let base = space.export_all().expect("export");
+    let mut peer = SpaceState::open(space_id, &[(&base).into()]).expect("open");
+    let placed = crate::message::ChannelPlacing {
+        topic: Validated::<ChannelTopic>::parse("what comes next").ok(),
+        category: Some(Id::mint()),
+    };
+    for placing in [placed, crate::message::ChannelPlacing::default()] {
+        let delta = space
+            .place_channel(id, &placing)
+            .expect("place")
+            .expect("a delta");
+        peer.apply_remote((&delta).into()).expect("apply");
+        let mut expected = before.clone();
+        let entry = expected
+            .iter_mut()
+            .find(|e| e.channel_id == id)
+            .expect("listed");
+        (entry.topic, entry.category) = (placing.topic, placing.category);
+        assert_eq!(space.catalogue(), expected);
+        assert_eq!(peer.catalogue(), expected);
+    }
+    assert_eq!(
+        space.place_channel(Id::mint(), &crate::message::ChannelPlacing::default()),
+        Ok(None),
+        "an unlisted channel writes nothing"
+    );
+}
+
 // --- MURMURE-767, MURMURE-770 ---
 
 /// A space created with a mark stores its initials and its colour in the `space` map. A peer

@@ -43,6 +43,14 @@ pub struct CatalogueEntry {
     pub deleted_at: Option<Instant<Authored>>,
 }
 
+/// Where a channel shows in its space, and what it is about.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChannelPlacing {
+    pub topic: Option<Validated<ChannelTopic>>,
+    /// Absent for a channel outside every category.
+    pub category: Option<Id<Category>>,
+}
+
 /// A public channel the view asks a space to create and list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PublicChannelDraft {

@@ -249,6 +249,14 @@ pub(crate) fn channel_of_every_key() -> ChannelState {
             )
             .expect("adopt");
     }
+    // A public channel is placed in the catalogue. This write alone reaches the
+    // two keys a private one holds.
+    state
+        .write_placing(&crate::message::ChannelPlacing {
+            topic: ambre_core::Validated::<ChannelTopic>::parse("the offsite").ok(),
+            category: Some(Id::mint()),
+        })
+        .expect("place");
     // The first message carries a file, by its address alone.
     let file = Attachment {
         media_ref: Validated::<ContentHash>::parse("ab".repeat(32)).expect("an address"),

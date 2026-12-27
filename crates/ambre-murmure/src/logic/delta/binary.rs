@@ -171,13 +171,13 @@ fn meta_allowed(
                 if !matches!(value, LoroValue::Container(_)) =>
             {
                 match ChannelKey::parse(key) {
-                    Some(ChannelKey::Name) => Ok(()),
+                    Some(ChannelKey::Name | ChannelKey::Topic | ChannelKey::Category) => Ok(()),
                     Some(ChannelKey::Type) if held.founding == Founding::Blank => Ok(()),
                     _ => Err(Refusal::ForeignRoot),
                 }
             }
             JsonOpContent::Map(MapOp::Delete { key })
-                if ChannelKey::parse(key) == Some(ChannelKey::Name) =>
+                if ChannelKey::parse(key).is_some_and(|key| key != ChannelKey::Type) =>
             {
                 Ok(())
             }
