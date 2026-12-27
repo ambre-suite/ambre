@@ -212,10 +212,12 @@ impl Race {
     /// Logic side reads the text.
     fn type_unsent(&mut self, text: &str, peer: impl Fn(&mut Self)) {
         self.rig.type_text(text);
-        let waiting = std::mem::take(&mut self.rig.outbox);
+        let mut waiting = std::mem::take(&mut self.rig.outbox);
         peer(self);
         self.pass();
         self.hear();
+        // The view may answer meanwhile, and the channel keeps that too.
+        waiting.append(&mut self.rig.outbox);
         self.rig.outbox = waiting;
     }
 

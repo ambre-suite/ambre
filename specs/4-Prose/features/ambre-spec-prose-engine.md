@@ -351,6 +351,7 @@ pub enum ProseCommand {
     /// a partially covered comment, suggestion or footnote follows the orphan rule.
     DeleteRange   { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
     /// The inverse of the join case above (`PROSE-038`).
+    JoinBlock     { block_id: BlockId, pos: Pos<DocChar>, side: StepDirection },
     SplitBlock    { block_id: BlockId, pos: Pos<DocChar> },
     /// Characters just typed, and the form that replaces them (`PROSE-FEAT-479`,
     /// `features/ambre-spec-prose-typographic-punctuation.md`).

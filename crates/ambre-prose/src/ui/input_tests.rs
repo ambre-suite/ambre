@@ -3088,6 +3088,13 @@ fn held_text_is_never_dropped() {
     rig.input(ProseInput::ComposeEnd("\u{4f60}".to_owned()));
     rig.type_text("!");
     assert_eq!(rig.ui.queued.len(), 258);
+    // The first key held waits for the text of the new paragraph.
+    rig.deliver();
+    rig.lay();
+    let _ = rig.ui.replay(&mut |command| {
+        rig.outbox.push(command);
+        SendResult::Sent
+    });
     rig.deliver();
     rig.lay();
     let blocks = rig.blocks();
@@ -5822,3 +5829,7 @@ mod bands;
 /// The caret in a footnote, and the ways between a note and its call.
 #[path = "note_input_tests.rs"]
 mod notes;
+
+/// The keys pressed far from the pages the view holds.
+#[path = "far_tests.rs"]
+mod far;
