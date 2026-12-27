@@ -349,7 +349,7 @@ impl ToileState {
         // reverts what the user drew, never a message a teammate has read. The
         // registry entry stays off it too (`AUTHOR-009`), as for every
         // application.
-        let history = ambre_crdt::history::UndoHistory::watch_nested(
+        let history = ambre_crdt::history::UndoHistory::watch(
             &doc,
             &[
                 ambre_core::crdt::CommitOrigin::Comment,

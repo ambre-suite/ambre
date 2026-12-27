@@ -1,0 +1,1124 @@
+diff --git a/crates/ambre-pptx/Cargo.toml b/crates/ambre-pptx/Cargo.toml
+index fca65dd00..cf6482068 100644
+--- a/crates/ambre-pptx/Cargo.toml
++++ b/crates/ambre-pptx/Cargo.toml
+@@ -10,11 +10,15 @@ description = "The PowerPoint codec: a deck model, its writer to a PresentationM
+ # deck model and its report alone: the shapes the Logic thread fills and
+ # reads and the converter module answers, so the Main instance links no zip
+ # and no XML parser.
+-codec = ["dep:ambre-opc", "dep:quick-xml"]
++codec = ["dep:ambre-opc", "dep:quick-xml", "dep:ambre-chart-codec", "dep:ambre-xlsx"]
+ 
+ [dependencies]
+ ambre-core = { path = "../ambre-core" }
+ ambre-client-core = { path = "../ambre-client-core" }
++ambre-chart = { path = "../ambre-chart", default-features = false }
++ambre-chart-codec = { path = "../ambre-chart-codec", optional = true }
++# The workbook a chart of a deck embeds.
++ambre-xlsx = { path = "../ambre-xlsx", optional = true }
+ serde      = { workspace = true }
+ thiserror  = { workspace = true }
+ 
+diff --git a/crates/ambre-pptx/src/error.rs b/crates/ambre-pptx/src/error.rs
+index 249b7cd6a..16175f34e 100644
+--- a/crates/ambre-pptx/src/error.rs
++++ b/crates/ambre-pptx/src/error.rs
+@@ -26,6 +26,9 @@ pub enum PptxError {
+     /// the reader.
+     #[error("the deck is larger than the reader accepts")]
+     TooLarge,
++    /// The values of a chart make no workbook a deck can embed.
++    #[error("the values of a chart could not be written")]
++    ChartValues,
+     /// An XML part could not be written, in the writer's words.
+     #[error("a part could not be written: {0}")]
+     Xml(String),
+diff --git a/crates/ambre-pptx/src/model.rs b/crates/ambre-pptx/src/model.rs
+index 1c9ca5929..42e62cbe0 100644
+--- a/crates/ambre-pptx/src/model.rs
++++ b/crates/ambre-pptx/src/model.rs
+@@ -100,6 +100,15 @@ pub enum Item {
+     Shape(Shape),
+     Picture(Picture),
+     Connector(Connector),
++    Chart(DeckChart),
++}
++
++/// A chart, drawn in the box of its placement from the values it holds.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++pub struct DeckChart {
++    pub name: String,
++    pub at: Placement,
++    pub chart: ambre_chart::FileChart,
+ }
+ 
+ /// Where an item sits: the box it fills, unrotated, and the rotation about
+diff --git a/crates/ambre-pptx/src/parts/theme.xml b/crates/ambre-pptx/src/parts/theme.xml
+index 1a4dd3055..ff15bd66f 100644
+--- a/crates/ambre-pptx/src/parts/theme.xml
++++ b/crates/ambre-pptx/src/parts/theme.xml
+@@ -1,2 +1,2 @@
+ <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+-<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Ambre"><a:themeElements><a:clrScheme name="Ambre"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F2937"/></a:dk2><a:lt2><a:srgbClr val="F3F4F6"/></a:lt2><a:accent1><a:srgbClr val="D97706"/></a:accent1><a:accent2><a:srgbClr val="2563EB"/></a:accent2><a:accent3><a:srgbClr val="16A34A"/></a:accent3><a:accent4><a:srgbClr val="DC2626"/></a:accent4><a:accent5><a:srgbClr val="7C3AED"/></a:accent5><a:accent6><a:srgbClr val="0891B2"/></a:accent6><a:hlink><a:srgbClr val="2563EB"/></a:hlink><a:folHlink><a:srgbClr val="7C3AED"/></a:folHlink></a:clrScheme><a:fontScheme name="Ambre"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Ambre"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>
++<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Ambre"><a:themeElements><a:clrScheme name="Ambre"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F2937"/></a:dk2><a:lt2><a:srgbClr val="F3F4F6"/></a:lt2><a:accent1><a:srgbClr val="257DE0"/></a:accent1><a:accent2><a:srgbClr val="F47230"/></a:accent2><a:accent3><a:srgbClr val="00B894"/></a:accent3><a:accent4><a:srgbClr val="F2A600"/></a:accent4><a:accent5><a:srgbClr val="EE7FAC"/></a:accent5><a:accent6><a:srgbClr val="008A17"/></a:accent6><a:hlink><a:srgbClr val="2563EB"/></a:hlink><a:folHlink><a:srgbClr val="7C3AED"/></a:folHlink></a:clrScheme><a:fontScheme name="Ambre"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Ambre"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>
+diff --git acrates/ambre-pptx/src/pml/chart.rs b/crates/ambre-pptx/src/pml/chart.rs
+new file mode 100644
+index 000000000..d6b67aad6
+--- /dev/null
++++ b/crates/ambre-pptx/src/pml/chart.rs
+@@ -0,0 +1,155 @@
++//! The charts of a deck: the frame on the slide, the chart part it names and
++//! the workbook PowerPoint opens to edit the values.
++
++use std::iter;
++
++use ambre_chart::{FileCell, FileCells, FileChart};
++use ambre_chart_codec::drawingml;
++use ambre_core::index::Pos;
++use ambre_core::{Count, NarrowCount, Validated};
++use ambre_xlsx::Workbook;
++use ambre_xlsx::cellref::{CellRef, Col, Row};
++use ambre_xlsx::model::{Cell, Content, Sheet, SheetName, StyleId, Value};
++
++use crate::PptxError;
++use crate::opc::{PackageWriter, PartName, RelId, RelKind, RelTarget};
++use crate::pml::names::{part, rel};
++
++const CHART_TYPE: &str = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
++const WORKBOOK_TYPE: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
++
++/// The one sheet of an embedded workbook.
++const SHEET: &str = "Sheet1";
++
++/// The charts a deck holds so far, each named by its number.
++pub(super) enum WrittenCharts {}
++
++impl NarrowCount for WrittenCharts {
++    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
++        ambre_core::StaticKey::new("WrittenDeckCharts");
++}
++
++/// Add the part of `chart` and its workbook, related to the slide `source`.
++/// Answers the id the frame names it by.
++pub(super) fn add_chart(
++    w: &mut PackageWriter,
++    source: &PartName,
++    charts: &mut Count<WrittenCharts>,
++    chart: &FileChart,
++) -> Result<RelId, PptxError> {
++    *charts = charts.incremented();
++    let number = charts.get();
++    let name = part(&format!("/ppt/charts/chart{number}.xml"))?;
++    let (chart, workbook) = with_workbook(chart)?;
++    let written = ambre_xlsx::write(&workbook).map_err(|_| PptxError::ChartValues)?;
++    let embedded = part(&format!(
++        "/ppt/embeddings/Microsoft_Excel_Sheet{number}.xlsx"
++    ))?;
++    let id = w.relate(&name, rel!("package"), RelTarget::Part(embedded.clone()));
++    w.part(embedded, Some(WORKBOOK_TYPE), written.bytes.into_role());
++    w.part(
++        name.clone(),
++        Some(CHART_TYPE),
++        drawingml::write(&chart, Some(&id)),
++    );
++    Ok(w.relate(source, rel!("chart"), RelTarget::Part(name)))
++}
++
++/// `chart` citing the cells of a workbook that holds its values and nothing
++/// else (`CHART-035`): one column per series, after the labels they share.
++fn with_workbook(chart: &FileChart) -> Result<(FileChart, Workbook), PptxError> {
++    let mut chart = chart.clone();
++    let mut sheet = Columns::default();
++    for series in &mut chart.series {
++        series.across.range = sheet.place(None, &series.across.cells);
++        let name = series.name.cells.first().cloned();
++        series.values.range = sheet.place(Some(name.clone()), &series.values.cells);
++        series.name = FileCells {
++            range: name.as_ref().and_then(|_| sheet.head_of_last()),
++            cells: name.into_iter().collect(),
++        };
++    }
++    let name = Validated::<SheetName>::parse(SHEET.to_owned());
++    let mut held = Sheet::named(name.map_err(|_| PptxError::ChartValues)?);
++    held.cells = sheet.cells;
++    held.cells.sort_by_key(|cell| cell.at);
++    let workbook = Workbook {
++        sheets: vec![held],
++        styles: Vec::new(),
++    };
++    Ok((chart, workbook))
++}
++
++/// The columns of the workbook, as the series fill them.
++#[derive(Default)]
++struct Columns {
++    cells: Vec<Cell>,
++    /// The next free column.
++    next: Pos<Col>,
++    /// The labels written last, and the range that holds them.
++    shared: Option<(Vec<FileCell>, Validated<ambre_chart::CitedRange>)>,
++}
++
++impl Columns {
++    /// Write `cells` in a column of their own, under `head`. Labels, which
++    /// have no head, take the column of the same labels before them.
++    fn place(
++        &mut self,
++        head: Option<Option<FileCell>>,
++        cells: &[FileCell],
++    ) -> Option<Validated<ambre_chart::CitedRange>> {
++        if cells.is_empty() {
++            return None;
++        }
++        if let (None, Some((labels, range))) = (&head, &self.shared)
++            && labels == cells
++        {
++            return Some(range.clone());
++        }
++        let col = self.next;
++        let is_shared = head.is_none();
++        let column = iter::once(head.flatten()).chain(cells.iter().cloned().map(Some));
++        let mut last = CellRef::new(Pos::new(0), col)?;
++        for (row, cell) in column.enumerate() {
++            last = CellRef::new(Pos::<Row>::from_index(row)?, col)?;
++            let value = match cell {
++                None | Some(FileCell::Empty) => continue,
++                Some(FileCell::Number(number)) => Value::Number(number.get()),
++                Some(FileCell::Text(text)) => Value::Text(text.as_str().to_owned()),
++            };
++            self.cells.push(Cell {
++                at: last,
++                content: Content::Value(value),
++                style: StyleId::DEFAULT,
++            });
++        }
++        self.next = Pos::new(col.get().saturating_add(1));
++        let first = CellRef::new(Pos::new(1), col)?;
++        let range = Validated::new(format!("{SHEET}!{}:{}", fixed(first), fixed(last)));
++        if is_shared {
++            self.shared = Some((cells.to_vec(), range.clone()));
++        }
++        Some(range)
++    }
++
++    /// The cell above the column written last.
++    fn head_of_last(&self) -> Option<Validated<ambre_chart::CitedRange>> {
++        let col = Pos::new(self.next.get().checked_sub(1)?);
++        let head = CellRef::new(Pos::new(0), col)?;
++        Some(Validated::new(format!("{SHEET}!{}", fixed(head))))
++    }
++}
++
++/// `at` as an absolute reference, `$B$2`.
++fn fixed(at: CellRef) -> String {
++    let text = at.to_string();
++    let digits = text
++        .find(|c: char| c.is_ascii_digit())
++        .unwrap_or(text.len());
++    let (col, row) = text.split_at(digits);
++    format!("${col}${row}")
++}
++
++#[cfg(test)]
++#[path = "chart_tests.rs"]
++mod tests;
+diff --git acrates/ambre-pptx/src/pml/chart_tests.rs b/crates/ambre-pptx/src/pml/chart_tests.rs
+new file mode 100644
+index 000000000..83cbcedb6
+--- /dev/null
++++ b/crates/ambre-pptx/src/pml/chart_tests.rs
+@@ -0,0 +1,127 @@
++//! A chart written into a deck and read back.
++
++use ambre_chart::{ChartLook, FileCell, FileCells, FileChart, FileSeries};
++use ambre_core::{Bounded, PrintLength, Pt, Radians, Validated};
++use ambre_xlsx::model::{Content, Value};
++
++use crate::model::{Deck, DeckChart, Item, Placement, Slide, SlidePoint, SlideSize};
++use crate::opc::{Package, PartName};
++
++fn text(words: &str) -> FileCell {
++    FileCell::Text(Validated::parse(words.to_owned()).expect("a short text"))
++}
++
++fn number(value: f64) -> FileCell {
++    FileCell::Number(Bounded::try_new(value).expect("a finite number"))
++}
++
++fn held(cells: Vec<FileCell>) -> FileCells {
++    FileCells { range: None, cells }
++}
++
++/// Two series that share their labels, the second one with a hole.
++fn chart() -> FileChart {
++    let labels = || held(vec![text("North"), text("South"), text("East")]);
++    let series = |name: &str, values| FileSeries {
++        name: held(vec![text(name)]),
++        across: labels(),
++        values: held(values),
++        ..FileSeries::default()
++    };
++    FileChart {
++        look: ChartLook {
++            title: Some(Validated::parse("Sales".to_owned()).expect("a title")),
++            ..ChartLook::default()
++        },
++        series: vec![
++            series("2025", vec![number(3.0), number(5.0), number(4.5)]),
++            series("2026", vec![number(1.0), FileCell::Empty, number(2.0)]),
++        ],
++        ..FileChart::default()
++    }
++}
++
++fn deck(charts: Vec<FileChart>) -> Deck {
++    let pt = PrintLength::<Pt>::new;
++    let items = charts
++        .into_iter()
++        .map(|chart| {
++            Item::Chart(DeckChart {
++                name: "Sales".to_owned(),
++                at: Placement {
++                    origin: SlidePoint {
++                        x: pt(72.0),
++                        y: pt(36.0),
++                    },
++                    width: pt(360.0),
++                    height: pt(216.0),
++                    rotation: Radians::ZERO,
++                },
++                chart,
++            })
++        })
++        .collect();
++    Deck {
++        size: SlideSize::WIDESCREEN,
++        slides: vec![Slide {
++            items,
++            ..Slide::default()
++        }],
++    }
++}
++
++/// A chart leaves with its place, its look and its values, and comes back
++/// the same (`CHART-035`).
++#[test]
++fn a_chart_of_a_deck_comes_back_as_it_left() {
++    let deck = deck(vec![chart(), chart()]);
++    let file = crate::write(&deck).expect("the deck writes");
++    let read = crate::read(file.as_bytes()).expect("the deck reads");
++    assert_eq!(read.deck.slides[0].items, deck.slides[0].items);
++    assert_eq!(read.report.entries(), &[]);
++}
++
++/// The workbook a chart embeds holds the values of the chart and nothing
++/// else, the labels its series share written once (`CHART-035`).
++#[test]
++fn the_workbook_of_a_chart_holds_its_values_alone() {
++    let file = crate::write(&deck(vec![chart()])).expect("the deck writes");
++    let mut package = Package::open(file.as_bytes()).expect("a package");
++    let name = PartName::new("/ppt/embeddings/Microsoft_Excel_Sheet1.xlsx").expect("a name");
++    let book = package
++        .part(&name)
++        .expect("the part reads")
++        .expect("the chart embeds a workbook");
++    let read = ambre_xlsx::read(&ambre_core::Payload::new(book.as_bytes().to_vec()))
++        .expect("the workbook reads");
++    let [sheet] = &read.workbook.sheets[..] else {
++        panic!("one sheet: {:?}", read.workbook.sheets);
++    };
++    let cells: Vec<String> = sheet
++        .cells
++        .iter()
++        .map(|cell| match &cell.content {
++            Content::Value(Value::Text(text)) => format!("{}={text}", cell.at),
++            Content::Value(Value::Number(number)) => format!("{}={number}", cell.at),
++            other => panic!("{other:?}"),
++        })
++        .collect();
++    assert_eq!(
++        cells,
++        [
++            "B1=2025", "C1=2026", "A2=North", "B2=3", "C2=1", "A3=South", "B3=5", "A4=East",
++            "B4=4.5", "C4=2"
++        ]
++    );
++    let part = PartName::new("/ppt/charts/chart1.xml").expect("a name");
++    let xml = package.part(&part).expect("reads").expect("a chart part");
++    let xml = String::from_utf8_lossy(xml.as_bytes()).into_owned();
++    for cited in [
++        "Sheet1!$A$2:$A$4",
++        "Sheet1!$B$1",
++        "Sheet1!$C$2:$C$4",
++        "externalData",
++    ] {
++        assert!(xml.contains(cited), "{cited}: {xml}");
++    }
++}
+diff --git a/crates/ambre-pptx/src/pml/mod.rs b/crates/ambre-pptx/src/pml/mod.rs
+index e021bb655..6fd0e587d 100644
+--- a/crates/ambre-pptx/src/pml/mod.rs
++++ b/crates/ambre-pptx/src/pml/mod.rs
+@@ -11,6 +11,7 @@
+ //! | :--- | :--- |
+ //! | a shape | a preset or a custom geometry, with its text |
+ //! | a picture | an embedded PNG |
++//! | a chart | a chart part, and a workbook of its values |
+ //! | a connector | a connection shape bound to the shapes at its ends |
+ //!
+ //! The model is the whole of what the writer carries, so it reports nothing
+@@ -26,6 +27,8 @@ use crate::model::{Deck, Picture, PictureBytes, PictureFormat};
+ use crate::opc::{self, PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
+ use crate::xml::Xml;
+ 
++/// The charts of a deck and the workbook each embeds.
++mod chart;
+ /// The namespaces, the content types and the relationship types a part names.
+ mod names;
+ /// The writer of a deck: the package, its static parts and its pictures.
+diff --git a/crates/ambre-pptx/src/pml/package.rs b/crates/ambre-pptx/src/pml/package.rs
+index 51cabf8a9..d6e51e4f4 100644
+--- a/crates/ambre-pptx/src/pml/package.rs
++++ b/crates/ambre-pptx/src/pml/package.rs
+@@ -1,7 +1,9 @@
+ //! The writer of a deck: the package, its static parts and the pictures each
+ //! part holds once.
+ 
++use super::chart::WrittenCharts;
+ use super::*;
++use ambre_core::Count;
+ 
+ /// The static parts, written once per package whatever the deck.
+ const THEME_XML: &str = include_str!("../parts/theme.xml");
+@@ -184,10 +186,12 @@ pub fn write(deck: &Deck) -> Result<Payload<FileBytes>, PptxError> {
+     Ok(w.finish()?.into_role())
+ }
+ 
+-/// The pictures of the deck, each one part however many items show it.
++/// The pictures of the deck, each one part however many items show it, and
++/// the charts numbered so far.
+ #[derive(Default)]
+ pub(super) struct Media {
+     parts: Vec<(Payload<PictureBytes>, PartName)>,
++    pub(super) charts: Count<WrittenCharts>,
+ }
+ 
+ /// The bytes of a picture go into the package as the bytes of its part.
+diff --git a/crates/ambre-pptx/src/pml/slide.rs b/crates/ambre-pptx/src/pml/slide.rs
+index 88af3429d..12bf502e7 100644
+--- a/crates/ambre-pptx/src/pml/slide.rs
++++ b/crates/ambre-pptx/src/pml/slide.rs
+@@ -6,10 +6,11 @@ use ambre_core::{Payload, PrintLength, Pt, Radians, Rgba};
+ 
+ use crate::PptxError;
+ use crate::model::{
+-    Cap, Connector, ConnectorEnd, Geometry, Item, Line, PathSegment, Picture, Placement, Route,
+-    Shape, Site, Slide, SlideItems, SlidePoint,
++    Cap, Connector, ConnectorEnd, DeckChart, Geometry, Item, Line, PathSegment, Picture, Placement,
++    Route, Shape, Site, Slide, SlideItems, SlidePoint,
+ };
+ use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
++use crate::pml::chart::add_chart;
+ use crate::pml::names::rel;
+ use crate::pml::text::write_text;
+ use crate::pml::{Media, NS_A, NS_P, NS_R, ONE_EMU, emu};
+@@ -50,6 +51,10 @@ pub(super) fn slide_xml(
+                 let rid = w.relate(source, rel!("image"), RelTarget::Part(target.clone()));
+                 write_picture(&mut x, at, picture, &rid);
+             }
++            Item::Chart(chart) => {
++                let rid = add_chart(w, source, &mut media.charts, &chart.chart)?;
++                write_chart(&mut x, at, chart, &rid);
++            }
+             Item::Connector(connector) => write_connector(&mut x, at, connector, &slide.items),
+         }
+     }
+@@ -133,6 +138,11 @@ enum Flip {
+ 
+ /// The transform of an item: its box, and its rotation when it has one.
+ fn write_xfrm(x: &mut Xml, at: &Placement, flip: Flip) {
++    write_box(x, "a:xfrm", at, flip);
++}
++
++/// The transform of an item, under `tag`: a graphic frame has its own.
++fn write_box(x: &mut Xml, tag: &str, at: &Placement, flip: Flip) {
+     let mut attrs: Vec<(&str, String)> = Vec::new();
+     if let Some(rot) = rotation(at.rotation) {
+         attrs.push(("rot", rot));
+@@ -144,7 +154,7 @@ fn write_xfrm(x: &mut Xml, at: &Placement, flip: Flip) {
+         attrs.push(("flipV", "1".to_owned()));
+     }
+     let attrs: Vec<(&str, &str)> = attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
+-    x.open("a:xfrm", &attrs);
++    x.open(tag, &attrs);
+     x.leaf(
+         "a:off",
+         &[("x", &emu(at.origin.x)), ("y", &emu(at.origin.y))],
+@@ -153,7 +163,7 @@ fn write_xfrm(x: &mut Xml, at: &Placement, flip: Flip) {
+         "a:ext",
+         &[("cx", &emu(at.width.abs())), ("cy", &emu(at.height.abs()))],
+     );
+-    x.close("a:xfrm");
++    x.close(tag);
+ }
+ 
+ /// The rotation attribute of an angle: 60 000ths of a degree, clockwise,
+@@ -349,6 +359,24 @@ fn write_picture(x: &mut Xml, at: Pos<SlideItems>, picture: &Picture, rid: &RelI
+     x.close("p:pic");
+ }
+ 
++/// One chart: a graphic frame that names the chart part `rid`.
++fn write_chart(x: &mut Xml, at: Pos<SlideItems>, chart: &DeckChart, rid: &RelId) {
++    const CHART: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
++    x.open("p:graphicFrame", &[]);
++    x.open("p:nvGraphicFramePr", &[]);
++    x.leaf("p:cNvPr", &[("id", &shape_id(at)), ("name", &chart.name)]);
++    x.leaf("p:cNvGraphicFramePr", &[]);
++    x.leaf("p:nvPr", &[]);
++    x.close("p:nvGraphicFramePr");
++    write_box(x, "p:xfrm", &chart.at, Flip::None);
++    x.open("a:graphic", &[]);
++    x.open("a:graphicData", &[("uri", CHART)]);
++    x.leaf("c:chart", &[("xmlns:c", CHART), ("r:id", rid.as_str())]);
++    x.close("a:graphicData");
++    x.close("a:graphic");
++    x.close("p:graphicFrame");
++}
++
+ /// One connector: a connection shape over the box of its two ends. The shape
+ /// mirrors so that its line runs from its start to its end, and it binds to
+ /// the shapes it holds on to.
+diff --git a/crates/ambre-pptx/src/read/bounds.rs b/crates/ambre-pptx/src/read/bounds.rs
+index c6030aea3..9533ba1b0 100644
+--- a/crates/ambre-pptx/src/read/bounds.rs
++++ b/crates/ambre-pptx/src/read/bounds.rs
+@@ -1,6 +1,7 @@
+ //! The bounds of a read: the items, the picture bytes and the text bytes a
+ //! deck may hold. Each item charges its weight against them.
+ 
++use ambre_chart::FileCell;
+ use ambre_core::{Count, NarrowCount, Octets};
+ 
+ use super::state::SlideOut;
+@@ -40,6 +41,7 @@ pub(super) fn weight(item: &Item) -> Count<Octets> {
+         }
+         Item::Picture(picture) => picture.name.len(),
+         Item::Connector(connector) => connector.name.len(),
++        Item::Chart(held) => held.name.len() + values(&held.chart),
+     };
+     Count::of(bytes)
+ }
+@@ -71,3 +73,17 @@ impl NarrowCount for DeckItems {
+     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+         ambre_core::StaticKey::new("DeckItemCount");
+ }
++
++/// The bytes of the values `chart` keeps.
++fn values(chart: &ambre_chart::FileChart) -> usize {
++    chart
++        .series
++        .iter()
++        .flat_map(|series| [&series.name, &series.across, &series.values])
++        .flat_map(|part| &part.cells)
++        .map(|cell| match cell {
++            FileCell::Text(text) => text.as_str().len(),
++            FileCell::Empty | FileCell::Number(_) => std::mem::size_of::<FileCell>(),
++        })
++        .sum()
++}
+diff --git acrates/ambre-pptx/src/read/chart.rs b/crates/ambre-pptx/src/read/chart.rs
+new file mode 100644
+index 000000000..f13e8bcb8
+--- /dev/null
++++ b/crates/ambre-pptx/src/read/chart.rs
+@@ -0,0 +1,64 @@
++//! The charts of a deck, read by the codec of the chart part of each format.
++
++use ambre_chart::{FileChart, ForeignKind};
++use ambre_chart_codec::{Reading, ThemeColour};
++use ambre_core::Rgb;
++
++use super::style::Palette;
++use crate::report::{DeckConstruct, DeckOutcome, DeckReport};
++
++/// What a chart of the file gave.
++pub(super) enum Met {
++    Drawn(Box<FileChart>),
++    /// A chart of a kind Ambre does not draw.
++    Foreign(ForeignKind),
++    /// A part that is missing or broken.
++    Unread,
++}
++
++/// The chart of `reading`, its losses named in `report`. A chart that does
++/// not land as a chart is left for the caller to name.
++pub(super) fn met(reading: Option<Reading>, report: &mut DeckReport) -> Met {
++    match reading {
++        Some(Reading::Chart { mut chart, losses }) => {
++            // The ranges cite the workbook the file embeds, which stays there.
++            for series in &mut chart.series {
++                for part in [&mut series.name, &mut series.across, &mut series.values] {
++                    part.range = None;
++                }
++            }
++            if chart.solid.is_some() {
++                report.record(DeckConstruct::SolidChart, DeckOutcome::Approximated);
++            }
++            for loss in losses {
++                let outcome = if loss.is_approximated() {
++                    DeckOutcome::Approximated
++                } else {
++                    DeckOutcome::Dropped
++                };
++                report.record(DeckConstruct::ChartPart(loss), outcome);
++            }
++            Met::Drawn(chart)
++        }
++        Some(Reading::Foreign(kind)) => Met::Foreign(kind),
++        None => Met::Unread,
++    }
++}
++
++impl Palette<'_> {
++    /// The colour a chart names by its place in the theme.
++    pub(super) fn of_chart(self, colour: ThemeColour) -> Option<Rgb> {
++        let name = match colour {
++            ThemeColour::Dark => "tx1",
++            ThemeColour::Light => "bg1",
++            ThemeColour::Accent(1) => "accent1",
++            ThemeColour::Accent(2) => "accent2",
++            ThemeColour::Accent(3) => "accent3",
++            ThemeColour::Accent(4) => "accent4",
++            ThemeColour::Accent(5) => "accent5",
++            ThemeColour::Accent(6) => "accent6",
++            ThemeColour::Accent(_) => return None,
++        };
++        self.named(name).map(ambre_core::Rgba::rgb)
++    }
++}
+diff --git a/crates/ambre-pptx/src/read/graphic.rs b/crates/ambre-pptx/src/read/graphic.rs
+index 73edb3bf1..84ae4a1cc 100644
+--- a/crates/ambre-pptx/src/read/graphic.rs
++++ b/crates/ambre-pptx/src/read/graphic.rs
+@@ -5,13 +5,18 @@
+ 
+ use ambre_core::{PrintLength, Pt, Radians, Rgba, Slant, Strikethrough, Underline, Weight};
+ 
++use super::chart::{Met, met};
+ use super::frame::{Flip, Frame, Transform};
+ use super::package::{DEFAULT_INSET, length, target};
+ use super::state::{Context, Reader, SlideOut};
+ use super::values::{name_of, paragraphs};
+ use super::xml::{Element, Ns};
+ use crate::PptxError;
+-use crate::model::{Geometry, Item, Line, Shape, TextBody};
++use crate::model::{DeckChart, Geometry, Item, Line, Shape, TextBody};
++use crate::opc::PartName;
++use crate::report::{DeckConstruct, DeckOutcome};
++use ambre_chart::ForeignKind;
++use ambre_chart_codec::drawingml;
+ use ambre_core::TextAlign;
+ use ambre_core::cell::CellVAlign;
+ 
+@@ -125,9 +130,9 @@ impl Reader<'_> {
+         Ok(landed)
+     }
+ 
+-    /// The chart the graphic data `data` of the frame `frame` cites. It lands
+-    /// as a text box of its title, then one line per series of the values its
+-    /// part caches. [`Landed::Nothing`] for a chart part that is missing or caches nothing.
++    /// The chart the graphic data `data` of the frame `frame` cites, named in
++    /// the report where it does not land as a chart. One of a kind Ambre does
++    /// not draw lands as the text of its values.
+     pub(super) fn chart(
+         &mut self,
+         frame: &Element,
+@@ -135,19 +140,68 @@ impl Reader<'_> {
+         context: &Context<'_>,
+         transform: Transform,
+         out: &mut SlideOut,
+-    ) -> Result<Landed, PptxError> {
+-        let Some(origin) = frame.child(Ns::P, "xfrm").and_then(Frame::of) else {
+-            return Ok(Landed::Nothing);
+-        };
+-        let Some(part) = data
+-            .child(Ns::C, "chart")
++    ) -> Result<(), PptxError> {
++        let origin = frame.child(Ns::P, "xfrm").and_then(Frame::of);
++        // A newer kind names its part from an element of its own namespace.
++        let part = data
++            .elements()
++            .next()
+             .and_then(|c| c.attr_in(Ns::R, "id"))
+             .and_then(|id| target(&context.part.targets, id))
+-            .filter(|part| self.package.contains(part))
+-        else {
+-            return Ok(Landed::Nothing);
++            .filter(|part| self.package.contains(part));
++        let (Some(origin), Some(part)) = (origin, part) else {
++            self.report
++                .record(DeckConstruct::Chart, DeckOutcome::Dropped);
++            return Ok(());
++        };
++        let kind = if data.child(Ns::C, "chart").is_none() {
++            ForeignKind::Later
++        } else {
++            let theme = |colour| context.palette.of_chart(colour);
++            // One broken chart costs itself, and never the deck.
++            let reading = self
++                .package
++                .part(&part)?
++                .and_then(|bytes| drawingml::read(&bytes, &theme).ok());
++            match met(reading, &mut self.report) {
++                Met::Drawn(chart) => {
++                    let _ = out.push(Item::Chart(DeckChart {
++                        name: name_of(frame, "nvGraphicFramePr"),
++                        at: transform.frame(origin).placement(),
++                        chart: *chart,
++                    }));
++                    return self.count(out);
++                }
++                Met::Foreign(kind) => kind,
++                Met::Unread => {
++                    self.report
++                        .record(DeckConstruct::Chart, DeckOutcome::Dropped);
++                    return Ok(());
++                }
++            }
+         };
+-        let root = self.tree(&part)?;
++        let landed = self.chart_text(frame, origin, &part, context, transform, out)?;
++        let outcome = match landed {
++            Landed::Held => DeckOutcome::Approximated,
++            Landed::Nothing => DeckOutcome::Dropped,
++        };
++        self.report
++            .record(DeckConstruct::ForeignChart(kind), outcome);
++        Ok(())
++    }
++
++    /// The values the chart `part` caches, as a text box: its title, then one
++    /// line per series. [`Landed::Nothing`] for a part that caches nothing.
++    fn chart_text(
++        &mut self,
++        frame: &Element,
++        origin: Frame,
++        part: &PartName,
++        context: &Context<'_>,
++        transform: Transform,
++        out: &mut SlideOut,
++    ) -> Result<Landed, PptxError> {
++        let root = self.tree(part)?;
+         let Some(chart) = root.child(Ns::C, "chart") else {
+             return Ok(Landed::Nothing);
+         };
+diff --git a/crates/ambre-pptx/src/read/mod.rs b/crates/ambre-pptx/src/read/mod.rs
+index 2bf300d17..f3ca5785e 100644
+--- a/crates/ambre-pptx/src/read/mod.rs
++++ b/crates/ambre-pptx/src/read/mod.rs
+@@ -22,7 +22,8 @@
+ //! | a transition | nothing: the deck plays its own | approximated |
+ //! | an embedded object | its preview picture | approximated |
+ //! | a table | a shape per cell, with its text | approximated |
+-//! | a chart | a text box of its title and its cached values | approximated |
++//! | a chart | a chart of its cached values | |
++//! | a chart of a kind Ambre does not draw | a text box of its title and its cached values | approximated |
+ //! | SmartArt | the picture of its fallback, or nothing | approximated or dropped |
+ //! | an animation, an audio clip, an ink drawing | nothing | dropped |
+ //! | a picture in another encoding | nothing | dropped |
+@@ -31,6 +32,8 @@
+ mod body;
+ /// The bounds of a read and the weight of each item.
+ mod bounds;
++/// The charts both formats hold.
++mod chart;
+ /// The frame of an item and the transform of a group.
+ mod frame;
+ /// The tables and the charts a graphic frame holds.
+diff --git a/crates/ambre-pptx/src/read/odp/mod.rs b/crates/ambre-pptx/src/read/odp/mod.rs
+index ae6b5dbd4..298e91a57 100644
+--- a/crates/ambre-pptx/src/read/odp/mod.rs
++++ b/crates/ambre-pptx/src/read/odp/mod.rs
+@@ -56,8 +56,8 @@ mod text;
+ /// The attribute values of the format.
+ mod values;
+ 
++use deck::Doc;
+ pub use deck::read_odp;
+-use deck::{Doc, tree};
+ 
+ /// The tests of the OpenDocument reader.
+ #[cfg(test)]
+diff --git a/crates/ambre-pptx/src/read/odp/shapes.rs b/crates/ambre-pptx/src/read/odp/shapes.rs
+index ad0fbdd21..b123fb701 100644
+--- a/crates/ambre-pptx/src/read/odp/shapes.rs
++++ b/crates/ambre-pptx/src/read/odp/shapes.rs
+@@ -6,20 +6,28 @@ use ambre_core::{Count, PrintLength, Pt, Rgba};
+ use super::path::{Exactness, ReadPath, enhanced_path, svg_path};
+ use super::state::{Landed, OdpReader, Owner, PageContext};
+ use super::styles::{Layer, Named, Prop, Props};
+-use super::tree;
+ use super::values::{colour, item_id, length, nearest_site, numbers, placed};
+ use crate::PptxError;
+ use crate::model::{
+-    Attachment, Cap, Connector, ConnectorEnd, Geometry, Item, Line, PathSegment, Picture, Route,
+-    Shape, Site, SlidePoint, TextBody,
++    Attachment, Cap, Connector, ConnectorEnd, DeckChart, Geometry, Item, Line, PathSegment,
++    Picture, Route, Shape, Site, SlidePoint, TextBody,
+ };
+ use crate::opc::PartName;
+ use crate::read::bounds::MAX_PICTURE_BYTES;
++use crate::read::chart::{Met, met};
+ use crate::read::frame::Frame;
+ use crate::read::state::SlideOut;
+ use crate::read::values::picture_format;
+ use crate::read::xml::{Element, Ns};
+ use crate::report::{DeckConstruct, DeckOutcome};
++use ambre_chart_codec::odf;
++
++/// What an embedded object is to a deck.
++enum Object {
++    Drawn(Box<ambre_chart::FileChart>),
++    /// A construct the deck lacks, which its replacement picture stands for.
++    Other(DeckConstruct),
++}
+ 
+ impl OdpReader<'_, '_> {
+     /// A shape: its outline, its paint and its text. `holder` holds the
+@@ -274,7 +282,23 @@ impl OdpReader<'_, '_> {
+             .child(Ns::Draw, "object")
+             .or_else(|| frame.child(Ns::Draw, "object-ole"))
+         {
+-            Some(self.object_kind(frame, object)?)
++            match self.object(frame, object)? {
++                Object::Drawn(chart) => {
++                    if let Some(at) = placed(frame) {
++                        let _ = out.push(Item::Chart(DeckChart {
++                            name: frame
++                                .attr_in(Ns::Draw, "name")
++                                .unwrap_or_default()
++                                .to_owned(),
++                            at: at.placement(),
++                            chart: *chart,
++                        }));
++                        return self.count(out);
++                    }
++                    Some(DeckConstruct::Chart)
++                }
++                Object::Other(construct) => Some(construct),
++            }
+         } else if let Some(plugin) = frame.child(Ns::Draw, "plugin") {
+             let mime = plugin.attr_in(Ns::Draw, "mime-type").unwrap_or_default();
+             let href = plugin.attr_in(Ns::Xlink, "href").unwrap_or_default();
+@@ -316,29 +340,26 @@ impl OdpReader<'_, '_> {
+ 
+     /// What the object `object` of `frame` is. It is a chart when its class
+     /// says so, or when its own content part holds one.
+-    fn object_kind(
+-        &mut self,
+-        frame: &Element,
+-        object: &Element,
+-    ) -> Result<DeckConstruct, PptxError> {
+-        if frame.attr_in(Ns::Presentation, "class") == Some("chart") {
+-            return Ok(DeckConstruct::Chart);
+-        }
+-        let dir = object
++    fn object(&mut self, frame: &Element, object: &Element) -> Result<Object, PptxError> {
++        let is_chart = frame.attr_in(Ns::Presentation, "class") == Some("chart");
++        let part = object
+             .attr_in(Ns::Xlink, "href")
+             .map(|href| href.trim_start_matches("./").trim_end_matches('/'))
+-            .filter(|dir| !dir.is_empty() && !dir.contains(':'));
+-        let part = dir.and_then(|dir| PartName::new(&format!("{dir}/content.xml")));
+-        let chart = match part {
+-            Some(part) => {
+-                tree(&mut self.package, &part)?.is_some_and(|root| root.holds(Ns::Office, "chart"))
+-            }
+-            None => false,
++            .filter(|dir| !dir.is_empty() && !dir.contains(':'))
++            .and_then(|dir| PartName::new(&format!("{dir}/content.xml")));
++        let bytes = match part {
++            Some(part) => self.package.part(&part)?,
++            None => None,
+         };
+-        Ok(if chart {
+-            DeckConstruct::Chart
+-        } else {
+-            DeckConstruct::EmbeddedObject
++        // The codec reads a chart document and refuses any other.
++        let reading = bytes.and_then(|bytes| odf::read(&bytes).ok());
++        if reading.is_none() && !is_chart {
++            return Ok(Object::Other(DeckConstruct::EmbeddedObject));
++        }
++        Ok(match met(reading, &mut self.report) {
++            Met::Drawn(chart) => Object::Drawn(chart),
++            Met::Foreign(kind) => Object::Other(DeckConstruct::ForeignChart(kind)),
++            Met::Unread => Object::Other(DeckConstruct::Chart),
+         })
+     }
+ 
+diff --git a/crates/ambre-pptx/src/read/odp/tests.rs b/crates/ambre-pptx/src/read/odp/tests.rs
+index 5c2a84f42..496044917 100644
+--- a/crates/ambre-pptx/src/read/odp/tests.rs
++++ b/crates/ambre-pptx/src/read/odp/tests.rs
+@@ -198,6 +198,7 @@ fn odp_of(deck: &Deck) -> Vec<u8> {
+         );
+         for (i, item) in slide.items.iter().enumerate() {
+             match item {
++                Item::Chart(_) => unreachable!("no test writes a chart here"),
+                 Item::Shape(shape) => {
+                     let fill = shape.fill.map_or(r##"draw:fill="none""##.to_owned(), |c| {
+                         format!(r##"draw:fill="solid" draw:fill-color="{}""##, hex(c))
+diff --git a/crates/ambre-pptx/src/read/shapes.rs b/crates/ambre-pptx/src/read/shapes.rs
+index 13a9c5d8f..d92f5cf39 100644
+--- a/crates/ambre-pptx/src/read/shapes.rs
++++ b/crates/ambre-pptx/src/read/shapes.rs
+@@ -231,7 +231,7 @@ impl Reader<'_> {
+     }
+ 
+     /// A graphic frame: a table, a chart, a SmartArt or an embedded object.
+-    /// A table lands as its cells and a chart as the text of its values. An
++    /// A table lands as its cells. An
+     /// embedded object lands as its preview, and a SmartArt as nothing.
+     pub(super) fn frame(
+         &mut self,
+@@ -260,8 +260,9 @@ impl Reader<'_> {
+                 Some(tbl) => self.table(frame, tbl, context, transform, out)?,
+                 None => graphic::Landed::Nothing,
+             },
++            // A chart names itself in the report, by its kind.
+             (DeckConstruct::Chart, Some(data)) => {
+-                self.chart(frame, data, context, transform, out)?
++                return self.chart(frame, data, context, transform, out);
+             }
+             _ => graphic::Landed::Nothing,
+         };
+diff --git a/crates/ambre-pptx/src/read/style.rs b/crates/ambre-pptx/src/read/style.rs
+index a2af3de1d..3ab4d0d35 100644
+--- a/crates/ambre-pptx/src/read/style.rs
++++ b/crates/ambre-pptx/src/read/style.rs
+@@ -207,14 +207,18 @@ impl Palette<'_> {
+     /// placeholder colour and for an element no reader knows.
+     pub fn colour(&self, element: &Element) -> Option<Rgba> {
+         let base = if element.is(Ns::A, "schemeClr") {
+-            let role = Role::of(element.attr("val")?)?;
+-            self.theme.slot(self.map.slot(role)?)
++            self.named(element.attr("val")?)?
+         } else {
+             plain_colour(element)?
+         };
+         Some(modified(base, element))
+     }
+ 
++    /// The colour of the role or the slot `name`, as a scheme colour cites it.
++    pub(super) fn named(self, name: &str) -> Option<Rgba> {
++        Some(self.theme.slot(self.map.slot(Role::of(name)?)?))
++    }
++
+     /// The colour of the first colour element under `parent`: the content
+     /// of an `a:solidFill`, or of a style reference.
+     pub fn first(&self, parent: &Element) -> Option<Rgba> {
+diff --git a/crates/ambre-pptx/src/read/tests.rs b/crates/ambre-pptx/src/read/tests.rs
+index 88e7c8d76..33f71869b 100644
+--- a/crates/ambre-pptx/src/read/tests.rs
++++ b/crates/ambre-pptx/src/read/tests.rs
+@@ -737,19 +737,19 @@ fn a_table_lands_as_one_shape_per_cell_in_its_grid() {
+     );
+ }
+ 
+-/// A chart lands as a text box in its frame: its title, then each series
+-/// with the values its part caches, category by category.
++/// A chart of a kind Ambre does not draw lands as a text box in its frame:
++/// its title, then each series with the values its part caches.
+ #[test]
+-fn a_chart_lands_as_the_text_of_its_cached_values() {
++fn a_chart_of_a_foreign_kind_lands_as_the_text_of_its_cached_values() {
+     let chart = "<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" \
+          xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><c:chart>\
+          <c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>Sales</a:t></a:r></a:p></c:rich></c:tx></c:title>\
+-         <c:plotArea><c:barChart><c:ser><c:tx><c:strRef><c:strCache><c:pt idx=\"0\"><c:v>Units</c:v>\
++         <c:plotArea><c:radarChart><c:ser><c:tx><c:strRef><c:strCache><c:pt idx=\"0\"><c:v>Units</c:v>\
+          </c:pt></c:strCache></c:strRef></c:tx><c:cat><c:strRef><c:strCache>\
+          <c:pt idx=\"0\"><c:v>North</c:v></c:pt><c:pt idx=\"1\"><c:v>South</c:v></c:pt>\
+          </c:strCache></c:strRef></c:cat><c:val><c:numRef><c:numCache>\
+          <c:pt idx=\"0\"><c:v>3</c:v></c:pt><c:pt idx=\"1\"><c:v>5</c:v></c:pt>\
+-         </c:numCache></c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart>\
++         </c:numCache></c:numRef></c:val></c:ser></c:radarChart></c:plotArea></c:chart>\
+          <c:txPr><a:bodyPr/><a:p><a:pPr><a:defRPr sz=\"1400\"/></a:pPr></a:p></c:txPr></c:chartSpace>";
+     let frame = graphic_frame(
+         CHART_URI,
+@@ -772,7 +772,10 @@ fn a_chart_lands_as_the_text_of_its_cached_values() {
+     assert_eq!(text.size, pt(14.0));
+     assert_eq!(
+         report
+-            .count(DeckConstruct::Chart, DeckOutcome::Approximated)
++            .count(
++                DeckConstruct::ForeignChart(ambre_chart::ForeignKind::Radar),
++                DeckOutcome::Approximated
++            )
+             .get(),
+         1
+     );
+@@ -866,7 +869,7 @@ fn a_flow_shape_and_the_side_of_its_connector_survive_the_file() {
+                         assert!(drift.abs() < 0.01, "{geometry:?}: {:?}", shape.geometry);
+                     }
+                     Item::Connector(c) => held.extend(c.start.attached.map(|a| a.site)),
+-                    Item::Picture(_) => {}
++                    Item::Picture(_) | Item::Chart(_) => {}
+                 }
+             }
+             assert_eq!(held, sites, "{geometry:?}");
+diff --git a/crates/ambre-pptx/src/report.rs b/crates/ambre-pptx/src/report.rs
+index 43558cb3d..1b923203f 100644
+--- a/crates/ambre-pptx/src/report.rs
++++ b/crates/ambre-pptx/src/report.rs
+@@ -10,6 +10,7 @@
+ //! presentation format writes this one report, so a deck reads the same
+ //! whatever file it came from.
+ 
++use ambre_chart::{ChartLoss, ForeignKind};
+ use ambre_core::Count;
+ use ambre_core::NarrowCount;
+ use serde::{Deserialize, Serialize};
+@@ -20,6 +21,12 @@ pub enum DeckConstruct {
+     /// A SmartArt diagram.
+     SmartArt,
+     Chart,
++    /// A chart in three dimensions, which draws flat and leaves as it came.
++    SolidChart,
++    /// A chart of a kind Ambre does not draw.
++    ForeignChart(ForeignKind),
++    /// A thing of a chart that its Ambre chart lacks.
++    ChartPart(ChartLoss),
+     Table,
+     /// A video, which lands as its poster frame where it has one.
+     Video,
+@@ -54,6 +61,9 @@ impl DeckConstruct {
+         match self {
+             Self::SmartArt => "SmartArt diagram",
+             Self::Chart => "chart",
++            Self::SolidChart => "chart in three dimensions",
++            Self::ForeignChart(kind) => kind.label(),
++            Self::ChartPart(part) => part.label(),
+             Self::Table => "table",
+             Self::Video => "video",
+             Self::Audio => "audio clip",
+diff --git a/crates/ambre-pptx/tests/fixtures.rs b/crates/ambre-pptx/tests/fixtures.rs
+index 9db2bda98..d0df4ac69 100644
+--- a/crates/ambre-pptx/tests/fixtures.rs
++++ b/crates/ambre-pptx/tests/fixtures.rs
+@@ -9,8 +9,11 @@
+     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
+ )]
+ 
++use ambre_chart::{FileCell, FileCells};
+ use ambre_core::{ListKind, PrintLength, Pt, Rgba, Slant, Weight};
+-use ambre_pptx::model::{Geometry, ImportedDeck, Item, PictureFormat, Shape, Site, SlideSize};
++use ambre_pptx::model::{
++    DeckChart, Geometry, ImportedDeck, Item, PictureFormat, Shape, Site, SlideSize,
++};
+ use ambre_pptx::report::{DeckConstruct, DeckOutcome};
+ 
+ /// The deck the fixture `name` reads into.
+@@ -277,7 +280,7 @@ fn what_the_deck_cannot_hold_is_named_in_the_report() {
+     );
+     assert!(count(DeckConstruct::Animation, DeckOutcome::Dropped) >= 1);
+     assert_eq!(count(DeckConstruct::SmartArt, DeckOutcome::Dropped), 1);
+-    assert_eq!(count(DeckConstruct::Chart, DeckOutcome::Approximated), 1);
++    assert_eq!(count(DeckConstruct::Chart, DeckOutcome::Dropped), 0);
+     assert_eq!(count(DeckConstruct::Table, DeckOutcome::Approximated), 1);
+     assert_eq!(count(DeckConstruct::Video, DeckOutcome::Approximated), 1);
+     assert_eq!(count(DeckConstruct::Group, DeckOutcome::Approximated), 1);
+@@ -286,11 +289,7 @@ fn what_the_deck_cannot_hold_is_named_in_the_report() {
+         1
+     );
+     let resaved = read("libreoffice.pptx").report;
+-    for construct in [
+-        DeckConstruct::Chart,
+-        DeckConstruct::Table,
+-        DeckConstruct::Video,
+-    ] {
++    for construct in [DeckConstruct::Table, DeckConstruct::Video] {
+         assert!(
+             resaved.entries().iter().any(|e| e.construct == construct),
+             "{construct:?}"
+@@ -299,9 +298,9 @@ fn what_the_deck_cannot_hold_is_named_in_the_report() {
+ }
+ 
+ /// From the files of both writers, a table lands as a shape per cell, its
+-/// text editable. A chart lands as a text box of the values its part caches.
++/// text editable. A chart lands as a chart of the values its part caches.
+ #[test]
+-fn a_table_lands_as_its_cells_and_a_chart_as_its_values() {
++fn a_table_lands_as_its_cells_and_a_chart_as_a_chart() {
+     for file in FILES {
+         let imported = read(file);
+         let items = &imported.deck.slides[2].items;
+@@ -318,25 +317,38 @@ fn a_table_lands_as_its_cells_and_a_chart_as_its_values() {
+         assert!(near(first.at.origin.y, 36.0), "{file}: {:?}", first.at);
+         assert!(near(first.at.width, 108.0), "{file}: {:?}", first.at);
+         assert_eq!(first.text.as_ref().map(|t| t.text.text()), Some("A"));
+-        // LibreOffice writes out the title PowerPoint derives from the one
+-        // series, so its text opens on that title.
+-        let chart = text_shape(items, "Units");
+-        let values = chart.text.as_ref().map(|t| t.text.text());
+-        assert!(
+-            values.is_some_and(|t| t.ends_with("Units: North 3, South 5")),
+-            "{file}: {values:?}"
+-        );
++        let charts: Vec<&DeckChart> = items
++            .iter()
++            .filter_map(|item| match item {
++                Item::Chart(chart) => Some(chart),
++                _ => None,
++            })
++            .collect();
++        let [chart] = charts[..] else {
++            panic!("{file}: {charts:?}");
++        };
+         assert!(near(chart.at.origin.y, 144.0), "{file}: {:?}", chart.at);
+-        for construct in [DeckConstruct::Table, DeckConstruct::Chart] {
+-            assert_eq!(
+-                imported
+-                    .report
+-                    .count(construct, DeckOutcome::Approximated)
+-                    .get(),
+-                1,
+-                "{file}: {construct:?}"
+-            );
+-        }
++        let [series] = &chart.chart.series[..] else {
++            panic!("{file}: {:?}", chart.chart.series);
++        };
++        let words = |part: &FileCells| -> Vec<String> {
++            assert_eq!(part.range, None, "{file}: a deck cites no range");
++            part.cells
++                .iter()
++                .map(|cell| match cell {
++                    FileCell::Empty => String::new(),
++                    FileCell::Number(number) => number.get().to_string(),
++                    FileCell::Text(text) => text.as_str().to_owned(),
++                })
++                .collect()
++        };
++        assert_eq!(words(&series.name), ["Units"], "{file}");
++        assert_eq!(words(&series.across), ["North", "South"], "{file}");
++        assert_eq!(words(&series.values), ["3", "5"], "{file}");
++        let table = imported
++            .report
++            .count(DeckConstruct::Table, DeckOutcome::Approximated);
++        assert_eq!(table.get(), 1, "{file}");
+     }
+ }
+ 
+diff --git a/crates/ambre-opc/src/package/reader.rs b/crates/ambre-opc/src/package/reader.rs
+index 7933209a5..44d6a97cb 100644
+--- a/crates/ambre-opc/src/package/reader.rs
++++ b/crates/ambre-opc/src/package/reader.rs
+@@ -162,3 +162,6 @@ impl PayloadKind for PackageBytes {
+ 
+ /// A written package is the file a codec hands back.
+ impl ambre_core::Becomes<ambre_client_core::FileBytes> for PackageBytes {}
++
++/// A file a package embeds whole, as the workbook of a chart.
++impl ambre_core::Becomes<PartBytes> for ambre_client_core::FileBytes {}

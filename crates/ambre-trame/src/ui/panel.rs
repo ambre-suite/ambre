@@ -14,6 +14,11 @@
 // chord and the palette reach it.
 // ============================================================================
 
+use super::chart_sections::{
+    CHART_AXIS, CHART_AXIS_FORMAT, CHART_DAYS, CHART_DESCRIPTION, CHART_EMPTY, CHART_GAP,
+    CHART_GRID, CHART_KIND, CHART_LABELS, CHART_LEGEND, CHART_LINES, CHART_MARKERS, CHART_RANGE,
+    CHART_SERIES, CHART_SMOOTH, CHART_STACKING, CHART_TITLE,
+};
 use ambre_commands::{Property, Reach, Reading, words};
 use ambre_core::Flag as _;
 use ambre_core::index::{Len, Pos};
@@ -137,6 +142,23 @@ properties! {
     COL_WIDTH: COL_WIDTH, words!("Column width");
     ROW_HEIGHT: ROW_HEIGHT, words!("Row height");
     VALIDATION_RULE: VALIDATION_RULE, words!("Validation rule");
+    CHART_KIND: CHART_KIND, words!("Kind");
+    CHART_STACKING: CHART_STACKING, words!("Series");
+    CHART_RANGE: CHART_RANGE, words!("Cells");
+    CHART_LINES: CHART_LINES, words!("Switch rows and columns");
+    CHART_SERIES: CHART_SERIES, words!("Series of the chart");
+    CHART_EMPTY: CHART_EMPTY, words!("Empty cells");
+    CHART_TITLE: CHART_TITLE, words!("Title");
+    CHART_LEGEND: CHART_LEGEND, words!("Legend");
+    CHART_LABELS: CHART_LABELS, words!("Labels");
+    CHART_GAP: CHART_GAP, words!("Gap between bars");
+    CHART_MARKERS: CHART_MARKERS, words!("Markers");
+    CHART_SMOOTH: CHART_SMOOTH, words!("Smoothed line");
+    CHART_AXIS: CHART_AXIS, words!("Axis");
+    CHART_AXIS_FORMAT: CHART_AXIS_FORMAT, words!("Format of the axis");
+    CHART_GRID: CHART_GRID, words!("Grid lines");
+    CHART_DAYS: CHART_DAYS, words!("True intervals");
+    CHART_DESCRIPTION: CHART_DESCRIPTION, words!("Description");
     VALIDATION_ON_INVALID: VALIDATION_ON_INVALID, words!("On an invalid entry");
     COND_FORMAT_RULES: COND_FORMAT_RULES, words!("Conditional formats");
     COND_FORMAT_NEW: COND_FORMAT_NEW, words!("New conditional format");

@@ -10,6 +10,34 @@ use ambre_client_core::{Decimal, DecimalPlace, Grouping, NumberForms};
 use ambre_core::index::{Delta, Len};
 use ambre_core::{Instant, SheetDateTime};
 
+/// The computed `text` of a cell through its number format, in `forms`. A
+/// currency with no code of its own takes `currency`, which nothing else
+/// reads.
+pub(crate) fn shown_text(
+    text: String,
+    style: &CellStyle,
+    forms: &NumberForms,
+    currency: impl FnOnce() -> &'static str,
+) -> String {
+    match style.format {
+        CellFormat::Text => text,
+        CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
+        _ => match crate::logic::formula::types::finite_number(&text) {
+            Some(value) => {
+                let currency = match (&style.format, &style.currency) {
+                    (CellFormat::Currency, Some(code)) => {
+                        ambre_client_core::currency_symbol_of(code)
+                    }
+                    (CellFormat::Currency, None) => currency(),
+                    _ => "",
+                };
+                format_number(value, style, forms, currency)
+            }
+            None => text,
+        },
+    }
+}
+
 /// Merge a [`StylePatch`] into a [`CellStyle`] in place: each `Some` field of the
 /// patch overwrites the style; `None` leaves it. Bold/italic are not part of
 /// [`CellStyle`] (they live in their own sets), so they are ignored here.

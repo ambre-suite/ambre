@@ -43,8 +43,9 @@ nom       = { workspace = true }
 # of the converter module, which reads and writes the bytes. The Main instance
 # links no CSV reader (`ARCH-078`).
 ambre-convert = { path = "../ambre-convert" }
-# The names of what a chart of a workbook loses, for the report of an import.
-ambre-chart = { path = "../ambre-chart", default-features = false }
+# The painter of a chart over the cells, and the names of what a chart of a
+# workbook loses.
+ambre-chart = { path = "../ambre-chart" }
 # The Excel model and its report, without the codec: the Office module reads
 # and writes the bytes, and Trame maps the model onto the workbook
 # (`trame-import-export`).

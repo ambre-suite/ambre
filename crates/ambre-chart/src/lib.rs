@@ -47,6 +47,12 @@ pub use file::{
     SolidHeight, Tilt, Turn,
 };
 
+/// The settings of a chart, each with its key and its stored value.
+mod setting;
+pub use setting::{
+    AxisRole, AxisSetting, ChartChoices, ChartKey, ChartSetting, SeriesKey, SeriesSetting, Stored,
+};
+
 /// The one painter of a chart, for the screen and for the PDF.
 #[cfg(feature = "paint")]
 mod paint;

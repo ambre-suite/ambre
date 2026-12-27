@@ -170,6 +170,9 @@ pub struct TrameView {
     pub(super) selection_ref: RwSignal<crate::ui::panel::PanelSelection>,
     #[cfg(target_arch = "wasm32")]
     pub(super) range_bar: RwSignal<Option<crate::ui::panel::RangeBarAnchor>>,
+    /// The chart the user selected, published for the context panel.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) chart_panel: RwSignal<Option<crate::ui::chart_panel::ChartPanel>>,
     #[cfg(target_arch = "wasm32")]
     pub(super) sheet_setup: RwSignal<Option<crate::ui::panel::ActiveSheet>>,
     #[cfg(target_arch = "wasm32")]

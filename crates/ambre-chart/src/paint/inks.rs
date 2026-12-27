@@ -55,6 +55,15 @@ impl ChartInks {
             Color::from_rgb8(0x0a, 0xac, 0x23),
         ],
     };
+
+    /// The colour the theme gives the series of `slot`, the first ones again
+    /// past the last.
+    #[must_use]
+    pub fn of_slot(&self, slot: Pos<SeriesSlot>) -> Color {
+        let [first, ..] = self.series;
+        let slot = slot.to_usize() % self.series.len();
+        self.series.get(slot).copied().unwrap_or(first)
+    }
 }
 
 /// The colour of a shape or a text, resolved at the paint.
@@ -92,12 +101,8 @@ impl Tint {
     }
 
     pub(super) fn color(self, inks: &ChartInks) -> Color {
-        let [first, ..] = inks.series;
         self.own.map_or_else(
-            || {
-                let slot = self.slot.to_usize() % inks.series.len();
-                inks.series.get(slot).copied().unwrap_or(first)
-            },
+            || inks.of_slot(self.slot),
             |own| {
                 let [r, g, b] = own.channels();
                 Color::from_rgb8(r, g, b)

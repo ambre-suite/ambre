@@ -3005,7 +3005,6 @@ ambre-trame | src/logic/formula/types/values.rs | crate::logic::formula::types::
 ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | finite(n) | param | f64	math	a term inside a formula: an operator's result inside the formula engine
 ambre-trame | src/logic/formula/vm.rs | crate::logic::formula::vm | values_equal() | ret | bool	generic	predicate or did-it-change return
 ambre-crdt | src/history/chunk.rs | crate::history::chunk | Chunk::is_empty() | ret | bool	generic	predicate
-ambre-crdt | src/history/record.rs | crate::history::record | Mirror::nests() | ret | bool	generic	predicate
 ambre-crdt | src/history/list.rs | crate::history::list | SeqList::is_deleted() | ret | bool	generic	predicate
 ambre-crdt | src/history/shot.rs | crate::history::shot | Held::is() | ret | bool	generic	predicate
 ambre-crdt | src/history/tree.rs | crate::history::tree | stands() | ret | bool	generic	predicate
@@ -7213,6 +7212,35 @@ ambre-primitives | src/ways.rs | crate::ways | home_shows(home) | param | &str	g
 ambre-primitives | src/ways.rs | crate::ways | home_shows(shown) | param | &Shown<'_>	free-text	the names of the menus and bars, which a person reads
 ambre-primitives | src/ways.rs | crate::ways | region() | ret | &'static str	free-text	the name of a region, which a person reads
 ambre-primitives | src/ways.rs | crate::ways | region(home) | param | &str	generic	the name of a variant, matched against the records of the driver
+ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | hex() | ret | String	foreign-api	a CSS colour
+ambre-prose | src/chrome/review.rs | crate::chrome::review | EDIT_FIELD | const | &str	free-text	the class of the field of an edit
+ambre-prose | src/chrome/review.rs | crate::chrome::review | ask(words) | param | &'static str	free-text	the words of a control
+ambre-prose | src/chrome/review.rs | crate::chrome::review | tab_name() | ret | &'static str	free-text	the label of a tab
+ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(label) | param | &'static str	free-text	the words of a control
+ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(on_text) | param | Callback<String>	free-text	what a person types in the field
+ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(value) | param | Signal<String>	free-text	what a person types in the field
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | CallNumber.text | field | &'a str	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | JOINER | const | char	foreign-api	the character the parley shaper reads in the place of a footnote call
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | PlacedNumber.text | field | String	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | RISE | const | f32	math	a scalar multiplier: how far the number of a call stands over its baseline, over the font size
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | joined() | ret | std::borrow::Cow<'a,str>	free-text	the text of a run as the shaper reads it, with a joiner in the place of each call
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | joined(drawn) | param | std::borrow::Cow<'a,str>	free-text	the text of a run as the shaper reads it, its tabs read as spaces
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | number(text) | param | &str	free-text	a block's text, whose offsets the calls are counted on
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | numbered(text) | param | &'a str	free-text	a block's text with its marked spans, read for its calls
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | rooms((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text with its marked spans, read for its calls
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | shape() | ret | (Layout<ParleyBrush>,String)	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/ui/review.rs | crate::ui::review | KeptReply.text | field | String	free-text	a reply that was not posted
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewMsg::Draft.1 | field | String	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewMsg::EditText.0 | field | String	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState.drafts | field | HashMap<Id<Comment>,String>	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState.field | field | String	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::draft() | ret | &str	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::field() | ret | &str	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::has_threads() | ret | bool	generic	predicate result
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::holds() | ret | bool	generic	predicate result
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_current() | ret | bool	generic	predicate result
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_decided() | ret | bool	generic	predicate result
+ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | draw_apart((layout,text)) | param | (&parley::Layout<ambre_draw::ParleyBrush>,&str)	free-text	a text shaped apart from its run, handed to the surface with its layout
 ambre-core | src/id.rs | crate::id | <Protection as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | protected_ranges_v18() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | crosses() | ret | bool	generic	predicate: whether two runs of lines share one
@@ -7255,35 +7283,6 @@ ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState:
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | SourcePlace | alias | &'a dyn Fn(&str)->Option<(Id<Sheet>,CellRect)>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | kind_of(place) | param | SourcePlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | sheet_validations(place) | param | SourcePlace<'_>	generic	a closure that places a list reference
-ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | hex() | ret | String	foreign-api	a CSS colour
-ambre-prose | src/chrome/review.rs | crate::chrome::review | EDIT_FIELD | const | &str	free-text	the class of the field of an edit
-ambre-prose | src/chrome/review.rs | crate::chrome::review | ask(words) | param | &'static str	free-text	the words of a control
-ambre-prose | src/chrome/review.rs | crate::chrome::review | tab_name() | ret | &'static str	free-text	the label of a tab
-ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(label) | param | &'static str	free-text	the words of a control
-ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(on_text) | param | Callback<String>	free-text	what a person types in the field
-ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(value) | param | Signal<String>	free-text	what a person types in the field
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | CallNumber.text | field | &'a str	free-text	the digits of a footnote number, as the shaper reads them
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | JOINER | const | char	foreign-api	the character the parley shaper reads in the place of a footnote call
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | PlacedNumber.text | field | String	free-text	the digits of a footnote number, as the shaper reads them
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | RISE | const | f32	math	a scalar multiplier: how far the number of a call stands over its baseline, over the font size
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | joined() | ret | std::borrow::Cow<'a,str>	free-text	the text of a run as the shaper reads it, with a joiner in the place of each call
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | joined(drawn) | param | std::borrow::Cow<'a,str>	free-text	the text of a run as the shaper reads it, its tabs read as spaces
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | number(text) | param | &str	free-text	a block's text, whose offsets the calls are counted on
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | numbered(text) | param | &'a str	free-text	a block's text with its marked spans, read for its calls
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | rooms((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text with its marked spans, read for its calls
-ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | shape() | ret | (Layout<ParleyBrush>,String)	free-text	the digits of a footnote number, as the shaper reads them
-ambre-prose | src/ui/review.rs | crate::ui::review | KeptReply.text | field | String	free-text	a reply that was not posted
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewMsg::Draft.1 | field | String	free-text	what a person types in a message
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewMsg::EditText.0 | field | String	free-text	what a person types in a message
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState.drafts | field | HashMap<Id<Comment>,String>	free-text	what a person types in a message
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState.field | field | String	free-text	what a person types in a message
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::draft() | ret | &str	free-text	what a person types in a message
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::field() | ret | &str	free-text	what a person types in a message
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::has_threads() | ret | bool	generic	predicate result
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::holds() | ret | bool	generic	predicate result
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_current() | ret | bool	generic	predicate result
-ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_decided() | ret | bool	generic	predicate result
-ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | draw_apart((layout,text)) | param | (&parley::Layout<ambre_draw::ParleyBrush>,&str)	free-text	a text shaped apart from its run, handed to the surface with its layout
 ambre-trame | src/chrome/name_box.rs | crate::chrome::name_box | NameBox(cell_ref) | param | RwSignal<String>	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/chrome/names_panel.rs | crate::chrome::names_panel | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
 ambre-trame | src/logic/name_list.rs | crate::logic::name_list | TrameState::shown_reference() | ret | String	free-text	the cells as a user reads or types them, such as C2:C8
@@ -7304,6 +7303,69 @@ ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label() | ret | Str
 ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label(shown) | param | &str	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/ui/names.rs | crate::ui::names | NameList::meets() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/names.rs | crate::ui::names | typed_name(text) | param | &str	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-chart | src/paint/laid.rs | crate::paint::laid | NOTICE_PAD | const | f64	local	the space around a notice, in pixels, read once by its layout
+ambre-chart | src/setting/chart.rs | crate::setting::chart | <ChartKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-chart | src/setting/series.rs | crate::setting::series | <SeriesKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-chart | src/setting/stored.rs | crate::setting::stored | Stored::Number.0 | field | f64	foreign-api	the number a Loro value holds
+ambre-chart | src/setting/stored.rs | crate::setting::stored | Stored::Text.0 | field | String	foreign-api	the text a Loro value holds
+ambre-chart | src/setting/stored.rs | crate::setting::stored | Stored::whole() | ret | Option<u32>	foreign-api	the whole number a Loro double holds, before the setting bounds it
+ambre-chart | src/setting/words.rs | crate::setting::words | <AxisSide as setting::words::Word>::WORDS | const | &'static[(AxisSide,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <BarOrder as setting::words::Word>::WORDS | const | &'static[(BarOrder,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <ChartKind as setting::words::Word>::WORDS | const | &'static[(ChartKind,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <EmptyCells as setting::words::Word>::WORDS | const | &'static[(EmptyCells,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <FileAcross as setting::words::Word>::WORDS | const | &'static[(FileAcross,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <GridLines as setting::words::Word>::WORDS | const | &'static[(GridLines,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <LegendPlace as setting::words::Word>::WORDS | const | &'static[(LegendPlace,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <MarkerDots as setting::words::Word>::WORDS | const | &'static[(MarkerDots,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <SeriesShape as setting::words::Word>::WORDS | const | &'static[(SeriesShape,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <Smoothing as setting::words::Word>::WORDS | const | &'static[(Smoothing,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <Stacking as setting::words::Word>::WORDS | const | &'static[(Stacking,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-chart | src/setting/words.rs | crate::setting::words | <ValueLabels as setting::words::Word>::WORDS | const | &'static[(ValueLabels,&'static str)]	generic	each value beside the word the document stores for it, read by the one pair of functions of the trait
+ambre-core | src/id.rs | crate::id | <ChartLine as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-core | src/id.rs | crate::id | <Floating as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floating_keys | <FloatingKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floating_keys | <FloatingWord as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floating_keys | HIDDEN_SERIES | const | &str	generic	the word the document stores for a hidden series, beside its one writer and reader
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | floating_v19() | ret | Result<(),String>	foreign-api	the error text of a schema step, the signature every step shares
+ambre-trame | src/logic/floating/commands.rs | crate::logic::floating::commands | TrameState::stack_end() | ret | f64	foreign-api	a rank between two objects, as the double Loro stores
+ambre-trame | src/logic/floating/lines.rs | crate::logic::floating::lines | ReadSheet<'a>::hides() | ret | bool	generic	predicate
+ambre-trame | src/logic/floating/lines.rs | crate::logic::floating::lines | SERIES_MAX | const | usize	local	the most series a chart draws, read once by its take
+ambre-trame | src/logic/floating/place.rs | crate::logic::floating::place | last_before(holds) | param | impl Fn(Pos<A>)->bool	generic	a predicate over the lines of one axis
+ambre-trame | src/logic/floating/place.rs | crate::logic::floating::place | resized_before() | ret | f64	math	a length of the sheet in document pixels, summed over the lines before a cell
+ambre-trame | src/logic/floating/record.rs | crate::logic::floating::record | FLOATING_MAX | const | usize	local	the most objects a sheet draws, read once by its take
+ambre-trame | src/logic/floating/record.rs | crate::logic::floating::record | FloatingRecord.description | field | String	free-text	the words a user writes for a screen reader, of any length the write bounds
+ambre-trame | src/logic/floating/record.rs | crate::logic::floating::record | FloatingRecord.stack | field | f64	foreign-api	a rank between two objects, as the double Loro stores
+ambre-trame | src/logic/floating/record.rs | crate::logic::floating::record | line_key() | ret | String	foreign-api	the Loro key of one setting of a series
+ambre-trame | src/logic/floating/record.rs | crate::logic::floating::record | line_key(setting) | param | &str	foreign-api	the Loro key of one setting of a series
+ambre-trame | src/logic/floating/record.rs | crate::logic::floating::record | text() | ret | Option<String>	foreign-api	the text a Loro value holds, before the record checks it
+ambre-trame | src/logic/floating/values.rs | crate::logic::floating::values | is_day() | ret | bool	generic	predicate
+ambre-trame | src/logic/floating/views.rs | crate::logic::floating::views | TrameState::reaches() | ret | bool	generic	predicate
+ambre-trame | src/logic/floating/write.rs | crate::logic::floating::write | put_description(text) | param | &str	free-text	the words a user writes for a screen reader
+ambre-trame | src/logic/floating/write.rs | crate::logic::floating::write | put_key(key) | param | &str	foreign-api	a Loro key
+ambre-trame | src/logic/packing.rs | crate::logic::packing | shown_text() | ret | String	free-text	the text of a cell, raw then formatted
+ambre-trame | src/logic/packing.rs | crate::logic::packing | shown_text(currency) | param | impl FnOnce()->&'static str	free-text	the currency sign of the workbook, read only by a format that shows it
+ambre-trame | src/logic/packing.rs | crate::logic::packing | shown_text(text) | param | String	free-text	the text of a cell, raw then formatted
+ambre-trame | src/message/floating.rs | crate::message::floating | FLOATING_SIDES | const | std::ops::RangeInclusive<f32>	generic	the smallest and largest side an object may take, in document pixels, the range both bounds read
+ambre-trame | src/message/floating.rs | crate::message::floating | FigureStyles.currency | field | &'static str	free-text	the currency sign of the workbook, from the static table of currencies
+ambre-trame | src/message/floating.rs | crate::message::floating | FloatingView.description | field | String	free-text	the words a user writes for a screen reader, of any length the write bounds
+ambre-trame | src/message/floating.rs | crate::message::floating | FloatingWrite::Describe.text | field | String	free-text	the words a user writes for a screen reader, bounded at the write
+ambre-trame | src/ui/floating/drag.rs | crate::ui::floating::drag | SLOP | const | f64	local	how far a press moves before it is a drag, in canvas pixels, read once
+ambre-trame | src/ui/floating/drag.rs | crate::ui::floating::drag | pulled((start,end)) | param | (f64,f64)	math	one axis of a rectangle under a drag, the coordinates kurbo gives
+ambre-trame | src/ui/floating/drag.rs | crate::ui::floating::drag | pulled() | ret | (f64,f64)	math	one axis of a rectangle under a drag, the coordinates kurbo gives
+ambre-trame | src/ui/floating/drag.rs | crate::ui::floating::drag | pulled(by) | param | f64	math	one axis of a rectangle under a drag, the coordinates kurbo gives
+ambre-trame | src/ui/floating/drag.rs | crate::ui::floating::drag | scaled((start,end)) | param | (f64,f64)	math	one axis of a rectangle under a drag, the coordinates kurbo gives
+ambre-trame | src/ui/floating/drag.rs | crate::ui::floating::drag | scaled() | ret | (f64,f64)	math	one axis of a rectangle under a drag, the coordinates kurbo gives
+ambre-trame | src/ui/floating/drag.rs | crate::ui::floating::drag | scaled(grown) | param | f64	math	one axis of a rectangle under a drag, the coordinates kurbo gives
+ambre-trame | src/ui/floating/spoken.rs | crate::ui::floating::spoken | built() | ret | String	free-text	the text a screen reader hears
+ambre-trame | src/ui/floating/spoken.rs | crate::ui::floating::spoken | kind_name() | ret | &'static str	free-text	the name of a kind of chart in the locale of the user
+ambre-trame | src/ui/floating/spoken.rs | crate::ui::floating::spoken | spoken() | ret | String	free-text	the text a screen reader hears
+ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | NEW_CHART_GAP | const | f64	local	the space beside a new chart, in document pixels, read by its one placement
+ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | doc(length) | param | f64	math	a side of a kurbo rectangle, on its way to a typed length
+ambre-trame | src/ui/renderer/cells.rs | crate::ui::renderer::cells | Pane::shows() | ret | bool	generic	predicate
+ambre-trame | src/ui/renderer/floating.rs | crate::ui::renderer::floating | tint(strength) | param | f32	math	the opacity of a tint, from zero to one
+ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | NUDGE | const | f64	local	how far one arrow moves an object, in document pixels, read once
+ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | NUDGE_FAR | const | f64	local	how far one arrow moves an object, in document pixels, read once
+ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | TrameView::holds_a_grid_drag() | ret | bool	generic	predicate
 ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | arrow_class() | ret | &'static str	free-text	the classes the stylesheet and the tests name an arrow by
 ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | refusal() | ret | Option<&'static str>	free-text	words of the interface, translated
 ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(name) | param | &'static str	free-text	words of the interface, translated
@@ -7323,6 +7385,48 @@ ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_sta
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Draft.values | field | [String;2]	free-text	a text the user types in the form
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::ValueTyped.1 | field | String	free-text	a text the user types in the form
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | axis_title(name) | param | &'static str	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | series_choice(name) | param | String	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | series_line(name) | param | String	free-text	the name of a series, as the cells give it
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | switch(on) | param | impl Fn()->bool+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | switch(turn) | param | impl Fn(bool)+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(name) | param | &'static str	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(placeholder) | param | Signal<String>	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(shown) | param | impl Fn()->String+Send+Sync+'static	free-text	a label or a text of the panel
+ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(write) | param | impl Fn(String)+Send+Sync+'static	free-text	a label or a text of the panel
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | Heard::text() | ret | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | Msg::Typed.1 | field | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State.highest | field | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State.lowest | field | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State.step | field | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State::put(text) | param | String	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State::text() | ret | &str	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisFormat as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisSide as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <EmptyCells as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <LegendPlace as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <SeriesShape as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <Stacking as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <ValueLabels as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | AxisFormat::code(currency) | param | &str	free-text	the symbol of a currency, shown to the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel.built | field | String	free-text	the words a screen reader says
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel.currency | field | &'static str	free-text	the symbol of a currency, shown to the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel.description | field | String	free-text	the words a screen reader says
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::describe(text) | param | &str	free-text	the words a screen reader says
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::left_out() | ret | Option<String>	free-text	a sentence of the interface, translated
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_axes() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_bars() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_lines() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::measures_across() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::mixes() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::stacks() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::tints_series() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | Named::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | written(text) | param | &str	free-text	a label or a text of the panel
+ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | Msg::Typed.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | State.text | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | State::text() | ret | &str	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/chrome/views_panel.rs | crate::chrome::views_panel | line_view(name) | param | String	free-text	the name of a view, as a user types it
 ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Draft.name | field | String	free-text	the name of a view, as a user types it
 ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Msg::NameTyped.0 | field | String	free-text	the name of a view, as a user types it

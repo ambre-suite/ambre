@@ -35,6 +35,7 @@ impl TrameView {
             formula_ref,
             selection_ref,
             range_bar,
+            chart,
             sheet_setup,
             formula_text,
             formula_action,
@@ -86,6 +87,8 @@ impl TrameView {
             selection_ref,
             #[cfg(target_arch = "wasm32")]
             range_bar,
+            #[cfg(target_arch = "wasm32")]
+            chart_panel: chart,
             #[cfg(target_arch = "wasm32")]
             sheet_setup,
             #[cfg(target_arch = "wasm32")]
@@ -385,7 +388,7 @@ impl TrameView {
 
     /// Where the range bar sits: the centre of the top edge of the selection
     /// in view pixels. `None` hides the bar: a lone cell, an open edit, a drag
-    /// in progress, or a top row out of view (`CHROME-246`). A merged block
+    /// in progress, a selected chart, or a top row out of view (`CHROME-246`). A merged block
     /// spans two cells or more, so it shows the bar alone (`TRAME-UI-292`).
     #[cfg_attr(
         all(not(target_arch = "wasm32"), not(test)),
@@ -393,6 +396,9 @@ impl TrameView {
     )]
     pub(crate) fn range_bar_anchor(&self) -> Option<crate::ui::panel::RangeBarAnchor> {
         let bounds = self.state.expand_to_merges(self.state.selection.bounds());
+        if self.state.floating.selected().is_some() {
+            return None;
+        }
         let dragging = self.selecting_drag
             || self.fill_drag.is_some()
             || self.axis_drag.is_some()

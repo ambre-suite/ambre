@@ -61,14 +61,14 @@ pub(crate) fn sheet_camera(state: &TrameUiState) -> Affine {
 /// One of the four panes a frozen pane splits the cell area into. Each axis
 /// of a pane is frozen, drawn from the first line, or scrolled, drawn from
 /// the scroll origin past the frozen band.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Pane {
     rows: Band,
     cols: Band,
 }
 
 /// Whether the lines of one axis of a pane are frozen or scrolled.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Band {
     Frozen,
     Scrolled,
@@ -97,6 +97,56 @@ impl Pane {
             cols: Band::Frozen,
         },
     ];
+}
+
+impl Pane {
+    /// The four panes.
+    pub(crate) fn all() -> impl Iterator<Item = Self> {
+        Self::ALL.into_iter()
+    }
+
+    /// The pane under `at`, a point of the canvas.
+    pub(crate) fn under(state: &TrameUiState, at: ambre_draw::Point) -> Option<Self> {
+        Self::all().find(|pane| pane.rect(state).contains(at))
+    }
+
+    /// From the sheet to the canvas.
+    pub(crate) fn camera(self, state: &TrameUiState) -> Affine {
+        pane_camera(state, self)
+    }
+
+    /// The part of the canvas this pane holds.
+    pub(crate) fn rect(self, state: &TrameUiState) -> Rect {
+        let cells = Rect::new(
+            state.header_w().get(),
+            state.header_h().get(),
+            state.canvas_width.get(),
+            state.grid_bottom().get(),
+        );
+        pane_rect(state, self, cells)
+    }
+
+    /// The part of the sheet this pane shows.
+    pub(crate) fn region(self, state: &TrameUiState) -> Rect {
+        let camera = self.camera(state);
+        camera.inverse().transform_rect_bbox(self.rect(state))
+    }
+
+    /// Whether this pane shows a part of `rect`, a box of the sheet.
+    pub(crate) fn shows(self, state: &TrameUiState, rect: Rect) -> bool {
+        !self.region(state).intersect(rect).is_zero_area()
+    }
+
+    /// The point of the sheet under `at`, read through this pane even past
+    /// its edge.
+    pub(crate) fn point(
+        self,
+        state: &TrameUiState,
+        at: ambre_core::Point<Px<ambre_core::View>>,
+    ) -> ambre_draw::Point {
+        let at = ambre_draw::Point::new(f64::from(at.x.get()), f64::from(at.y.get()));
+        self.camera(state).inverse() * at
+    }
 }
 
 /// The camera of `pane`. A frozen axis lays the sheet out from its first
