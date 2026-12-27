@@ -4457,10 +4457,6 @@ msgstr "Rendre le canal muet"
 msgid "Name"
 msgstr "Nom"
 
-#: crates/ambre-murmure/src/chrome/prompts.rs
-msgid "Name of the new channel"
-msgstr "Nom du nouveau canal"
-
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Name of the view"
 msgstr "Nom de la vue"
@@ -9300,3 +9296,45 @@ msgstr "Donnez un nom à la vue."
 #: crates/ambre-trame/src/chrome/views_panel.rs
 msgid "Somebody deleted this view."
 msgstr "Quelqu’un a supprimé cette vue."
+
+msgid "Create a private channel"
+msgstr "Créer un canal privé"
+
+msgid "Every member of {space} can find it, join it and read it."
+msgstr "Chaque membre de {space} peut le trouver, le rejoindre et le lire."
+
+msgid "So can each person who joins the space later."
+msgstr "Chaque personne qui rejoindra l’espace plus tard le pourra aussi."
+
+msgid "Only you hold its key at first."
+msgstr "Vous seul en détenez la clé au départ."
+
+msgid "Each person you invite then reads the whole channel, from its first message. The owners of {space} neither see it nor read it."
+msgstr "Chaque personne que vous invitez lit ensuite tout le canal, depuis son premier message. Les propriétaires de {space} ne le voient pas et ne le lisent pas."
+
+msgid "Who can read the channel"
+msgstr "Qui peut lire le canal"
+
+msgid "Public"
+msgstr "Public"
+
+msgid "The channel was not created. Check the connection, then try again."
+msgstr "Le canal n’a pas été créé. Vérifiez la connexion, puis réessayez."
+
+msgid "Only an owner or an editor of the space creates a public channel."
+msgstr "Seul un propriétaire ou un éditeur de l’espace crée un canal public."
+
+msgid "Create public channel"
+msgstr "Créer le canal public"
+
+msgid "Create private channel"
+msgstr "Créer le canal privé"
+
+msgid "Only you hold its key. Invite the people who should read it."
+msgstr "Vous seul en détenez la clé. Invitez les personnes qui doivent le lire."
+
+msgid "Invite someone"
+msgstr "Inviter quelqu’un"
+
+msgid "new-channel"
+msgstr "nouveau-canal"

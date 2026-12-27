@@ -21,6 +21,10 @@ mod opposites;
 #[path = "murmure_pasted_files_tests.rs"]
 mod pasted_files;
 
+/// A private channel, from its dialog to the member invited.
+#[path = "murmure_private_channel_tests.rs"]
+mod private_channel;
+
 /// The bar of the main actions over a message, under a real mouse.
 #[path = "murmure_row_bar_tests.rs"]
 mod row_bar;
@@ -70,17 +74,11 @@ pub(crate) async fn open_murmure(page: &Page) {
 /// Fills the prompt control whose form has the class `class`, found
 /// under `scope` with `text`, and submits it.
 pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
-    // A space with channels holds no box of controls: the `+` of a category head creates a
-    // channel, and the switcher menu invites (`MURMURE-847`, `MURMURE-848`).
-    if scope == ".murmure-space" && class == "murmure-new-channel" {
-        return beside_a_box(
-            page,
-            class,
-            "murmure-section-new-channel",
-            NEW_CHANNEL_PLUS,
-            text,
-        )
-        .await;
+    // One dialog creates a channel. The box of a space with none opens it, and
+    // the `+` of a category head too. The switcher menu invites, beside a
+    // space with channels (`MURMURE-847`, `MURMURE-848`).
+    if class == "murmure-new-channel" {
+        return create_public_channel(page, text).await;
     }
     if scope == ".murmure-space" && class == "murmure-space-invite" {
         return beside_a_box(page, class, "murmure-switch-invite", INVITE_FROM_MENU, text).await;
@@ -107,8 +105,28 @@ pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
         .await;
 }
 
-/// The script that opens the form of the `+` of the first category head.
-const NEW_CHANNEL_PLUS: &str = "document.querySelector('.murmure-section-add')?.click();";
+/// Creates the public channel `text` in the open space, from the dialog a real
+/// control opens.
+async fn create_public_channel(page: &Page, text: &str) {
+    page.browser
+        .wait_for(
+            "the dialog that creates a channel",
+            &format!(
+                "const d = document.querySelector('.murmure-create-channel'); \
+                 if (!d) return false; \
+                 if (!d.open) {{ document.querySelector('.murmure-space .murmure-new-channel-toggle, \
+                   .murmure-section[data-group=\"category\"] .murmure-section-add')?.click(); return false; }} \
+                 const f = d.querySelector('.murmure-new-channel-field'); if (!f) return false; \
+                 f.value = {text}; \
+                 f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                 f.closest('form').requestSubmit(); \
+                 return true;",
+                text = Value::String(text.to_owned()),
+            ),
+            STEP,
+        )
+        .await;
+}
 
 /// The script that opens the invite form from the menu of the space switcher.
 const INVITE_FROM_MENU: &str = "const b = document.querySelector('.murmure-space-button'); \

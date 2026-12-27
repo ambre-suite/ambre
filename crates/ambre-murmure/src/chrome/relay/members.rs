@@ -1,8 +1,7 @@
 //! The members the relay knows: the member list, presence, names and
-//! colours, invites, and the creation of a channel.
+//! colours, and invites.
 
 use crate::chrome::MurmureRelay;
-use crate::chrome::prompts::name_typed;
 use crate::message::LogicCommand;
 use crate::message::{MemberView, MurmureCommand, SpaceCommand};
 use ambre_bus::{Authored, ChannelPlace, Instant, RestCommand};
@@ -267,38 +266,6 @@ impl MurmureRelay {
             cmd: RestCommand::FetchInviteeKey {
                 document_id: space.document_id(),
                 invitee_email: ambre_core::Email::from(email),
-            },
-        })
-    }
-
-    /// Create a public channel named `name` in `space`, last in its
-    /// catalogue. Only an owner or an editor of the space may, and the
-    /// channel opens once the relay holds it (`MURMURE-584`).
-    pub fn create_channel(
-        &self,
-        space: Id<Space>,
-        name: String,
-        now: Instant<Authored>,
-    ) -> Option<LogicCommand> {
-        let name = name_typed(&name)?;
-        let position = self.sidebar.with_untracked(|s| {
-            let admin = s
-                .space_heads()
-                .iter()
-                .any(|head| head.space == space && head.is_admin());
-            admin.then(|| s.next_position(space))
-        })?;
-        Some(LogicCommand::Space {
-            space_id: space,
-            command: SpaceCommand::CreatePublicChannel {
-                draft: crate::message::PublicChannelDraft {
-                    channel_id: Id::<Channel>::mint(),
-                    name,
-                    topic: None,
-                    category: None,
-                    position,
-                },
-                now,
             },
         })
     }

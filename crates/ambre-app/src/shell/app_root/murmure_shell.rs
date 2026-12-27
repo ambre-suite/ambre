@@ -87,17 +87,11 @@ pub(crate) fn MurmureShell(
                 <MessageSearch relay=relay send=send />
             </Toolbar>
             <Sidebar slot label=ambre_chrome::commands::tr!("Channels")>
-                // The view stamps a creation: the Logic thread reads no clock.
-                <SpaceList
-                    relay=relay
-                    send=send
-                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
-                />
+                <SpaceList relay=relay send=send />
                 <ChannelList
                     relay=relay
                     send=send
                     in_call=Signal::derive(|| crate::call::where_from().get().map(|(channel, _)| channel))
-                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
                 />
                 <PhoneTabs relay=relay />
             </Sidebar>
@@ -108,11 +102,8 @@ pub(crate) fn MurmureShell(
                 <super::super::call_bar::PhoneCallControls pane=pane phase=call_phase relay=relay />
                 <super::super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Channel />
                 <super::super::composer_bar::CapLine relay=relay />
-                <SpaceReady
-                    relay=relay
-                    send=send
-                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
-                />
+                <SpaceReady relay=relay send=send />
+                <ChannelReady relay=relay />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
                 <Show
@@ -135,6 +126,12 @@ pub(crate) fn MurmureShell(
         </AppShell>
         // The screen that creates or joins a space, outside the sidebar a phone hides.
         <SpaceScreen
+            relay=relay
+            send=send
+            now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+        />
+        // The view stamps a creation: the Logic thread reads no clock.
+        <NewChannelDialog
             relay=relay
             send=send
             now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))

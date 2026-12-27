@@ -159,6 +159,13 @@ pub struct MurmureRelay {
     pub space_screen: RwSignal<ambre_chrome::Openness>,
     /// What that screen holds while it is open (`MURMURE-764`).
     pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
+    /// The dialog that creates a channel (`MURMURE-969`).
+    pub(in crate::chrome) new_channel: RwSignal<crate::ui::channel_form_state::State>,
+    /// The private channel this page just created, while its creator is alone in
+    /// it and nobody wrote (`MURMURE-971`).
+    pub(in crate::chrome) fresh: RwSignal<Option<Id<Channel>>>,
+    /// The list of the members to invite into the channel shown is open.
+    pub(in crate::chrome) invite_open: RwSignal<ambre_chrome::Openness>,
     /// A join the page followed, until a new space opens or none does (`MURMURE-772`).
     pub(in crate::chrome) pending_join: RwSignal<Option<crate::ui::space_screen::PendingJoin>>,
 }
@@ -212,6 +219,9 @@ impl MurmureRelay {
             call_starts: RwSignal::new(HashMap::new()),
             space_screen: RwSignal::new(ambre_chrome::Openness::Closed),
             space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
+            new_channel: RwSignal::new(crate::ui::channel_form_state::State::default()),
+            fresh: RwSignal::new(None),
+            invite_open: RwSignal::new(ambre_chrome::Openness::Closed),
             pending_join: RwSignal::new(None),
         }
     }

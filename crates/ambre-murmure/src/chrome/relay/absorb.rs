@@ -102,6 +102,9 @@ impl MurmureRelay {
     ) -> Vec<LogicCommand> {
         // The relayed event carries the launcher's sum, which Murmure never reads.
         use ambre_bus::UiEvent;
+        if let UiEvent::Channel { channel_id, event } = ev {
+            self.settle_fresh(*channel_id, event);
+        }
         match ev {
             UiEvent::Rest {
                 evt: RestEvent::SessionReady { user_id, .. },
@@ -360,6 +363,7 @@ impl MurmureRelay {
             // The Logic thread holds it already, and the listing moves it
             // among the joined ones.
             SpaceEvent::ChannelCreated { channel_id } => {
+                self.channel_created(*channel_id);
                 let mut commands = vec![LogicCommand::ListMemberChannels];
                 commands.extend(self.show(*channel_id));
                 commands
@@ -403,7 +407,12 @@ impl MurmureRelay {
                 self.forget_drafts(&dropped);
                 Vec::new()
             }
-            _ => Vec::new(),
+            // The dialog that asked for it says so, and keeps its name
+            // (`MURMURE-970`).
+            SpaceEvent::ChannelFailed { channel_id } => {
+                self.tell_new_channel(crate::ui::channel_form_state::Msg::Failed(*channel_id));
+                Vec::new()
+            }
         }
     }
 

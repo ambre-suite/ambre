@@ -22,8 +22,8 @@ use ambre_core::index::Pos;
 use ambre_core::{Point, Px, View};
 use ambre_murmure::chrome::{
     ChannelMentionConfirm, DeleteConfirm, EmojiPicker, KeyList, MarkBarPanel, MentionPanel,
-    MurmureHandler, MurmureRelay, Notice, PageVisibility, SearchBox, SpaceList, SpaceScreen,
-    UnprovenThreadsConfirm, coverage,
+    MurmureHandler, MurmureRelay, NewChannelDialog, Notice, PageVisibility, SearchBox, SpaceList,
+    SpaceScreen, UnprovenThreadsConfirm, coverage,
 };
 use ambre_murmure::message::{
     CatalogueEntry, ChannelMatches, DirectMessageEvent, HeldReply, HeldSend, MemberView, MessageAt,
@@ -2131,7 +2131,8 @@ impl Spaces {
         let mount: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
         let handle = leptos::mount::mount_to(mount, move || {
             view! {
-                <SpaceList relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
+                <SpaceList relay=relay send=send />
+                <NewChannelDialog relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
                 <SpaceScreen relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
             }
         });
@@ -2220,6 +2221,7 @@ impl Spaces {
         field
             .dispatch_event(&web_sys::Event::new("input").unwrap())
             .unwrap();
+        settle().await;
         self.find(&format!(".{class} button[type=submit]"))
             .unwrap()
             .click();
@@ -2312,13 +2314,6 @@ async fn an_admin_creates_a_public_channel_that_opens_once_created() {
     assert_eq!((space_id, now), (acme, Spaces::NOW));
     assert_eq!(draft.name.as_str(), "budget");
     assert_eq!(draft.position, ambre_bus::Rank::FIRST);
-    // A viewer's space creates nothing, whatever calls the relay.
-    assert!(
-        spaces
-            .relay
-            .create_channel(kept, "x".to_owned(), Spaces::NOW)
-            .is_none()
-    );
 
     let created = draft.channel_id;
     let answered = spaces.relay.absorb(&Event::Space {

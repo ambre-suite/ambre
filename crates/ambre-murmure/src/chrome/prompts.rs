@@ -1,21 +1,10 @@
-//! The prompts that name a new channel or invite a member: their words, the
+//! The prompts that invite a member: their words, the
 //! control that opens one, and the form.
 
 use crate::message::LogicCommand;
 use ambre_chrome::Show;
 use ambre_core::StaticKey;
-use ambre_core::{Name, Validated};
 use leptos::prelude::*;
-
-/// The name typed in a field, trimmed. A blank one names nothing, though an
-/// empty `Name` parses.
-pub(super) fn name_typed(text: &str) -> Option<Validated<Name>> {
-    let text = text.trim();
-    if text.is_empty() {
-        return None;
-    }
-    Validated::<Name>::parse(text).ok()
-}
 
 /// The heading of a space whose catalogue names none yet.
 pub(super) const UNNAMED_SPACE: ambre_commands::TitleWords =
@@ -34,19 +23,6 @@ pub(super) struct PromptWords {
     /// The words of the submit button.
     submit: ambre_commands::TitleWords,
 }
-
-pub(super) const NEW_CHANNEL: PromptWords = PromptWords {
-    class: StaticKey::new("murmure-new-channel"),
-    toggle: ambre_commands::words!("Create a channel"),
-    label: ambre_commands::words!("Name of the new channel"),
-    submit: ambre_commands::words!("Create"),
-};
-
-/// The form the `+` of a category head opens (`MURMURE-847`).
-pub(super) const SECTION_NEW_CHANNEL: PromptWords = PromptWords {
-    class: StaticKey::new("murmure-section-new-channel"),
-    ..NEW_CHANNEL
-};
 
 /// The form `Invite people` of the space switcher opens (`MURMURE-848`).
 pub(super) const SWITCHER_INVITE: PromptWords = PromptWords {

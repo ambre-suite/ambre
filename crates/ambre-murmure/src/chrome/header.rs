@@ -236,7 +236,7 @@ pub fn MemberList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl Int
 /// of the pin, and closes the list.
 #[component]
 pub fn InviteControl(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
-    let open = RwSignal::new(ambre_chrome::Openness::Closed);
+    let open = relay.invite_open;
     let query = RwSignal::new(String::new());
     let target = relay.invite_target();
     // Another channel closes the list.

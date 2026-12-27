@@ -17,6 +17,8 @@ pub mod call_ring;
 pub mod call_videos;
 /// The volume of each member of a call.
 pub mod call_volumes;
+/// The form state of the dialog that creates a channel.
+pub mod channel_form_state;
 /// The commands and keys Murmure registers with the shell.
 pub mod commands;
 /// The band where a member writes, edits and sends a message.

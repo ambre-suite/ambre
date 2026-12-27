@@ -1660,7 +1660,8 @@ async fn a_channel_to_join_is_joined_then_shown() {
 }
 
 /// A space the user joined no channel of opens for its catalogue, and its
-/// channels show to join (`MURMURE-486`).
+/// channels show to join (`MURMURE-486`). The empty private group offers its
+/// `+` over them (`MURMURE-972`).
 #[wasm_bindgen_test]
 async fn a_space_with_no_channel_of_the_user_shows_its_channels_to_join() {
     let acme = Acme::new();
@@ -1677,7 +1678,10 @@ async fn a_space_with_no_channel_of_the_user_shows_its_channels_to_join() {
         "{opened:?}"
     );
     assert!(frame.absorb(acme.catalogue()).await.is_empty());
-    assert_eq!(frame.texts(".murmure-section-title"), ["To join"]);
+    assert_eq!(
+        frame.texts(".murmure-section-title"),
+        ["Private", "To join"]
+    );
     let mut names = frame.texts(".murmure-entry-name");
     names.sort();
     assert_eq!(names, ["general", "random", "sales"]);
@@ -4775,10 +4779,10 @@ async fn a_space_with_no_channel_shows_its_ready_card() {
         "a press opens the form"
     );
     frame
-        .type_into(".murmure-ready-acts .murmure-new-channel-field", "boulder")
+        .type_into(".murmure-new-channel-field", "boulder")
         .await;
     frame
-        .click(".murmure-ready-acts form.murmure-new-channel button[type=\"submit\"]")
+        .click("form.murmure-new-channel button[type=\"submit\"]")
         .await;
     let sent = frame.sent.get_untracked();
     assert!(
@@ -4811,6 +4815,8 @@ async fn submit_form(frame: &Frame, class: &str, text: &str) {
     field
         .dispatch_event(&web_sys::Event::new("input").unwrap())
         .unwrap();
+    // A blank name holds the control back, so the page draws the name first.
+    leptos::task::tick().await;
     frame.click(&format!(".{class} button[type=submit]")).await;
 }
 
@@ -4822,21 +4828,17 @@ async fn submit_form(frame: &Frame, class: &str, text: &str) {
 async fn a_category_head_offers_a_plus_that_creates_a_channel() {
     let acme = Acme::new();
     let frame = acme.frame().await;
-    assert_eq!(frame.query_all_len(".murmure-section-add"), 0, "a viewer");
+    let category = ".murmure-section[data-group=\"category\"] .murmure-section-add";
+    assert_eq!(frame.query_all_len(category), 0, "a viewer");
     frame
         .absorb(acme.catalogue_as(ambre_bus::Role::Editor))
         .await;
-    assert!(frame.query_all_len(".murmure-section-add") >= 1);
-    for group in ["private", "direct"] {
-        assert!(
-            frame
-                .query(&format!(
-                    ".murmure-section[data-group=\"{group}\"] .murmure-section-add"
-                ))
-                .is_none(),
-            "{group}"
-        );
-    }
+    assert!(frame.query_all_len(category) >= 1);
+    assert!(
+        frame
+            .query(".murmure-section[data-group=\"direct\"] .murmure-section-add")
+            .is_none()
+    );
     assert!(frame.query(".murmure-space-actions").is_none());
     assert!(
         frame
@@ -4851,22 +4853,11 @@ async fn a_category_head_offers_a_plus_that_creates_a_channel() {
         .and_then(|w| w.match_media("(hover: none)").ok().flatten())
         .is_some_and(|m| m.matches());
     let resting = if no_hover { "1" } else { "0" };
-    assert_eq!(frame.style_of(".murmure-section-add", "opacity"), resting);
-    assert_eq!(
-        frame.named_button(".murmure-section-add"),
-        "Create a channel"
-    );
-    frame.click(".murmure-section-add").await;
-    assert_eq!(
-        frame
-            .query(".murmure-section-add")
-            .and_then(|b| b.get_attribute("aria-expanded"))
-            .as_deref(),
-        Some("true")
-    );
-    assert_eq!(frame.style_of(".murmure-section-add", "opacity"), "1");
+    assert_eq!(frame.style_of(category, "opacity"), resting);
+    assert_eq!(frame.named_button(category), "Create a channel");
+    frame.click(category).await;
     frame.sent.set(Vec::new());
-    submit_form(&frame, "murmure-section-new-channel", "budget").await;
+    submit_form(&frame, "murmure-new-channel", "budget").await;
     let sent = frame.sent.get_untracked();
     assert!(
         matches!(
@@ -4878,10 +4869,181 @@ async fn a_category_head_offers_a_plus_that_creates_a_channel() {
         ),
         "{sent:?}"
     );
+    let created = frame.absorb(created(acme.space, sent_channel(&sent))).await;
+    assert!(!created.is_empty(), "the channel shows");
+    assert!(!dialog_open(&frame), "the dialog closes on the answer");
+}
+
+/// The channel the last creation of `sent` names.
+fn sent_channel(sent: &[LogicCommand]) -> Id<Channel> {
+    let Some(LogicCommand::Space { command, .. }) = sent.last() else {
+        panic!("no creation left: {sent:?}");
+    };
+    match command {
+        SpaceCommand::CreatePublicChannel { draft, .. } => draft.channel_id,
+        SpaceCommand::CreatePrivateChannel { draft, .. } => draft.channel_id,
+        _ => panic!("no creation left: {sent:?}"),
+    }
+}
+
+/// The answer of the Logic thread: the relay holds `channel_id`.
+fn created(space_id: Id<Space>, channel_id: Id<Channel>) -> UiEvent {
+    UiEvent::Space {
+        space_id,
+        event: SpaceEvent::ChannelCreated { channel_id },
+    }
+}
+
+/// Whether the dialog that creates a channel shows.
+fn dialog_open(frame: &Frame) -> bool {
+    let dialog: web_sys::HtmlDialogElement = frame
+        .query(".murmure-create-channel")
+        .expect("the dialog")
+        .dyn_into()
+        .expect("a dialog");
+    dialog.open()
+}
+
+/// `MURMURE-970`, `MURMURE-972`, `MURMURE-973`: a viewer of a space presses the
+/// `+` of its private channels. The dialog offers them no public channel. It
+/// keeps the name on a refusal, and a second press creates the channel.
+#[wasm_bindgen_test]
+async fn a_viewer_creates_a_private_channel_and_a_refusal_keeps_its_name() {
+    let frame = empty_space(1025, ambre_bus::Role::Viewer).await;
+    let add = ".murmure-section[data-group=\"private\"] .murmure-section-add";
+    assert_eq!(frame.named_button(add), "Create a private channel");
+    frame.sent.set(Vec::new());
+    frame.click(add).await;
+    assert!(dialog_open(&frame));
     assert!(
-        frame.query(".murmure-section-new-channel").is_none(),
-        "a sent form closes"
+        frame
+            .query(".murmure-new-channel [role=\"radio\"]")
+            .is_none(),
+        "a viewer has no choice"
     );
+    assert_eq!(
+        frame.texts(".murmure-create-hint"),
+        ["Only an owner or an editor of the space creates a public channel."]
+    );
+    let submit = "form.murmure-new-channel button[type=\"submit\"]";
+    let off = |frame: &Frame| {
+        frame
+            .query(submit)
+            .expect("the submit")
+            .has_attribute("disabled")
+    };
+    assert!(off(&frame), "a blank name creates nothing");
+    submit_form(&frame, "murmure-new-channel", "reading-club").await;
+    let sent = frame.sent.get_untracked();
+    let first = sent_channel(&sent);
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [LogicCommand::Space {
+                command: SpaceCommand::CreatePrivateChannel { draft, .. },
+                ..
+            }] if draft.name.as_str() == "reading-club"
+        ),
+        "{sent:?}"
+    );
+    assert!(off(&frame), "one creation at a time");
+    let space = frame.relay.shown_space().get_untracked().expect("a space");
+    frame
+        .absorb(UiEvent::Space {
+            space_id: space,
+            event: SpaceEvent::ChannelFailed { channel_id: first },
+        })
+        .await;
+    assert!(dialog_open(&frame));
+    assert!(
+        frame
+            .texts(".murmure-new-channel [role=\"alert\"]")
+            .concat()
+            .contains("The channel was not created."),
+    );
+    let field: web_sys::HtmlInputElement = frame
+        .query(".murmure-new-channel-field")
+        .expect("the field")
+        .dyn_into()
+        .expect("a field");
+    assert_eq!(field.value(), "reading-club");
+
+    frame.click(submit).await;
+    let second = sent_channel(&frame.sent.get_untracked());
+    assert_ne!(first, second, "a new channel, never the refused one again");
+    frame.absorb(created(space, second)).await;
+    assert!(!dialog_open(&frame));
+}
+
+/// A message with no text, of a user nobody named.
+fn plain_message() -> MessageView {
+    MessageView {
+        id: Id::<Message>::mint(),
+        author: Id::<User>::mint(),
+        ts: Instant::<Authored>::new(1_700_000_000_000),
+        text: String::new(),
+        mentions: Vec::new(),
+        styles: Vec::new(),
+        attachments: Vec::new(),
+        reactions: Vec::new(),
+        notice: None,
+        edited: ambre_murmure::message::Revision::Original,
+        deleted: ambre_murmure::message::Deletion::Live,
+        thread: None,
+        also_in_thread: None,
+        call: None,
+    }
+}
+
+/// `MURMURE-969`, `MURMURE-971`, `MURMURE-974`: an owner opens the dialog on a category, and
+/// picks Private. The new channel shows a card that offers to invite, and the
+/// first message takes the card away.
+#[wasm_bindgen_test]
+async fn a_new_private_channel_offers_to_invite_until_someone_writes() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame
+        .absorb(acme.catalogue_as(ambre_bus::Role::Owner))
+        .await;
+    frame.sent.set(Vec::new());
+    frame
+        .click(".murmure-section[data-group=\"category\"] .murmure-section-add")
+        .await;
+    let who = |frame: &Frame| frame.texts(".murmure-create-who b").concat();
+    assert!(who(&frame).contains("can find it, join it and read it"));
+    frame
+        .click(".murmure-new-channel [role=\"radio\"]:nth-of-type(2)")
+        .await;
+    assert_eq!(who(&frame), "Only you hold its key at first.");
+    submit_form(&frame, "murmure-new-channel", "budget-2027").await;
+    let channel = sent_channel(&frame.sent.get_untracked());
+    frame.absorb(created(acme.space, channel)).await;
+    let mut members = acme.members(&[]);
+    if let UiEvent::MemberChannels { channels, .. } = &mut members {
+        channels.push(MemberChannel {
+            channel_id: channel,
+            place: ChannelPlace::Private(acme.space),
+            members: None,
+        });
+    }
+    frame.absorb(members).await;
+    let invite = ".murmure-channel-ready .murmure-ready-invite";
+    assert!(frame.query(invite).is_some());
+    frame.click(invite).await;
+    assert!(
+        frame.query(".murmure-invite-picker").is_some(),
+        "the list of the members to invite"
+    );
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: channel,
+            event: ambre_murmure::message::MurmureEvent::Messages {
+                segment: Id::<Segment>::mint(),
+                messages: vec![plain_message()],
+            },
+        })
+        .await;
+    assert!(frame.query(".murmure-channel-ready").is_none());
 }
 
 /// `MURMURE-848`: the menu of the space switcher offers its owner `Invite people`, after the
@@ -5020,12 +5182,8 @@ async fn an_empty_space_offers_the_plus_on_its_head() {
         Some("Create a channel")
     );
     frame.click(add).await;
-    assert_eq!(
-        attribute(&frame, add, "aria-expanded").as_deref(),
-        Some("true")
-    );
     frame.sent.set(Vec::new());
-    submit_form(&frame, "murmure-section-new-channel", "crags").await;
+    submit_form(&frame, "murmure-new-channel", "crags").await;
     let sent = frame.sent.get_untracked();
     assert!(
         matches!(

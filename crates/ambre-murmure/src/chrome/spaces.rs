@@ -13,11 +13,10 @@ use ambre_core::{Authored, Instant, StaticKey};
 use leptos::prelude::*;
 
 use super::MurmureRelay;
-use super::prompts::{
-    INVITE_TO_SPACE, NEW_CHANNEL, PromptControl, PromptForm, SECTION_NEW_CHANNEL, SWITCHER_INVITE,
-    UNNAMED_SPACE,
-};
+use super::new_channel::open_label;
+use super::prompts::{INVITE_TO_SPACE, PromptControl, PromptForm, SWITCHER_INVITE, UNNAMED_SPACE};
 use crate::message::LogicCommand;
+use crate::ui::channel_form_state::Reach;
 use crate::ui::commands::SHOW_SPACE;
 use crate::ui::space_screen::{
     JoinOutcome, JoinRefusal, LinkReading, PendingJoin, SpaceDraft, held_in, join_fragment,
@@ -59,14 +58,9 @@ pub fn head_name(head: &SpaceHead) -> String {
 /// The top of the sidebar (the Murmure spaces spec, the Murmure layout spec). The switcher names the space shown with its mark (`MURMURE-711`,
 /// `MURMURE-754`). Its list shows each space with its mark, a tick, a dot and a chord
 /// (`MURMURE-755`); a choice shows that space and opens nothing (`MURMURE-712`). Its last row
-/// opens the screen (`MURMURE-756`). `now` stamps a creation, and `send` carries what the relay
-/// answers.
+/// opens the screen (`MURMURE-756`). `send` carries what the relay answers.
 #[component]
-pub fn SpaceList(
-    relay: MurmureRelay,
-    send: Callback<LogicCommand>,
-    now: Callback<(), Instant<Authored>>,
-) -> impl IntoView {
+pub fn SpaceList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
     relay.take_pending_join();
     let heads = relay.space_heads();
     let shown = relay.shown_space();
@@ -230,7 +224,7 @@ pub fn SpaceList(
                 <PromptForm words=SWITCHER_INVITE send=send on_submit=invite open=inviting />
             </div>
             <super::Shortcuts relay=relay />
-            <EmptySpace relay=relay send=send now=now head=head_shown />
+            <EmptySpace relay=relay send=send head=head_shown />
         </section>
     }
 }
@@ -239,14 +233,21 @@ pub fn SpaceList(
 fn controls(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
-    now: Callback<(), Instant<Authored>>,
     head: &SpaceHead,
 ) -> impl IntoView + use<> {
     let space = head.space;
     let new_channel = head.is_admin().then(|| {
-        let on_submit =
-            Callback::new(move |name: String| relay.create_channel(space, name, now.run(())));
-        view! { <PromptControl words=NEW_CHANNEL send=send on_submit=on_submit /> }
+        view! {
+            <button
+                r#type="button"
+                class="murmure-new-channel-toggle"
+                aria-haspopup="dialog"
+                on:click=move |_| relay.open_new_channel(space, Reach::Public)
+            >
+                <span class="murmure-toggle-icon" aria-hidden="true"></span>
+                {open_label(Reach::Public)}
+            </button>
+        }
     });
     let invite = head.is_owner().then(|| {
         let on_submit = Callback::new(move |email: String| relay.invite_to_space(space, email));
@@ -261,7 +262,6 @@ fn controls(
 fn EmptySpace(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
-    now: Callback<(), Instant<Authored>>,
     head: Memo<Option<SpaceHead>>,
 ) -> impl IntoView {
     let empty = relay.shown_space_is_empty();
@@ -269,45 +269,36 @@ fn EmptySpace(
         let head = head.get()?;
         (empty.get() && head.role.is_some()).then(|| {
             let alone = if head.is_owner() {
-                ambre_commands::tr!(
-                    "No channel yet. Only you are in this space."
-                )
+                ambre_commands::tr!("No channel yet. Only you are in this space.")
             } else {
                 ambre_commands::tr!("No channel yet.")
             };
             // The head holds the `+` of a category head, for the owner and the editors
             // (`MURMURE-870`).
             let space = head.space;
-            let adding = RwSignal::new(ambre_chrome::Openness::Closed);
             let add = head.is_admin().then(|| {
-                let label = ambre_commands::shown(&NEW_CHANNEL.toggle);
+                let label = open_label(Reach::Public);
                 view! {
                     <button
                         r#type="button"
                         class="murmure-section-add"
                         aria-label=label
                         title=label
-                        aria-expanded=move || adding.get().aria()
-                        on:click=move |_| adding.update(|o| *o = o.toggled())
+                        aria-haspopup="dialog"
+                        on:click=move |_| relay.open_new_channel(space, Reach::Public)
                     >
                         <span class="murmure-i-plus" aria-hidden="true"></span>
                     </button>
                 }
-            });
-            let form = head.is_admin().then(|| {
-                let on_submit =
-                    Callback::new(move |name: String| relay.create_channel(space, name, now.run(())));
-                view! { <PromptForm words=SECTION_NEW_CHANNEL send=send on_submit=on_submit open=adding /> }
             });
             view! {
                 <h3 class="murmure-empty-space-head">
                     {ambre_commands::tr!("Channels")}
                     {add}
                 </h3>
-                {form}
                 <div class="murmure-space murmure-empty-space">
                     <p>{alone}</p>
-                    {controls(relay, send, now, &head)}
+                    {controls(relay, send, &head)}
                 </div>
             }
         })
@@ -319,11 +310,7 @@ fn EmptySpace(
 /// alone. It holds the two controls of the space (`MURMURE-825`), and sends nothing by itself
 /// (`MURMURE-828`). The shell lays it over the canvas of the channel.
 #[component]
-pub fn SpaceReady(
-    relay: MurmureRelay,
-    send: Callback<LogicCommand>,
-    now: Callback<(), Instant<Authored>>,
-) -> impl IntoView {
+pub fn SpaceReady(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
     let ready = relay.ready_space();
     move || {
         ready.get().map(|head| {
@@ -336,7 +323,7 @@ pub fn SpaceReady(
                         <p>{ambre_commands::tr!(
                             "You are its owner, and its only member. Add a first channel, then invite the people who belong here."
                         )}</p>
-                        <div class="murmure-space murmure-ready-acts">{controls(relay, send, now, &head)}</div>
+                        <div class="murmure-space murmure-ready-acts">{controls(relay, send, &head)}</div>
                     </div>
                 </section>
             }

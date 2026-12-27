@@ -646,6 +646,31 @@ impl Sidebar {
             .collect()
     }
 
+    /// [`Self::sections_in`], with a head for the private channels of an open
+    /// space that has none: its `+` creates the first (`MURMURE-972`).
+    #[must_use]
+    pub fn sections_to_draw(&self, space: Option<Id<Space>>) -> Vec<SidebarSection> {
+        let mut sections = self.sections_in(space);
+        let open = space
+            .and_then(|space| self.catalogues.get(&space))
+            .is_some_and(|catalogue| catalogue.role.is_some());
+        if open && sections.iter().all(|s| s.group != SidebarGroup::Private) {
+            let at = sections
+                .iter()
+                .position(|s| matches!(s.group, SidebarGroup::Direct | SidebarGroup::ToJoin))
+                .unwrap_or(sections.len());
+            sections.insert(
+                at,
+                SidebarSection {
+                    group: SidebarGroup::Private,
+                    title: None,
+                    entries: Vec::new(),
+                },
+            );
+        }
+        sections
+    }
+
     /// The channel a jump opens: the next one with activity after `from` in
     /// sidebar order, or the previous one, wrapping round (`MURMURE-176`).
     /// A channel to join is never one, so a jump joins nothing. `None` when

@@ -2,8 +2,9 @@
 //! of the phone layout.
 
 use super::MurmureRelay;
-use super::prompts::{NEW_CHANNEL, PromptForm, SECTION_NEW_CHANNEL};
+use super::new_channel::open_label;
 use crate::message::LogicCommand;
+use crate::ui::channel_form_state::Reach;
 use crate::{
     Activity, DrawnSection, Folding, HiddenMark, Kept, PhoneTab, RequestRow, SidebarEntry,
     SidebarGroup, SidebarSection,
@@ -26,9 +27,6 @@ pub fn ChannelList(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
     #[prop(optional, into)] in_call: Option<Signal<Option<Id<Channel>>>>,
-    /// Stamps a channel the `+` of a category head creates. With none, a head offers no `+`.
-    #[prop(optional)]
-    now: Option<Callback<(), Instant<Authored>>>,
 ) -> impl IntoView {
     let in_call = in_call.unwrap_or_else(|| Signal::stored(None));
     let heads = relay.space_heads();
@@ -40,7 +38,7 @@ pub fn ChannelList(
         let sections: Vec<SidebarSection> = relay
             .narrowing
             .get()
-            .narrow(relay.sidebar.with(|s| s.sections_in(space)), shown)
+            .narrow(relay.sidebar.with(|s| s.sections_to_draw(space)), shown)
             .into_iter()
             .filter(|section| tab.keeps(section.group))
             .collect();
@@ -62,17 +60,21 @@ pub fn ChannelList(
                         // (`MURMURE-847`).
                         // The channels to join are public channels of the space shown, so their
                         // head offers it too: a member who joined none still creates one.
-                        let space = match section.section.group {
-                            SidebarGroup::Category { space, .. } => Some(space),
-                            SidebarGroup::ToJoin => shown_space.get_untracked(),
-                            SidebarGroup::Private | SidebarGroup::Direct => None,
+                        // Every member creates a private channel, a viewer too (`MURMURE-972`).
+                        let (space, reach) = match section.section.group {
+                            SidebarGroup::Category { space, .. } => (Some(space), Reach::Public),
+                            SidebarGroup::ToJoin => (shown_space.get_untracked(), Reach::Public),
+                            SidebarGroup::Private => (shown_space.get_untracked(), Reach::Private),
+                            SidebarGroup::Direct => (None, Reach::Private),
                         };
                         let adds = space
                             .filter(|space| {
-                                heads.with(|h| h.iter().any(|head| head.space == *space && head.is_admin()))
+                                heads.with(|h| h.iter().any(|head| {
+                                    head.space == *space
+                                        && (head.is_admin() || reach == Reach::Private && head.role.is_some())
+                                }))
                             })
-                            .zip(now)
-                            .map(|(space, now)| SectionAdd { space, now });
+                            .map(|space| SectionAdd { space, reach });
                         section_view(relay, send, section, in_call, adds)
                     })
                     .collect_view()
@@ -261,13 +263,13 @@ impl EntryKind {
     }
 }
 
-/// What the `+` of a category head creates in: its space, and the clock that stamps the channel.
+/// What the `+` of a head creates: a channel of its space, public or private.
 #[derive(Clone, Copy)]
 struct SectionAdd {
-    /// The space of the category.
+    /// The space of the group.
     space: Id<Space>,
-    /// Stamps the channel created.
-    now: Callback<(), Instant<Authored>>,
+    /// What the dialog opens on.
+    reach: Reach,
 }
 
 fn section_view(
@@ -293,7 +295,6 @@ fn section_view(
         .title
         .map_or_else(|| fallback.to_owned(), Validated::into_string);
     let group = section.group;
-    let adding = RwSignal::new(ambre_chrome::Openness::Closed);
     // A folded group says how many channels it hides, and marks one with activity
     // (`MURMURE-722`).
     let summary = (folding == Folding::Folded && !hidden.is_zero()).then(|| {
@@ -317,26 +318,22 @@ fn section_view(
                     <span class="murmure-section-name">{title}</span>
                     {summary}
                 </button>
-                {adds.map(|_| {
-                    let label = ambre_commands::shown(&NEW_CHANNEL.toggle);
+                {adds.map(|SectionAdd { space, reach }| {
+                    let label = open_label(reach);
                     view! {
                         <button
                             r#type="button"
                             class="murmure-section-add"
                             aria-label=label
                             title=label
-                            aria-expanded=move || adding.get().aria()
-                            on:click=move |_| adding.update(|o| *o = o.toggled())
+                            aria-haspopup="dialog"
+                            on:click=move |_| relay.open_new_channel(space, reach)
                         >
                             <span class="murmure-i-plus" aria-hidden="true"></span>
                         </button>
                     }
                 })}
             </h3>
-            {adds.map(|SectionAdd { space, now }| {
-                let on_submit = Callback::new(move |name: String| relay.create_channel(space, name, now.run(())));
-                view! { <PromptForm words=SECTION_NEW_CHANNEL send=send on_submit=on_submit open=adding /> }
-            })}
             <ul>
                 {section
                     .entries

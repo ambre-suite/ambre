@@ -3181,6 +3181,80 @@ button.ambre-code-name:focus-visible {
     color: var(--text-dim);
 }
 
+/* The card of a new private channel sits over the list alone: the composer
+   under it takes the first message (`MURMURE-971`). */
+.murmure-channel-ready {
+    background: none;
+    pointer-events: none;
+}
+
+.murmure-channel-ready button {
+    pointer-events: auto;
+}
+
+/* The dialog that creates a channel (`MURMURE-969`). */
+.ambre-dialog.murmure-create-channel {
+    width: min(92vw, 440px);
+}
+
+.murmure-new-channel {
+    display: grid;
+    gap: var(--space-6);
+}
+
+.murmure-new-channel h2,
+.murmure-new-channel p.murmure-join-note,
+.murmure-new-channel p.murmure-create-who,
+.murmure-new-channel p.murmure-create-hint {
+    margin: 0;
+}
+
+.murmure-new-channel .ambre-segments button {
+    flex: 1 1 0;
+    justify-content: center;
+}
+
+.murmure-new-channel .murmure-field[data-refused="true"] input {
+    border-color: var(--error);
+    background: color-mix(in srgb, var(--error) 6%, var(--surface));
+}
+
+.murmure-new-channel p.murmure-join-note {
+    margin-top: calc(-1 * var(--space-4));
+}
+
+.murmure-create-who {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.murmure-create-who .murmure-entry-icon {
+    flex: none;
+    margin-top: 3px;
+}
+
+.murmure-create-who b {
+    color: var(--text);
+}
+
+.murmure-create-hint {
+    font-size: var(--font-small);
+}
+
+.murmure-new-channel .murmure-new-channel-cancel {
+    background: transparent;
+    color: var(--text);
+}
+
+.murmure-new-channel .ambre-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 .murmure-ready-acts {
     display: flex;
     flex-wrap: wrap;
@@ -3275,16 +3349,13 @@ button.ambre-code-name:focus-visible {
     }
 }
 
-/* The form of a `+` under its head, and the invite form under the switcher
-   (MURMURE-848). */
-.murmure-section-new-channel,
+/* The invite form under the switcher (MURMURE-848). */
 .murmure-switch-invite {
     display: flex;
     gap: var(--space-2);
     margin: var(--space-2) var(--space-4);
 }
 
-.murmure-section-new-channel input,
 .murmure-switch-invite input {
     flex: 1 1 auto;
     min-width: 0;
@@ -3296,13 +3367,11 @@ button.ambre-code-name:focus-visible {
     font: inherit;
 }
 
-.murmure-section-new-channel input:focus,
 .murmure-switch-invite input:focus {
     outline: none;
     border-color: var(--accent);
 }
 
-.murmure-section-new-channel button[type="submit"],
 .murmure-switch-invite button[type="submit"] {
     padding: var(--space-2) var(--space-6);
     border: 0;
