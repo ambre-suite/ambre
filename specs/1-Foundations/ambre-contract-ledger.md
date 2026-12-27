@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7802 rows: 7408 shipped, of which 19 loose. 394 unbuilt.**
+**7803 rows: 7409 shipped, of which 19 loose. 394 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2785 | 901 | 1290 | 1613 | 800 | 7389 |
+| `verified` | 2786 | 901 | 1290 | 1613 | 800 | 7390 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 155 | 44 | 29 | 16 | 150 | 394 |
@@ -83,7 +83,7 @@
 | `ambre-spec-shell.md` | 354 | 351 | 348 | 3 | 3 |
 | `ambre-spec-sync.md` | 115 | 114 | 114 |  | 1 |
 | `ambre-spec-text-editor.md` | 21 | 19 | 19 |  | 2 |
-| `ambre-spec-text-input.md` | 16 | 16 | 16 |  |  |
+| `ambre-spec-text-input.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-user-settings.md` | 83 | 83 | 83 |  |  |
@@ -333,7 +333,7 @@
 | `ambre-spec-shell.md` | CHROME-148..198,207..269,285..346,353..366,368..375,377..386,389..391,397..464,470..485,489..501,503..505,572..576,582..583,586,596..600,602..605,618,628..629,634,654,688,696..701,704,706..709,713..721 |
 | `ambre-spec-sync.md` | SYNC-002,011,013,056..071,095..100,133..134,136..137,149,152..160,162..167,169..171,177..189,191..196,248..256,261,269..271,275,277..278,281,292..296,305,318,337..344,360,362..363,370,379..380,382..389,395,405 |
 | `ambre-spec-text-editor.md` | CANVAS-036..042,047..050,077..080,082..083,085,111; UI-THREAD-014,018 |
-| `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103,702 |
+| `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103,702,729 |
 | `ambre-spec-toile-auto-layout.md` | TOILE-384..385; TOILE-FEAT-005,009,029..032,038..054,099,102..104,128..132,135..144; TOILE-UI-572,577..578,586 |
 | `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445,447..448,451,454..455,457..460,539,584 |
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281,330..338,353..361,363..366,374; TOILE-UI-529..532,534,548 |
