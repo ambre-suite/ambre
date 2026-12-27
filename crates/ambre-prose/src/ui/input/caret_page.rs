@@ -87,8 +87,28 @@ impl ProseUiState {
     }
 
     /// Whether `input` is a key that reads the text beside the caret: a move,
-    /// or a deletion with nothing selected.
+    /// or a deletion with nothing selected. With the caret of a selection in a
+    /// cell, every edit reads the table to tell a selection of cells from one
+    /// of text (`PROSE-UI-698`).
     fn reads_beside(&self, input: &ProseInput) -> bool {
+        let caret = self.cursor.filter(|caret| caret.anchor.is_some());
+        let in_cell = caret.is_some_and(|c| self.flow_index(&tree_id(c.block_id)).is_none());
+        let edits = matches!(
+            input,
+            ProseInput::Text(_)
+                | ProseInput::Compose(_)
+                | ProseInput::ComposeEnd(_)
+                | ProseInput::Paste { .. }
+                | ProseInput::Copy(_)
+                | ProseInput::Format(_)
+                | ProseInput::Key {
+                    key: ProseKey::Backspace | ProseKey::Delete | ProseKey::Enter,
+                    ..
+                }
+        );
+        if in_cell && edits {
+            return true;
+        }
         let ProseInput::Key { key, .. } = input else {
             return false;
         };

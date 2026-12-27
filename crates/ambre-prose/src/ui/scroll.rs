@@ -38,6 +38,7 @@ impl ProseUiState {
             return false;
         }
         self.layout_version = shaped.version;
+        self.keep_cell_seats();
         let shown_before = self.shown_flow();
         // Built on the Logic thread: taking the layout copies nothing and
         // walks no block (`PROSE-UI-205`).

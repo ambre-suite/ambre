@@ -338,6 +338,8 @@ pub struct ProseUiState {
     pub(crate) kind_told: Option<(BlockId, crate::message::BlockSeat)>,
     /// The input held meanwhile, replayed in order once it is answered.
     pub(crate) queued: VecDeque<crate::ui::input::ProseInput>,
+    /// Where the ends of the selection sit in their tables (`PROSE-UI-698`).
+    pub(crate) cell_seats: Vec<crate::ui::caret_table::CellSeat>,
     /// The page of the caret the input waits for (`PROSE-UI-696`).
     pub(crate) page_wait: crate::ui::input::caret_page::PageWait,
 }
