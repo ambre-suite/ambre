@@ -137,6 +137,10 @@ pub enum TrameEvent {
         formulas: Count<Formulas>,
     },
 
+    /// What the active cell would show under a pattern, the answer to
+    /// [`TryPattern`](super::super::TrameCommand::TryPattern).
+    PatternTried(super::super::PatternTry),
+
     /// A local [`MergeSelection`](super::super::TrameCommand::MergeSelection) was refused
     /// because the covered cell `at` is non-empty (`trame-cell-merges`). The
     /// chrome words the refusal; no CRDT mutation was produced.

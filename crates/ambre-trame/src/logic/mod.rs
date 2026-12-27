@@ -150,6 +150,8 @@ mod sync;
 /// The test double of the Sync thread, which relays CRDT deltas between peers.
 #[cfg(test)]
 pub mod test_support;
+/// A number pattern tried on the active cell.
+mod try_pattern;
 /// The data validations: the store, and the warning on a remote write.
 mod validation_form;
 /// The gate every local write path takes against the data validations.

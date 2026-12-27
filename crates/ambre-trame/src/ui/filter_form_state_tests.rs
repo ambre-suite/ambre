@@ -107,7 +107,7 @@ fn a_popover_opened_again_starts_from_no_condition() {
     }
 }
 
-/// `TRAME-UI-320`: the same filter goes to everyone, or to this user alone.
+/// `TRAME-UI-328`: the same filter goes to everyone, or to this user alone.
 #[test]
 fn a_filter_goes_to_everyone_or_to_this_user() {
     let mut state = open();

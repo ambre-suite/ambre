@@ -20,7 +20,7 @@ use crate::ui::view_form_state::{Msg, Refused, Row, State};
 
 /// The filter views of the sheet, under the sort and filter commands
 /// (`TRAME-UI-241`). Each line opens or leaves its view, and a user who writes
-/// renames or deletes it (`TRAME-UI-321`). A name field saves what the sheet
+/// renames or deletes it (`TRAME-UI-329`). A name field saves what the sheet
 /// shows (`TRAME-UI-238`).
 pub fn filter_views(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyView {
     let form = RwSignal::new(State::default());

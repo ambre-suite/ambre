@@ -1151,6 +1151,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Range protection | MVP | the engine holds the protections, and no surface makes one, so anybody writes anywhere. An owner of a range names who else may edit it, and the others see a refusal with its reason. A protection guards against a mistake and is no access right: the relay reads no cell, so a modified client can still write, and the warning of `TRAME-FEAT-050` tells the peers. Done when each row bound to this story reads `verified` |
 | `[x]` A user edits a conditional format | MVP | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
 | `[x]` A reader filters for their eyes alone | MVP | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
+| `[x]` A user types a number format | MVP | the list of formats offers nine families, and a pattern comes by an import alone. A field takes the pattern and shows its result. Done when a row binding each reads `verified` |
 
 ### Toile
 

@@ -38,7 +38,7 @@ pub enum FilterMode {
     Condition,
 }
 
-/// Whose rows the filter hides (`TRAME-UI-320`).
+/// Whose rows the filter hides (`TRAME-UI-328`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Audience {
     /// Every member sees the filter: it is a write of the workbook.

@@ -8,11 +8,11 @@
 // A section holds the digit placeholders `0` and `#`, the decimal point, the
 // thousands comma and `%`. It also holds quoted and escaped literals, and the
 // date and time tokens `y m d h s AM/PM`. Any other character prints as it
-// stands, so no pattern is refused. A mistyped pattern still renders, and the
-// result shows the mistake.
+// stands, so every pattern of a file renders. `check_pattern` holds back the
+// ones a user types that could show no number.
 
 use crate::logic::formula::text::LiteralText;
-use crate::message::{CellFormat, DateParts};
+use crate::message::{CellFormat, DateParts, PatternRefusal};
 use ambre_client_core::{Decimal, DecimalPlace, Grouping, MonthDay, NumberForms};
 use ambre_core::index::{Delta, Len};
 use ambre_core::{Bounded, Bounds, Instant, Refusal, SheetDateTime};
@@ -236,6 +236,39 @@ pub(crate) fn format_custom(value: f64, pattern: &str, forms: &NumberForms) -> S
         render_date(&tokens, Instant::<SheetDateTime>::new(value), forms)
     } else {
         render_number(&tokens, value, Marks::of(forms))
+    }
+}
+
+/// Whether `pattern` reads as one a user may give a cell (`TRAME-425`). A
+/// pattern a file brings is not checked: it shows what it can.
+pub(crate) fn check_pattern(pattern: &str) -> Result<(), PatternRefusal> {
+    let mut quoted = false;
+    let mut chars = pattern.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => quoted = !quoted,
+            // As the lexer reads it, a backslash in a quoted text is a letter.
+            '\\' if !quoted => {
+                chars.next();
+            }
+            _ => {}
+        }
+    }
+    if quoted {
+        return Err(PatternRefusal::OpenQuote);
+    }
+    let sections = split_sections(pattern);
+    if sections.len() > 3 {
+        return Err(PatternRefusal::TooManyParts);
+    }
+    let holds_a_place = sections
+        .iter()
+        .flat_map(|section| lex(section))
+        .any(|t| matches!(t, Token::Zero | Token::Hash | Token::Date(..) | Token::AmPm));
+    if holds_a_place {
+        Ok(())
+    } else {
+        Err(PatternRefusal::NoPlace)
     }
 }
 
