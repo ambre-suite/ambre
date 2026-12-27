@@ -407,7 +407,7 @@ fn a_part_with_no_room_for_text_reads_the_page_before() {
     }
 }
 
-/// `PROSE-190`: the bands of a deleted break stay in the document, for an
+/// `PROSE-191`: the bands of a deleted break stay in the document, for an
 /// undo to bring back. No count, search, check of the spelling or export
 /// reads their text.
 #[test]
