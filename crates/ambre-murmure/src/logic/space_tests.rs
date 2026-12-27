@@ -433,6 +433,64 @@ fn unlisting_a_channel_removes_its_entry_and_leaves_the_others() {
     assert_eq!(space.version(), before, "an absent entry writes nothing");
 }
 
+// --- MURMURE-962 ---
+
+/// A delete stays in the entry of its channel, with its first date, until a
+/// restore clears it. Nothing else of the entry moves, the other channel keeps
+/// its own, and a peer reads the same. A clear made after the delete wins
+/// over it, in whatever order a peer takes the two.
+#[test]
+fn the_delete_of_a_listed_channel_stays_in_its_entry_until_a_restore() {
+    let space_id = Id::<Space>::mint();
+    let mut space = SpaceState::create(space_id, &crate::logic::fit_name("Acme"), NOW)
+        .expect("create")
+        .identify();
+    let mut payloads = vec![space.export_all().expect("export")];
+    let channels = [
+        channel(ChannelType::Public, "plans"),
+        channel(ChannelType::Public, "general"),
+    ];
+    for channel in &channels {
+        payloads.push(
+            space
+                .list_channel(channel, &listing(sealed(1)))
+                .expect("list"),
+        );
+    }
+    let id = channels[0].channel_id();
+    let whole = space.catalogue();
+    let later = Instant::<Authored>::new(NOW.get() + 1);
+
+    let deleted = space.mark_deleted(id, NOW).expect("mark").expect("a delta");
+    assert_eq!(
+        space.mark_deleted(id, later),
+        Ok(None),
+        "the first date stays"
+    );
+    let dates = |space: &SpaceState| {
+        let of = |id| {
+            space
+                .catalogue()
+                .iter()
+                .find(|e| e.channel_id == id)?
+                .deleted_at
+        };
+        channels.each_ref().map(|c| of(c.channel_id()))
+    };
+    assert_eq!(dates(&space), [Some(NOW), None]);
+    let cleared = space.clear_deleted(id).expect("clear").expect("a delta");
+    assert_eq!(space.clear_deleted(id), Ok(None));
+    assert_eq!(space.catalogue(), whole);
+    let absent = Id::<Channel>::mint();
+    assert_eq!(space.mark_deleted(absent, NOW), Ok(None));
+
+    for order in [[&deleted, &cleared], [&cleared, &deleted]] {
+        let all: Vec<_> = payloads.iter().chain(order).map(Into::into).collect();
+        let peer = SpaceState::open(space_id, &all).expect("open");
+        assert_eq!(peer.catalogue(), whole);
+    }
+}
+
 // --- MURMURE-767, MURMURE-770 ---
 
 /// A space created with a mark stores its initials and its colour in the `space` map. A peer

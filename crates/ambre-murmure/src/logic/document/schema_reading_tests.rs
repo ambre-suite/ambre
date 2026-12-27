@@ -718,6 +718,10 @@ fn catalogue_reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
             Some(format!("entry {n} in category {}", rank + 1))
         }
         EntryKey::Position => Some(format!("entry {n} at position {}", entry.position)),
+        EntryKey::DeletedAt => Some(format!(
+            "entry {n} deleted at {} ms",
+            entry.deleted_at?.get()
+        )),
         EntryKey::Key => {
             let key = reader.space.sealed_key(channel_id).ok()?;
             Some(format!(

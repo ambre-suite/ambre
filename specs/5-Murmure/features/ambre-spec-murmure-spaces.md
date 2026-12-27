@@ -50,6 +50,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-879` | `FAIL` | Given a catalogue entry for a channel in a space other than the home of that channel, the client MUST open the channel as if no catalogue listed it. | this spec section 3; `MURMURE-014`; `SYNC-299` | `ambre_logic::spaces::tests::a_catalogue_entry_of_another_space_opens_nothing` -- a direct message and a public channel of another space, both listed by Mallory, open with no space and no key of hers; `ambre_logic::spaces::tests::a_self_join_hands_the_sealed_key_to_sync_and_writes_no_catalogue` -- the space a self-join names is the home | none | verified |
 | `MURMURE-877` | `FAIL` | Given a signed delta on a space document that writes its header or its version after the creating delta, or a root a space does not hold, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679` | `ambre_murmure::logic::delta::binary::tests::a_hostile_space_delta_is_refused_and_a_catalogue_write_passes` -- a rewritten header and a foreign root are refused, and a name and a catalogue entry pass | none | verified |
+| `MURMURE-961` | `FAIL` | Given a signed delta that writes in a catalogue entry a `deleted_at` that is no instant, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-877` | `ambre_murmure::logic::delta::binary::tests::a_hostile_space_delta_is_refused_and_a_catalogue_write_passes` -- a word, a negative number and a fraction are refused, and an instant passes | none | verified |
 
 ### 1.4 Join a public channel alone
 
@@ -84,6 +85,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-247` | `POST` | Deleting a public channel MUST remove its entry from the catalogue. | this spec section 3; `MURMURE-243` | `ambre_murmure::logic::space_tests::unlisting_a_channel_removes_its_entry_and_leaves_the_others` -- the entry and its sealed key go, a peer replaying the delta lists it no more; `ambre_logic::spaces::tests::a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers` -- the owner's client writes that delta once the relay answers | none | verified |
+| `MURMURE-962` | `POST` | A delete marked in a catalogue entry MUST keep its first date until a restore clears it. | this spec section 3; `MURMURE-961` | `ambre_murmure::logic::space_tests::the_delete_of_a_listed_channel_stays_in_its_entry_until_a_restore` -- the other fields and the other entry stay, and a peer that takes the clear before the delete ends alike | none | verified |
 | `MURMURE-466` | `FAIL` | Given a catalogue entry whose channel the relay no longer holds, under a removal of it that the Sync worker verified, the client of a space admin MUST remove the entry. | this spec section 3; `MURMURE-247`, `SRV-189`, `SYNC-373` | `ambre_logic::spaces::tests::an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds` -- an entry the answer lacks goes, one listed since the ask stays, and a viewer asks nothing; `ambre_sync::channels::tests::a_listing_of_a_space_forwards_its_channels_and_a_failure_nothing` -- the answer reaches the Logic thread | none | verified |
 | `MURMURE-892` | `FAIL` | Given a catalogue entry the relay leaves out with no verified removal of it, the client MUST keep the entry, and sign nothing. | this spec section 3; `MURMURE-466`; `ambre-spec-membership.md`, `SYNC-373` | `ambre_logic::spaces::tests::an_entry_the_relay_leaves_out_with_no_signed_removal_stays` -- the catalogue keeps both entries, and no delta leaves | none | verified |
 | `MURMURE-893` | `POST` | The delete of a public channel MUST ask the Sync worker to sign the removal of its catalogue entry. | this spec section 3; `ambre-spec-server.md`, `SRV-431` | `ambre_logic::spaces::tests::a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers` -- the delete names the space of the catalogue | none | verified |
@@ -128,7 +130,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotations (`MURMURE-671`).
 * **Boundary.** the catalogue and every key in it are sealed with the space document (`ZK-001`).
   The relay holds the public flag and the space of each channel (`ZK-015`).
-* **Verification.** 56 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
+* **Verification.** 58 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
   and the relay's database tier hold a new space, the catalogue and a signed self-join. The relay's
   database tier holds the leave and the delete, and the wasm tier the controls of the sidebar. The
   Sync worker and the Logic thread hold the key rotation on a leave. The guest and the retention are
@@ -163,6 +165,11 @@ alone (`MURMURE-879`).
 **What a delta of a space may write.** A client checks a copy of the space first. The `header`
 and the version register are the creating delta's alone, and any other root is refused
 (`MURMURE-877`).
+
+**A catalogue entry can say that its channel was deleted.** Its `deleted_at` holds the time an owner
+put the channel in the trash (`MURMURE-961`). The first delete keeps its date, and a restore clears
+the field (`MURMURE-962`). The field hides nothing alone, because an editor can write it. No command
+writes it yet: a delete is still final.
 
 **An entry can outlive its channel.** The owner's client unlists a deleted channel only once the
 relay answers (`MURMURE-247`). A closed tab loses that write, and so does an owner who is a viewer

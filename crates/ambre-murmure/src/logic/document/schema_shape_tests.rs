@@ -535,6 +535,13 @@ pub(crate) fn space_of_every_key(channel: &ChannelState) -> SpaceState {
         )
         .expect("list");
     space
+        .mark_deleted(
+            channel.channel_id(),
+            Instant::<Authored>::new(1_700_000_000_009),
+        )
+        .expect("delete")
+        .expect("a delta");
+    space
 }
 
 fn shape_of(state: &ChannelState) -> Shape {

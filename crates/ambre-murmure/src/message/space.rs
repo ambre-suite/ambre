@@ -38,6 +38,9 @@ pub struct CatalogueEntry {
     pub category: Option<Id<Category>>,
     /// The rank in the catalogue: lower first, ties by identifier.
     pub position: Rank<CatalogPosition>,
+    /// When an owner put the channel in the trash. It hides nothing alone:
+    /// the relay must say the same.
+    pub deleted_at: Option<Instant<Authored>>,
 }
 
 /// A public channel the view asks a space to create and list.

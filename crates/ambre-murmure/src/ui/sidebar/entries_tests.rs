@@ -75,6 +75,7 @@ fn listed(
         topic: None,
         category,
         position: ambre_bus::Rank::new(position),
+        deleted_at: None,
     }
 }
 

@@ -597,6 +597,7 @@ segment:thread_receipts/{id} = "6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d
 space:categories/{id}/name = "Teams" => category 1 named "Teams"
 space:categories/{id}/position = 0 => category 1 at position 0
 space:channels/{id}/category_id = {uuid} => entry 1 in category 1
+space:channels/{id}/deleted_at = 1700000000009 => entry 1 deleted at 1700000000009 ms
 space:channels/{id}/key = 010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101 => entry 1 hands over a sealed key of 72 bytes
 space:channels/{id}/name = "general" => entry 1 named "general"
 space:channels/{id}/position = 0 => entry 1 at position 0

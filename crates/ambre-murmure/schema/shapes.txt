@@ -639,6 +639,7 @@ space:categories/{id}/position: i64
 space:categories/{id}: map
 space:categories: map
 space:channels/{id}/category_id: string
+space:channels/{id}/deleted_at: i64
 space:channels/{id}/key: binary
 space:channels/{id}/name: string
 space:channels/{id}/position: i64

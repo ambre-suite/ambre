@@ -253,6 +253,7 @@ impl Acme {
             topic: None,
             category,
             position: ambre_bus::Rank::new(position),
+            deleted_at: None,
         };
         UiEvent::Space {
             space_id: self.space,

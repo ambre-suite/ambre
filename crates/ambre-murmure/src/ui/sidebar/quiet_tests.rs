@@ -186,6 +186,7 @@ fn a_hide_leaves_the_channels_to_join_alone() {
             topic: None,
             category: None,
             position: ambre_bus::Rank::new(0),
+            deleted_at: None,
         }],
     );
     let mut prefs = ChannelPrefs::default();

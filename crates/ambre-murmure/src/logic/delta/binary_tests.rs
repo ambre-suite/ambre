@@ -399,11 +399,26 @@ fn a_hostile_space_delta_is_refused_and_a_catalogue_write_passes() {
         check_binary(&doc, Binary::Space, &foreign, signer(MALLORY)),
         Err(Refusal::ForeignRoot)
     );
+    for value in [LoroValue::from("today"), (-1_i64).into(), 1.5.into()] {
+        let deleted = written(&doc, |d| {
+            schema::root_map(d, Root::Catalogue)
+                .ensure_mergeable_map(&Id::<Channel>::mint().to_string())
+                .expect("an entry")
+                .insert("deleted_at", value.clone())
+                .expect("a write");
+        });
+        assert_eq!(
+            check_binary(&doc, Binary::Space, &deleted, signer(MALLORY)),
+            Err(Refusal::ForeignRoot),
+            "a delete at {value:?}"
+        );
+    }
     let listed = written(&doc, |d| {
         let entry = schema::root_map(d, Root::Catalogue)
             .ensure_mergeable_map(&Id::<Channel>::mint().to_string())
             .expect("an entry");
         entry.insert("name", "general").expect("a write");
+        entry.insert("deleted_at", 5_i64).expect("a write");
         schema::root_map(d, Root::Space)
             .insert("name", "team")
             .expect("a write");

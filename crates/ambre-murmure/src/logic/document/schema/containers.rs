@@ -114,6 +114,9 @@ ambre_core::crdt_names! {
         Category = "category_id",
         Position = "position",
         Key = "key",
+        /// When an owner put the channel in the trash. Absent for a channel no
+        /// owner deleted, and once a restore cleared it.
+        DeletedAt = "deleted_at",
     }
 }
 

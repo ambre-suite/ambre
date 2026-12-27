@@ -523,6 +523,7 @@ fn a_space_with(
                 topic: None,
                 category: None,
                 position: ambre_bus::Rank::FIRST,
+                deleted_at: None,
             }],
         },
     });

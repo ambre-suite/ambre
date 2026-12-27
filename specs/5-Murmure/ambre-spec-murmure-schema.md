@@ -129,7 +129,7 @@ names the unit two concurrent writers race for. Every document also carries the 
 | every | `meta` | Map | `schema_version` | `u32` | the key | -- (`ambre-spec-schema-version.md`) | built |
 | `space` | `space` | Map | `name`, `initials`, `colour` | String, `Validated<SpaceInitials>`, `SpaceColour` | the key | spaces | design |
 | `space` | `categories` | Map | an `Id<Category>` | `{name: String, position: u32}` | the category entry | spaces | design |
-| `space` | `channels` | Map | an `Id<Channel>` | `{name: String, topic: String, category_id: Id<Category>, position: u32, key: SealedChannelKey}` | the field | spaces | design |
+| `space` | `channels` | Map | an `Id<Channel>` | `{name: String, topic: String, category_id: Id<Category>, position: u32, key: SealedChannelKey, deleted_at: Instant<Authored>}` | the field | spaces | design |
 | `space` | `emoji` | Map | a `CustomEmojiId` | `{name: String, media_ref, media_type: MediaType}` | the entry | emoji | design |
 | `meta` | `channel` | Map | `type`, `layout`, `name`, `topic` | `ChannelType`, `ChannelLayout`, String, String | the key | channels | built |
 | `meta` | `segments` | List | position | `{document_id: Id<Document>, from_ts: Instant<Authored>, to_ts: Instant<Authored>, msg_count: u32, state: SegmentState, amendments: Id<Document>, folded: Id<Document>}` | the field | segments | built |
@@ -212,6 +212,7 @@ nothing in.
   its name with the `meta` document and nothing else. The version is checked before the `header`.
 * **`channels` in `space`.** The `key` field holds the key of a public channel, sealed under the
   space key by the Sync worker. The Logic thread holds only that sealed value (`MURMURE-157`).
+  `deleted_at` dates the delete (`MURMURE-962`).
 * **`segments` in `meta`.** The relay arbitrates a close, so two peers closing at once receive one
   successor (`MURMURE-011`). The list records it, and the relay holds the state that decides.
 * **`messages`.** A List, not a MovableList: a message never moves. Concurrent appends take the
@@ -247,7 +248,7 @@ nothing in.
 |---|---|
 | Version | `meta.schema_version` on every document, the foundation's register (`SCHEMA-004`) |
 | Read | a version past the compiled one is refused whole (`MURMURE-019`) |
-| Migration | the walk of `ambre-spec-schema-version.md`, per document kind. A step writes nothing (`MURMURE-566`). Version 1 is the first layout. Version 2 adds the `thread_receipts` root, and its step from 1 writes nothing: a version 1 root reads its one `thread_receipt` as a set of one. Version 3 adds the mark of a space (`MURMURE-770`), and its step from 2 writes nothing. Version 4 derives the `id` of a message from its map and adds `copy_of` (`MURMURE-002`, `MURMURE-538`); its step from 3 writes nothing, since no channel of an earlier version is held before the MVP. Version 5 adds the `pinned` map of a `meta` (`MURMURE-338`), and its step from 4 writes nothing: a channel with no map reads as one with no pin |
+| Migration | the walk of `ambre-spec-schema-version.md`, per document kind. A step writes nothing (`MURMURE-566`). Version 1 is the first layout. Version 2 adds the `thread_receipts` root, and its step from 1 writes nothing: a version 1 root reads its one `thread_receipt` as a set of one. Version 3 adds the mark of a space (`MURMURE-770`), and its step from 2 writes nothing. Version 4 derives the `id` of a message from its map and adds `copy_of` (`MURMURE-002`, `MURMURE-538`); its step from 3 writes nothing, since no channel of an earlier version is held before the MVP. Version 5 adds the `pinned` map of a `meta` (`MURMURE-338`), and its step from 4 writes nothing: a channel with no map reads as one with no pin. It also adds `deleted_at` to a catalogue entry (`MURMURE-961`), and an entry with none reads as a channel no owner deleted |
 | Bump | `MURMURE-020` |
 | Freeze | the key set and the value types of each version, frozen as in the other applications and read by `scripts/schema_freeze.py` (`MURMURE-437`) |
 | Unknown field | a map key no build knows is ignored on read, so a key a newer client wrote is dropped rather than refused |
