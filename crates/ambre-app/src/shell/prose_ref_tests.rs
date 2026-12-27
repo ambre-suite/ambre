@@ -152,7 +152,7 @@ async fn the_picker_asks_what_the_reference_shows() {
     assert_eq!(shown(&page), some(&["1", "2", "over there"]));
 }
 
-/// `PROSE-UI-583`: Escape, Cancel and a press outside close the picker, and a
+/// `PROSE-UI-583`, `PROSE-UI-709`: Escape, Cancel and a press outside close the picker, and a
 /// search that finds nothing offers no insert. None of them writes.
 #[wasm_bindgen_test]
 async fn the_picker_closes_and_writes_nothing() {
@@ -190,4 +190,17 @@ async fn a_reader_inserts_no_reference() {
     page.press_key("k", PRIMARY).await;
     let rows = page.texts(".ambre-palette-row");
     assert!(!rows.iter().any(|row| row.starts_with("Cross reference")));
+}
+
+/// `PROSE-UI-708`: a press shorter than a frame opens the picker again.
+#[wasm_bindgen_test]
+async fn the_picker_opens_again_after_a_close() {
+    let mut page = report().await;
+    for turn in 0..2 {
+        super::walk::press(&super::page::el(ENTRY));
+        page.settle().await;
+        assert_eq!(super::page::all(PICKER).len(), 1, "press {turn}");
+        page.press_key_in(SEARCH, "Escape", NONE).await;
+        assert_eq!(super::page::all(PICKER).len(), 0, "Escape {turn}");
+    }
 }

@@ -41,6 +41,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-134` | `POST` | After the command, a reference naming the chosen target MUST sit at the position it was given. | this spec section 3; this spec section 4 | `ambre_prose::logic::xrefs::tests::a_reference_names_its_target_by_identity_and_writes_nothing_there`; `::the_resolved_list_names_where_each_reference_sits` | none | verified |
 | `PROSE-UI-583` | `POST` | A picker MUST list the headings, the pictures and the notes of the document, ask what the reference shows, and insert the reference at the caret. | this spec section 4 | `ambre_app::shell::prose_ref::the_picker_refers_to_a_heading_from_the_keyboard` -- wasm tier, as the four after it; `::the_slash_menu_opens_the_picker_of_each_target`; `::the_picker_asks_what_the_reference_shows`; `::the_picker_closes_and_writes_nothing`; `::a_reader_inserts_no_reference`; `ambre_prose::logic::xrefs::tests::the_picker_lists_what_a_reference_can_name` | none | verified |
 | `PROSE-UI-694` | `POST` | After an insert, the caret MUST stand right after the reference. | this spec section 4 | `ambre_prose::logic::xrefs::tests::the_caret_follows_a_new_reference`; `ambre_app::shell::prose_ref::the_picker_refers_to_a_heading_from_the_keyboard` -- wasm tier | none | verified |
+| `PROSE-UI-708` | `POST` | A press on Cross reference MUST open the picker, however short the press and however often it was closed. | this spec section 4 | `ambre_app::shell::prose_ref::the_picker_opens_again_after_a_close` -- wasm tier | none | verified |
+| `PROSE-UI-709` | `FRAME` | Closing the picker with Escape, Cancel or a press outside MUST NOT write to the document. | this spec section 4 | `ambre_app::shell::prose_ref::the_picker_closes_and_writes_nothing` -- wasm tier | none | verified |
 | `PROSE-FEAT-135` | `FRAME` | Inserting a reference MUST NOT touch the target block: no anchor, no mark and no text is written there. | derived | `ambre_prose::logic::xrefs::tests::a_reference_names_its_target_by_identity_and_writes_nothing_there` | none | verified |
 
 ### 1.3 Click a reference
@@ -56,9 +58,9 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 1`, owned by pagination and by the headings.
 * **Boundary.** none of its own: a reference is a mark on the text, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 23 `verified`. The record's round trip is a unit test with no
-  document (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs
-  two peers: one deletes the target and undoes it, and the other sees the reference resolve again.
+* **Verification.** 24 `verified`. The record's round trip is a unit test with no document
+  (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs two peers:
+  one deletes the target and undoes it, and the other sees the reference resolve again.
 
 ---
 
@@ -181,10 +183,10 @@ the view as `CrossRefsUpdated`, after an insert and at each pause in typing.
 | Trigger | Behaviour |
 |---|---|
 | Cross reference, in the creation bar, the palette or the slash menu | a picker under the caret: the headings, the figures and the notes, each with its page (`PROSE-UI-583`) |
-| letters in the field of the picker, then the arrows | narrow the list, then move in it |
-| "The reference shows", in the picker | a heading: its text, its page, its number or own words. A picture: its caption, its page or own words. A note: its number, its page or own words |
+| letters in the field of the picker, then the arrows | narrow the list, then move in it (`PROSE-UI-583`) |
+| "The reference shows", in the picker | a heading: its text, its page, its number or own words. A picture: its caption, its page or own words. A note: its number, its page or own words (`PROSE-UI-583`) |
 | Enter, Insert, or a double press on a row | the reference is inserted, and the caret goes after it (`PROSE-UI-694`) |
-| Escape, Cancel, or a press outside | the picker closes and nothing is written |
+| Escape, Cancel, or a press outside | the picker closes and nothing is written (`PROSE-UI-709`) |
 | a press with the platform's modifier on a reference | moves the view to its target (`PROSE-UI-085`), and writes nothing (`PROSE-UI-086`) |
 | a plain press on a reference | places the caret, as on any character (`PROSE-UI-084`) |
 | a tap on a reference, on a touch screen | places the caret and shows a chip whose Go action follows (`PROSE-UI-364`) |

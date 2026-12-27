@@ -115,7 +115,8 @@ pub fn ProseRefPicker(signals: ProseSignals) -> impl IntoView {
         let outside = root
             .get_untracked()
             .is_some_and(|root| !root.contains(target.as_ref()));
-        if outside {
+        // The reference to the node outlives a closed picker.
+        if outside && open.get_untracked() {
             signals.ref_pick.set(Some(RefPick::Close));
         }
     });
