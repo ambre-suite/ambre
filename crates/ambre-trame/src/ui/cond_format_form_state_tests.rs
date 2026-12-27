@@ -26,7 +26,7 @@ fn between(low: &str, high: &str) -> CondFormatKind {
     }
 }
 
-/// The section over three formats, the last a bar no form shows.
+/// The section over three formats, the last a bar.
 fn over_three() -> State {
     let mut state = State::default();
     let bar = CondFormatKind::DataBar {
@@ -82,9 +82,6 @@ fn a_press_opens_a_format_in_its_place() {
 #[test]
 fn a_new_format_starts_from_the_selection() {
     let mut state = over_three();
-    state.update(Msg::EditPressed(id(3)));
-    assert!(state.draft().is_none());
-    assert_eq!(state.line(&id(3)).expect("a line").form, Form::None);
     state.update(Msg::AddPressed(rect(0, 0, 0, 0)));
     assert_eq!(state.rows().last(), Some(&Row::Form));
     state.update(Msg::ValueTyped(Operand::First, "3".to_owned()));
@@ -111,6 +108,68 @@ fn a_form_that_does_not_read_says_why() {
     assert_eq!(refused(&mut state), Refused::Style);
     state.update(Msg::CellsTyped("nowhere".to_owned()));
     assert_eq!(refused(&mut state), Refused::Cells);
+}
+
+/// `TRAME-UI-332`: a bar opens with its colour, takes another one, and becomes
+/// a scale, which writes its colours and no style.
+#[test]
+fn a_scale_and_a_bar_take_their_colours() {
+    let mut state = over_three();
+    state.update(Msg::EditPressed(id(3)));
+    let held = |state: &State, stop| state.draft().expect("open").colours.at(stop);
+    assert_eq!(held(&state, Stop::Bar), Rgb::from_bits(1));
+    state.update(Msg::ColourPicked(Stop::Bar, None));
+    assert_eq!(held(&state, Stop::Bar), Colours::default().at(Stop::Bar));
+    state.update(Msg::ConditionPicked(Condition::ScaleTwo));
+    state.update(Msg::ColourPicked(Stop::Lowest, Some(Rgb::from_bits(5))));
+    let Some(TrameCommand::UpdateCondFormat { rule, style, .. }) = state.update(Msg::SavePressed)
+    else {
+        panic!("one change");
+    };
+    assert_eq!(
+        rule,
+        CondFormatKind::ColorScale2 {
+            min_color: Rgb::from_bits(5),
+            max_color: Colours::default().at(Stop::Highest),
+        }
+    );
+    assert_eq!(style, PLAIN);
+}
+
+/// `TRAME-UI-333`: a ranking takes a whole number above zero, or a percentage
+/// above zero and at most a hundred. It opens again as typed.
+#[test]
+fn a_ranking_refuses_a_number_it_cannot_mark() {
+    let mut state = over_three();
+    let mut save = |condition, text: &str| {
+        state.update(Msg::AddPressed(rect(0, 0, 0, 0)));
+        state.update(Msg::ConditionPicked(condition));
+        state.update(Msg::ValueTyped(Operand::First, text.to_owned()));
+        match state.update(Msg::SavePressed) {
+            Some(TrameCommand::AddCondFormat { rule, .. }) => Ok(rule),
+            _ => Err(state.draft().expect("still open").refused),
+        }
+    };
+    for text in ["", "0", "-1", "2.5", "ten"] {
+        assert_eq!(
+            save(Condition::Highest, text),
+            Err(Refused::Ranks),
+            "{text}"
+        );
+    }
+    for text in ["", "0", "101", "NaN", "ten"] {
+        assert_eq!(
+            save(Condition::LowestPercent, text),
+            Err(Refused::Share),
+            "{text}"
+        );
+    }
+    let count = CondFormatKind::TopN(ambre_core::Count::new(3));
+    assert_eq!(save(Condition::Highest, " 3 "), Ok(count));
+    let rule = save(Condition::LowestPercent, "12,5 %").expect("a share");
+    let draft = filled(&entry(9, rule));
+    assert_eq!(draft.values[0], "12.5");
+    assert_eq!(draft.condition, Condition::LowestPercent);
 }
 
 /// `TRAME-UI-318`: an arrow moves a format past its neighbour of the list, and

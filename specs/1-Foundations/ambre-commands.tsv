@@ -61,13 +61,6 @@ toile ShapeKind::Triangle	engine	a shape has a command of its own	ToileCommand::
 toile Sources::Keep	story	Every choice of a command has a control
 toile ZTarget::Index	story	Every choice of a command has a control
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
-trame CondFormatKind::BottomN	story	Data tools, second pass
-trame CondFormatKind::BottomNPercent	story	Data tools, second pass
-trame CondFormatKind::ColorScale2	story	Data tools, second pass
-trame CondFormatKind::ColorScale3	story	Data tools, second pass
-trame CondFormatKind::DataBar	story	Data tools, second pass
-trame CondFormatKind::TopN	story	Data tools, second pass
-trame CondFormatKind::TopNPercent	story	Data tools, second pass
 trame FontFamily::Other	story	A user adds a font to a document
 MurmureEvent::Interop	story	Chat import
 MurmureEvent::SnapshotDropped	story	Every choice of a command has a control

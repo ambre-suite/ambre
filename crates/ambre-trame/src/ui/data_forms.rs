@@ -108,10 +108,21 @@ pub fn format_line(entry: &CondFormatEntry, language: &ambre_commands::Locale) -
         | CondFormatKind::StartsWith(v) => v.clone(),
         CondFormatKind::Between { low, high } => format!("{low} \u{2013} {high}"),
         CondFormatKind::Formula(text) => text.as_str().to_owned(),
-        _ => String::new(),
+        CondFormatKind::TopN(count) | CondFormatKind::BottomN(count) => count.get().to_string(),
+        CondFormatKind::TopNPercent(share) | CondFormatKind::BottomNPercent(share) => {
+            format!("{} %", share.get())
+        }
+        CondFormatKind::IsEmpty
+        | CondFormatKind::IsNotEmpty
+        | CondFormatKind::IsError
+        | CondFormatKind::ColorScale2 { .. }
+        | CondFormatKind::ColorScale3 { .. }
+        | CondFormatKind::DataBar { .. } => String::new(),
     };
-    let label = super::data_tools::condition(&entry.rule)
-        .and_then(|c| CONDITIONS.iter().find(|(k, _)| *k == c))
+    let shown = super::data_tools::condition(&entry.rule);
+    let label = CONDITIONS
+        .iter()
+        .find(|(k, _)| *k == shown)
         .map_or_else(String::new, |(_, words)| words.pick(language).into_string());
     let head = [label, values]
         .into_iter()
@@ -119,6 +130,34 @@ pub fn format_line(entry: &CondFormatEntry, language: &ambre_commands::Locale) -
         .collect::<Vec<_>>()
         .join(" ");
     format!("{head} \u{b7} {}", a1(entry.range))
+}
+
+/// The background of the swatch of a format: its scale from the lowest colour
+/// to the highest one, its bar, or its fill (`TRAME-UI-240`).
+pub fn swatch(entry: &CondFormatEntry) -> String {
+    let css = |colour: ambre_core::Rgb| format!("#{:06x}", colour.bits());
+    match &entry.rule {
+        CondFormatKind::ColorScale2 {
+            min_color,
+            max_color,
+        } => format!(
+            "linear-gradient(to right, {}, {})",
+            css(*min_color),
+            css(*max_color)
+        ),
+        CondFormatKind::ColorScale3 {
+            min_color,
+            mid_color,
+            max_color,
+        } => format!(
+            "linear-gradient(to right, {}, {}, {})",
+            css(*min_color),
+            css(*mid_color),
+            css(*max_color)
+        ),
+        CondFormatKind::DataBar { color } => css(*color),
+        _ => entry.style.bg.map_or_else(|| "transparent".to_owned(), css),
+    }
 }
 
 /// The filter views of the active sheet, as the Logic thread last listed

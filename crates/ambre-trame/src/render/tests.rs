@@ -892,6 +892,45 @@ fn glyphs_scale_with_the_zoom() {
     assert!((3.5..4.5).contains(&ratio), "zoom 1: {one}, zoom 4: {four}");
 }
 
+/// `TRAME-UI-334`: a bar lies between its two fractions of the cell, over the
+/// fill and under the text. One of no width draws nothing.
+#[test]
+fn a_bar_lies_over_the_fill_and_under_the_text() {
+    let l = layout();
+    let share = |n| ambre_core::Bounded::<ambre_core::UnitFraction>::new(n).expect("a share");
+    let blue = Rgb::from_bits(0x63_8E_C6);
+    let mut c = CellContent::plain("12");
+    c.bar = Some(crate::message::CellBar {
+        from: share(0.25),
+        to: share(0.75),
+        color: blue,
+    });
+    let fills = |ops: &[DrawOp]| -> Vec<Rect> {
+        ops.iter()
+            .filter_map(|op| match op {
+                DrawOp::FillRect { rect, .. } => Some(*rect),
+                _ => None,
+            })
+            .collect()
+    };
+    let ops = draw_one(&l, 0, 0, c);
+    // The cell is 80 by 20 at (50, 24), and the bar keeps 2 px from its edges.
+    let bar = Rect::new(52.0 + 19.0, 26.0, 52.0 + 57.0, 42.0);
+    assert_eq!(fills(&ops), [l.cell_rect(at(0, 0)), bar]);
+    let last_fill = ops
+        .iter()
+        .rposition(|op| matches!(op, DrawOp::FillRect { .. }));
+    let text = ops
+        .iter()
+        .position(|op| matches!(op, DrawOp::Glyphs { .. }));
+    assert!(text.is_some() && last_fill < text, "the text comes last");
+    c.bar = c.bar.map(|bar| crate::message::CellBar {
+        to: bar.from,
+        ..bar
+    });
+    assert_eq!(fills(&draw_one(&l, 0, 0, c)).len(), 1);
+}
+
 #[test]
 fn a_fill_and_a_border_stop_at_the_cell_edge() {
     // `TRAME-UI-139`: the text spills, the fill does not. It takes the cell

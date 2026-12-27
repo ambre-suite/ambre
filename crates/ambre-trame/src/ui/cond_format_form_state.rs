@@ -15,7 +15,7 @@ use ambre_core::id::{CondFormat, Sheet};
 
 use super::data_forms::a1;
 use super::data_tools::{
-    Condition, STYLE_PRESETS, StyleChoice, build_condition, condition, preset_of,
+    Colours, Condition, STYLE_PRESETS, Stop, StyleChoice, build_condition, condition, preset_of,
 };
 use super::typed_range::typed_range;
 use crate::message::{CondFormatEntry, CondFormatKind, CondStyle, RuleSide, TrameCommand, Weight};
@@ -42,6 +42,8 @@ pub struct Draft {
     pub choice: StyleChoice,
     /// What the controls of Custom hold.
     pub custom: CondStyle,
+    /// The colours of a scale and of a bar.
+    pub colours: Colours,
     pub refused: Refused,
 }
 
@@ -54,6 +56,10 @@ pub enum Refused {
     Cells,
     /// A value the condition reads is blank.
     Values,
+    /// The number of cells a ranking marks does not read (`TRAME-UI-333`).
+    Ranks,
+    /// The percentage a ranking marks does not read (`TRAME-UI-333`).
+    Share,
     /// The custom style sets nothing (`TRAME-UI-243`).
     Style,
 }
@@ -90,6 +96,8 @@ pub enum Msg {
     FillPicked(Option<Rgb>),
     TextPicked(Option<Rgb>),
     BoldToggled,
+    /// A colour of a scale or of a bar, `None` for the usual one.
+    ColourPicked(Stop, Option<Rgb>),
     SavePressed,
     CancelPressed,
 }
@@ -108,7 +116,6 @@ pub enum Row {
 pub struct Line {
     pub entry: CondFormatEntry,
     pub place: Place,
-    pub form: Form,
 }
 
 /// Where a format stands among the ones listed.
@@ -120,14 +127,6 @@ pub enum Place {
     First,
     Between,
     Last,
-}
-
-/// Whether the form can show a format.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Form {
-    Reads,
-    /// The form offers no such condition yet: a scale, a bar or a ranking.
-    None,
 }
 
 impl State {
@@ -154,12 +153,13 @@ impl State {
                         .first()
                         .map_or(StyleChoice::Custom, |p| StyleChoice::Preset(*p)),
                     custom: PLAIN,
+                    colours: Colours::default(),
                     refused: Refused::No,
                 });
             }
             Msg::EditPressed(id) => {
                 let entry = self.listed.iter().find(|e| e.id == id)?;
-                self.draft = Some(filled(entry)?);
+                self.draft = Some(filled(entry));
             }
             Msg::RemovePressed(id) => {
                 return Some(TrameCommand::RemoveCondFormat {
@@ -186,6 +186,10 @@ impl State {
                     Weight::Regular => Weight::Bold,
                     Weight::Bold => Weight::Regular,
                 };
+            }
+            Msg::ColourPicked(stop, colour) => {
+                let colour = colour.unwrap_or_else(|| Colours::default().at(stop));
+                self.edit()?.colours.set(stop, colour);
             }
             Msg::SavePressed => return self.save(),
             Msg::CancelPressed => self.draft = None,
@@ -283,7 +287,6 @@ impl State {
                 at if at == last => Place::Last,
                 _ => Place::Between,
             },
-            form: condition(&entry.rule).map_or(Form::None, |_| Form::Reads),
         })
     }
 }
@@ -297,15 +300,24 @@ const PLAIN: CondStyle = CondStyle {
 
 /// What `draft` writes, or why it does not read.
 fn read(draft: &Draft) -> Result<(CellRect, CondFormatKind, CondStyle), Refused> {
-    Ok((
-        typed_range(&draft.cells).ok_or(Refused::Cells)?,
-        build_condition(draft.condition, &draft.values).ok_or(Refused::Values)?,
-        draft.choice.style(draft.custom).ok_or(Refused::Style)?,
-    ))
+    let missing = match draft.condition {
+        Condition::Highest | Condition::Lowest => Refused::Ranks,
+        Condition::HighestPercent | Condition::LowestPercent => Refused::Share,
+        _ => Refused::Values,
+    };
+    let range = typed_range(&draft.cells).ok_or(Refused::Cells)?;
+    let rule = build_condition(draft.condition, &draft.values, &draft.colours).ok_or(missing)?;
+    // A scale and a bar draw their colours, and no style.
+    let style = if draft.condition.stops().is_empty() {
+        draft.choice.style(draft.custom).ok_or(Refused::Style)?
+    } else {
+        PLAIN
+    };
+    Ok((range, rule, style))
 }
 
-/// The form of a stored format. `None` for a condition it does not offer.
-fn filled(entry: &CondFormatEntry) -> Option<Draft> {
+/// The form of a stored format.
+fn filled(entry: &CondFormatEntry) -> Draft {
     let values = match &entry.rule {
         CondFormatKind::GreaterThan(value)
         | CondFormatKind::LessThan(value)
@@ -314,19 +326,36 @@ fn filled(entry: &CondFormatEntry) -> Option<Draft> {
         | CondFormatKind::StartsWith(value) => [value.clone(), String::new()],
         CondFormatKind::Between { low, high } => [low.clone(), high.clone()],
         CondFormatKind::Formula(text) => [text.as_str().to_owned(), String::new()],
-        _ => Default::default(),
+        CondFormatKind::TopN(count) | CondFormatKind::BottomN(count) => {
+            [count.get().to_string(), String::new()]
+        }
+        CondFormatKind::TopNPercent(share) | CondFormatKind::BottomNPercent(share) => {
+            [share.get().to_string(), String::new()]
+        }
+        CondFormatKind::IsEmpty
+        | CondFormatKind::IsNotEmpty
+        | CondFormatKind::IsError
+        | CondFormatKind::ColorScale2 { .. }
+        | CondFormatKind::ColorScale3 { .. }
+        | CondFormatKind::DataBar { .. } => Default::default(),
     };
-    Some(Draft {
+    let colours = Colours::of(&entry.rule);
+    // A scale or a bar stores no style, so another condition starts from the
+    // style of a new format.
+    let first = STYLE_PRESETS.first().filter(|_| entry.style == PLAIN);
+    Draft {
         id: Some(entry.id.clone()),
         cells: a1(entry.range),
-        condition: condition(&entry.rule)?,
+        condition: condition(&entry.rule),
         values,
         choice: preset_of(entry.style)
             .and_then(|at| STYLE_PRESETS.get(at))
+            .or(first)
             .map_or(StyleChoice::Custom, |p| StyleChoice::Preset(*p)),
         custom: entry.style,
+        colours,
         refused: Refused::No,
-    })
+    }
 }
 
 #[cfg(test)]

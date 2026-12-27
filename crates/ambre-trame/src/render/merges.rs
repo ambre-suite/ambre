@@ -55,6 +55,9 @@ where
         // hiding the interior separators drawn through the covered cells.
         let bg = content.bg.map(rgb).unwrap_or(palette.content_bg);
         surface.fill_rect(rect, bg);
+        if let Some(bar) = &content.bar {
+            draw_bar(surface, layout, rect, bar);
+        }
         // Re-stroke the span perimeter in the grid-line colour so the block reads
         // as one cell (the fill above paints over the perimeter separators). A
         // user-set border draws on top of this in the dedicated border pass.

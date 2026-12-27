@@ -7349,3 +7349,6 @@ ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | share(numbe
 ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | share_of() | ret | usize	local	a count of the numbers of one pass, read against their list alone
 ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | share_of(len) | param | usize	local	a count of the numbers of one pass, read against their list alone
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::numbers() | ret | Vec<f64>	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | swatch() | ret | String	foreign-api	a CSS background, which the browser reads
+ambre-trame | src/ui/data_tools.rs | crate::ui::data_tools | ranks(text) | param | &str	free-text	a number as the user types it
+ambre-trame | src/ui/data_tools.rs | crate::ui::data_tools | share(text) | param | &str	free-text	a number as the user types it

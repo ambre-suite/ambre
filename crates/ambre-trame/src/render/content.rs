@@ -37,6 +37,8 @@ pub struct CellContent<'a> {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = the palette `content_bg`).
     pub bg: Option<Rgb>,
+    /// The bar of a conditional format, behind the text (`TRAME-429`).
+    pub bar: Option<crate::message::CellBar>,
     /// Font family (`None` = the grid default).
     pub font: Option<&'a ambre_core::FontFamily>,
     /// Font size (`None` = the grid default [`BODY_FONT`](super::BODY_FONT)).
@@ -80,6 +82,7 @@ impl<'a> CellContent<'a> {
             v_align: crate::message::CellVAlign::Bottom,
             fg: None,
             bg: None,
+            bar: None,
             font: None,
             size: None,
             wrap: Wrapping::Overflow,
@@ -126,6 +129,25 @@ impl Decoration {
 pub(super) fn rgb(packed: Rgb) -> Color {
     let [r, g, b] = packed.channels();
     Color::from_rgb8(r, g, b)
+}
+
+/// Draw the bar of a cell over its fill, inset so two rows of bars stay apart
+/// (`TRAME-UI-334`).
+pub(super) fn draw_bar<S: DrawSurface>(
+    surface: &mut S,
+    layout: &super::GridLayout<'_>,
+    cell: Rect,
+    bar: &crate::message::CellBar,
+) {
+    let inset = super::BAR_INSET.zoomed_on_surface(layout.zoom).get();
+    let room = cell.inset(-inset);
+    let along = |t: ambre_core::Bounded<ambre_core::UnitFraction>| {
+        room.x0 + room.width() * f64::from(t.get())
+    };
+    let bounds = Rect::new(along(bar.from), room.y0, along(bar.to), room.y1);
+    if bounds.width() > 0.0 && room.height() > 0.0 {
+        surface.fill_rect(bounds, rgb(bar.color));
+    }
 }
 
 /// Resolve a cell's parley alignment from its [`CellHAlign`], deferring `Auto` to

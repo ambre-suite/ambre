@@ -20,21 +20,33 @@ use ambre_core::{Bounded, Count, Rgb, Seq, UnitFraction};
 pub(super) struct Painted {
     pub(super) style: CondStyle,
     pub(super) bar: Option<CellBar>,
+    /// The colour of a text that names none, over the fill of a scale. Nobody
+    /// picked that fill for the text, and a theme may draw the text light
+    /// (`TRAME-UI-335`).
+    pub(super) ink: Option<Rgb>,
 }
 
 impl Painted {
     /// A style alone.
     pub(super) const fn plain(style: CondStyle) -> Self {
-        Self { style, bar: None }
+        Self {
+            style,
+            bar: None,
+            ink: None,
+        }
     }
 
     /// A fill alone.
-    const fn fill(bg: Rgb) -> Self {
-        Self::plain(CondStyle {
-            fg: None,
-            bg: Some(bg),
-            bold: Weight::Regular,
-        })
+    fn fill(bg: Rgb) -> Self {
+        Self {
+            style: CondStyle {
+                fg: None,
+                bg: Some(bg),
+                bold: Weight::Regular,
+            },
+            bar: None,
+            ink: Some(bg.initials_ink()),
+        }
     }
 }
 
@@ -140,6 +152,7 @@ impl Spread {
                         to,
                         color: *color,
                     }),
+                    ink: None,
                 })
             }
             Self::AtLeast(least) => (number >= *least).then_some(Painted::plain(style)),

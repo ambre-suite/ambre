@@ -142,6 +142,9 @@ where
         // colour if set, else the opaque content background).
         let bg = content.bg.map(rgb).unwrap_or(palette.content_bg);
         surface.fill_rect(rect, bg);
+        if let Some(bar) = &content.bar {
+            draw_bar(surface, layout, rect, bar);
+        }
 
         // Borders are a separate pass (draw_cell_borders_on) AFTER the grid lines,
         // so a deliberate border is never overpainted by a faint separator.

@@ -257,26 +257,31 @@ fn the_list_of_kinds_covers_every_stored_rule() {
 }
 
 /// `TRAME-UI-236`: each condition the list offers builds the rule it shows,
-/// from as many values as it reads, and refuses a missing one.
+/// from as many values as it reads, and refuses a missing one. `TRAME-UI-332`:
+/// a scale and a bar take the colours of the form.
 #[test]
 fn each_condition_builds_the_rule_it_shows() {
     let values = ["10".to_owned(), "20".to_owned()];
+    let mut colours = Colours::default();
+    for stop in [Stop::Lowest, Stop::Middle, Stop::Highest, Stop::Bar] {
+        colours.set(stop, Rgb::from_bits(7));
+    }
     for (offered, _) in CONDITIONS {
         let typed = values.get(..offered.operands()).unwrap_or_default();
-        let rule = build_condition(offered, typed).expect("the values are there");
-        assert_eq!(condition(&rule), Some(offered));
+        let rule = build_condition(offered, typed, &colours).expect("the values are there");
+        assert_eq!(condition(&rule), offered);
+        for stop in offered.stops() {
+            assert_eq!(Colours::of(&rule).at(*stop), Rgb::from_bits(7), "{stop:?}");
+        }
         if offered.operands() > 0 {
             assert!(
-                build_condition(offered, &[]).is_none(),
+                build_condition(offered, &[], &colours).is_none(),
                 "a value is missing"
             );
-            assert!(build_condition(offered, &[" ".to_owned(), " ".to_owned()]).is_none());
+            let blank = [" ".to_owned(), " ".to_owned()];
+            assert!(build_condition(offered, &blank, &colours).is_none());
         }
     }
-    let bar = CondFormatKind::DataBar {
-        color: Rgb::from_bits(0),
-    };
-    assert_eq!(condition(&bar), None, "the panel creates no bar");
 }
 
 /// `TRAME-UI-237`: each preset is distinct and found again from its style;
