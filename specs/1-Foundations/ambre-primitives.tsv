@@ -1936,6 +1936,10 @@ ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiS
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::drop_text(text) | param | &str	free-text	the text the user dropped, which takes the paste path
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(html) | param | Option<&str>	free-text	the HTML half of the clipboard, sent on as a command unread
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, sent on as a command
+ambre-prose | src/ui/input/caret_page.rs | crate::ui::input::caret_page | ProseUiState::awaits_page() | ret | bool	generic	whether the input waits for the page of the caret
+ambre-prose | src/ui/input/caret_page.rs | crate::ui::input::caret_page | ProseUiState::reads_beside() | ret | bool	generic	whether an input is a key that reads the text beside the caret
+ambre-prose | src/ui/input/caret_page.rs | crate::ui::input::caret_page | ProseUiState::reads_caret() | ret | bool	generic	whether the view holds the text the caret stands in
+ambre-prose | src/ui/scroll.rs | crate::ui::scroll | ProseUiState::holds() | ret | bool	generic	whether the layout in force shows a block, wherever its text is
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::take_selection() | ret | bool	generic	whether the caller may go on: no selection, or its deletion reached the channel
 ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | ProseUiState::type_into_menu(text) | param | &str	free-text	text the user typed, which the slash menu watches on its way in
 ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::propose_insert(text) | param | &str	free-text	the text the user typed while suggesting, written as a suggested insertion

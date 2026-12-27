@@ -68,11 +68,15 @@ impl ProseUiState {
         // A request lost on a full channel is made again from here.
         self.asked_pages = None;
         if let Some(block) = self.awaited_reveal
-            && self.shaped.carries(&tree_id(block))
+            && self.holds(block)
         {
             self.awaited_reveal = None;
             self.asked_block = None;
-            self.reveal_block(block);
+            if self.shaped.carries(&tree_id(block)) {
+                self.reveal_block(block);
+            } else {
+                self.reveal_caret();
+            }
         }
         true
     }
@@ -164,6 +168,12 @@ impl ProseUiState {
             Some(offset) => self.viewport.scroll_y = offset,
             None => self.awaited_reveal = Some(block),
         }
+    }
+
+    /// Whether the layout in force shows `block`: in the flow, in a cell, in a
+    /// band or in a note.
+    pub(super) fn holds(&self, block: BlockId) -> bool {
+        self.shaped.carries(&tree_id(block)) || self.run_of(block).is_some()
     }
 
     /// The offset that shows a block's top at the top of the canvas, as far

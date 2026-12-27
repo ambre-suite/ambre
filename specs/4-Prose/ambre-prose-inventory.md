@@ -30,15 +30,15 @@
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches, and a second one beside it. | implemented | 43 |  |
-| `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 50 |  |
+| `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 51 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
 | `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 83 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
-| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 56 |  |
+| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 58 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
-| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 54 |  |
+| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 55 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | partial | 18 |  |
 | `prose-images` | A picture in the document. | partial | 97 |  |
@@ -50,4 +50,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 25 implemented, 8 partial, 1 design-only. 1544 contract rows, 0 loose.**
+**34 features: 25 implemented, 8 partial, 1 design-only. 1548 contract rows, 0 loose.**

@@ -21,7 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-134` | `OBS` | The text a draft holds MUST be drawn at its anchor before the document has answered. | this spec section 3 | `ambre_prose::ui::paint::tests::a_draft_is_drawn_before_the_document_answers`; `::a_draft_in_a_header_is_drawn_before_the_document_answers` | none | verified |
 | `PROSE-UI-135` | `INV` | A draft MUST hold text typed and text deleted inside one block, and no structure: it MUST NOT be able to express a split or a mark. | this spec section 3 | `ambre_prose::ui::input_tests::a_split_never_enters_the_draft` | none | verified |
 | `PROSE-UI-137` | `INV` | One primitive MUST delete the active selection, and a second one MUST NOT exist per editing path. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
-| `PROSE-039` | `INV` | Joining two paragraphs MUST be expressed as the deletion below with an empty range; a second join operation MUST NOT exist. | this spec section 3 | exhaustive-match -- `ProseCommand` is closed and declares one deletion across blocks and no join variant; `ambre_prose::logic::text::tests::a_deletion_across_a_boundary_joins_the_two_paragraphs` | none | verified |
+| `PROSE-039` | `INV` | Joining two paragraphs MUST be expressed as the deletion below with an empty range; a second join operation MUST NOT exist. | this spec section 3 | exhaustive-match -- `JoinBlock` and `DeleteRange` run one primitive, which takes the range; `ambre_prose::logic::text::tests::a_join_takes_the_block_that_touches_the_one_named`; `::a_deletion_across_a_boundary_joins_the_two_paragraphs` | none | verified |
 | `PROSE-124` | `INV` | A deletion MUST NOT split a grapheme cluster: a range that starts or ends inside one MUST take the whole cluster. | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_never_splits_a_grapheme`; `ambre_prose::ui::input_tests::two_deletes_before_the_layout_never_split_a_grapheme` | none | verified |
 | `PROSE-UI-199` | `OBS` | The text after the caret MUST be drawn after the draft, and never under it, while the layout carrying the draft is on its way. | this spec section 3 | `ambre_prose::ui::paint::tests::the_text_after_a_draft_moves_right_by_its_width` | none | verified |
 | `PROSE-UI-200` | `OBS` | The draft MUST be drawn in the style the document lays out the block it joins in. | this spec section 3 | `ambre_prose::ui::paint::tests::a_draft_in_a_heading_is_drawn_as_the_heading` | none | verified |
@@ -51,6 +51,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-579` | `POST` | A key the page has no use for MUST stay the browser's. | this spec section 4 | `ambre_app::shell::prose_entries::a_key_the_page_has_no_use_for_stays_the_browsers` -- wasm tier | none | verified |
 | `PROSE-UI-177` | `POST` | After that deletion, the caret MUST collapse to the start of the range it deleted. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
 | `PROSE-UI-491` | `POST` | With no selection, Backspace and Delete MUST take the grapheme beside the caret, in a table cell as in a paragraph of the page. | this spec section 3 | `ambre_prose::ui::input_tests::a_caret_in_a_cell_deletes_and_never_goes_missing`; `::two_deletes_before_the_layout_never_split_a_grapheme`; `ambre_belt::prose::tests::backspace_and_delete_take_a_letter_in_a_table_cell` -- browser tier | none | verified |
+| `PROSE-UI-696` | `POST` | With the page of the caret not loaded, a key that moves the caret or deletes beside it MUST bring that page, then act as with the page in view, in the order the input came. | this spec section 3; `PROSE-UI-212` | `ambre_prose::ui::input_tests::far::a_key_far_from_its_caret_acts_as_one_in_view` -- 400 paragraphs, the caret above the canvas and below it; `::a_key_far_from_its_cell_acts_as_one_in_view`; `::a_key_far_from_its_note_or_its_header_acts_as_one_in_view`; `::a_key_right_after_the_jump_to_the_end_acts_there`; `::a_press_ends_the_wait_for_the_page` | none | verified |
 | `PROSE-UI-140` | `FRAME` | Taking the selection MUST emit the deletion alone: the insertion or the split that follows MUST be the caller's, and MUST reach the document after it. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
 
 ### 1.4 Delete across a paragraph boundary
@@ -60,6 +61,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-037` | `POST` | What survives of the last paragraph MUST be appended to the first, unless the edge of a cell parts the two (`PROSE-FEAT-490`). | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_across_a_boundary_joins_the_two_paragraphs`; `::the_endpoints_arrive_in_either_order`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Backspace` at the start of the second paragraph, then the count reads one paragraph and the export the joined text | none | verified |
 | `PROSE-101` | `POST` | Every paragraph the deletion emptied MUST be removed, except the first of the range, which `PROSE-041` keeps. A block that carries no body was emptied by nothing and MUST stay, a picture aside (`PROSE-UI-530`). | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_removes_every_paragraph_it_emptied`; `::a_deletion_that_empties_the_first_paragraph_keeps_it`; `::a_deletion_crossing_a_table_leaves_the_table_standing` | none | verified |
 | `PROSE-041` | `FRAME` | The deletion MUST NOT change the identity of the first paragraph or its paragraph style, whichever of the two the caret started in. | this spec section 3 | `ambre_prose::logic::text::tests::the_join_keeps_the_first_paragraphs_identity_and_style`; `::a_deletion_that_empties_the_first_paragraph_keeps_it` | none | verified |
+| `PROSE-190` | `FRAME` | With no selection, Backspace and Delete at the edge of a paragraph MUST NOT delete any text, table, picture or break. The Logic thread joins the paragraph with the text that touches it, whatever the view asks. | this spec section 3; `PROSE-039` | `ambre_prose::logic::text::tests::a_join_takes_the_block_that_touches_the_one_named`; `::a_join_away_from_an_edge_writes_nothing`; `ambre_prose::ui::input_tests::far::a_key_beside_a_table_or_a_picture_deletes_neither` | none | verified |
 
 ### 1.5 Split a paragraph
 
@@ -109,7 +111,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the draft is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. Every mutation leaves as a command (`PROSE-UI-002`,
   `features/ambre-spec-prose-engine.md section 1`).
-* **Verification.** 56 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
+* **Verification.** 58 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
   started in is the one a deletion does not remove.
 
 ---
@@ -126,7 +128,7 @@ Two peers in one paragraph. No test resolves yet: the last column names the row 
 | is composing with an input method | inserts a word earlier | Bob's word alone, until the composition ends | Alice's preview unbroken; the committed text lands where her caret now is | none -- `PROSE-UI-029`, `PROSE-UI-142` |
 | selects a sentence and types over it | -- | the deletion, then the insertion, in that order | the sentence replaced | none -- `PROSE-UI-030` |
 | types a word while Bob's deletion is on its way | deletes the words before Alice's caret | both edits | Alice's word where she typed it, on both screens | none -- `PROSE-UI-182` |
-| presses Backspace at the start of a paragraph | -- | one deletion spanning the boundary | the two paragraphs joined, keeping the first one's style | none -- `PROSE-039`, `PROSE-041` |
+| presses Backspace at the start of a paragraph | -- | one deletion spanning the boundary | the two paragraphs joined, keeping the first one's style | none -- `PROSE-190`, `PROSE-041` |
 | presses Enter mid-paragraph | -- | a new sibling paragraph after the source | the tail on a new line, the caret at its start | none -- `PROSE-038`, `PROSE-UI-141` |
 
 ---
@@ -284,7 +286,8 @@ impl ProseUiState {
 | `InsertText { block_id, pos, text }` | one committed run of text | `PROSE-UI-004`, `PROSE-UI-029` |
 | `Typeset(Typeset)` | the typographic form of characters just typed, drawn as two edits and answered as one change | `PROSE-FEAT-479`, `PROSE-UI-546` |
 | `DeleteText { block_id, range }` | a range inside one block | -- |
-| `DeleteRange { anchor, focus }` | two endpoints, in either order | `PROSE-037`, `PROSE-039` |
+| `DeleteRange { anchor, focus }` | the two ends of a selection, in either order | `PROSE-037`, `PROSE-039` |
+| `JoinBlock { block_id, pos, side }` | the paragraph the caret leaves, and the side it leaves by | `PROSE-190` |
 | `SplitBlock { block_id, pos }` | where the paragraph parts | `PROSE-038` |
 
 The queue keeps the order it was sent in, so the deletion of a selection always applies before
@@ -293,10 +296,15 @@ the insertion that replaced it. Whether the two are one undo item is undecided
 
 **The join, in one primitive.** A deletion across paragraphs keeps the head block
 (`PROSE-041`), appends the tail's surviving suffix to it and removes what it emptied
-(`PROSE-037`). Backspace at offset zero
-is that deletion with both endpoints at the boundary. A merge and a cross-paragraph delete are
-one code path and one convergence case (`PROSE-039`). Splitting is its inverse (`PROSE-038`,
-`PROSE-042`), and it leaves the caret on the new paragraph (`PROSE-UI-141`).
+(`PROSE-037`). A merge and a cross-paragraph delete are one code path and one convergence case
+(`PROSE-039`). Splitting is its inverse (`PROSE-038`, `PROSE-042`), and it leaves the caret on the
+new paragraph (`PROSE-UI-141`).
+
+**A key at the edge of a paragraph.** The view names the paragraph the caret leaves. The Logic
+thread joins it with the block that touches it, or with none (`PROSE-190`).
+
+**The page of the caret.** A letter, a paste and Enter leave at once. Any other key waits for the page
+(`PROSE-UI-696`). A press ends the wait, and held text goes where it was typed.
 
 **The paragraph after a heading.** A writer ends a heading to write under it. So a split at the
 end of a heading opens a body paragraph, with the body style of a new document (`PROSE-148`).
@@ -315,7 +323,7 @@ path. `crates/ambre-prose/src/ui/input/dispatch.rs` turns a key or typed text in
 | Trigger | Behaviour |
 |---|---|
 | a printable key, a dictation, a drag of text into the page | inserts at the caret, drawn from the draft first (`PROSE-UI-136`, `PROSE-UI-176`, `PROSE-UI-204`) |
-| Backspace | deletes the selection, else the grapheme before the caret, else joins with the previous paragraph (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-037`) |
+| Backspace | deletes the selection, else the grapheme before the caret, else joins with the previous paragraph (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-190`) |
 | Delete | deletes the selection, else the grapheme after the caret, else pulls the next paragraph up (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-037`) |
 | Enter | deletes the selection, then splits the paragraph at the caret (`PROSE-UI-030`, `PROSE-UI-141`) |
 | an input method: start, update, end | a preview at the caret, apart from the draft; one insertion at the end (`PROSE-UI-029`, `PROSE-UI-142`) |

@@ -13,6 +13,7 @@
 //! case (`PROSE-039`).
 
 use crate::message::{DocChar, MarkKey};
+use ambre_core::StepDirection;
 use ambre_core::index::{Len, Pos, Span};
 use loro::{LoroText, TreeID, TreeParentId};
 
@@ -21,6 +22,9 @@ use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{BlockId, BlockType, ProseEvent, StyleId};
 
 use super::ProseState;
+
+/// A place in the text of one block.
+type Edge = (TreeID, Pos<DocChar>);
 
 impl ProseState {
     /// The live blocks in the order a reader meets them: a prefix walk of the
@@ -102,8 +106,7 @@ impl ProseState {
     /// Delete one arbitrary, possibly cross-block, selection.
     ///
     /// The endpoints arrive in either order and this normalizes them against
-    /// the document order. It is the one primitive of the four editing paths,
-    /// and the one join operation there is (`PROSE-039`).
+    /// the document order. It is the one primitive of the four editing paths.
     pub(super) fn delete_range(
         &mut self,
         anchor: (TreeID, Pos<DocChar>),
@@ -116,6 +119,71 @@ impl ProseState {
             return refused;
         }
         self.commit_with(Vec::new())
+    }
+
+    /// Join `id` with the block that touches it on `side`, for a caret at
+    /// `pos`. It is the deletion of an empty range (`PROSE-039`).
+    ///
+    /// The block beside it is read here, whatever the view held. A table, a
+    /// picture, a break or the edge of a cell may stand there. Nothing is
+    /// written then, and the caret goes back to `pos` (`PROSE-190`).
+    pub(super) fn join_block(
+        &mut self,
+        id: TreeID,
+        pos: Pos<DocChar>,
+        side: StepDirection,
+    ) -> ProseOutcome {
+        let Some((from, to)) = self.joined_edges(id, pos, side) else {
+            return ProseOutcome {
+                display: vec![ProseEvent::CaretPlaced {
+                    block: block_id(id),
+                    offset: pos,
+                }],
+                ..ProseOutcome::nothing()
+            };
+        };
+        match self.take_range(from, to) {
+            Ok((block, offset)) => self.commit_with(vec![ProseEvent::CaretPlaced {
+                block: block_id(block),
+                offset,
+            }]),
+            Err(refused) => refused,
+        }
+    }
+
+    /// The end of one block and the start of the next one, around the edge a
+    /// caret at `pos` of `id` stands at. `None` when there is nothing to join.
+    fn joined_edges(
+        &self,
+        id: TreeID,
+        pos: Pos<DocChar>,
+        side: StepDirection,
+    ) -> Option<(Edge, Edge)> {
+        let end_of =
+            |id: &TreeID| Some(Len::<DocChar>::of(self.body_of(id)?.len_unicode()).as_end());
+        let edge = match side {
+            StepDirection::Forward => end_of(&id)?,
+            StepDirection::Backward => Pos::<DocChar>::ZERO,
+        };
+        if pos != edge {
+            return None;
+        }
+        let order = self.document_order();
+        let at = order.iter().position(|block| *block == id)?;
+        let beside = match side {
+            StepDirection::Forward => *order.get(at + 1)?,
+            StepDirection::Backward => *order.get(at.checked_sub(1)?)?,
+        };
+        let end = end_of(&beside)?;
+        let tree = document::blocks(&self.doc);
+        let cell_of = |id: &TreeID| Self::nearest(&tree, id, BlockType::TableCell);
+        if cell_of(&beside) != cell_of(&id) {
+            return None;
+        }
+        Some(match side {
+            StepDirection::Forward => ((id, pos), (beside, Pos::<DocChar>::ZERO)),
+            StepDirection::Backward => ((beside, end), (id, pos)),
+        })
     }
 
     /// [`Self::delete_text`], uncommitted. Answers where the deletion

@@ -83,6 +83,53 @@ fn a_deletion_across_a_boundary_joins_the_two_paragraphs() {
     assert_eq!(state.root_blocks(), vec![ids[0]]);
 }
 
+/// A caret at an edge of `id`, asking for the join on `side`.
+fn join(
+    state: &mut ProseState,
+    id: crate::message::BlockId,
+    pos: u32,
+    side: ambre_core::StepDirection,
+) -> crate::logic::outcome::ProseOutcome {
+    state.handle_command(ProseCommand::JoinBlock {
+        block_id: id,
+        pos: Pos::<DocChar>::new(pos),
+        side,
+    })
+}
+
+/// `PROSE-190`, `PROSE-039`: a join takes the block that touches the one
+/// named, on each side, and answers where the caret goes.
+#[test]
+fn a_join_takes_the_block_that_touches_the_one_named() {
+    use ambre_core::StepDirection::{Backward, Forward};
+    for (named, pos, side) in [(1, 0, Backward), (0, 3, Forward)] {
+        let (mut state, ids) = document_of(&["aaa", "bbb", "ccc"]);
+        let outcome = join(&mut state, ids[named], pos, side);
+        assert_eq!(state.text_of(&ids[0]).as_deref(), Some("aaabbb"));
+        assert_eq!(state.root_blocks(), vec![ids[0], ids[2]]);
+        let placed = format!("{:?}", outcome.display);
+        assert!(placed.contains("CaretPlaced"), "{placed}");
+    }
+}
+
+/// `PROSE-190`: a caret away from the edge of its text joins nothing,
+/// whatever the view believed. Nor does one at an end of the document.
+#[test]
+fn a_join_away_from_an_edge_writes_nothing() {
+    use ambre_core::StepDirection::{Backward, Forward};
+    let (mut state, ids) = document_of(&["aaa", "bbb", "ccc"]);
+    for (named, pos, side) in [
+        (1, 1, Backward),
+        (1, 0, Forward),
+        (1, 99, Forward),
+        (0, 0, Backward),
+        (2, 3, Forward),
+    ] {
+        assert!(join(&mut state, ids[named], pos, side).update.is_none());
+        assert_eq!(state.root_blocks(), ids);
+    }
+}
+
 #[test]
 fn the_endpoints_arrive_in_either_order() {
     let (mut state, ids) = document_of(&["hello", "world"]);
