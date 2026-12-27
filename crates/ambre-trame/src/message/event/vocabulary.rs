@@ -560,6 +560,8 @@ pub struct DisplayCell {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).
     pub bg: Option<Rgb>,
+    /// The bar a conditional format draws behind the text (`TRAME-429`).
+    pub bar: Option<CellBar>,
     /// Font family (`None` = grid default).
     pub font: Option<ambre_core::FontFamily>,
     /// Font size (`None` = grid default).
@@ -605,6 +607,7 @@ impl Default for DisplayCell {
             wrap: Default::default(),
             fg: Default::default(),
             bg: Default::default(),
+            bar: Default::default(),
             font: Default::default(),
             size: Default::default(),
             borders: Default::default(),
@@ -614,6 +617,14 @@ impl Default for DisplayCell {
             link: Default::default(),
         }
     }
+}
+
+/// A bar behind the text of a cell, between two fractions of its width.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CellBar {
+    pub from: ambre_core::Bounded<ambre_core::UnitFraction>,
+    pub to: ambre_core::Bounded<ambre_core::UnitFraction>,
+    pub color: Rgb,
 }
 
 /// What a cell shows when its room cannot hold its text on one line. The Logic
@@ -651,6 +662,7 @@ impl std::fmt::Debug for DisplayCell {
             .field("wrap", &self.wrap)
             .field("fg", &self.fg)
             .field("bg", &self.bg)
+            .field("bar", &self.bar)
             .field("font", &self.font)
             .field("size", &self.size)
             .field("borders", &self.borders)

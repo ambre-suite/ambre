@@ -688,31 +688,50 @@ fn the_first_rule_in_priority_draws_the_cell() {
     );
 }
 
-/// A rule a peer adds reaches the other peer, which draws it; a gradient
-/// kind waits for the second pass and is refused.
+/// A rule whose formula names a sheet no tab carries is refused, and none is
+/// added (`TRAME-358`).
 #[test]
-fn a_rule_reaches_a_peer_and_a_gradient_is_refused() {
+fn a_rule_over_an_unknown_sheet_is_refused() {
     use crate::message::CondFormatKind;
-    let mut base = TrameState::new();
-    set(&mut base, 0, 0, "10");
-    let (mut a, mut b) = two_peers(&base);
-    let out = format_rule(&mut b, 0, (0, 0), CondFormatKind::IsNotEmpty, ALERT);
-    a.apply_remote(&out.update.expect("a delta"));
-    assert_eq!(fills(&a, 0, 1), vec![RED]);
+    let mut state = TrameState::new();
+    set(&mut state, 0, 0, "10");
     let out = format_rule(
-        &mut a,
+        &mut state,
         0,
         (0, 0),
-        CondFormatKind::DataBar {
-            color: ambre_core::Rgb::from_bits(1),
-        },
+        CondFormatKind::GreaterThan("=Nowhere!A1".to_owned()),
         ALERT,
     );
-    assert!(out.update.is_none());
-    assert!(out.display.iter().any(|e| matches!(
-        e,
+    assert!(out.update.is_none(), "no delta");
+    assert!(out.display.iter().any(|event| matches!(
+        event,
         TrameEvent::Error {
             refusal: crate::message::TrameRefusal::RuleNotSupported
         }
     )));
+    assert_eq!(fills(&state, 0, 1), vec![None]);
+}
+
+/// A rule a peer adds draws here too, one that reads its whole range among
+/// them (`TRAME-428`).
+#[test]
+fn a_rule_reaches_a_peer() {
+    use crate::message::CondFormatKind;
+    let mut base = TrameState::new();
+    set(&mut base, 0, 0, "10");
+    for (rule, drawn) in [
+        (CondFormatKind::IsNotEmpty, RED),
+        (
+            CondFormatKind::ColorScale2 {
+                min_color: ambre_core::Rgb::from_bits(1),
+                max_color: ambre_core::Rgb::from_bits(2),
+            },
+            Some(ambre_core::Rgb::from_bits(1)),
+        ),
+    ] {
+        let (mut a, mut b) = two_peers(&base);
+        let out = format_rule(&mut b, 0, (0, 0), rule, ALERT);
+        a.apply_remote(&out.update.expect("a delta"));
+        assert_eq!(fills(&a, 0, 1), vec![drawn]);
+    }
 }

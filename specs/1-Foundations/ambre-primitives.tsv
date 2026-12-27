@@ -6366,7 +6366,6 @@ ambre-xlsx | src/rules.rs | crate::rules | list_values() | ret | Option<Vec<Stri
 ambre-xlsx | src/rules.rs | crate::rules | list_values(formula) | param | &str	foreign-api	the formula1 text of a list rule, the values in quotes
 ambre-xlsx | src/write.rs | crate::write | validations_xml(out) | param | &mut String	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | COND_FORMAT_MAX_ENTRIES | const | usize	local	the most entries of a rule map a read walks, a bound on what a peer can make it read
-ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatKind::reads_other_cells() | ret | bool	local	whether a rule can change colour with another cell than the one it tests
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatRecord.priority | field | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::matches() | ret | bool	local	whether one rule holds for one cell
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::matches(shown) | param | &str	free-text	the text a cell shows, which a text test searches
@@ -7326,3 +7325,27 @@ ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_fo
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State.cell | field | String	free-text	a number pattern, as a user types it
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State.typed | field | Option<String>	free-text	a number pattern, as a user types it
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State::pattern() | ret | &str	free-text	a number pattern, as a user types it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::number_at() | ret | Option<f64>	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Spread::AtLeast.0 | field | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Spread::AtMost.0 | field | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Spread::Bar.high | field | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Spread::Bar.low | field | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Spread::of(numbers) | param | Vec<f64>	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Spread::paint(number) | param | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Stop.at | field | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | blended(number) | param | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | highest() | ret | Option<f64>	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | highest(count) | param | usize	local	a count of the numbers of one pass, read against their list alone
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | highest(numbers) | param | &mut[f64]	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | lowest() | ret | Option<f64>	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | lowest(count) | param | usize	local	a count of the numbers of one pass, read against their list alone
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | lowest(numbers) | param | &mut[f64]	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | marked() | ret | usize	local	a count of the numbers of one pass, read against their list alone
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | median() | ret | Option<f64>	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | median(numbers) | param | &mut[f64]	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | share(high) | param | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | share(low) | param | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | share(number) | param | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | share_of() | ret | usize	local	a count of the numbers of one pass, read against their list alone
+ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | share_of(len) | param | usize	local	a count of the numbers of one pass, read against their list alone
+ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::numbers() | ret | Vec<f64>	math	a number of a cell, or its place among those of the range: its unit is the user's
