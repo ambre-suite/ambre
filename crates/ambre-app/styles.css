@@ -1700,6 +1700,84 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
+.ambre-ref-picker {
+    position: fixed;
+    z-index: 900;
+    box-sizing: border-box;
+    width: 320px;
+    max-height: 400px;
+    overflow: auto;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+    color: var(--text);
+}
+
+.ambre-ref-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.ambre-ref-body input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.ambre-ref-body .ambre-segments {
+    display: flex;
+}
+
+.ambre-ref-body .ambre-segments > button {
+    flex: 1 1 auto;
+}
+
+.ambre-ref-body .ambre-code-rows {
+    height: 140px;
+}
+
+.ambre-ref-words {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ambre-ref-body .ambre-select-option > small {
+    color: var(--text-dim);
+}
+
+.ambre-ref-body .ambre-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* A sheet on a phone, with controls a finger can press. */
+@media (max-width: 599px) {
+    .ambre-ref-picker {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+        width: auto;
+        max-height: 80dvh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-ref-body input,
+    .ambre-ref-body button,
+    .ambre-ref-body .ambre-select-option {
+        min-height: 44px;
+    }
+}
+
 .ambre-prose-band-frame {
     position: absolute;
     box-sizing: border-box;

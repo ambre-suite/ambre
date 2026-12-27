@@ -46,7 +46,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-093` | `POST` | The command the chosen item resolves to MUST be sent once. | this spec section 3 | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
 | `PROSE-UI-175` | `POST` | Choosing an item MUST close the menu. | this spec section 3 | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
 | `PROSE-UI-193` | `POST` | A remote edit before the slash MUST move the recorded offset with the text, so the deletion takes the slash and the query and nothing else. | this spec section 3; `PROSE-UI-060` | `ambre_prose::ui::input_tests::a_remote_insertion_before_the_slash_moves_the_origin` | none | verified |
-| `PROSE-UI-195` | `POST` | A picture, a footnote, a cross reference, a comment and an equation MUST each be reachable from an item. | `features/ambre-spec-prose-images.md section 4` | not built | unbuilt -- lands with the `The slash menu's other items` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `PROSE-UI-195` | `POST` | A picture, a footnote, a comment and an equation MUST each be reachable from an item. | `features/ambre-spec-prose-images.md section 4` | not built | unbuilt -- lands with the `The slash menu's other items` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `PROSE-UI-196` | `POST` | Every heading level the document model carries MUST be reachable from an item. | `ambre-spec-prose-schema.md section 3` | not built | unbuilt -- lands with the `The slash menu's other items` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `PROSE-UI-094` | `FRAME` | Inserting MUST NOT touch any block other than the origin, and MUST NOT remove text the author typed before the slash. | derived | `ambre_prose::ui::input_tests::an_item_touches_the_origin_block_alone` | none | verified |
 
@@ -57,7 +57,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-061` | `POST` | The menu MUST close on the deletion of the slash, on a space no item holds after the query, on Escape and on a pointer press outside it. | this spec section 3, what closes it | `ambre_prose::ui::input_tests::closing_the_menu_leaves_the_text_as_typed`; `ambre_prose::ui::input_tests::a_space_stays_in_the_query_while_an_item_holds_it` -- `/heading 1` keeps its item, and `/text ` and `/ ` close | none | verified |
 | `PROSE-UI-095` | `FRAME` | Closing the menu MUST NOT write to the document: the slash and the query stay exactly as the author typed them. | this spec section 5 | `ambre_prose::ui::input_tests::closing_the_menu_leaves_the_text_as_typed` | none | verified |
 
-* **Budget.** none of its own. Filtering runs over a list of twelve items on a keystroke, inside
+* **Budget.** none of its own. Filtering runs over a list of thirteen items on a keystroke, inside
   the keystroke budget the draft buffer already owns
   (`features/ambre-spec-prose-text-editing.md`, `ambre-spec-budgets.md section 1`).
 * **Boundary.** none: the menu reads view state and emits commands. It holds no key and opens no
@@ -174,7 +174,8 @@ to be the one case to close (`research/ambre-prose-choices-study.md` section 7).
 reads that text key by key. The new block takes the menu when the block it was split from does,
 since no layout holds it yet (`PROSE-UI-499`).
 
-**The twelve items, and the command each one resolves to** (`features/ambre-spec-prose-engine.md section 3`):
+**The thirteen items, and the command each one resolves to**
+(`features/ambre-spec-prose-engine.md section 3`):
 
 | Item | Command |
 |---|---|
@@ -185,6 +186,7 @@ since no layout holds it yet (`PROSE-UI-499`).
 | Code | `InsertBlock` with the code initializer, no language, after the origin block |
 | Separator, Page break | `InsertBlock` with the rule and the break initializers, after the origin block |
 | Table of contents | `InsertToc`, three levels, unnumbered, after the origin block |
+| Cross reference | none yet: it opens the picker of a reference (`PROSE-UI-583`), whose pick sends `InsertCrossRef` |
 
 **Code:** `crates/ambre-prose/src/ui/slash.rs` holds the items, the filter and the state.
 `crates/ambre-prose/src/ui/input/menu.rs` holds the keys and the text the menu watches.

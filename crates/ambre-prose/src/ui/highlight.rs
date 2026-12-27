@@ -19,6 +19,10 @@ pub enum HighlightKind {
     NoteCall,
     /// A word the dictionary does not know: a wavy underline, no fill.
     Misspelled,
+    /// A cross reference: a line under it, no fill (`PROSE-UI-695`).
+    Reference,
+    /// A cross reference whose target is gone: a dashed line.
+    BrokenReference,
 }
 
 /// One inline highlight, on the laid run of its block.
@@ -26,6 +30,16 @@ pub enum HighlightKind {
 pub struct Highlight {
     pub kind: HighlightKind,
     pub span: Span<RunChar>,
+}
+
+impl Highlight {
+    /// The light on the call of a note, at `span`.
+    pub(crate) const fn call(span: Span<RunChar>) -> Self {
+        Self {
+            kind: HighlightKind::NoteCall,
+            span,
+        }
+    }
 }
 
 /// The span `start..end` the Logic thread answered, on the laid run of its

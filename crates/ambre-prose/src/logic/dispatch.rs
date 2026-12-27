@@ -550,6 +550,7 @@ impl ProseState {
                 target,
                 kind,
             } => self.insert_cross_ref(&tree_id(block_id), pos, target, &kind),
+            ProseCommand::ListRefTargets => self.list_ref_targets(),
             ProseCommand::FollowCrossRef { block_id, pos } => {
                 self.follow_cross_ref(&tree_id(block_id), pos)
             }

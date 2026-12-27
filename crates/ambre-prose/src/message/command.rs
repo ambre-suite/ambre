@@ -627,6 +627,11 @@ pub enum ProseCommand {
         target: CrossRefTarget,
         kind: CrossRefKind,
     },
+    /// List what a reference can name, for the picker (`PROSE-UI-583`). It
+    /// writes nothing, and [`ProseEvent::RefTargets`] answers it.
+    ///
+    /// [`ProseEvent::RefTargets`]: super::ProseEvent::RefTargets
+    ListRefTargets,
     /// Bring the target of the reference at `pos` in `block_id` into view. It
     /// writes nothing (`PROSE-UI-086`).
     FollowCrossRef {

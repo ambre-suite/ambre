@@ -100,6 +100,10 @@ mod prose_phone;
 #[cfg(test)]
 #[path = "prose_picture_tests.rs"]
 mod prose_picture;
+/// The browser-tier tests of the picker of a cross reference.
+#[cfg(test)]
+#[path = "prose_ref_tests.rs"]
+mod prose_ref;
 /// The browser-tier tests of the review of a text document.
 #[cfg(test)]
 #[path = "prose_review_tests.rs"]

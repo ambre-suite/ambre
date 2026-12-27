@@ -221,6 +221,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     FOOTNOTE_ENTRY,
+    REFERENCE_ENTRY,
     Command {
         id: COMMENT,
         title: COMMENT_TITLE,

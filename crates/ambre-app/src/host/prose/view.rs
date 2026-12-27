@@ -319,6 +319,7 @@ impl ProseView {
         self.take_table_write();
         self.take_ruler();
         self.take_table_pick();
+        self.take_ref_pick();
         self.take_slash_pick();
         self.take_file_drag();
     }

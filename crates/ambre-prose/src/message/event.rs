@@ -196,6 +196,11 @@ pub enum ProseEvent {
     LinksUpdated { links: Vec<LinkSpan> },
     /// Every cross reference, resolved against the last layout.
     CrossRefsUpdated { refs: Vec<ResolvedCrossRef> },
+    /// What a reference can name: the headings, the pictures, then the notes,
+    /// each in document order. It answers [`ProseCommand::ListRefTargets`].
+    ///
+    /// [`ProseCommand::ListRefTargets`]: super::ProseCommand::ListRefTargets
+    RefTargets { targets: Vec<super::RefTarget> },
     /// Bring a block into view, from its first page (`PROSE-UI-085`).
     RevealBlock { block: BlockId, page: Pos<Page> },
     /// The four band blocks and their settings, after a band command
@@ -311,6 +316,7 @@ impl fmt::Debug for ProseEvent {
             }
             Self::LinksUpdated { links } => fields!("LinksUpdated", links),
             Self::CrossRefsUpdated { refs } => fields!("CrossRefsUpdated", refs),
+            Self::RefTargets { targets } => fields!("RefTargets", targets),
             Self::RevealBlock { block, page } => fields!("RevealBlock", block, page),
             Self::BandsUpdated { bands } => fields!("BandsUpdated", bands),
             Self::FindResults {

@@ -140,6 +140,7 @@ impl PagePalette {
                 self.accent.multiply_alpha(0.3)
             }
             HighlightKind::Misspelled => self.error,
+            HighlightKind::Reference | HighlightKind::BrokenReference => self.accent,
         }
     }
 }
@@ -474,6 +475,9 @@ impl PageWalk<'_> {
                     wave(surface, palette.highlight(mark.kind), &rect);
                     continue;
                 }
+                if crate::ui::references::underline(surface, palette, mark.kind, &rect).is_yes() {
+                    continue;
+                }
                 surface.fill_rect(rect, palette.highlight(mark.kind));
                 // A suggestion reads in the text itself: an insertion is
                 // underlined, a deletion struck through (`PROSE-UI-051`).
@@ -515,7 +519,9 @@ impl PageWalk<'_> {
                     HighlightKind::Comment
                     | HighlightKind::Find
                     | HighlightKind::NoteCall
-                    | HighlightKind::Misspelled => {}
+                    | HighlightKind::Misspelled
+                    | HighlightKind::Reference
+                    | HighlightKind::BrokenReference => {}
                 }
             }
         }

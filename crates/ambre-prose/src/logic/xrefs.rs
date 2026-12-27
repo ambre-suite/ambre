@@ -1,4 +1,4 @@
-//! The two cross-reference commands
+//! The three cross-reference commands
 //! (`features/ambre-spec-prose-cross-references.md`).
 //!
 //! A reference is written as one carrier character in the block that holds
@@ -57,7 +57,21 @@ impl ProseState {
         }
         let mut outcome = self.commit_with(Vec::new());
         outcome.display.push(self.cross_refs_event());
+        // The user goes on after the reference (`PROSE-UI-694`).
+        outcome.display.push(ProseEvent::CaretPlaced {
+            block: block_id(*block),
+            offset: at + ambre_core::index::Len::<DocChar>::ONE,
+        });
         outcome
+    }
+
+    /// What a reference can name, with the page each target starts on now
+    /// (`PROSE-UI-583`). Nothing is written.
+    pub(super) fn list_ref_targets(&mut self) -> ProseOutcome {
+        self.paginate(&[]);
+        let layout = self.paginator.as_ref().map(|paginator| paginator.layout());
+        let targets = xref::targets(&self.doc, &self.roots, layout);
+        ProseOutcome::display_only(vec![ProseEvent::RefTargets { targets }])
     }
 
     /// Bring the target of the reference at `pos` in `block` into view

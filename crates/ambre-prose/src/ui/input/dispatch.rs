@@ -346,6 +346,12 @@ impl ProseUiState {
                 }
                 Consumed::Yes
             }
+            ProseInput::RefPick(pick) => {
+                if let Some(command) = self.pick_reference(pick) {
+                    send(command);
+                }
+                Consumed::Yes
+            }
             ProseInput::Format(id) => {
                 if let Some(step) = crate::ui::commands::format_step(*id) {
                     self.copy_format(step, send);
@@ -358,6 +364,8 @@ impl ProseUiState {
                     if let Some(picture) = self.selected_picture() {
                         self.remove_picture(picture, send);
                     }
+                } else if *id == crate::ui::commands::INSERT_REFERENCE {
+                    self.open_ref_picker(send);
                 } else if *id == crate::ui::commands::FOOTNOTE {
                     self.add_note(send);
                 } else if crate::ui::commands::NOTE_MENU.contains(id) {
