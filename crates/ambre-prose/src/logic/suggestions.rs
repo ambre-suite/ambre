@@ -61,6 +61,7 @@ pub(super) fn passes_while_suggesting(command: &ProseCommand) -> bool {
             ProseCommand::InsertText { .. }
                 | ProseCommand::DeleteText { .. }
                 | ProseCommand::DeleteRange { .. }
+                | ProseCommand::JoinBlock { .. }
                 | ProseCommand::Find(
                     FindCommand::ReplaceOne { .. } | FindCommand::ReplaceAll { .. }
                 )

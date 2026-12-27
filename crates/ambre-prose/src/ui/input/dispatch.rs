@@ -125,7 +125,9 @@ impl ProseUiState {
                 }
         ) {
             self.forget_awaited_band();
+            self.leave_page(send);
         }
+        self.ask_page(input, send);
         if self.waiting() && !passes {
             self.hold(input);
             return Consumed::Yes;
@@ -244,9 +246,10 @@ impl ProseUiState {
     }
 
     /// Whether a structural command is still unanswered, or the caret still
-    /// waits for the band the next letters belong to (`PROSE-UI-603`).
+    /// waits for the band the next letters belong to (`PROSE-UI-603`). It may
+    /// wait for its page too (`PROSE-UI-696`).
     pub(in crate::ui) fn waiting(&self) -> bool {
-        self.syncs.contains(&SyncHold::Holds) || self.awaits_band()
+        self.syncs.contains(&SyncHold::Holds) || self.awaits_band() || self.awaits_page()
     }
 
     /// Act on the input held while a structural command was unanswered, in
@@ -264,6 +267,7 @@ impl ProseUiState {
             self.syncs.push_back(SyncHold::Passes);
         }
         let mut consumed = Consumed::No;
+        self.settle_page();
         while !self.waiting() {
             let Some(input) = self.queued.pop_front() else {
                 break;
@@ -656,25 +660,22 @@ impl ProseUiState {
                 },
                 (here.0, other),
             ),
+            // The Logic thread finds the block beside it, and joins the two
+            // or neither (`PROSE-190`). A text the view does not hold has no
+            // edge here (`PROSE-UI-696`).
+            None if self.run_of(here.0).is_none() => return Consumed::Yes,
             None => {
-                let Some(next) = self.neighbour(here.0, direction) else {
-                    return Consumed::Yes;
+                let caret = match self.beside(here.0, direction) {
+                    Some(before) if !forward => (before, self.block_len(before).as_end()),
+                    _ => here,
                 };
-                let edge = (
-                    next,
-                    if forward {
-                        Pos::<DocChar>::ZERO
-                    } else {
-                        self.block_len(next).as_end()
-                    },
-                );
-                let (first, second) = if forward { (here, edge) } else { (edge, here) };
                 (
-                    ProseCommand::DeleteRange {
-                        anchor: first,
-                        focus: second,
+                    ProseCommand::JoinBlock {
+                        block_id: here.0,
+                        pos: here.1,
+                        side: direction,
                     },
-                    first,
+                    caret,
                 )
             }
         };

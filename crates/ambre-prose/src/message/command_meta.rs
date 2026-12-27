@@ -39,6 +39,11 @@ impl fmt::Debug for ProseCommand {
             Self::Spelling(command) => command.fmt(f),
             Self::Style(command) => command.fmt(f),
             Self::DeleteRange { anchor, focus } => fields!("DeleteRange", anchor, focus),
+            Self::JoinBlock {
+                block_id,
+                pos,
+                side,
+            } => fields!("JoinBlock", block_id, pos, side),
             Self::SplitBlock { block_id, pos } => fields!("SplitBlock", block_id, pos),
             Self::InsertBlock {
                 parent_id,
@@ -340,6 +345,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::DeleteText { .. }
             | Self::Typeset(_)
             | Self::DeleteRange { .. }
+            | Self::JoinBlock { .. }
             | Self::SplitBlock { .. }
             | Self::InsertBlock { .. }
             | Self::DeleteBlock { .. }
@@ -505,6 +511,7 @@ impl ProseCommand {
             Self::Paste { .. } => return Self::PASTE_NAME,
             Self::DeleteText { .. } => "deleting text",
             Self::DeleteRange { .. } => "deleting the selection",
+            Self::JoinBlock { .. } => "joining the blocks",
             Self::SplitBlock { .. } => "splitting the block",
             Self::InsertBlock { .. } => "inserting a block",
             Self::DeleteBlock { .. } => "deleting the block",

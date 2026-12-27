@@ -53,6 +53,7 @@ impl Prediction {
             | ProseCommand::DeleteText { .. }
             | ProseCommand::Typeset(_)
             | ProseCommand::SplitBlock { .. }
+            | ProseCommand::JoinBlock { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::InsertBlock { .. } => Self::Barrier,
             _ => Self::None,
@@ -252,6 +253,7 @@ impl ProseState {
             | ProseCommand::DeleteText { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::SplitBlock { .. }
+            | ProseCommand::JoinBlock { .. }
             | ProseCommand::Typeset(..)
             | ProseCommand::ReadMarks { .. }
             | ProseCommand::Spelling(SpellingCommand::SuggestSpelling { .. }) => {}
@@ -444,6 +446,19 @@ impl ProseState {
                 sync.predicting = Prediction::Barrier;
                 let (block_id, pos) = sync.position((block_id, pos));
                 ProseCommand::SplitBlock { block_id, pos }
+            }
+            ProseCommand::JoinBlock {
+                block_id,
+                pos,
+                side,
+            } => {
+                sync.predicting = Prediction::Barrier;
+                let (block_id, pos) = sync.position((block_id, pos));
+                ProseCommand::JoinBlock {
+                    block_id,
+                    pos,
+                    side,
+                }
             }
             ProseCommand::DeleteRange { anchor, focus } => {
                 sync.predicting = Prediction::Barrier;

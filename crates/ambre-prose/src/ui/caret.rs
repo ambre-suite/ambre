@@ -90,7 +90,8 @@ impl ProseUiState {
         Some((block_id(ends.first), last, len))
     }
 
-    /// The text block before `block` in the flow, or after it.
+    /// The nearest text block the view holds before `block`, or after it. It
+    /// may not touch `block`, so no command reads it.
     pub(crate) fn neighbour(&self, block: BlockId, direction: StepDirection) -> Option<BlockId> {
         let after = direction == StepDirection::Forward;
         let index = self.flow_index(&tree_id(block))?;
@@ -116,9 +117,11 @@ impl ProseUiState {
         if let Some(run) = self.provisional_run(block) {
             return run.data().len().as_axis::<DocChar>();
         }
-        let laid = self
-            .stored_run(block)
-            .map_or(Len::<RunChar>::ZERO, ParleyRunData::len);
+        // The layout names the length of the last text, whatever pages it
+        // carries (`PROSE-UI-685`).
+        let ends = self.shaped.ends().filter(|e| e.last == tree_id(block));
+        let unseen = ends.map_or(Len::<RunChar>::ZERO, |ends| ends.last_len);
+        let laid = self.stored_run(block).map_or(unseen, ParleyRunData::len);
         let end = laid.as_end().as_axis::<DocChar>() + self.draft.delta(block);
         end.len_from(Pos::<DocChar>::ZERO)
     }
@@ -273,7 +276,7 @@ impl ProseUiState {
             self.to_doc(next.0, next.1)
         };
         // A document end may sit on a page the layout does not carry.
-        if !self.shaped.carries(&tree_id(next.0)) {
+        if !self.holds(next.0) {
             self.awaited_reveal = Some(next.0);
         }
         self.apply_caret((next.0, offset), next.2, x_goal, mode);

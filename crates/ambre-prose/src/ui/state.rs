@@ -295,8 +295,7 @@ pub struct ProseUiState {
     /// the text it was shaped from.
     pub(crate) marker_shapes:
         std::collections::HashMap<loro::TreeID, super::marker_shape::MarkerShape>,
-    /// The marks the Logic thread read for a selection, and that selection
-    /// (`PROSE-UI-057`).
+    /// The marks read for a selection, and that selection (`PROSE-UI-057`).
     pub(crate) marks: Option<(
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
         crate::message::ActiveMarks,
@@ -309,8 +308,7 @@ pub struct ProseUiState {
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
         ambre_core::Seq<LayoutVersion>,
     )>,
-    /// The layout version the style list was last asked for, with nothing in
-    /// focus (`PROSE-STYLE-084`).
+    /// The layout the style list was asked for with no focus (`PROSE-STYLE-084`).
     pub(crate) styles_asked: Option<ambre_core::Seq<LayoutVersion>>,
     /// The slash menu, while it is open.
     pub(crate) slash: Option<crate::ui::slash::SlashMenu>,
@@ -338,6 +336,8 @@ pub struct ProseUiState {
     pub(crate) kind_told: Option<(BlockId, crate::message::BlockSeat)>,
     /// The input held meanwhile, replayed in order once it is answered.
     pub(crate) queued: VecDeque<crate::ui::input::ProseInput>,
+    /// The page of the caret the input waits for (`PROSE-UI-696`).
+    pub(crate) page_wait: crate::ui::input::caret_page::PageWait,
 }
 
 impl std::fmt::Debug for ProseUiState {
