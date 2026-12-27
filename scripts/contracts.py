@@ -281,6 +281,14 @@ RETIRED = {
     # Withheld the word of a readmitted author. No run showed the need, so the
     # author's own confirmation follows the general rule again.
     "AUTHOR-051": "AUTHOR-021",
+    # A removal of a catalogue entry was signed. A deleted channel now waits
+    # in the trash: the catalogue holds the date of the delete, and an entry
+    # goes on that date and the word of the relay together.
+    "SRV-431": "SRV-453",
+    "SRV-432": "SRV-502",
+    "SYNC-373": "MURMURE-892",
+    "MURMURE-466": "MURMURE-963",
+    "MURMURE-893": "MURMURE-965",
 }
 
 # A finding that states no rule, and why. It is the `RETIRED` register applied to

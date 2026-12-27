@@ -513,10 +513,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             meta_last: Some(Seq::<Relay>::new(2)),
             documents: vec![(doc, Some(Seq::<Relay>::new(3))), (doc, None)],
         },
-        SyncCommand::DeleteChannel {
-            channel_id: chan,
-            catalogue: Some(Id::<Space>::mint()),
-        },
+        SyncCommand::DeleteChannel { channel_id: chan },
         SyncCommand::LeaveChannel {
             channel_id: chan,
             named: vec![doc, doc],
@@ -884,7 +881,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         LogicEvent::SpaceChannels {
             space_id: space,
             channels: vec![chan],
-            removed: vec![chan],
+            trashed: vec![chan],
         },
         LogicEvent::MemberChannels {
             channels: vec![

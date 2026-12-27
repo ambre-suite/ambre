@@ -403,7 +403,7 @@ pub(super) enum SyncEvent {
     /// (`SyncCommand::ListSpaceChannels`).
     SpaceChannelsListed {
         space_id: Id<Space>,
-        result: Result<crate::catalogue::Listed, http::HttpError>,
+        result: Result<http::SpaceChannelsResponse, http::HttpError>,
     },
     /// The answer to a listing of the user's channels
     /// (`SyncCommand::ListMemberChannels`).

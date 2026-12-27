@@ -402,21 +402,19 @@ fn under(class: &'static str, kind: Under, text: &'static str, parts: Vec<AnyVie
     view! { <li class=class role=role aria-label=name><span>{text}</span>{parts}</li> }.into_any()
 }
 
-/// The question before the delete of a space or a private channel, which no
-/// trash keeps.
+/// The question before the delete of a space or a private channel, which takes
+/// it from every member.
 fn erase_question(run: Run, holding: Holding) -> AnyView {
     let effect = if holding.channel.is_some() {
-        tr!(
-            "The channel goes for every member, with its messages and its files. Nobody can restore it."
-        )
+        tr!("The channel goes to the trash for every member. It is erased with your account.")
     } else {
         tr!(
-            "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
+            "The space goes to the trash for every member, with its channels. It is erased with your account."
         )
     };
     let buttons = vec![
         run.button(Look::Quiet, tr!("Cancel"), |flow, _| flow.spare()),
-        run.button(Look::Danger, tr!("Delete for ever"), move |flow, outbox| {
+        run.button(Look::Danger, tr!("Move to trash"), move |flow, outbox| {
             flow.erase(outbox, &holding);
         }),
     ];

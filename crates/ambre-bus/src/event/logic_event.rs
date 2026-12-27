@@ -469,7 +469,7 @@ pub enum LogicEvent {
         requested: Id<Channel>,
         channel_id: Id<Channel>,
     },
-    /// The relay deleted the channel, answering
+    /// The relay put the channel in the trash, answering
     /// [`SyncCommand::DeleteChannel`](crate::SyncCommand::DeleteChannel).
     ChannelDeleted { channel_id: Id<Channel> },
     /// The relay removed this user from the channel, answering
@@ -492,13 +492,11 @@ pub enum LogicEvent {
     },
     /// The channels the relay holds as public in the space, answering
     /// [`SyncCommand::ListSpaceChannels`](crate::SyncCommand::ListSpaceChannels).
-    /// `removed` lists each channel whose signed removal from the catalogue
-    /// the Sync worker verified. An owner of the space signed it,
-    /// as the log of the space holds them (`SYNC-373`).
+    /// `trashed` lists those that wait in the trash (`SRV-502`).
     SpaceChannels {
         space_id: Id<Space>,
         channels: Vec<Id<Channel>>,
-        removed: Vec<Id<Channel>>,
+        trashed: Vec<Id<Channel>>,
     },
     /// Every channel and every space this user is a member of, answering
     /// [`SyncCommand::ListMemberChannels`](crate::SyncCommand::ListMemberChannels).

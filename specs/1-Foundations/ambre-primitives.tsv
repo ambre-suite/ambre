@@ -5845,9 +5845,7 @@ ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping 
 ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title() | ret | String	free-text	the label a person reads in the tooltip of a colour trigger
 ambre-app | src/shell/call_bar/controls.rs | crate::shell::call_bar::controls | CallIcon(class) | param | &'static str	free-text	the class an icon of the call gives its button for the stylesheet and the tests, as IconButton(class)
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURE_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
-ambre-protocol | src/catalogue_removal.rs | crate::catalogue_removal | REMOVAL_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant
 ambre-sync | src/erasure.rs | crate::erasure | verifies() | ret | bool	generic	predicate result
-ambre-sync | src/catalogue.rs | crate::catalogue | verifies() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held::names() | ret | bool	generic	predicate: does the member hold the signing key and the exchange key an entry names; a guard of the walk reads it, and it selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
 ambre-server | src/db/members.rs | crate::db::members | holds_owner() | ret | Result<bool,AppError>	generic	predicate answer: whether any member row of the document is an owner, selects no mode
@@ -6728,6 +6726,10 @@ ambre-server | src/db/sessions.rs | crate::db::sessions | lock_sessions() | ret 
 ambre-server | src/db/sessions.rs | crate::db::sessions | name_session() | ret | Result<bool,AppError>	generic	predicate result: whether the session named is live
 ambre-server | src/db/sessions.rs | crate::db::sessions | session_is_live() | ret | Result<bool,AppError>	generic	predicate result: whether the session is live
 ambre-server | src/db/sessions.rs | crate::db::sessions | use_session() | ret | Result<bool,AppError>	generic	predicate result: whether the session used is live
+ambre-server | src/db/documents.rs | crate::db::documents | list_documents_for_user::LIVE | const | &str	free-text	SQL query
+ambre-server | src/db/documents.rs | crate::db::documents | list_documents_for_user::TRASH | const | &str	free-text	SQL query
+ambre-server | src/db/spaces.rs | crate::db::spaces | is_space() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/db/trash.rs | crate::db::trash | decides() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/redis_keys.rs | crate::redis_keys | UnnamedEndedKey.0 | field | String	newtype-inner	the key text of the mark that refuses the refresh records with no session
 ambre-server | src/redis_keys.rs | crate::redis_keys | UnnamedEndedKey::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
 ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | unnamed_sessions_ended() | ret | Result<bool,AppError>	generic	predicate result: whether the mark stands
@@ -7150,6 +7152,8 @@ ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document:
 ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-murmure | src/logic/channel/confirming.rs | crate::logic::channel::confirming | is_empty_root() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/runtime/headers.rs | crate::logic::runtime::headers | holds() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/runtime/spaces/trash.rs | crate::logic::runtime::spaces::trash | TrashWatch.again | field | bool	generic	whether one more request is owed, selects no mode
+ambre-murmure | src/logic/runtime/spaces/trash.rs | crate::logic::runtime::spaces::trash | TrashWatch::shows() | ret | bool	generic	predicate
 ambre-murmure | src/logic/channel/state.rs | crate::logic::channel::state | ChannelState::founds_active() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.repeats | field | &'a dyn Fn(&ContainerID,&JsonOpContent)->bool	generic	predicate result
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | repeats_founding() | ret | bool	generic	predicate result

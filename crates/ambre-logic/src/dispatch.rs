@@ -32,6 +32,20 @@ impl LogicState {
         answer
     }
 
+    /// The relay said what became of `document_id`, which may be a channel or a
+    /// space. A restored document held here is neither.
+    pub(crate) fn channel_trash(
+        &mut self,
+        document_id: Id<Document>,
+        state: ambre_bus::TrashState,
+    ) {
+        if state != ambre_bus::TrashState::Restored {
+            self.route(|m| m.document_trashed(document_id));
+        } else if !self.docs.contains_key(&document_id) {
+            self.route(|m| m.document_restored());
+        }
+    }
+
     /// Hand each effect the Murmure runtime owes to its thread. Kept out of
     /// line: every call site of [`Self::route`] shares one copy, so the
     /// routing adds no code per handler to the Main instance.
@@ -1088,9 +1102,9 @@ impl LogicState {
             LogicEvent::SpaceChannels {
                 space_id,
                 channels,
-                removed,
+                trashed,
             } => {
-                self.route(|m| m.space_channels(space_id, &channels, &removed));
+                self.route(|m| m.space_channels(space_id, &channels, &trashed));
             }
             // The sidebar learns of the channels, and none of them opens
             // (the Murmure channels spec). Each is watched unopened.

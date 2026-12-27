@@ -14,27 +14,15 @@ const PASS_LIMIT: ambre_core::Bounded<crate::db::QueryLimit> =
 /// goes first, so a failure at any later step leaves a delete the pass finishes
 /// (`SRV-165`). It also schedules the second sweep of the objects (`SRV-057`).
 ///
-/// A space goes with every channel of it, the channels first (`SRV-143`).
-/// Each member of each channel drops it (`SRV-188`), and each member of the
-/// space drops the space (`SRV-218`).
+/// It takes one document alone. A space and a channel go through
+/// [`crate::trash::erase`], with what they group.
 ///
 /// # Errors
 ///
 /// The first step that fails. The mark stays, so the delete still completes.
 pub async fn delete_document(state: &AppState, document_id: &Id<Document>) -> Result<(), AppError> {
     let sweep_due = sweep_due(state);
-    let space_members = crate::db::space_members(&state.db, document_id).await?;
-    let channels = crate::db::begin_deletion(&state.db, document_id, sweep_due).await?;
-    for member in &space_members {
-        crate::routes::notify_removed(state, document_id, member).await;
-    }
-    for channel in &channels {
-        empty_marked(state, &channel.documents, sweep_due).await;
-        let Some(meta) = channel.meta else { continue };
-        for member in &channel.members {
-            crate::routes::notify_removed(state, &meta, member).await;
-        }
-    }
+    crate::db::begin_deletion(&state.db, document_id, sweep_due).await?;
     empty_document(state, document_id, sweep_due).await
 }
 

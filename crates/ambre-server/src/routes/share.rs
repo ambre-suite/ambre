@@ -264,7 +264,7 @@ pub async fn revoke_from_document(
         // The trash refuses every other act of a member, but holds nobody
         // (`SRV-483`).
         Err(AppError::InTrash) if target == s.user_id => {
-            db::member_role(&state.db, &doc_id, &s.user_id).await?
+            db::standing_role(&state.db, &doc_id, &s.user_id).await?
         }
         row => row?.map(|m| m.role),
     }

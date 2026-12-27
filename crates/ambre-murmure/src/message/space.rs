@@ -146,11 +146,15 @@ pub enum SpaceCommand {
     /// Join a public channel of the catalogue, with no other member online
     /// (`MURMURE-039`).
     JoinChannel { channel_id: Id<Channel> },
-    /// Delete a channel of the space this user owns, with every document it
-    /// groups. Once the relay answers, the client drops it, and a public one
-    /// leaves the catalogue (`MURMURE-462`, `MURMURE-247`). A refusal keeps
-    /// it whole (`MURMURE-463`).
-    DeleteChannel { channel_id: Id<Channel> },
+    /// Put a channel of the space in the trash. Once the relay answers, the
+    /// client drops it, and the catalogue shows a public one no more
+    /// (`MURMURE-462`, `MURMURE-247`). A refusal keeps it whole
+    /// (`MURMURE-463`).
+    DeleteChannel {
+        channel_id: Id<Channel>,
+        /// The clock of the view, which dates the delete.
+        now: Instant<Authored>,
+    },
     /// Leave a channel of the space. Once the relay answers, the client drops
     /// it with its documents and its keys (`MURMURE-467`). A public one stays
     /// in the catalogue, and a private one's key is owed to the members who

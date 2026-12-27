@@ -83,7 +83,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-243` | `POST` | Deleting a channel MUST delete every document it groups, with their objects. | this spec section 3; `SRV-142`, `SRV-057` | `ambre_server::routes::channels::tests::deleting_a_channel_deletes_its_documents_and_their_objects` -- no document and no object of the channel is left after the purge | none | verified |
+| `MURMURE-243` | `POST` | The erasure of a channel MUST delete every document it groups, with their objects. | this spec section 3; `SRV-142`, `SRV-057` | `ambre_server::routes::channels::tests::deleting_a_channel_deletes_its_documents_and_their_objects` -- no document and no object of the channel is left after the purge | none | verified |
 | `MURMURE-244` | `FAIL` | Given a delete of a public channel from a member who is no owner of its space, or of another channel from a member who owns neither the channel nor, for a private one with no owner, its space, the relay MUST refuse it. | this spec section 3; `SRV-015`, `SRV-174` | `ambre_server::routes::channels::tests::a_delete_from_anyone_but_an_owner_is_refused` -- an editor of the space, a stranger and an unknown channel get a 403, and nothing goes; `ambre_server::routes::channels::tests::an_owner_of_the_space_deletes_a_public_channel_its_last_owner_left` -- an owner of the space is refused a private channel, database tier | none | verified |
 | `MURMURE-245` | `POST` | A private channel or a direct message whose last member leaves MUST be deleted. | this spec section 3 | `ambre_server::routes::channels::tests::the_last_member_leaving_a_private_channel_deletes_it` -- the channel and its documents go with the last leave | none | verified |
 | `MURMURE-462` | `POST` | Deleting a channel MUST drop it from the client of its owner, with its documents and its keys. | this spec section 3; `MURMURE-243` | `ambre_logic::spaces::tests::a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers` -- once the relay answers, the channel goes and the session of each of its documents ends; `ambre_sync::updates::tests::closing_a_document_forgets_its_keys` -- an ended session takes its keys with it | none | verified |
@@ -274,14 +274,15 @@ An open channel whose notice went while offline goes on the reopen (`ambre-spec-
 or not, as every author does. A relay that serves a false head can only make the leave fail, which
 it could do by refusing it outright.
 
-**A delete is final.** The owner deletes a channel, and every document, file, member row and cursor
-goes with it (`MURMURE-243`). The last owner of a private channel hands the role on before leaving
+**A deleted channel waits in the trash.** It waits as a document does, and an owner restores it
+(`ambre-spec-server.md` section 3, the trash). Its erasure takes every document, file, member row
+and cursor (`MURMURE-243`). The last owner of a private channel hands the role on before leaving
 while other members stay (`MURMURE-257`). The last member of a private
 channel leaves in the same transaction that deletes it, so no channel is left without a member.
 
 **Each client drops a deleted channel.** The owner's client drops the channel, its documents and
 its keys once the relay answers, and keeps it whole on a refusal (`MURMURE-462`, `MURMURE-463`). A
-public one leaves the catalogue with it (`MURMURE-247`). Every other member's client drops it too,
+public one leaves the catalogue its members see (`MURMURE-247`). Every other member's client drops it too,
 on the relay's word to each member (`ambre-spec-server.md`, `SRV-188`, `MURMURE-465`).
 
 **A direct message has no owner.** Every member is an editor (`MURMURE-252`), so nobody deletes it

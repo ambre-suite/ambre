@@ -84,11 +84,13 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-247` | `POST` | Deleting a public channel MUST remove its entry from the catalogue. | this spec section 3; `MURMURE-243` | `ambre_murmure::logic::space_tests::unlisting_a_channel_removes_its_entry_and_leaves_the_others` -- the entry and its sealed key go, a peer replaying the delta lists it no more; `ambre_logic::spaces::tests::a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers` -- the owner's client writes that delta once the relay answers | none | verified |
+| `MURMURE-247` | `POST` | A client MUST hide a deleted channel of the catalogue from every member, a viewer included, unless the relay lists it live. | this spec section 3; `MURMURE-961`, `SRV-502` | `ambre_logic::spaces::tests::a_deleted_channel_shows_only_while_the_relay_lists_it` -- a date alone hides nothing, and a catalogue with no delete asks nothing; `::a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers` -- the owner's view drops it at the answer | none | verified |
 | `MURMURE-962` | `POST` | A delete marked in a catalogue entry MUST keep its first date until a restore clears it. | this spec section 3; `MURMURE-961` | `ambre_murmure::logic::space_tests::the_delete_of_a_listed_channel_stays_in_its_entry_until_a_restore` -- the other fields and the other entry stay, and a peer that takes the clear before the delete ends alike | none | verified |
-| `MURMURE-466` | `FAIL` | Given a catalogue entry whose channel the relay no longer holds, under a removal of it that the Sync worker verified, the client of a space admin MUST remove the entry. | this spec section 3; `MURMURE-247`, `SRV-189`, `SYNC-373` | `ambre_logic::spaces::tests::an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds` -- an entry the answer lacks goes, one listed since the ask stays, and a viewer asks nothing; `ambre_sync::channels::tests::a_listing_of_a_space_forwards_its_channels_and_a_failure_nothing` -- the answer reaches the Logic thread | none | verified |
-| `MURMURE-892` | `FAIL` | Given a catalogue entry the relay leaves out with no verified removal of it, the client MUST keep the entry, and sign nothing. | this spec section 3; `MURMURE-466`; `ambre-spec-membership.md`, `SYNC-373` | `ambre_logic::spaces::tests::an_entry_the_relay_leaves_out_with_no_signed_removal_stays` -- the catalogue keeps both entries, and no delta leaves | none | verified |
-| `MURMURE-893` | `POST` | The delete of a public channel MUST ask the Sync worker to sign the removal of its catalogue entry. | this spec section 3; `ambre-spec-server.md`, `SRV-431` | `ambre_logic::spaces::tests::a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers` -- the delete names the space of the catalogue | none | verified |
+| `MURMURE-892` | `FAIL` | Given a catalogue entry that holds no delete and that the relay leaves out, the client MUST keep the entry. | this spec section 3; `SRV-189` | `ambre_logic::spaces::tests::an_entry_the_relay_leaves_out_with_no_delete_stays` -- an admin's client keeps it, while a delete beside it is settled | none | verified |
+| `MURMURE-963` | `POST` | An admin's client MUST remove a deleted entry once its date is older than the delay of the trash and the relay holds the channel nowhere. | this spec section 3; `MURMURE-892`, `SRV-459` | `ambre_logic::spaces::tests::an_admin_settles_an_old_delete_on_the_word_of_the_relay` -- not at the delay itself, not for a channel in the trash, and never from a viewer; `ambre_murmure::logic::space_tests::unlisting_a_channel_removes_its_entry_and_leaves_the_others` | none | verified |
+| `MURMURE-964` | `POST` | An admin's client MUST clear the delete of a live channel once it is older than one day. | this spec section 3; `MURMURE-962` | `ambre_logic::spaces::tests::an_admin_settles_an_old_delete_on_the_word_of_the_relay` -- a younger delete stays, for its request can be on its way | none | verified |
+| `MURMURE-965` | `POST` | The delete of a public channel MUST write its date in the catalogue before the request, and again after the answer when the date is gone. | this spec section 3; `MURMURE-962` | `ambre_logic::spaces::tests::a_delete_writes_its_date_before_and_after_the_relay` -- the date stays when no answer comes; `::a_refused_delete_keeps_the_channel_whole` -- a refusal clears it | none | verified |
+| `MURMURE-966` | `POST` | A client MUST close a channel or a space the relay put in the trash, and list the channels of the user again on a restore. | this spec section 3; `SYNC-387` | `ambre_logic::spaces::tests::a_member_loses_what_an_owner_put_in_the_trash_and_finds_it_again` | none | verified |
 | `MURMURE-248` | `POST` | Deleting a space MUST delete every channel of the space, then the space document. | this spec section 3; `SRV-143` | `ambre_server::routes::channels::tests::deleting_a_space_deletes_every_channel_then_the_space` -- every channel document is gone, then the space document | none | verified |
 | `MURMURE-249` | `FAIL` | Given a space delete from a member who does not own the space document, the relay MUST refuse it. | this spec section 3; `SRV-015` | `ambre_server::routes::channels::tests::a_space_delete_from_anyone_but_its_owner_is_refused` -- an editor and a stranger are refused, and the space and its channels stay | none | verified |
 | `MURMURE-250` | `FRAME` | Deleting a space MUST NOT delete a direct message. | this spec section 3; `MURMURE-046` | `ambre_server::routes::channels::tests::deleting_a_space_deletes_every_channel_then_the_space` -- a direct message between the same members stays | none | verified |
@@ -130,7 +132,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotations (`MURMURE-671`).
 * **Boundary.** the catalogue and every key in it are sealed with the space document (`ZK-001`).
   The relay holds the public flag and the space of each channel (`ZK-015`).
-* **Verification.** 58 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
+* **Verification.** 60 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
   and the relay's database tier hold a new space, the catalogue and a signed self-join. The relay's
   database tier holds the leave and the delete, and the wasm tier the controls of the sidebar. The
   Sync worker and the Logic thread hold the key rotation on a leave. The guest and the retention are
@@ -168,14 +170,25 @@ and the version register are the creating delta's alone, and any other root is r
 
 **A catalogue entry can say that its channel was deleted.** Its `deleted_at` holds the time an owner
 put the channel in the trash (`MURMURE-961`). The first delete keeps its date, and a restore clears
-the field (`MURMURE-962`). The field hides nothing alone, because an editor can write it. No command
-writes it yet: a delete is still final.
+the field (`MURMURE-962`). The field hides nothing alone, because an editor can write it. The relay
+hides nothing alone either (`MURMURE-892`).
 
-**An entry can outlive its channel.** The owner's client unlists a deleted channel only once the
-relay answers (`MURMURE-247`). A closed tab loses that write, and so does an owner who is a viewer
-of the space. So each time the space goes live, a space admin's client asks the relay which
-channels it holds (`SRV-189`). It removes an entry listed at the ask and absent from the answer
-(`MURMURE-466`).
+**Two words settle an entry.** A client asks the relay which channels it holds (`SRV-502`), and only
+when its catalogue holds a delete.
+
+| The entry | The relay says | A client shows | An admin's client writes |
+|---|---|---|---|
+| no delete | anything | the channel | nothing |
+| a delete | live | the channel | the clear, after one day (`MURMURE-964`) |
+| a delete | in the trash | nothing (`MURMURE-247`) | nothing |
+| a delete | neither | nothing | the removal, after the delay of the trash (`MURMURE-963`) |
+
+The delete writes the date first (`MURMURE-965`). A client that stops halfway thus leaves the second
+row, which hides nothing. A hidden entry takes no new key of the space until its restore.
+
+**What a relay that lies can still do.** It can hide the clear of a date from an admin for
+the whole delay of the trash, then say that the channel is gone. That admin's client removes the
+entry of a restored channel. Its members keep it, and nobody new joins it.
 
 **A self-join, in steps.**
 
@@ -205,8 +218,9 @@ last-owner lockout on each channel: the member leaves the space, so no channel m
 **A self-join re-checks the space.** The join takes a share lock on the space document, then reads
 the membership again. A leave that commits first therefore refuses the join, and never races it.
 
-**A space delete removes its channels first.** Each channel goes with its documents and its members
-are told. The space document goes last, so a failure halfway leaves a space to delete again.
+**A deleted space waits with its channels.** Each one leaves every listing, and a restore brings
+back those that were live. An erasure takes the channels first and the space document last, so a
+failure halfway leaves a space to erase again (`SRV-143`).
 
 **Retention is one setting of the space.** A space admin sets one duration for every channel of the
 space (`MURMURE-303`). The relay applies it: a policy in a client would erase nothing while no admin

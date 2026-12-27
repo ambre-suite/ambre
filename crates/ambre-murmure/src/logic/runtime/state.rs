@@ -135,7 +135,7 @@ pub struct Runtime<D> {
     /// Self-joins the relay has not answered yet, with their space.
     pub(super) joining: HashMap<Id<Channel>, Id<Space>>,
     /// Channel deletes the relay has not answered yet, with their space.
-    pub(super) deleting: HashMap<Id<Channel>, Id<Space>>,
+    pub(super) deleting: HashMap<Id<Channel>, (Id<Space>, ambre_bus::Instant<ambre_bus::Authored>)>,
     /// Channel leaves the relay has not answered yet, with their space.
     pub(super) leaving: HashMap<Id<Channel>, Id<Space>>,
     /// The removals from a channel that wait for it to open, so each leaves

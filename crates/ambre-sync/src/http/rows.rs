@@ -434,32 +434,15 @@ pub(crate) struct ChannelDocumentEntry {
     pub kind: ambre_core::ChannelDocumentKind,
 }
 
-/// `GET /api/spaces/{id}/channels`: the channels the relay holds as public
-/// in a space.
+/// `GET /api/spaces/{id}/channels`: the live channels the relay holds as
+/// public in a space.
 #[derive(Deserialize)]
 pub(crate) struct SpaceChannelsResponse {
     #[serde(with = "ambre_core::serde_id::text::vec")]
     pub channels: Vec<Id<Channel>>,
-    /// The signed removal of each public channel deleted from the catalogue
-    /// (`SRV-431`). An older relay sends none.
-    #[serde(default)]
-    pub removals: Vec<CatalogueRemovalEntry>,
-}
-
-/// One signed removal of a catalogue entry, as the relay lists it.
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub(crate) struct CatalogueRemovalEntry {
-    #[serde(with = "ambre_core::serde_id::text")]
-    pub channel: Id<Channel>,
-    pub signer: ambre_core::FixedBytes<ambre_core::PublicKey>,
-    pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
-}
-
-/// The body of a channel delete: the removal of its catalogue entry, which
-/// a public channel of a space needs (`SRV-431`).
-#[derive(Serialize)]
-pub(crate) struct DeleteChannelRequest {
-    pub removal: ambre_core::FixedBytes<ambre_core::Signature>,
+    /// Those that wait in the trash (`SRV-502`).
+    #[serde(with = "ambre_core::serde_id::text::vec")]
+    pub trashed: Vec<Id<Channel>>,
 }
 
 /// `GET /api/channels`: every channel the caller is a member of, and every

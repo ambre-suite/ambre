@@ -462,7 +462,7 @@ what the account holds, and the page asks again after each step, so it never wor
 log to sign on, so its line asks the user to open it once.
 
 The two controls of a line settle it with no other page. A document goes to the trash with one press.
-A space or a private channel has no trash, so its delete asks a question first.
+The delete of a space or a private channel asks a question first, since every member loses it.
 On a phone, the dialog spans the screen and a long name wraps (`CHROME-687`).
 
 The last question says what is erased and what stays, then asks for the passphrase. It names the

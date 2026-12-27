@@ -15,6 +15,8 @@ mod catalogue;
 mod lifecycle;
 /// The members of a space and their presence.
 mod members;
+/// The channels of a space that wait in the trash.
+mod trash;
 
 pub(crate) use lifecycle::{Creating, OpenSpace, Opening};
 

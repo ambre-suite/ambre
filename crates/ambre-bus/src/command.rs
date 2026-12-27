@@ -363,14 +363,11 @@ pub enum SyncCommand {
         space_id: Id<Space>,
         key: SealedChannelKey,
     },
-    /// Delete a channel with every document it groups (`SRV-142`). Answered
-    /// by [`crate::LogicEvent::ChannelDeleted`] or by
-    /// [`crate::LogicEvent::ChannelRequestFailed`]. `catalogue` names the
-    /// space whose catalogue lists the channel: the Sync worker signs the
-    /// removal of its entry (`SRV-431`).
+    /// Put a channel in the trash, with every document it groups (`SRV-453`).
+    /// Answered by [`crate::LogicEvent::ChannelDeleted`] or by
+    /// [`crate::LogicEvent::ChannelRequestFailed`].
     DeleteChannel {
         channel_id: Id<Channel>,
-        catalogue: Option<Id<Space>>,
     },
     /// Remove this user from a channel: a signed `Revoke` of themselves on
     /// its `meta`, posted with no rotation (`SYNC-127`). Answered by
@@ -418,7 +415,8 @@ pub enum SyncCommand {
         segment: Id<Segment>,
         members: Vec<DirectMember>,
     },
-    /// List the channels the relay holds as public in a space (`SRV-189`).
+    /// List the channels the relay holds as public in a space, live or in the
+    /// trash (`SRV-189`, `SRV-502`).
     /// Answered by [`crate::LogicEvent::SpaceChannels`]; a failure is logged
     /// and answers nothing, since the next open of the space asks again.
     ListSpaceChannels {

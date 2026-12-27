@@ -66,16 +66,15 @@ pub use account::{
 pub use avatar::{avatar_of, readable_avatar, set_avatar};
 pub use calls::is_channel_member;
 pub use channel_membership::{
-    CatalogueRemovalRow, DeletedChannel, DirectMessage, NewDirectMessage,
-    add_channel_member_if_absent, channel_departures, channel_document_kind, channel_place,
-    delete_channel, find_or_create_direct_message, list_catalogue_removals,
+    DirectMessage, NewDirectMessage, add_channel_member_if_absent, channel_departures,
+    channel_document_kind, channel_place, find_or_create_direct_message,
     private_channels_of_member,
 };
 pub use channels::{
     NewChannel, ThreadErasureRow, channel_of_document, close_segment, documents_sharing_members,
     get_channel, held_thread, list_channel_documents, list_member_channels, list_thread_erasures,
     member_role, record_lock, record_thread_erasures, register_amendments, register_channel,
-    register_thread, retired_unlocked_segments, segment_locked,
+    register_thread, retired_unlocked_segments, segment_locked, standing_role,
 };
 use channels::{decode_kind, insert_channel_document};
 #[cfg(test)]
@@ -148,11 +147,15 @@ pub use sessions::{
     open_session, purge_sessions, session_is_live, use_session,
 };
 pub use settings::{SettingsClaim, claim_settings_document, settings_document};
-pub use spaces::{list_member_spaces, list_space_public_channels, register_space, space_members};
+pub use spaces::{is_space, list_member_spaces, list_space_public_channels, register_space};
 pub use storage::{
     Unsized, record_size, stored_bytes_of_owner, stored_bytes_of_user, unsized_blobs,
 };
-pub use trash::{Erasure, Restore, begin_erasure, members_of, restore_document, trash_document};
+pub use trash::{
+    Erased, Erasure, Restore, begin_erasure, decides, members_of, restore_document, trash_document,
+    trash_reach,
+};
+use trash::{decided, waits};
 pub(super) use users::map_email_conflict;
 pub use users::{
     DevKeys, EmailProof, OidcSignIn, ReclaimNotice, UserRow, UserSearch, Validated,

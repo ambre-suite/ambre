@@ -54,8 +54,6 @@ mod call_link;
 mod call_port;
 /// Who is in a call, for a reader of its call message.
 mod call_roster;
-/// The removal of a catalogue entry, signed and verified.
-mod catalogue;
 /// The census of a removal: the open of each document a removal caps.
 mod census;
 /// The key chain of one document.

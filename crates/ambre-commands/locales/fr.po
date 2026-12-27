@@ -9028,12 +9028,16 @@ msgstr[0] "Votre nom, votre adresse, votre photo, vos réglages et {count} docum
 msgstr[1] "Votre nom, votre adresse, votre photo, vos réglages et {count} documents sont effacés."
 
 #: crates/ambre-app/src/shell/deletion_dialog.rs
-msgid "The channel goes for every member, with its messages and its files. Nobody can restore it."
-msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fichiers. Personne ne peut le rétablir."
+msgid "Move to trash"
+msgstr "Mettre à la corbeille"
 
 #: crates/ambre-app/src/shell/deletion_dialog.rs
-msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
-msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."
+msgid "The channel goes to the trash for every member. It is erased with your account."
+msgstr "Le canal part à la corbeille pour tous ses membres. Il est effacé avec votre compte."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "The space goes to the trash for every member, with its channels. It is erased with your account."
+msgstr "L’espace part à la corbeille pour tous ses membres, avec ses canaux. Il est effacé avec votre compte."
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Straight line"

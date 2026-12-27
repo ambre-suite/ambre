@@ -19,8 +19,6 @@
 pub mod account_deletion;
 /// The bounds of an avatar picture.
 pub mod avatar;
-/// The payload a removal of a catalogue entry signs.
-pub mod catalogue_removal;
 /// The errors a decode or a version check returns.
 pub mod error;
 /// The wire form of one link of a key chain.

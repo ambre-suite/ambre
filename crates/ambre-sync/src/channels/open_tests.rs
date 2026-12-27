@@ -342,7 +342,7 @@ fn a_delete_answers_logic_and_leaves_the_sessions_to_it() {
         ),
     );
 
-    state.handle_delete_channel(channel_id, None);
+    state.handle_delete_channel(channel_id);
     state.handle_sync_event(SyncEvent::ChannelDeleted {
         channel_id,
         result: Err(crate::http::HttpError::Local(
@@ -477,15 +477,10 @@ fn a_listing_of_a_space_forwards_its_channels_and_a_failure_nothing() {
     );
     let space_id = Id::<Space>::mint();
     let channel_id = Id::<Channel>::mint();
-    let body = format!(r#"{{"channels":["{channel_id}"]}}"#);
+    let gone = Id::<Channel>::mint();
+    let body = format!(r#"{{"channels":["{channel_id}"],"trashed":["{gone}"]}}"#);
     let answer: http::SpaceChannelsResponse = serde_json::from_str(&body).expect("decodes");
-    state.space_channels_listed(
-        space_id,
-        Ok(crate::catalogue::Listed {
-            channels: answer.channels,
-            removed: Vec::new(),
-        }),
-    );
+    state.space_channels_listed(space_id, Ok(answer));
     state.space_channels_listed(
         space_id,
         Err(crate::http::HttpError::Local(
@@ -496,8 +491,8 @@ fn a_listing_of_a_space_forwards_its_channels_and_a_failure_nothing() {
     assert!(
         matches!(
             events.as_slice(),
-            [LogicEvent::SpaceChannels { space_id: s, channels, removed }]
-                if *s == space_id && *channels == [channel_id] && removed.is_empty()
+            [LogicEvent::SpaceChannels { space_id: s, channels, trashed }]
+                if *s == space_id && *channels == [channel_id] && *trashed == [gone]
         ),
         "{events:?}"
     );

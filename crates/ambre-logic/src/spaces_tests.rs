@@ -960,10 +960,11 @@ fn public_channel(
     (channel_id, meta, segment)
 }
 
-/// The owner deletes a public channel. Nothing changes before the relay
-/// answers. Then the channel goes, each of its sessions ends so the Sync
-/// worker forgets their keys, and the catalogue drops its entry. The
-/// other channel of the space stays as it was.
+/// The owner deletes a public channel. Its entry takes the date before the
+/// request, and the view sees no change before the relay answers. Then the
+/// channel goes, and each of its sessions ends so the Sync worker forgets
+/// their keys. The view lists it no more, and its entry stays. The other
+/// channel of the space stays as it was.
 #[test]
 fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers() {
     let (mut state, ui, sync) = harness();
@@ -973,12 +974,17 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
 
     state.handle_logic_command(LogicCommand::Space {
         space_id,
-        command: SpaceCommand::DeleteChannel { channel_id },
+        command: SpaceCommand::DeleteChannel {
+            channel_id,
+            now: NOW,
+        },
     });
     assert!(matches!(
         drain(&sync).as_slice(),
-        [SyncCommand::DeleteChannel { channel_id: id, catalogue: Some(s) }]
-            if *id == channel_id && *s == space_id
+        [
+            SyncCommand::SendUpdate { document_id: s, .. },
+            SyncCommand::DeleteChannel { channel_id: id },
+        ] if *id == channel_id && *s == space_id.document_id()
     ));
     assert!(drain(&ui).is_empty(), "nothing shows before the answer");
     assert!(state.rt().channels().contains_key(&channel_id));
@@ -1005,7 +1011,8 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
     let mut expected = [meta, segment];
     expected.sort_by_key(|d| *d.as_bytes());
     assert_eq!(closed, expected, "both sessions end, and only theirs");
-    assert_eq!(updates_of(&sent, space_id.document_id()), 1);
+    assert_eq!(updates_of(&sent, space_id.document_id()), 0);
+    assert_eq!(delete_dates(&state, space_id)[&channel_id], Some(NOW));
     assert!(!state.rt().channels().contains_key(&channel_id));
     assert!(state.rt().channels().contains_key(&kept));
 
@@ -1025,72 +1032,274 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
     assert!(state.rt().channels().contains_key(&kept));
 }
 
-/// A space admin's client asks the relay which channels it holds each
-/// time the space goes live. It unlists an entry the answer lacks under a
-/// signed removal, but never one listed since it asked. A viewer asks
-/// nothing.
-#[test]
-fn an_admin_unlists_an_entry_whose_channel_the_relay_no_longer_holds() {
-    let (mut state, ui, sync) = harness();
-    let space_id = created_space(&mut state, &ui, &sync);
-    let (gone, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
-    let (kept, ..) = public_channel(&mut state, space_id, "general", &ui, &sync);
+/// The date of the delete in each entry of the catalogue.
+fn delete_dates(
+    state: &LogicState,
+    space_id: Id<Space>,
+) -> std::collections::HashMap<Id<Channel>, Option<Instant<Authored>>> {
+    let space = state.rt().space(space_id).expect("an open space");
+    let entries = space.catalogue();
+    entries
+        .iter()
+        .map(|e| (e.channel_id, e.deleted_at))
+        .collect()
+}
 
-    ready(&mut state, space_id.document_id(), Role::Editor);
-    let sent = drain(&sync);
-    assert!(sent.iter().any(|c| matches!(
-        c,
-        SyncCommand::ListSpaceChannels { space_id: s } if *s == space_id
-    )));
-    // Another admin lists a channel after the relay's read.
-    let (late, ..) = public_channel(&mut state, space_id, "late", &ui, &sync);
+/// The times the relay was asked for the channels of a space.
+fn listings(sent: &[SyncCommand]) -> usize {
+    sent.iter()
+        .filter(|c| matches!(c, SyncCommand::ListSpaceChannels { .. }))
+        .count()
+}
 
-    state.handle_logic_event(LogicEvent::SpaceChannels {
-        space_id,
-        channels: vec![kept],
-        removed: vec![gone],
-    });
-    assert_eq!(updates_of(&drain(&sync), space_id.document_id()), 1);
-    let (_, catalogue) = last_catalogue(&drain(&ui)).expect("the catalogue");
-    let mut listed: Vec<Id<Channel>> = catalogue.iter().map(|e| e.channel_id).collect();
-    listed.sort_by_key(|id| *id.as_bytes());
-    let mut expected = [kept, late];
-    expected.sort_by_key(|id| *id.as_bytes());
-    assert_eq!(listed, expected, "{gone} goes, and only it");
+/// The channels the view last saw in the catalogue.
+fn shown_channels(ui: &Receiver<UiEvent>) -> Vec<Id<Channel>> {
+    let (_, catalogue) = last_catalogue(&drain(ui)).expect("the catalogue");
+    catalogue.iter().map(|e| e.channel_id).collect()
+}
 
-    // An answer nobody here asked for unlists nothing.
-    state.handle_logic_event(LogicEvent::SpaceChannels {
-        space_id,
-        channels: Vec::new(),
-        removed: Vec::new(),
-    });
-    assert!(drain(&sync).is_empty());
-
-    let (mut viewer, ui, sync) = harness();
-    let payload = state
-        .rt()
-        .space(space_id)
-        .expect("an open space")
-        .snapshot()
-        .expect("snapshot");
-    viewer.handle_logic_command(LogicCommand::OpenSpace { space_id });
-    viewer.grant_identity(space_id.document_id());
-    viewer.handle_logic_event(LogicEvent::RemoteSnapshot {
+/// A client of a member at `role`, with the space of `owner` open.
+fn member_client(
+    owner: &LogicState,
+    space_id: Id<Space>,
+    role: Role,
+) -> (LogicState, Receiver<UiEvent>, Receiver<SyncCommand>) {
+    let (mut member, ui, sync) = harness();
+    let space = owner.rt().space(space_id).expect("an open space");
+    let payload = space.snapshot().expect("snapshot");
+    member.handle_logic_command(LogicCommand::OpenSpace { space_id });
+    member.grant_identity(space_id.document_id());
+    member.handle_logic_event(LogicEvent::RemoteSnapshot {
         document_id: space_id.document_id(),
         covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
         payload,
     });
-    ready(&mut viewer, space_id.document_id(), Role::Viewer);
-    assert!(
-        !drain(&sync)
-            .iter()
-            .any(|c| matches!(c, SyncCommand::ListSpaceChannels { .. }))
+    ready(&mut member, space_id.document_id(), role);
+    (member, ui, sync)
+}
+
+/// The view tells the time, `after` the delete at [`NOW`].
+fn tick(state: &mut LogicState, space_id: Id<Space>, after: ambre_core::TimeSpan<ambre_core::Ms>) {
+    let now = NOW.plus(after);
+    state.handle_logic_command(LogicCommand::Space {
+        space_id,
+        command: SpaceCommand::RefreshPresence { now },
+    });
+}
+
+const DAY: ambre_core::TimeSpan<ambre_core::Ms> =
+    ambre_core::TimeSpan::<ambre_core::Ms>::new(86_400_000);
+
+/// A catalogue with no delete asks the relay nothing. One with
+/// a delete hides the channel from every member, a viewer included, until the
+/// relay lists it live. The view of the time asks once more, and no further.
+#[test]
+fn a_deleted_channel_shows_only_while_the_relay_lists_it() {
+    let (mut state, ui, sync) = harness();
+    let space_id = created_space(&mut state, &ui, &sync);
+    let (gone, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
+    let (kept, ..) = public_channel(&mut state, space_id, "general", &ui, &sync);
+    ready(&mut state, space_id.document_id(), Role::Owner);
+    assert_eq!(listings(&drain(&sync)), 0, "no delete, no request");
+    state.handle_logic_command(LogicCommand::Space {
+        space_id,
+        command: SpaceCommand::DeleteChannel {
+            channel_id: gone,
+            now: NOW,
+        },
+    });
+    assert_eq!(
+        listings(&drain(&sync)),
+        0,
+        "the answer of the delete says it"
     );
-    assert_eq!(last_catalogue(&drain(&ui)).expect("shown").1.len(), 2);
+
+    let (mut viewer, ui, sync) = member_client(&state, space_id, Role::Viewer);
+    assert_eq!(listings(&drain(&sync)), 1);
+    assert_eq!(shown_channels(&ui), [kept]);
+    let answer = |channels: &[Id<Channel>], trashed: &[Id<Channel>]| LogicEvent::SpaceChannels {
+        space_id,
+        channels: channels.to_vec(),
+        trashed: trashed.to_vec(),
+    };
+    viewer.handle_logic_event(answer(&[kept, gone], &[]));
+    assert_eq!(shown_channels(&ui).len(), 2, "the date alone hides nothing");
+    tick(&mut viewer, space_id, DAY);
+    assert_eq!(listings(&drain(&sync)), 1);
+    viewer.handle_logic_event(answer(&[kept], &[gone]));
+    assert_eq!(shown_channels(&ui), [kept]);
+    tick(&mut viewer, space_id, DAY);
+    assert_eq!(listings(&drain(&sync)), 0);
+}
+
+/// An admin's client removes the entry of a deleted channel past the delay of
+/// the trash, once the relay holds the channel nowhere. It clears the delete of
+/// a live channel after a day. A viewer writes nothing.
+#[test]
+fn an_admin_settles_an_old_delete_on_the_word_of_the_relay() {
+    let (mut state, ui, sync) = harness();
+    let space_id = created_space(&mut state, &ui, &sync);
+    let (gone, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
+    let (kept, ..) = public_channel(&mut state, space_id, "general", &ui, &sync);
+    state.handle_logic_command(LogicCommand::Space {
+        space_id,
+        command: SpaceCommand::DeleteChannel {
+            channel_id: gone,
+            now: NOW,
+        },
+    });
+    let month = ambre_core::trash::TRASH_DELAY.to_floor::<ambre_core::Ms>();
+    let settled = |role: Role, after, live: bool, trashed: bool| {
+        let (mut admin, _ui, sync) = member_client(&state, space_id, role);
+        tick(&mut admin, space_id, after);
+        drain(&sync);
+        let held = [vec![kept], vec![gone; usize::from(live)]].concat();
+        admin.handle_logic_event(LogicEvent::SpaceChannels {
+            space_id,
+            channels: held,
+            trashed: vec![gone; usize::from(trashed)],
+        });
+        let writes = updates_of(&drain(&sync), space_id.document_id());
+        let entry = delete_dates(&admin, space_id).get(&gone).copied();
+        assert_eq!(delete_dates(&admin, space_id)[&kept], None);
+        (writes, entry)
+    };
+    let dated = (0, Some(Some(NOW)));
+    let later = |span: ambre_core::TimeSpan<ambre_core::Ms>| {
+        ambre_core::TimeSpan::<ambre_core::Ms>::new(span.get() + 1)
+    };
+    let past = later(month);
+    let next_day = later(DAY);
+    assert_eq!(settled(Role::Editor, past, false, false), (1, None));
+    assert_eq!(settled(Role::Editor, month, false, false), dated);
+    assert_eq!(settled(Role::Editor, past, false, true), dated);
+    assert_eq!(settled(Role::Viewer, past, false, false), dated);
+    assert_eq!(
+        settled(Role::Editor, next_day, true, false),
+        (1, Some(None))
+    );
+    assert_eq!(settled(Role::Editor, DAY, true, false), dated);
+    assert_eq!(settled(Role::Viewer, next_day, true, false), dated);
+}
+
+/// The relay leaves out a channel no owner deleted. Its entry
+/// stays, even for an admin whose catalogue holds another delete.
+#[test]
+fn an_entry_the_relay_leaves_out_with_no_delete_stays() {
+    let (mut state, ui, sync) = harness();
+    let space_id = created_space(&mut state, &ui, &sync);
+    let (hidden, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
+    let (gone, ..) = public_channel(&mut state, space_id, "general", &ui, &sync);
+    state.handle_logic_command(LogicCommand::Space {
+        space_id,
+        command: SpaceCommand::DeleteChannel {
+            channel_id: gone,
+            now: NOW,
+        },
+    });
+    let (mut admin, ui, _sync) = member_client(&state, space_id, Role::Editor);
+    tick(
+        &mut admin,
+        space_id,
+        ambre_core::TimeSpan::<ambre_core::Ms>::new(40 * DAY.get()),
+    );
+    admin.handle_logic_event(LogicEvent::SpaceChannels {
+        space_id,
+        channels: Vec::new(),
+        trashed: Vec::new(),
+    });
+    let dates = delete_dates(&admin, space_id);
+    assert_eq!(dates.into_iter().collect::<Vec<_>>(), [(hidden, None)]);
+    assert_eq!(shown_channels(&ui), [hidden]);
+}
+
+/// The relay may have deleted a channel and its answer be lost.
+/// The entry keeps its date. An editor of the space asks no delete of a public
+/// channel. A date another owner cleared as the relay deleted is written again.
+#[test]
+fn a_delete_writes_its_date_before_and_after_the_relay() {
+    let (mut state, ui, sync) = harness();
+    let space_id = created_space(&mut state, &ui, &sync);
+    let (channel_id, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
+    let ask = LogicCommand::Space {
+        space_id,
+        command: SpaceCommand::DeleteChannel {
+            channel_id,
+            now: NOW,
+        },
+    };
+    let (mut editor, _ui, sent) = member_client(&state, space_id, Role::Editor);
+    drain(&sent);
+    editor.handle_logic_command(ask.clone());
+    assert!(drain(&sent).is_empty());
+
+    state.handle_logic_command(ask.clone());
+    state.handle_logic_event(LogicEvent::ChannelRequestFailed {
+        channel_id,
+        failure: ambre_bus::ApiFailure::NoAnswer,
+    });
+    assert_eq!(delete_dates(&state, space_id)[&channel_id], Some(NOW));
+
+    state.handle_logic_command(ask);
+    let space = state.rt().space(space_id).expect("an open space");
+    let whole = space.snapshot().expect("snapshot");
+    let payloads = [ambre_core::LoroPayloadRef::Snapshot(&whole)];
+    let mut other = identified_space(SpaceState::open(space_id, &payloads).expect("open"));
+    let cleared = other
+        .clear_deleted(channel_id)
+        .expect("clear")
+        .expect("a delta");
+    state.route(|m| {
+        let delta = ambre_core::LoroPayloadRef::Delta(&cleared);
+        m.apply_space_remote(space_id.document_id(), &[delta])
+    });
+    assert_eq!(delete_dates(&state, space_id)[&channel_id], None);
+    drain(&sync);
+    state.handle_logic_event(LogicEvent::ChannelDeleted { channel_id });
+    assert_eq!(delete_dates(&state, space_id)[&channel_id], Some(NOW));
+    assert_eq!(updates_of(&drain(&sync), space_id.document_id()), 1);
+}
+
+/// The relay says that a channel, then its space, went to the
+/// trash. Each closes on the client of a member, who asked nothing. A restore
+/// lists the channels of the user again, and asks the relay about each delete.
+#[test]
+fn a_member_loses_what_an_owner_put_in_the_trash_and_finds_it_again() {
+    let (mut state, ui, sync) = harness();
+    let space_id = created_space(&mut state, &ui, &sync);
+    let (channel_id, meta, segment) = public_channel(&mut state, space_id, "budget", &ui, &sync);
+    let told = |document_id, now| LogicEvent::DocumentTrash {
+        document_id,
+        state: now,
+    };
+    use ambre_bus::TrashState::{InTrash, Restored};
+    state.handle_logic_event(told(meta, InTrash));
+    assert!(!state.rt().channels().contains_key(&channel_id));
+    let closed = drain(&sync);
+    for document in [meta, segment] {
+        assert!(closed.iter().any(
+            |c| matches!(c, SyncCommand::CloseDocument { document_id } if *document_id == document)
+        ));
+    }
+    assert!(drain(&ui).iter().any(|e| matches!(
+        e,
+        UiEvent::Channel { channel_id: id, event: ambre_murmure::message::MurmureEvent::Left }
+            if *id == channel_id
+    )));
+    state.handle_logic_event(told(meta, Restored));
+    let sent = drain(&sync);
+    assert!(matches!(sent.as_slice(), [SyncCommand::ListMemberChannels]));
+
+    state.handle_logic_event(told(space_id.document_id(), InTrash));
+    assert!(state.rt().space(space_id).is_none());
+    assert!(drain(&ui).iter().any(|e| matches!(
+        e,
+        UiEvent::Space { event: SpaceEvent::Left, space_id: s } if *s == space_id
+    )));
 }
 
 /// The relay's notice ends a delete asked here as its answer would: the
-/// sessions end, the catalogue drops the entry and the view learns it.
+/// sessions end and the view learns it.
 /// The answer after it changes nothing. A channel this client did not
 /// delete goes on the same notice, and the view learns it is gone.
 #[test]
@@ -1108,12 +1317,17 @@ fn a_delete_ends_on_the_relays_notice() {
 
     state.handle_logic_command(LogicCommand::Space {
         space_id,
-        command: SpaceCommand::DeleteChannel { channel_id },
+        command: SpaceCommand::DeleteChannel {
+            channel_id,
+            now: NOW,
+        },
     });
     let _ = (drain(&sync), drain(&ui));
-    state.handle_logic_event(removed(meta));
-    let sent = drain(&sync);
-    assert_eq!(updates_of(&sent, space_id.document_id()), 1, "unlisted");
+    state.handle_logic_event(LogicEvent::DocumentTrash {
+        document_id: meta,
+        state: ambre_bus::TrashState::InTrash,
+    });
+    let _ = drain(&sync);
     assert!(!state.rt().channels().contains_key(&channel_id));
     let shown = drain(&ui);
     assert!(shown.iter().any(|e| matches!(
@@ -1145,31 +1359,27 @@ fn a_refused_delete_keeps_the_channel_whole() {
     let (mut state, ui, sync) = harness();
     let space_id = created_space(&mut state, &ui, &sync);
     let (channel_id, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
-    let before = state.rt().space(space_id).expect("an open space").version();
-
     state.handle_logic_command(LogicCommand::Space {
         space_id,
-        command: SpaceCommand::DeleteChannel { channel_id },
+        command: SpaceCommand::DeleteChannel {
+            channel_id,
+            now: NOW,
+        },
     });
     let _ = drain(&sync);
     state.handle_logic_event(LogicEvent::ChannelRequestFailed {
         channel_id,
-        failure: ambre_bus::ApiFailure::NoAnswer,
+        failure: ambre_bus::ApiFailure::refused(ambre_core::RefusalCode::Forbidden),
     });
     assert!(matches!(
         drain(&ui).as_slice(),
         [UiEvent::Space { event: SpaceEvent::ChannelFailed { channel_id: id, .. }, .. }]
             if *id == channel_id
     ));
-    assert!(
-        drain(&sync).is_empty(),
-        "no session ends, nothing is written"
-    );
+    let sent = drain(&sync);
+    assert_eq!(updates_of(&sent, space_id.document_id()), sent.len());
+    assert_eq!(delete_dates(&state, space_id)[&channel_id], None);
     assert!(state.rt().channels().contains_key(&channel_id));
-    assert_eq!(
-        state.rt().space(space_id).expect("an open space").version(),
-        before
-    );
     assert_eq!(
         state
             .rt()
@@ -1419,6 +1629,7 @@ fn a_logout_forgets_the_deletes_and_leaves_the_relay_has_not_answered() {
         space_id,
         command: SpaceCommand::DeleteChannel {
             channel_id: deleted,
+            now: NOW,
         },
     });
     state.handle_logic_command(LogicCommand::Space {
@@ -2370,38 +2581,6 @@ fn a_catalogue_entry_of_another_space_opens_nothing() {
             .any(|c| matches!(c, SyncCommand::MarkChannelListed { .. })),
         "a channel was marked listed in a space it does not belong to"
     );
-}
-
-/// An answer of the relay that leaves out a channel with no signed removal
-/// takes no entry out. The relay alone never removes one, and the admin
-/// signs nothing.
-#[test]
-fn an_entry_the_relay_leaves_out_with_no_signed_removal_stays() {
-    let (mut state, ui, sync) = harness();
-    let space_id = created_space(&mut state, &ui, &sync);
-    let (hidden, ..) = public_channel(&mut state, space_id, "budget", &ui, &sync);
-    let (kept, ..) = public_channel(&mut state, space_id, "general", &ui, &sync);
-    ready(&mut state, space_id.document_id(), Role::Editor);
-    drain(&sync);
-    drain(&ui);
-    state.handle_logic_event(LogicEvent::SpaceChannels {
-        space_id,
-        channels: vec![kept],
-        removed: Vec::new(),
-    });
-    assert_eq!(updates_of(&drain(&sync), space_id.document_id()), 0);
-    let mut listed: Vec<Id<Channel>> = state
-        .rt()
-        .space(space_id)
-        .expect("an open space")
-        .catalogue()
-        .iter()
-        .map(|entry| entry.channel_id)
-        .collect();
-    listed.sort_by_key(|id| *id.as_bytes());
-    let mut expected = [hidden, kept];
-    expected.sort_by_key(|id| *id.as_bytes());
-    assert_eq!(listed, expected);
 }
 
 /// `AUTHOR-047`, end to end over the trim of the relay. Bob, an admin, added

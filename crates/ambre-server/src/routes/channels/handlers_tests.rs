@@ -1359,90 +1359,30 @@ async fn a_member_of_a_space_lists_the_public_channels_it_holds(pool: sqlx::PgPo
     assert_eq!(status(list(mallory, space).await), StatusCode::FORBIDDEN);
 }
 
-/// `who` deletes `channel`, signing the removal of its catalogue entry when
-/// it is a public channel of a space (`SRV-431`).
+/// `who` deletes `channel`, which then waits in the trash.
 async fn delete(state: &Arc<AppState>, who: Id<User>, channel: Id<id::Channel>) -> StatusCode {
-    let held = db::get_channel(&state.db, &channel).await.expect("read");
-    let body = held
-        .filter(|held| held.visibility == ambre_core::Visibility::Public)
-        .and_then(|held| held.space_id)
-        .map(|space| removal_of(who, space, channel));
     status(
         delete_channel(
             State(state.clone()),
             session(who),
             OpaquePathId::new(channel),
-            body_of(body.as_ref()),
         )
         .await,
     )
 }
 
-/// The bytes of a delete that carries `removal`, empty with none.
-fn body_of(removal: Option<&DeleteChannelRequest>) -> axum::body::Bytes {
-    removal.map_or_else(axum::body::Bytes::new, |removal| {
-        serde_json::to_vec(removal).expect("encodes").into()
-    })
+/// Whether the relay holds `channel` in the trash, alone or with its space.
+async fn in_trash(state: &AppState, channel: Id<id::Channel>) -> bool {
+    let held = db::get_channel(&state.db, &channel).await.expect("query");
+    held.expect("the channel stays").shelf == db::Shelf::Trash
 }
 
-/// The removal `who` signs of `channel` from the catalogue of `space`.
-fn removal_of(who: Id<User>, space: Id<Space>, channel: Id<id::Channel>) -> DeleteChannelRequest {
-    let transcript = ambre_protocol::catalogue_removal::removal_transcript(space, channel);
-    DeleteChannelRequest {
-        removal: ambre_core::FixedBytes::from_array(
-            ed25519_dalek::Signer::sign(&signing_key_of(who), transcript.as_bytes()).to_bytes(),
-        ),
-    }
-}
-
-/// `SRV-431`, `SRV-432`: the delete of a public channel of a space carries the removal
-/// its caller signed. None, or one over another space, is refused and
-/// deletes nothing. A valid one deletes the channel, and the listing of the
-/// space answers it beside the channels left.
-#[sqlx::test]
-#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
-async fn a_public_channel_leaves_its_catalogue_under_a_signed_removal(pool: sqlx::PgPool) {
-    let state = crate::test_helpers::test_app_state(pool).await;
-    let alice = user(&state, "alice@test.dev").await;
-    let space = space(&state, alice, &[]).await;
-    let channel = public_channel(&state, alice, space).await.id;
-    let attempt = |body: Option<DeleteChannelRequest>| {
-        delete_channel(
-            State(state.clone()),
-            session(alice),
-            OpaquePathId::new(channel),
-            body_of(body.as_ref()),
-        )
-    };
-    assert_eq!(status(attempt(None).await), StatusCode::FORBIDDEN);
-    assert_ne!(
-        status(attempt(Some(removal_of(alice, Id::<Space>::mint(), channel))).await),
-        StatusCode::NO_CONTENT
-    );
-    assert!(
-        db::get_channel(&state.db, &channel)
-            .await
-            .expect("read")
-            .is_some()
-    );
-    assert_eq!(delete(&state, alice, channel).await, StatusCode::NO_CONTENT);
-    let listed = list_space_channels(
-        State(state.clone()),
-        session(alice),
-        OpaquePathId::new(space),
+/// `who` erases a channel or a space from the trash, by its document.
+async fn erase_trashed(state: &Arc<AppState>, who: Id<User>, document: Id<Document>) -> StatusCode {
+    status(
+        crate::routes::erase_document(State(state.clone()), session(who), PathId::new(document))
+            .await,
     )
-    .await
-    .expect("listed")
-    .0;
-    assert!(listed.channels.is_empty());
-    assert_eq!(
-        listed
-            .removals
-            .iter()
-            .map(|removal| (removal.channel, removal.signer))
-            .collect::<Vec<_>>(),
-        [(channel, session(alice).signing_pubkey)]
-    );
 }
 
 /// `who` leaves the channel, posting no rotation.
@@ -1534,8 +1474,8 @@ async fn a_private_channel_needs_a_member_of_its_space_and_admits_no_self_join(p
     assert_eq!(role_on(&state, channel.meta.document_id(), bob).await, None);
 }
 
-/// The owner deletes a channel: every document it groups goes, with every
-/// object under each. Another channel keeps its documents and objects.
+/// The owner erases a deleted channel: every document it groups goes, with
+/// every object under each. Another channel keeps its documents and objects.
 #[sqlx::test]
 #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
 async fn deleting_a_channel_deletes_its_documents_and_their_objects(pool: sqlx::PgPool) {
@@ -1561,6 +1501,8 @@ async fn deleting_a_channel_deletes_its_documents_and_their_objects(pool: sqlx::
     }
 
     assert_eq!(delete(&state, alice, gone.id).await, StatusCode::NO_CONTENT);
+    let meta = gone.meta.document_id();
+    assert_eq!(erase_trashed(&state, alice, meta).await, StatusCode::OK);
 
     assert!(
         db::get_channel(&state.db, &gone.id)
@@ -1667,11 +1609,7 @@ async fn an_owner_of_the_space_deletes_a_public_channel_its_last_owner_left(pool
         delete(&state, alice, channel.id).await,
         StatusCode::NO_CONTENT
     );
-    let held = db::get_channel(&state.db, &channel.id)
-        .await
-        .expect("query");
-    assert!(held.is_none());
-    assert!(crate::test_helpers::deletion_marked(&state.db, meta).await);
+    assert!(in_trash(&state, channel.id).await);
 }
 
 /// `SRV-429`: the sole owner of a private channel leaves its space while
@@ -1704,7 +1642,7 @@ async fn an_owner_of_the_space_deletes_a_private_channel_with_no_owner(pool: sql
         delete(&state, alice, private.id).await,
         StatusCode::NO_CONTENT
     );
-    assert!(crate::test_helpers::deletion_marked(&state.db, meta).await);
+    assert!(in_trash(&state, private.id).await);
 }
 
 /// A member who leaves a private channel leaves its key owed. A member
@@ -1872,7 +1810,8 @@ async fn a_delete_reaches_every_member_of_its_channel(pool: sqlx::PgPool) {
         let notice = decode_server_msg(&ambre_core::Payload::new(heard.payload().to_vec()))
             .expect("decodes");
         assert!(
-            matches!(notice, WsServerMsg::DocumentRevoked { document_id } if document_id == meta),
+            matches!(notice, WsServerMsg::Error { document_id: Some(document_id), code }
+                if document_id == meta && code == ambre_core::RefusalCode::InTrash),
             "heard {notice:?}"
         );
     }
@@ -3915,7 +3854,7 @@ async fn delete_space(state: &Arc<AppState>, who: Id<User>, space: Id<Space>) ->
     )
 }
 
-/// `SRV-143`: deleting a space deletes every channel of it with each of
+/// `SRV-143`: erasing a deleted space deletes every channel of it with each of
 /// their documents, then the space. A direct message of its members
 /// stays, and so does a channel of another space.
 #[sqlx::test]
@@ -3933,6 +3872,9 @@ async fn deleting_a_space_deletes_every_channel_then_the_space(pool: sqlx::PgPoo
     open_direct(&state, alice, direct).await.expect("create");
 
     assert_eq!(delete_space(&state, alice, gone).await, StatusCode::OK);
+    assert!(exists(&state, gone.document_id()).await);
+    let erased = erase_trashed(&state, alice, gone.document_id()).await;
+    assert_eq!(erased, StatusCode::OK);
 
     assert!(!exists(&state, gone.document_id()).await);
     for channel in &channels {
@@ -4020,7 +3962,8 @@ async fn a_space_delete_reaches_every_member_of_the_space(pool: sqlx::PgPool) {
     let notice =
         decode_server_msg(&ambre_core::Payload::new(heard.payload().to_vec())).expect("decodes");
     assert!(
-        matches!(notice, WsServerMsg::DocumentRevoked { document_id } if document_id == gone.document_id()),
+        matches!(notice, WsServerMsg::Error { document_id: Some(document_id), code }
+            if document_id == gone.document_id() && code == ambre_core::RefusalCode::InTrash),
         "heard {notice:?}"
     );
 
@@ -6089,3 +6032,7 @@ async fn a_member_asked_reads_the_head_a_decline_extends(pool: sqlx::PgPool) {
     assert_eq!(read.last, log.last().cloned());
     assert_eq!(status(head(alice).await), StatusCode::FORBIDDEN);
 }
+
+/// The trash of the channels and of the spaces.
+#[path = "trash_tests.rs"]
+mod trash;
