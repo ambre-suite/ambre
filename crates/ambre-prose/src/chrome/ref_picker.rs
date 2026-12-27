@@ -203,10 +203,10 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
             .target()
             .is_some_and(|t| t.dyn_into::<web_sys::HtmlInputElement>().is_ok());
         let count = rows.with_untracked(Vec::len);
-        match Key::from_dom(&ev.key()) {
+        match Key::from_dom(&ambre_chrome::typed_key(&ev)) {
             Some(Key::ArrowDown) if count > 0 => at.update(|i| *i = (*i + 1) % count),
             Some(Key::ArrowUp) if count > 0 => at.update(|i| *i = (*i + count - 1) % count),
-            Some(Key::Enter) if typed && !ev.is_composing() => insert(),
+            Some(Key::Enter) if typed => insert(),
             Some(Key::Escape) => answer(signals, RefPick::Close),
             _ => return,
         }

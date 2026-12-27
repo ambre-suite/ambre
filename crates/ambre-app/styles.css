@@ -5187,6 +5187,10 @@ button.ambre-code-name:focus-visible {
     white-space: nowrap;
 }
 
+.ambre-trame-rule > .ambre-color {
+    flex: none;
+}
+
 .ambre-trame-rule > .ambre-trame-rule-swatch {
     flex: none;
     width: 14px;
@@ -5195,6 +5199,18 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius-sm);
 }
 
+
+/* The eight kinds of a chart, in two rows of four over both columns
+   (`TRAME-UI-332`). */
+.ambre-trame-kinds {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-kinds > .ambre-segments {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+}
 
 /* The kit: a label before a control, controls side by side. A field lays
    its two parts into the two columns of the section. */

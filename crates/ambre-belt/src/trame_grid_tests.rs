@@ -1217,3 +1217,6 @@ async fn a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold() {
         wait_cell(&carol, 1, row, &format!("B{}, 2", row + 1)).await;
     }
 }
+
+#[path = "trame_charts_tests.rs"]
+mod charts;

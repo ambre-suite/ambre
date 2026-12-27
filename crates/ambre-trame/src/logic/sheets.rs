@@ -548,7 +548,7 @@ impl TrameState {
 
 /// The per-sheet containers that hold what a user puts in a sheet. The two
 /// axes are not among them: they hold the order of rows and columns alone.
-const SHEET_DATA: [SheetRoot; 8] = [
+const SHEET_DATA: [SheetRoot; 9] = [
     SheetRoot::Cells,
     SheetRoot::CellStyle,
     SheetRoot::Links,
@@ -557,6 +557,7 @@ const SHEET_DATA: [SheetRoot; 8] = [
     SheetRoot::RowHeights,
     SheetRoot::Filters,
     SheetRoot::FilterHidden,
+    SheetRoot::Floating,
 ];
 
 /// The notice for a sheet create after the session minted its last sheet id.

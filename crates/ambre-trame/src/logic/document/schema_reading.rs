@@ -34,9 +34,10 @@ use crate::message::{BorderPen, CellStyle, TrameCommand};
 use ambre_core::schema::verdict;
 use loro::{ExportMode, LoroValue};
 
+use super::schema_reading_floating::floating_reading;
 use super::schema_shape::{
-    ANY, canonical_root, declared_keys, declared_sheet_prefixes, keys_are_schema_words, section_of,
-    workbook_of_every_key,
+    ANY, canonical_root, declared_keys, declared_sheet_prefixes, key_segment,
+    keys_are_schema_words, section_of, workbook_of_every_key,
 };
 use crate::logic::TrameState;
 use crate::logic::document::Uid;
@@ -51,10 +52,10 @@ use ambre_core::Flag as _;
 const FROZEN: &str = include_str!("../../../schema/readings.txt");
 
 /// One stored value: the root it sits under, the keys down to it, and the value.
-struct Stored {
+pub(super) struct Stored {
     root: String,
-    keys: Vec<String>,
-    value: LoroValue,
+    pub(super) keys: Vec<String>,
+    pub(super) value: LoroValue,
 }
 
 /// Every stored value of a workbook, maps walked to their leaves and lists
@@ -113,21 +114,25 @@ fn frozen_path(stored: &Stored) -> String {
     let mut path = root.clone();
     let mut schema_words = keys_are_schema_words(&root);
     for key in &stored.keys {
-        let segment = if schema_words { key.as_str() } else { ANY };
+        let segment = if schema_words {
+            key_segment(key)
+        } else {
+            ANY.to_owned()
+        };
         path.push('/');
-        path.push_str(segment);
+        path.push_str(&segment);
         schema_words = true;
     }
     path
 }
 
 /// A one-based cell position, the spelling every reading uses.
-fn cell(at: CellPos) -> String {
+pub(super) fn cell(at: CellPos) -> String {
     format!("R{}C{}", ordinal(at.row.get()), ordinal(at.col.get()))
 }
 
 /// The one-based ordinal of the zero-based position `pos`.
-fn ordinal(pos: u32) -> u32 {
+pub(super) fn ordinal(pos: u32) -> u32 {
     pos.saturating_add(1)
 }
 
@@ -490,6 +495,7 @@ fn sheet_reading(
                 rule.rule
             ))
         }
+        SheetRoot::Floating => floating_reading(reader, stored, sheet),
         SheetRoot::Protections => {
             let held = reader
                 .protections_of(sheet, index)
@@ -614,6 +620,10 @@ fn readings_of(state: &TrameState, reader: &TrameState) -> Readings {
                 readings.keys.insert(canonical_root(&stored.root));
                 readings.keys.insert(stored.root.clone());
                 readings.keys.extend(stored.keys.iter().cloned());
+                let settings = stored.keys.iter().filter_map(|key| key.split_once('/'));
+                readings
+                    .keys
+                    .extend(settings.map(|(_, setting)| setting.to_owned()));
             }
             None => readings.unread.push(format!("{path} = {value}")),
         }

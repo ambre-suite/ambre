@@ -4343,6 +4343,7 @@ impl Grid {
                     formula_ref: RwSignal::new(String::new()),
                     selection_ref: RwSignal::new(ambre_trame::ui::panel::PanelSelection::default()),
                     range_bar: RwSignal::new(None),
+                    chart: RwSignal::new(None),
                     sheet_setup: RwSignal::new(None),
                     formula_text,
                     formula_action,

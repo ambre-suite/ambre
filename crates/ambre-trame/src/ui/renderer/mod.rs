@@ -36,6 +36,8 @@ use crate::render::{self, BODY_SIZE, CELL_PAD_X, GridLayout, TextPen};
 mod cells;
 /// The inline cell editor, on the shared text editor core.
 mod edit;
+/// The charts over the cells, and the marks of the selected one.
+mod floating;
 /// The screen layout of the grid, and the cells a repaint strip covers.
 mod layout;
 /// The overlay layer: headers, selection, marching ants, badges, filter buttons.
@@ -44,7 +46,9 @@ mod overlay;
 mod stats;
 
 pub use cells::draw_cells;
+pub(crate) use cells::{Pane, sheet_axes};
 pub use edit::draw_edit;
+pub use floating::draw_floating;
 use layout::{CellSpan, DIRTY_VEIL_ALPHA, ERROR_MARK_SIZE, rows_cols_in_strip, screen_layout};
 pub use overlay::draw_overlay;
 pub use stats::DrawStats;
