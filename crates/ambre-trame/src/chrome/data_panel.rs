@@ -10,7 +10,7 @@
 // ============================================================================
 
 use ambre_chrome::commands::Reach;
-use ambre_chrome::{ChoiceRow, ChoiceView, Field, For, IconButton, IconLook, PanelSection, Select};
+use ambre_chrome::{ChoiceRow, ChoiceView, Field, IconButton, IconLook, PanelSection, Select};
 use ambre_core::index::Pos;
 use ambre_core::{Commands, PanelSections, StaticKey};
 use leptos::prelude::*;
@@ -308,93 +308,5 @@ pub fn add_row(
             })
             .collect_view()
     })
-    .into_any()
-}
-
-/// The filter views of the sheet, under the sort and filter commands
-/// (`TRAME-UI-241`). Each line opens or leaves its view. A name field saves
-/// what the sheet shows (`TRAME-UI-238`).
-pub fn filter_views(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyView {
-    let name = RwSignal::new(String::new());
-    let save = move || {
-        let command = data.views.with_untracked(|v| v.save(&name.get_untracked()));
-        if let Some(command) = command {
-            name.set(String::new());
-            on_data.run(command);
-        }
-    };
-    let views = move || data.views.with(|v| (v.views.clone(), v.active.clone()));
-    view! {
-        <div class="ambre-trame-views" data-reach=reach(panel::FILTER_VIEWS)>
-            <For
-                each=move || {
-                    let (all, active) = views();
-                    all.into_iter()
-                        .map(|v| {
-                            let open = active.as_ref() == Some(&v.id);
-                            (v, open)
-                        })
-                        .collect::<Vec<_>>()
-                }
-                key=|(v, open)| (v.id.clone(), v.name.clone(), *open)
-                children=move |(view_entry, open)| {
-                    let id = view_entry.id.clone();
-                    let gone = id.clone();
-                    view! {
-                        <div class="ambre-trame-rule" data-open=open.to_string()>
-                            <span>{view_entry.name.clone()}</span>
-                            <IconButton
-                                look=IconLook::Ghost
-                                icon=if open { icondata::LuEyeOff } else { icondata::LuEye }
-                                label=if open {
-                                    ambre_commands::tr!("Close the view")
-                                } else {
-                                    ambre_commands::tr!("Open the view")
-                                }
-                                on_press=Callback::new(move |()| {
-                                    if let Some(c) = data.views.with_untracked(|v| v.toggle(&id)) {
-                                        on_data.run(c);
-                                    }
-                                })
-                                class="ambre-trame-rule-act"
-                            />
-                            <ambre_chrome::WriterOnly>
-                                <IconButton
-                                    look=IconLook::Ghost
-                                    icon=icondata::LuTrash2
-                                    label=ambre_commands::tr!("Delete the view")
-                                    on_press={
-                                        let gone = gone.clone();
-                                        Callback::new(move |()| {
-                                            on_data.run(TrameCommand::DeleteFilterView { view_id: gone.clone() });
-                                        })
-                                    }
-                                    class="ambre-trame-rule-act"
-                                />
-                            </ambre_chrome::WriterOnly>
-                        </div>
-                    }
-                }
-            />
-            <ambre_chrome::WriterOnly>
-            <Field label=ambre_commands::tr!("New view")>
-                <input
-                    class="ambre-kit-text"
-                    type="text"
-                    aria-label=ambre_commands::tr!("Name of the view")
-                    placeholder=ambre_commands::tr!("Name, then Enter")
-                    prop:value=move || name.get()
-                    on:input=move |ev| name.set(event_target_value(&ev))
-                    on:keydown=move |ev: web_sys::KeyboardEvent| {
-                        if ev.key() == "Enter" {
-                            ev.prevent_default();
-                            save();
-                        }
-                    }
-                />
-            </Field>
-            </ambre_chrome::WriterOnly>
-        </div>
-    }
     .into_any()
 }

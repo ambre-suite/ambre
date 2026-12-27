@@ -1275,6 +1275,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::FlowWidth { .. }
         | C::SetDocumentName { .. }
         | C::CountWords
+        | C::CountSelection { .. }
         | C::ReadMarks { .. }
         | C::CopyFormat { step: FormatStep::Take, .. }
         | C::ReadBlockKind { .. }

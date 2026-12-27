@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Murmure spaces mockup</title>
-<meta name="claude:search" content="Clickable mockup of the Murmure chat screens: channel members, message links, pinned messages, private channels, leaving or deleting a space, roles in a space, hidden channels. Pick a story, a state, desktop or phone, light or dark. A design prototype in a warm amber palette, with questions for the owner.">
+<meta name="claude:search" content="Clickable mockup of the Murmure chat screens: channel members, message links, pinned messages, private channels, leaving or deleting a space, roles in a space, hidden channels, direct messages, topics and categories. Pick a story, a state, desktop or phone, light or dark. A design prototype in a warm amber palette, with questions for the owner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -343,6 +343,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
   <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol>
   <symbol id="i-end2" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m3 12.500 4.500 4.500L17 7.500M12.500 16l1 1L23 7.500"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8zM8 8h.01"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
 </svg>
 
@@ -362,13 +364,24 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
   <div class="stage-wrap" id="stage"></div>
 
   <section class="rules">
-    <h3>Questions for the owner</h3>
+    <h3>New questions for the owner</h3>
     <ol class="qs">
-      <li><b>Does a deleted space or channel wait 30 days in the trash?</b><span><em>Recommended: yes, for both.</em> It needs a relay step and a wire version: today the relay erases both at once. Without it, story 5 ships with the state “Without a trash”.</span></li>
-      <li><b>Does the last owner of a space choose the next one?</b><span><em>Recommended: yes, always.</em> Today the app promotes the first editor by identifier, and tells nobody.</span></li>
-      <li><b>Which roles does an invite into a space offer?</b><span><em>Recommended: Editor, chosen first, and Viewer.</em> An owner is made afterwards, from the list, so a wrong address never owns the space.</span></li>
-      <li><b>May a viewer of a space create a private channel?</b><span><em>Recommended: yes.</em> The engine allows it, the catalogue does not change, and a direct message already gives a viewer the same power.</span></li>
-      <li><b>Do links and pins cover the replies of a thread?</b><span><em>Recommended: links yes, pins no.</em> The spec is silent on both. A link to a reply names its root too, and opens the thread. A pin of a reply would need a third identifier in the frozen shape.</span></li>
+      <li><b>What does a direct message become once one of two people left it?</b><span><em>Recommended: the one who stays keeps it all, and can no longer write in it.</em> The one who left keeps nothing on their devices, and a message written there would reach nobody. Writing to them again opens a new conversation, which starts empty.</span></li>
+      <li><b>Who sets the topic and the category of a public channel?</b><span><em>Recommended: an owner or an editor of the space, as for creating a channel.</em> The roadmap says an owner. The server cannot check it: both are sealed in the catalogue, which every editor can already write.</span></li>
+      <li><b>Does a private channel get a category?</b><span><em>Recommended: no, a topic only.</em> A category lives in the catalogue, which every member of the space reads. It would tell them that the channel exists.</span></li>
+      <li><b>Who sees that a saved copy was refused?</b><span><em>Recommended: every member of the channel, as the spec says, in one quiet line.</em> Nothing is lost when it happens, so it is no alert. The names are one press away.</span></li>
+      <li><b>Does the home mark a document that changed?</b><span><em>Recommended: yes, a dot, but not from today's event.</em> That event exists only for a document opened since the page loaded, and it counts no mention outside Murmure. A dot built on it alone would be missing on most rows.</span></li>
+    </ol>
+  </section>
+
+  <section class="rules">
+    <h3>Decided on December 26</h3>
+    <ol class="qs">
+      <li><b>A deleted space or channel waits 30 days in the trash.</b></li>
+      <li><b>The last owner who leaves a space chooses their successor.</b></li>
+      <li><b>An invite offers Editor or Viewer.</b><span>An owner is named afterwards, from the list of the members.</span></li>
+      <li><b>A viewer of a space can create a private channel.</b></li>
+      <li><b>A link can point at a reply of a thread.</b><span>A reply cannot be pinned.</span></li>
     </ol>
   </section>
 
@@ -384,7 +397,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
         <tr><td>Who can read</td><td>Members come from the signed log. A row the server lists and no signature vouches for reads “Unverified”, apart from the others. A public channel says that the whole space can read it, since each member of the space holds its key.</td></tr>
         <tr><td>After a removal</td><td>The keys change, so the person reads nothing written later. They keep what their device already received. The dialog says both.</td></tr>
         <tr><td>What the server learns</td><td>It knows who belongs to a private channel, and never its name. A pin and a hidden channel are sealed. A trash would tell it when a space or a channel was deleted. The identifiers of a message link sit after the <code>#</code> of the address, which a browser never sends.</td></tr>
-        <tr><td>A direct message</td><td>It has no owner, so nobody deletes it for the others. Its menu offers Hide and no Leave in this first form.</td></tr>
+        <tr><td>A direct message</td><td>It has no owner, so nobody deletes it for the others. Its menu offers a name, Hide and Leave. Hide is enough to clear the sidebar, so the leave dialog offers it too.</td></tr>
+        <tr><td>Topic and category</td><td>One small form per channel, from its menu. The topic shows beside the name, and the category places the channel in the sidebar of everyone.</td></tr>
       </tbody></table></div>
   </section>
 </div>
@@ -402,10 +416,15 @@ const ib=(i,l,on)=>`<button class="ib" aria-label="${l}" title="${l}" ${on===und
 const CH={
   design:{i:"hash",n:"design",t:"Mockups, UX reviews and design decisions"},
   lead:{i:"lock",n:"leadership",t:""},
+  leadt:{i:"lock",n:"leadership",t:"Hiring plan and yearly budget"},
   hiring:{i:"hash",n:"hiring",t:""},
   budget:{i:"lock",n:"budget-2027",t:""},
   wasm:{i:"hash",n:"wasm-render",t:"Rendering in the browser"},
-  tom:{dm:1,n:"Tom Leroy",t:""}};
+  tom:{dm:1,n:"Tom Leroy",t:""},
+  tomn:{dm:1,n:"Website launch",t:"Tom Leroy"},
+  grp:{dm:1,n:"Léa, Tom and Karim",t:""},
+  designn:{i:"hash",n:"design",t:"Final reviews on Tuesday and Thursday"},
+  hiringn:{i:"hash",n:"design",t:""}};
 const msg=(p,w,t,o={})=>`<div class="msg ${o.c||""}">${av(p)}<div><span class="who">${P[p][0]}</span><span class="when">${w}</span><div class="txt">${t}</div>${o.x||""}</div>${o.bar||""}</div>`;
 const thr=(on)=>`<button class="thr" ${on?'style="background:var(--surface);box-shadow:0 0 0 2px var(--accent)"':""}>${av("lea")}${av("tom")}<b>3 replies</b><span>Last reply from Tom Leroy 12 min ago</span></button>`;
 const bar=(more)=>`<div class="msgbar">${ib("smile","React")}${ib("thread","Reply in a thread")}${ib("dots","More",!!more)}</div>`;
@@ -423,13 +442,14 @@ const sect=(n,o={})=>`<div class="sect-row"><button class="sect fold ${o.f?"is-f
 function side(s,phone){
   const on=s.ch??"design",c=k=>on===k?"on":"",z=s.side||{},viewer=s.role==="viewer";
   return `<aside class="side">${phone?"":`<button class="space-btn" aria-haspopup="menu" aria-expanded="${!!s.spaceMenu}" style="margin-top:12px"><span class="space-ic" style="background:#b4530b">NS</span>North Studio ${ic("chev","i chev")}</button>`}
-  <div class="side-scroll"><div class="quick">${item("inbox","Unread",{x:'<span class="count">3</span>'})}</div>
+  <div class="side-scroll"><div class="quick">${item("inbox","Unread",{x:z.allRead?"":`<span class="count">3</span>${z.markAll?`<span class="act" style="margin-left:6px" role="button" aria-label="Mark everything read" title="Mark everything read">${ic("check")}</span>`:""}`})}</div>
   ${sect("Product",{add:viewer?"":"Create a channel"})}
-  ${item("hash","general")}${z.noDesign?"":item("hash","design",{c:c("design")})}${item("hash","roadmap",{c:"unread",x:'<span class="count">4</span>'})}
+  ${item("hash","general")}${z.noDesign||z.brand?"":item("hash","design",{c:on.startsWith("design")||on==="hiringn"?"on":""})}${z.allRead?item("hash","roadmap"):item("hash","roadmap",{c:"unread",x:'<span class="count">4</span>'})}
   ${z.mention?item("hash","wasm-render",{c:"unread",x:'<span class="badge">1</span>'}):""}
+  ${z.brand?sect("Brand",{add:"Create a channel"})+item("hash","design",{c:"on"}):""}
   ${sect("Private",{add:"Create a private channel"})}
-  ${z.noLead?"":item("lock","leadership",{c:c("lead")})}${on==="budget"?item("lock","budget-2027",{c:"on"}):""}
-  ${sect("Direct messages")}${item("av","Léa Martin",{p:"lea"})}${item("av","Tom Leroy",{p:"tom",c:c("tom")})}
+  ${z.noLead?"":item("lock","leadership",{c:on.startsWith("lead")?"on":""})}${on==="budget"?item("lock","budget-2027",{c:"on"}):""}
+  ${sect("Direct messages")}${item("av","Léa Martin",{p:"lea"})}${z.noTom?"":item("av",on==="tomn"?"Website launch":"Tom Leroy",{p:"tom",c:on.startsWith("tom")?"on":""})}${on==="grp"?item("av","Léa, Tom and Karim",{p:"lea",c:"on"}):""}${z.twice?item("av","Tom Leroy",{p:"tom",x:'<span class="count">left</span>'}):""}
   ${sect("To join")}${item("hash","hiring",{c:c("hiring")})}
   ${z.hidden?sect("Hidden",{f:z.hidden==="folded"?"2":""}):""}
   ${z.hidden==="open"?(z.mention?"":item("hash","wasm-render",{c:"dim "+c("wasm"),x:`<span class="act" role="button" aria-label="Show wasm-render again" title="Show again">${ic("eye")}</span>`}))+item("hash","random",{c:"dim",x:`<span class="act" role="button" aria-label="Show random again" title="Show again">${ic("eye")}</span>`}):""}
@@ -438,7 +458,7 @@ function side(s,phone){
 const title=(c,s,ph)=>`<button class="nm-btn" aria-haspopup="menu" aria-expanded="${!!s.chMenu}">${c.dm?"":c.i==="hash"?'<span class="hash">#</span>':ic("lock")}${c.n}${ic("chev","i chev")}</button>`;
 function tools(s){const c=CH[s.ch||"design"],n=s.pins??(s.ch&&s.ch!=="design"?0:3);
   return `<div class="tools">${ib("phone","Start a call")}<span class="sep"></span><button class="ib" aria-label="Pinned messages, ${n}" title="Pinned messages" aria-pressed="${s.pan==="pins"}">${ic("pin")}${n?`<span class="n">${n}</span>`:""}</button>${ib("users","Members",s.pan==="mem")}${ib("search","Search")}${ib("bell","Mute")}${ib(s.ch==="wasm"?"eye":"eyeoff",s.ch==="wasm"?"Show this channel again":"Hide")}</div>`;}
-const composer=(c,s)=>s.role==="viewer"&&!c.dm&&c.i==="hash"?"":`<div class="composer"><div class="ph">Message ${c.dm?"":c.i==="hash"?"#":""}${c.n}</div><div class="bar">${ib("plus","Attach a file")}${ib("smile","Emoji")}${ib("at","Mention")}<span class="send">${ic("send")}</span></div></div>`;
+const composer=(c,s)=>s.shut?`<div class="composer" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="hint" style="flex:1;min-width:180px">${s.shut}</span>${btn("Message Tom")}</div>`:s.role==="viewer"&&!c.dm&&c.i==="hash"?"":`<div class="composer"><div class="ph">Message ${c.dm?"":c.i==="hash"?"#":""}${c.n}</div><div class="bar">${ib("plus","Attach a file")}${ib("smile","Emoji")}${ib("at","Mention")}<span class="send">${ic("send")}</span></div></div>`;
 function main(s){const c=CH[s.ch||"design"];
   if(s.full)return `<div class="main">${s.full}</div>`;
   return `<div class="main"><div class="listw"><div class="list">${s.list||(s.ch==="lead"?leadTalk:s.ch==="wasm"?wasmTalk:s.ch==="tom"?day+msg("tom","11:20","Lunch at noon?"):talk())}</div>${s.latest?'<button class="latest">Back to the latest message</button>':""}</div>${composer(c,s)}</div>`;}
@@ -486,6 +506,15 @@ const pfull=prow("me","michael@north.example","Owner",{off:1,s:"The only owner: 
 const chm=(o)=>[["users","Members"],["pin","Pinned messages","","3"],["bell","Mute"],["eyeoff","Hide"],"-",["end2","Leave channel"+(o.ask?"...":"")],...(o.del?[["trash","Delete channel","dan"]]:[])];
 const spm=(own)=>[["users",own?"People and roles...":"People..."],...(own?[["plus","Invite people"]]:[]),"-",["end2","Leave the space..."],...(own?[["trash","Delete the space","dan"]]:[])];
 const mm=(o={})=>[["smile","React"],["thread","Reply in a thread"],["link","Copy link",o.link?"hot":""],...(o.viewer?[]:[["pin",o.un?"Unpin":"Pin to the channel",o.pin?"hot":""]])];
+/* ---------- direct messages, topics, reports, home ---------- */
+const dmm=()=>[["users","Members"],["pencil","Name this conversation..."],["bell","Mute"],["eyeoff","Hide"],"-",["end2","Leave conversation..."]];
+const named=(v,e)=>dlg("Name this conversation",`<label class="fld ${e?"bad":""}">Name<input value="${v}" placeholder="Tom Leroy">${e?`<span class="err">${e}</span>`:""}</label><span class="hint">Everyone in the conversation sees this name. Leave it empty to show the people instead.</span>`,btn("Cancel")+btn("Save","pri"));
+const line=(t,x="")=>`<div class="day" style="font-weight:500"><span style="max-width:62ch;text-align:center">${t}${x?` <button class="lnk">${x}</button>`:""}</span></div>`;
+const tomTalk=day+msg("tom","11:20","Lunch at noon?")+msg("me","11:24","Yes, the usual place.");
+const topicD=(t,cat,o={})=>dlg(o.lock?"Topic of leadership":"Topic and category of #design",`<label class="fld ${o.e?"bad":""}">Topic<input value="${t}" placeholder="What is this channel for?">${o.e?`<span class="err">${o.e}</span>`:""}</label>${o.lock?keys("<b>Only the members of leadership read this topic.</b> A private channel has no category, since the whole space would see it."):`<div class="fld">Category<div>${selr(cat)}</div></div>${o.neu?`<label class="fld">Name of the new category<input value="${o.neu}"></label>`:""}<span class="hint">Everyone in North Studio sees both.</span>`}`,btn("Cancel")+btn("Save","pri"));
+const topm=(lock)=>[["users","Members"],["pin","Pinned messages"],["tag",lock?"Topic...":"Topic and category...","hot"],["bell","Mute"],["eyeoff","Hide"],"-",["end2","Leave channel"+(lock?"...":"")]];
+const hr=(i,n,k,w,o={})=>`<tr><td><span class="nmw">${ic(i)}<span style="${o.d?"font-weight:750":"font-weight:500"}">${n}</span>${o.d?'<span role="img" aria-label="Changed since your last visit" title="Changed since your last visit" style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none"></span>':""}</span></td><td class="opt">${k}</td><td style="color:var(--muted)">${w}</td></tr>`;
+const homeL=d=>`<h2>Recent</h2><table><thead><tr><th>Name</th><th class="opt">Kind</th><th>Changed</th></tr></thead><tbody>${hr("file","Release review, agenda","Prose","5 min ago",{d})}${hr("file","Tokens 2027","Toile","1 hour ago",{d})}${hr("file","Hiring plan","Trame","Yesterday")}${hr("file","Meeting notes","Prose","Dec 21")}</tbody></table>`;
 /* ---------- pins ---------- */
 const pinc=(p,w,t,v)=>`<div class="pinc"><div class="t">${av(p)}<b>${P[p][0]}</b>${w}</div><div>${t}</div><div class="a"><button class="lnk">Show in the channel</button>${v?"":'<button class="lnk" style="color:var(--muted)">Unpin</button>'}</div></div>`;
 const pins=v=>pinc("lea","today 09:12","The release review moves to Thursday at 14:00. The agenda is in the Prose note.",v)+pinc("tom","Dec 18","Colour tokens, final version: see the board “Tokens 2027”.",v)+pinc("me","Dec 2","Reviews happen here, decisions go to #roadmap.",v);
@@ -539,8 +568,7 @@ const STORIES=[
  ["Space, member",{role:"editor",spaceMenu:spm(0)},"A member who owns nothing sees the people and Leave."],
  ["Leave the space",{role:"editor",dlg:dlg("Leave North Studio?","<p>You leave its channels too, the private ones included, and their keys change. Your direct messages stay. <b>Only an owner can invite you back.</b></p>",btn("Cancel")+btn("Leave the space","dan"))},"The words of the home for a document, with what a space adds."],
  ["Trash",{home:trash},"The trash of the home gains two kinds. A space comes back whole, with its channels. A private channel shows its name from the key of the user, never from the server."],
- ["For the others",{noHead:1,ch:"",side:{noDesign:1},full:card("trash","The owner deleted #design","It can come back for 30 days. Ask an owner of North Studio.")},"What a member who had the channel open sees. The words follow the page of a trashed document."],
- ["Without a trash",{dlg:dlg("Erase #design for good?","<p>Its messages and its files go now, for its 5 members. <b>Nobody can restore them.</b></p>",btn("Cancel")+btn("Erase the channel","dan"))},"The fallback if question 1 is answered no: today's relay, with the confirmation of a final erasure."]]],
+ ["For the others",{noHead:1,ch:"",side:{noDesign:1},full:card("trash","The owner deleted #design","It can come back for 30 days. Ask an owner of North Studio.")},"What a member who had the channel open sees. The words follow the page of a trashed document."]]],
 ["Manage the members of a space",[
  ["Owner",{dlg:people(invite(),pfull)},"The member list of the Share dialog, opened on the space. <b>Built:</b> the invite with a role, the role change, the removal and its rotation. <b>Missing:</b> the way in. An invite is always sent as an editor today."],
  ["Remove",{dlg:dlg("Remove Karim Bensaïd from North Studio?","<p>They leave every channel of the space, the private ones included. The keys change, so they read nothing written from now on. <b>They keep what their device already received.</b></p>",btn("Cancel")+btn("Remove","dan"))},"The removal and the new key leave in one request (<code>SYNC-126</code>). The dialog promises no more than the cryptography does."],
@@ -555,7 +583,38 @@ const STORIES=[
  ["Mentioned",{pview:"list",side:{hidden:"open",mention:1}},"A mention brings the channel back to its category until it is read (<code>MURMURE-281</code>, built)."],
  ["None hidden",{pview:"list"},"The empty state: no group at all."],
  ["Reply count",{list:talk({thr:1})},"The faces, the count and the last reply are one target, for the pointer and for a finger. Today the paint draws them and the press does nothing. This part needs no screen, so it can land first."],
- ["Thread open",{pan:"thr",panel:`<div class="list">${KAR({})}<div class="day">3 replies</div>${msg("lea","09:48","Yes for me.")}${msg("tom","09:50","One doubt on the 12 px gap.")}${msg("tom","09:52","Checked, it holds.")}</div>`},"What the press opens: the thread of today, unchanged."]]]
+ ["Thread open",{pan:"thr",panel:`<div class="list">${KAR({})}<div class="day">3 replies</div>${msg("lea","09:48","Yes for me.")}${msg("tom","09:50","One doubt on the 12 px gap.")}${msg("tom","09:52","Checked, it holds.")}</div>`},"What the press opens: the thread of today, unchanged."]]],
+["Name and leave a direct message",[
+ ["Menu",{ch:"tom",pins:0,chMenu:dmm()},"The name of the conversation opens its menu, as for a channel. <b>Built:</b> the name and the leave, in the engine. <b>Missing:</b> both entries. There is no Delete, since a direct message has no owner."],
+ ["Name it",{ch:"grp",pins:0,list:day+msg("lea","10:40","The launch moves to January 12."),dlg:named("Website launch")},"Any member names it, for every member (<code>MURMURE-054</code>). The name is sealed, so the server never reads it."],
+ ["Named",{ch:"tomn",pins:0,list:tomTalk},"The name takes the place of the people in the header and in the sidebar. The people stay beside it, in the place of a topic."],
+ ["Name refused",{ch:"tom",pins:0,list:tomTalk,dlg:named("Website launch, press kit, photos, texts, translations and everything else we must not forget","This name is too long.")},"Nothing is written, and the name stays in the field (<code>MURMURE-579</code>)."],
+ ["Leave",{ch:"tom",pins:0,list:tomTalk,dlg:dlg("Leave the conversation with Tom Leroy?","<p>It goes from all your devices, with its history. <b>You cannot get it back, and nobody can write to you there.</b> Tom keeps it. To clear the list and keep the messages, hide it.</p>",btn("Cancel")+btn("Hide instead")+btn("Leave","dan"))},"The one who leaves keeps nothing: the client drops the messages and the key once the server answers (<code>MURMURE-467</code>). The key changes for those who stay."],
+ ["You left",{noHead:1,ch:"",side:{noTom:1},full:card("end2","You left the conversation","Write to Tom Leroy again and a new one starts, with an empty history.",btn("Message Tom"))},"No Undo: the leave is signed, and the device erased its key."],
+ ["For the one who stays",{ch:"tom",pins:0,list:tomTalk+line("Tom Leroy left the conversation. You are the only one who can read it."),shut:"Nobody else is here to read a message."},"Same story, seen from the other side: Tom left, and you stayed. The whole history stays readable. The field goes, since a message would reach nobody. <b>Not built:</b> today the field stays, and the message goes nowhere."],
+ ["Written to again",{ch:"tom",pins:0,side:{twice:1},list:line("A new conversation starts here.")+msg("me","14:02","Hello Tom, are you back on the project?")},"The server looks for a conversation with exactly these two people, finds none, and creates a new one (<code>MURMURE-051</code>). The old one stays in the list, marked “left”, for the one who kept it."],
+ ["Group",{ch:"grp",pins:0,list:day+msg("lea","10:40","The launch moves to January 12.")+line("Samia Haddad left the conversation.")+msg("kar","10:52","I tell the press.")},"With three people or more, the others go on writing. The one who left receives none of it, and only a member can invite them back."],
+ ["Leave refused",{ch:"tom",pins:0,list:tomTalk,toast:["You did not leave the conversation: the server did not answer.","Retry","bad"]},"Nothing was dropped."]]],
+["A topic and a category",[
+ ["Menu",{chMenu:topm()},"One entry in the menu of the channel. <b>Built:</b> the two fields, sealed in the catalogue, and the header that shows a topic. <b>Missing:</b> any way to write them. Both keys are in the schema already, so schema 5 gains nothing here."],
+ ["Edit",{dlg:topicD("Final reviews on Tuesday and Thursday","Product")},"The two together, since both say what the channel is and where to find it."],
+ ["New category",{dlg:topicD("Final reviews on Tuesday and Thursday","New category...",{neu:"Brand"})},"The list ends with “No category” and “New category...”. The last one adds a field in place. <b>Built:</b> the creation of a category, which only the first channel of a space uses."],
+ ["Saved",{ch:"designn",side:{brand:1},toast:["#design is now in Brand."]},"The header shows the new topic, and the channel moves in the sidebar of every member. A category with no channel left stays hidden."],
+ ["No topic",{ch:"hiringn"},"The empty state: nothing takes the place of the topic, and no line asks for one."],
+ ["Private channel",{ch:"leadt",pins:0,dlg:topicD("Hiring plan and yearly budget","",{lock:1})},"The topic of a private channel is sealed in the channel itself, so the rest of the space never sees it."],
+ ["Too long",{dlg:topicD("Everything about the mockups, the reviews, the tokens, the contrast, the icons, the spacing and the words we use, for every application","Product",{e:"This topic is too long."})},"Nothing is written."],
+ ["Viewer",{role:"viewer",chMenu:topm().filter(m=>m[0]!=="tag")},"A viewer reads both, and has no entry to change them. The same holds for a viewer of a private channel."]]],
+["A saved copy was refused",[
+ ["The line",{list:talk()+line("Karim's copy of older messages did not match, and was thrown away. No message is lost.","Details")},"Now and then a member's device saves a shorter copy of the older messages, and another device checks it. When they differ, the server throws the copy away and keeps every message. <code>MURMURE-239</code> says the members see it. <b>No screen shows it today.</b>"],
+ ["Details",{list:talk()+line("Karim's copy of older messages did not match, and was thrown away. No message is lost.","Details"),dlg:dlg("A saved copy did not match",`<p>A copy lets a newcomer open the channel quickly. This one was not the same as the messages, so it was thrown away and another device will make a new one. <b>Every message is still here.</b></p><div>${mem("kar","Made the copy")}${mem("ine","Reported it")}</div><p>Once is often a device that was behind. If the same name comes back often, tell an owner of the space.</p>`,btn("Close"))},"The one who made it and the one who refused it are named the same way: either device can be wrong."],
+ ["Name unknown",{list:talk()+line("A copy of older messages did not match, and was thrown away. No message is lost.")},"The server gave no author, or their account is gone. The line names nobody rather than guess."]]],
+["Mark everything read",[
+ ["Before",{pview:"list",side:{markAll:1}},"The double check sits on the Unread row: always drawn, on the phone too, and never on hover alone. <b>Built:</b> the command and its keys, Alt+Shift+A. <b>Missing:</b> anything to see or press."],
+ ["After",{pview:"list",side:{allRead:1},toast:["Everything is marked read."]},"Every space and every conversation, on all the devices of the user (<code>MURMURE-118</code>). There is no Undo, since the old positions are not kept."],
+ ["Nothing unread",{pview:"list",side:{allRead:1}},"The empty state: the control goes with the count."]]],
+["What changed, in the home",[
+ ["Changed",{home:homeL(1)},"A dot and a bolder name on a document someone changed since the last visit. <code>ambre-spec-residency.md</code> promises a badge, and no page draws one. See question 5: the event of today covers too few documents to draw this honestly."],
+ ["Read",{home:homeL(0)},"The dot goes when the document opens. Murmure keeps its own counts, so no channel ever shows here."]]]
 ];
 
 const S={s:0,k:0,device:matchMedia("(max-width:700px)").matches?"phone":"desktop",theme:"auto"};

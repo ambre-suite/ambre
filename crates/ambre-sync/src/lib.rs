@@ -119,6 +119,8 @@ mod membership_log;
 pub mod mock;
 /// A blind relay in memory, for tests that run without a server.
 pub mod mock_relay;
+/// Which numbers of the relay reached a document.
+mod numbers;
 /// The check of the peer registry entries a document folded (`AUTHOR-043`).
 mod peers;
 /// Compression and the cryptographic envelope of the three wire messages.
@@ -186,9 +188,8 @@ use document::CappedUpload;
 #[cfg(test)]
 use document::{APPLIED_WINDOW, MAX_EPHEMERAL_REMOTE_AUTHORS};
 use document::{
-    Existence, FallbackStart, GapRequest, HeldSnapshot, InitialReplay, LazyCreate, OpenedCheck,
-    PendingCheck, QUARANTINE_ALERT, QUARANTINE_LIMIT, StartBlob, SyncDocumentState, Unvouched,
-    trim_held,
+    Existence, FallbackStart, HeldSnapshot, InitialReplay, LazyCreate, OpenedCheck, PendingCheck,
+    QUARANTINE_LIMIT, StartBlob, SyncDocumentState, Unvouched, trim_held,
 };
 use event::{Reauth, SyncEvent};
 #[cfg(test)]

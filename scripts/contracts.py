@@ -278,6 +278,9 @@ RETIRED = {
     # block whole that a page could hold. The named row keeps that for a
     # block kept together and breaks any other where the page ends, as Word.
     "PROSE-149": "PROSE-075",
+    # Withheld the word of a readmitted author. No run showed the need, so the
+    # author's own confirmation follows the general rule again.
+    "AUTHOR-051": "AUTHOR-021",
 }
 
 # A finding that states no rule, and why. It is the `RETIRED` register applied to

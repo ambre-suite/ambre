@@ -52,6 +52,8 @@ pub mod typed_range;
 pub mod validation_form_state;
 /// The view of a sheet, which the launcher's frame host drives.
 pub mod view;
+/// The form state of the filter views of the context panel.
+pub mod view_form_state;
 
 pub use grid::TrameUiState;
 #[cfg(target_arch = "wasm32")]

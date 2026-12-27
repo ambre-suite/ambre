@@ -578,7 +578,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // `CHROME-424`).
     let sort_filter = move || {
         view! {
-            {super::data_panel::filter_views(data, on_data)}
+            {super::views_panel::filter_views(data, on_data)}
             <ActionFlow>
                 {move || {
                     shape
@@ -701,7 +701,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 panel::SORT_FILTER,
                 ambre_commands::tr!("Filter views"),
                 icondata::LuFunnel,
-                move || super::data_panel::filter_views(data, on_data),
+                move || super::views_panel::filter_views(data, on_data),
             )
         });
         let threads = shown.with(|keys| keys.contains(&panel::COMMENTS));

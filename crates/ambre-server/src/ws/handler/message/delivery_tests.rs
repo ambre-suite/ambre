@@ -149,6 +149,54 @@ async fn an_index_write_that_never_lands_leaves_the_whole_frame(pool: sqlx::PgPo
     forget(&state, doc_id).await;
 }
 
+/// `SRV-497`: the row of a delta is refused past every retry. No subscriber
+/// hears of it, its author is told that the relay failed, and what they sent
+/// behind it is dropped. Their client then sends it again: the spent clock is
+/// refused with the next one, and the delta lands under a new number. A replay
+/// holds it once, past the number that was lost.
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs postgres+redis; run with --features db"
+)]
+async fn a_delta_with_no_row_is_refused_and_lands_when_sent_again(pool: sqlx::PgPool) {
+    let stub = S3Stub::spawn([]).await;
+    let key = ed25519_dalek::SigningKey::from_bytes(&[58u8; 32]);
+    let (state, mut conn, doc_id) = writer(pool.clone(), &stub, &key).await;
+    let mut stream = listen(doc_id).await;
+    refuse_index_writes(&pool, 4).await;
+    let (tx, mut rx) = mpsc::channel::<StoredPayload>(8);
+    let lost = signed_update(&key, doc_id, 1, 16);
+
+    handle_update(&state, &mut conn, lost.clone(), &tx).await;
+    handle_update(&state, &mut conn, signed_update(&key, doc_id, 2, 16), &tx).await;
+    silent(&mut stream).await;
+    let sent = answers(&mut rx);
+    assert!(
+        matches!(sent.as_slice(), [WsServerMsg::DeltaRefused { signature, code, .. }]
+            if *signature == lost.signature && *code == RefusalCode::InternalError),
+        "{sent:?}"
+    );
+
+    conn.clock_fences.answer(doc_id, &lost.signature);
+    handle_update(&state, &mut conn, lost.clone(), &tx).await;
+    let sent = answers(&mut rx);
+    assert!(
+        matches!(sent.as_slice(), [WsServerMsg::ClockRefused { expected, .. }]
+            if expected.get() == 2),
+        "{sent:?}"
+    );
+    conn.clock_fences.answer(doc_id, &lost.signature);
+    let again = signed_update(&key, doc_id, 2, 16);
+    handle_update(&state, &mut conn, again.clone(), &tx).await;
+    let page = replayed(&replay(&state, &mut conn, doc_id).await);
+    assert!(
+        matches!(page.as_slice(), [d] if d.seq.get() == 2 && d.update == again),
+        "{page:?}"
+    );
+    forget(&state, doc_id).await;
+}
+
 /// `SRV-034`: a large delta whose object the store refuses keeps its frame in
 /// its index row, so a replay still delivers it. The row names no object, and
 /// the relay counts the refusal.
@@ -467,7 +515,7 @@ async fn unfence(state: &AppState, doc_id: Id<Document>) {
 async fn a_fenced_document_stores_and_sends_no_delta(pool: sqlx::PgPool) {
     let stub = S3Stub::spawn([]).await;
     let key = ed25519_dalek::SigningKey::from_bytes(&[57u8; 32]);
-    let (state, conn, doc_id) = writer(pool, &stub, &key).await;
+    let (state, mut conn, doc_id) = writer(pool, &stub, &key).await;
     let mut stream = listen(doc_id).await;
     let (tx, mut rx) = mpsc::channel::<StoredPayload>(8);
     let large = crate::hot_tail::INLINE_DELTA_MAX_SIZE
@@ -482,7 +530,7 @@ async fn a_fenced_document_stores_and_sends_no_delta(pool: sqlx::PgPool) {
         let update = signed_update(&key, doc_id, seq, len);
         let seq = Seq::<Relay>::new(seq);
         let timer = crate::metrics::Sequencing::start();
-        store_numbered(&state, &conn, update, seq, timer, &tx).await;
+        store_numbered(&state, &mut conn, update, seq, timer, &tx).await;
     }
 
     assert!(

@@ -27,6 +27,10 @@ impl ProseView {
     /// write over (`PROSE-UI-472` to `PROSE-UI-478`). Where the bar over them
     /// sits and what the sections show of them follow.
     pub(super) fn publish_table(&self) {
+        let place = self.state.place();
+        if self.annotations.place.get_untracked() != place {
+            self.annotations.place.set(place);
+        }
         let focus = self.state.table_focus();
         if self.annotations.table_focus.get_untracked() != focus {
             self.annotations.table_focus.set(focus);

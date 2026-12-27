@@ -79,6 +79,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "ambre-chart"
+version = "0.1.0"
+dependencies = [
+ "ambre-client-core",
+ "ambre-core",
+ "serde",
+]
+
+[[package]]
+name = "ambre-chart-codec"
+version = "0.1.0"
+dependencies = [
+ "ambre-chart",
+ "ambre-client-core",
+ "ambre-core",
+ "ambre-opc",
+]
+
+[[package]]
 name = "ambre-chrome"
 version = "0.1.0"
 dependencies = [
@@ -159,6 +178,7 @@ version = "0.1.0"
 dependencies = [
  "ambre-core",
  "loro",
+ "serde_json",
 ]
 
 [[package]]
@@ -192,6 +212,7 @@ dependencies = [
  "quick-xml",
  "serde",
  "thiserror 2.0.18",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -384,9 +405,9 @@ dependencies = [
  "ambre-draw",
  "ambre-pptx",
  "base64",
+ "fdeflate",
  "i_overlay",
  "icondata",
- "image",
  "js-sys",
  "kurbo",
  "leptos",
@@ -408,6 +429,7 @@ version = "0.1.0"
 dependencies = [
  "ambre-bus",
  "ambre-canvas",
+ "ambre-chart",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",
@@ -438,6 +460,8 @@ dependencies = [
 name = "ambre-xlsx"
 version = "0.1.0"
 dependencies = [
+ "ambre-chart",
+ "ambre-chart-codec",
  "ambre-client-core",
  "ambre-core",
  "ambre-opc",
@@ -2346,7 +2370,6 @@ dependencies = [
  "byteorder-lite",
  "moxcms",
  "num-traits",
- "png",
 ]
 
 [[package]]

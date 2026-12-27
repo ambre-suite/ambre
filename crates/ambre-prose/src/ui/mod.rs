@@ -90,6 +90,8 @@ pub mod print;
 pub mod probe;
 /// The paragraphs the view draws before the document answers.
 pub mod provisional;
+/// When the view asks for a count: of the document, and of the selection.
+pub mod recount;
 /// The picker of a cross reference, and the line under each one.
 pub mod references;
 /// What the Review view of the context panel holds, and what each act does.
@@ -118,6 +120,8 @@ pub mod toolbar;
 pub mod walk;
 /// The glyphs of one run, as the walk draws them.
 pub(crate) mod walk_run;
+/// Why a command cannot run where the caret is.
+pub mod why_off;
 /// The page zoom, through the one zoom engine.
 pub mod zoom;
 pub(crate) use highlight::answered_span;

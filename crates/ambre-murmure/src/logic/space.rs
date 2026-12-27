@@ -11,7 +11,7 @@ use crate::message::{CatalogPosition, CatalogueEntry, CategoryView};
 use ambre_bus::{Authored, ChannelTopic, Instant, Rank, SealedChannelKey, SpaceMark};
 use ambre_core::id::{Category, Channel, Document, Id, Space};
 use ambre_core::{
-    DeltaBytes, LoroPayloadRef, Name, Payload, PeerEntryBytes, SnapshotBytes, Validated,
+    DeltaBytes, LoroPayloadRef, Name, Payload, PeerEntryBytes, Relay, Seq, SnapshotBytes, Validated,
 };
 use loro::{ExportMode, LoroDoc, LoroValue, VersionVector};
 
@@ -121,24 +121,28 @@ impl SpaceState {
     }
 
     /// [`SpaceState::open`] from what an opening kept. A signed delta under a
-    /// PeerID another session registered is left out (`AUTHOR-037`).
+    /// PeerID another session registered is left out (`AUTHOR-037`). Returns
+    /// also the number of each delta left out since it waits on an operation
+    /// the space lacks (`AUTHOR-052`).
     ///
     /// # Errors
     /// As [`SpaceState::open`].
     pub(crate) fn open_kept(
         space_id: Id<Space>,
         kept: &[crate::logic::delta::Kept],
-    ) -> Result<Self, MurmureError> {
+    ) -> Result<(Self, Vec<Seq<Relay>>), MurmureError> {
         let document_id = space_id.document_id();
+        let mut waiting = Vec::new();
         let doc = schema::admit_space_with(space_id, |doc| {
-            crate::logic::delta::import_kept(
+            waiting = crate::logic::delta::import_kept(
                 doc,
                 kept,
                 document_id,
                 crate::logic::delta::Binary::Space,
-            )
+            )?;
+            Ok(())
         })?;
-        Ok(Self::opened(space_id, doc))
+        Ok((Self::opened(space_id, doc), waiting))
     }
 
     fn opened(space_id: Id<Space>, doc: LoroDoc) -> Self {

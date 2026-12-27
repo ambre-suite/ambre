@@ -1614,6 +1614,43 @@ fn a_space_delta_of_an_unnamed_signer_stops_the_snapshot() {
     assert_eq!(covered, ambre_core::Seq::<ambre_core::Relay>::new(1));
 }
 
+/// `AUTHOR-052`: a delta of a space waits on an operation nobody sent. Whether
+/// it arrives before the space opens or after, no snapshot covers it, so a
+/// reopen asks for it again. The user is told once, not per delta.
+#[test]
+fn a_space_delta_that_waits_stops_the_snapshot() {
+    let space_id = Id::<Space>::mint();
+    let document_id = space_id.document_id();
+    let peer = crate::test_peer();
+    let mut alice = SpaceState::create(space_id, &fit_name("Acme"), NOW).expect("create");
+    alice
+        .adopt_session(peer, ambre_core::Payload::from(&crate::test_entry(peer)))
+        .expect("adopt");
+    let first = alice.export_all().expect("export");
+    let deliver = |bob: &mut LogicState, delta: ambre_bus::SignedDelta| {
+        bob.handle_logic_event(LogicEvent::RemoteUpdate { document_id, delta });
+    };
+    for opened_first in [true, false] {
+        let (mut bob, ui, _sync) = harness();
+        bob.handle_logic_command(LogicCommand::OpenSpace { space_id });
+        deliver(&mut bob, crate::remote_delta(1, first.clone()));
+        if opened_first {
+            ready(&mut bob, document_id, Role::Editor);
+        }
+        for seq in [2, 3] {
+            deliver(&mut bob, crate::waiting_delta(seq, first.as_bytes()));
+        }
+        if !opened_first {
+            ready(&mut bob, document_id, Role::Editor);
+        }
+        let (_, covered) = bob
+            .route(|m| m.space_snapshot(document_id))
+            .expect("an open space");
+        assert_eq!(covered, ambre_core::Seq::<ambre_core::Relay>::new(1));
+        assert_eq!(crate::unreadable(drain(&ui)), [document_id]);
+    }
+}
+
 /// `AUTHOR-047`: the relay sends a client its own deltas back, and the first
 /// ones of a new space return before the directory is read. The document
 /// holds them, so they are no gap, and the snapshot covers them.

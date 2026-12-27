@@ -20,6 +20,11 @@ const TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     fr: "Entry",
 };
 
+const NO_TABLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "No table here",
+    fr: "No table here",
+};
+
 const fn entry(id: &'static str, home: Home) -> Command {
     Command {
         id: StaticKey::<Commands>::new(id),
@@ -74,15 +79,16 @@ async fn a_command_that_is_off_says_why_and_runs_nothing() {
     let away = RwSignal::new(true);
     let ran = RwSignal::new(Vec::new());
     let _mount = leptos::mount::mount_to(body(), move || {
+        let off = move |id: StaticKey<Commands>| {
+            (away.get() && id.as_str() == "t.table").then_some(NO_TABLE)
+        };
+        provide_context(ambre_chrome::PageAccess::new(&[]).with_off(Callback::new(off)));
         view! {
             <CreationBar
                 table=&TABLE
                 resolve=picture
                 on_command=Callback::new(move |id| ran.update(|r| r.push(id)))
                 cover=RwSignal::new(Default::default())
-                off=Some(Callback::new(move |id: StaticKey<Commands>| {
-                    (away.get() && id.as_str() == "t.table").then_some("No table here")
-                }))
             />
         }
     });

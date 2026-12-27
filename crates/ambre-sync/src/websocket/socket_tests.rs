@@ -380,7 +380,7 @@ fn a_held_inbound_reopens_only_on_release_and_catches_up() {
         DocType::Prose,
         crate::Existence::OnRelay,
     );
-    doc.last_seq = Seq::<Relay>::new(7);
+    doc.start_at(Seq::<Relay>::new(7));
     state.documents.insert(id, doc);
     state
         .session_nonces
@@ -443,7 +443,7 @@ fn a_reconnect_resubscribes_and_pulls_every_relay_document() {
             DocType::Trame,
             crate::Existence::OnRelay,
         );
-        doc.last_seq = Seq::<Relay>::new(last);
+        doc.start_at(Seq::<Relay>::new(last));
         state.documents.insert(id, doc);
         cursors.insert(id, Seq::<Relay>::new(last));
     }
@@ -568,7 +568,7 @@ fn with_relay_document() -> (
     let id = *state.documents.keys().next().unwrap();
     let doc = state.documents.get_mut(&id).unwrap();
     doc.existence = crate::Existence::OnRelay;
-    doc.last_seq = Seq::<Relay>::new(7);
+    doc.start_at(Seq::<Relay>::new(7));
     let (tx, wire) = ambre_bus::conduit::unbounded();
     state.set_mock_ws(tx);
     (state, rx, wire, id)
