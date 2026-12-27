@@ -7,6 +7,7 @@
 
 use ambre_chrome::commands::Key;
 use ambre_chrome::{ChoiceRow, ChoiceView, SegmentBar};
+use ambre_commands::{TitleWords, words};
 use ambre_core::index::Pos;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast as _;
@@ -48,22 +49,22 @@ impl Shows {
         }
     }
 
-    fn label(self, group: RefGroup) -> &'static str {
-        match self {
-            Self::Words if group == RefGroup::Figures => ambre_commands::tr!("Its caption"),
-            Self::Words => ambre_commands::tr!("Its text"),
-            Self::Page => ambre_commands::tr!(ctxt = "reference", "Page"),
-            Self::Number => ambre_commands::tr!(ctxt = "reference", "Number"),
-            Self::Own => ambre_commands::tr!("Own words"),
+    const fn label(self, group: RefGroup) -> TitleWords {
+        match (self, group) {
+            (Self::Words, RefGroup::Figures) => words!("Its caption"),
+            (Self::Words, _) => words!("Its text"),
+            (Self::Page, _) => words!(ctxt = "reference", "Page"),
+            (Self::Number, _) => words!(ctxt = "reference", "Number"),
+            (Self::Own, _) => words!("Own words"),
         }
     }
 }
 
-fn group_label(group: RefGroup) -> &'static str {
+const fn group_label(group: RefGroup) -> TitleWords {
     match group {
-        RefGroup::Headings => ambre_commands::tr!("Headings"),
-        RefGroup::Figures => ambre_commands::tr!("Figures"),
-        RefGroup::Notes => ambre_commands::tr!("Notes"),
+        RefGroup::Headings => words!("Headings"),
+        RefGroup::Figures => words!("Figures"),
+        RefGroup::Notes => words!("Notes"),
     }
 }
 
@@ -92,9 +93,9 @@ fn nothing_words(group: RefGroup, query: &str) -> String {
     }
 }
 
-fn word(label: &'static str) -> ChoiceView {
+fn word(label: TitleWords) -> ChoiceView {
     ChoiceView {
-        label: label.to_owned(),
+        label: ambre_commands::shown(&label).to_owned(),
         icon: None,
         reach: None,
         face: None,

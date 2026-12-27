@@ -265,12 +265,15 @@ impl ProseState {
             }
             self.spelling.stale.remove(&block);
             // The words of a code block are no words of a language
-            // (`PROSE-FEAT-515`).
+            // (`PROSE-FEAT-515`), and nobody sees a band no part draws
+            // (`PROSE-190`).
+            let tree = document::blocks(&self.doc);
+            let unseen = document::is_band(&tree, &block)
+                && !self.sections().iter().any(|part| part.bands.holds(&block));
             let text = self
                 .body_of(&block)
                 .filter(|_| {
-                    document::block_type_of(&document::blocks(&self.doc), &block)
-                        != Some(BlockType::CodeBlock)
+                    !unseen && document::block_type_of(&tree, &block) != Some(BlockType::CodeBlock)
                 })
                 .map(|body| body.to_string());
             let Some(text) = text else {

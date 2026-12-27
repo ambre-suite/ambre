@@ -7338,3 +7338,8 @@ ambre-prose | src/message/block.rs | crate::message::block | BlockType::ends_pag
 ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
 ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
 ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
+ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | nothing_words() | ret | String	free-text	the line an empty list of targets shows
+ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | nothing_words(query) | param | &str	free-text	what the user typed in the search field
+ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | row_label() | ret | String	free-text	the name of a target in the list, the user's words
+ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | words_of() | ret | String	free-text	the user's words of a block, on one line
+ambre-prose | src/message/annotation.rs | crate::message::annotation | RefTarget.words | field | String	free-text	user content

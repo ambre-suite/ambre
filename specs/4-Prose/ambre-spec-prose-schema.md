@@ -86,6 +86,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-187` | `INV` | A `wd` outside 0 to 72 points MUST read as 8.5 points. | this spec section 3 | `ambre_prose::logic::pictures::tests::an_unknown_wrap_reads_as_alone_and_is_kept` -- a command that names one is refused | none | verified |
 | `PROSE-188` | `INV` | An `ns` outside 0 to 9,999 MUST read as the nearest of the two. | this spec section 3 | `ambre_prose::logic::sections::tests::the_first_number_of_a_part_is_held_to_its_bounds` | none | verified |
 | `PROSE-189` | `INV` | A part that draws the bands of the part before MUST keep its own. | this spec section 5 | `ambre_prose::logic::sections::tests::the_bands_of_a_part_survive_the_switch` | none | verified |
+| `PROSE-190` | `INV` | No count, search, check of the spelling or export MUST read the text of a band no part draws. | this spec section 5; `PROSE-182` | `ambre_prose::logic::sections::tests::the_bands_of_a_deleted_break_are_read_by_nothing` -- the bands of a deleted break, which an undo brings back | none | verified |
 | `PROSE-146` | `INV` | The step from version 1 to version 2 MUST NOT change the style any block of the document resolves to. | this spec section 7; `PROSE-UI-266` | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_every_block_resolved_as_before` -- the styled document a version 1 build wrote, frozen in `fixtures/frozen/prose/`, opens at version 2 and resolves each run as the same generator does under version 2, every heading in the body font; `ambre_prose::logic::schema_shape::version_2_adds_the_optional_heading_font_and_moves_no_other_line` -- the frozen v2 shape is the v1 shape and one line, and a fresh document leaves the key absent | none | verified |
 
 * **Budget.** none: a format has no operation to budget. What opening, shaping and paginating a
@@ -93,10 +94,10 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and an image node holds a content hash, never the pixels
   (`features/ambre-spec-prose-images.md`).
-* **Verification.** 48 `verified`. The bump obligation splits in two. A key or a type moving is red
+* **Verification.** 49 `verified`. The bump obligation splits in two. A key or a type moving is red
   against the frozen shape, which a CI gate holds append-only. A meaning moving under an unchanged
-  key is red against the frozen reading (`SCHEMA-017`). The convergence rows each run a
-  two-peer test.
+  key is red against the frozen reading (`SCHEMA-017`). The convergence rows each run a two-peer
+  test.
   * The two annotation rows are held by the footnote, the first entry a command writes.
 
 ---

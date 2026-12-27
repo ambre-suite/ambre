@@ -5,8 +5,7 @@
 //! follows the edits of the others, and the reference lands where it stands.
 
 use ambre_core::index::{Len, Pos};
-use ambre_core::{Byte, Point, Px, Surface, View};
-use ambre_draw::{Consumed, DrawSurface, Line, Rect};
+use ambre_core::{Byte, Point, Px, View};
 
 use crate::logic::layout::ref_texts::BROKEN;
 use crate::logic::layout::run::{ParleyRunData, RunChar};
@@ -14,11 +13,7 @@ use crate::message::{
     CrossRefKind, CrossRefTarget, ProseCommand, ProseEvent, RefTarget, ResolvedCrossRef,
 };
 use crate::ui::highlight::{Highlight, HighlightKind};
-use crate::ui::paint::PagePalette;
 use crate::ui::state::{ProseUiState, SendResult};
-
-/// The dash and the gap of the line under a broken reference.
-const DASH: Px<Surface> = Px::<Surface>::new(3.0);
 
 /// The picker of a cross reference.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -138,31 +133,4 @@ pub(crate) fn mark(run: &ParleyRunData, marks: &mut Vec<Highlight>) {
             span: ambre_core::index::Span::<RunChar>::new(at, at + Len::<RunChar>::ONE),
         });
     }
-}
-
-/// Draw the line under one box of a reference: whole, or dashed when its
-/// target is gone. `No` for a highlight of another kind.
-pub(crate) fn underline(
-    surface: &mut dyn DrawSurface,
-    palette: &PagePalette,
-    kind: HighlightKind,
-    rect: &Rect,
-) -> Consumed {
-    let base = rect.y1 - 1.0;
-    let mut line = |from: f64, to: f64| {
-        let line = Line::new((from, base), (to, base));
-        surface.stroke_line(line, palette.highlight(kind), Px::<Surface>::new(1.0));
-    };
-    match kind {
-        HighlightKind::Reference => line(rect.x0, rect.x1),
-        HighlightKind::BrokenReference => {
-            let mut x = rect.x0;
-            while x < rect.x1 {
-                line(x, (x + DASH.get()).min(rect.x1));
-                x += DASH.get() * 2.0;
-            }
-        }
-        _ => return Consumed::No,
-    }
-    Consumed::Yes
 }
