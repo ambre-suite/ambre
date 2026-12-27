@@ -6810,6 +6810,15 @@ button.ambre-code-name:focus-visible {
     container-type: inline-size;
 }
 
+/* The count of a long selection is cut before a control leaves the band
+   (`PROSE-FEAT-522`). */
+.ambre-statusbar:has(> [data-reach="command:prose.view.headings"]) .statusbar-stats,
+.ambre-statusbar:has(> [data-reach="command:prose.view.headings"]) .statusbar-stats .stat {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* 1040 px less the padding of the band, which the query leaves out. */
 @container (max-width: 1020px) {
     /* An icon alone needs half the gap of the band. */

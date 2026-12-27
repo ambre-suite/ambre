@@ -40,6 +40,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-519` | `OBS` | On a phone, the menu of a selection MUST head its words and its characters. | this spec section 2, the count of a selection; `CHROME-605` | `ambre_app::shell::prose_entries::a_selection_shows_its_count_in_every_place_to_a_reader_too` -- wasm tier, from Ctrl with A, the head of the menu a phone shows as a sheet | none | verified |
 | `PROSE-FEAT-520` | `OBS` | A screen reader MUST hear the count of a selection once, when it arrives. | this spec section 2, the count of a selection; `CHROME-023` | `ambre_prose::ui::recount::tests::a_selection_of_cells_counts_its_rectangle`; `ambre_app::shell::prose_entries::a_selection_shows_its_count_in_every_place_to_a_reader_too` -- wasm tier, from Ctrl with A, the live region | none | verified |
 | `PROSE-FEAT-521` | `OBS` | A reader MUST get the count of their selection in the same places as a writer. | this spec section 2, the count of a selection; `CHROME-698` | `ambre_app::shell::prose_entries::a_selection_shows_its_count_in_every_place_to_a_reader_too` -- wasm tier, from Ctrl with A, by a reader | none | verified |
+| `PROSE-FEAT-522` | `OBS` | A long count MUST be cut before it pushes a control out of the status bar. | this spec section 2, the count of a selection; `PROSE-UI-564` | `ambre_app::shell::prose_status::tests::a_long_count_leaves_every_control_in_the_bar` -- wasm tier, under the shell stylesheet at three widths | none | verified |
 
 ### 1.2 The text changes
 
@@ -60,7 +61,7 @@ status values are normative in `ambre-spec-template.md`.
   delay below exists to keep off the keystroke path.
 * **Boundary.** none: the count is derived in the Logic thread from the document already there,
   and it reaches the chrome as an event.
-* **Verification.** 25 `verified`: host tests in `crates/ambre-prose`. `PROSE-FEAT-123` holds by the
+* **Verification.** 26 `verified`: host tests in `crates/ambre-prose`. `PROSE-FEAT-123` holds by the
   crate graph. `PROSE-FEAT-040` is held in the browser tier, where the page view publishes into the
   mounted slot.
 
@@ -128,7 +129,8 @@ The count shows in four places, for a writer and for a reader (`PROSE-FEAT-521`)
 | live region of a screen reader | `Selection: 8 words, 41 characters` (`PROSE-FEAT-520`) |
 
 Until the answer arrives, the head of the panel shows an ellipsis for a text and the cells alone for
-cells. The status bar shows the document alone.
+cells. The status bar shows the document alone. In a narrow bar an ellipsis cuts a long
+count, so each control keeps its place (`PROSE-FEAT-522`).
 
 **Where it goes.** One event, `WordCountUpdated`, declared in
 `features/ambre-spec-prose-engine.md section 3`. The view feeds it into the slot the shared status bar
