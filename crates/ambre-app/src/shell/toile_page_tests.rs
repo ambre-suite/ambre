@@ -63,7 +63,14 @@ pub(super) struct Page {
     /// The last frame the document served.
     pub(super) shown: Option<DisplayViewport>,
     /// The commands the document took, in order.
-    sent: Vec<ToileCommand>,
+    pub(super) sent: Vec<ToileCommand>,
+    /// How many commands left the page for another reader than the document.
+    pub(super) others: usize,
+    /// How many commands asked the document to change and changed nothing.
+    pub(super) idle: usize,
+    /// What the last frame drew on the canvas.
+    drawn: String,
+    commands: super::CommandPath,
     /// The documents the page opened and has not closed.
     pub(super) live: Vec<Id<Document>>,
     /// What follows the address, as the launcher polls it.
@@ -156,9 +163,10 @@ impl Page {
             outbox.clone(),
         )));
         crate::host::wire_pipe(&document(), &pipe, &host);
+        let commands = shell.commands();
         let mut keymap = Keymap::new();
         ambre_toile::chrome::bind_keys(&mut keymap);
-        crate::platform::install_command_keys(keymap, shell.commands());
+        crate::platform::install_command_keys(keymap, commands.clone());
         // An open waits for the inviters this account kept: none.
         let kept = crate::kept::KeptInviters::default();
         let ada = Id::<User>::mint();
@@ -188,6 +196,10 @@ impl Page {
             _listeners: listeners,
             shown: None,
             sent: Vec::new(),
+            others: 0,
+            idle: 0,
+            drawn: String::new(),
+            commands,
             live: Vec::new(),
             route,
             toile,
@@ -262,6 +274,7 @@ impl Page {
                 &mut self.cache,
                 &ambre_canvas::FrameStats::default(),
             );
+            self.drawn = format!("{:?}", surface.ops());
         }
         self.host.borrow_mut().publish_copy();
         self.take_commands()
@@ -270,6 +283,10 @@ impl Page {
     /// Hand the document what the page sent, and the page what it answers.
     fn take_commands(&mut self) -> bool {
         self.outbox.flush();
+        // The relay raises the notice of a reader who writes (`CHROME-700`).
+        if self.outbox.take_read_only_attempt() {
+            self.others += 1;
+        }
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
             let command = match command {
@@ -282,18 +299,24 @@ impl Page {
                     self.live.retain(|id| *id != document_id);
                     continue;
                 }
-                _ => continue,
+                _ => {
+                    self.others += 1;
+                    continue;
+                }
             };
             let Ok(command) = Embed::<ToileCommand>::project(command) else {
                 panic!("a command of a board");
             };
             took = true;
             self.sent.push(command.clone());
+            let writes = command.is_mutating();
             let outcome = if ToileState::conversion_family(&command).is_some() {
                 self.state.handle_conversion(command)
             } else {
                 self.state.handle_command(command)
             };
+            let changed = outcome.update.is_some() || !outcome.requests.is_empty();
+            self.idle += usize::from(writes && !changed);
             self.serve(outcome);
         }
         took
@@ -318,6 +341,16 @@ impl Page {
             wait(5).await;
             self.settle().await;
         }
+    }
+
+    /// Tell the page that the role of its user is now `role`.
+    pub(super) async fn give_role(&mut self, role: ambre_bus::Role) {
+        let event = UiEvent::DocumentRole {
+            document_id: self.id,
+            role,
+        };
+        self.commands.hear_roles(&event, &mut Default::default());
+        self.settle().await;
     }
 
     // -- What a user does ----------------------------------------------------
@@ -512,6 +545,30 @@ impl Page {
             }
         }
         out
+    }
+
+    /// What the canvas shows, as the last frame drew it.
+    pub(super) fn drawn(&self) -> &str {
+        &self.drawn
+    }
+
+    /// Join the first two rectangles by a straight arrow.
+    pub(super) async fn put_arrow(&mut self) {
+        let ids: Vec<_> = self.elements().into_iter().map(|e| e.id).collect();
+        let outcome = self.state.handle_command(ToileCommand::CreateConnector {
+            from: ids[0].clone(),
+            from_anch: ambre_toile::message::Anchor::Right,
+            to: ids[1].clone(),
+            to_anch: ambre_toile::message::Anchor::Left,
+            path_type: ambre_toile::message::PathType::Straight,
+            arrows: ambre_toile::message::EndCaps {
+                start: ambre_toile::message::Cap::Plain,
+                end: ambre_toile::message::Cap::Arrow,
+            },
+        });
+        self.answer(outcome.display);
+        self.settle().await;
+        self.sent.clear();
     }
 
     /// The commands sent since the last call that write, export or import.

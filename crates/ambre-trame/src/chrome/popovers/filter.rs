@@ -105,7 +105,7 @@ pub fn FilterPopover(
                     when=move || mode_is(FilterMode::Values)
                     fallback=move || view! {
                         <div class="ambre-filter-cond">
-                            <select on:change=move |ev| {
+                            <select aria-label=ambre_commands::tr!("Condition") on:change=move |ev| {
                                 let picked = event_target_value(&ev).parse::<usize>().ok();
                                 if let Some(&(op, _)) = picked.and_then(|i| FILTER_OPS.get(i)) {
                                     send(Msg::OperatorPicked(op));
@@ -126,7 +126,8 @@ pub fn FilterPopover(
                             </select>
                             <input
                                 type="text"
-                                placeholder="value"
+                                aria-label=ambre_commands::tr!("Value")
+                                placeholder=ambre_commands::tr!("Value")
                                 prop:value=move || form.with(|form| form.operand().to_owned())
                                 on:input=move |ev| send(Msg::OperandTyped(event_target_value(&ev)))
                             />

@@ -126,6 +126,7 @@ pub fn FormulaBar(
             type="text"
             id="ambre-formula-input"
             class="formula-input"
+            aria-label=ambre_commands::tr!("Content of the cell")
             node_ref=input_ref
             readonly=move || access.writing() == ambre_chrome::Writing::ReadOnly
             on:input=on_input

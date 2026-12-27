@@ -149,6 +149,10 @@ pub(crate) mod toile_snap;
 #[cfg(test)]
 #[path = "toile_text_bar_tests.rs"]
 mod toile_text_bar;
+/// The walk over every control of a board.
+#[cfg(test)]
+#[path = "toile_walk_tests.rs"]
+mod toile_walk;
 /// The browser-tier tests of each entry of a sheet, from its press.
 #[cfg(test)]
 #[path = "trame_entries_tests.rs"]
@@ -161,6 +165,10 @@ mod trame_page;
 #[cfg(test)]
 #[path = "trame_reader_tests.rs"]
 mod trame_reader;
+/// The walk over every control of a sheet.
+#[cfg(test)]
+#[path = "trame_walk_tests.rs"]
+mod trame_walk;
 /// The walk over every control of a page.
 #[cfg(test)]
 #[path = "walk_tests.rs"]
