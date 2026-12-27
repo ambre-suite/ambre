@@ -43,7 +43,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-292` | `OBS` | With text selected, the text section MUST show the font, the size beside a list of the place on the line, the style chips, four colour swatches with the page ink first, and the highlight. | `chrome-audit-2026-12-01.md section 4`; `CHROME-166`; `PROSE-UI-191`; this spec section 3, the values the owner ruled | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the order of the style chips, the four swatches and the write of one; `ambre_prose::tests::chrome_panel::superscript_subscript_and_clearing_reach_a_control_of_the_panel` -- wasm tier, the list reaches superscript and subscript | none | verified |
 | `PROSE-UI-293` | `OBS` | With text selected, the paragraph section MUST show the line spacing, and the left and first-line indents side by side, in the measure system of the document locale: centimetres, or inches under a region that measures in US units. | `chrome-audit-2026-12-01.md section 4`; `PROSE-UI-259`; this spec section 3, the values the owner ruled | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the indents read cm, then 0.5 in for 36 points under US units; `ambre_client_core::locale::tests::a_us_measure_region_reads_inches_and_any_other_the_metric_system`; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- the line spacing and the indents reached | none | verified |
 | `PROSE-UI-391` | `OBS` | The indents of the paragraph section MUST read in the unit of the ruler, whatever holds the focus. | `PROSE-UI-293`; `PROSE-UI-375` | `ambre_prose::tests::chrome_panel::a_caret_reads_the_indents_in_the_unit_of_the_ruler` -- wasm tier, a caret with no marks read: the indents read `in`, then `cm`, as the ruler does | none | verified |
-| `PROSE-UI-330` | `OBS` | Over text or a caret, the paragraph section MUST show the alignment as four icons, the three lists and two indent steps as icons, the line spacing, then the indents. | `CHROME-398`; `PROSE-UI-259` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, four alignment icons and the three lists and two steps as icons, the indents in cm; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- each writes its value | none | verified |
+| `PROSE-UI-668` | `OBS` | Over text or a caret, the paragraph section MUST show the space before and the space after the paragraphs, side by side and in points; each field MUST read empty where the paragraphs differ. | this spec section 3; `PROSE-UI-258` | `ambre_app::shell::prose_space::the_two_fields_set_the_space_of_a_paragraph` -- wasm tier, the two fields; `ambre_prose::logic::selection::tests::the_reading_reports_each_value_and_mixed_where_parts_disagree` | none | verified |
+| `PROSE-UI-330` | `OBS` | Over text or a caret, the paragraph section MUST show the alignment as four icons, the three lists and two indent steps as icons, the line spacing, the space, then the indents. | `CHROME-398`; `PROSE-UI-259` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, four alignment icons and the three lists and two steps as icons, the indents in cm; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- each writes its value | none | verified |
 | `PROSE-UI-406` | `OBS` | A list button of the paragraph section pressed over paragraphs that are all its list MUST make them body paragraphs; over any other selection, a mixed one included, it MUST make every paragraph its list. With no selection, it acts on the paragraph of the caret. | `PROSE-UI-330`; `PROSE-UI-189` | `ambre_prose::tests::chrome_panel::a_list_button_takes_its_list_off_a_paragraph_that_is_one` -- wasm tier, a numbered reading hands a body paragraph, a mixed one the numbered list, a bulleted one a body paragraph | none | verified |
 | `PROSE-UI-408` | `OBS` | A caret in a table cell MUST be read as a caret by the context panel, which names the table's place in the flow as its paragraph. | this spec section 3 | `ambre_prose::ui::paint::tests::a_caret_in_a_cell_is_a_caret_for_the_panel` | none | verified |
 | `PROSE-UI-409` | `OBS` | While the read of a new caret or selection is on its way, the context panel MUST keep the values it shows, and the format bar MUST show none of the old read. | this spec section 3; `PROSE-UI-258` | `ambre_prose::ui::input_tests::the_panel_keeps_its_values_until_the_next_read_arrives` | none | verified |
@@ -68,7 +69,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-300` | `OBS` | With text selected, a font, a size or a line spacing the selection does not name MUST read as the document's own, and a document spacing no choice offers MUST read as the default. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-258`; `PROSE-UI-261` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, Noto Serif, 11 and 1.1 where the selection names none; `ambre_prose::tests::chrome_panel::a_document_spacing_no_choice_offers_reads_as_the_default` -- wasm tier, 1.08 reads `Default` | none | verified |
 | `PROSE-UI-301` | `OBS` | With text selected, the highlight MUST close the colour row, after the text colour. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-295`; this spec section 3, the values the owner ruled | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, the highlight follows the swatches in one row | none | verified |
 | `PROSE-UI-348` | `OBS` | In the panel, a font size MUST name its unit, as `11 pt`. | this spec section 3; `PROSE-UI-300`; `CHROME-505`; this spec section 3, the values the owner ruled | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, the size of the document reads `11 pt` | none | verified |
-| `PROSE-UI-349` | `OBS` | In the panel, the lists and the indent steps MUST be two joined groups on one line, and the superscript and the subscript one joined group. | this spec section 3; `PROSE-UI-330`; this spec section 3, the values the owner ruled | `ambre_prose::tests::chrome_panel::the_lists_the_steps_and_the_scripts_join_their_icons` -- wasm tier | none | verified |
+| `PROSE-UI-349` | `OBS` | In the panel, the lists and the indent steps MUST be two joined groups in one row, and the superscript and the subscript one joined group. | this spec section 3; `PROSE-UI-330`; this spec section 3, the values the owner ruled | `ambre_prose::tests::chrome_panel::the_lists_the_steps_and_the_scripts_join_their_icons` -- wasm tier | none | verified |
 | `PROSE-UI-350` | `OBS` | `Ctrl+Space` and `Ctrl+\` MUST each clear the formatting of the selection, and the command MUST announce `Ctrl+Space`. | this spec section 3, the chords of clearing | `ambre_prose::ui::commands::tests::ctrl_space_and_ctrl_backslash_clear_the_formatting` -- both chords resolve to the command, and the command announces the first | none | verified |
 | `PROSE-UI-351` | `OBS` | Before a query, the palette of Prose MUST list first the commands this reader ran last, the most recent first. | this spec section 3; `CHROME-008`; `research/ambre-prose-v1-choices-study.md` section 9 | not built | unbuilt -- lands with the `Prose takes the behaviours its choice study settled` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `PROSE-UI-366` | `OBS` | A reader who ran no command MUST see the palette of Prose open on Bold, Italic, Underline, Link, Import a file, Export and Page setup, in that order. | this spec section 3; `CHROME-008` | `ambre_prose::ui::commands::tests::the_palette_opens_on_the_rows_of_the_mockup` | none | verified |
@@ -100,7 +101,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-398` | `POST` | A pick of a style of the document MUST give it to every paragraph, heading and list item of the selection, in one commit. | this spec section 3; `PROSE-UI-189`; `PROSE-UI-397` | `ambre_prose::logic::selection::tests::a_style_of_the_document_lands_on_every_block_of_the_selection` -- both blocks, and one undo takes them back | none | verified |
 | `PROSE-UI-396` | `FAIL` | A pick of a style that is no paragraph style of the document MUST write nothing. | this spec section 3; `PROSE-UI-398` | `ambre_prose::logic::selection::tests::a_style_of_the_document_lands_on_every_block_of_the_selection` -- a character style writes no delta | none | verified |
 | `PROSE-UI-190` | `POST` | A colour or size control MUST apply its value to the whole selection, and a value the registry refuses MUST be shown to the author. | this spec section 3; `PROSE-FEAT-022` | `ambre_prose::logic::selection::tests::a_colour_a_highlight_and_a_size_reach_the_whole_selection` -- a size past the cap is refused, and the document is left as it was; `ambre_app::shell::prose_entries::the_size_and_the_colour_controls_mark_the_whole_selection` | none | verified |
-| `PROSE-UI-259` | `POST` | An alignment, line spacing or indent control MUST write its property on every block the selection covers, and one undo MUST take it back. | this spec section 3; `CHROME-173` | `ambre_prose::logic::selection::tests::a_paragraph_property_over_two_blocks_is_one_undo_item`; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the alignment and the left indent each hand one paragraph write | none | verified |
+| `PROSE-UI-259` | `POST` | An alignment, line spacing, space or indent control MUST write its property on every block the selection covers, and one undo MUST take it back. | this spec section 3; `CHROME-173` | `ambre_prose::logic::selection::tests::a_paragraph_property_over_two_blocks_is_one_undo_item`; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the alignment and the left indent each hand one paragraph write; `ambre_app::shell::prose_space::the_two_fields_set_the_space_of_a_paragraph` -- wasm tier | none | verified |
 | `PROSE-UI-260` | `POST` | A list control MUST turn every paragraph of the selection into a list item, and the body control MUST turn each back, its text kept. | this spec section 3; `features/ambre-spec-prose-lists.md` | `ambre_prose::logic::selection::tests::a_selection_becomes_a_list_and_back` -- each direction is one undo item; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the List chip hands a bulleted list to the view | none | verified |
 | `PROSE-UI-264` | `FAIL` | A paragraph style the tree cannot hold where one block of the selection sits MUST refuse the whole command, and MUST write nothing. | this spec section 3; `PROSE-095` | `ambre_prose::logic::selection::tests::a_heading_inside_a_list_item_refuses_the_whole_command` | none | verified |
 | `PROSE-UI-265` | `POST` | Each write of the context panel MUST reach the document as one command over the selection of its pick. | this spec section 3; `PROSE-UI-098`; `CHROME-173` | `ambre_prose::ui::input_tests::each_panel_write_is_one_command_over_the_selection_and_one_undo_item` -- each of the eight writes, and one undo restores the document | none | verified |
@@ -184,7 +185,7 @@ status values are normative in `ambre-spec-template.md`.
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 106 `verified`, 1 `unimplemented`. Every row runs on the host against the view
+* **Verification.** 107 `verified`, 1 `unimplemented`. Every row runs on the host against the view
   state and the Logic thread, with no browser. The wasm tier adds the bar and the panel elements:
   their controls, their order and the value each hands to the view. The glyphs take the size, the
   font, the colour and the highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
@@ -268,7 +269,7 @@ keyboard chord invokes. That id resolves to one command of the plane
 | bold, italic, underline, strikethrough, inline code | `FormatSelection`, on the selected range, in one commit |
 | the link control | opens the address field; Enter sends `MarkSelection` with the `a` key, or with no value to take the link off |
 | the font, size, colour and highlight controls of the panel | `MarkSelection`, with the `ff`, `fs`, `fg` or `bg` key |
-| the alignment, line spacing and indent controls of the panel | `SetSelectionParagraph`, naming the one property |
+| the alignment, line spacing, space and indent controls of the panel | `SetSelectionParagraph`, naming the one property |
 | the paragraph style list, the heading, quote, body and list chips | `SetSelectionKind`, on every paragraph, heading and list item the selection covers |
 | the chord of a heading level | `ToggleSelectionHeading`, on the same blocks (`PROSE-UI-588`) |
 | the two indent steps of the panel | `IndentSelection`: a list item changes level, another block moves 36 pt of left indent (`PROSE-UI-267`) |
@@ -333,8 +334,11 @@ the panel shows it too (`PROSE-UI-535`). The text bar of the phone keeps its con
 sections of `research/mockups/shared-chrome.html` (`PROSE-UI-291`, `PROSE-UI-309` to `PROSE-UI-331`). A margin
 reads in centimetres. An indent reads in the measure system of the document locale, and inches
 under a region that measures in US units (`PROSE-UI-293`). Each length stores millimetres or
-points as before. The panel keeps the controls the
-mockup omits and another row requires (`PROSE-UI-295`).
+points as before. The panel keeps the controls the mockup omits and another row requires
+(`PROSE-UI-295`).
+
+The space before and after a paragraph reads in points, as Word shows it (`PROSE-UI-668`). Between
+two paragraphs the page keeps the larger of the two spaces.
 
 **The default styles fields.** Each field reads as the mockup does: its face, then the size or the
 weight it sets. The body field reads the size of every run no mark sizes, as `Noto Serif 11`. The
@@ -343,14 +347,16 @@ but the page draws its headings bold, and the field names what the page draws (`
 
 **The panel of the caret.** A caret shows the formatting, as Word, Docs and Pages apply it at the
 caret. The study
-`research/ambre-context-panel-study.md` (sections 6.1 and 7) gives the evidence. Three states
-pick the sections:
+`research/ambre-context-panel-study.md` (sections 6.1 and 7) gives the evidence. What holds
+the focus picks the sections:
 
 | State | Sections, in order | Rows |
 |---|---|---|
 | a selection of text | Paragraph style, Text, Paragraph, Actions folded, Format source folded | `PROSE-UI-311`, `PROSE-UI-312`, `PROSE-UI-331` |
 | a caret, no selection | the same, then Page folded | `PROSE-UI-309`, `PROSE-UI-310` |
 | the caret in a suggestion | Suggestion, then the sections of the caret | `PROSE-UI-317` |
+| a picture | Picture, then Page folded | `PROSE-UI-644` |
+| the caret in a table of contents | Table of contents, then Page folded | `PROSE-UI-639` |
 | nothing in focus | Page, then Default styles, both open | `PROSE-UI-253`, `PROSE-UI-291` |
 
 A caret or a selection in a table adds the sections of

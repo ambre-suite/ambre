@@ -56,6 +56,8 @@ pub struct ShapedLayout {
     /// The box, the alternative text and the caption of every picture of
     /// the window.
     pub pictures: HashMap<TreeID, Arc<PictureShape>>,
+    /// The name of every code block of the window (`PROSE-UI-678`).
+    pub codes: HashMap<TreeID, crate::message::CodeName>,
     /// The marker every list item of the window draws: a bullet or its
     /// number, which the view shapes in the item's style.
     /// The text of each list item's marker, with the style of the item and
@@ -194,6 +196,13 @@ impl ShapedLayout {
     #[must_use]
     pub fn with_pictures(mut self, pictures: HashMap<TreeID, Arc<PictureShape>>) -> Self {
         self.pictures = pictures;
+        self
+    }
+
+    /// The same layout, with the names of the code blocks of its window.
+    #[must_use]
+    pub fn with_codes(mut self, codes: HashMap<TreeID, crate::message::CodeName>) -> Self {
+        self.codes = codes;
         self
     }
 

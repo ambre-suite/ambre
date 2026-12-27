@@ -180,9 +180,9 @@ async fn a_reply_that_was_not_posted_is_kept() {
     assert_eq!(page.count(KEPT), 0);
 }
 
-/// `PROSE-UI-665`, `PROSE-UI-657`, `PROSE-UI-658`: Resolve takes a thread to
-/// its own list, where Reopen brings it back. With every thread resolved,
-/// nothing is left to review.
+/// `PROSE-UI-665`, `PROSE-UI-657`, `PROSE-UI-658`, `PROSE-FEAT-506`: Resolve
+/// takes a thread to its own list, which says who resolved it, and Reopen
+/// brings it back. With every thread resolved, nothing is left to review.
 #[wasm_bindgen_test]
 async fn a_thread_is_resolved_and_reopened_from_its_list() {
     let mut page = reviewed().await;
@@ -192,6 +192,8 @@ async fn a_thread_is_resolved_and_reopened_from_its_list() {
     let panel = page.texts(PANEL).join(" ");
     assert!(panel.contains("Nothing to review"), "{panel}");
     page.press_labelled(TAB, "Resolved 2").await;
+    let lines = page.texts(".ambre-review-thread .ambre-review-line");
+    assert_eq!(lines, ["Resolved by you", "Resolved by you"]);
     page.press_labelled(ACT, "Reopen").await;
     assert_eq!(page.texts(WORDS), ["Or half past?"]);
     let open = threads(&page)

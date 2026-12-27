@@ -6,11 +6,14 @@
 
 use ambre_chrome::{MenuEntry, MenuNote};
 use ambre_core::{Commands, StaticKey};
+use leptos::prelude::*;
 
+use super::ProseSignals;
 use crate::ui::annotate::SpellingMenu;
 use crate::ui::commands::{
-    COMMANDS, CONTEXT_MENU, COPY, CUT, DELETE_FOOTNOTE, MENU_CLIPBOARD, MENU_GROUP_ENDS, NOTE_MENU,
-    SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
+    COMMANDS, CONTENTS_MENU, CONTEXT_MENU, COPY, CUT, DELETE_FOOTNOTE, MENU_CLIPBOARD,
+    MENU_GROUP_ENDS, NOTE_MENU, PICTURE_MENU, SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU,
+    spelling_rows,
 };
 use crate::ui::panel::TableFocus;
 
@@ -97,6 +100,44 @@ pub fn context_entries(
         MenuSelection::Caret => MenuNote::ClipboardOnly,
     }));
     entries
+}
+
+/// The entries of the context menu over a block with a menu of its own
+/// (`PROSE-UI-640`, `PROSE-UI-645`). The clipboard comes first, then the
+/// entries of `menu`. The delete ends the list.
+fn block_entries(menu: &[StaticKey<Commands>], selection: MenuSelection) -> Vec<MenuEntry> {
+    let mut entries = command_entries(&MENU_CLIPBOARD, selection);
+    entries.push(MenuEntry::separator());
+    entries.extend(command_entries(menu, selection));
+    entries.insert(entries.len() - 1, MenuEntry::separator());
+    entries.push(MenuEntry::note(MenuNote::AfterClipboard));
+    entries
+}
+
+/// The entries of the page's context menu, by what holds the focus
+/// (`CHROME-214`, `CHROME-355`).
+///
+/// A misspelled word under the pointer or the caret heads the menu with its
+/// spelling group (`CHROME-634`). In a cell, the commands of the table end the
+/// menu.
+#[must_use]
+pub fn page_entries(signals: ProseSignals) -> Vec<MenuEntry> {
+    let (selection, contents, picture) = signals.toolbar.with(|bar| {
+        let selection = if bar.visible() {
+            MenuSelection::Text
+        } else {
+            MenuSelection::Caret
+        };
+        (selection, bar.contents, bar.picture)
+    });
+    // Cut and copy act on the selected picture, with no text selected.
+    if picture.is_some() {
+        return block_entries(&PICTURE_MENU, MenuSelection::Text);
+    }
+    if contents.is_some() {
+        return block_entries(&CONTENTS_MENU, MenuSelection::Caret);
+    }
+    signals.menu_entries(selection)
 }
 
 /// The entries of the context menu in a note: those of the page, then the

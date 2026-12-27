@@ -185,6 +185,22 @@ fn suggestions_asked_before_an_unseen_insertion_are_those_of_the_word() {
     )));
 }
 
+/// `PROSE-FEAT-515`: the check reads no word of a code block, and still reads
+/// the paragraph beside it.
+#[test]
+fn the_words_of_a_code_block_are_not_checked() {
+    let (mut state, ids) = document(Some("en"), &["I recieve it."]);
+    let code = append(
+        &mut state,
+        BlockInit::CodeBlock { lang: None },
+        "let recieve = teh;",
+    );
+    state.layout_event();
+    let events = pass(&mut state);
+    assert_eq!(underlined(&events, ids[0]), Some(vec![(2, 9)]));
+    assert_eq!(underlined(&events, code).unwrap_or_default(), Vec::new());
+}
+
 /// `PROSE-FEAT-109`, `PROSE-FEAT-110`: a correction replaces the word as an
 /// ordinary edit, and a range that names no error is refused untouched.
 #[test]

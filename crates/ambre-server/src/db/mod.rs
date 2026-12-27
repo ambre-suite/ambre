@@ -90,7 +90,8 @@ pub use content::{
     Deltas, DigestPin, MediaErase, SignedConfirmation, SnapshotStatus, Snapshots, confirm_snapshot,
     create_snapshot, delete_snapshot, document_holds_media, drop_pending_snapshot,
     erase_media_claim, find_compactable_snapshots, get_latest_snapshot, get_reference_snapshot,
-    get_snapshot, insert_media, pin_upload_digest, served_horizon, standing_snapshots,
+    get_snapshot, insert_media, outlives_its_member, pin_upload_digest, served_horizon,
+    standing_snapshots,
 };
 use decode::{
     PgId, PgKey, PgOptBytes, PgOptId, PgOptSeq, PgOptState, PgTimeLeft, decode_clock,

@@ -90,7 +90,7 @@ ambre_core::define_flag! {
     }
 
     /// Whether the document changed since the view last ticked.
-    enum Changed {
+    pub(super) enum Changed {
         /// No change arrived.
         Unchanged,
         /// A change arrived, and a recount is owed.
@@ -249,9 +249,9 @@ pub struct ProseUiState {
     /// What the next Tab does: edit the page, or leave it after an Escape
     /// (`PROSE-UI-370`).
     pub(crate) tab_key: crate::ui::input::TabKey,
-    /// A drag of a picture handle in flight. It writes nothing until the
-    /// release (`PROSE-UI-244`).
-    pub(crate) picture_resize: Option<crate::ui::picture_handles::PictureResize>,
+    /// The picture side or the column edge a drag pulls. It writes nothing
+    /// until the release (`PROSE-UI-244`, `PROSE-UI-669`).
+    pub(crate) pulled: crate::ui::column_edge::Pulled,
     /// A drag in flight: its anchor is frozen while it lasts (`PROSE-UI-152`).
     pub(crate) dragging: Option<(BlockId, Pos<DocChar>)>,
     /// The selection an Escape dismissed the format bar over. The bar stays
@@ -318,9 +318,11 @@ pub struct ProseUiState {
     /// caret and sends nothing until the composition ends (`PROSE-UI-142`).
     pub(crate) composing: String,
     /// A change arrived since the last tick.
-    changed: Changed,
+    pub(super) changed: Changed,
     /// When the text was last seen changing, while a recount is owed.
-    quiet_since: Option<Instant<PageLoad>>,
+    pub(super) quiet_since: Option<Instant<PageLoad>>,
+    /// The count of the selected text, asked and answered (`CHROME-241`).
+    pub(crate) selected_text: super::recount::SelectedText,
     /// The number of the last change this view did not draw and applied.
     pub(crate) seen: ambre_core::Seq<crate::message::TextChangeSeq>,
     /// The number last handed back in a [`ProseCommand::Sync`].
@@ -545,6 +547,11 @@ impl ProseUiState {
                 focus,
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
+            ProseEvent::SelectionCounted {
+                anchor,
+                focus,
+                count,
+            } => self.take_selection_count((*anchor, *focus), *count),
             ProseEvent::BlockKind { block_id, seat } => self.kind_told = Some((*block_id, *seat)),
             ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {
@@ -772,25 +779,6 @@ impl ProseUiState {
             }
         }
         self.follow_start(start);
-    }
-
-    /// Advance the recount clock by one frame, and answer the recount when
-    /// one is due (`PROSE-FEAT-124`).
-    ///
-    /// A frame that saw a change restarts the wait, so a run of changes costs
-    /// one recount, [`RECOUNT_DELAY`] after the last of them. The caller
-    /// sends the command it gets back.
-    pub fn tick(&mut self, now: Instant<PageLoad>) -> Option<ProseCommand> {
-        if std::mem::take(&mut self.changed) == Changed::Changed {
-            self.quiet_since = Some(now);
-            return None;
-        }
-        let since = self.quiet_since?;
-        if now - since < RECOUNT_DELAY {
-            return None;
-        }
-        self.quiet_since = None;
-        Some(ProseCommand::CountWords)
     }
 }
 

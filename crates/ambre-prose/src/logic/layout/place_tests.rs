@@ -39,6 +39,7 @@ pub(super) fn text(n: i32, lines: u32) -> MeasuredBlock {
         text_len: None,
         table: None,
         picture: None,
+        code: None,
         list: None,
     }
 }
@@ -60,6 +61,7 @@ pub(super) fn of_type(n: i32, kind: BlockType, height_px: f32) -> MeasuredBlock 
         text_len: None,
         table: None,
         picture: None,
+        code: None,
         list: None,
     }
 }

@@ -34,7 +34,8 @@ use crate::host::{AppView, FrameHost};
 
 /// The faces the tests of the page lay text out with. The runner serves the
 /// root of this crate, so each is fetched as the application fetches it.
-const FACES: [&str; 3] = [
+const FACES: [&str; 4] = [
+    "/fonts/DejaVuSansMono.ttf",
     "/fonts/NotoSans-Regular.ttf",
     "/fonts/NotoSerif-Regular.ttf",
     "/fonts/NotoSerif-Bold.ttf",

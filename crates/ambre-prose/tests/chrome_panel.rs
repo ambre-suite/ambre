@@ -12,6 +12,10 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+/// The controls that leave the context panel, for the three applications.
+#[path = "../../ambre-chrome/tests/support/panel_edge.rs"]
+mod panel_edge;
+
 use ambre_bus::UiEvent;
 use ambre_bus::{Authored, Instant};
 use ambre_core::id::{Comment, Document, Id};
@@ -274,6 +278,7 @@ async fn the_format_bar_announces_the_registry_labels() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_in_container(
@@ -516,6 +521,7 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_prose_panel(signals);
@@ -580,6 +586,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_prose_panel(signals);
@@ -1130,6 +1137,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let panel = mount_prose_panel(signals);
@@ -1214,6 +1222,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     leptos::task::tick().await;
@@ -1346,6 +1355,7 @@ fn selection_with(signals: ProseSignals, values: ambre_prose::message::Selection
         }),
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
 }
@@ -2013,8 +2023,8 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
     ));
 }
 
-/// `PROSE-UI-349`: the lists and the indent steps are two joined groups on
-/// one line, and the superscript and the subscript one joined group.
+/// `PROSE-UI-349`: the lists and the indent steps are two joined groups in
+/// one row, and the superscript and the subscript one joined group.
 #[wasm_bindgen_test]
 async fn the_lists_the_steps_and_the_scripts_join_their_icons() {
     use ambre_prose::ui::panel;
@@ -2129,88 +2139,22 @@ async fn a_caret_reads_the_indents_in_the_unit_of_the_ruler() {
     root.remove();
 }
 
-/// The controls that leave the panel on its right side. A section grows with
-/// a row too wide for it, so the edge is the one of the list that scrolls.
-fn past_the_edge(list: &web_sys::Element) -> Vec<String> {
-    let edge = list.get_bounding_client_rect().left() + f64::from(list.client_width());
-    let held = list
-        .query_selector_all(".ambre-ctx-section-body *")
-        .unwrap();
-    (0..held.length())
-        .filter_map(|at| held.item(at)?.dyn_into::<web_sys::Element>().ok())
-        .filter_map(|held| {
-            let past = held.get_bounding_client_rect().right() - edge;
-            let label = held.get_attribute("aria-label")?;
-            (past > 0.5).then(|| format!("{label:?} by {past:.0} px"))
-        })
-        .collect()
-}
-
-/// `CHROME-720`: no row of the panel leaves it sideways, at the default
-/// width and at the narrowest, in each language.
+/// `CHROME-720`: no control of the panel leaves it sideways, with text
+/// selected and with none.
 #[wasm_bindgen_test]
 async fn no_row_of_the_panel_leaves_it_sideways() {
-    use ambre_chrome::commands::Locale;
-    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
-    const STYLES: &str = include_str!("../../ambre-app/styles.css");
-    const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
-    let mut seen = Vec::new();
     use ambre_prose::ui::panel::TextSelected;
-    for (locale, width, held) in Locale::ALL.into_iter().flat_map(|locale| {
-        [
-            (locale, PanelWidth::DEFAULT, TextSelected::Held),
-            (locale, PanelWidth::MIN, TextSelected::Held),
-            (locale, PanelWidth::MIN, TextSelected::default()),
-        ]
-    }) {
-        ambre_chrome::set_language(locale);
-        let frame: web_sys::HtmlIFrameElement = document()
-            .create_element("iframe")
-            .unwrap()
-            .dyn_into()
-            .unwrap();
-        frame
-            .set_attribute("style", "width:1280px;height:900px;border:0")
-            .unwrap();
-        document().body().unwrap().append_child(&frame).unwrap();
-        let inner = frame.content_document().unwrap();
-        for css in [TOKENS, STYLES] {
-            let sheet = inner.create_element("style").unwrap();
-            sheet.set_text_content(Some(css));
-            inner.head().unwrap().append_child(&sheet).unwrap();
-        }
-        let signals = ProseSignals::new();
-        signals.toolbar.update(|bar| bar.held = held);
-        let handle = mount_to(inner.body().unwrap(), move || {
-            let content = chrome::prose_panel(signals);
-            let prefs = PanelPrefs::new(DockSide::Right, width, Fold::Open);
-            view! {
-                <div class="ambre-body" style="display:flex;height:900px">
-                    <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
-                </div>
-            }
+    let mut past = Vec::new();
+    for (case, held) in [
+        ("text selected", TextSelected::Held),
+        ("nothing selected", TextSelected::default()),
+    ] {
+        let found = panel_edge::past_the_edge(case, move || {
+            let signals = ProseSignals::new();
+            signals.toolbar.update(|bar| bar.held = held);
+            chrome::prose_panel(signals)
         });
-        leptos::task::tick().await;
-        let heads = inner
-            .query_selector_all(".ambre-ctx-section[data-folded=\"true\"] .ambre-ctx-section-head")
-            .unwrap();
-        for at in 0..heads.length() {
-            let head: web_sys::HtmlElement = heads.item(at).unwrap().dyn_into().unwrap();
-            head.click();
-        }
-        leptos::task::tick().await;
-        let list = inner
-            .query_selector(".ambre-ctx-sections")
-            .unwrap()
-            .unwrap();
-        assert!(list.client_width() > 200, "the panel is laid out");
-        let past = past_the_edge(&list);
-        if !past.is_empty() {
-            seen.push(format!("{locale:?} {}: {past:?}", list.client_width()));
-        }
-        drop(handle);
-        frame.remove();
+        past.extend(found.await);
     }
-    ambre_chrome::set_language(Locale::En);
-    assert!(seen.is_empty(), "{}", seen.join("\n"));
+    assert!(past.is_empty(), "{}", past.join("\n"));
 }

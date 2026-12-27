@@ -205,6 +205,7 @@ async fn a_phone_format_bar_shows_its_field_alone() {
             values: None,
             held: ambre_prose::ui::panel::TextSelected::Held,
             picture: None,
+            contents: None,
             copying: ambre_prose::ui::format_copy::FormatCopy::Off,
         });
         let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
@@ -252,6 +253,7 @@ async fn a_format_bar_near_an_edge_of_the_window_stays_whole_in_it() {
             values: None,
             held: ambre_prose::ui::panel::TextSelected::Held,
             picture: None,
+            contents: None,
             copying: ambre_prose::ui::format_copy::FormatCopy::Off,
         });
         let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
@@ -629,6 +631,7 @@ async fn a_phone_sheet_holds_the_style_section_and_the_edit_view() {
         }),
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let sheet = RwSignal::new(PhoneSheet::Closed);
@@ -685,5 +688,25 @@ async fn a_phone_sheet_holds_the_style_section_and_the_edit_view() {
     leptos::task::tick().await;
     assert_eq!(heads(&inner).first().map(String::as_str), Some("Style"));
     drop(handle);
+    frame.remove();
+}
+
+/// `CHROME-721`: the text bar of Prose and the one of Toile stay a hair
+/// short of opaque over the canvas. A browser with no GPU blanks the top of
+/// a canvas under an opaque one.
+#[wasm_bindgen_test]
+fn the_bar_over_the_canvas_is_a_hair_short_of_opaque() {
+    let (frame, inner) = styled_frame(370);
+    for class in ["ambre-prose-text-bar", "ambre-selbar toile-text-bar"] {
+        let bar = inner.create_element("div").unwrap();
+        bar.set_attribute("class", class).unwrap();
+        bar.set_attribute("data-sheet", "closed").unwrap();
+        inner.body().unwrap().append_child(&bar).unwrap();
+        let style = frame.content_window().unwrap().get_computed_style(&bar);
+        let read = |name| style.clone().unwrap().unwrap().get_property_value(name);
+        assert_eq!(read("position").unwrap(), "fixed", "{class}: the phone bar");
+        let opacity: f64 = read("opacity").unwrap().parse().unwrap();
+        assert!((0.99..1.0).contains(&opacity), "{class}: {opacity}");
+    }
     frame.remove();
 }

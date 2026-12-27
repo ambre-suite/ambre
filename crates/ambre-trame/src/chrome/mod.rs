@@ -82,6 +82,8 @@ mod status;
 mod style;
 /// The bar of an open filter view, above the grid.
 mod view_bar;
+/// The filter views section of the panel.
+mod views_panel;
 
 pub use cell_list::CellListPopover;
 pub use commands::{

@@ -207,6 +207,7 @@ async fn the_format_bar_follows_its_anchor_and_reports_each_mark() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     leptos::task::tick().await;
@@ -223,6 +224,7 @@ async fn the_format_bar_follows_its_anchor_and_reports_each_mark() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     leptos::task::tick().await;
@@ -246,6 +248,7 @@ async fn a_control_press_hands_its_command_back_and_keeps_the_focus() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_in_container(
@@ -762,6 +765,7 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_in_container(move || {
@@ -963,6 +967,7 @@ fn a_selection(active: Option<ActiveMarks>) -> ToolbarState {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     }
 }

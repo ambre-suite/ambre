@@ -12,6 +12,10 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+/// The controls that leave the context panel, for the three applications.
+#[path = "../../ambre-chrome/tests/support/panel_edge.rs"]
+mod panel_edge;
+
 use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
 use ambre_core::index::Pos;
 use ambre_core::{Count, PrintLength, Pt};
@@ -694,4 +698,32 @@ async fn each_shared_cell_pick_reaches_the_page_as_one_table_edit() {
         ]
     );
     root.remove();
+}
+
+/// `CHROME-720`: no control of the table sections leaves the panel sideways.
+#[wasm_bindgen_test]
+async fn no_row_of_the_table_sections_leaves_the_panel_sideways() {
+    let cells = TableFocus::Cells {
+        cells: n(4),
+        rows: n(2),
+        cols: n(2),
+    };
+    let table = TableFocus::Table {
+        rows: n(4),
+        cols: n(3),
+    };
+    let mut past = Vec::new();
+    for (case, focus) in [
+        ("a caret", TableFocus::Caret),
+        ("cells", cells),
+        ("a table", table),
+    ] {
+        let found = panel_edge::past_the_edge(case, move || {
+            let signals = ProseSignals::new();
+            in_a_table(signals, focus);
+            chrome::prose_panel(signals)
+        });
+        past.extend(found.await);
+    }
+    assert!(past.is_empty(), "{}", past.join("\n"));
 }

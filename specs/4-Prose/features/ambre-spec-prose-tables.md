@@ -32,6 +32,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-411` | `OBS` | A cell's border MUST be drawn whole on its four sides: the clip of a table MUST reach past its top and its left edge as it does past its right and its bottom. | this spec section 3; `PROSE-UI-181` | `ambre_prose::ui::paint::tests::a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip` | none | verified |
 | `PROSE-FEAT-369` | `OBS` | A row taller than the room left on its page MUST be cut between two lines, at a height that cuts no line of any of its cells, and run on to the next page. A note called from a row MUST land on the page the row starts on. A row a merged cell spans is cut at its top alone. | this spec section 3 | `ambre_prose::ui::paint::tests::a_row_taller_than_a_page_runs_on_to_the_next`; `::a_note_in_a_row_after_a_cut_one_lands_on_its_rows_page` | none | verified |
 | `PROSE-156` | `INV` | A region MUST resolve to no rectangle when a row of it holds no cell at its right edge. | this spec section 3; `PROSE-FEAT-253` | `ambre_prose::logic::tables::tests::a_region_over_a_ragged_table_resolves_to_nothing` -- a ragged table of five thousand rows, and a region every row backs | none | verified |
+| `PROSE-UI-670` | `OBS` | A drag of the edge of a column MUST show the width the release sets, in the unit of the ruler. | this spec section 3; `PROSE-UI-375` | `ambre_app::shell::prose_space::a_drag_of_an_edge_shows_the_width_and_sets_it` -- wasm tier | none | verified |
+| `PROSE-UI-675` | `OBS` | The pointer MUST read as a resize where a press takes the edge of a column. | this spec section 3 | `ambre_prose::ui::column_edge::tests::the_pointer_shows_where_a_press_takes_an_edge`; `ambre_app::shell::prose_space::a_drag_of_an_edge_shows_the_width_and_sets_it` -- wasm tier | none | verified |
 | `PROSE-159` | `INV` | The resolution of the regions of a table MUST cost each region the rows it covers, not the regions resolved before it. | this spec section 3; `PROSE-FEAT-254`; `PROSE-156` | `ambre_prose::logic::tables::tests::many_regions_resolve_as_the_pairwise_rule` -- twenty thousand regions over two hundred rows: the diagonal stands, and each region over it drops | none | verified |
 
 ### 1.2 Insert a row or a column
@@ -59,9 +61,15 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-580` | `POST` | The release of a drag on the edge of a column MUST set the width of that column. | this spec section 4 | not built | unbuilt -- lands with the `The space of a paragraph and the width of a column` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-239` | `POST` | A resize MUST rewrite the width entry of the column it names. | this spec section 3 | `ambre_prose::logic::tables::tests::a_resize_rewrites_one_width_and_nothing_else` | none | verified |
-| `PROSE-FEAT-240` | `FRAME` | A resize MUST NOT change the number of width entries, the width of another column, or the text of any cell. | this spec section 3 | `ambre_prose::logic::tables::tests::a_resize_rewrites_one_width_and_nothing_else` | none | verified |
+| `PROSE-UI-580` | `POST` | The release of a drag on the edge of a column MUST set the width of that column. | this spec section 4 | `ambre_prose::ui::column_edge::tests::the_release_of_a_drag_sets_the_width_of_the_column`; `::the_edge_at_the_end_of_a_table_changes_its_width`; `ambre_app::shell::prose_space::a_drag_of_an_edge_shows_the_width_and_sets_it` -- wasm tier, from the pointer | none | verified |
+| `PROSE-FEAT-239` | `POST` | A resize MUST rewrite the width entry of the column it names. | this spec section 3 | `ambre_prose::logic::tables::tests::a_resize_takes_its_width_from_the_next_column` | none | verified |
+| `PROSE-FEAT-507` | `POST` | A resize MUST give the change of width to the next column, so the table keeps its width; the last column MUST change alone. | this spec section 3 | `ambre_prose::logic::tables::tests::a_resize_takes_its_width_from_the_next_column` | none | verified |
+| `PROSE-UI-671` | `POST` | A drag MUST stop when a column it changes is one centimetre wide, and when the table fills the text column. | this spec section 3; `PROSE-FEAT-406`; `PROSE-FEAT-422` | `ambre_prose::ui::column_edge::tests::a_drag_stops_at_the_narrowest_column_and_at_the_margin` | none | verified |
+| `PROSE-UI-673` | `POST` | Escape MUST end a drag of an edge, and the column MUST keep its width. | this spec section 3 | `ambre_prose::ui::column_edge::tests::escape_leaves_the_width_as_it_was` | none | verified |
+| `PROSE-UI-669` | `FRAME` | A drag of an edge MUST write nothing before its release. | this spec section 3 | `ambre_prose::ui::column_edge::tests::the_release_of_a_drag_sets_the_width_of_the_column` | none | verified |
+| `PROSE-FEAT-240` | `FRAME` | A resize MUST NOT change the number of width entries, the width of a column other than the named one and the next, or the text of any cell. | this spec section 3 | `ambre_prose::logic::tables::tests::a_resize_takes_its_width_from_the_next_column` | none | verified |
+| `PROSE-UI-672` | `FRAME` | A press of a user who only reads MUST NOT take the edge of a column. | this spec section 3; `PROSE-UI-580` | `ambre_prose::ui::column_edge::tests::a_reader_takes_no_edge` | none | verified |
+| `PROSE-UI-674` | `FRAME` | A tap of a finger MUST NOT take the edge of a column. | this spec section 3 | `ambre_prose::ui::column_edge::tests::a_finger_takes_no_edge` | none | verified |
 
 ### 1.5 Merge cells
 
@@ -131,10 +139,10 @@ status values are normative in `ambre-spec-template.md`.
   measurement, and `features/ambre-spec-prose-pagination.md section 2` owns it.
 * **Boundary.** none of its own: a cell is a block like any other, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 57 `verified`, 1 `unimplemented`: every command and the painter are built and
-  tested in `crates/ambre-prose`. `PROSE-FEAT-017`, `-050` and `-230` run on two peers that merge
-  their deltas; the rest a single writer reaches. `PROSE-009` also holds by the schema: a stored
-  span would be a key in its table, and it has none.
+* **Verification.** 66 `verified`. every row is `verified`: every command and the painter are built
+  and tested in `crates/ambre-prose`. `PROSE-FEAT-017`, `-050` and `-230` run on two peers that
+  merge their deltas; the rest a single writer reaches. `PROSE-009` also holds by the schema: a
+  stored span would be a key in its table, and it has none.
 
 ---
 
@@ -203,6 +211,18 @@ positional.
 
 A row insert and a row delete follow the same five steps, without the width list.
 
+**What a resize does.** The column takes the width, and the next column gives it
+(`PROSE-FEAT-507`). So the edge moves alone, and the table keeps its width. The edge at the end of
+the table has no next column. There the table grows or shrinks, up to the text column
+(`PROSE-UI-671`).
+
+A centred table grows on both sides, so its last column takes twice the distance
+of the pointer. A table at the right margin has no edge to drag at its end.
+
+The drag draws the edge and its width, and the release writes once (`PROSE-UI-669`). A drag ends
+when a peer changes the width of one of its columns. A finger scrolls and writes in a cell, so it
+takes no edge (`PROSE-UI-674`): the width field of the panel serves a phone.
+
 **What a merge does, in order:**
 
 1. resolve the two corners, then the covered set: every cell of the rectangle except the anchor.
@@ -258,7 +278,8 @@ structure; that one owns the page.
 | Tab in a cell, outside a list item | the next cell in reading order, its content selected (`PROSE-UI-567`, `PROSE-UI-569`) |
 | Shift with Tab in a cell, outside a list item | the previous cell, wrapping to the end of the row above (`PROSE-UI-568`) |
 | Tab in the last cell | a new row, and the caret in its first cell (`PROSE-UI-572`) |
-| a drag on a column edge | resizes that column, on release (`PROSE-UI-580`) |
+| a drag on a column edge, with the mouse | resizes that column, on release (`PROSE-UI-580`) |
+| Escape during that drag | leaves the width as it was (`PROSE-UI-673`) |
 | the merge entry of the table menu | merges the selected cells, or reports why it refused (`PROSE-FEAT-046`, `PROSE-FEAT-047`) |
 | the unmerge entry | splits the region the caret sits in (`PROSE-FEAT-245`) |
 | a row or column entry of the table menu | inserts or deletes at the caret's row or column (`PROSE-FEAT-412`, `PROSE-FEAT-413`, `PROSE-FEAT-414`, `PROSE-FEAT-415`, `PROSE-FEAT-489`) |
@@ -284,6 +305,7 @@ the cells with the arrows alone, since the command that steps may add a row.
 | Overlapping concurrent merges resolve to the later entry | asking the author to resolve the conflict | it needs a UI, a pending state in the document, and an answer for the peer who is offline. Both peers apply the same rule to the same map, so both land on the same region without exchanging anything more; the loser's cells reappear rather than vanishing, so nothing is lost by losing |
 | Deleting a corner drops the region | keeping the entry and resolving it to the nearest surviving cell | it silently moves a merge the author never moved. The region is its two corners, and one of them is gone, so there is no rectangle left to describe; dropping it and restoring ordinary cells is the outcome the reader can understand from what they did |
 | The column widths are one list, kept in step by the same operation | a width per cell | it stores the same number once per row and lets two rows of one column disagree. A width list of a different length than the grid has no correct reading, and the two would drift on the first insert that forgot it; binding them to one operation makes the invariant hold by construction (`PROSE-FEAT-044`) |
+| A drag of an edge takes the width from the next column | widening the table, as the insert of a column does | the author pulls the line between two columns, so that line alone moves. Word and Google Docs do the same, and the table never leaves the page |
 | A new column widens the table | redistributing the existing width | it moves every column on every insert. Taking width from the neighbours changes columns the author did not touch, and the arithmetic is different for every neighbour; growing is the behaviour of the popular editors, and it is one number to explain |
 | Deleting the last column deletes the table | keeping an empty table node | it leaves an invisible block the caret can enter and nothing can fill. A table of zero columns paints nothing and accepts no text, so it is a state the reader can neither see nor leave; removing it makes the last delete the gesture that removes the table |
 | Cell traversal is caret-only, except at the last cell | binding growth to a menu entry alone | it makes the commonest table edit the slowest one. A table is entered from the keyboard, and every stop of the walk that wrote to the document would put a mutation on a key the author presses to look around; the one exception is the growth gesture every word processor binds there (`PROSE-FEAT-051`) |

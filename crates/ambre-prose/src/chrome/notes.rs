@@ -13,8 +13,10 @@ use leptos::prelude::*;
 
 use super::ProseSignals;
 use super::overlay::{Shape, hint_box, overlay, overlay_box};
+use super::panel_lengths::length_text;
 use crate::message::FootnoteEntry;
 use crate::ui::annotate::AnnotationIntent;
+use crate::ui::column_edge::ColumnTip;
 use crate::ui::commands::{COPY, DELETE_FOOTNOTE, FOOTNOTE_CALL};
 use crate::ui::note::NoteTip;
 
@@ -45,13 +47,17 @@ pub(super) fn copy_text(text: &str) {
 }
 
 /// The text of a note over its number (`PROSE-UI-626`), and the hint of an
-/// empty note (`PROSE-UI-629`). The canvas clips both, and the pointer
-/// passes through them.
+/// empty note (`PROSE-UI-629`). So shows the width of a column during its drag
+/// (`PROSE-UI-670`). The canvas clips them, and the pointer passes through.
 #[component]
 pub fn ProseNoteTip(signals: ProseSignals) -> impl IntoView {
-    let shown = Memo::new(move |_| signals.notes.with(|n| (n.tip.clone(), n.hint, n.canvas)));
+    let shown = Memo::new(move |_| {
+        signals
+            .notes
+            .with(|n| (n.tip.clone(), n.hint, n.column, n.canvas))
+    });
     move || {
-        let (tip, hint, canvas) = shown.get();
+        let (tip, hint, column, canvas) = shown.get();
         let tip = tip.map(|NoteTip { call, text, .. }| {
             let at = Point::new(call.x0, canvas.1 - call.y0);
             overlay_box("ambre-prose-note-tip", at, Shape::Above, text.into_any())
@@ -60,7 +66,12 @@ pub fn ProseNoteTip(signals: ProseSignals) -> impl IntoView {
             let words = ambre_commands::tr!("Write the note").into_any();
             hint_box(hint, words)
         });
-        let shown: Vec<_> = tip.into_iter().chain(hint).collect();
+        let column = column.map(|ColumnTip { at, width }| {
+            let at = Point::new(at.x, canvas.1 - at.y);
+            let words = length_text(signals, width).into_any();
+            overlay_box("ambre-prose-note-tip", at, Shape::Above, words)
+        });
+        let shown: Vec<_> = tip.into_iter().chain(hint).chain(column).collect();
         (!shown.is_empty()).then(|| overlay(signals, canvas, shown))
     }
 }

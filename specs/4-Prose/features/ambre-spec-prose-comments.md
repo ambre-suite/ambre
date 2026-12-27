@@ -114,6 +114,7 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 | `PROSE-UI-660` | `OBS` | The review MUST list the threads in the order of the text. | this spec section 4 | `ambre_prose::ui::annotate::tests::the_review_lists_every_thread_in_the_order_of_the_text`; `ambre_app::shell::prose_review::the_button_shows_the_review_and_hides_it` | none | verified |
 | `PROSE-FEAT-502` | `INV` | Each comment command MUST answer the threads as the document holds them once it ran. | this spec section 3 | `ambre_prose::logic::comments::tests::each_command_answers_the_threads_it_leaves` | none | verified |
 | `PROSE-UI-665` | `OBS` | Each thread MUST show in one of three lists: the open ones, the resolved ones, and those whose text is gone. | this spec section 4; `PROSE-FEAT-202` | `ambre_prose::ui::review::tests::each_thread_is_in_one_list`; `ambre_app::shell::prose_review::a_thread_is_resolved_and_reopened_from_its_list`; `ambre_app::shell::prose_review::a_thread_with_no_text_has_its_list` | none | verified |
+| `PROSE-FEAT-506` | `OBS` | A resolved thread MUST name the member who resolved it, when that member is the user or wrote a message of the document. | this spec section 4; `AUTHOR-039` | `ambre_prose::logic::comments::tests::a_resolved_thread_names_who_resolved_it`; `ambre_app::shell::prose_review::a_thread_is_resolved_and_reopened_from_its_list` -- wasm tier | none | verified |
 | `PROSE-UI-658` | `OBS` | With no suggested change and no open thread, the review MUST say that nothing is left. | this spec section 4 | `ambre_prose::ui::review::tests::a_review_ends_with_no_change_and_no_open_thread`; `ambre_app::shell::prose_review::a_thread_is_resolved_and_reopened_from_its_list` | none | verified |
 | `PROSE-UI-662` | `OBS` | A reader MUST get the review with no control that writes. | this spec section 4; `CHROME-696` | `ambre_app::shell::prose_review::a_reader_reads_the_review` -- wasm tier | none | verified |
 
@@ -135,7 +136,7 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 * **Boundary.** none of its own: a thread is content in the document, and `ZK-001` seals every
   payload before it leaves the client. The author field is stamped locally, a rule of this document
   rather than a boundary the relay sees.
-* **Verification.** 52 `verified`. The painted rows read a recording surface. The review is a state
+* **Verification.** 53 `verified`. The painted rows read a recording surface. The review is a state
   with no Leptos type, tested on the host, and each press on it runs in headless Chrome.
   `PROSE-FEAT-009`, `PROSE-FEAT-078` and `PROSE-FEAT-297` need two peers. Each frame condition reads
   the fields the operation may not touch, before and after.
@@ -285,6 +286,10 @@ field and its keyboard (`PROSE-UI-231`).
 A text whose thread takes no reply any more stays in the review, with a Copy button
 (`PROSE-UI-232`). A closed review tells the loss in a toast. A reply the engine refuses for the same
 reason is told by a toast too.
+
+A resolved thread says who resolved it (`PROSE-FEAT-506`). The document stores no name for it. The
+name is that of the verified writer of `resolved`, read off a message of that member. No day stands
+beside it, since the document holds none.
 
 The deletion of the first message deletes the thread (`PROSE-FEAT-081`), so its menu names that act
 alone. No undo brings a comment back (`PROSE-FEAT-296`): the card asks before it deletes

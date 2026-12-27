@@ -2,7 +2,7 @@ use super::*;
 use crate::message::DocChar;
 use crate::message::{BlockId, CommentThread, ProseCommand};
 use ambre_core::id::User;
-use ambre_core::{Authored, Instant};
+use ambre_core::{Authored, DisplayName, Instant, Validated};
 use proptest::prelude::*;
 
 const ALICE: Id<User> = Id::from_bytes([1; 16]);
@@ -291,6 +291,30 @@ fn a_reply_reopens_a_resolved_thread() {
     );
     reply(&mut state, id, "Two.", Instant::<Authored>::new(11));
     assert_eq!(thread(&state, id).resolved, ambre_core::ThreadState::Open);
+}
+
+/// `PROSE-FEAT-506`: a resolved thread names the member who resolved it, by
+/// the name a message of theirs carries. It names nobody once it is open, and
+/// nobody for a member who wrote no message.
+#[test]
+fn a_resolved_thread_names_who_resolved_it() {
+    use crate::message::Resolver;
+    let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "Hello");
+    let id = open(&mut alice, block, (0, 5), "One.");
+    let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
+    let name = Validated::<DisplayName>::parse("Bob").expect("a name");
+    bob.set_display_name(name.clone());
+    let resolve = ProseCommand::ResolveComment { comment_id: id };
+    send(&mut bob, &mut alice, resolve.clone());
+    assert_eq!(thread(&bob, id).resolver, Some(Resolver::Me));
+    assert_eq!(thread(&alice, id).resolver, None, "no message, no name");
+
+    let now = Instant::<Authored>::new(11);
+    let outcome = reply(&mut bob, id, "Two.", now);
+    alice.apply_remote(&outcome.update.expect("a delta"));
+    assert_eq!(thread(&alice, id).resolver, None, "a reply reopens it");
+    send(&mut bob, &mut alice, resolve);
+    assert_eq!(thread(&alice, id).resolver, Some(Resolver::Another(name)));
 }
 
 /// A reply moves no mark, rewrites no earlier reply and touches no other

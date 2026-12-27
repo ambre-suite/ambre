@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use crate::page::{BOOT, Page, STEP, drag, key};
+use crate::prose::tests::chord;
 
 /// The address of the open document.
 async fn address(page: &Page) -> String {
@@ -51,19 +52,42 @@ async fn until(page: &Page, what: &str, body: &str) {
         .await;
 }
 
-/// The words of the document: the count of a page, or the text of a cell.
-fn reads(kind: &str, text: &str) -> String {
-    match kind {
-        "prose" => format!(
-            "[...document.querySelectorAll('.ambre-statusbar .stat')] \
-               .some(s => s.textContent === '{} characters')",
-            text.chars().count()
-        ),
-        _ => format!(
-            "document.querySelector('#ambre-formula-input')?.value === {}",
-            json!(text)
-        ),
+/// Waits until the document holds `text`, in this order. A text document
+/// reads its count, then the text a copy of the whole writes. The selection
+/// that copy leaves goes with the next open. A sheet reads the text of its
+/// cell.
+async fn holds(page: &Page, what: &str, kind: &str, text: &str) {
+    if kind != "prose" {
+        let shown = "document.querySelector('#ambre-formula-input')?.value";
+        return until(page, what, &format!("{shown} === {}", json!(text))).await;
     }
+    let count = format!(
+        "[...document.querySelectorAll('.ambre-statusbar .stat')] \
+           .some(s => s.textContent === '{} characters')",
+        text.chars().count()
+    );
+    until(page, what, &count).await;
+    page.browser
+        .script(
+            "window.beltText = null; \
+             if (!window.beltReads) { \
+               window.beltReads = true; \
+               const write = navigator.clipboard.write.bind(navigator.clipboard); \
+               navigator.clipboard.write = items => { \
+                 items[0].getType('text/plain').then(b => b.text()) \
+                   .then(text => window.beltText = text); \
+                 return write(items); }; }",
+            json!([]),
+        )
+        .await;
+    chord(page, &["\u{E009}"], "a").await;
+    chord(page, &["\u{E009}"], "c").await;
+    until(
+        page,
+        what,
+        &format!("window.beltText?.trim() === {}", json!(text)),
+    )
+    .await;
 }
 
 /// Holds the open of a document that exists, then lets it land.
@@ -73,7 +97,7 @@ fn reads(kind: &str, text: &str) -> String {
 async fn a_slow_open(kind: &str, first_place: (f64, f64)) {
     let page = Page::new_document(kind).await;
     page.press_and_type(first_place, "kept").await;
-    until(&page, "the first text", &reads(kind, "kept")).await;
+    holds(&page, "the first text", kind, "kept").await;
     if kind == "trame" {
         page.browser.perform(json!([key("\u{E007}")])).await;
     }
@@ -110,13 +134,13 @@ async fn a_slow_open(kind: &str, first_place: (f64, f64)) {
         let p = (ox + first_place.0, oy + first_place.1);
         page.browser.perform(json!([drag(p, p, 0)])).await;
     }
-    until(&page, "the text as it was", &reads(kind, "kept")).await;
+    holds(&page, "the text as it was", kind, "kept").await;
 
     // The former document took none of it either.
     let _ = open_in_place(&page, &second).await;
     page.wait_canvas().await;
     page.press_and_type(first_place, "new").await;
-    until(&page, "each letter behind the press", &reads(kind, "new")).await;
+    holds(&page, "each letter behind the press", kind, "new").await;
 }
 
 /// `CHROME-672`, `CHROME-673`, `CHROME-674`, `CHROME-675`: a page opened in
@@ -153,7 +177,7 @@ async fn a_slow_open_of_a_sheet_loses_no_letter_and_writes_none() {
 async fn an_opened_page_takes_its_first_letters_at_its_start() {
     let page = Page::new_document("prose").await;
     page.press_and_type((300.0, 200.0), "kept").await;
-    until(&page, "the first text", &reads("prose", "kept")).await;
+    holds(&page, "the first text", "prose", "kept").await;
     let quiet = "document.activeElement?.className === 'ambre-input' \
                  && document.activeElement.getAttribute('inputmode') === 'none'";
 
@@ -161,7 +185,7 @@ async fn an_opened_page_takes_its_first_letters_at_its_start() {
     page.reopen().await;
     until(&page, "the field with no keyboard", quiet).await;
     page.type_keys("one ").await;
-    until(&page, "the letters", &reads("prose", "one kept")).await;
+    holds(&page, "the letters", "prose", "one kept").await;
     page.reopen().await;
     page.wait_announced("Paragraph, one kept").await;
 
@@ -177,7 +201,7 @@ async fn an_opened_page_takes_its_first_letters_at_its_start() {
     )
     .await;
     page.type_keys("two ").await;
-    until(&page, "the letters", &reads("prose", "two one kept")).await;
+    holds(&page, "the letters", "prose", "two one kept").await;
     page.reopen().await;
     page.wait_announced("Paragraph, two one kept").await;
     page.press_and_type((300.0, 200.0), "s").await;
@@ -250,7 +274,7 @@ async fn a_new_document_keeps_the_letters_typed_while_it_opens() {
     relay.resume();
     page.wait_canvas().await;
     // The key that erased kept its place in the order.
-    until(&page, "the letters", &reads("prose", "AHellp me")).await;
+    holds(&page, "the letters", "prose", "AHellp me").await;
 }
 
 /// `CHROME-692`: a name typed in the development panel, then Enter, opens

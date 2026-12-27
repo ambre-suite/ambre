@@ -280,6 +280,7 @@ fn the_review_lists_every_thread_in_the_order_of_the_text() {
         anchor_end: Pos::<DocChar>::new(start + 3),
         orphaned: AnchorState::Anchored,
         resolved,
+        resolver: None,
         replies: Vec::new(),
     };
     let nowhere = thread(None, 0, ThreadState::Open);
@@ -309,6 +310,7 @@ fn each_intent_becomes_its_command_and_a_focus_scrolls() {
             anchor_end: Pos::<DocChar>::new(3),
             orphaned: crate::message::AnchorState::Anchored,
             resolved: ambre_core::ThreadState::Open,
+            resolver: None,
             replies: Vec::new(),
         }],
     });

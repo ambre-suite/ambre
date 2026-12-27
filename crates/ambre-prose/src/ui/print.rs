@@ -156,7 +156,10 @@ fn printed_blocks(page: &PagePaint) -> Vec<PrintedBlock> {
                     push(block.key, &block.run, block.placed);
                 }
             }
-            PageItem::Shape { .. } | PageItem::Rule { .. } | PageItem::Picture(_) => {}
+            PageItem::CodeGround(_)
+            | PageItem::Shape { .. }
+            | PageItem::Rule { .. }
+            | PageItem::Picture(_) => {}
         }
     }
     out

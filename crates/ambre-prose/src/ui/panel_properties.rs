@@ -25,6 +25,10 @@ pub const LINE_SPACING: StaticKey<Properties> = StaticKey::new("prose.paragraph.
 pub const INDENT_LEFT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_left");
 /// The first-line indent of the paragraphs of the selection.
 pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_first");
+/// The space above the paragraphs of the selection.
+pub const SPACE_BEFORE: StaticKey<Properties> = StaticKey::new("prose.paragraph.space_before");
+/// The space under the paragraphs of the selection.
+pub const SPACE_AFTER: StaticKey<Properties> = StaticKey::new("prose.paragraph.space_after");
 /// Whether a break may leave one line of the paragraphs of the selection
 /// alone on a page (`PROSE-UI-410`).
 pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
@@ -66,6 +70,14 @@ pub const FOOTER_SHOWN: StaticKey<Properties> = StaticKey::new("prose.page.foote
 pub const FIRST_PAGE: StaticKey<Properties> = StaticKey::new("prose.page.first_page");
 /// A field in the band that holds the caret (`PROSE-UI-612`).
 pub const BAND_FIELD: StaticKey<Properties> = StaticKey::new("prose.band.field");
+/// How many levels of headings a table of contents lists (`PROSE-UI-582`).
+pub const CONTENTS_DEPTH: StaticKey<Properties> = StaticKey::new("prose.contents.depth");
+/// Whether a table of contents numbers its entries (`PROSE-UI-638`).
+pub const CONTENTS_NUMBERS: StaticKey<Properties> = StaticKey::new("prose.contents.numbers");
+/// The text that stands for a picture (`PROSE-UI-581`).
+pub const PICTURE_ALT: StaticKey<Properties> = StaticKey::new("prose.picture.alt");
+/// The caption under a picture (`PROSE-UI-642`).
+pub const PICTURE_CAPTION: StaticKey<Properties> = StaticKey::new("prose.picture.caption");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -89,6 +101,11 @@ properties! {
     FOOTER_SHOWN: FOOTER_SHOWN, words!("Footer");
     FIRST_PAGE: FIRST_PAGE, words!("Different first page");
     BAND_FIELD: BAND_FIELD, words!("Field");
+    CONTENTS_DEPTH: CONTENTS_DEPTH, words!("Levels");
+    CONTENTS_NUMBERS: CONTENTS_NUMBERS, words!("Show numbers");
+    CODE_LANGUAGE: super::code_block::CODE_LANGUAGE, words!(ctxt = "code", "Language");
+    PICTURE_ALT: PICTURE_ALT, words!("Alternative text");
+    PICTURE_CAPTION: PICTURE_CAPTION, words!("Caption");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Font size");
     SCRIPT: SCRIPT, words!("Position");
@@ -98,6 +115,8 @@ properties! {
     LINE_SPACING: LINE_SPACING, words!("Line spacing");
     INDENT_LEFT: INDENT_LEFT, words!("Left indent");
     INDENT_FIRST: INDENT_FIRST, words!("First-line indent");
+    SPACE_BEFORE: SPACE_BEFORE, words!("Space before");
+    SPACE_AFTER: SPACE_AFTER, words!("Space after");
     LONE_LINES: LONE_LINES, words!("Widows and orphans");
     DROP_CAP: DROP_CAP, words!("Drop cap");
     DROP_CAP_LINES: DROP_CAP_LINES, words!("Drop cap lines");

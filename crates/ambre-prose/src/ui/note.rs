@@ -113,6 +113,8 @@ pub struct NotesShown {
     pub hint: Option<LineHint>,
     /// The notes no call reaches.
     pub lost: Vec<FootnoteEntry>,
+    /// The width of the column a drag moves (`PROSE-UI-670`).
+    pub column: Option<crate::ui::column_edge::ColumnTip>,
     /// The width and the height of the canvas, which clips the tip and the
     /// hint.
     pub canvas: (Px<View>, Px<View>),
@@ -146,6 +148,7 @@ impl ProseUiState {
             tip: self.note.tip.clone(),
             hint: self.note_hint(),
             lost: self.lost_notes(),
+            column: self.column_tip(),
             canvas: (self.viewport.width, self.viewport.height),
         }
     }

@@ -57,11 +57,14 @@ fn snapshots_first<T>(arrivals: Vec<T>, snapshot: impl Fn(&T) -> bool) -> impl I
     snapshots.into_iter().chain(deltas)
 }
 
-/// Import `kept` into `doc`, its snapshots first, then in order. A signed delta passes the check of a
-/// binary delta of `kind` first, against what `doc` holds so far
-/// (`MURMURE-876`, `MURMURE-877`). A refused one is left out and changes
-/// nothing (`AUTHOR-037`). So the first session that registers a PeerID
-/// keeps it, as in an open document.
+/// Import `kept` into `doc`, its snapshots first, then in order. A signed
+/// delta passes the check of a binary delta of `kind` first, against what
+/// `doc` holds so far (`MURMURE-876`, `MURMURE-877`). A refused one is left
+/// out and changes nothing (`AUTHOR-037`). So the first session that registers
+/// a PeerID keeps it, as in an open document.
+///
+/// Returns the number of each delta left out since it waits on an operation
+/// `doc` lacks (`AUTHOR-052`).
 ///
 /// # Errors
 /// [`MurmureError::Schema`] for Loro bytes the engine refuses.
@@ -70,7 +73,8 @@ pub(crate) fn import_kept(
     kept: &[Kept],
     document_id: Id<Document>,
     kind: super::Binary,
-) -> Result<(), MurmureError> {
+) -> Result<Vec<Seq<Relay>>, MurmureError> {
+    let mut waiting = Vec::new();
     let snapshot = |k: &&Kept| matches!(k, Kept::Bytes(LoroPayload::Snapshot(_)));
     for payload in snapshots_first(kept.iter().collect(), snapshot) {
         match payload {
@@ -78,17 +82,22 @@ pub(crate) fn import_kept(
                 crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?;
             }
             Kept::Signed {
-                payload, signer, ..
+                seq,
+                payload,
+                signer,
             } => {
                 if let Err(refusal) = super::check_binary(doc, kind, payload, *signer) {
                     tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");
+                    if refusal == super::Refusal::Waiting {
+                        waiting.push(*seq);
+                    }
                     continue;
                 }
                 crate::logic::document::schema::import_bytes(doc, payload.into(), document_id)?;
             }
         }
     }
-    Ok(())
+    Ok(waiting)
 }
 
 /// The counter past the last operation `payload` carries under `peer`, whether

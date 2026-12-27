@@ -53,6 +53,9 @@ pub struct OpeningChannel {
     /// delta keeps its signer, so the admission checks its PeerID
     /// (`AUTHOR-037`).
     meta_kept: Vec<Kept>,
+    /// The deltas `meta` opened without, since each waits on an operation it
+    /// lacks (`AUTHOR-052`).
+    meta_waiting: Vec<Seq<Relay>>,
     /// `meta` once admitted. `None` while its bytes are still arriving.
     meta: Option<LoroDoc>,
     /// The live segments `meta` named that are not ready yet.
@@ -74,6 +77,7 @@ impl OpeningChannel {
             meta_id,
             payloads: HashMap::new(),
             meta_kept: Vec::new(),
+            meta_waiting: Vec::new(),
             meta: None,
             awaiting: HashSet::new(),
             closing: None,
@@ -279,12 +283,21 @@ impl OpeningChannel {
         Ok(Opening::Open(Box::new(state)))
     }
 
+    /// The deltas `meta` opened without, since each waits on an operation it
+    /// lacks. Empty once read.
+    pub(crate) fn take_meta_waiting(&mut self) -> Vec<Seq<Relay>> {
+        std::mem::take(&mut self.meta_waiting)
+    }
+
     fn meta_ready(&mut self) -> Result<Opening, MurmureError> {
         let meta_id = self.meta_id;
         let kept = &self.meta_kept;
+        let mut waiting = Vec::new();
         let meta = schema::admit_with(DocumentKind::Meta, self.channel_id, meta_id, |doc| {
-            delta::import_kept(doc, kept, meta_id, delta::Binary::Meta)
+            waiting = delta::import_kept(doc, kept, meta_id, delta::Binary::Meta)?;
+            Ok(())
         })?;
+        self.meta_waiting = waiting;
         let live = live_segments(&meta, self.channel_id)?;
         let segments: Vec<Id<Segment>> = [Some(live.active), live.closing]
             .into_iter()

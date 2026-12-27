@@ -20,11 +20,14 @@ use leptos::prelude::*;
 
 use crate::ui::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
 use crate::ui::commands::{
-    COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
-    EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML,
-    IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    SAVE_FILE, UNDO, format_step, formats_selection, heading_level, mark_key, paragraph_align,
+    CONTENTS_DELETE, CONTENTS_LEVELS, CONTENTS_NUMBERS, COPY, CUT, EXPORT_HTML,
+    EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED, EXPORT_PDF,
+    EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML, IMPORT_MARKDOWN,
+    IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, PICTURE_ALT,
+    PICTURE_CAPTION, PICTURE_DELETE, REDO, SAVE_FILE, UNDO, format_step, formats_selection,
+    heading_level, mark_key, paragraph_align,
 };
+use crate::ui::panel;
 use crate::ui::review::{ReviewMsg, ReviewState};
 
 /// The rows the find panel opens with under the command `id`.
@@ -155,6 +158,7 @@ impl CommandHandler for ProseHandler {
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()
             || crate::ui::commands::BAND_MENU.contains(&id)
+            || matches!(id, CONTENTS_NUMBERS | CONTENTS_DELETE | PICTURE_DELETE)
             || crate::ui::commands::NOTE_MENU.contains(&id)
             || id == crate::ui::commands::FOOTNOTE
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
@@ -178,6 +182,18 @@ impl CommandHandler for ProseHandler {
             self.style_ask.set(Some(id));
             self.show_review(ReviewMsg::Close);
             ambre_chrome::show_panel();
+            return Vec::new();
+        }
+        // The entry of a block menu goes to its control in the panel
+        // (`PROSE-UI-640`, `PROSE-UI-645`).
+        let control = match id {
+            CONTENTS_LEVELS => Some((panel::CONTENTS, panel::CONTENTS_DEPTH)),
+            PICTURE_ALT => Some((panel::PICTURE, panel::PICTURE_ALT)),
+            PICTURE_CAPTION => Some((panel::PICTURE, panel::PICTURE_CAPTION)),
+            _ => None,
+        };
+        if let Some((section, property)) = control {
+            super::panel_focus::show_control(section, property);
             return Vec::new();
         }
         if let Some(mode) = find_mode(id) {

@@ -164,6 +164,7 @@ impl Sent {
             | ProseCommand::FlowWidth { .. }
             | ProseCommand::SetDocumentName { .. }
             | ProseCommand::CountWords
+            | ProseCommand::CountSelection { .. }
             | ProseCommand::ReadMarks { .. }
             | ProseCommand::Style(StyleCommand::ListStyles | StyleCommand::ReadStyle { .. } | StyleCommand::StopReadingStyle)
             | ProseCommand::CopyRange { .. }

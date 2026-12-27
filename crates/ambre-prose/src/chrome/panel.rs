@@ -20,16 +20,16 @@ use ambre_core::{Mm, PrintLength, Pt, Rgba};
 use leptos::prelude::*;
 
 use super::ProseSignals;
-use super::panel_lengths::{Centimetres, Inches};
-use super::panel_markers::{MarkerMenu, marker_menu};
+use super::panel_lengths::{Centimetres, Inches, Points};
 use super::panel_style_edit::Inheritable;
 use crate::logic::document::Orientation;
 use crate::message::{Align, ParagraphStyle, TriState};
-use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
+use crate::message::{DefaultFont, SelectionValues};
 use crate::ui::annotate::review_intent;
 use crate::ui::panel::{
     self, CaretSuggestion, LostNotes, PageSetup, PanelKind, Paper, TextSelected, TextValue,
 };
+use crate::ui::panel_properties::{SPACE_AFTER, SPACE_BEFORE};
 use crate::ui::toolbar::state_of;
 
 /// The value of every list and segmented control of the panel. One value
@@ -39,6 +39,8 @@ use crate::ui::toolbar::state_of;
 pub(super) enum Pick {
     Paper(Paper),
     Orientation(Orientation),
+    /// How many levels a table of contents lists.
+    Depth(crate::message::HeadingLevel),
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
     Lone(crate::message::LoneLines),
@@ -66,7 +68,7 @@ pub(super) fn prop(
 }
 
 /// The label of the property of `id`, as a control names it.
-fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
+pub(super) fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
     prop(id).title.pick(&ambre_chrome::language()).into_string()
 }
 
@@ -87,6 +89,17 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         )
         .in_band(signals.page_setup.get(), band.get())
         .in_note(signals.page_setup.get(), note.get())
+        .in_contents(signals.toolbar.with(|bar| bar.contents))
+        .in_code(
+            signals
+                .code_names
+                .with(|names| names.focus.clone())
+                .as_ref(),
+        )
+        .on_picture(
+            signals.page_setup.get(),
+            signals.toolbar.with(|bar| bar.picture),
+        )
     });
     // Page setup... moves the keyboard focus to the first control of the
     // page section, once the panel draws it (`PROSE-UI-324`).
@@ -169,6 +182,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         // A selection that names no font or size of its own reads the
         // document's, as the mockup names the face it sees (`PROSE-UI-300`).
         let defaults = move || signals.fonts.get().unwrap_or_default();
+        // The code names its own face, which is not the document's
+        // (`PROSE-UI-679`).
+        let face = move || match signals.code_names.with(|names| names.focus.is_some()) {
+            true => crate::logic::document::style::MONOSPACE,
+            false => defaults().body,
+        };
         let size = Signal::derive(move || {
             values
                 .with(|v| v.font_size.uniform())
@@ -180,7 +199,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     property=prop(panel::FONT)
                     value=Signal::derive(move || {
                         match values.with(|v| v.font_family.clone()) {
-                            Reading::Uniform(None) => Reading::Uniform(Some(defaults().body)),
+                            Reading::Uniform(None) => Reading::Uniform(Some(face())),
                             reading => reading,
                         }
                     })
@@ -285,6 +304,24 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 </span>
             }
         };
+        let space = move |id,
+                          label: &'static str,
+                          get: fn(&SelectionValues) -> Reading<PrintLength<Pt>>,
+                          field: fn(PrintLength<Pt>) -> ParagraphStyle| {
+            view! {
+                <span class="ambre-prose-mini">
+                    <span class="ambre-prose-mini-label">{label}</span>
+                    <LengthField
+                        property=prop(id)
+                        value=Signal::derive(move || match values.with(get) {
+                            Reading::Uniform(pt) => Reading::Uniform(Points::new(pt)),
+                            Reading::Mixed => Reading::Mixed,
+                        })
+                        on_write=Callback::new(move |points: Points| paragraph(field(points.get())))
+                    />
+                </span>
+            }
+        };
         let lone_choices = panel::LONE_CHOICES
             .into_iter()
             .map(|(value, label)| Choice {
@@ -310,101 +347,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 icon: None,
             })
             .collect::<Vec<_>>();
-        // One step in or out: a list item changes level, another block moves
-        // its left indent (`PROSE-UI-267`).
-        let step = move |id, icon: icondata::Icon, step: IndentStep| {
-            view! {
-                <ambre_chrome::IconButton
-                    icon=icon
-                    label=label_of(id)
-                    reach=Some(Reach::Property(id))
-                    on_press=Callback::new(move |()| text_write(TextValue::Indent(step)))
-                />
-            }
-        };
-        // The alignment shows four icons; the lists and the indent steps
-        // share one row of icons (`PROSE-UI-330`, `CHROME-398`).
-        let current_kind = move || values.with(|v| v.kind);
-        let list = move |style: crate::message::ListStyle, label: ambre_commands::TitleWords| {
-            let icon = match style {
-                crate::message::ListStyle::Bullet => icondata::LuList,
-                crate::message::ListStyle::Ordered(_) => icondata::LuListOrdered,
-                crate::message::ListStyle::Todo(_) => icondata::LuListTodo,
-            };
-            let pressed = Signal::derive(move || {
-                let on = matches!(
-                    (current_kind(), style),
-                    (
-                        Reading::Uniform(Some(ParagraphKind::List(
-                            crate::message::ListStyle::Bullet
-                        ))),
-                        crate::message::ListStyle::Bullet
-                    ) | (
-                        Reading::Uniform(Some(ParagraphKind::List(
-                            crate::message::ListStyle::Ordered(_)
-                        ))),
-                        crate::message::ListStyle::Ordered(_)
-                    ) | (
-                        Reading::Uniform(Some(ParagraphKind::List(
-                            crate::message::ListStyle::Todo(_)
-                        ))),
-                        crate::message::ListStyle::Todo(_)
-                    )
-                );
-                Pressed::from_bool(on)
-            });
-            view! {
-                <ambre_chrome::IconButton
-                    icon=icon
-                    label=ambre_commands::shown(&label)
-                    pressed=Some(pressed)
-                    reach=Some(Reach::Property(panel::KIND))
-                    // A press on the list the selection already is takes
-                    // the list off, back to a body paragraph.
-                    on_press=Callback::new(move |()| {
-                        let kind = if pressed.get_untracked() == Pressed::On {
-                            ParagraphKind::Body
-                        } else {
-                            ParagraphKind::List(style)
-                        };
-                        text_write(TextValue::Kind(kind));
-                    })
-                />
-            }
-        };
         let alignment = {
             super::panel_align::alignment_field(signals, editing, values, Callback::new(text_write))
         };
-        // The bulleted and the numbered list each carry the arrow of their
-        // marker menu.
-        let lists = panel::LISTS
-            .into_iter()
-            .map(|(style, label)| {
-                let menu = match style {
-                    crate::message::ListStyle::Bullet => {
-                        Some(marker_menu(MarkerMenu::Bullets, values, text_write))
-                    }
-                    crate::message::ListStyle::Ordered(_) => {
-                        Some(marker_menu(MarkerMenu::Numbers, values, text_write))
-                    }
-                    crate::message::ListStyle::Todo(_) => None,
-                };
-                view! { {list(style, label)}{menu} }
-            })
-            .collect_view();
+        let lists_row = super::panel_lists::lists_row(values, Callback::new(text_write));
         view! {
             {alignment}
-            // The lists, then the indent steps, as two joined groups on one
-            // line (`PROSE-UI-349`).
-            <Field label=ambre_commands::tr!("Lists")>
-                <div class="ambre-joined-row">
-                    <JoinedGroup label=ambre_commands::tr!("Lists")>{lists}</JoinedGroup>
-                    <JoinedGroup label=ambre_commands::tr!("Indent steps")>
-                        {step(panel::INDENT_OUT, icondata::LuIndentDecrease, IndentStep::Out)}
-                        {step(panel::INDENT_IN, icondata::LuIndentIncrease, IndentStep::In)}
-                    </JoinedGroup>
-                </div>
-            </Field>
+            {lists_row}
             <Field label=ambre_commands::tr!("Line spacing") from=from(Inheritable::LineSpacing)>
                 <SelectField
                     property=prop(panel::LINE_SPACING)
@@ -434,6 +383,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         paragraph(ParagraphStyle { line_height: Some(height), ..ParagraphStyle::default() });
                     })
                 />
+            </Field>
+            // The space above and under each paragraph (`PROSE-UI-668`).
+            <Field label=ambre_commands::tr!("Space") from=from(Inheritable::Space)>
+                <div class="ambre-prose-minis ambre-prose-minis-2">
+                    {space(SPACE_BEFORE, ambre_commands::tr!("Before"), |v| v.space_before, |pt| ParagraphStyle { space_before: Some(pt), ..ParagraphStyle::default() })}
+                    {space(SPACE_AFTER, ambre_commands::tr!("After"), |v| v.space_after, |pt| ParagraphStyle { space_after: Some(pt), ..ParagraphStyle::default() })}
+                </div>
             </Field>
             <Field label=ambre_commands::tr!("Indents") from=from(Inheritable::Indents)>
                 <div class="ambre-prose-minis ambre-prose-minis-2">
@@ -618,6 +574,27 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                             super::bands::band_section(signals)
                         })
                     }
+                    k if k == panel::CODE_BLOCK => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Code"),
+                        icondata::LuCode,
+                        move || super::code_names::code_section(signals),
+                    ),
+                    k if k == panel::PICTURE => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Picture"),
+                        icondata::LuImage,
+                        move || {
+                            let write = Callback::new(text_write);
+                            super::panel_picture::picture_section(signals, editing, values, write)
+                        },
+                    ),
+                    k if k == panel::CONTENTS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Table of contents"),
+                        icondata::LuTableOfContents,
+                        move || super::panel_contents::contents_section(signals),
+                    ),
                     k if k == panel::LOST_NOTES => {
                         let title = ambre_commands::tr!("Notes with no number");
                         PanelSection::new(k, title, icondata::LuAsterisk, move || {

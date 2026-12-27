@@ -2197,8 +2197,8 @@ ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.characters | 
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.words | field | String	free-text	the status bar's labelled word count, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.page | field | String	free-text	the status bar's labelled page the reader is on, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures::labels() | ret | [&str;3]	free-text	the three labelled figures in the order the status bar shows them
+ambre-prose | src/ui/status.rs | crate::ui::status | words_label() | ret | String	free-text	a count of words with its unit, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | grouped() | ret | String	free-text	a count with its digits grouped by three, as the user reads it
-ambre-prose | src/ui/status.rs | crate::ui::status | grouped(n) | param | u32	math	the bare value of one of three counts of different units, read only to print its digits
 ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::caret_announcement() | ret | Option<(BlockId,String)>	free-text	the block holding the caret, and the text a screen reader hears of it
 ambre-prose | src/ui/a11y.rs | crate::ui::a11y | TEXT_LIMIT | const | usize	local	the most characters of a block the private accessible label takes, read by one take
 ambre-prose | src/ui/annotate.rs | crate::ui::annotate | AnnotationIntent::Reply.text | field | String	free-text	the text of a reply the user typed in a thread's field; Debug prints its length alone
@@ -2254,6 +2254,7 @@ ambre-protocol | src/ws.rs | crate::ws | WireDecodeError::UnsupportedVersion.0 |
 ambre-protocol | src/ws.rs | crate::ws | WireDecodeError::is_from_newer_peer() | ret | bool	generic	raw unparsed wire version byte, may lie outside Version's range
 ambre-server | src/compaction.rs | crate::compaction | past_threshold() | ret | bool	generic	predicate result
 ambre-server | src/compaction.rs | crate::compaction | should_ask() | ret | bool	generic	predicate result
+ambre-server | src/compaction.rs | crate::compaction | claimed() | ret | bool	generic	predicate result
 ambre-server | src/compaction.rs | crate::compaction | Cadence::is_checked() | ret | bool	generic	predicate result
 ambre-server | src/db/channel_membership.rs | crate::db::channel_membership | add_channel_member_if_absent() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | decode_digest(stored) | param | Option<Vec<u8>>	generic	generic codec/parser/bytes API
@@ -2265,6 +2266,7 @@ ambre-server | src/db/deltas.rs | crate::db::deltas | KEEP_HIGH_WATER | const | 
 ambre-server | src/db/deltas.rs | crate::db::deltas | GONE | const | &str	free-text	SQL column list a trim returns
 ambre-server | src/db/deltas.rs | crate::db::deltas | attach_wire() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | document_holds_media() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/db/content.rs | crate::db::content | outlives_its_member() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | parse_status(text) | param | &str	generic	generic codec/parser/bytes API
 ambre-server | src/db/key_rotation.rs | crate::db::key_rotation | rotation_owed() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/decode.rs | crate::db::decode | <Option<ambre_core::SegmentState> as TryFrom<PgOptState>>::Error | assoc | String	generic	an error that echoes the refused stored segment state
@@ -5658,8 +5660,8 @@ ambre-core | src/zoom.rs | crate::zoom | WheelRate::ratio() | ret | f64	math	a s
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | write_whole_page_format() | ret | bool	generic	whether the whole page register was written; false on a refused format or a refused write
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | String	free-text	the header a person reads
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | Cow<'static,str>	free-text	the header a person reads
-ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::label() | ret | &'static str	free-text	the name of a paper a person reads
-ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::format_label() | ret | &'static str	free-text	the paper and its size in centimetres, as the format list shows them to a person
+ambre-prose | src/ui/panel_paper.rs | crate::ui::panel_paper | Paper::label() | ret | &'static str	free-text	the name of a paper a person reads
+ambre-prose | src/ui/panel_paper.rs | crate::ui::panel_paper | Paper::format_label() | ret | &'static str	free-text	the paper and its size in centimetres, as the format list shows them to a person
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Centimetres as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Centimetres as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | reach() | ret | String	generic	the codec of a property reach on the data-reach attribute, as Reach::marker writes it
@@ -5819,6 +5821,11 @@ ambre-murmure | src/logic/runtime/segments.rs | crate::logic::runtime::segments 
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | label_of() | ret | String	free-text	the name of a control of the text section a person reads
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Inches as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Inches as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Points as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Points as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | length_text() | ret | String	free-text	a length as a field of the panel shows it, with its unit
+ambre-prose | src/ui/column_edge.rs | crate::ui::column_edge | Bounds.shown | field | f32	math	a scalar multiplier: the share of a change of width that the edge shows
+ambre-prose | src/ui/column_edge.rs | crate::ui::column_edge | ProseUiState::on_column_edge() | ret | bool	generic	predicate result
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | decode(code) | param | i64	foreign-api	the i64 a Loro map entry holds for a tab stop, read back into its alignment and its leader
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | encode() | ret | i64	foreign-api	the i64 a Loro map entry holds for a tab stop: its alignment plus four times its leader
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | within() | ret | bool	generic	predicate result: whether a stop sits inside the column
@@ -5997,7 +6004,7 @@ ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_name() | ret |
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | alignment_name() | ret | &'static str	free-text	the name of the alignment of a stop, which a person reads and no code matches back
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_value() | ret | String	free-text	the value a dragged handle shows in its badge, which a person reads
 ambre-prose | src/ui/ruler.rs | crate::ui::ruler | length_text() | ret | String	free-text	a length as the ruler badge names it, to 0.05 of its unit, which a person reads
-ambre-prose | src/ui/panel.rs | crate::ui::panel | page_words() | ret | String	free-text	the line that names the page to a reader, which a person reads
+ambre-prose | src/ui/panel_paper.rs | crate::ui::panel_paper | page_words() | ret | String	free-text	the line that names the page to a reader, which a person reads
 ambre-prose | src/ui/ruler.rs | crate::ui::ruler | RulerState::takes_new_stop() | ret | bool	generic	predicate result
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BREAK_DOT | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BREAK_GAP | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
@@ -7405,3 +7412,10 @@ ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | written(text) | p
 ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | Msg::Typed.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | State.text | field | String	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/ui/chart_range_form_state.rs | crate::ui::chart_range_form_state | State::text() | ret | &str	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/chrome/views_panel.rs | crate::chrome::views_panel | line_view(name) | param | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Draft.name | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Msg::NameTyped.0 | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Msg::NewNameTyped.0 | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Row::Line.name | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | State.new_name | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | State::new_name() | ret | &str	free-text	the name of a view, as a user types it

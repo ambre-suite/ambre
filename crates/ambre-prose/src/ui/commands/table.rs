@@ -2,6 +2,7 @@
 //! file entries of the Ambre menu, and the key bindings the shell holds
 //! (`UI-THREAD-019`).
 
+use super::blocks::*;
 use super::cells::*;
 use super::headings::*;
 use super::ids::*;
@@ -762,6 +763,12 @@ pub const COMMANDS: &[Command] = &[
     DISTRIBUTE_ENTRY,
     REPEAT_HEADER_ENTRY,
     DELETE_ENTRY,
+    CONTENTS_LEVELS_ENTRY,
+    CONTENTS_NUMBERS_ENTRY,
+    CONTENTS_DELETE_ENTRY,
+    PICTURE_ALT_ENTRY,
+    PICTURE_CAPTION_ENTRY,
+    PICTURE_DELETE_ENTRY,
 ];
 
 /// Bind the chords the shell routes for Prose.

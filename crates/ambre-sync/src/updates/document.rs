@@ -64,15 +64,15 @@ impl SyncState {
 
     pub(crate) fn handle_reconnect(&mut self, document_id: Id<Document>) {
         if self.ws_connected() {
-            let last_seq = self
+            let after_seq = self
                 .documents
                 .get(&document_id)
-                .map(|d| d.last_seq)
+                .map(|d| d.numbers.through())
                 .unwrap_or(Seq::<Relay>::new(0));
             self.ws_send(&WsClientMsg::Subscribe { document_id });
             self.ws_send(&WsClientMsg::RequestMissing {
                 document_id,
-                after_seq: last_seq,
+                after_seq,
             });
         }
     }

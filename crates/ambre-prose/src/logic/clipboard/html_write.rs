@@ -113,6 +113,14 @@ pub(super) fn write(blocks: &[ClipBlock]) -> String {
                 for run in &block.runs {
                     html.push_str(&escape(&run.text));
                 }
+                // A reader drops the last line end (`PROSE-IO-195`).
+                if block
+                    .runs
+                    .last()
+                    .is_some_and(|run| run.text.ends_with('\n'))
+                {
+                    html.push('\n');
+                }
                 html.push_str("</code></pre>");
             }
             ClipKind::Picture(picture) => {

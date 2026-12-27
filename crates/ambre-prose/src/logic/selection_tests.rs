@@ -375,10 +375,14 @@ fn the_reading_reports_each_value_and_mixed_where_parts_disagree() {
         style: ParagraphStyle {
             line_height: crate::message::LineSpacingMultiple::new(2.0)
                 .map(crate::message::LineHeight::Multiple),
+            space_before: Some(PrintLength::<Pt>::new(6.0)),
             ..ParagraphStyle::default()
         },
     });
     let read = values(&mut state, anchor, focus);
+    assert_eq!(read.space_before, Reading::Mixed);
+    let none = PrintLength::<Pt>::ZERO;
+    assert_eq!(read.space_after, Reading::Uniform(none));
     assert_eq!(read.font_size, Reading::Mixed);
     assert_eq!(read.color, Reading::Mixed);
     assert_eq!(read.line_height, Reading::Mixed);

@@ -14,6 +14,8 @@ mod axes;
 mod band;
 /// The identity, the type and the initializer of a block.
 mod block;
+/// The languages a code block can be marked as.
+mod code;
 /// The command enum: the content plane from the UI thread to the Logic thread.
 mod command;
 /// The debug form, the role gate and the name of each command.
@@ -55,13 +57,14 @@ mod typeset;
 
 pub use annotation::{
     AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan, ReplyOwner,
-    ResolvedCrossRef, Suggestion, SuggestionChange, SuggestionSpan,
+    ResolvedCrossRef, Resolver, Suggestion, SuggestionChange, SuggestionSpan,
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
 pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, stored_code_lang};
+pub use code::{CodeName, Language};
 pub use command::ProseCommand;
-pub use count::{Graphemes, Paragraphs, WordCount, Words};
+pub use count::{Graphemes, Paragraphs, SelectionCount, WordCount, Words};
 pub use event::{BlockSeat, ChangeOrigin, ProseEvent, SharedLayout, TextEdit, TextMove, TextStep};
 pub use find::{FindCommand, FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
 pub use interop::{

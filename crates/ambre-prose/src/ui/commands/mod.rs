@@ -6,6 +6,8 @@
 //! table names them. Undo and redo are described here for their menu rows,
 //! and the view decodes their chords too: the shell binds none of them.
 
+/// The commands of the block that holds the focus.
+mod blocks;
 /// The commands of a table: its lines, its merge, its selects and its delete.
 mod cells;
 /// The commands of the six heading levels and their chords.
@@ -25,6 +27,10 @@ mod table;
 /// The title of each command, in every locale.
 mod titles;
 
+pub use blocks::{
+    CONTENTS_DELETE, CONTENTS_LEVELS, CONTENTS_MENU, CONTENTS_NUMBERS, PICTURE_ALT,
+    PICTURE_CAPTION, PICTURE_DELETE, PICTURE_MENU,
+};
 pub use cells::{
     TABLE_CONTEXT_MENU, TABLE_DELETE, TABLE_DELETE_COLS, TABLE_DELETE_ROWS, TABLE_DISTRIBUTE,
     TABLE_INSERT_ABOVE, TABLE_INSERT_BELOW, TABLE_INSERT_LEFT, TABLE_INSERT_RIGHT, TABLE_MENU,

@@ -156,6 +156,16 @@ pub struct ProseSignals {
     pub band: RwSignal<Option<crate::ui::band::BandFocus>>,
     /// The frame around that band on the canvas (`PROSE-UI-605`).
     pub band_frame: RwSignal<Option<crate::ui::band::BandFrame>>,
+    /// The names of the code blocks in view (`PROSE-UI-678`).
+    pub code_names: RwSignal<crate::ui::panel::CodeNames>,
+    /// The list of languages, while it is open.
+    pub code_list: RwSignal<Option<super::code_names::CodeList>>,
+    /// What that list asked of the page.
+    pub code_ask: RwSignal<Option<crate::ui::panel::CodeAsk>>,
+    /// The texts of the selected picture (`PROSE-UI-644`).
+    pub picture_words: RwSignal<Option<crate::ui::panel::PictureWords>>,
+    /// The tables of contents in view that list nothing (`PROSE-UI-641`).
+    pub empty_contents: RwSignal<crate::ui::panel::EmptyContents>,
     /// The bands of the document, whose settings the Page section shows
     /// (`PROSE-UI-616`).
     pub bands: RwSignal<crate::logic::document::Bands>,
@@ -275,6 +285,11 @@ impl ProseSignals {
             cell_reading: RwSignal::new(None),
             band: RwSignal::new(None),
             band_frame: RwSignal::new(None),
+            code_names: RwSignal::new(crate::ui::panel::CodeNames::default()),
+            code_list: RwSignal::new(None),
+            code_ask: RwSignal::new(None),
+            picture_words: RwSignal::new(None),
+            empty_contents: RwSignal::new(crate::ui::panel::EmptyContents::default()),
             bands: RwSignal::new(crate::logic::document::Bands::default()),
             notes: RwSignal::new(crate::ui::note::NotesShown::default()),
             band_pick: RwSignal::new(None),

@@ -1,6 +1,6 @@
 //! What a sheet offers a user who may only read it, from the real page.
 
-use super::trame_page::{Page, cell, col_header};
+use super::trame_page::{Page, cell, row_header};
 use ambre_bus::Role;
 use ambre_chrome::commands::ModifierKeys;
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -34,15 +34,16 @@ async fn the_controls_that_write_come_and_go_with_the_role() {
 }
 
 /// `CHROME-696`, `CHROME-697`: the menus and the palette of a reader list the
-/// commands that read, and a menu left with none does not open.
+/// commands that read, the filter of their own among them. A menu left with
+/// none does not open.
 #[wasm_bindgen_test]
 async fn the_menus_of_a_reader_list_what_reads() {
     let mut page = Page::with(COLUMN).await;
     page.give_role(Role::Viewer).await;
     page.right_press(cell(1, 0)).await;
-    assert_eq!(page.menu(), ["Copy"]);
+    assert_eq!(page.menu(), ["Copy", "Filter the column"]);
     page.press_entry("Copy").await;
-    page.right_press(col_header(0)).await;
+    page.right_press(row_header(0)).await;
     assert!(page.all(".ambre-ctx-menu").is_empty());
     page.press_key("k", ModifierKeys::PRIMARY).await;
     let rows = page.texts(".ambre-palette-row");
@@ -84,7 +85,7 @@ async fn the_key_of_a_hidden_command_is_refused_aloud() {
     page.give_role(Role::Viewer).await;
     page.writes();
     page.press_key("s", ModifierKeys::ALT).await;
-    page.press_key("l", ModifierKeys::PRIMARY_SHIFT).await;
+    page.press_key("b", ModifierKeys::PRIMARY).await;
     assert!(page.writes().is_empty());
     assert_eq!(page.column(0, 3), ["3", "1", "2"]);
     let toasts = page.texts(".ambre-toast-message");

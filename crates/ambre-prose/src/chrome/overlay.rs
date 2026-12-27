@@ -28,7 +28,7 @@ fn px(length: Px<View>) -> String {
 
 /// A colour of the paper as the style sheet reads it. The painter declares
 /// the paper, so the veil over a body has the colour of the sheet under it.
-fn hex(colour: ambre_draw::Color) -> String {
+pub(super) fn hex(colour: ambre_draw::Color) -> String {
     let [r, g, b, _] = colour.to_rgba8().to_u8_array();
     format!("#{r:02x}{g:02x}{b:02x}")
 }

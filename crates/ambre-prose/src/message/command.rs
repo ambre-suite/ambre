@@ -261,10 +261,11 @@ pub enum ProseCommand {
         max_level: HeadingLevel,
         numbered: TocNumbering,
     },
+    /// Each `None` leaves that setting alone (`PROSE-FEAT-501`).
     UpdateTocConfig {
         block_id: BlockId,
-        max_level: HeadingLevel,
-        numbered: TocNumbering,
+        max_level: Option<HeadingLevel>,
+        numbered: Option<TocNumbering>,
     },
 
     // -- Pictures (`features/ambre-spec-prose-images.md`) --
@@ -338,6 +339,12 @@ pub enum ProseCommand {
     /// Recount the four text counts. The view sends it once a run of changes
     /// has stopped (`PROSE-FEAT-124`); it writes nothing.
     CountWords,
+    /// Count the words and the characters of the selected text, once the
+    /// selection rests (`PROSE-FEAT-516`). It writes nothing.
+    CountSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
 
     // -- Format bar (`features/ambre-spec-prose-toolbar.md`) --
     /// Read the marks a selection carries. The endpoints arrive in either

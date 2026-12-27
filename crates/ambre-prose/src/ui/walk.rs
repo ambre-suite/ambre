@@ -66,6 +66,10 @@ pub const PAPER: Paper = Paper {
     rule: Color::from_rgba8(0xa0, 0xa0, 0xa0, 0xff),
 };
 
+/// The ground of a code block, a shade under the sheet, on screen and in print
+/// (`PROSE-UI-681`).
+pub const CODE_GROUND: Color = Color::from_rgba8(0xf1, 0xec, 0xe3, 0xff);
+
 /// The sheet a page shows on the dark ground: the cream the chrome mockup
 /// draws there, a shade under [`PAPER`]. The screen alone shows it: a print
 /// and an export read [`PAPER`] whatever the theme (`PROSE-UI-302`).
@@ -223,6 +227,9 @@ ambre_core::define_flag! {
 /// One thing a page draws, in page coordinates.
 #[derive(Clone, Debug)]
 pub(crate) enum PageItem {
+    /// The ground of a code block, under its name and its text
+    /// (`PROSE-UI-681`).
+    CodeGround(Rect),
     /// A block of text.
     Block(BlockPaint),
     /// A table, clipped to the part of it the page shows.
@@ -277,8 +284,9 @@ pub struct PageView<'v> {
     pub(crate) underlays: Underlays,
 }
 
-/// Who draws the opaque fills under the glyphs: the box of each highlight
-/// mark (`PROSE-UI-280`) and the fill of each table cell (`PROSE-UI-283`).
+/// Who draws the opaque fills under the glyphs. They are the box of each
+/// highlight mark (`PROSE-UI-280`), the fill of each table cell
+/// (`PROSE-UI-283`) and the ground of each code block.
 ///
 /// The screen draws its selections before the walk, so an opaque fill the
 /// walk drew would hide them. The screen therefore draws the fills itself,
@@ -402,6 +410,11 @@ impl PageWalk<'_> {
     fn item(&mut self, surface: &mut dyn DrawSurface, view: &PageView<'_>, item: &PageItem) {
         let palette = view.palette;
         match item {
+            PageItem::CodeGround(ground) => {
+                if view.underlays == Underlays::Walked {
+                    surface.fill_rect(*ground, CODE_GROUND);
+                }
+            }
             PageItem::Picture(picture) => draw_picture(surface, palette, view.pictures, picture),
             PageItem::Block(block) => self.block(surface, view, block),
             PageItem::Table { clip, cells } => {

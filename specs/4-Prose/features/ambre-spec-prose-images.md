@@ -38,7 +38,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-241` | `OBS` | A press on a picture MUST select it, and a selected picture MUST wear an outline and eight handles: one on each corner and one in the middle of each side. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_picture_selects_it_and_draws_its_handles` -- the eight centres, and the handles go on a key; `ambre_prose::ui::picture_handles::tests::a_press_grabs_the_corner_first_then_the_side_then_nothing`; `ambre_prose::ui::input_tests::a_picture_is_drawn_and_pressed_where_its_alignment_puts_it` -- at a zoom too | none | verified |
 | `PROSE-UI-245` | `OBS` | While a handle is dragged, the page MUST draw the outline and the handles on the box the release would send. | this spec section 4 | `ambre_prose::ui::input_tests::a_corner_drag_sends_one_locked_resize_on_release_and_one_undo_takes_it_back` -- the outline of the preview before the release | none | verified |
 | `PROSE-UI-492` | `OBS` | A picture MUST stand at the left edge, in the middle or at the right edge of the text, as its alignment names. | this spec section 3 | `ambre_prose::logic::document::picture::tests::a_box_stands_where_its_alignment_puts_it_in_its_column` -- narrower than the column, as wide, and wider; `ambre_prose::ui::input_tests::a_picture_is_drawn_and_pressed_where_its_alignment_puts_it` -- the box drawn, the press and the handles; `ambre_prose::ui::paint::tests::a_picture_moved_to_the_next_page_keeps_its_place_across`; `ambre_prose::ui::input_tests::a_peer_alignment_moves_the_picture_with_nothing_in_focus` | none | verified |
+| `PROSE-UI-644` | `OBS` | With a picture selected, the panel MUST show its section in place of those of the text. | this spec section 4; `CHROME-208` | `ambre_app::shell::prose_picture::the_fields_of_a_picture_write_its_two_texts` -- wasm tier; `ambre_app::shell::prose_picture::a_reader_is_offered_no_field_of_a_picture` -- wasm tier, a reader reads no field | none | verified |
 | `PROSE-UI-493` | `OBS` | The placeholder, the broken mark and the caption of a picture MUST follow its alignment. | this spec section 3 | `ambre_prose::ui::paint::tests::a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment` | none | verified |
+| `PROSE-UI-682` | `OBS` | The caption of a picture MUST be drawn at nine elevenths of the size of the text. | this spec section 3 | `ambre_prose::ui::paint::tests::a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment` | none | verified |
 | `PROSE-UI-496` | `OBS` | A press on the left half of a picture MUST set the caret before it, and a press on the right half after it. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_picture_sets_the_caret_on_the_side_pressed` -- a picture at the left edge and one at the right | none | verified |
 | `PROSE-UI-495` | `OBS` | With a picture selected, the alignment control MUST show where the picture stands. | this spec section 4 | `ambre_prose::ui::input_tests::an_alignment_command_acts_on_the_selected_picture`; `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier; `ambre_prose::ui::input_tests::a_peer_alignment_moves_the_picture_with_nothing_in_focus` -- the state behind the control follows a peer and an undo | none | verified |
 | `PROSE-UI-498` | `OBS` | With a picture selected, the alignment control MUST NOT offer Justify. | this spec section 4 | `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier | none | verified |
@@ -85,7 +87,13 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-219` | `POST` | The text such a command carries MUST be stored on the field it names, on that block alone. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_text_lands_on_its_field_alone` | none | verified |
-| `PROSE-UI-581` | `POST` | The menu of a picture MUST write its alternative text and its caption. | this spec section 4 | not built | unbuilt -- lands with the `Picture menu` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-581` | `POST` | The Alternative text field of the panel MUST write the alternative text of the selected picture. | this spec section 4 | `ambre_app::shell::prose_picture::the_fields_of_a_picture_write_its_two_texts` -- wasm tier | none | verified |
+| `PROSE-UI-642` | `POST` | The Caption field of the panel MUST write the caption of the selected picture. | this spec section 4 | `ambre_app::shell::prose_picture::the_fields_of_a_picture_write_its_two_texts` -- wasm tier | none | verified |
+| `PROSE-UI-643` | `POST` | Enter in a field of a picture, or leaving it, MUST write its text once. | this spec section 4 | `ambre_app::shell::prose_picture::enter_writes_a_text_of_a_picture_and_escape_brings_it_back` -- wasm tier; `ambre_app::shell::prose_picture::the_fields_of_a_picture_write_its_two_texts` -- wasm tier, one undo per field | none | verified |
+| `PROSE-UI-646` | `POST` | Escape in a field of a picture MUST bring back the text the picture has. | this spec section 4 | `ambre_app::shell::prose_picture::enter_writes_a_text_of_a_picture_and_escape_brings_it_back` -- wasm tier, nothing written | none | verified |
+| `PROSE-UI-645` | `POST` | The context menu of a picture MUST reach each of its two fields and its removal. | this spec section 4; `CHROME-208` | `ambre_app::shell::prose_picture::the_menu_of_a_picture_reaches_its_texts_and_deletes_it` -- wasm tier | none | verified |
+| `PROSE-UI-647` | `POST` | A secondary press on a picture or on a table of contents MUST open the menu of that block. | this spec section 4 | `ambre_app::shell::prose_picture::the_menu_of_a_picture_reaches_its_texts_and_deletes_it` -- wasm tier; `ambre_app::shell::prose_contents::a_right_press_on_a_table_of_contents_opens_its_menu` -- wasm tier | none | verified |
+| `PROSE-UI-648` | `POST` | A long press on a picture or on a table of contents MUST ask for the menu of that block. | this spec section 4; `CHROME-359` | `ambre_prose::ui::input_tests::picture_keys::a_long_press_on_a_picture_asks_for_its_menu`; `ambre_prose::ui::input_tests::picture_keys::a_long_press_on_a_table_of_contents_asks_for_its_menu` | none | verified |
 | `PROSE-FEAT-220` | `FRAME` | Setting the alternative text or the caption MUST NOT change the picture's address, its display size or its alignment. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_text_lands_on_its_field_alone` | none | verified |
 
 ### 1.6 Ask for a failed picture again
@@ -191,7 +199,7 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 96 `verified`, 1 `unimplemented`: on the host, pure functions, `ProseState` with
+* **Verification.** 105 `verified`: on the host, pure functions, `ProseState` with
   the Sync worker's answers driven by hand, and the recording surface. The alignment control is on
   the wasm tier.
 
@@ -249,7 +257,7 @@ pub enum ImageAlign {
 An alignment is a position and nothing else: no text runs beside a picture. One function,
 `laid_left`, places the box in its column, so the page, the PDF and the handles agree. A picture as
 wide as the text, or scaled down to it, fills the text under every alignment. The caption takes the
-alignment of its picture.
+alignment of its picture, and nine elevenths of the size of the text (`PROSE-UI-682`).
 
 `Left` draws as `Block` and stays its own value, so a document that holds it comes back as it was
 written. Word and OpenDocument write no difference between the two, so an import reads `Block`. An
@@ -440,7 +448,8 @@ it names cites the reason the table gives.
 | a drag of a corner handle of the selected picture | previews the box with the ratio kept, and the release sends one `ResizeImage`, aspect locked (`PROSE-UI-242`) |
 | a drag of a side handle of the selected picture | previews the box with that side moved, and the release sends one `ResizeImage`, aspect free (`PROSE-UI-243`) |
 | an alignment command with a picture selected: a chord, the palette, or the Alignment control of the panel | sends one `SetImageAlign` for that picture. Justify names no place for a box: the panel does not offer it, and its chord does nothing (`PROSE-UI-494`, `PROSE-UI-498`) |
-| the alternative text and the caption, in the menu of the picture | each is written on that picture; the menu is not built (`PROSE-UI-581`) |
+| the Alternative text and the Caption fields, in the Picture section of the panel | Enter writes the text on that picture, and so does leaving the field. A letter writes nothing, and Escape brings back the text the picture has (`PROSE-UI-581`, `PROSE-UI-642`, `PROSE-UI-643`, `PROSE-UI-646`) |
+| the context menu of a picture: a secondary press, a long press or the menu key | the clipboard, the two fields, then the removal (`PROSE-UI-645`, `PROSE-UI-647`, `PROSE-UI-648`) |
 
 **The handles.** A handle grabs a press within 8 screen pixels at every zoom, and the whole of a
 side grabs its handle. A corner wins where it meets two sides.
@@ -508,9 +517,6 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Nothing sets the texts of a picture by hand.** The commands reach the engine, and the picture
-  menu that would send them is not built. The `Picture menu` Story (`ambre-roadmap.md`
-  E5) builds it.
 * **No arrow resizes a selected picture.** An arrow leaves the picture and moves the caret beside it.
 * **No cell holds a picture.** One pasted in a cell, or held by a cell of a pasted table, lands
   after the table (`PROSE-UI-514`, `PROSE-UI-531`, `PROSE-UI-226`).

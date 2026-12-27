@@ -628,6 +628,7 @@ fn a_press_on_a_thread_shows_its_cell() {
                 anchor_end: Pos::<DocChar>::new(11),
                 orphaned: crate::message::AnchorState::Anchored,
                 resolved: ambre_core::ThreadState::Open,
+                resolver: None,
                 replies: Vec::new(),
             }],
         });

@@ -76,6 +76,8 @@ pub enum PageCursor {
     Link,
     /// The next selection takes the format copied (`PROSE-UI-535`).
     CopyFormat,
+    /// A press takes the edge of a column (`PROSE-UI-580`).
+    ColumnEdge,
 }
 
 /// Which way `F7` looks for the next misspelled word (`PROSE-UI-468`).
@@ -469,6 +471,8 @@ impl ProseUiState {
             PageCursor::CopyFormat
         } else if at.is_some_and(|at| self.link_at(at).is_some()) {
             PageCursor::Link
+        } else if at.is_some_and(|at| self.on_column_edge(at)) {
+            PageCursor::ColumnEdge
         } else {
             PageCursor::Text
         }

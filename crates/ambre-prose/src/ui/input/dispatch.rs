@@ -302,6 +302,13 @@ impl ProseUiState {
             // So does the text of a note a tap showed (`PROSE-UI-627`).
             tip = self.note.tip.take().map(|tip| tip.footnote_id);
         }
+        // Escape ends the drag of a column edge first (`PROSE-UI-673`).
+        if let ProseInput::Key { key, .. } = input
+            && *key == ProseKey::Escape
+            && self.leave_column_edge().is_yes()
+        {
+            return Consumed::Yes;
+        }
         // Delete, Backspace and Escape act on a selected picture first
         // (`PROSE-UI-510`, `PROSE-UI-506`).
         if let ProseInput::Key { key, .. } = input
@@ -346,6 +353,11 @@ impl ProseUiState {
                     self.enter_band(side, None, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
                     self.number_pages(send);
+                } else if *id == crate::ui::commands::PICTURE_DELETE {
+                    // The entry removes it as the key does (`PROSE-UI-645`).
+                    if let Some(picture) = self.selected_picture() {
+                        self.remove_picture(picture, send);
+                    }
                 } else if *id == crate::ui::commands::FOOTNOTE {
                     self.add_note(send);
                 } else if crate::ui::commands::NOTE_MENU.contains(id) {
@@ -424,6 +436,12 @@ impl ProseUiState {
                                 if mods.is_empty() && self.press_note(*at).went() {
                                     return Consumed::Yes;
                                 }
+                                // A finger never takes the edge of a column:
+                                // it taps, and a tap is another input
+                                // (`PROSE-UI-674`).
+                                if self.press_column_edge(*at).is_yes() {
+                                    return Consumed::Yes;
+                                }
                                 self.press(*at, SelectionMode::from_mods(*mods), *now, send)
                             }
                         }
@@ -444,6 +462,8 @@ impl ProseUiState {
                 self.tap_go_chip(*at);
                 consumed
             }
+            ProseInput::Drag { at } if self.drag_column_edge(*at).is_yes() => Consumed::Yes,
+            ProseInput::Release if self.release_column_edge(send).is_yes() => Consumed::Yes,
             ProseInput::Drag { at } if self.drag_handle(*at).is_yes() => Consumed::Yes,
             ProseInput::Release if self.release_handle(send).is_yes() => Consumed::Yes,
             ProseInput::Drag { at } => {
@@ -695,6 +715,9 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         if !self.take_selection(send) {
+            return Consumed::Yes;
+        }
+        if self.break_code(send).is_yes() {
             return Consumed::Yes;
         }
         self.form_at_break(send);

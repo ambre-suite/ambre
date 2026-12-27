@@ -254,6 +254,7 @@ impl ProseState {
             | ProseCommand::SplitBlock { .. }
             | ProseCommand::Typeset(..)
             | ProseCommand::ReadMarks { .. }
+            | ProseCommand::CountSelection { .. }
             | ProseCommand::Spelling(SpellingCommand::SuggestSpelling { .. }) => {}
             // These name no place in a text.
             ProseCommand::InsertBlock { .. }
@@ -465,6 +466,10 @@ impl ProseState {
                 // knows its question.
                 let moved = sync.range(block_id, range);
                 return Err(self.suggest_spelling(moved, (block_id, range)));
+            }
+            ProseCommand::CountSelection { anchor, focus } => {
+                let moved = (sync.position(anchor), sync.position(focus));
+                return Err(self.selection_counted(moved, (anchor, focus)));
             }
             ProseCommand::ReadMarks { anchor, focus } => {
                 // The answer names the selection as the view sent it, so the

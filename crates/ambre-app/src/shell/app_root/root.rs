@@ -267,6 +267,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let cursor = match prose_signals.cursor.get() {
                 PageCursor::Link => "pointer",
                 PageCursor::CopyFormat => "copy",
+                PageCursor::ColumnEdge => "col-resize",
                 PageCursor::Text => "text",
             };
             if let Some(doc) = web_sys::window().and_then(|w| w.document())
@@ -518,6 +519,17 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |kind| trame(TrameIntent::Filter(kind))
     });
+    // "Only for me" opens a view of the sheet the popover stands on,
+    // and writes nothing.
+    let on_filter_own = Callback::new({
+        let trame = trame.clone();
+        move |criterion| {
+            trame(TrameIntent::FilterOwn(
+                active_sheet.get_untracked(),
+                criterion,
+            ))
+        }
+    });
     // A pick in the dropdown of a list cell writes its value on the shared
     // command path (`trame-cell-editing`).
     let on_cell_pick = Callback::new({
@@ -570,16 +582,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
         } else if boot_is_prose {
-            // The rows and the note follow whether text is selected
-            // (`CHROME-214`, `CHROME-355`).
-            // A misspelled word under the pointer or the caret heads the
-            // menu with its spelling group (`CHROME-634`).
-            let selection = if prose_signals.toolbar.with(|t| t.visible()) {
-                ambre_prose::chrome::MenuSelection::Text
-            } else {
-                ambre_prose::chrome::MenuSelection::Caret
-            };
-            prose_signals.menu_entries(selection)
+            ambre_prose::chrome::page_entries(prose_signals)
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -1199,14 +1202,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ContextMenu pos=ctx_menu entries=ctx_entries on_command=on_command title=ctx_title count=ctx_count />
 
         // Shared filter popover (`trame-shared-filter`), under the active column.
-        <WriterOnly>
-            <trame_chrome::FilterPopover
-                state=filter_popover
-                values=filter_values
-                on_apply=on_filter_apply
-                on_command=on_command
-            />
+        // A reader filters for themselves alone.
+        <trame_chrome::FilterPopover
+            state=filter_popover
+            values=filter_values
+            on_apply=on_filter_apply
+            on_own=on_filter_own
+            on_command=on_command
+        />
 
+        <WriterOnly>
             // The dropdown of a list cell (`trame-cell-editing`), under the cell
             // on a desktop and a sheet on a phone. A pick writes its value.
             <trame_chrome::CellListPopover list=trame_relay.data.list on_data=on_cell_pick />
@@ -1354,11 +1359,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
+            <ambre_prose::chrome::ProseCodeNames signals=prose_signals />
             <WriterOnly>
+                <ambre_prose::chrome::ProseCodeList signals=prose_signals />
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
+                <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
                 <ambre_prose::chrome::ProseTextBar signals=prose_signals />
             </WriterOnly>
