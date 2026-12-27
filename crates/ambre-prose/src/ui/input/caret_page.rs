@@ -5,7 +5,7 @@
 //! until that text is here (`PROSE-UI-696`).
 
 use crate::logic::layout::run::LayoutVersion;
-use crate::logic::outcome::{block_id, tree_id};
+use crate::logic::outcome::tree_id;
 use crate::message::{BlockId, ProseCommand};
 use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::{ProseUiState, SendResult, SyncHold};
@@ -35,14 +35,16 @@ impl ProseUiState {
     /// The text block that touches `block` in the flow, on one side. `None`
     /// when a table, a picture or a break stands there, or a block the view
     /// does not hold.
-    pub(super) fn beside(&self, block: BlockId, direction: StepDirection) -> Option<BlockId> {
-        let index = self.flow_index(&tree_id(block))?;
-        let index = match direction {
-            StepDirection::Forward => index.next(),
-            StepDirection::Backward => index.prev()?,
-        };
-        let id = self.shaped.block(index)?.block_id;
-        self.shaped.blocks.contains_key(&id).then(|| block_id(id))
+    pub(in crate::ui) fn beside(
+        &self,
+        block: BlockId,
+        direction: StepDirection,
+    ) -> Option<BlockId> {
+        let (beside, _) = self.block_beside(block, direction)?;
+        self.shaped
+            .blocks
+            .contains_key(&tree_id(beside))
+            .then_some(beside)
     }
 
     /// Whether the input waits for the page of the caret. The wait ends with
@@ -123,7 +125,7 @@ impl ProseUiState {
             | ProseKey::PageDown => true,
             ProseKey::Backspace | ProseKey::Delete => {
                 self.taken().is_none()
-                    && self.selected_picture().is_none()
+                    && self.object_selected.is_none()
                     && self.delete_over_cells().is_none()
             }
             _ => false,

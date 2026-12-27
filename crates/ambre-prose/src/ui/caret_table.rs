@@ -281,7 +281,7 @@ impl ProseUiState {
     /// The first text block past the block at `index` in `direction`. A
     /// table on the way is entered. A horizontal move enters its first cell
     /// or its last, and a vertical one the cell under the column `x`.
-    fn item_beside(
+    pub(super) fn item_beside(
         &self,
         index: Pos<Flow>,
         direction: StepDirection,

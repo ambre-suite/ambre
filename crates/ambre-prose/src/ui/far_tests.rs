@@ -355,57 +355,6 @@ fn a_move_in_a_cell_or_a_header_leaves_the_pages_loading() {
     }
 }
 
-/// `PROSE-190`: Backspace after a table or a picture, and Delete before it,
-/// take nothing: the user selected neither.
-#[test]
-fn a_key_beside_a_table_or_a_picture_deletes_neither() {
-    for pictured in [false, true] {
-        for back in [true, false] {
-            let mut rig = Rig::new(&["before", "after"]);
-            let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
-            if pictured {
-                rig.logic.insert_picture(
-                    None,
-                    Some(first),
-                    &ambre_core::Validated::parse("c".repeat(64)).expect("a hash"),
-                    &ambre_core::Validated::default(),
-                    ambre_core::Size::new(Px::<Doc>::new(60.0), Px::<Doc>::new(40.0)),
-                );
-            } else {
-                rig.outbox.push(ProseCommand::InsertTable {
-                    parent_id: None,
-                    after_id: Some(first),
-                    rows: Len::<ambre_bus::app::grid::Row>::new(2),
-                    cols: Len::<ambre_bus::app::grid::Col>::new(1),
-                });
-                rig.deliver();
-                let table = the_table(&rig.logic);
-                for row in [0, 1] {
-                    let cell = cell_at(&rig.logic, table, row, 0);
-                    rig.outbox.push(ProseCommand::InsertText {
-                        block_id: block_id(first_block_of(&rig.logic, cell)),
-                        pos: Pos::<DocChar>::ZERO,
-                        text: "kept".to_owned(),
-                    });
-                }
-            }
-            rig.deliver();
-            rig.lay();
-            let (before, blocks) = (texts(&rig), rig.blocks());
-            let (at, pressed) = if back {
-                ((second, Pos::<DocChar>::ZERO), ProseKey::Backspace)
-            } else {
-                ((first, Pos::<DocChar>::new(6)), ProseKey::Delete)
-            };
-            rig.ui.set_caret(at);
-            rig.input(key(pressed));
-            settle(&mut rig);
-            assert_eq!((texts(&rig), rig.blocks()), (before, blocks), "{pressed:?}");
-            assert_eq!((rig.caret().block_id, rig.caret().offset), at);
-        }
-    }
-}
-
 /// Hold a drag at the edge of the canvas for `frames` frames. The pages come
 /// every fifth frame, as they do behind a slow answer.
 fn drag_on(rig: &mut Rig, y: f32, frames: u32) {

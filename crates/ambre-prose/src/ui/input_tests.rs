@@ -4316,7 +4316,7 @@ fn a_press_on_a_picture_selects_it_and_draws_its_handles() {
         "nothing is selected yet"
     );
     select_picture(&mut rig, frame, 10_000.0);
-    assert_eq!(rig.ui.picture_selected, Some(picture));
+    assert_eq!(rig.ui.picture_selected(), Some(picture));
     let (squares, outlines) = handles_drawn(&mut rig);
     assert!(outlines.iter().any(|rect| same_rect(*rect, frame)));
     let mut centres: Vec<(i64, i64)> = squares
@@ -4347,7 +4347,7 @@ fn a_press_on_a_picture_selects_it_and_draws_its_handles() {
     expected.sort_unstable();
     assert_eq!(centres, expected);
     rig.key(ProseKey::Right, false, false);
-    assert_eq!(rig.ui.picture_selected, None);
+    assert_eq!(rig.ui.picture_selected(), None);
     assert_eq!(
         handles_drawn(&mut rig).0.len(),
         0,
@@ -5618,9 +5618,9 @@ fn a_picture_is_drawn_and_pressed_where_its_alignment_puts_it() {
             let beside = on_canvas(&rig, (outside + (left + right) / 2.0) / 2.0, y);
             rig.press(beside, false, Instant::<PageLoad>::new(5_000.0));
             rig.input(ProseInput::Release);
-            assert_eq!(rig.ui.picture_selected, None, "{align:?} beside the box");
+            assert_eq!(rig.ui.picture_selected(), None, "{align:?} beside the box");
             select_picture(&mut rig, frame, 10_000.0);
-            assert_eq!(rig.ui.picture_selected, Some(picture), "{align:?}");
+            assert_eq!(rig.ui.picture_selected(), Some(picture), "{align:?}");
             let (_, outlines) = handles_drawn(&mut rig);
             assert!(
                 outlines.iter().any(|rect| same_rect(*rect, frame)),
@@ -5665,7 +5665,11 @@ fn an_alignment_command_acts_on_the_selected_picture() {
         );
         rig.lay();
         assert_eq!(shown(&rig), Some(reads), "{id:?}");
-        assert_eq!(rig.ui.picture_selected, Some(picture), "it stays selected");
+        assert_eq!(
+            rig.ui.picture_selected(),
+            Some(picture),
+            "it stays selected"
+        );
         assert_eq!(rig.logic.paragraph_style_of(&text).align, None);
     }
     rig.logic.handle_command(ProseCommand::Undo);
@@ -5698,7 +5702,7 @@ fn a_panel_pick_aligns_the_picture_it_was_made_on() {
         selection: rig.ui.picked_selection(),
     };
     rig.key(ProseKey::Left, false, false);
-    assert_eq!(rig.ui.picture_selected, None);
+    assert_eq!(rig.ui.picture_selected(), None);
     assert_eq!(
         rig.ui.text_write(write),
         Some(ProseCommand::SetImageAlign {
@@ -5829,6 +5833,10 @@ mod bands;
 /// The caret in a footnote, and the ways between a note and its call.
 #[path = "note_input_tests.rs"]
 mod notes;
+
+/// The keys pressed beside an object.
+#[path = "object_tests.rs"]
+mod object;
 
 /// The keys pressed far from the pages the view holds.
 #[path = "far_tests.rs"]

@@ -244,8 +244,9 @@ pub struct ProseUiState {
     pub(crate) band: crate::ui::band::BandView,
     /// The text of a footnote over its call, and the note just added.
     pub(crate) note: crate::ui::note::NoteView,
-    /// The picture a press selected: it wears its handles (`PROSE-UI-241`).
-    pub(crate) picture_selected: Option<BlockId>,
+    /// The picture, the rule or the page break that is selected
+    /// (`PROSE-UI-241`, `PROSE-UI-700`).
+    pub(crate) object_selected: Option<crate::ui::object::ObjectSelected>,
     /// What the next Tab does: edit the page, or leave it after an Escape
     /// (`PROSE-UI-370`).
     pub(crate) tab_key: crate::ui::input::TabKey,

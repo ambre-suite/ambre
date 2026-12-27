@@ -18,10 +18,14 @@ use crate::ui::state::ProseUiState;
 const TEXT_LIMIT: usize = 200;
 
 impl ProseUiState {
-    /// The block that holds the caret, and what a screen reader hears of it.
+    /// The object selected, else the block that holds the caret, and what a
+    /// screen reader hears of it.
     /// `None` without a caret, or while no layout carries its block yet.
     #[must_use]
     pub fn caret_announcement(&self) -> Option<(BlockId, String)> {
+        if let Some(object) = self.object_announcement() {
+            return Some(object);
+        }
         let block = self.cursor?.block_id;
         let laid = self.block_layout(block).map(|b| b.block_type);
         let in_cell = laid.is_none() && self.cell_run(block).is_some();

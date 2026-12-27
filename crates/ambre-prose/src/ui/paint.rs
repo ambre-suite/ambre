@@ -17,7 +17,7 @@ use ambre_draw::{Affine, DocumentWalk, DrawSurface, Point, Rect};
 use crate::logic::layout::measure::{EffectiveStyle, shape_draft};
 use crate::logic::layout::run::{ParleyRunData, RunChar, ShapedRun, TableShape};
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::BlockId;
+use crate::message::{BlockId, BlockType};
 use crate::ui::cache::RunKey;
 use crate::ui::hit::{Fragment, cell_frame};
 use crate::ui::state::ProseUiState;
@@ -27,11 +27,12 @@ use crate::ui::walk::{
 };
 pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, ThemeInks};
 
+use super::object::rule_item;
 use super::paint_code::{code_ground, fill_code};
 #[cfg(test)]
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
-use super::paint_marks::BreakLine;
+use super::paint_marks::{BreakLine, GhostCaret};
 use table::HeadOnly;
 
 /// The cells of a table, and the header rows a fragment draws again.
@@ -79,18 +80,6 @@ pub(super) struct ContentBox {
     pub(super) body_top: Px<Surface>,
     /// The width the text wraps at.
     pub(super) width: Px<Surface>,
-}
-
-/// The caret of the paragraph a split opens, before the document names its
-/// block. The clip and the bar are two rects side by side, so each is named.
-#[derive(Clone, Copy)]
-struct GhostCaret {
-    /// The top of its page.
-    top: Px<Surface>,
-    /// The fragment it is clipped to.
-    clip: Rect,
-    /// The caret bar itself.
-    bar: Rect,
 }
 
 /// What one frame resolves before it paints.
@@ -449,6 +438,7 @@ impl ProseUiState {
                 Some((camera * Affine::translate((0.0, top.get()))).transform_rect_bbox(bar));
         }
         self.paint_picture_handles(surface, palette);
+        self.paint_object_selected(surface, palette);
         self.paint_table_handle(surface, palette);
         self.paint_column_edge(surface, palette);
         self.paint_file_place(surface, palette);
@@ -586,13 +576,18 @@ impl ProseUiState {
             }
             // A page break holds no text: its mark is a line across the
             // column where it stands (`PROSE-UI-434`).
+            let y = body_top + f64::from(fragment.top.get());
             if block.block_type.ends_page() {
                 frame.breaks.push(BreakLine {
                     top,
                     x0: left,
                     x1: right,
-                    y: body_top + f64::from(fragment.top.get()),
+                    y,
                 });
+                continue;
+            }
+            if block.block_type == BlockType::HRule {
+                items.push(rule_item((left, right), y, fragment.height));
                 continue;
             }
             let Some(run) = piece.run else {

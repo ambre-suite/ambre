@@ -6,6 +6,7 @@ use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
 use crate::message::BlockId;
+use crate::ui::object::ObjectSelected;
 use crate::ui::state::ProseUiState;
 
 /// A block with a menu of its own.
@@ -27,13 +28,13 @@ impl ProseUiState {
             Some(MenuBlock::Picture(block)) => Some(block),
             Some(MenuBlock::Contents) => None,
         };
-        if picture.is_some() && picture == self.picture_selected {
+        if picture.is_some() && picture == self.picture_selected() {
             return Consumed::Yes;
         }
         if let Some(spot) = self.place_at(at) {
             self.set_caret(spot);
         }
-        self.picture_selected = picture;
+        self.object_selected = picture.map(ObjectSelected::Picture);
         Consumed::Yes
     }
 
