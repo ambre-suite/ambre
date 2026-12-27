@@ -149,6 +149,9 @@ pub struct ProseSignals {
             ambre_core::index::Len<ambre_bus::app::grid::Col>,
         )>,
     >,
+    /// Where the caret and the selection are, which says why a command is
+    /// off (`CHROME-727`).
+    pub place: RwSignal<crate::ui::why_off::Place>,
     /// Whether a table may land at the caret (`PROSE-UI-489`).
     pub table_room: RwSignal<crate::ui::table_picker::TableRoom>,
     /// The band that holds the caret of a user who writes, `None` in the
@@ -281,6 +284,7 @@ impl ProseSignals {
             table_pick: RwSignal::new(None),
             file_drag: RwSignal::new(Vec::new()),
             picker_size: RwSignal::new(None),
+            place: RwSignal::new(crate::ui::why_off::Place::default()),
             table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),
             cell_reading: RwSignal::new(None),
             band: RwSignal::new(None),

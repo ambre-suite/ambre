@@ -123,7 +123,7 @@ fn clip_marks(marks: &[MarkedSpan], bytes: Span<Byte>) -> Vec<MarkedSpan> {
         .map(|mark| MarkedSpan {
             start: Pos::<Byte>::ZERO + mark.start.max(bytes.start).len_from(bytes.start),
             end: Pos::<Byte>::ZERO + mark.end.min(bytes.end).len_from(bytes.start),
-            ..*mark
+            ..mark.clone()
         })
         .collect()
 }

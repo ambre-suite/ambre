@@ -310,7 +310,7 @@ impl TrameView {
         Consumed::Yes
     }
 
-    /// Make a chart of the selection beside it, at once (`TRAME-UI-320`). The
+    /// Make a chart of the selection beside it, at once (`TRAME-UI-334`). The
     /// answer of the Logic thread selects it.
     pub(crate) fn insert_chart(&mut self) {
         let range = self.state.chart_range();

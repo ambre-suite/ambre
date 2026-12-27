@@ -304,7 +304,7 @@ pub(crate) enum Underlays {
 /// Fill the box under each highlight mark of a run drawn at `placed`.
 pub(crate) fn fill_marks(surface: &mut dyn DrawSurface, run: &ShapedRun, placed: &Placed) {
     let data = run.data();
-    for span in data.marks() {
+    for span in data.drawn_marks() {
         let Some(highlight) = span.highlight else {
             continue;
         };

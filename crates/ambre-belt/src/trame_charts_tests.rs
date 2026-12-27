@@ -37,7 +37,7 @@ async fn press_choice(page: &Page, name: &str) {
     page.browser.wait_for(name, &picked(name), STEP).await;
 }
 
-/// `TRAME-UI-320`, `TRAME-UI-328`, `TRAME-UI-329`, `CHART-027`: the
+/// `TRAME-UI-334`, `TRAME-UI-332`, `TRAME-UI-333`, `CHART-027`: the
 /// button of the bar charts the cells around the user, and says so. The panel
 /// shows them and takes a kind. `Escape` gives the panel back to the cells,
 /// and `Delete` takes the chart away.

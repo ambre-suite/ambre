@@ -355,6 +355,12 @@ impl ProseView {
             return;
         };
         self.annotations.format.set(None);
+        // The chrome drew the command from an older frame, and a chord asks
+        // nothing first. So the view says why, from the state it holds now.
+        if let Some(why) = self.state.place().why_off(id) {
+            self.notices.publish(ambre_chrome::commands::shown(&why));
+            return;
+        }
         if self.take_table_command(id) {
             return;
         }

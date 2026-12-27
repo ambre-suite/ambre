@@ -217,7 +217,7 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
         ProseCommand::InsertCrossRef {
             block_id: block,
             pos,
-            target_block_id: block,
+            target: crate::message::CrossRefTarget::Block(block),
             kind: m::CrossRefKind::PageNumber,
         },
         ProseCommand::FollowCrossRef {

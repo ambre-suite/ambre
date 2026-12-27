@@ -950,7 +950,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         Vec::new()
                     };
                     view! {
-                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots, Some(ambre_prose::chrome::creation_off(prose_signals)))}
+                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots)}
                         {phone_surfaces.run()}
                     }
                     .into_any()

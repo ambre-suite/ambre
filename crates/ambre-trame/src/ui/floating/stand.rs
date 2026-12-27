@@ -144,7 +144,7 @@ impl TrameUiState {
     }
 
     /// Where a new chart of `range` stands: on the right of its cells, and
-    /// always in the view (`TRAME-UI-320`).
+    /// always in the view (`TRAME-UI-334`).
     #[must_use]
     pub(crate) fn new_chart_place(&self, range: CellRect) -> FloatingPlace {
         let axes = sheet_axes(self);

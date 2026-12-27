@@ -90,7 +90,7 @@ fn same(a: Stand, b: Stand) -> bool {
 /// What a canvas distance is on a sheet at 150 %.
 const ZOOMED: f64 = 1.5;
 
-/// `TRAME-UI-320`: the command of the creation bar makes a chart at once,
+/// `TRAME-UI-334`: the command of the creation bar makes a chart at once,
 /// beside the cells it reads and inside the view, and selects it.
 #[test]
 fn insert_a_chart_makes_one_of_the_selection() {
@@ -113,7 +113,7 @@ fn insert_a_chart_makes_one_of_the_selection() {
     assert!(at.x0 > cells.x1, "beside the cells it reads");
 }
 
-/// `TRAME-UI-320`: a lone cell charts the block of cells around it.
+/// `TRAME-UI-334`: a lone cell charts the block of cells around it.
 #[test]
 fn a_lone_cell_charts_its_block() {
     let mut wired = Wired::filled();
@@ -128,7 +128,7 @@ fn a_lone_cell_charts_its_block() {
     assert_eq!(source.source.range, rect(0, 0, 2, 2));
 }
 
-/// `TRAME-UI-321`: a press selects the chart under it, and a press on a cell
+/// `TRAME-UI-335`: a press selects the chart under it, and a press on a cell
 /// leaves it. The selection of the cells waits behind.
 #[test]
 fn a_press_selects_the_chart_and_a_press_on_a_cell_leaves_it() {
@@ -147,7 +147,7 @@ fn a_press_selects_the_chart_and_a_press_on_a_cell_leaves_it() {
     assert_eq!(wired.rig.view.state.active_cell(), CellPos::ORIGIN);
 }
 
-/// `TRAME-UI-321`: while a chart is selected, no key writes in a cell.
+/// `TRAME-UI-335`: while a chart is selected, no key writes in a cell.
 #[test]
 fn a_key_over_a_chart_reaches_no_cell() {
     let mut wired = Wired::charted();
@@ -171,7 +171,7 @@ fn a_key_over_a_chart_reaches_no_cell() {
     assert_eq!(cells(&wired), before);
 }
 
-/// `TRAME-UI-321`: the secondary button selects the chart and opens the menu
+/// `TRAME-UI-335`: the secondary button selects the chart and opens the menu
 /// of the chart, whose entries act on it.
 #[test]
 fn the_menu_of_a_chart_acts_on_it() {

@@ -21,7 +21,7 @@ impl ParleyRunData {
         {
             let cursor =
                 Cursor::from_point(&cap.layout, (at.x - cap.x).get(), (at.y - cap.y).get());
-            return self.offset_of_byte(Pos::<Byte>::from_usize(cursor.index()));
+            return self.offset_near_byte(Pos::<Byte>::from_usize(cursor.index()));
         }
         let index = self
             .lines
@@ -32,7 +32,7 @@ impl ParleyRunData {
             return Pos::<RunChar>::ZERO;
         };
         let cursor = Cursor::from_point(&segment.layout, at.x.get(), local_y.get());
-        self.offset_of_byte(segment.to_run(Pos::<LocalByte>::from_usize(cursor.index())))
+        self.offset_near_byte(segment.to_run(Pos::<LocalByte>::from_usize(cursor.index())))
     }
 
     /// Where a code-point offset sits inside the run: the caret's box.
@@ -128,10 +128,21 @@ impl ParleyRunData {
             x.get(),
             (metrics.block_min_coord + metrics.block_max_coord) / 2.0,
         );
-        (
-            self.offset_of_byte(segment.to_run(Pos::<LocalByte>::from_usize(cursor.index()))),
-            Affinity::of(cursor.affinity()),
-        )
+        let byte = segment.to_run(Pos::<LocalByte>::from_usize(cursor.index()));
+        let (before, after) = (self.offset_before_byte(byte), self.offset_of_byte(byte));
+        if before == after {
+            return (before, Affinity::of(cursor.affinity()));
+        }
+        // Inside a reference that wraps, the side on this line answers, so a
+        // caret going down or up never stays where it was (`PROSE-UI-084`).
+        let near = self.offset_near_byte(byte);
+        let on_line = [near, before, after].into_iter().find_map(|side| {
+            [Affinity::Downstream, Affinity::Upstream]
+                .into_iter()
+                .find(|affinity| self.line_of(side, *affinity) == index)
+                .map(|affinity| (side, affinity))
+        });
+        on_line.unwrap_or((near, Affinity::Downstream))
     }
 
     /// The start or the end of the wrapped line under a caret, and the
@@ -159,7 +170,14 @@ impl ParleyRunData {
         if edge == LineEdge::Start && at == self.letter_end() {
             return (Pos::<RunChar>::ZERO, Affinity::Downstream);
         }
-        (self.offset_of_byte(at), Affinity::of(focus.affinity()))
+        let (before, after) = (self.offset_before_byte(at), self.offset_of_byte(at));
+        match edge {
+            _ if before == after => (before, Affinity::of(focus.affinity())),
+            // The line starts or ends inside a reference: the caret stays on
+            // the line, at the side of the reference it holds.
+            LineEdge::Start => (after, Affinity::Upstream),
+            LineEdge::End => (before, Affinity::Downstream),
+        }
     }
 
     /// The grapheme boundary before an offset, or `None` at the start.
@@ -168,7 +186,7 @@ impl ParleyRunData {
         let byte = self.byte_of(offset);
         let head = self.text.get(..byte.to_usize())?;
         let (at, _) = head.grapheme_indices(true).next_back()?;
-        Some(self.offset_of_byte(Pos::<Byte>::from_usize(at)))
+        Some(self.offset_before_byte(Pos::<Byte>::from_usize(at)))
     }
 
     /// The grapheme boundary after an offset, or `None` at the end.
@@ -193,7 +211,7 @@ impl ParleyRunData {
             .rev()
             .find(|(_, word)| word.chars().any(char::is_alphanumeric))
             .map_or(0, |(at, _)| at);
-        Some(self.offset_of_byte(Pos::<Byte>::from_usize(at)))
+        Some(self.offset_before_byte(Pos::<Byte>::from_usize(at)))
     }
 
     /// The end of the word after an offset, or `None` at the end.
@@ -218,10 +236,7 @@ impl ParleyRunData {
         let byte = self.byte_of(offset).to_usize();
         for (at, word) in self.text.split_word_bound_indices() {
             if byte < at + word.len() {
-                return Span::<RunChar>::new(
-                    self.offset_of_byte(Pos::<Byte>::from_usize(at)),
-                    self.offset_of_byte(Pos::<Byte>::from_usize(at + word.len())),
-                );
+                return self.chars_over(Span::<Byte>::from_usize_range(at..at + word.len()));
             }
         }
         let end = self.len().as_end();

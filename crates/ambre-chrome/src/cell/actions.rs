@@ -65,17 +65,21 @@ pub fn MergeSplit(
             crate::focus_first_item(&menu);
         }
     });
+    let access = crate::PageAccess::here();
     let options_label = ambre_commands::tr!("Merge options");
     let items = move || {
         options
             .iter()
             .map(|&(command, gesture)| {
                 let name = CommandTip::of(command).title().as_str().to_owned();
+                let why = move || access.why_off(command.id);
                 view! {
                     <button
                         class="ambre-split-item"
                         role="menuitem"
                         data-reach=Reach::Command(command.id).marker()
+                        disabled=move || why().is_some()
+                        title=move || why().map(|why| ambre_commands::shown(&why))
                         on:click=move |_| {
                             open.set(Openness::Closed);
                             on_edit.run(CellEdit::Merge(gesture));

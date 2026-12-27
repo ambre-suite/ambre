@@ -417,7 +417,7 @@ pub fn draw_overlay<S: DrawSurface>(
     //        selection has no on-screen rectangle bounding it, so fill the whole
     //        band over the grid area and tint its headers opaquely.
     // A selected chart takes the selection: the cells keep theirs for when the
-    // user comes back, and show none (`TRAME-UI-321`).
+    // user comes back, and show none (`TRAME-UI-335`).
     let of_cells = state.floating.selected().is_none();
     let sel = &state.selection;
     if of_cells && sel.kind != grid::SelKind::Cells {

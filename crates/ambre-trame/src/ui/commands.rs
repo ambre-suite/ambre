@@ -152,7 +152,7 @@ commands! {
     ZOOM_TO_SELECTION = StaticKey::<Commands>::new("trame.view.zoom_to_selection"), words!("Zoom to selection"), None, &[], VIEW, StatusBar;
     PALETTE = StaticKey::<Commands>::new("trame.palette.open"), words!("Command palette"), None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
     INSERT_FUNCTION = StaticKey::<Commands>::new("trame.insert.function"), words!("Insert a function"), Some(StaticKey::<Icons>::new("function-variant")), &[], INSERT, CreationBar;
-    // A chart of the selection, made at once (`TRAME-UI-320`). The others act
+    // A chart of the selection, made at once (`TRAME-UI-334`). The others act
     // on the selected chart.
     INSERT_CHART = StaticKey::<Commands>::new("trame.insert.chart"), words!("Insert a chart"), Some(StaticKey::<Icons>::new("chart-column")), &[], INSERT, CreationBar;
     NEXT_CHART = StaticKey::<Commands>::new("trame.chart.next"), words!("Select the next chart"), None, &[], CHART, ContextMenu;
@@ -385,7 +385,7 @@ const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN]
 /// The data tools of the cell menu (`TRAME-UI-234`).
 const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT, PROTECT, NAME_CELLS];
 
-/// The commands of the chart under the pointer (`TRAME-UI-321`).
+/// The commands of the chart under the pointer (`TRAME-UI-335`).
 pub const CHART_MENU: &[StaticKey<Commands>] =
     &[DUPLICATE_CHART, CHART_FRONT, CHART_BACK, DELETE_CHART];
 

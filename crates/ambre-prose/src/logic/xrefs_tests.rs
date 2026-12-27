@@ -44,7 +44,7 @@ fn refer(state: &mut ProseState, at: BlockId, target: BlockId, kind: CrossRefKin
     state.handle_command(ProseCommand::InsertCrossRef {
         block_id: at,
         pos: Pos::<DocChar>::new(4),
-        target_block_id: target,
+        target: CrossRefTarget::Block(target),
         kind,
     });
 }
@@ -62,7 +62,7 @@ fn a_reference_names_its_target_by_identity_and_writes_nothing_there() {
     let (mut state, ids) = document();
     let heading_text = state.text_of(&ids[2]);
     let heading_marks = document::get_block_text(state.document(), &tree_id(ids[2])).to_delta();
-    refer(&mut state, ids[1], ids[2], CrossRefKind::HeadingNumber);
+    refer(&mut state, ids[1], ids[2], CrossRefKind::Number);
     let anchors = document::anchors(
         state.document(),
         state.roots(),
@@ -71,7 +71,7 @@ fn a_reference_names_its_target_by_identity_and_writes_nothing_there() {
     );
     assert_eq!(anchors.len(), 1);
     let (named, _) = xref::decode(&anchors[0].value).expect("a record");
-    assert_eq!(named, tree_id(ids[2]));
+    assert_eq!(named, CrossRefTarget::Block(ids[2]));
     assert_eq!(state.text_of(&ids[2]), heading_text);
     assert_eq!(
         document::get_block_text(state.document(), &tree_id(ids[2])).to_delta(),
@@ -88,7 +88,7 @@ fn a_reference_names_its_target_by_identity_and_writes_nothing_there() {
 #[test]
 fn a_reference_shows_the_heading_number_and_the_page_of_its_target() {
     let (mut state, ids) = document();
-    refer(&mut state, ids[1], ids[2], CrossRefKind::HeadingNumber);
+    refer(&mut state, ids[1], ids[2], CrossRefKind::Number);
     refer(&mut state, ids[1], ids[0], CrossRefKind::PageNumber);
     assert_eq!(
         shown(&mut state),
@@ -130,7 +130,7 @@ fn a_page_reference_follows_its_target_to_a_later_page() {
 #[test]
 fn a_target_an_undo_restores_resolves_again_on_the_other_peer() {
     let (mut alice, ids) = document();
-    refer(&mut alice, ids[1], ids[2], CrossRefKind::HeadingNumber);
+    refer(&mut alice, ids[1], ids[2], CrossRefKind::Number);
     let mut bob = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
     bob.load_faces(&crate::logic::layout::fonts::shipped_faces());
     bob.import_snapshot(&alice.export_snapshot())
@@ -161,7 +161,7 @@ fn a_target_an_undo_restores_resolves_again_on_the_other_peer() {
 #[test]
 fn a_gone_target_breaks_the_reference_and_the_reference_stays() {
     let (mut state, ids) = document();
-    refer(&mut state, ids[1], ids[2], CrossRefKind::HeadingNumber);
+    refer(&mut state, ids[1], ids[2], CrossRefKind::Number);
     refer(
         &mut state,
         ids[1],
@@ -235,7 +235,7 @@ fn following_a_reference_reveals_its_target_and_writes_nothing() {
 #[test]
 fn the_resolved_list_names_where_each_reference_sits() {
     let (mut state, ids) = document();
-    refer(&mut state, ids[1], ids[2], CrossRefKind::HeadingNumber);
+    refer(&mut state, ids[1], ids[2], CrossRefKind::Number);
     let _ = state.paginate(&[]);
     assert_eq!(
         state.cross_refs_event(),
@@ -243,7 +243,7 @@ fn the_resolved_list_names_where_each_reference_sits() {
             refs: vec![ResolvedCrossRef {
                 block_id: ids[1],
                 offset: Pos::<DocChar>::new(4),
-                target: ids[2],
+                target: CrossRefTarget::Block(ids[2]),
                 shown: Some("2".to_owned()),
             }]
         }
@@ -259,9 +259,12 @@ fn a_marked_run_reads_one_anchor_per_carrier_within_the_bound() {
     let (mut state, ids) = document();
     let body = document::get_block_text(state.document(), &tree_id(ids[1]));
     let key = crate::logic::document::mark::MarkRoot::CrossRef.as_str();
-    let small = xref::encode(tree_id(ids[2]), &CrossRefKind::CustomText("x".to_owned()));
+    let small = xref::encode(
+        CrossRefTarget::Block(ids[2]),
+        &CrossRefKind::CustomText("x".to_owned()),
+    );
     let huge = xref::encode(
-        tree_id(ids[2]),
+        CrossRefTarget::Block(ids[2]),
         &CrossRefKind::CustomText("y".repeat(30_000)),
     );
     assert!(small.fits() && !huge.fits());
@@ -302,8 +305,118 @@ fn a_marked_run_reads_one_anchor_per_carrier_within_the_bound() {
     state.handle_command(ProseCommand::InsertCrossRef {
         block_id: ids[0],
         pos: Pos::<DocChar>::ZERO,
-        target_block_id: ids[2],
+        target: CrossRefTarget::Block(ids[2]),
         kind: CrossRefKind::CustomText("y".repeat(30_000)),
     });
     assert_eq!(state.text_of(&ids[0]), before, "no label past the bound");
+}
+
+/// `PROSE-FEAT-512`: a reference to a heading shows its words, and follows
+/// them. Emptied, it shows the page of the heading.
+#[test]
+fn a_reference_shows_the_words_of_its_heading_and_follows_them() {
+    let (mut state, ids) = document();
+    refer(&mut state, ids[1], ids[2], CrossRefKind::Words);
+    assert_eq!(shown(&mut state), vec![Some("Details".to_owned())]);
+    state.handle_command(ProseCommand::InsertText {
+        block_id: ids[2],
+        pos: Pos::<DocChar>::ZERO,
+        text: "All the ".to_owned(),
+    });
+    assert_eq!(shown(&mut state), vec![Some("All the Details".to_owned())]);
+    state.handle_command(ProseCommand::DeleteText {
+        block_id: ids[2],
+        range: Span::<DocChar>::from_usize_range(0..15),
+    });
+    assert_eq!(shown(&mut state), vec![Some("1".to_owned())]);
+}
+
+/// `PROSE-FEAT-512`: a long heading is cut, since every read copies it.
+#[test]
+fn the_words_of_a_reference_are_bounded() {
+    let (mut state, ids) = document();
+    refer(&mut state, ids[1], ids[2], CrossRefKind::Words);
+    state.handle_command(ProseCommand::InsertText {
+        block_id: ids[2],
+        pos: Pos::<DocChar>::ZERO,
+        text: "\u{e9}".repeat(5_000),
+    });
+    let words = shown(&mut state).remove(0).expect("some words");
+    assert_eq!(words.chars().count(), 161);
+    assert!(words.ends_with('\u{2026}'));
+}
+
+/// `PROSE-FEAT-513`: a reference to a note shows the number its call is
+/// drawn with, and takes a new one with it. It breaks when the note goes.
+#[test]
+fn a_reference_to_a_note_shows_its_number() {
+    let (mut state, ids) = document();
+    let call = |state: &mut ProseState, block, text: &str| {
+        state.handle_command(ProseCommand::InsertFootnote {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            note_text: text.to_owned(),
+        });
+        state
+            .footnotes()
+            .into_iter()
+            .find(|note| note.text == text)
+            .expect("the note")
+            .footnote_id
+    };
+    let note = call(&mut state, ids[2], "The list hangs beside the door");
+    for kind in [CrossRefKind::PageNumber, CrossRefKind::Number] {
+        state.handle_command(ProseCommand::InsertCrossRef {
+            block_id: ids[1],
+            pos: Pos::<DocChar>::ZERO,
+            target: CrossRefTarget::Note(note),
+            kind,
+        });
+    }
+    let one = Some("1".to_owned());
+    assert_eq!(shown(&mut state), vec![one.clone(), one.clone()]);
+    call(&mut state, ids[0], "Ask the desk");
+    assert_eq!(shown(&mut state), vec![Some("2".to_owned()), one]);
+    let followed = state.handle_command(ProseCommand::FollowCrossRef {
+        block_id: ids[1],
+        pos: Pos::<DocChar>::ZERO,
+    });
+    assert_eq!(
+        followed.display,
+        vec![ProseEvent::RevealBlock {
+            block: ids[2],
+            page: Pos::<crate::message::Page>::ZERO,
+        }]
+    );
+    state.handle_command(ProseCommand::DeleteFootnote { footnote_id: note });
+    assert_eq!(shown(&mut state), vec![None, None]);
+    let gone = state.handle_command(ProseCommand::InsertCrossRef {
+        block_id: ids[1],
+        pos: Pos::<DocChar>::ZERO,
+        target: CrossRefTarget::Note(note),
+        kind: CrossRefKind::Number,
+    });
+    assert!(matches!(
+        gone.display.as_slice(),
+        [ProseEvent::Error(error)] if error.reason == ProseRefusal::NoSuchFootnote(note)
+    ));
+}
+
+/// `PROSE-FEAT-512`: a picture is named by its caption, and by its page
+/// while it has none.
+#[test]
+fn a_reference_to_a_picture_shows_its_caption_or_its_page() {
+    let (mut state, ids) = document();
+    let hash = crate::logic::tests::hash_of('a');
+    let alt = ambre_core::Validated::new("a card");
+    let size = ambre_core::Size::new(ambre_core::Px::new(20.0), ambre_core::Px::new(20.0));
+    let _ = state.insert_picture(None, ids.last().copied(), &hash, &alt, size);
+    let picture = *state.root_blocks().last().expect("the picture");
+    refer(&mut state, ids[1], picture, CrossRefKind::Words);
+    assert_eq!(shown(&mut state), vec![Some("1".to_owned())]);
+    state.handle_command(ProseCommand::SetImageCaption {
+        block_id: picture,
+        caption: ambre_core::Validated::new("The red card"),
+    });
+    assert_eq!(shown(&mut state), vec![Some("The red card".to_owned())]);
 }

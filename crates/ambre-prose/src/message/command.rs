@@ -1,7 +1,7 @@
 //! The commands of the content plane, from the UI thread to the Logic
 //! thread, and the import request one carries.
 
-use super::annotation::CrossRefKind;
+use super::annotation::{CrossRefKind, CrossRefTarget};
 use super::axes::{DocChar, Page, TextChangeSeq};
 use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
 use super::block::{BlockId, BlockInit, ListStyle, StyleId, TypedMarker};
@@ -9,7 +9,7 @@ use super::find::FindCommand;
 use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
-use super::picture::{DisplaySize, DropPlace, ImageAlign};
+use super::picture::{DisplaySize, DropPlace, ImageAlign, ImageWrap};
 use super::presence::{CaretAudience, CursorPosition};
 use super::spelling::SpellingCommand;
 use super::style::StyleCommand;
@@ -294,6 +294,17 @@ pub enum ProseCommand {
         block_id: BlockId,
         align: ImageAlign,
     },
+    /// Store where the text runs around the picture (`PROSE-186`).
+    SetImageWrap {
+        block_id: BlockId,
+        wrap: ImageWrap,
+    },
+    /// Store the distance between the picture and the text beside it, 0 to 72
+    /// points (`PROSE-187`).
+    SetImageDistance {
+        block_id: BlockId,
+        distance: ambre_core::PrintLength<ambre_core::Pt>,
+    },
     /// The text a screen reader announces.
     SetImageAlt {
         block_id: BlockId,
@@ -451,6 +462,12 @@ pub enum ProseCommand {
     SetPageFormat {
         format: crate::logic::document::PageFormat,
     },
+    /// Write one setting of the part the section break `block_id` opens
+    /// (`PROSE-183`).
+    SetSection {
+        block_id: BlockId,
+        edit: super::section::SectionEdit,
+    },
     /// Remove every formatting mark over every block a selection covers, in
     /// one commit, so one undo takes it back (`PROSE-UI-254`).
     ClearSelectionMarks {
@@ -595,6 +612,7 @@ pub enum ProseCommand {
         comment_id: Id<Comment>,
         reply_id: Id<Reply>,
         new_text: String,
+        now: Instant<Authored>,
     },
 
     // -- Track changes (`features/ambre-spec-prose-track-changes.md`) --
@@ -607,12 +625,12 @@ pub enum ProseCommand {
     Suggestion(SuggestionVerdict),
 
     // -- Cross references (`features/ambre-spec-prose-cross-references.md`) --
-    /// A reference at `pos` in `block_id`, naming `target_block_id`
+    /// A reference at `pos` in `block_id`, naming `target`
     /// (`PROSE-FEAT-134`).
     InsertCrossRef {
         block_id: BlockId,
         pos: Pos<DocChar>,
-        target_block_id: BlockId,
+        target: CrossRefTarget,
         kind: CrossRefKind,
     },
     /// Bring the target of the reference at `pos` in `block_id` into view. It

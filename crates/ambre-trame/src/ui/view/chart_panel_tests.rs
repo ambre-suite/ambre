@@ -39,7 +39,7 @@ fn names(panel: &ChartPanel) -> Vec<String> {
         .collect()
 }
 
-/// `TRAME-UI-328`: the panel shows the selected chart, and the cells again
+/// `TRAME-UI-332`: the panel shows the selected chart, and the cells again
 /// once the user leaves it. The bar of a range waits meanwhile.
 #[test]
 fn the_panel_follows_the_selected_chart() {
@@ -51,7 +51,7 @@ fn the_panel_follows_the_selected_chart() {
     assert!(wired.rig.view.range_bar_anchor().is_some());
 }
 
-/// `TRAME-UI-328`: the frame publishes the chart once for each change, and
+/// `TRAME-UI-332`: the frame publishes the chart once for each change, and
 /// not for the frames in between.
 #[test]
 fn a_frame_with_no_change_publishes_no_chart() {
@@ -65,7 +65,7 @@ fn a_frame_with_no_change_publishes_no_chart() {
     assert_eq!(floating.take_news(), PanelNews::Waiting);
 }
 
-/// `TRAME-UI-328`: a setting is written, shown, and set back by the same
+/// `TRAME-UI-332`: a setting is written, shown, and set back by the same
 /// control.
 #[test]
 fn each_setting_of_a_chart_goes_and_comes_back() {
@@ -95,7 +95,7 @@ fn each_setting_of_a_chart_goes_and_comes_back() {
     assert_eq!(now.choices, panel.choices);
 }
 
-/// `TRAME-UI-329`: the chart reads the cells the user types, and the lines
+/// `TRAME-UI-333`: the chart reads the cells the user types, and the lines
 /// both ranges hold keep their look.
 #[test]
 fn a_chart_reads_other_cells_and_keeps_the_look_of_its_series() {
@@ -115,7 +115,7 @@ fn a_chart_reads_other_cells_and_keeps_the_look_of_its_series() {
     assert_eq!(narrow.shown().count(), count);
 }
 
-/// `TRAME-UI-329`: rows and columns change hands, and come back.
+/// `TRAME-UI-333`: rows and columns change hands, and come back.
 #[test]
 fn rows_and_columns_change_hands_and_back() {
     let (mut wired, panel) = Wired::paneled();
@@ -124,7 +124,7 @@ fn rows_and_columns_change_hands_and_back() {
     assert_eq!(wired.ask(swapped.swapped()).source, panel.source);
 }
 
-/// `TRAME-UI-329`: a chart keeps its sheet when its cells change from the
+/// `TRAME-UI-333`: a chart keeps its sheet when its cells change from the
 /// screen of another sheet's chart.
 #[test]
 fn a_chart_of_another_sheet_keeps_reading_it() {
@@ -208,7 +208,7 @@ fn the_last_series_of_a_chart_stays() {
     assert_eq!(panel.shown().count(), 1);
 }
 
-/// `TRAME-UI-328`: markers and curves go to each series in one undo step.
+/// `TRAME-UI-332`: markers and curves go to each series in one undo step.
 #[test]
 fn markers_and_curves_go_to_each_series_at_once() {
     let (mut wired, panel) = Wired::paneled();
@@ -245,7 +245,7 @@ fn a_format_of_the_panel_reads_back() {
     }
 }
 
-/// `TRAME-UI-328`: the slider of the gap writes a gap the painter takes.
+/// `TRAME-UI-332`: the slider of the gap writes a gap the painter takes.
 #[test]
 fn the_gap_goes_from_none_to_its_most() {
     let (mut wired, mut panel) = Wired::paneled();

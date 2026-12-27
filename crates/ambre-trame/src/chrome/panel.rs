@@ -713,7 +713,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             .chain(threads.then(|| section_of(panel::COMMENTS)).flatten())
             .collect::<Vec<_>>()
     });
-    // A selected chart has the panel, in place of the cells (`TRAME-UI-328`).
+    // A selected chart has the panel, in place of the cells (`TRAME-UI-332`).
     // Its controls read the chart, so a new value builds no section again.
     let parts = Memo::new(move |_| {
         data.chart.with(|chart| {

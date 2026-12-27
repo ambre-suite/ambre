@@ -88,6 +88,10 @@ mod prose_headings;
 #[cfg(test)]
 #[path = "prose_note_tests.rs"]
 mod prose_note;
+/// The commands of a text document that cannot run where the caret is.
+#[cfg(test)]
+#[path = "prose_off_tests.rs"]
+mod prose_off;
 /// A text document as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "prose_page_tests.rs"]
@@ -110,6 +114,10 @@ mod prose_review;
 mod prose_space;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
+/// The walk over every control of a text document.
+#[cfg(test)]
+#[path = "prose_walk_tests.rs"]
+mod prose_walk;
 /// The settings dialog the avatar menu opens.
 mod settings_dialog;
 /// The member list of the share dialog.
@@ -149,6 +157,10 @@ mod trame_page;
 #[cfg(test)]
 #[path = "trame_reader_tests.rs"]
 mod trame_reader;
+/// The walk over every control of a page.
+#[cfg(test)]
+#[path = "walk_tests.rs"]
+mod walk;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};

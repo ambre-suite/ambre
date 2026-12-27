@@ -234,7 +234,7 @@ fn series(at: u32, change: SeriesChange) -> Vec<FloatingWrite> {
     }]
 }
 
-/// `TRAME-UI-328`: a selected chart takes the panel, and the cells come back
+/// `TRAME-UI-332`: a selected chart takes the panel, and the cells come back
 /// when the user leaves it.
 #[wasm_bindgen_test]
 async fn a_selected_chart_takes_the_panel_and_gives_it_back() {
@@ -248,7 +248,7 @@ async fn a_selected_chart_takes_the_panel_and_gives_it_back() {
     assert!(page.shows("B2") && !page.shows("Legend"));
 }
 
-/// `TRAME-UI-328`: a press on a kind or on a choice writes that setting, and
+/// `TRAME-UI-332`: a press on a kind or on a choice writes that setting, and
 /// a kind that offers less hides the rest.
 #[wasm_bindgen_test]
 async fn a_press_on_a_choice_writes_it() {
@@ -271,7 +271,7 @@ async fn a_press_on_a_choice_writes_it() {
     assert!(page.shows("Stacked") && page.shows("Axes"));
 }
 
-/// `TRAME-UI-328`: a line of the panel turns a setting on, then off.
+/// `TRAME-UI-332`: a line of the panel turns a setting on, then off.
 #[wasm_bindgen_test]
 async fn a_switch_turns_a_setting_on_and_off() {
     let page = Page::over(Some(shown())).await;
@@ -300,7 +300,7 @@ async fn a_switch_turns_a_setting_on_and_off() {
     assert_eq!(dots, every(SeriesSetting::Markers(turned)));
 }
 
-/// `TRAME-UI-328`, `CHART-028`: a text leaves its field once, and an empty
+/// `TRAME-UI-332`, `CHART-028`: a text leaves its field once, and an empty
 /// one is none.
 #[wasm_bindgen_test]
 async fn a_text_is_written_when_the_user_leaves_its_field() {
@@ -323,7 +323,7 @@ async fn a_text_is_written_when_the_user_leaves_its_field() {
     assert_eq!(page.write("Said", "Sales fell").await, described);
 }
 
-/// `TRAME-UI-329`: the cells of the chart are typed, refused when they name
+/// `TRAME-UI-333`: the cells of the chart are typed, refused when they name
 /// none, and read the other way at a press.
 #[wasm_bindgen_test]
 async fn the_cells_of_a_chart_are_typed_and_swapped() {
@@ -415,7 +415,7 @@ async fn the_ends_of_an_axis_are_typed_and_emptied() {
     assert_eq!(sent, main(AxisSetting::Highest(None)));
 }
 
-/// `TRAME-UI-328`: a value that comes back builds no control again, so the
+/// `TRAME-UI-332`: a value that comes back builds no control again, so the
 /// field a user fills keeps the focus.
 #[wasm_bindgen_test]
 async fn a_new_value_keeps_the_controls_in_place() {
@@ -433,7 +433,7 @@ async fn a_new_value_keeps_the_controls_in_place() {
     assert!(title.is_same_node(doc.active_element().as_deref()));
 }
 
-/// `TRAME-UI-328`: the slider of the gap writes its last place.
+/// `TRAME-UI-332`: the slider of the gap writes its last place.
 #[wasm_bindgen_test]
 async fn the_slider_of_the_gap_writes_its_place() {
     let page = Page::over(Some(shown())).await;
@@ -447,7 +447,7 @@ async fn the_slider_of_the_gap_writes_its_place() {
     assert_eq!(page.taken(), set(ChartSetting::Gap(gap)));
 }
 
-/// `TRAME-UI-321`: the panel deletes the chart through its command.
+/// `TRAME-UI-335`: the panel deletes the chart through its command.
 #[wasm_bindgen_test]
 async fn the_panel_deletes_the_chart() {
     let page = Page::over(Some(shown())).await;

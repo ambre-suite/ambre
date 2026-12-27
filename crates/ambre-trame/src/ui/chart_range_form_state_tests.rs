@@ -15,7 +15,7 @@ fn listed(text: &str) -> State {
     state
 }
 
-/// Proves: TRAME-UI-329
+/// Proves: TRAME-UI-333
 #[test]
 fn cells_the_user_types_are_read_once_the_field_is_left() {
     let mut state = listed("A1:B4");
@@ -26,7 +26,7 @@ fn cells_the_user_types_are_read_once_the_field_is_left() {
     assert_eq!(same.update(Msg::Left), None, "the same cells write nothing");
 }
 
-/// Proves: TRAME-UI-329
+/// Proves: TRAME-UI-333
 #[test]
 fn a_text_that_names_no_cells_is_refused_and_kept() {
     let mut state = listed("A1:B4");
@@ -39,7 +39,7 @@ fn a_text_that_names_no_cells_is_refused_and_kept() {
 }
 
 proptest! {
-    /// Proves: TRAME-UI-329
+    /// Proves: TRAME-UI-333
     ///
     /// The document saying the same thing again never touches the field.
     #[test]

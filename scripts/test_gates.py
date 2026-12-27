@@ -127,6 +127,7 @@ SCRIPTS = {
     "toolchain_pin": GATE,
     "trunk_post_build": TOOL,
     "vendored_crates": GATE,
+    "walk": TOOL,
     "wasm_driver": TOOL,
     "wasm_size": GATE,
     "wasm_stdio": GATE,
@@ -280,7 +281,6 @@ class GatesFailWithNoFlag(unittest.TestCase):
         row = "## 4. SURFACE\n\n| Trigger | Effect |\n| :--- | :--- |\n| a press | acts |\n"
         self.fails("entry_proof", [
             mock.patch.object(entry_proof, "documents", lambda: {"2-Trame/a.md": row}),
-            mock.patch.object(entry_proof, "AWAITED", frozenset()),
             mock.patch.object(entry_proof, "base_rows", lambda: set()),
         ])
 

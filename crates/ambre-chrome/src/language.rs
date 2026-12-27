@@ -23,6 +23,11 @@ thread_local! {
 /// tracks it and runs again on a change.
 #[must_use]
 pub fn language() -> Locale {
+    // An event handler reads it on purpose, and tracks nothing. A debug build
+    // of the reactive graph writes a warning of 13 lines at each such read. A
+    // test that opens 200 pages wrote 11 000 of them.
+    #[cfg(debug_assertions)]
+    let _quiet = leptos::reactive::diagnostics::SpecialNonReactiveZone::enter();
     CHANGED.with(Track::track);
     ambre_commands::shown_locale()
 }

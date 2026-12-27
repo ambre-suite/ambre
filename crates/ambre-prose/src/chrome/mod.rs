@@ -13,7 +13,7 @@ pub use notes::{ProseNoteTip, ProseNoteTipProps};
 mod cell_bar;
 /// The files dropped on the page.
 mod file_drop;
-pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries, creation_off};
+pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries};
 /// The name over each code block, and the list of languages.
 mod code_names;
 /// The find panel of the page, and the command each of its asks becomes.

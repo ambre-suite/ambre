@@ -3,7 +3,7 @@
 
 use ambre_core::{PanelSections, Properties, StaticKey};
 
-/// The kind of the selected chart, which heads its panel (`TRAME-UI-328`).
+/// The kind of the selected chart, which heads its panel (`TRAME-UI-332`).
 pub const CHART: StaticKey<PanelSections> = StaticKey::new("trame.chart");
 /// The cells and the series of the chart.
 pub const CHART_DATA: StaticKey<PanelSections> = StaticKey::new("trame.chart_data");

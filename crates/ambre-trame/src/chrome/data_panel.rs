@@ -38,7 +38,7 @@ pub struct DataSignals {
     /// The dropdown of a list cell (`TRAME-UI-248`).
     pub list: RwSignal<crate::ui::cell_list::CellList>,
     /// The selected chart, which the view publishes. The panel shows it in
-    /// place of the cells (`TRAME-UI-328`).
+    /// place of the cells (`TRAME-UI-332`).
     pub chart: RwSignal<Option<crate::ui::chart_panel::ChartPanel>>,
 }
 

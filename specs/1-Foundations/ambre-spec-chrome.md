@@ -27,7 +27,9 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-002` | `INV` | The shared toolkit MUST NOT depend on an application crate. | this spec section 2 | crate-graph -- the manifest names `ambre-commands`, `leptos`, the two icon crates and the DOM bindings, and no application | none | verified |
 | `CHROME-009` | `INV` | The content surface MUST be a cell of the chrome layout, so it is sized by the layout and never by the viewport. | this spec section 2 | `ambre_chrome::chrome_ui::app_shell_owns_the_named_canvas_cell` -- wasm tier, real `document` | none | verified |
 | `CHROME-004` | `INV` | Every popover and floating bar MUST take its placement, flip and keyboard model from one shell. | this spec section 2 | not built | unbuilt -- lands with the `One floating-menu shell` Story (`ambre-roadmap.md` E8). Four shells exist: the shared menu, Trame's filter popover, Trame's find panel and Toile's selection toolbar | unimplemented |
-| `CHROME-008` | `INV` | The command palette MUST search every command the active application declares, not the subset some menu happens to show. In Prose, Trame and Toile, it MUST list five shell rows after that table: Show the panel, Back to home, Dark theme, Settings and Sign out. | this spec section 2; `ambre-spec-commands.md` | `ambre_chrome::palette::tests::an_empty_query_lists_every_declared_command`; `::a_query_matches_any_case_and_any_position`; `::a_query_that_answers_nothing_lists_nothing`; `::rows_keep_the_declaration_order`; `ambre_chrome::chrome_ui::palette_lists_every_declared_command` -- the DOM belt, all five over a table the test declares; `ambre_app::shell::app_root::root::tests::the_palette_is_fed_the_whole_declared_table` -- the feed, per kind; `ambre_chrome::palette::tests::the_shell_rows_follow_the_table_in_the_mockup_order` -- the five shell rows after the table, in the mockup order; `ambre_chrome::chrome_ui::palette_lists_the_shell_rows_after_the_table` -- wasm tier, the drawn rows; `ambre_app::shell::app_root::root::tests::the_palette_lists_the_shell_rows_on_the_three_pages` -- Prose, Trame and Toile feed the shell rows, and Murmure feeds none | none | verified |
+| `CHROME-008` | `INV` | The command palette MUST search every command the active application declares but the one that opens it, not the subset some menu happens to show. In Prose, Trame and Toile, it MUST list five shell rows after that table: Show the panel, Back to home, Dark theme, Settings and Sign out. | this spec section 2; `ambre-spec-commands.md` | `ambre_chrome::palette::tests::an_empty_query_lists_every_declared_command`; `::a_query_matches_any_case_and_any_position`; `::a_query_that_answers_nothing_lists_nothing`; `::rows_keep_the_declaration_order`; `ambre_chrome::chrome_ui::the_palette_does_not_list_itself`; `ambre_chrome::chrome_ui::palette_lists_every_declared_command` -- the DOM belt, all five over a table the test declares; `ambre_app::shell::app_root::root::tests::the_palette_is_fed_the_whole_declared_table` -- the feed, per kind; `ambre_chrome::palette::tests::the_shell_rows_follow_the_table_in_the_mockup_order` -- the five shell rows after the table, in the mockup order; `ambre_chrome::chrome_ui::palette_lists_the_shell_rows_after_the_table` -- wasm tier, the drawn rows; `ambre_app::shell::app_root::root::tests::the_palette_lists_the_shell_rows_on_the_three_pages` -- Prose, Trame and Toile feed the shell rows, and Murmure feeds none | none | verified |
+| `CHROME-727` | `OBS` | A command that cannot run now MUST keep its row in the palette, off, with its reason in place of its chord. | this spec section 3; `CHROME-008`; `CHROME-709` | `ambre_chrome::chrome_ui::a_command_that_cannot_run_shows_off_with_its_reason` -- wasm tier, the palette and a context menu read one answer; `ambre_app::shell::prose_off::what_acts_on_text_is_off_until_some_is_selected` -- wasm tier, the real page of Prose. Trame and Toile give no reason yet, and the walks of `CHROME-723` and `CHROME-724` will name what is missing | none | verified |
+| `CHROME-728` | `INV` | A row of the palette that is off MUST NOT run on Enter or on a press, which only announce its reason. | this spec section 3; `CHROME-727` | `ambre_chrome::chrome_ui::a_command_that_cannot_run_shows_off_with_its_reason` -- wasm tier, the palette stays open; `ambre_app::shell::prose_off::what_acts_on_text_is_off_until_some_is_selected` -- wasm tier, the real page of Prose | none | verified |
 | `CHROME-093` | `INV` | The palette MUST list the entries an application supplies before the commands it declares. | this spec section 2 | `ambre_chrome::palette::tests::the_entries_of_the_application_come_before_the_commands` -- the pure rows, one query over both sides; `ambre_chrome::chrome_ui::palette_entry_comes_first_and_hands_back_its_key` -- the DOM belt: the entry is the first row, and choosing it hands its key back | none | verified |
 | `CHROME-094` | `INV` | A palette query that starts with `>` MUST list the commands alone. | this spec section 2; `CHROME-008` | `ambre_chrome::palette::tests::a_query_that_starts_with_a_chevron_lists_the_commands_alone` -- the bare chevron and one followed by a query, over entries that would match it; `::a_blank_query_and_a_chevron_seek_no_text` -- nor the find row | none | verified |
 | `CHROME-114` | `INV` | The command palette MUST be operable from the keyboard: the arrows move the highlight and wrap, Enter runs the highlighted row, and Escape closes it. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::the_palette_is_operable_by_keyboard_alone` -- keys raised on the query: each arrow wraps at its end, Enter runs the highlighted command and closes the palette, and Escape closes it with nothing run | none | verified |
@@ -156,7 +158,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 85 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 87 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.
@@ -286,6 +288,15 @@ in both applications. It lists the whole table of the booted application, and a 
 label narrows the list (`CHROME-008`). The palette is why every command carries a label
 (`ambre-spec-commands.md`, `UI-THREAD-019`).
 
+**A command that cannot run stays in the palette, off.** The owner ruled it on 2026-12-26. A row
+that left would read as a command that does not exist. So the row stays under its name, faint, with
+its reason where its chord was (`CHROME-727`), and Enter only announces it (`CHROME-728`). Each
+application answers one question, why a command is off where the caret is.
+
+The bars, the panel, the menus and the palette all ask it, so they agree.
+A chord asks nothing first: the view asks the same question of the state it holds, and a notice
+gives the reason. The palette does not list the command that opens it.
+
 **The palette of Prose, Trame and Toile ends on five shell rows.** They follow the table of the
 application, in the order of the shared chrome mockup (`CHROME-008`). Each row acts as the
 control it repeats:
@@ -349,10 +360,9 @@ without a blur, and it is lighter than the scrim of a dialog.
   it gets the focus trap and misses the pause of `CHROME-011`. It is harmless where it sits, because
   the loop is already paused behind the launcher. It is the counter-example that shows nothing
   enforces the rule.
-* **The palette offers a command the document cannot run.** The command store is `Rc` and stays in
-  the mount owner, outside the `Send` router subtree. The overlay cannot subscribe to the store, so
-  it lists Undo on an empty history. A layout omits what does not apply, which is how a menu hides
-  the same gap.
+* **Two applications give no reason in the palette.** Trame and Toile name no command that is off,
+  so their palette still offers what cannot run. Each gives its reasons after its walk
+  (`CHROME-723`, `CHROME-724`).
 * **Nothing rules on what the palette does beyond the label.** The palette matches a substring of
   the label, in declaration order. It searches neither a command's category nor its identity, and it
   keeps no list of recent commands. No rule asks for any of the three.

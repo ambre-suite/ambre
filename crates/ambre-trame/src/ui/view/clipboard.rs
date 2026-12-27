@@ -68,7 +68,7 @@ impl TrameView {
             };
         }
         // The cells behind a selected chart stay as they are: a cut would
-        // empty cells the user does not see selected (`TRAME-UI-321`).
+        // empty cells the user does not see selected (`TRAME-UI-335`).
         if self.state.floating.selected().is_some() {
             return CopyOutcome::Nothing;
         }

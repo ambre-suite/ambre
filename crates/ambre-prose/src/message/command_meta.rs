@@ -157,6 +157,11 @@ impl fmt::Debug for ProseCommand {
                 lock_aspect,
             } => fields!("ResizeImage", block_id, size, lock_aspect),
             Self::SetImageAlign { block_id, align } => fields!("SetImageAlign", block_id, align),
+            Self::SetImageWrap { block_id, wrap } => fields!("SetImageWrap", block_id, wrap),
+            Self::SetImageDistance { block_id, distance } => {
+                fields!("SetImageDistance", block_id, distance)
+            }
+            Self::SetSection { block_id, edit } => fields!("SetSection", block_id, edit),
             Self::SetImageAlt { block_id, alt } => fields!("SetImageAlt", block_id, alt),
             Self::SetImageCaption { block_id, caption } => {
                 fields!("SetImageCaption", block_id, caption)
@@ -301,15 +306,16 @@ impl fmt::Debug for ProseCommand {
                 comment_id,
                 reply_id,
                 new_text,
-            } => texts!("EditCommentReply", comment_id, reply_id; new_text),
+                now,
+            } => texts!("EditCommentReply", comment_id, reply_id, now; new_text),
             Self::EnableTrackChanges { mode } => fields!("EnableTrackChanges", mode),
             Self::Suggestion(verdict) => f.debug_tuple("Suggestion").field(verdict).finish(),
             Self::InsertCrossRef {
                 block_id,
                 pos,
-                target_block_id,
+                target,
                 kind,
-            } => fields!("InsertCrossRef", block_id, pos, target_block_id, kind),
+            } => fields!("InsertCrossRef", block_id, pos, target, kind),
             Self::FollowCrossRef { block_id, pos } => fields!("FollowCrossRef", block_id, pos),
             Self::UpdateCursor { pos, told } => fields!("UpdateCursor", pos, told),
             Self::Undo => f.write_str("Undo"),
@@ -378,6 +384,9 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::InsertPictures { .. }
             | Self::ResizeImage { .. }
             | Self::SetImageAlign { .. }
+            | Self::SetImageWrap { .. }
+            | Self::SetImageDistance { .. }
+            | Self::SetSection { .. }
             | Self::SetImageAlt { .. }
             | Self::SetImageCaption { .. }
             | Self::RetryImageLoad { .. }
@@ -545,6 +554,9 @@ impl ProseCommand {
             }
             Self::ResizeImage { .. } => "resizing the picture",
             Self::SetImageAlign { .. } => "aligning the picture",
+            Self::SetImageWrap { .. } => "running the text around the picture",
+            Self::SetImageDistance { .. } => "setting the distance of the picture",
+            Self::SetSection { .. } => "setting the section",
             Self::SetImageAlt { .. } => "setting the picture's alternative text",
             Self::SetImageCaption { .. } => "setting the picture's caption",
             Self::RetryImageLoad { .. } => "asking for the picture again",
