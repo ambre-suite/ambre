@@ -13,15 +13,6 @@ ambre_core::define_flag! {
         InFlight,
     }
 
-    /// Whether the missing history was asked for the current gap
-    /// (`SYNC-031`).
-    pub(super) enum GapRequest {
-        /// No request was sent for this gap.
-        Unasked,
-        /// The request was sent: a later arrival sends none.
-        Asked,
-    }
-
     /// Whether the open waits for the catch-up replay of the relay.
     pub(super) enum InitialReplay {
         /// No replay is awaited: the document is hydrated, or opened offline.
@@ -30,11 +21,6 @@ ambre_core::define_flag! {
         Awaiting,
     }
 }
-
-/// Soft threshold: once this many updates are quarantined for a document, we ask
-/// the server to resend the missing history (`RequestMissing`). The parent
-/// snapshot can then arrive and release them.
-pub(super) const QUARANTINE_ALERT: Count<Quarantined> = Count::new(900);
 
 /// Hard cap: beyond this, the oldest update (by `clock`) is dropped to bound the
 /// shared heap, and a `SyncWarning` is raised.
@@ -143,9 +129,12 @@ pub(super) struct SyncDocumentState {
     pub(super) local_clock: Seq<DeltaAuthor>,
     /// Monotonic counter for outbound ephemerals (anti-replay at the receiver).
     pub(super) ephemeral_counter: Seq<Ephemerals>,
-    /// Highest server-assigned `seq` seen for this document. Used as
-    /// `after_seq` when requesting the missing history.
+    /// Highest server-assigned `seq` seen for this document.
     pub(super) last_seq: Seq<Relay>,
+    /// Which numbers arrived since the open, and which one is missing. An
+    /// update waits only behind a missing one (`SYNC-083`), and a request
+    /// for the missing history starts there.
+    pub(super) numbers: crate::numbers::Numbers,
     /// The latest sequence numbers this client ingested, applied or held in
     /// quarantine. A reconnect replay can overlap a broadcast received during
     /// the same round trip, and the second copy is dropped here (`SYNC-087`).
@@ -165,10 +154,6 @@ pub(super) struct SyncDocumentState {
     /// Each keeps the number the relay gave it, which the Logic thread's
     /// snapshot check reads.
     pub(super) quarantine: HashMap<Id<Snapshot>, Vec<(Seq<Relay>, Update)>>,
-    /// The missing history was asked for this gap: the quarantine crossed the
-    /// soft threshold and has not dropped back under it since. One request per
-    /// gap, never one per arrival (`SYNC-031`).
-    pub(super) gap_requested: GapRequest,
     /// LRU cache of previous DocumentKeys (max 10). A frame that names one of
     /// them opens under it: it was sealed before its author learned of the
     /// rotation.
@@ -394,11 +379,11 @@ impl SyncDocumentState {
             local_clock: Seq::<DeltaAuthor>::new(0),
             ephemeral_counter: Seq::<Ephemerals>::new(0),
             last_seq: Seq::<Relay>::new(0),
+            numbers: crate::numbers::Numbers::default(),
             ingested: BTreeSet::new(),
             known_snapshots: HashSet::from([current_snapshot_id]),
             snapshot_fetch: SnapshotFetch::Idle,
             quarantine: HashMap::new(),
-            gap_requested: GapRequest::Unasked,
             old_keys: Vec::new(),
             chain: chain::Chain::new(document_id, Vec::new()),
             ephemeral_remote_counters: HashMap::new(),
@@ -421,6 +406,13 @@ impl SyncDocumentState {
             held_snapshot: None,
             released: None,
         }
+    }
+
+    /// Starts the document at `horizon`: what it starts from holds every delta
+    /// up to there, and the replay brings the later ones.
+    pub(super) fn start_at(&mut self, horizon: Seq<Relay>) {
+        self.last_seq = horizon;
+        self.numbers = crate::numbers::Numbers::starting_at(horizon);
     }
 
     /// Records `seq` as ingested, and says whether this is its first arrival.

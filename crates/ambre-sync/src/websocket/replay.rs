@@ -219,7 +219,7 @@ impl SyncState {
             return;
         }
         let cursor = match self.documents.get(&document_id) {
-            Some(doc) if doc.existence == crate::Existence::OnRelay => Some(doc.last_seq),
+            Some(doc) if doc.existence == crate::Existence::OnRelay => Some(doc.numbers.through()),
             Some(_) => None,
             None => self.light_cursor(document_id),
         };

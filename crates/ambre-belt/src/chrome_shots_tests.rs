@@ -1126,6 +1126,8 @@ async fn drag_tool(page: &Page, tool: &str, a: (f64, f64), b: (f64, f64)) {
     page.focus_canvas().await;
     page.browser.perform(json!([key(tool)])).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
+    // The bar of the last selection may still cover the start of the drag.
+    crate::toile::tests::wait_bare(page, (ox + a.0, oy + a.1)).await;
     page.browser
         .perform(json!([drag((ox + a.0, oy + a.1), (ox + b.0, oy + b.1), 8)]))
         .await;

@@ -2,7 +2,8 @@
 // The bar of an open filter view, above the grid.
 //
 // While this reader has a filter view open, a slim bar names it. The bar
-// offers a menu and a labelled Leave (`TRAME-UI-244`), as the mockup draws it.
+// deletes a saved view from its menu, saves a temporary one for everyone, and
+// offers a labelled Leave (`TRAME-UI-244`).
 // The view is this reader's alone: the bar reads the `FilterViews` answer the
 // relay keeps, and no peer sees it (`TRAME-FEAT-014`).
 
@@ -32,19 +33,25 @@ pub fn FilterViewBar(
         let open = views.with(ViewList::open_view)?;
         let name = match open {
             OpenView::Saved { name, .. } => name,
-            OpenView::Temporary => ambre_commands::tr!("Temporary view").to_owned(),
+            OpenView::Temporary => ambre_commands::tr!("Only for me").to_owned(),
         };
         // A reader leaves the view, and saves or deletes none (`CHROME-696`).
         let action = views
             .with_untracked(ViewList::bar_action)
             .filter(|_| access.writing() == ambre_chrome::Writing::Allowed);
-        let entry = action.map(|action| {
-            let words = match action {
-                BarAction::Delete => ambre_commands::tr!("Delete the view"),
-                BarAction::Save => {
-                    ambre_commands::tr!("Save as a filter view")
-                }
-            };
+        let act = move |action| send(views.with_untracked(|v| v.bar_command(action)));
+        let save = (action == Some(BarAction::Save)).then(|| {
+            view! {
+                <button
+                    type="button"
+                    class="ambre-trame-view-save"
+                    on:click=move |_| act(BarAction::Save)
+                >
+                    {ambre_commands::tr!("Save for everyone")}
+                </button>
+            }
+        });
+        let entry = (action == Some(BarAction::Delete)).then(|| {
             // The shared menu keyboard: arrows, Enter and Escape
             // (`CHROME-026`). An opened menu takes the focus on its item.
             let node = NodeRef::<leptos::html::Div>::new();
@@ -70,9 +77,9 @@ pub fn FilterViewBar(
                     <button
                         type="button"
                         role="menuitem"
-                        on:click=move |_| send(views.with_untracked(|v| v.bar_command(action)))
+                        on:click=move |_| act(BarAction::Delete)
                     >
-                        {words}
+                        {ambre_commands::tr!("Delete the view")}
                     </button>
                 </div>
             }
@@ -88,6 +95,9 @@ pub fn FilterViewBar(
             >
                 <leptos_icons::Icon icon=icondata::LuFunnel />
                 <span class="ambre-trame-view-name">{name}</span>
+                <span class="ambre-trame-view-note">
+                    {ambre_commands::tr!("Nobody else sees this filter.")}
+                </span>
                 {entry.map(|entry| view! { <span class="ambre-trame-view-anchor">
                     <IconButton
                         look=IconLook::Ghost
@@ -105,6 +115,7 @@ pub fn FilterViewBar(
                     />
                     {entry}
                 </span> })}
+                {save}
                 <button
                     type="button"
                     class="ambre-trame-view-leave"

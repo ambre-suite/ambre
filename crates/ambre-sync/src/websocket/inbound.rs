@@ -189,11 +189,16 @@ impl SyncState {
             } => {
                 // Decrypt the whole replay, then deliver it as one batch so the
                 // UI repaints once, not once per delta. A cell that only appears
-                // in the last delta would otherwise flicker in. Updates whose
-                // parent snapshot is unknown are held in quarantine by
-                // `ingest_update` and released later. Decrypt failures surface as
-                // their own `SyncWarning`, preserving the per-update path.
+                // in the last delta would otherwise flicker in. A page names every
+                // delta the relay holds up to its last one. So nothing it carries
+                // waits, nor does what waited on a number it reaches (`SYNC-083`).
+                // Decrypt failures surface as their own `SyncWarning`, preserving
+                // the per-update path.
+                if let Some(doc_state) = self.documents.get_mut(&document_id) {
+                    doc_state.numbers.answered(updates.last().map(|u| u.seq));
+                }
                 let mut deltas: Vec<SignedDelta> = Vec::new();
+                let mut opened = Vec::new();
                 for seq_update in updates {
                     // The batch reaches Logic under the document the relay names, and the
                     // update opens under the document its sealed metadata names. A relay that
@@ -205,10 +210,14 @@ impl SyncState {
                         );
                         continue;
                     }
-                    match self.ingest_update(seq_update.seq, seq_update.update) {
-                        Some(Ok(delta)) => deltas.push(delta),
+                    opened.extend(self.ingest_update(seq_update.seq, seq_update.update));
+                }
+                opened.extend(self.release_reached(document_id));
+                for opened in opened {
+                    match opened {
+                        Ok(delta) => deltas.push(delta),
                         // The `Err` arm only warns; the builder is never called.
-                        Some(Err(e)) => {
+                        Err(e) => {
                             self.deliver_remote(document_id, Some(Err(e)), |delta| {
                                 LogicEvent::RemoteUpdateBatch {
                                     document_id,
@@ -216,7 +225,6 @@ impl SyncState {
                                 }
                             });
                         }
-                        None => {}
                     }
                 }
                 if !deltas.is_empty() {

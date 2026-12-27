@@ -104,6 +104,7 @@ impl LogicState {
             doc.waiting.note(*seq, payload, crdt);
         }
         doc.waiting.settle(crdt);
+        doc.ledger.pend(doc.waiting.first());
         self.report_stalled(document_id);
     }
 
@@ -114,7 +115,7 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        if doc.ready == Readiness::Opening || !doc.waiting.stalled(doc.ledger.contiguous_end()) {
+        if doc.ready == Readiness::Opening || !doc.waiting.stalled(doc.ledger.settled_end()) {
             return;
         }
         tracing::warn!(
@@ -159,6 +160,7 @@ impl LogicState {
         if !self.docs.contains_key(&document_id) && self.murmure_signed(document_id, &deltas) {
             return;
         }
+        let last = deltas.iter().map(|delta| delta.seq).max();
         // The nonce of the first session each PeerID of the batch accepted: a
         // later delta of the batch reads it before the registry holds it.
         let mut batch_nonces: HashMap<ambre_core::PeerId, FixedBytes<SessionNonce>> =
@@ -188,6 +190,11 @@ impl LogicState {
                 }
             })
             .collect();
+        // A batch is a page of the replay, and the relay names there every
+        // delta it holds up to its last one.
+        if let (Some(doc), Some(last)) = (self.docs.get_mut(&document_id), last) {
+            doc.ledger.answer(last);
+        }
         if accepted.is_empty() {
             return;
         }
@@ -483,8 +490,9 @@ impl LogicState {
         self.tell_peers(document_id);
     }
 
-    /// The snapshot for compaction, and the last delta it folds in: the last
-    /// one held with no gap below it (`SRV-083`).
+    /// The snapshot for compaction, and the last delta it folds in. No number
+    /// is missing up to that delta, and no delta up to it still waits
+    /// (`SRV-083`, `AUTHOR-052`).
     pub(crate) fn export_covered_snapshot(
         &self,
         document_id: Id<Document>,
