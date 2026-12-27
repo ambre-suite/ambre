@@ -32,8 +32,8 @@ use crate::logic::layout::run::LayoutVersion;
 use crate::logic::layout::run::{ShapedLayout, ShapedRun};
 use crate::message::{
     BandSet, BlockId, ChangeOrigin, CommentThread, CursorPosition, FindMatch, FootnoteEntry,
-    LinkSpan, Page, ProseCommand, ProseEvent, RemoteCursor, ResolvedCrossRef, Suggestion,
-    TableOfContents, TextEdit, TextStep, WordCount,
+    LinkSpan, Page, ProseCommand, ProseEvent, RemoteCursor, Suggestion, TableOfContents, TextEdit,
+    TextStep, WordCount,
 };
 use crate::ui::Highlight;
 use crate::ui::cache::RunCache;
@@ -155,7 +155,7 @@ pub struct ProseUiState {
     /// Every run of a link mark and its target, as last answered.
     pub links: Vec<LinkSpan>,
     /// Every cross reference, as last resolved.
-    pub cross_refs: Vec<ResolvedCrossRef>,
+    pub cross_refs: crate::ui::references::References,
     /// The page a followed reference asked to bring into view, until the
     /// view scrolls there.
     pub reveal_page: Option<Pos<Page>>,
@@ -295,8 +295,7 @@ pub struct ProseUiState {
     /// the text it was shaped from.
     pub(crate) marker_shapes:
         std::collections::HashMap<loro::TreeID, super::marker_shape::MarkerShape>,
-    /// The marks the Logic thread read for a selection, and that selection
-    /// (`PROSE-UI-057`).
+    /// The marks read for a selection, and that selection (`PROSE-UI-057`).
     pub(crate) marks: Option<(
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
         crate::message::ActiveMarks,
@@ -309,8 +308,7 @@ pub struct ProseUiState {
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
         ambre_core::Seq<LayoutVersion>,
     )>,
-    /// The layout version the style list was last asked for, with nothing in
-    /// focus (`PROSE-STYLE-084`).
+    /// The layout the style list was asked for with no focus (`PROSE-STYLE-084`).
     pub(crate) styles_asked: Option<ambre_core::Seq<LayoutVersion>>,
     /// The slash menu, while it is open.
     pub(crate) slash: Option<crate::ui::slash::SlashMenu>,
@@ -340,6 +338,8 @@ pub struct ProseUiState {
     pub(crate) kind_told: Option<(BlockId, crate::message::BlockSeat)>,
     /// The input held meanwhile, replayed in order once it is answered.
     pub(crate) queued: VecDeque<crate::ui::input::ProseInput>,
+    /// The page of the caret the input waits for (`PROSE-UI-696`).
+    pub(crate) page_wait: crate::ui::input::caret_page::PageWait,
 }
 
 impl std::fmt::Debug for ProseUiState {
@@ -355,7 +355,7 @@ impl std::fmt::Debug for ProseUiState {
             .field("suggestions", &self.suggestions.len())
             .field("edit_mode", &self.edit_mode)
             .field("links", &self.links.len())
-            .field("cross_refs", &self.cross_refs.len())
+            .field("cross_refs", &self.cross_refs.list.len())
             .field("reveal_page", &self.reveal_page)
             .field("blocks", &self.shaped.blocks.len())
             .field("pending_export", &self.pending_export.is_some())
@@ -561,7 +561,7 @@ impl ProseUiState {
                 }
             }
             ProseEvent::FootnotesUpdated { notes } => self.footnotes.clone_from(notes),
-            ProseEvent::CrossRefsUpdated { refs } => self.cross_refs.clone_from(refs),
+            ProseEvent::CrossRefsUpdated { .. } | ProseEvent::RefTargets { .. } => self.cross_refs.take(event),
             ProseEvent::HeadingsUpdated { headings } => self.headings.entries.clone_from(headings),
             ProseEvent::LinksUpdated { links } => self.links.clone_from(links),
             ProseEvent::CommentsUpdated { threads } => {

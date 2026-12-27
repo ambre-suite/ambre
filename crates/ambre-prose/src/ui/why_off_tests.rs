@@ -165,6 +165,8 @@ fn suggestions_turn_off_what_they_cannot_hold() {
     };
     let off = "off while you suggest changes";
     assert!(why(suggesting, c::FOOTNOTE).unwrap().ends_with(off));
+    assert!(why(suggesting, c::INSERT_REFERENCE).unwrap().ends_with(off));
+    assert_eq!(why(Place::default(), c::INSERT_REFERENCE), None);
     assert!(why(note, c::DELETE_FOOTNOTE).unwrap().ends_with(off));
     assert_eq!(why(note, c::FOOTNOTE_CALL), None);
 }

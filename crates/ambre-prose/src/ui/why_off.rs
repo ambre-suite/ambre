@@ -29,6 +29,7 @@ const NO_MARK_IN_CONTENTS: TitleWords =
 const NO_CONTENTS: TitleWords = words!("Put the caret in a table of contents first");
 const NO_PICTURE: TitleWords = words!("Select a picture first");
 const NO_FOOTNOTE_SUGGESTED: TitleWords = words!("Footnote: off while you suggest changes");
+const NO_REFERENCE_SUGGESTED: TitleWords = words!("Cross reference: off while you suggest changes");
 const NO_DELETION_SUGGESTED: TitleWords = words!("Delete footnote: off while you suggest changes");
 
 ambre_core::define_flag! {
@@ -123,6 +124,7 @@ impl Place {
             }
             c::INSERT_TABLE => in_table.then_some(NO_TABLE_IN_A_CELL),
             c::FOOTNOTE => suggesting.then_some(NO_FOOTNOTE_SUGGESTED),
+            c::INSERT_REFERENCE => suggesting.then_some(NO_REFERENCE_SUGGESTED),
             _ if super::table_write::table_command(id).is_some() && !in_table => Some(NO_TABLE),
             c::TABLE_UNMERGE => (self.merged == Merged::Apart).then_some(NO_MERGE),
             _ => None,

@@ -63,7 +63,11 @@ impl Relay {
     pub async fn compacting(deltas: u64) -> Self {
         let env = [
             ("DEV_COMPACT_AFTER", deltas.to_string()),
-            ("RUST_LOG", "ambre_server=info".to_owned()),
+            // The last target says each delta it stores.
+            (
+                "RUST_LOG",
+                "ambre_server=info,ambre_server::ws::handler::message=debug".to_owned(),
+            ),
         ];
         Self::start_logged(
             &env,
@@ -74,11 +78,19 @@ impl Relay {
 
     /// How many passes of this relay dropped deltas so far.
     pub fn trims(&self) -> usize {
+        self.said("trimmed superseded updates")
+    }
+
+    /// How many deltas reached this relay so far, in every document.
+    pub fn deltas(&self) -> usize {
+        self.said("insert_update doc=")
+    }
+
+    /// How many times the log of this relay says `words`.
+    fn said(&self, words: &str) -> usize {
         self.log.as_ref().map_or(0, |log| {
-            std::fs::read_to_string(log)
-                .expect("the log of the relay")
-                .matches("trimmed superseded updates")
-                .count()
+            let log = std::fs::read_to_string(log).expect("the log of the relay");
+            log.matches(words).count()
         })
     }
 

@@ -108,7 +108,7 @@ pub(super) fn PromptForm(
         }
     };
     let on_keydown = move |ev: leptos::ev::KeyboardEvent| {
-        if ev.key() == "Escape" {
+        if ambre_chrome::typed_key(&ev) == "Escape" {
             open.set(ambre_chrome::Openness::Closed);
         }
     };

@@ -35,6 +35,8 @@ mod features;
 mod find;
 /// The charts and the pictures over the cells.
 mod floating;
+/// The number pattern a user types, tried before it is written.
+mod number_pattern;
 /// The cell styles, the filters and the number formats.
 mod style;
 /// The source, stored and display forms of a cell text.
@@ -70,6 +72,7 @@ pub use floating::{
     FloatingPlace, FloatingSheet, FloatingView, FloatingWrite, LineNames, SeriesChange, SeriesIn,
     SeriesShown, SeriesView, SourceView, StackEnd,
 };
+pub use number_pattern::{PatternRefusal, PatternShown, PatternTry};
 pub use style::{
     BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CELL_FONT_SIZE_MAX,
     CELL_FONT_SIZE_MIN, CellFormat, CellHAlign, CellStyle, CellVAlign, Decimals, DecimalsStep,

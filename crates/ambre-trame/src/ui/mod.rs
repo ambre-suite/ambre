@@ -46,6 +46,8 @@ pub mod name_box_form_state;
 pub mod name_form_state;
 /// What the view knows of the defined names.
 pub mod names;
+/// The form state of the number pattern the user types.
+pub mod number_pattern_form_state;
 /// What the context panel of the sheet shows.
 pub mod panel;
 /// The form state of the protection section of the context panel.

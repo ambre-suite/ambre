@@ -54,13 +54,21 @@ pub enum ProseCommand {
         range: Span<DocChar>,
     },
     /// One arbitrary, possibly cross-block, selection deleted in one command.
-    /// The endpoints arrive in either order and the handler normalizes them. It
-    /// is also the single join primitive (`PROSE-037`, `PROSE-039`).
+    /// The endpoints arrive in either order and the handler normalizes them
+    /// (`PROSE-037`). A view sends it for a selection alone.
     DeleteRange {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     },
-    /// The inverse of the join case above (`PROSE-038`).
+    /// Backspace or Delete at the edge of a block. It names the block the
+    /// caret leaves and never the other one, so a view cannot ask for the
+    /// deletion of what stands between (`PROSE-190`).
+    JoinBlock {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+        side: ambre_core::StepDirection,
+    },
+    /// The inverse of the join above (`PROSE-038`).
     SplitBlock {
         block_id: BlockId,
         pos: Pos<DocChar>,
@@ -633,6 +641,11 @@ pub enum ProseCommand {
         target: CrossRefTarget,
         kind: CrossRefKind,
     },
+    /// List what a reference can name, for the picker (`PROSE-UI-583`). It
+    /// writes nothing, and [`ProseEvent::RefTargets`] answers it.
+    ///
+    /// [`ProseEvent::RefTargets`]: super::ProseEvent::RefTargets
+    ListRefTargets,
     /// Bring the target of the reference at `pos` in `block_id` into view. It
     /// writes nothing (`PROSE-UI-086`).
     FollowCrossRef {

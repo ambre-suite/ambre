@@ -302,7 +302,7 @@ fn bar_prompt(
                 placeholder=placeholder
                 prop:value=shown
                 on:input=move |ev| draft.set(Some(event_target_value(&ev)))
-                on:keydown=move |ev: web_sys::KeyboardEvent| match ev.key().as_str() {
+                on:keydown=move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
                     "Enter" => {
                         ev.prevent_default();
                         submit(event_target_value(&ev));
@@ -419,6 +419,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "table-remove" => icondata::LuTrash2,
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "footnote" => icondata::LuAsterisk,
+        "reference" => icondata::LuCornerDownRight,
         "note-delete" => icondata::LuTrash2,
         "page-header" => icondata::LuPanelTop,
         "page-footer" => icondata::LuPanelBottom,

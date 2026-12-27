@@ -420,3 +420,74 @@ fn a_reference_to_a_picture_shows_its_caption_or_its_page() {
     });
     assert_eq!(shown(&mut state), vec![Some("The red card".to_owned())]);
 }
+
+/// `PROSE-UI-583`: the picker is offered each heading that holds a word, then
+/// the pictures, then the called notes. Each list is in document order and
+/// tells the page. Reading it writes nothing.
+#[test]
+fn the_picker_lists_what_a_reference_can_name() {
+    let (mut state, ids) = document();
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(ids[1]),
+        init: BlockInit::PageBreak,
+        style_id: None,
+    });
+    let hash = crate::logic::tests::hash_of('a');
+    let alt = ambre_core::Validated::new("a card");
+    let size = ambre_core::Size::new(ambre_core::Px::new(20.0), ambre_core::Px::new(20.0));
+    let _ = state.insert_picture(None, ids.last().copied(), &hash, &alt, size);
+    let picture = state.root_blocks().last().copied();
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: picture,
+        init: BlockInit::Heading {
+            level: HeadingLevel::H1,
+        },
+        style_id: None,
+    });
+    state.handle_command(ProseCommand::InsertFootnote {
+        block_id: ids[2],
+        pos: Pos::<DocChar>::new(7),
+        note_text: "why".to_owned(),
+    });
+    let before = state.doc.state_frontiers();
+    let told = state.handle_command(ProseCommand::ListRefTargets).display;
+    let [ProseEvent::RefTargets { targets }] = told.as_slice() else {
+        panic!("{told:?}");
+    };
+    let read: Vec<_> = targets
+        .iter()
+        .map(|t| {
+            let number = t.number.map(|n| n.get());
+            (t.group, t.words.as_str(), number, t.page.map(|p| p.get()))
+        })
+        .collect();
+    use crate::message::RefGroup::{Figures, Headings, Notes};
+    assert_eq!(
+        read,
+        [
+            (Headings, "Intro", None, Some(1)),
+            (Headings, "Details", None, Some(2)),
+            (Figures, "", None, Some(2)),
+            (Notes, "why", Some(1), Some(2)),
+        ]
+    );
+    assert_eq!(state.doc.state_frontiers(), before);
+}
+
+/// `PROSE-UI-694`: the caret is told to go after the new reference.
+#[test]
+fn the_caret_follows_a_new_reference() {
+    let (mut state, ids) = document();
+    let done = state.handle_command(ProseCommand::InsertCrossRef {
+        block_id: ids[1],
+        pos: Pos::<DocChar>::new(4),
+        target: CrossRefTarget::Block(ids[2]),
+        kind: CrossRefKind::Words,
+    });
+    assert!(done.display.contains(&ProseEvent::CaretPlaced {
+        block: ids[1],
+        offset: Pos::<DocChar>::new(5),
+    }));
+}

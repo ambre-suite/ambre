@@ -169,8 +169,19 @@ impl Rig {
     /// Raise a keydown on `target`, bubbling as the browser's does. Answers
     /// whether the default survived.
     fn key_on(&self, target: &web_sys::EventTarget, key: &str) -> bool {
+        self.key_with(target, key, |_| {})
+    }
+
+    /// As [`Self::key_on`], with what `set` puts on the event.
+    fn key_with(
+        &self,
+        target: &web_sys::EventTarget,
+        key: &str,
+        set: impl FnOnce(&web_sys::KeyboardEventInit),
+    ) -> bool {
         let init = web_sys::KeyboardEventInit::new();
         init.set_key(key);
+        set(&init);
         init.set_bubbles(true);
         init.set_cancelable(true);
         let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
@@ -323,6 +334,19 @@ fn only_a_consumed_key_loses_its_default() {
         !rig.key_on(rig.ta(), "ArrowDown"),
         "a consumed key loses it"
     );
+}
+
+/// `CHROME-729`: the Enter that accepts a word of an input method reaches no
+/// view, so it sends no message. Safari raises it after the composition.
+#[wasm_bindgen_test]
+fn a_key_an_input_method_took_never_reaches_the_view() {
+    let rig = Rig::new();
+    rig.host.borrow_mut().consume = true;
+    assert!(rig.key_with(rig.ta(), "Enter", |init| init.set_key_code(229)));
+    assert!(rig.key_with(rig.ta(), "ArrowDown", |init| init.set_is_composing(true)));
+    assert!(rig.inputs().is_empty());
+    assert!(!rig.key_on(rig.ta(), "Enter"));
+    assert_eq!(rig.inputs(), ["key Enter"]);
 }
 
 /// `CHROME-021`: the copy, the cut and the paste the browser raises are

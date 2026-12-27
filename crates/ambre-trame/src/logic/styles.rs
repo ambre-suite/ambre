@@ -117,6 +117,15 @@ impl TrameState {
                 refusal: crate::message::TrameRefusal::FontSizeOutOfRange,
             }]);
         }
+        // A pattern no cell could show a number through is refused too
+        // (`TRAME-427`).
+        if let Some(CellFormat::Custom(pattern)) = &patch.format
+            && super::number_format::check_pattern(pattern).is_err()
+        {
+            return TrameOutcome::display_only(vec![TrameEvent::Error {
+                refusal: crate::message::TrameRefusal::PatternUnreadable,
+            }]);
+        }
         // Bounding box for the border perimeter, and the deduplicated cell set for
         // the writes (`TRAME-UI-129`): every rectangle the user selected.
         let bounds = self.selection_bounds();

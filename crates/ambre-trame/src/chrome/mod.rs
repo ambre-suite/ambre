@@ -54,6 +54,8 @@ mod icons;
 mod name_box;
 /// The names section of the panel.
 mod names_panel;
+/// The number pattern of the panel.
+mod number_pattern_panel;
 /// The sections of the context panel of the sheet.
 mod panel;
 /// The groups of the rows and columns section of the panel, each a caption over its buttons.

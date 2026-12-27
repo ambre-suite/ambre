@@ -8,6 +8,7 @@
 
 pub use amending::{ChangeTarget, Linked};
 pub use closing::{Closed, SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE, SUCCESSOR_RETRY, Successor};
+pub(crate) use confirming::reader_view;
 pub use finalizing::{FINALIZE_RETRY, FinalSnapshot};
 pub use folding::{FOLD_DELAY, FoldSnapshot, Settled};
 pub(crate) use pinning::read_pin;
@@ -15,7 +16,7 @@ pub use records::SegmentCounts;
 use records::{
     content_of, message_map, reaction_summary, segment_entries, summary_of, write_message,
 };
-pub(crate) use records::{live_segments, push_segment_entry, read_messages};
+pub(crate) use records::{listed_from, live_segments, push_segment_entry, read_messages};
 pub use relocating::{Relocated, Replay, Retracted};
 pub use sweeping::{SweepStep, Swept};
 pub use threading::{Replied, RootProof, SeekStep, ThreadLinked, ThreadTarget};

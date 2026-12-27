@@ -90,7 +90,8 @@ impl ProseUiState {
         Some((block_id(ends.first), last, len))
     }
 
-    /// The text block before `block` in the flow, or after it.
+    /// The nearest text block the view holds before `block`, or after it. It
+    /// may not touch `block`, so no command reads it.
     pub(crate) fn neighbour(&self, block: BlockId, direction: StepDirection) -> Option<BlockId> {
         let after = direction == StepDirection::Forward;
         let index = self.flow_index(&tree_id(block))?;
@@ -275,7 +276,7 @@ impl ProseUiState {
             self.to_doc(next.0, next.1)
         };
         // A document end may sit on a page the layout does not carry.
-        if !self.shaped.carries(&tree_id(next.0)) {
+        if !self.holds(next.0) {
             self.awaited_reveal = Some(next.0);
         }
         self.apply_caret((next.0, offset), next.2, x_goal, mode);

@@ -247,7 +247,7 @@ fn thread_card(id: Id<Comment>, signals: ProseSignals) -> AnyView {
     };
     // Escape closes what the card asks, and leaves the page alone.
     let on_key = move |ev: web_sys::KeyboardEvent| {
-        if ev.key() == "Escape" && act.with_untracked(Option::is_some) {
+        if ambre_chrome::typed_key(&ev) == "Escape" && act.with_untracked(Option::is_some) {
             ev.stop_propagation();
             signals.review_act(ReviewMsg::Cancel);
         }
@@ -436,7 +436,7 @@ fn text_field(
             prop:value=move || value.get()
             on:input=move |ev| on_text.run(event_target_value(&ev))
             on:keydown=move |ev: web_sys::KeyboardEvent| {
-                if ev.key() == "Enter" {
+                if ambre_chrome::typed_key(&ev) == "Enter" {
                     ev.prevent_default();
                     on_enter.run(());
                 }

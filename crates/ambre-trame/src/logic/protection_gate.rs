@@ -131,6 +131,7 @@ impl TrameState {
             | C::RenameName { .. }
             | C::DeleteName { .. }
             | C::CountNameUses { .. }
+            | C::TryPattern { .. }
             | C::GoTo(_)
             | C::AddComment { .. }
             | C::ReplyComment { .. }

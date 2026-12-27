@@ -244,6 +244,7 @@ impl ChannelState {
                     document_id,
                     |doc| {
                         delta::import_arrivals(doc, reading.arrivals, document_id, Rules::Segment)
+                            .map(|_| ())
                     },
                 )?;
                 let threads = threading::named_threads(&doc);
@@ -266,7 +267,10 @@ impl ChannelState {
                     DocumentKind::Amendments,
                     self.channel_id,
                     document_id,
-                    |doc| delta::import_arrivals(doc, reading.arrivals, document_id, rules),
+                    |doc| {
+                        delta::import_arrivals(doc, reading.arrivals, document_id, rules)
+                            .map(|_| ())
+                    },
                 )?;
                 let named = schema::string(&schema::header(&doc), HeaderKey::Segment)
                     .and_then(|s| Id::<Segment>::parse_str(&s).ok());

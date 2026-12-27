@@ -16,7 +16,7 @@ use crate::{ChoiceRow, ChoiceView, ControlSize};
 /// The place of the choice an open list moves to on `ev`, from `at`, or what
 /// else the key does. Tab leaves a list, as a native select lets it.
 fn list_key(ev: &web_sys::KeyboardEvent, at: Pos<MenuRow>, initials: &[char]) -> MenuKey {
-    let Some(key) = Key::from_dom(&ev.key()) else {
+    let Some(key) = Key::from_dom(&crate::typed_key(ev)) else {
         return MenuKey::Pass;
     };
     if key == Key::Tab {
@@ -124,7 +124,7 @@ pub fn Select(
         }
     };
     let on_trigger_key = move |ev: web_sys::KeyboardEvent| {
-        if matches!(ev.key().as_str(), "Enter" | " " | "ArrowDown") {
+        if matches!(crate::typed_key(&ev).as_str(), "Enter" | " " | "ArrowDown") {
             ev.prevent_default();
             open_list(Openness::Open);
         }
@@ -156,7 +156,7 @@ pub fn Select(
                 }
             }
             MenuKey::Dismiss => {
-                if ev.key() != "Tab" {
+                if crate::typed_key(&ev) != "Tab" {
                     ev.prevent_default();
                 }
                 close();

@@ -79,7 +79,7 @@ impl ChannelState {
             .ok_or(MurmureError::NotHeld(document_id))?;
         self.sequences.remove(&document_id);
         let doc = schema::admit_with(DocumentKind::Thread, self.channel_id, document_id, |doc| {
-            delta::import_arrivals(doc, pending.arrivals, document_id, Rules::Thread)
+            delta::import_arrivals(doc, pending.arrivals, document_id, Rules::Thread).map(|_| ())
         })?;
         header_root(&doc)
             .0

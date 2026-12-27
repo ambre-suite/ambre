@@ -39,6 +39,11 @@ impl fmt::Debug for ProseCommand {
             Self::Spelling(command) => command.fmt(f),
             Self::Style(command) => command.fmt(f),
             Self::DeleteRange { anchor, focus } => fields!("DeleteRange", anchor, focus),
+            Self::JoinBlock {
+                block_id,
+                pos,
+                side,
+            } => fields!("JoinBlock", block_id, pos, side),
             Self::SplitBlock { block_id, pos } => fields!("SplitBlock", block_id, pos),
             Self::InsertBlock {
                 parent_id,
@@ -316,6 +321,7 @@ impl fmt::Debug for ProseCommand {
                 target,
                 kind,
             } => fields!("InsertCrossRef", block_id, pos, target, kind),
+            Self::ListRefTargets => f.write_str("ListRefTargets"),
             Self::FollowCrossRef { block_id, pos } => fields!("FollowCrossRef", block_id, pos),
             Self::UpdateCursor { pos, told } => fields!("UpdateCursor", pos, told),
             Self::Undo => f.write_str("Undo"),
@@ -349,6 +355,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::DeleteText { .. }
             | Self::Typeset(_)
             | Self::DeleteRange { .. }
+            | Self::JoinBlock { .. }
             | Self::SplitBlock { .. }
             | Self::InsertBlock { .. }
             | Self::DeleteBlock { .. }
@@ -434,6 +441,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::Find(_)
             | Self::Spelling(_)
             | Self::InsertCrossRef { .. }
+            | Self::ListRefTargets
             | Self::FollowCrossRef { .. }
             | Self::Undo
             | Self::Redo
@@ -484,6 +492,7 @@ impl ProseCommand {
                 )
                 | Self::CopyRange { .. }
                 | Self::CopyPicture(..)
+                | Self::ListRefTargets
                 | Self::FollowCrossRef { .. }
                 | Self::RetryImageLoad { .. }
         ) && match self {
@@ -518,6 +527,7 @@ impl ProseCommand {
             Self::Paste { .. } => return Self::PASTE_NAME,
             Self::DeleteText { .. } => "deleting text",
             Self::DeleteRange { .. } => "deleting the selection",
+            Self::JoinBlock { .. } => "joining the blocks",
             Self::SplitBlock { .. } => "splitting the block",
             Self::InsertBlock { .. } => "inserting a block",
             Self::DeleteBlock { .. } => "deleting the block",
@@ -607,6 +617,7 @@ impl ProseCommand {
             Self::Spelling(command) => return command.name(),
             Self::Style(command) => return command.name(),
             Self::InsertCrossRef { .. } => "inserting a cross reference",
+            Self::ListRefTargets => "listing what a reference can name",
             Self::FollowCrossRef { .. } => "following the cross reference",
             Self::UpdateCursor { .. } => "moving the cursor",
             Self::Undo => "undoing",

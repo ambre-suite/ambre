@@ -719,7 +719,7 @@ fn DocNameField(
             prop:readOnly=move || on_rename.is_none() || access.writing() == ambre_chrome::Writing::ReadOnly
             placeholder=ambre_chrome::ComposedName::untitled_hint()
             prop:value=stored_text
-            on:keydown=move |ev| match ev.key().as_str() {
+            on:keydown=move |ev| match ambre_chrome::typed_key(&ev).as_str() {
                 "Enter" => {
                     ev.prevent_default();
                     commit();

@@ -436,6 +436,13 @@ pub enum TrameCommand {
     /// [`TrameEvent::NameUses`](super::super::TrameEvent::NameUses).
     CountNameUses { name: Validated<DefinedName> },
 
+    /// Read what the active cell would show under a number pattern, and write
+    /// nothing. Answered by
+    /// [`TrameEvent::PatternTried`](super::super::TrameEvent::PatternTried).
+    TryPattern {
+        pattern: ambre_core::Redacted<String>,
+    },
+
     /// Select the cells the user names and bring them into view, on another
     /// sheet if they stand there. Answered by
     /// [`TrameEvent::SelectRange`](super::super::TrameEvent::SelectRange).

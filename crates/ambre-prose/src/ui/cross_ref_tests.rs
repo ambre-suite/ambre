@@ -158,3 +158,37 @@ fn a_broken_reference_paints_its_sign() {
     state.handle_command(ProseCommand::DeleteBlock { block_id: heading });
     assert!(painted(&mut state).contains("See [?]."));
 }
+
+/// `PROSE-UI-695`: a whole line runs under a reference, in the accent of the
+/// page, and a dashed one under a broken one. The text around takes none.
+#[test]
+fn a_line_runs_under_a_reference() {
+    let lines = |state: &mut ProseState| {
+        let mut ui = ProseUiState::default();
+        ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+        ui.apply_layout(state.shaped_layout());
+        let mut surface = ambre_draw::testing::RecordingSurface::new();
+        ui.paint(&mut surface, &palette());
+        let lines = surface.ops().iter().filter_map(|op| match op {
+            ambre_draw::testing::DrawOp::StrokeLine { line, color, .. }
+                if *color == palette().accent && line.p0.y == line.p1.y =>
+            {
+                Some(line.p1.x - line.p0.x)
+            }
+            _ => None,
+        });
+        lines.collect::<Vec<_>>()
+    };
+    let (mut state, [_, body, heading]) = document();
+    assert_eq!(lines(&mut state), Vec::<f64>::new());
+    refer(&mut state, body, 4, heading, CrossRefKind::Words);
+    let whole = lines(&mut state);
+    assert!(
+        matches!(whole.as_slice(), [width] if *width > 20.0),
+        "{whole:?}"
+    );
+    state.handle_command(ProseCommand::DeleteBlock { block_id: heading });
+    let dashes = lines(&mut state);
+    assert!(dashes.len() > 1, "{dashes:?}");
+    assert!(dashes.iter().all(|width| *width <= 3.0), "{dashes:?}");
+}

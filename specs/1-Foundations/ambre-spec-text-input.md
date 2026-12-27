@@ -51,6 +51,7 @@ be read.
 | `CHROME-019` | `POST` | A composition MUST end by committing its final text. | this spec section 2; `ambre-spec-text-editor.md`, `CANVAS-040` | `ambre_app::host::pipe::tests::a_composition_drives_the_preview_and_ends_in_one_commit` -- the end event forwards the final run once. `ambre_prose::ui::input_tests::a_composition_ends_in_one_insertion` -- the editing core commits it; `ambre_belt::ime::tests::a_composition_in_a_prose_page_commits_its_text_once`; `::a_composition_in_a_trame_cell_commits_its_text_once` -- the browser tier: the DevTools input methods compose kana into kanji through Chrome's own pipeline, and each export reads the kanji back once | none | verified |
 | `CHROME-064` | `POST` | A composition MUST end by clearing the preview. | this spec section 2, the composition window | `ambre_app::host::pipe::tests::a_composition_drives_the_preview_and_ends_in_one_commit` -- the end empties the pipe and lowers the flag. `ambre_canvas::editor::tests::ime_preedit_run_is_underlined` -- the editing core drops the preview at the end | none | verified |
 | `CHROME-018` | `FRAME` | While a composition is running, the buffer MUST NOT be read. | this spec section 2 | `ambre_app::host::pipe::tests::a_composition_drives_the_preview_and_ends_in_one_commit` -- buffer events raised mid-composition reach nothing, and typing reads the buffer again after the end; `ambre_belt::ime::tests::a_composition_in_a_prose_page_commits_its_text_once`; `::a_composition_in_a_trame_cell_commits_its_text_once` -- the browser tier: no kana of a pre-edit reaches the document, and the Prose count holds the committed run alone | none | verified |
+| `CHROME-729` | `FRAME` | No field, no chord and no view MUST act on a key an input method took. | this spec section 2, the composition window; `TRAME-UI-280` | `ambre_chrome::tests::chrome_ui::a_key_an_input_method_took_has_no_name` -- wasm tier, by its code and by its composition; `ambre_app::host::pipe::tests::a_key_an_input_method_took_never_reaches_the_view` -- the Enter and the arrows of a composition reach no view; `ambre_trame::tests::chrome_ui::the_comments_section_shows_the_threads_of_the_active_cell` -- a comment field posts on a plain Enter alone. `clippy.toml` forbids the raw name of a key outside `ambre_chrome::typed_key` | none | verified |
 
 ### 1.4 Copy, cut or paste
 
@@ -64,7 +65,7 @@ The browser maps every clipboard chord, the legacy set included, onto three even
   is the first hop of that path, and the figure is measured nowhere.
 * **Boundary.** the operating system clipboard, and nothing else. What the copy and the paste may
   carry is `UI-THREAD-006`; the pipe opens no socket, holds no key and writes no store.
-* **Verification.** 16 `verified`. The wasm tier wires the six listeners onto a real pipe and raises
+* **Verification.** 17 `verified`. The wasm tier wires the six listeners onto a real pipe and raises
   the events an input method and the keyboard send. It reads the shipped styles back as computed.
   Each view is held on host for the keys it leaves to the text path, and for the caret its paint
   hands the pipe.

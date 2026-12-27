@@ -626,7 +626,7 @@ impl Member {
             .flat_map(|t| t.replies.iter().map(|r| &r.text))
             .collect();
         let links: Vec<_> = ui.links.iter().map(|l| l.url.as_str()).collect();
-        let refs: Vec<_> = ui.cross_refs.iter().map(|r| &r.shown).collect();
+        let refs: Vec<_> = ui.cross_refs.list.iter().map(|r| &r.shown).collect();
         let mut entries: Vec<_> = ui
             .tocs
             .iter()
@@ -844,6 +844,11 @@ writes! { ids;
     InsertText => ProseInput::Text("my ".to_owned()),
     DeleteText => ProseKey::Backspace,
     DeleteRange => ProseKey::Backspace,
+    JoinBlock => ProseCommand::JoinBlock {
+        block_id: ids.second,
+        pos: at(0),
+        side: ambre_core::StepDirection::Backward,
+    },
     SplitBlock => ProseKey::Enter,
     InsertBlock => ProseCommand::InsertBlock {
         parent_id: None,
@@ -1168,6 +1173,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::InsertText { .. } => Case::InsertText,
         C::DeleteText { .. } => Case::DeleteText,
         C::DeleteRange { .. } => Case::DeleteRange,
+        C::JoinBlock { .. } => Case::JoinBlock,
         C::SplitBlock { .. } => Case::SplitBlock,
         C::InsertBlock { .. } => Case::InsertBlock,
         C::DeleteBlock { .. } => Case::DeleteBlock,
@@ -1289,6 +1295,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::Spelling(SpellingCommand::SuggestSpelling { .. })
         | C::Spelling(SpellingCommand::IgnoreSpelling { .. })
         | C::Spelling(SpellingCommand::AddToDictionary { .. })
+        | C::ListRefTargets
         | C::FollowCrossRef { .. }
         | C::UpdateCursor { .. }
         | C::Interop(InteropRequest::Export(_)) => return Kind::Reads,

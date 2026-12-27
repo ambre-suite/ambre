@@ -406,3 +406,63 @@ fn a_part_with_no_room_for_text_reads_the_page_before() {
         assert_eq!(page.margin_top, mm(top), "{sheet}");
     }
 }
+
+/// `PROSE-191`: the bands of a deleted break stay in the document, for an
+/// undo to bring back. No count, search, check of the spelling or export
+/// reads their text.
+#[test]
+fn the_bands_of_a_deleted_break_are_read_by_nothing() {
+    use crate::message::{FindCommand, FindOptions};
+    use ambre_bus::app::find::FindQuery;
+    use ambre_bus::interop::{InteropAnswer, InteropRequest};
+    let (mut state, opened) = document();
+    state.handle_command(ProseCommand::SetDocumentLocale {
+        locale: ambre_client_core::DocumentLocale::parse("en").expect("a tag"),
+    });
+    for edit in [
+        SectionEdit::Bands(SectionBands::Own),
+        SectionEdit::Header(BandState::On),
+    ] {
+        assert_eq!(set(&mut state, opened, edit), None);
+    }
+    // The first pass reads the whole document, and the next one what changed.
+    state.layout_event();
+    assert!(state.spell_pass().0.is_empty());
+    let header = state.sections()[1].bands.header.block.expect("a header");
+    state.handle_command(ProseCommand::InsertText {
+        block_id: block_id(header),
+        pos: Pos::<DocChar>::ZERO,
+        text: "Confidentail".to_owned(),
+    });
+    state.handle_command(ProseCommand::DeleteBlock { block_id: opened });
+    assert_eq!(state.sections().len(), 1);
+    let kept = state.text_of(&block_id(header));
+    assert_eq!(kept.as_deref(), Some("Confidentail"));
+
+    state.handle_command(ProseCommand::CountWords);
+    assert_eq!(state.word_count().words.get(), 0);
+    let found = state.handle_command(ProseCommand::Find(FindCommand::FindStart {
+        query: ambre_bus::app::find::FindText::new("Confidentail".to_owned())
+            .map(|text| FindQuery::new(text, FindOptions::default())),
+    }));
+    assert!(found.display.iter().any(|event| matches!(
+        event,
+        ProseEvent::FindResults { matches, .. } if matches.is_empty()
+    )));
+    state.layout_event();
+    let (jobs, _) = state.spell_pass();
+    assert!(jobs.is_empty(), "no word leaves for the check");
+    let done = state.handle_converted(ProseCommand::Interop(InteropRequest::Export(
+        crate::message::ExportFormat::Markdown(crate::message::MarkdownFlavor::Gfm),
+    )));
+    let file = done.display.iter().find_map(|event| match event {
+        ProseEvent::Interop(InteropAnswer::ExportReady { file, .. }) => {
+            Some(String::from_utf8_lossy(file.data.as_bytes()).into_owned())
+        }
+        _ => None,
+    });
+    assert!(!file.expect("a file").contains("Confidentail"));
+
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(state.sections().len(), 2);
+}
