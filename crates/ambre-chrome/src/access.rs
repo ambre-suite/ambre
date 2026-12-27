@@ -4,6 +4,7 @@
 //! The shell provides one [`PageAccess`]. A list of commands keeps what it
 //! offers, and a surface that writes a value stands in a [`WriterOnly`].
 
+use ambre_commands::TitleWords;
 use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
 
@@ -25,7 +26,12 @@ pub struct PageAccess {
     /// `None` on a page that binds no document: it hides nothing.
     writing: Option<RwSignal<Writing>>,
     reads: &'static [StaticKey<Commands>],
+    off: Option<WhyOff>,
 }
+
+/// Why a command cannot run where the caret or the selection is, and `None`
+/// for one that runs.
+pub type WhyOff = Callback<StaticKey<Commands>, Option<TitleWords>>;
 
 impl PageAccess {
     /// The access of a page whose application names in `reads` its commands
@@ -35,7 +41,26 @@ impl PageAccess {
         Self {
             writing: Some(RwSignal::new(Writing::Allowed)),
             reads,
+            off: None,
         }
+    }
+
+    /// The same page, whose application says in `off` why a command cannot
+    /// run now (`CHROME-727`).
+    #[must_use]
+    pub fn with_off(self, off: WhyOff) -> Self {
+        Self {
+            off: Some(off),
+            ..self
+        }
+    }
+
+    /// Why the command `id` cannot run now, and `None` for one that runs. It
+    /// tracks what the answer reads. The bars, the panel, the menus and the
+    /// palette ask here, so they agree.
+    #[must_use]
+    pub fn why_off(self, id: StaticKey<Commands>) -> Option<TitleWords> {
+        self.off.and_then(|off| off.run(id))
     }
 
     /// The access of the page that holds the current component.

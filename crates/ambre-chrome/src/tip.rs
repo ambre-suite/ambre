@@ -76,6 +76,17 @@ impl CommandTip {
         }
     }
 
+    /// The same tooltip, whose second line says why the command is off.
+    #[must_use]
+    pub(crate) fn off(self, why: Option<ambre_commands::TitleWords>) -> Self {
+        Self {
+            description: why
+                .map(|why| why.describe(&crate::language()))
+                .or(self.description),
+            ..self
+        }
+    }
+
     /// The name of the command: the first line of the tooltip and the
     /// accessible name of the control.
     #[must_use]

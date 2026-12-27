@@ -19,7 +19,6 @@ crates/ambre-murmure/src/ui/view/focus.rs#last_own_edit	nothing	the Up arrow in 
 crates/ambre-murmure/src/ui/view/focus.rs#press_thread	nothing	a press on the summary of a thread
 crates/ambre-prose/src/chrome/bands.rs#band_section	button	Context panel
 crates/ambre-prose/src/chrome/bands.rs#band_switches	button	Context panel
-crates/ambre-prose/src/chrome/bands.rs#creation_off	nothing	the state of a button
 crates/ambre-prose/src/chrome/bands.rs#phone_controls	button	Text bar on a phone
 crates/ambre-prose/src/chrome/bands.rs#pick_button	button	Context panel
 crates/ambre-prose/src/chrome/cell_bar.rs	button	Cell bar

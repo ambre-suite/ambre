@@ -182,7 +182,8 @@ async fn a_suggestion_holds_no_footnote() {
     page.press_key("Escape", NONE).await;
     page.choose_in_palette("Suggest changes").await;
     assert_eq!(page.prose.mode.get_untracked(), EditMode::Suggesting);
-    let off = page.all(".ambre-creation-bar button:disabled");
+    let off =
+        page.all(".ambre-creation-bar button:disabled:not([aria-label='Select some text first'])");
     let names: Vec<_> = off
         .iter()
         .filter_map(|el| el.get_attribute("aria-label"))

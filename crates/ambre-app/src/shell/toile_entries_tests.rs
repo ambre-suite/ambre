@@ -578,3 +578,25 @@ async fn present_live_of_the_palette_sets_the_next_show() {
         .await;
     assert_eq!(texts(".ambre-presenter-broadcast"), ["Private"]);
 }
+
+/// `TOILE-UI-434`: a press on the snap toggle of the status bar turns the snap,
+/// and a second press turns it back. Neither writes the board.
+#[wasm_bindgen_test]
+async fn the_snap_toggle_of_the_status_bar_acts_for_this_user_alone() {
+    let mut page = Page::open().await;
+    page.acts();
+    let toggle = ".statusbar-toggle";
+    let pressed = || {
+        let toggles = super::page::all(toggle).into_iter();
+        let mut snap = toggles.filter(|t| t.text_content().unwrap_or_default().contains("Snap"));
+        snap.next().unwrap().get_attribute("aria-pressed")
+    };
+    let before = pressed();
+    page.press_labelled(toggle, "Snap").await;
+    let turned = pressed();
+    assert_ne!(turned, before);
+    page.press_labelled(toggle, "Snap").await;
+    assert_eq!(pressed(), before);
+    assert_ne!(turned, None, "the toggle says its state");
+    assert!(page.acts().is_empty(), "the board keeps nothing of it");
+}

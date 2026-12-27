@@ -555,6 +555,17 @@ test-wasm:
     python3 scripts/converter_build.py boards
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-convert --features loader --lib
 
+    just walk-branch
+
+# Walk over every control of the pages of `app` (`prose`), for each state of
+# the user and each kind of selection (`CHROME-726`). About half an hour.
+walk app:
+    {{wasm_test_env}} python3 scripts/walk.py ::{{app}}_walk::
+
+# The walks each branch runs: an editor and a reader with a caret.
+walk-branch:
+    {{wasm_test_env}} python3 scripts/walk.py _walk::each_branch::
+
 # Host only: the wasm tier is `-Z build-std`-heavy and Chrome-bound, while
 # `cargo-llvm-cov` and proptest run far better on host.
 

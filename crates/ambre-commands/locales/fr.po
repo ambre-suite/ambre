@@ -9115,6 +9115,48 @@ msgstr "modifié"
 msgid "another range already has that name"
 msgstr "une autre plage porte déjà ce nom"
 
+msgid "Select some text first"
+msgstr "Sélectionnez d'abord du texte"
+
+msgid "Put the caret in a table first"
+msgstr "Placez d'abord le curseur dans un tableau"
+
+msgid "Put the caret in a merged cell first"
+msgstr "Placez d'abord le curseur dans une cellule fusionnée"
+
+msgid "Put the caret in a footnote first"
+msgstr "Placez d'abord le curseur dans une note de bas de page"
+
+msgid "Put the caret in a suggestion first"
+msgstr "Placez d'abord le curseur dans une suggestion"
+
+msgid "A format is copied from text, not from cells"
+msgstr "Une mise en forme se copie depuis du texte, pas depuis des cellules"
+
+msgid "Delete footnote: off while you suggest changes"
+msgstr "Supprimer la note : désactivé pendant que vous suggérez des modifications"
+
+msgid "A format is copied from text, not from a picture"
+msgstr "Une mise en forme se copie depuis du texte, pas depuis une image"
+
+msgid "A picture stands left, centred or right"
+msgstr "Une image se place à gauche, au centre ou à droite"
+
+msgid "The text of a table of contents comes from its headings"
+msgstr "Le texte d'une table des matières vient de ses titres"
+
+msgid "Put the caret in a table of contents first"
+msgstr "Placez d'abord le curseur dans une table des matières"
+
+msgid "Select a picture first"
+msgstr "Sélectionnez d'abord une image"
+
+msgid "There is nothing to undo"
+msgstr "Il n'y a rien à annuler"
+
+msgid "There is nothing to redo"
+msgstr "Il n'y a rien à rétablir"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Protect cells..."
 msgstr "Protéger des cellules..."

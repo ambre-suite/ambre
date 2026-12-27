@@ -48,6 +48,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-487` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::two_steppers_and_insert_follow_the_grid` | none | verified |
 | `PROSE-UI-488` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | `ambre_prose::tests::chrome_table_picker::on_a_phone_the_picker_shows_the_steppers_and_no_grid` | none | verified |
 | `PROSE-UI-489` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | `ambre_prose::tests::chrome_table_picker::in_a_cell_the_entry_shows_disabled`; `ambre_prose::ui::table_picker::tests::a_caret_in_a_cell_takes_no_table` | none | verified |
+| `PROSE-UI-691` | `OBS` | Unmerge MUST be off over any cell that is not merged, and outside a table each command of a table MUST be off in the palette. | this spec section 4, the context menu; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_command_of_a_table_asks_for_its_table`; `ambre_app::shell::prose_off::unmerge_asks_for_a_merged_cell` -- wasm tier, the palette, the panel and the menu | none | verified |
 
 ### 1.2 Insert a table of a chosen size
 
@@ -174,7 +175,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 83 `verified`. Every gesture of section 3 is built as a command, and the view
+* **Verification.** 84 `verified`. Every gesture of section 3 is built as a command, and the view
   tints the selection of cells. The panel, the bar, the menu and the size picker show the table, and
   Word and OpenDocument carry it. The keys of section 4 walk and type in a cell. The table model
   under it is held by `features/ambre-spec-prose-tables.md`.

@@ -16,7 +16,7 @@ name: CI
 # * the full lane: the fast lane plus `fuzz`, `instructions`,
 #   `test-db-cluster`, `test-browser` and `reproducible`. A push of `main`, a pull
 #   request, the nightly schedule and a manual dispatch run it.
-# * the nightly lane: the full lane plus `coverage` and `mutants`. The
+# * the nightly lane: the full lane plus `test-walk`, `coverage` and `mutants`. The
 #   schedule and a manual dispatch run it. `mutants-diff` runs on a pull
 #   request.
 on:
@@ -1181,6 +1181,51 @@ jobs:
         run: just ci-cache prune
 
   # ---------------------------------------------------------------------------
+  # test-walk -- a press on every control of a page, for each state of the user
+  # and each kind of selection (`CHROME-726`). The nightly lane alone: a branch
+  # runs two of the walks at the end of `test-wasm`.
+  # ---------------------------------------------------------------------------
+  test-walk:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # The 24 walks of Prose took about 30 min on 2026-12-26.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: just
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: wasm
+          prefix-key: v1-rust
+          workspaces: '. -> .rust-cache-cleans-nothing'
+          cache-targets: false
+          cache-directories: target
+          save-if: false
+      - name: Date the std sources
+        run: just ci-cache pin-std
+      # The test runner must be the `wasm-bindgen` version Cargo.lock pins: it
+      # refuses a module another version wrote. The runner image ships Chrome
+      # and a matching `chromedriver` on PATH, which the recipe falls back to.
+      - name: wasm-bindgen version from Cargo.lock
+        id: wasm_bindgen
+        run: |
+          version=$(awk '$0 == "name = \"wasm-bindgen\"" { getline; gsub(/"/, "", $3); print $3 }' Cargo.lock)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install wasm-bindgen-test-runner
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: wasm-bindgen@${{ steps.wasm_bindgen.outputs.version }}
+      - run: just walk prose
+
+  # ---------------------------------------------------------------------------
   # coverage -- host-tier lcov baseline. Non-blocking: informative threshold
   # first (measure the baseline), regression target later.
   # ---------------------------------------------------------------------------
@@ -1344,6 +1389,7 @@ jobs:
       - selfhost
       - size
       - test-wasm
+      - test-walk
       - mutants
     runs-on: ubuntu-latest
     timeout-minutes: 5

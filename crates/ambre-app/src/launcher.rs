@@ -1178,7 +1178,8 @@ pub fn main() {
 
         // Raise what the view could not show on the board.
         for message in notice_pump.take() {
-            toasts.warning(message);
+            // A key held down repeats: one toast stands for all of them.
+            toasts.raise_once(ambre_chrome::ToastKind::Warning, message);
         }
 
         // Open the shared filter popover when the canvas raised the one-shot intent

@@ -101,6 +101,8 @@ pub struct MenuItem {
     glyph: Option<String>,
     shortcut: Option<Chip>,
     disabled: bool,
+    /// Why the row is off, which its tooltip says.
+    why: Option<&'static str>,
     weight: RowWeight,
     /// The state of a row that shows one, `None` for a plain command.
     checked: Option<Checked>,
@@ -177,6 +179,7 @@ impl MenuEntry {
             glyph: None,
             shortcut: None,
             disabled: false,
+            why: None,
             weight: RowWeight::Regular,
             checked: None,
         })
@@ -198,6 +201,7 @@ impl MenuEntry {
             glyph: None,
             shortcut: None,
             disabled: false,
+            why: None,
             weight: RowWeight::Strong,
             checked: None,
         })
@@ -269,6 +273,15 @@ impl MenuEntry {
             Self::Item(item) => std::slice::from_ref(item),
             Self::Row(row) => &row.items,
             Self::Separator | Self::Note(_) => &[],
+        }
+    }
+
+    /// The items the keyboard reaches in this entry, to change.
+    fn reached_mut(&mut self) -> &mut [MenuItem] {
+        match self {
+            Self::Item(item) => std::slice::from_mut(item),
+            Self::Row(row) => &mut row.items,
+            Self::Separator | Self::Note(_) => &mut [],
         }
     }
 
@@ -460,7 +473,13 @@ pub fn ContextMenu(
         // Only items are focusable. The parallel vectors below skip a
         // separator, so the keys and the roving `data-idx` index the items, not
         // the raw rows.
-        let rows = readable(entries.get(), access);
+        let mut rows = readable(entries.get(), access);
+        for item in rows.iter_mut().flat_map(MenuEntry::reached_mut) {
+            if let Some(why) = access.why_off(item.command) {
+                item.disabled = true;
+                item.why = Some(ambre_commands::shown(&why));
+            }
+        }
         if rows.is_empty() {
             return None;
         }
@@ -592,10 +611,12 @@ fn item_row(
         glyph,
         shortcut,
         disabled,
+        why,
         weight,
         checked,
     } = item;
     let name = glyph.is_some().then(|| label.clone());
+    let tip = why.map(str::to_owned).or_else(|| name.clone());
     view! {
         <li
             class="ambre-ctx-item"
@@ -604,8 +625,8 @@ fn item_row(
             role=if checked.is_some() { "menuitemcheckbox" } else { "menuitem" }
             aria-checked=checked.map(Checked::aria)
             aria-disabled=disabled.then_some("true")
-            aria-label=name.clone()
-            title=name
+            aria-label=name
+            title=tip
             tabindex="-1"
             data-idx=i.to_string()
             on:click=move |_| {

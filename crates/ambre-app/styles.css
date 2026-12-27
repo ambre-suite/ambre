@@ -11662,6 +11662,16 @@ button.ambre-code-name:focus-visible {
     background: var(--surface-2);
 }
 
+/* A command that cannot run now keeps its row, with its reason at the end
+   (`CHROME-727`). */
+.ambre-palette-row.off {
+    color: var(--text-dim);
+}
+
+.ambre-palette-row.off .ambre-palette-icon {
+    opacity: 0.55;
+}
+
 .ambre-palette-icon {
     display: inline-flex;
     flex: none;
@@ -11746,6 +11756,18 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The keys of the list and what the tag says (CHROME-283). */
+/* The reason of the last row pressed that is off. */
+.ambre-palette-said {
+    margin: 0;
+    padding: 0 var(--space-7);
+    font-size: var(--font-small);
+    color: var(--text);
+}
+
+.ambre-palette-said:not(:empty) {
+    padding-block: var(--space-4);
+}
+
 .ambre-palette-foot {
     display: flex;
     gap: var(--space-7);
