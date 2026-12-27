@@ -14,17 +14,12 @@ use ambre_core::id::{Channel, Document, Id, Message, Segment};
 
 use crate::message::MurmureEvent;
 use crate::{ChannelState, Replied};
-use ambre_bus::{Authored, Instant, Mentions, Relay, Seq};
+use ambre_bus::{Mentions, Relay, Seq};
 
 impl<D> Runtime<D> {
     /// Hand the Sync worker what a reply wrote, and the view what it shows.
     /// That is the thread, the copy in the channel, and the root's new head.
-    pub(crate) fn send_reply(
-        &mut self,
-        channel_id: Id<Channel>,
-        replied: Replied,
-        now: Instant<Authored>,
-    ) {
+    pub(crate) fn send_reply(&mut self, channel_id: Id<Channel>, replied: Replied) {
         let Replied {
             reply,
             copy,
@@ -67,7 +62,7 @@ impl<D> Runtime<D> {
                 receipts: proof.receipts,
             });
         }
-        self.close_if_full(channel_id, now);
+        self.close_if_full(channel_id);
     }
 
     /// The relay answered a `receipt` of the link of `thread`, which a root

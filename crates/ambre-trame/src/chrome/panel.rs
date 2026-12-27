@@ -292,7 +292,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
 
     // The number section of the mockup. Four icons set the currency, the
     // percent and the two steps of the decimals (`CHROME-414`). One list in
-    // text of every format follows them (`CHROME-415`).
+    // text of every format follows them, then the typed pattern (`CHROME-415`).
+    let active = Memo::new(move |_| selection.with(|s| s.active));
+    let pattern =
+        super::number_pattern_panel::PatternForm::new(style, active.into(), data, on_data);
     let number_section = move || {
         // A number in General takes a step or a grouping too: the step turns
         // it to Number with the places it shows (`TRAME-104`, `TRAME-332`).
@@ -373,6 +376,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 </div>
             </Field>
             <Field label=ambre_commands::tr!("All formats")>{number_format(style, on_style, None)}</Field>
+            {pattern.view()}
         }
         .into_any()
     };

@@ -6659,6 +6659,10 @@ msgid "Solid"
 msgstr "Plein"
 
 #: crates/ambre-app/src/switchboard.rs
+msgid "A message or a change of yours was not sent: its channel closed too soon. Open the channel and send it again."
+msgstr "Un de vos messages ou une de vos modifications n'est pas parti : son canal s'est fermé trop tôt. Ouvrez le canal et renvoyez-le."
+
+#: crates/ambre-app/src/switchboard.rs
 msgid "Some changes of this document are missing here. Reload the page. If this message comes back, update Ambre on every device."
 msgstr "Des modifications de ce document manquent ici. Rechargez la page. Si ce message revient, mettez Ambre à jour sur tous les appareils."
 
@@ -9404,3 +9408,59 @@ msgstr "Donnez un nom à la vue."
 #: crates/ambre-trame/src/chrome/views_panel.rs
 msgid "Somebody deleted this view."
 msgstr "Quelqu’un a supprimé cette vue."
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the pattern of the number format cannot be read"
+msgstr "le modèle du format de nombre ne peut pas être lu"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Your own pattern"
+msgstr "Votre propre modèle"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Apply"
+msgstr "Appliquer"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Two places"
+msgstr "Deux décimales"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "With a unit"
+msgstr "Avec une unité"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Brackets below zero"
+msgstr "Parenthèses sous zéro"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Number of a file"
+msgstr "Numéro de dossier"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Type a pattern to see the result."
+msgstr "Tapez un modèle pour voir le résultat."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "{cell} shows {text}"
+msgstr "{cell} affiche {text}"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "{cell} shows {text}. This cell holds text, so the pattern changes nothing."
+msgstr "{cell} affiche {text}. Cette cellule contient du texte, le modèle n’y change rien."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "{cell} is empty."
+msgstr "{cell} est vide."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "A quote is open. Close the text with \"."
+msgstr "Un guillemet est ouvert. Fermez le texte avec \"."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "At most three parts: above zero, below zero, zero."
+msgstr "Trois parties au plus : au-dessus de zéro, sous zéro, zéro."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "No digit in the pattern. Write 0 or # where the number goes."
+msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."

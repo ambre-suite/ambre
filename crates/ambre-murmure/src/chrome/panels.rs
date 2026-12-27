@@ -237,7 +237,7 @@ pub fn EmojiPicker(
                 prop:value=move || form.with(|form| form.query().to_owned())
                 on:input=move |ev| tell(Msg::Typed(event_target_value(&ev)))
                 on:keydown=move |ev| {
-                    if ev.key() == "Enter" {
+                    if ambre_chrome::typed_key(&ev) == "Enter" {
                         ev.prevent_default();
                         tell(Msg::EnterPressed);
                     }

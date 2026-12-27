@@ -33,7 +33,7 @@ pub enum TrameIntent {
     Link(Option<ambre_core::LinkUrl>),
     /// Filter the active column from the popover (`trame-shared-filter`).
     Filter(FilterKind),
-    /// Filter this sheet for this user alone (`TRAME-UI-320`).
+    /// Filter this sheet for this user alone (`TRAME-UI-328`).
     FilterOwn(Id<Sheet>, crate::message::ViewCriterion),
     /// Sort the selection on the dialog's levels (`trame-sort`).
     Sort(SortApply),
@@ -195,6 +195,7 @@ impl TrameRelay {
             TrameEvent::FilterApplied { .. } | TrameEvent::FilterCleared => {
                 self.filter_popover.set(None);
             }
+            TrameEvent::PatternTried(answer) => self.data.pattern.set(Some(answer.clone())),
             TrameEvent::SheetComments(threads) => self.threads.set(threads.clone()),
             // The view publishes the active sheet it adopts.
             TrameEvent::SheetList { sheets, hidden, .. } => {

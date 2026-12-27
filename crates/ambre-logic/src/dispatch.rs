@@ -202,8 +202,9 @@ impl LogicState {
         &mut self,
         document_id: Id<Document>,
         covered: Seq<Relay>,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
     ) {
-        self.route(|m| m.note_murmure_snapshot(document_id, covered));
+        self.route(|m| m.note_murmure_snapshot(document_id, covered, payload));
     }
 
     /// Note the relay's number of a delta for a channel or a space document.
@@ -841,6 +842,10 @@ impl LogicState {
             // role: the gate reads it from the next command (`SYNC-377`).
             LogicEvent::DocumentRole { document_id, role } => {
                 self.role_changed(document_id, role);
+            }
+
+            LogicEvent::DocumentBlank { document_id } => {
+                self.route(|m| m.channel_document_blank(document_id));
             }
 
             LogicEvent::DocumentReady { document_id, role } => {

@@ -151,7 +151,7 @@ pub fn PassphraseDialog(
     // Enter submits from either field: the second field is the natural place to
     // press it, and the first is where a one-field prompt ends.
     let on_key = move |ev: web_sys::KeyboardEvent| {
-        if ev.key() == "Enter" {
+        if crate::typed_key(&ev) == "Enter" {
             submit();
         }
     };

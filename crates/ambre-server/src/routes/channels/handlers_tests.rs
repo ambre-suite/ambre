@@ -5394,11 +5394,10 @@ async fn a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon(pool: sqlx:
     .await
     .expect("row");
     assert_eq!(meta_final, Some(false));
-    assert_eq!(
-        lease(&state, bob, &channel).await.err(),
-        Some(StatusCode::CONFLICT),
-        "a final segment takes no lease"
-    );
+    // `SRV-499`: a member whose `meta` still says closing learns the end.
+    let done = lease(&state, bob, &channel).await.expect("answered");
+    assert_eq!(done.finality, ambre_core::Finality::Final);
+    assert!(done.lease.is_none(), "a final segment takes no lease");
     forget_store(&state, &channel).await;
 }
 
@@ -5436,10 +5435,8 @@ async fn a_dropped_final_snapshot_is_finalized_again(pool: sqlx::PgPool) {
         ambre_core::AfterDrop::Keep,
         "another snapshot leaves the segment final"
     );
-    assert_eq!(
-        lease(&state, bob, &channel).await.err(),
-        Some(StatusCode::CONFLICT)
-    );
+    let done = lease(&state, bob, &channel).await.expect("answered");
+    assert_eq!(done.finality, ambre_core::Finality::Final);
 
     let dropped = db::drop_pending_snapshot(&state.db, &segment, &sealed)
         .await
@@ -5463,11 +5460,9 @@ async fn a_dropped_final_snapshot_is_finalized_again(pool: sqlx::PgPool) {
         finalize(&state, bob, &channel, again.lease_id, resealed).await,
         StatusCode::NO_CONTENT
     );
-    assert_eq!(
-        lease(&state, alice, &channel).await.err(),
-        Some(StatusCode::CONFLICT),
-        "finalized again, it takes no lease"
-    );
+    let done = lease(&state, alice, &channel).await.expect("answered");
+    assert_eq!(done.finality, ambre_core::Finality::Final);
+    assert!(done.lease.is_none(), "finalized again, it takes no lease");
     forget_store(&state, &channel).await;
 }
 

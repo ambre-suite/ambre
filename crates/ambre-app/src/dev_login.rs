@@ -130,7 +130,7 @@ pub(crate) fn sign_in_field(to_logic: ShellOutbox) -> AnyView {
                     on:input=move |e| value.set(event_target_value(&e))
                     on:keydown={
                         let go = go.clone();
-                        move |e| { if e.key() == "Enter" { go(); } }
+                        move |e| { if ambre_chrome::typed_key(&e) == "Enter" { go(); } }
                     }
                 />
             </div>

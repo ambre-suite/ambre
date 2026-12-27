@@ -214,6 +214,7 @@ impl Then<'_> {
             | C::RenameName { .. }
             | C::DeleteName { .. }
             | C::CountNameUses { .. }
+            | C::TryPattern { .. }
             | C::GoTo(crate::message::GoTo::Name(_))
             | C::ActivateSheet { .. }
             | C::CreateSheet { .. }

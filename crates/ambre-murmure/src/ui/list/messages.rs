@@ -69,6 +69,9 @@ pub const CALL_ENDED: ambre_commands::TitleWords = ambre_commands::words!("Call 
 pub struct MessageList {
     /// The segments, oldest first, each one's messages in its own order.
     segments: Vec<Segment>,
+    /// Every segment of the channel, oldest first, as `meta` lists them
+    /// (`MURMURE-958`). Empty for a thread, and for a channel with only one.
+    order: Vec<Id<id::Segment>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,15 +81,6 @@ struct Segment {
     /// The band that stands for the segment while it could not open
     /// (`MURMURE-218`). Its messages, once they arrive, take its place.
     band: Option<Band>,
-}
-
-impl Segment {
-    /// The time the segment starts at, which places it in the list.
-    fn start(&self) -> Option<Instant<Authored>> {
-        self.band
-            .map(|b| b.from)
-            .or_else(|| self.messages.first().map(|m| m.ts))
-    }
 }
 
 /// A segment that could not open, shown as one row (`MURMURE-218`).
@@ -134,20 +128,19 @@ impl MessageList {
     ///
     /// A message the list holds is replaced in place, and one it holds under
     /// another segment moves to `segment`. A new one comes after the messages
-    /// of its segment. A segment the list does not hold takes its place by
-    /// the time of its first message, so an older one lands above.
+    /// of its segment. A segment the list does not hold takes the place the
+    /// order gives it, so an older one lands above (`MURMURE-958`).
     pub fn absorb(&mut self, segment: Id<id::Segment>, messages: Vec<MessageView>) {
-        let Some(first) = messages.first() else {
+        if messages.is_empty() {
             return;
-        };
-        let first = first.ts;
+        }
         let incoming: HashSet<Id<Message>> = messages.iter().map(|m| m.id).collect();
         for other in self.segments.iter_mut().filter(|s| s.id != segment) {
             other.messages.retain(|m| !incoming.contains(&m.id));
         }
         self.segments
             .retain(|s| !s.messages.is_empty() || s.band.is_some());
-        let at = self.place(segment, first);
+        let at = self.place(segment);
         let Some(held) = self.segments.get_mut(at).map(|s| {
             s.band = None;
             &mut s.messages
@@ -189,7 +182,7 @@ impl MessageList {
     /// Show `segment`, which could not open, as one band (`MURMURE-218`).
     /// A segment whose messages the list holds keeps them.
     pub fn unreadable(&mut self, segment: Id<id::Segment>, band: Band) {
-        let at = self.place(segment, band.from);
+        let at = self.place(segment);
         if let Some(held) = self.segments.get_mut(at)
             && held.messages.is_empty()
         {
@@ -197,16 +190,29 @@ impl MessageList {
         }
     }
 
-    /// Where `segment` sits: where the list holds it, or a new empty slot
-    /// placed by `start`, so an older segment lands above.
-    fn place(&mut self, segment: Id<id::Segment>, start: Instant<Authored>) -> usize {
+    /// Take the order of the segments of the channel, oldest first
+    /// (`MURMURE-958`). Answers whether a segment the list holds moved.
+    pub fn arrange(&mut self, order: Vec<Id<id::Segment>>) -> bool {
+        self.order = order;
+        let order = &self.order;
+        let sorted = self.segments.is_sorted_by_key(|s| rank_in(order, s.id));
+        if !sorted {
+            self.segments.sort_by_key(|s| rank_in(order, s.id));
+        }
+        !sorted
+    }
+
+    /// Where `segment` sits: where the list holds it, or a new empty slot at
+    /// the place the order gives it.
+    fn place(&mut self, segment: Id<id::Segment>) -> usize {
         if let Some(at) = self.segments.iter().position(|s| s.id == segment) {
             return at;
         }
+        let rank = rank_in(&self.order, segment);
         let at = self
             .segments
             .iter()
-            .position(|s| s.start().is_some_and(|ts| ts > start))
+            .position(|s| rank_in(&self.order, s.id) > rank)
             .unwrap_or(self.segments.len());
         self.segments.insert(
             at,
@@ -305,6 +311,13 @@ impl MessageList {
     }
 }
 
+/// Where `order` lists `segment`. One it does not list yet comes after all
+/// the others: `meta` lists a segment when its predecessor closes.
+fn rank_in(order: &[Id<id::Segment>], segment: Id<id::Segment>) -> usize {
+    let at = order.iter().position(|id| *id == segment);
+    at.unwrap_or(order.len())
+}
+
 /// Whether `next` joins the group of `previous`: one author, no notice
 /// between, and inside the grouping span. A clock that runs back keeps the
 /// group.
@@ -377,6 +390,11 @@ impl Conversations {
                     .absorb(segment, messages);
                 true
             }
+            MurmureEvent::SegmentOrder { segments } => self
+                .channels
+                .entry(channel_id)
+                .or_default()
+                .arrange(segments),
             MurmureEvent::SendCapped { retracted, .. } => {
                 if let Some(list) = self.channels.get_mut(&channel_id) {
                     list.retract(&retracted);

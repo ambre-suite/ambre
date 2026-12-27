@@ -56,6 +56,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-199` | `POST` | Enter MUST send the draft as a message. | this spec section 3; `features/ambre-spec-murmure-messages.md` | `ambre_murmure::ui::view::state::tests::enter_sends_the_draft_and_shift_enter_breaks_the_line` -- Enter sends the draft's text at the user's wall clock, and the draft is gone | none | verified |
 | `MURMURE-200` | `POST` | Shift+Enter MUST insert a line break. | this spec section 3 | `ambre_murmure::ui::view::state::tests::enter_sends_the_draft_and_shift_enter_breaks_the_line` -- Shift+Enter puts a line break in the draft and sends nothing | none | verified |
+| `MURMURE-960` | `POST` | What the member types after Enter MUST open the next draft, even before the page paints the send. | this spec section 3; `MURMURE-199` | `ambre_murmure::ui::view::state::tests::letters_typed_before_the_send_paints_open_the_next_draft` -- three texts and two Enters in one frame leave two messages and a draft, each with its own letters; `::a_paste_and_a_composition_before_the_send_paints_open_the_next_draft` -- they wait too, and Enter under a composition sends nothing; `::letters_typed_after_a_refused_send_join_the_draft_that_stays` -- a blank draft keeps what follows; `::send_pressed_before_the_send_paints_sends_the_next_draft`; `::a_cut_before_the_send_paints_leaves_the_message_whole`; `::escape_before_the_send_paints_leaves_the_composer`; `::letters_typed_after_enter_go_with_a_lost_channel`; `::a_key_before_the_send_paints_is_taken_as_any_other` -- each key is taken, or left to the page, as at any other time | none | verified |
 | `MURMURE-201` | `FAIL` | Given an empty draft, Enter MUST send nothing. | this spec section 3 | `ambre_murmure::ui::view::state::tests::an_empty_or_blank_draft_sends_nothing` -- an empty draft, and one of white space alone, send nothing and stay | none | verified |
 | `MURMURE-212` | `POST` | Sending a message MUST delete its stored draft. | this spec section 3 | `ambre_murmure::ui::view::state::tests::a_sent_draft_leaves_the_store` -- Enter sends, and the row is gone; `ambre_murmure::ui::drafts::tests::a_change_writes_its_row_and_a_send_deletes_it` | none | verified |
 | `MURMURE-202` | `FRAME` | Sending MUST NOT clear the draft of another channel. | this spec section 3 | `ambre_murmure::ui::view::state::tests::each_channel_keeps_its_own_draft` -- a send in one channel leaves the draft of the other as it was, unsent | none | verified |
@@ -124,7 +125,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** a keystroke holds the input rows of `ambre-spec-budgets.md section 1`, as in Prose.
 * **Boundary.** none: a draft stays in the client until it is sent, and a sent message is sealed
   like any delta (`ZK-001`).
-* **Verification.** 64 `verified`. The host tier drives the view with the events the page sends: a
+* **Verification.** 65 `verified`. The host tier drives the view with the events the page sends: a
   press, a tap, text, keys, a paste. The marks are built, drawn in the field and sent, and the
   format bar shows. The host tier holds a stored draft over a store in memory. The wasm tier holds
   its store in a real browser database.

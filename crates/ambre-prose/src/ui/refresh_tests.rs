@@ -844,6 +844,11 @@ writes! { ids;
     InsertText => ProseInput::Text("my ".to_owned()),
     DeleteText => ProseKey::Backspace,
     DeleteRange => ProseKey::Backspace,
+    JoinBlock => ProseCommand::JoinBlock {
+        block_id: ids.second,
+        pos: at(0),
+        side: ambre_core::StepDirection::Backward,
+    },
     SplitBlock => ProseKey::Enter,
     InsertBlock => ProseCommand::InsertBlock {
         parent_id: None,
@@ -1168,6 +1173,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::InsertText { .. } => Case::InsertText,
         C::DeleteText { .. } => Case::DeleteText,
         C::DeleteRange { .. } => Case::DeleteRange,
+        C::JoinBlock { .. } => Case::JoinBlock,
         C::SplitBlock { .. } => Case::SplitBlock,
         C::InsertBlock { .. } => Case::InsertBlock,
         C::DeleteBlock { .. } => Case::DeleteBlock,

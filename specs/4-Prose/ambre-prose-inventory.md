@@ -40,10 +40,10 @@
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 23 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 66 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
-| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 56 |  |
+| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 58 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
-| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 54 |  |
+| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 55 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 21 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
@@ -51,4 +51,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**35 features: 30 implemented, 4 partial, 1 design-only. 1603 contract rows, 0 loose.**
+**35 features: 30 implemented, 4 partial, 1 design-only. 1606 contract rows, 0 loose.**

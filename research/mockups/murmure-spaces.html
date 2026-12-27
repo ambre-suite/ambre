@@ -364,17 +364,6 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
   <div class="stage-wrap" id="stage"></div>
 
   <section class="rules">
-    <h3>New questions for the owner</h3>
-    <ol class="qs">
-      <li><b>What does a direct message become once one of two people left it?</b><span><em>Recommended: the one who stays keeps it all, and can no longer write in it.</em> The one who left keeps nothing on their devices, and a message written there would reach nobody. Writing to them again opens a new conversation, which starts empty.</span></li>
-      <li><b>Who sets the topic and the category of a public channel?</b><span><em>Recommended: an owner or an editor of the space, as for creating a channel.</em> The roadmap says an owner. The server cannot check it: both are sealed in the catalogue, which every editor can already write.</span></li>
-      <li><b>Does a private channel get a category?</b><span><em>Recommended: no, a topic only.</em> A category lives in the catalogue, which every member of the space reads. It would tell them that the channel exists.</span></li>
-      <li><b>Who sees that a saved copy was refused?</b><span><em>Recommended: every member of the channel, as the spec says, in one quiet line.</em> Nothing is lost when it happens, so it is no alert. The names are one press away.</span></li>
-      <li><b>Does the home mark a document that changed?</b><span><em>Recommended: yes, a dot, but not from today's event.</em> That event exists only for a document opened since the page loaded, and it counts no mention outside Murmure. A dot built on it alone would be missing on most rows.</span></li>
-    </ol>
-  </section>
-
-  <section class="rules">
     <h3>Decided on December 26</h3>
     <ol class="qs">
       <li><b>A deleted space or channel waits 30 days in the trash.</b></li>
@@ -382,6 +371,11 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
       <li><b>An invite offers Editor or Viewer.</b><span>An owner is named afterwards, from the list of the members.</span></li>
       <li><b>A viewer of a space can create a private channel.</b></li>
       <li><b>A link can point at a reply of a thread.</b><span>A reply cannot be pinned.</span></li>
+      <li><b>Who stays after a left direct message keeps the history and writes no more.</b><span>Writing to that person opens a new, empty conversation.</span></li>
+      <li><b>Owners and editors of the space set the topic and the category of a public channel.</b></li>
+      <li><b>A private channel can have a category.</b><span>The channel itself holds it, sealed under its own key, so its members alone read it. The rest of the space sees no name, no count and no category appear.</span></li>
+      <li><b>A refused saved copy shows one quiet line to every member.</b></li>
+      <li><b>The dot on the home waits for a reliable source.</b></li>
     </ol>
   </section>
 
@@ -398,7 +392,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
         <tr><td>After a removal</td><td>The keys change, so the person reads nothing written later. They keep what their device already received. The dialog says both.</td></tr>
         <tr><td>What the server learns</td><td>It knows who belongs to a private channel, and never its name. A pin and a hidden channel are sealed. A trash would tell it when a space or a channel was deleted. The identifiers of a message link sit after the <code>#</code> of the address, which a browser never sends.</td></tr>
         <tr><td>A direct message</td><td>It has no owner, so nobody deletes it for the others. Its menu offers a name, Hide and Leave. Hide is enough to clear the sidebar, so the leave dialog offers it too.</td></tr>
-        <tr><td>Topic and category</td><td>One small form per channel, from its menu. The topic shows beside the name, and the category places the channel in the sidebar of everyone.</td></tr>
+        <tr><td>Topic and category</td><td>One small form per channel, from its menu. The topic shows beside the name, and the category places the channel in the sidebar. For a public channel, everyone sees both. For a private one, its members alone do: it shows in that category with its lock, or under Private when it has none or when the category is gone.</td></tr>
       </tbody></table></div>
   </section>
 </div>
@@ -446,9 +440,10 @@ function side(s,phone){
   ${sect("Product",{add:viewer?"":"Create a channel"})}
   ${item("hash","general")}${z.noDesign||z.brand?"":item("hash","design",{c:on.startsWith("design")||on==="hiringn"?"on":""})}${z.allRead?item("hash","roadmap"):item("hash","roadmap",{c:"unread",x:'<span class="count">4</span>'})}
   ${z.mention?item("hash","wasm-render",{c:"unread",x:'<span class="badge">1</span>'}):""}
+  ${z.leadCat?item("lock","leadership",{c:on.startsWith("lead")?"on":""}):""}
   ${z.brand?sect("Brand",{add:"Create a channel"})+item("hash","design",{c:"on"}):""}
   ${sect("Private",{add:"Create a private channel"})}
-  ${z.noLead?"":item("lock","leadership",{c:on.startsWith("lead")?"on":""})}${on==="budget"?item("lock","budget-2027",{c:"on"}):""}
+  ${z.noLead||z.leadCat?"":item("lock","leadership",{c:on.startsWith("lead")?"on":""})}${on==="budget"?item("lock","budget-2027",{c:"on"}):""}
   ${sect("Direct messages")}${item("av","Léa Martin",{p:"lea"})}${z.noTom?"":item("av",on==="tomn"?"Website launch":"Tom Leroy",{p:"tom",c:on.startsWith("tom")?"on":""})}${on==="grp"?item("av","Léa, Tom and Karim",{p:"lea",c:"on"}):""}${z.twice?item("av","Tom Leroy",{p:"tom",x:'<span class="count">left</span>'}):""}
   ${sect("To join")}${item("hash","hiring",{c:c("hiring")})}
   ${z.hidden?sect("Hidden",{f:z.hidden==="folded"?"2":""}):""}
@@ -511,8 +506,8 @@ const dmm=()=>[["users","Members"],["pencil","Name this conversation..."],["bell
 const named=(v,e)=>dlg("Name this conversation",`<label class="fld ${e?"bad":""}">Name<input value="${v}" placeholder="Tom Leroy">${e?`<span class="err">${e}</span>`:""}</label><span class="hint">Everyone in the conversation sees this name. Leave it empty to show the people instead.</span>`,btn("Cancel")+btn("Save","pri"));
 const line=(t,x="")=>`<div class="day" style="font-weight:500"><span style="max-width:62ch;text-align:center">${t}${x?` <button class="lnk">${x}</button>`:""}</span></div>`;
 const tomTalk=day+msg("tom","11:20","Lunch at noon?")+msg("me","11:24","Yes, the usual place.");
-const topicD=(t,cat,o={})=>dlg(o.lock?"Topic of leadership":"Topic and category of #design",`<label class="fld ${o.e?"bad":""}">Topic<input value="${t}" placeholder="What is this channel for?">${o.e?`<span class="err">${o.e}</span>`:""}</label>${o.lock?keys("<b>Only the members of leadership read this topic.</b> A private channel has no category, since the whole space would see it."):`<div class="fld">Category<div>${selr(cat)}</div></div>${o.neu?`<label class="fld">Name of the new category<input value="${o.neu}"></label>`:""}<span class="hint">Everyone in North Studio sees both.</span>`}`,btn("Cancel")+btn("Save","pri"));
-const topm=(lock)=>[["users","Members"],["pin","Pinned messages"],["tag",lock?"Topic...":"Topic and category...","hot"],["bell","Mute"],["eyeoff","Hide"],"-",["end2","Leave channel"+(lock?"...":"")]];
+const topicD=(t,cat,o={})=>dlg(o.lock?"Topic and category of leadership":"Topic and category of #design",`<label class="fld ${o.e?"bad":""}">Topic<input value="${t}" placeholder="What is this channel for?">${o.e?`<span class="err">${o.e}</span>`:""}</label><div class="fld">Category<div>${selr(cat)}</div></div>${o.neu?`<label class="fld">Name of the new category<input value="${o.neu}"></label>`:""}${o.lock?keys("<b>Only the members of leadership see its topic and its category.</b> The rest of North Studio does not learn that the channel exists."):`<span class="hint">Everyone in North Studio sees both.</span>`}`,btn("Cancel")+btn("Save","pri"));
+const topm=(lock)=>[["users","Members"],["pin","Pinned messages"],["tag","Topic and category...","hot"],["bell","Mute"],["eyeoff","Hide"],"-",["end2","Leave channel"+(lock?"...":"")]];
 const hr=(i,n,k,w,o={})=>`<tr><td><span class="nmw">${ic(i)}<span style="${o.d?"font-weight:750":"font-weight:500"}">${n}</span>${o.d?'<span role="img" aria-label="Changed since your last visit" title="Changed since your last visit" style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none"></span>':""}</span></td><td class="opt">${k}</td><td style="color:var(--muted)">${w}</td></tr>`;
 const homeL=d=>`<h2>Recent</h2><table><thead><tr><th>Name</th><th class="opt">Kind</th><th>Changed</th></tr></thead><tbody>${hr("file","Release review, agenda","Prose","5 min ago",{d})}${hr("file","Tokens 2027","Toile","1 hour ago",{d})}${hr("file","Hiring plan","Trame","Yesterday")}${hr("file","Meeting notes","Prose","Dec 21")}</tbody></table>`;
 /* ---------- pins ---------- */
@@ -601,7 +596,9 @@ const STORIES=[
  ["New category",{dlg:topicD("Final reviews on Tuesday and Thursday","New category...",{neu:"Brand"})},"The list ends with “No category” and “New category...”. The last one adds a field in place. <b>Built:</b> the creation of a category, which only the first channel of a space uses."],
  ["Saved",{ch:"designn",side:{brand:1},toast:["#design is now in Brand."]},"The header shows the new topic, and the channel moves in the sidebar of every member. A category with no channel left stays hidden."],
  ["No topic",{ch:"hiringn"},"The empty state: nothing takes the place of the topic, and no line asks for one."],
- ["Private channel",{ch:"leadt",pins:0,dlg:topicD("Hiring plan and yearly budget","",{lock:1})},"The topic of a private channel is sealed in the channel itself, so the rest of the space never sees it."],
+ ["Private channel",{ch:"leadt",pins:0,dlg:topicD("Hiring plan and yearly budget","No category",{lock:1})},"The topic and the category of a private channel are sealed in the channel itself. The list offers the categories the space already has, and no “New category...”: a new one would show its name to the whole space."],
+ ["Private, in a category",{ch:"leadt",pins:0,side:{leadCat:1},toast:["leadership is now in Product."]},"In the sidebar of its members, the channel sits in the category with its lock. A category that is deleted sends it back to Private."],
+ ["Private, seen from outside",{side:{noLead:1}},"What a member of the space outside leadership sees: no name, no count, and no category that appears. <code>MURMURE-050</code> stands, since nothing of the channel reaches the catalogue."],
  ["Too long",{dlg:topicD("Everything about the mockups, the reviews, the tokens, the contrast, the icons, the spacing and the words we use, for every application","Product",{e:"This topic is too long."})},"Nothing is written."],
  ["Viewer",{role:"viewer",chMenu:topm().filter(m=>m[0]!=="tag")},"A viewer reads both, and has no entry to change them. The same holds for a viewer of a private channel."]]],
 ["A saved copy was refused",[

@@ -63,6 +63,7 @@ impl Sent {
             ProseCommand::StartTypedList { .. } => Self::Barrier,
             // They add, hide or remove a block, or put the caret elsewhere.
             ProseCommand::SplitBlock { .. }
+            | ProseCommand::JoinBlock { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::InsertBlock { .. }
             | ProseCommand::DeleteBlock { .. }

@@ -20,7 +20,7 @@ use crate::ui::view_form_state::{Msg, Refused, Row, State};
 
 /// The filter views of the sheet, under the sort and filter commands
 /// (`TRAME-UI-241`). Each line opens or leaves its view, and a user who writes
-/// renames or deletes it (`TRAME-UI-321`). A name field saves what the sheet
+/// renames or deletes it (`TRAME-UI-329`). A name field saves what the sheet
 /// shows (`TRAME-UI-238`).
 pub fn filter_views(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyView {
     let form = RwSignal::new(State::default());
@@ -51,7 +51,7 @@ pub fn filter_views(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyVi
                         prop:value=move || form.with(|s| s.new_name().to_owned())
                         on:input=move |ev| send.run(Msg::NewNameTyped(event_target_value(&ev)))
                         on:keydown=move |ev: web_sys::KeyboardEvent| {
-                            if ev.key() == "Enter" {
+                            if ambre_chrome::typed_key(&ev) == "Enter" {
                                 ev.prevent_default();
                                 send.run(Msg::NewSaved);
                             }
@@ -139,7 +139,7 @@ fn rename_view(form: RwSignal<State>, send: Callback<Msg>) -> impl IntoView {
                     prop:value=move || form.with(|s| s.renamed().map(|d| d.name.clone()).unwrap_or_default())
                     on:input=move |ev| send.run(Msg::NameTyped(event_target_value(&ev)))
                     on:keydown=move |ev: web_sys::KeyboardEvent| {
-                        let msg = match ev.key().as_str() {
+                        let msg = match ambre_chrome::typed_key(&ev).as_str() {
                             "Enter" => Msg::RenameSaved,
                             "Escape" => Msg::RenameCancelled,
                             _ => return,

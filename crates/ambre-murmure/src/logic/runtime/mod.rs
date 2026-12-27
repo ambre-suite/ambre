@@ -17,6 +17,8 @@ mod direct;
 mod effect;
 /// The erasure at the relay of the files a delete names.
 mod erasing;
+/// The snapshots of the documents that hold no message.
+mod headers;
 /// The removals of a member from a channel.
 mod removals;
 /// The close of a full segment into its successor.

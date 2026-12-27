@@ -266,7 +266,7 @@ impl ProseState {
             self.spelling.stale.remove(&block);
             // The words of a code block are no words of a language
             // (`PROSE-FEAT-515`), and nobody sees a band no part draws
-            // (`PROSE-190`).
+            // (`PROSE-191`).
             let tree = document::blocks(&self.doc);
             let unseen = document::is_band(&tree, &block)
                 && !self.sections().iter().any(|part| part.bands.holds(&block));
