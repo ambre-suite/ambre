@@ -6,11 +6,10 @@
 > A person or a program uses Ambre through one client interface. The same document rules hold
 > whether the caller is the application, a command line or an agent.
 
-The relay remains a blind relay: a program that reads content is a client holding the necessary
-keys, not a server-side API consumer. This document owns the public client contract and its
-programmatic surfaces. Machine classes and key grants belong to
-`ambre-spec-machine-access.md`; the trust boundary belongs to
-`ambre-spec-zero-knowledge.md`.
+* The relay remains blind: a program that reads content is a client holding the necessary keys,
+  not a server-side API consumer. This document owns the public client contract and its surfaces.
+  Machine classes and key grants belong to `ambre-spec-machine-access.md`; the trust boundary
+  belongs to `ambre-spec-zero-knowledge.md`.
 
 ---
 
@@ -74,8 +73,8 @@ The prefix is `PAPI`.
 
 ## 2. WHAT EACH USER SEES
 
-Two clients edit one shared document. The public API changes neither the convergence model nor
-the result each peer observes.
+* Two clients edit one shared document. The public API changes neither convergence nor the
+  result each peer observes.
 
 | A's operation | B's operation | The converged document | What A sees | What B sees | Test |
 |---|---|---|---|---|---|
@@ -88,8 +87,8 @@ the result each peer observes.
 
 ### The client boundary
 
-The public client is a façade over the document engine and the live collaboration session. It is
-not the Logic thread's message protocol and it is not a server endpoint that reads plaintext.
+* The public client is a façade over the document engine and live collaboration session. It is
+  neither the Logic message protocol nor a server endpoint that reads plaintext.
 
 The current concepts have distinct duties:
 
@@ -104,13 +103,13 @@ The current concepts have distinct duties:
 - The Logic dispatch path applies role and identity gates, calls the engine and interprets outcomes
   into persistence, synchronization, service and presentation effects.
 
-The extraction keeps those responsibilities, but the public caller sees only product operations and
-typed results. It never constructs a `LiveDoc`, applies raw deltas or sends internal Logic messages.
+* The extraction keeps those responsibilities. The caller sees product operations and typed
+  results; it never constructs a `LiveDoc`, applies raw deltas or sends internal Logic messages.
 
 ### Public shapes
 
-The following types are the vocabulary of the public Rust client. Their fields and variants are
-deliberately not the fields of the internal runtime types.
+* These types are the public Rust vocabulary. Their fields and variants are not the internal
+  runtime types.
 
 ```rust
 pub struct Client;
@@ -142,10 +141,9 @@ pub enum ClientError;
 - `ClientError` carries a stable code, a safe message and retryability; it carries no plaintext,
   key or credential.
 
-The public API offers resource-specific operations. It does not publish a generic command executor.
-Trame operations address workbook concepts such as ranges, cells, rows and columns. Toile operations
-address board objects and their order. Prose operations address blocks and formatting. Murmure
-operations address channels and messages; Murmure is not a `DocState` variant.
+* Operations are resource-specific, never a generic command executor. Trame addresses workbook
+  ranges, cells, rows and columns; Toile addresses board objects and order; Prose addresses blocks
+  and formatting; Murmure addresses channels and messages. Murmure is not a `DocState` variant.
 
 ### Session sequence
 
@@ -161,15 +159,13 @@ operations address channels and messages; Murmure is not a `DocState` variant.
 
 ### Host execution
 
-The browser host keeps the current worker boundary: Logic owns document/session decisions, while
-Sync owns cryptographic and network execution. A native host has no browser Sync worker, so it needs
-an equivalent explicit execution context and host adapters for transport, cryptography and durable
-storage.
+* The browser host keeps the current worker boundary: Logic owns document/session decisions;
+  Sync owns cryptographic and network execution. A native host needs an equivalent execution
+  context and adapters for transport, cryptography and durable storage.
 
-The native design MUST resolve the existing `ARCH-004` and `ARCH-005` boundaries before the
-client is treated as one portable library. It may use a host-owned Sync executor or a portable Sync
-runtime with browser and native adapters. It must not silently make document logic own sockets or
-keys.
+* The native design MUST resolve `ARCH-004` and `ARCH-005` before the client is treated as
+  portable. It may use a host-owned Sync executor or a portable Sync runtime with browser and
+  native adapters. Document logic must not silently own sockets or keys.
 
 ---
 
@@ -186,16 +182,15 @@ keys.
 
 ### CLI
 
-The CLI offers explicit resource selection, interactive unlock and non-interactive machine
-credentials. It writes requested file content to the selected destination, diagnostics to stderr
-and machine-readable results to stdout. Exit codes and output fields are stable within the CLI
-version.
+* The CLI offers explicit resource selection, interactive unlock and non-interactive machine
+  credentials. It writes requested files to the selected destination, diagnostics to stderr and
+  machine-readable results to stdout. Exit codes and output fields are stable within its version.
 
 ### MCP
 
-MCP exposes narrow tools with typed input and bounded output. Read and write capabilities remain
-distinct. A tool cannot inject an arbitrary internal command, raw CRDT delta or plaintext relay
-payload. Large results use pagination or continuation rather than an unbounded response.
+* MCP exposes narrow tools with typed input and bounded output. Read and write capabilities
+  remain distinct. A tool cannot inject an internal command, raw CRDT delta or plaintext relay
+  payload. Large results use pagination or continuation.
 
 ### Events
 
