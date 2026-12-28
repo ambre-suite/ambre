@@ -13,9 +13,9 @@ pub(super) fn below(el: &web_sys::Element) -> Point<Px<Css>> {
     }
 }
 
-/// The point where the open `list` of a trigger hangs: [`below`] it, or over
-/// it when the foot of the window would cut the list (`CHROME-733`). A list
-/// too tall for either side keeps its foot in the window.
+/// The point where the open `list` of a trigger hangs, [`below`] it. The list
+/// goes over its trigger when the foot of the window would cut it
+/// (`CHROME-733`). One too tall for either side keeps its foot in the window.
 pub(super) fn beside(trigger: &web_sys::Element, list: &web_sys::HtmlElement) -> Point<Px<Css>> {
     /// The margin of the sheet over a list, `--space-2`.
     const GAP: f64 = 4.0;
