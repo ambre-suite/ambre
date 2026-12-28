@@ -2,7 +2,7 @@
 //! the constructs a conversion report names, with their words
 //! (`features/ambre-spec-prose-import-export.md`).
 
-use super::{DroppedElement, MarkdownFlavor, UnsupportedFeature};
+use super::{DroppedElement, UnsupportedFeature};
 use ambre_core::{Authored, Instant};
 use std::fmt;
 
@@ -46,8 +46,8 @@ impl ImportFormat {
 pub enum ExportFormat {
     /// The native file: the shared header over the document's own snapshot.
     Ambre,
-    /// Markdown text, in the flavour named.
-    Markdown(MarkdownFlavor),
+    /// Markdown text, as GitHub reads it.
+    Markdown,
     /// A Word package, written in the Office converter module.
     Word(WordExport),
     /// An OpenDocument text, written in the Office converter module from
@@ -171,11 +171,9 @@ const fn feature_words(c: UnsupportedFeature) -> ambre_commands::TitleWords {
         UnsupportedFeature::ParagraphsInCell => {
             ambre_commands::words!("several paragraphs in a table cell")
         }
-        UnsupportedFeature::Footnote => ambre_commands::words!("footnote"),
         UnsupportedFeature::Underline => ambre_commands::words!("underline"),
         UnsupportedFeature::Superscript => ambre_commands::words!("superscript"),
         UnsupportedFeature::Subscript => ambre_commands::words!("subscript"),
-        UnsupportedFeature::Strikethrough => ambre_commands::words!("strikethrough"),
         UnsupportedFeature::Styling => {
             ambre_commands::words!("colour, size or font")
         }
@@ -468,7 +466,7 @@ impl ExportFormat {
     pub const fn file_format(&self) -> ambre_bus::interop::FileFormat {
         match self {
             Self::Ambre => ambre_bus::interop::FileFormat::Ambre,
-            Self::Markdown(_) => ambre_bus::interop::FileFormat::Markdown,
+            Self::Markdown => ambre_bus::interop::FileFormat::Markdown,
             Self::Word(_) => ambre_bus::interop::FileFormat::Docx,
             Self::OpenDocument(_) => ambre_bus::interop::FileFormat::Odt,
             Self::Html(_) => ambre_bus::interop::FileFormat::Html,
@@ -481,7 +479,7 @@ impl ExportFormat {
     pub fn media_type(&self) -> ambre_core::MediaType {
         ambre_core::MediaType::from(match self {
             Self::Ambre => "application/octet-stream",
-            Self::Markdown(_) => "text/markdown; charset=utf-8",
+            Self::Markdown => "text/markdown; charset=utf-8",
             Self::Word(_) => {
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             }

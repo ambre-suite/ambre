@@ -4604,7 +4604,7 @@ fn prose_answers(ui: &Receiver<UiEvent>) -> Vec<ambre_prose::message::ProseEvent
 fn a_prose_import_and_export_call_their_module_on_the_converter_thread() {
     use ambre_bus::interop::{InteropAnswer, InteropRequest};
     use ambre_prose::message::{
-        ExportFormat, ImportFormat, MarkdownFlavor, ProseCommand, ProseEvent, ProseImport, TimeZone,
+        ExportFormat, ImportFormat, ProseCommand, ProseEvent, ProseImport, TimeZone,
     };
     let (mut state, ui, sync) = harness();
     let mut thread = converter_thread(&mut state);
@@ -4647,7 +4647,7 @@ fn a_prose_import_and_export_call_their_module_on_the_converter_thread() {
     state.handle_logic_command(LogicCommand::App {
         document_id,
         command: AppCommand::Prose(ProseCommand::Interop(InteropRequest::Export(
-            ExportFormat::Markdown(MarkdownFlavor::Gfm),
+            ExportFormat::Markdown,
         ))),
     });
     state.answer_pass();

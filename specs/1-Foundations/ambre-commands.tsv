@@ -37,7 +37,6 @@ prose KeepTogether::*	story	A paragraph offers every setting it stores
 prose KeepWithNext::*	story	A paragraph offers every setting it stores
 prose LineHeight::AtLeast	story	A paragraph offers every setting it stores
 prose LineHeight::Exact	story	A paragraph offers every setting it stores
-prose MarkdownFlavor::CommonMark	story	Every choice of a command has a control
 prose ParagraphField::KeepTogether	story	A paragraph offers every setting it stores
 prose ParagraphField::KeepWithNext	story	A paragraph offers every setting it stores
 prose ParagraphField::LoneLines	story	A paragraph offers every setting it stores

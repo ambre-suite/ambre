@@ -149,7 +149,7 @@ impl ProseState {
                 Some(family_of(*format))
             }
             ProseCommand::Interop(InteropRequest::Export(
-                ExportFormat::Markdown(_) | ExportFormat::Html(_),
+                ExportFormat::Markdown | ExportFormat::Html(_),
             )) => Some(ConverterFamily::Markup),
             ProseCommand::Interop(InteropRequest::Export(
                 ExportFormat::Word(_) | ExportFormat::OpenDocument(_),
@@ -297,7 +297,7 @@ impl ProseState {
             }
             FileJob::Write { format, filename } => {
                 let written = match &format {
-                    ExportFormat::Markdown(_) => markdown::write_answer(answer),
+                    ExportFormat::Markdown => markdown::write_answer(answer),
                     ExportFormat::Html(_) => html::write_answer(answer),
                     ExportFormat::OpenDocument(_) => {
                         word::write_answer(answer, TextPackage::OpenDocument)
@@ -338,7 +338,7 @@ impl ProseState {
             // An export writes nothing, so it waits on no view command: the
             // walk, the mapping and the module answer it here.
             ProseCommand::Interop(InteropRequest::Export(
-                format @ (ExportFormat::Markdown(_)
+                format @ (ExportFormat::Markdown
                 | ExportFormat::Html(_)
                 | ExportFormat::Word(_)
                 | ExportFormat::OpenDocument(_)
@@ -389,9 +389,9 @@ impl ProseState {
             )
         };
         let request = match &format {
-            ExportFormat::Markdown(flavor) => {
+            ExportFormat::Markdown => {
                 let filename = named(ambre_client_core::ExportExtension::Markdown);
-                markdown::write_request(&ir, *flavor).map(|r| (filename, r))
+                markdown::write_request(&ir).map(|r| (filename, r))
             }
             // Without the review, an HTML export drops every thread and every
             // suggestion first, as a Word export does (`PROSE-IO-022`).

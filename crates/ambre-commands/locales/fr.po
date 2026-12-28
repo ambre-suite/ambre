@@ -3219,7 +3219,7 @@ msgstr "Pied de page de la première page"
 msgid "Footer, first page"
 msgstr "Pied de page, première page"
 
-#: crates/ambre-commands/src/interop.rs crates/ambre-prose/src/message/interop.rs
+#: crates/ambre-commands/src/interop.rs
 msgid "footnote"
 msgstr "note de bas de page"
 
@@ -7096,10 +7096,6 @@ msgstr "Barré"
 #: crates/ambre-murmure/src/ui/markers.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Strikethrough"
 msgstr "Barré"
-
-#: crates/ambre-prose/src/message/interop.rs
-msgid "strikethrough"
-msgstr "barré"
 
 #: crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Stroke"
