@@ -3,7 +3,7 @@
 **Type:** Horizontal (framework)
 **Applications:** Prose, Trame, Toile, Murmure
 
-> A person or a program uses Ambre through one client interface. The same document rules hold
+> A person or a program uses Ambre through one client interface. The same resource rules hold
 > whether the caller is the application, a command line or an agent.
 
 * The relay remains blind: a program that reads content is a client holding the necessary keys,
@@ -42,23 +42,23 @@ The prefix is `PAPI`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PAPI-019` | `POST` | Opening a Murmure channel MUST return a channel session handle whose readiness can be observed separately from the request to open it. | this spec section 3; `ARCH-121`; `BUS-027` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `PAPI-020` | `FRAME` | A channel session MUST encapsulate the channel aggregate and its constituent document sessions; callers MUST NOT address those documents as independent channel internals. | this spec section 3; `BUS-027` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `PAPI-020` | `FRAME` | A channel session MUST encapsulate the channel aggregate and its constituent documents; callers MUST NOT address those documents as independent channel internals. | this spec section 3; `BUS-027` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `PAPI-021` | `POST` | Opening a Murmure space MUST return a space session handle, distinct from a document session and a channel session. | this spec section 3; `ARCH-121` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `PAPI-022` | `INV` | The public client MUST provide a coherent resource lifecycle across document, channel and space sessions without requiring them to share one internal session implementation. | derived; this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
-### 1.4 Read document content
+### 1.4 Read resource content
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PAPI-011` | `POST` | A content read MUST return a typed result in product terms, bounded by an explicit range or result limit where the resource can be large. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `PAPI-012` | `FRAME` | A content read MUST NOT change the document, its collaboration identity or another session's state. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `PAPI-011` | `POST` | A resource content read MUST return a typed result in product terms, bounded by an explicit range or result limit where the resource can be large. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `PAPI-012` | `FRAME` | A resource content read MUST NOT change the resource, its collaboration identity or another session's state. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
-### 1.5 Change document content
+### 1.5 Change resource content
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PAPI-013` | `POST` | A content write MUST report whether it was applied locally, persisted locally and acknowledged by the relay as distinct outcomes. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `PAPI-014` | `FRAME` | A content write MUST NOT bypass the document engine, the session identity gate, the role check or the local durability policy. | `MACH-002`; this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `PAPI-013` | `POST` | A resource content write MUST report whether it was applied locally, persisted locally and acknowledged by the relay as distinct outcomes. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `PAPI-014` | `FRAME` | A resource content write MUST NOT bypass its engine, session identity gate, role check or local durability policy. | `MACH-002`; this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
 ### 1.6 Close a resource session
 
