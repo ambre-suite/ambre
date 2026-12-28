@@ -44,6 +44,10 @@ prefix is `ARCH`.
 | `ARCH-159` | `INV` | Every application command MUST expose its traffic and mutation classification to the common Logic and view gates. The classifications MUST remain distinct: mutation describes whether the command changes application state; traffic describes whether it may be dropped under queue pressure. | this spec section 2; `ambre-spec-message-bus.md` (`BUS-059`) | not built | the application runtime unification Story | unimplemented |
 | `ARCH-160` | `INV` | Every application resource MUST participate in a common Logic-owned lifecycle contract for opening, readiness, closing and release. Resource-specific loading, restoration, session establishment and teardown MAY differ and MUST remain in the owning application. | this spec section 2; `ARCH-156`; `ambre-spec-message-bus.md` (`BUS-060`) | not built | the application runtime unification Story | unimplemented |
 | `ARCH-161` | `INV` | Cross-cutting authorization and session-readiness gates MUST be coordinated at the common Logic boundary. Each application MUST provide the resource-specific facts and policy decisions required by those gates; Logic MUST NOT infer channel or space permissions from document roles, or vice versa. | this spec section 2; `ARCH-156`; `ambre-spec-message-bus.md` (`BUS-061`) | not built | the application runtime unification Story | unimplemented |
+| `ARCH-162` | `INV` | `ambre-canvas` MUST contain the GPU renderer and the UI frame runtime only. Reusable view contracts, text services and theme tokens MUST live outside it. | this spec section 2; `ambre-spec-drawing-surface.md`; `ambre-spec-design-tokens.md` | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP). `ambre-canvas` currently also owns input/repaint contracts, text cache/editor APIs and theme values | unimplemented |
+| `ARCH-163` | `INV` | Reusable view contracts for input, repaint planning, busy state and text input MUST be available from graphics-independent crate(s). Those crates MUST NOT depend on `ambre-canvas`, `wgpu` or another GPU backend. | this spec section 2; `ambre-spec-frame.md`; `ambre-spec-text-input.md` | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-164` | `INV` | Shared text shaping, measurement, caching and editing services MUST be available without depending on `ambre-canvas` or a GPU backend. GPU rendering MAY consume those services; non-rendering consumers MUST NOT need the renderer to use them. | this spec section 2; `ambre-spec-drawing-surface.md`; `ambre-spec-prose-engine.md` | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-165` | `INV` | Theme values, palettes and generated design-token artefacts MUST be owned by a graphics-independent theme crate. That crate MUST NOT depend on `ambre-canvas` or a GPU backend. | this spec section 2; `ambre-spec-design-tokens.md` | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `ARCH-017` | `INV` | The Logic thread MUST answer a view once per pass over the commands waiting on its inbound queues, not once per command. | this spec section 2 | `ambre_logic::pass_tests::a_burst_of_keystrokes_is_answered_once` | none | verified |
 | `ARCH-151` | `INV` | A change of the text of a Prose document MUST reach the view together with the layout made with it, so that no key acts between the two. The slices of an import before its last are exempt. | this spec section 2; `ARCH-017` | `ambre_logic::pass_tests::a_change_of_the_text_leaves_with_its_layout`; `ambre_prose::ui::input_tests::race::the_view_the_document_and_the_peer_end_on_one_text` -- the view reads whole passes, as the worker sends them | none | verified |
 | `ARCH-027` | `INV` | The Logic thread MUST hand local persistence the delta an edit wrote, and a whole snapshot only when no snapshot of this session holds the log, the log grew past its bound, or the document closes. | this spec section 2 | `ambre_logic::pass_tests::a_burst_of_keystrokes_is_answered_once`; `ambre_logic::pass_tests::the_first_save_is_a_snapshot`; `ambre_logic::pass_tests::a_long_log_is_folded_into_a_snapshot`; `ambre_logic::pass_tests::a_document_closed_in_the_pass_keeps_its_last_edit` -- the close | none | verified |
@@ -239,7 +243,7 @@ Logic thread. The two threads share one instance, so they share one subscriber.
   measures. Its own two rows, the queue hop and the worker hop of `section 1`, are not measured.
 * **Boundary.** none of its own: `ARCH-004` and `ARCH-005` are this document's side of `ZK-002` and
   `ZK-001`.
-* **Verification.** 145 `verified`, 9 `human-review`, 7 `unimplemented`. The build refuses a cycle,
+* **Verification.** 145 `verified`, 9 `human-review`, 11 `unimplemented`. The build refuses a cycle,
   a misplaced cryptographic dependency, a missing atomics flag and a lock on a client queue. It
   refuses application logic in the launcher, a failure path that waits on a queue, and a write on a
   failing thread's way out. Host tests hold the Logic pass, its unfinished work, the wake, the full
@@ -585,6 +589,29 @@ members.
 | `ambre-sfu` | `ambre-core`, `ambre-protocol`, `ambre-metrics` | the selective forwarding unit of a call. It forwards sealed chunks and opens none |
 | `ambre-belt` | nothing of ours | the browser tier, test-only: it drives the served build, and its tests alone link the workspace |
 | `ambre-primitives` | nothing of ours | the host-only gate of the primitives and the crate boundaries. It reads the workspace through rustc and `cargo metadata`, and links none of it |
+
+**The UI foundation split (MVP target).** The table above records the current manifests; it
+is not a description of the target graph. The MVP establishes four distinct ownership boundaries:
+
+| Crate | Owns | Must not own |
+|---|---|---|
+| `ambre-draw` | renderer-neutral geometry, paint and drawing-surface contracts | GPU resources, browser frame runtime |
+| `ambre-view` | reusable input and pointer events, repaint plans, busy-state publication and text-input plumbing | GPU types or renderer lifecycle |
+| `ambre-text` | shared text shaping/layout services, measurement/cache and reusable text editing primitives | GPU resources or the canvas runtime |
+| `ambre-theme` | theme values, palettes, design tokens, generated Rust constants and stylesheet | GPU resources or renderer lifecycle |
+| `ambre-canvas` | GPU bootstrap, `WgpuSurface`, quad/glyph rendering, GPU atlases and the UI frame runtime | generic view contracts, shared text services and theme ownership |
+
+The dependency direction is from the renderer toward the foundations it consumes, never the
+reverse. Application crates depend only on the foundations they actually use. Trame and Toile may
+depend on `ambre-canvas` because they use its GPU renderer. Murmure must not depend on it merely
+to obtain input/repaint, text or theme APIs; that dependency is removed unless a concrete GPU
+rendering use is demonstrated. Prose's existing renderer-neutral path remains valid: this story
+does not force its application-specific pagination/layout engine into `ambre-text`.
+
+The physical crate names above are the intended MVP boundary, not a requirement to split every
+module mechanically. A crate may group closely related APIs only when doing so does not pull a
+GPU/runtime dependency into a consumer that needs none. The manifest table above and the crate map
+must be updated to the actual resulting graph when the story ships.
 
 **What an application hands the shell.** A `CommandHandler` of `ambre-chrome`, its panels and
 dialogs, and a relay (`ARCH-018`). The handler says what a command id does. The relay fills the
