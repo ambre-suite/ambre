@@ -120,7 +120,7 @@ is what a full queue means.
 * **Boundary.** none of its own. The bus carries plaintext and reaches no relay: every byte that
   leaves does so through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
   worker hop itself is the accepted internal boundary of `ambre-spec-zero-knowledge.md`.
-* **Verification.** 52 `verified`, 1 `unimplemented`. Host tests drive the Logic dispatcher: a role,
+* **Verification.** 49 `verified`, 13 `unimplemented`. Host tests drive the Logic dispatcher: a role,
   a service round trip, the lossy gate, a full queue and a resend. Native views drive the input gate
   and the re-offer. A gate refuses a handler that sends on a queue, and the browser tier reads the
   busy notice. The native tier drives the view fan-out past its bound, and the Prose resend is not
