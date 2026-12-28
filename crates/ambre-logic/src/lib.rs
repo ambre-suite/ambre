@@ -148,3 +148,8 @@ mod pass_tests;
 #[cfg(test)]
 #[path = "authorship_tests.rs"]
 mod authorship_tests;
+
+/// The tests of a page rebuilt under its session identity.
+#[cfg(test)]
+#[path = "rebuilt_tests.rs"]
+mod rebuilt_tests;

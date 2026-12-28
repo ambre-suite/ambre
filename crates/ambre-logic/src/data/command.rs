@@ -72,6 +72,11 @@ impl LogicState {
             }
             return;
         }
+        // The page shown now takes this command, and the page rebuilt under the
+        // identity takes it again, between the edits it stood between.
+        if doc.identity.is_none() && command.places_edits() {
+            doc.hold_place(command.clone());
+        }
         // A command that reads or writes a file runs through the converter
         // module of its family. This thread loads it on the first such command
         // (`ARCH-081`). The deck's PDF export also needs the base font
