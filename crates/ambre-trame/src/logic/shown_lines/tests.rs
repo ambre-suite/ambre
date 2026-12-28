@@ -179,7 +179,7 @@ fn a_fill_of_the_sheet_left_behind_lands_on_its_rows() {
     merge(&mut state, &mut peer, gestures::insert(row(0)));
     state.handle_command(TrameCommand::FillCellEdit {
         session: session(1),
-        cells: vec![CellPos::new(row(1), COL_0), CellPos::new(row(2), COL_0)],
+        cells: vec![CellPos::new(row(1), COL_0), CellPos::new(row(2), COL_0)].into(),
         text: "new".to_owned(),
     });
     state.handle_command(TrameCommand::ActivateSheet { sheet_id: home });

@@ -32,7 +32,8 @@ pub(super) struct LiveDoc {
     /// must be one the session can send.
     pub(super) held_restores: Vec<HeldRestore>,
     /// The edits made before the identity, applied under it once it lands
-    /// (`AUTHOR-026`). None reaches the document before (`AUTHOR-029`).
+    /// (`AUTHOR-026`). None reaches the document before (`AUTHOR-029`). The
+    /// commands that set where they land stand among them (`AUTHOR-054`).
     pub(super) held_edits: Vec<AppCommand>,
     /// The relay's number of each delta applied since the last snapshot, and
     /// what it carries. A snapshot check reads it (`AUTHOR-016`).
@@ -124,6 +125,20 @@ impl LiveDoc {
             deck_export: None,
             window: send_window::SendWindow::default(),
             peers_told: Vec::new(),
+        }
+    }
+
+    /// Hold `place`, which sets where the next held edits land. It takes the
+    /// place of a move of the active cell held right before it. A full list
+    /// takes no later edit either, so nothing lands elsewhere.
+    pub(super) fn hold_place(&mut self, place: AppCommand) {
+        use ambre_trame::TrameCommand::SetActiveCell;
+        let moves = |held: &AppCommand| matches!(held, AppCommand::Trame(SetActiveCell { .. }));
+        if moves(&place) && self.held_edits.last().is_some_and(moves) {
+            self.held_edits.pop();
+        }
+        if ambre_core::Count::of(self.held_edits.len()) < HELD_EDITS_LIMIT {
+            self.held_edits.push(place);
         }
     }
 

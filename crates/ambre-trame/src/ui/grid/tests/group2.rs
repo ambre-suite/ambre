@@ -83,7 +83,7 @@ fn snap_keeps_multi_block_fill_selection() {
     );
     // The selection still spans all three blocks; it did not collapse.
     assert_eq!(state.selection, filled);
-    assert_eq!(state.selection.bounds(), rect(0, 0, 5, 0));
+    assert_eq!(state.selection.selected().every_cell(), rect(0, 0, 5, 0));
     // A range whose active cell sits on a covered sub-cell re-homes that cell
     // alone onto its master, and keeps its extent.
     state.selection = Selection {
@@ -100,7 +100,7 @@ fn snap_keeps_multi_block_fill_selection() {
         state.active_cell(),
         CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(0))
     );
-    assert_eq!(state.selection.bounds(), rect(0, 0, 4, 0));
+    assert_eq!(state.selection.selected().every_cell(), rect(0, 0, 4, 0));
     // expand_to_merges re-grows the last block, so the render covers row 5 too.
     assert_eq!(state.selection_rects(), vec![rect(0, 0, 5, 0)]);
 }

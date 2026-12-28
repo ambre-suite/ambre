@@ -324,7 +324,11 @@ impl TrameUiState {
     /// of the strips `clear` takes of the canvas (`ZOOM-011`). Returns `true`
     /// when the view moved.
     pub fn zoom_to_selection(&mut self, clear: Clearance) -> bool {
-        self.frame_cells(self.selection.bounds(), self.selection.kind, clear)
+        self.frame_cells(
+            self.selection.selected().every_cell(),
+            self.selection.kind,
+            clear,
+        )
     }
 
     /// Zoom so the used range shows whole from the first cell, through the one

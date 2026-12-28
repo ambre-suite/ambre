@@ -65,6 +65,9 @@ pub enum TrameRefusal {
     /// A field of the validation form reads as no value of its kind: no
     /// list, no reference, no number or no date (`TRAME-FEAT-100`).
     RuleUnreadable,
+    /// Whole lines hold fewer than two cells in use, so a merge joins
+    /// nothing (`TRAME-UI-339`).
+    NothingToMerge,
     /// The margins leave less than the smallest printable area on the
     /// paper (`TRAME-IO-085`).
     NoPrintableArea,
@@ -112,6 +115,9 @@ impl std::fmt::Display for TrameRefusal {
                 "there is nothing to sort: select two rows or more that hold data"
             )),
             Self::NothingToSplit => f.write_str(ambre_commands::tr!("no selected cell is merged")),
+            Self::NothingToMerge => f.write_str(ambre_commands::tr!(
+                "these rows or columns hold no two cells in use: nothing was merged"
+            )),
             Self::LastSheet => f.write_str(ambre_commands::tr!(
                 "a workbook must keep at least one sheet"
             )),

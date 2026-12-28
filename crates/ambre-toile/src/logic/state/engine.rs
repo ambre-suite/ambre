@@ -407,6 +407,14 @@ impl ToileState {
 
     // -- session identity -------------------------------------------------
 
+    /// Look at the part of the board the view of `shown` looks at, and count
+    /// its pictures on. This state replaces that one under the same view,
+    /// which drops a picture older than the last it took (`AUTHOR-055`).
+    pub fn follow_view(&mut self, shown: &Self) {
+        self.viewport = shown.viewport;
+        self.viewport_version = shown.viewport_version;
+    }
+
     /// Write under the session identity Sync issued for this board
     /// (`AUTHOR-002`), and write its registry entry first (`AUTHOR-009`).
     ///

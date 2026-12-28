@@ -9916,3 +9916,7 @@ msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move: off while you suggest changes"
 msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "these rows or columns hold no two cells in use: nothing was merged"
+msgstr "ces lignes ou ces colonnes n’ont pas deux cellules utilisées : rien n’a été fusionné"

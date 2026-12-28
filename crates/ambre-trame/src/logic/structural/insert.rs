@@ -21,8 +21,7 @@ impl TrameState {
         &mut self,
         side: InsertSide,
     ) -> TrameOutcome {
-        let (first, last) = L::bounds(self.live_selection_rect());
-        let lines = crate::message::inserted_lines(first.through(last), L::GRID);
+        let lines = self.lines_beside::<L>();
         self.insert_lines(
             match side {
                 InsertSide::Before => lines.start,

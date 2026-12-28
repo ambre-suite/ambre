@@ -25,7 +25,7 @@ impl TrameState {
             }]);
         };
         let sheet = self.active_sheet.clone();
-        let range = self.live_selection_rect();
+        let range = self.selected().every_cell();
         self.add_validation(&sheet, range, kind, form.on_invalid, form.message)
     }
 

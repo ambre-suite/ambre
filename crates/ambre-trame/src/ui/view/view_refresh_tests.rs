@@ -759,6 +759,7 @@ writes! { ids;
     SetCellLink => TrameCommand::SetCellLink {
         link: Some(ambre_core::LinkUrl::new("https://example.com".to_owned())),
     },
+    ClearSelection => TrameCommand::ClearSelection,
     MoveRow => TrameCommand::MoveRow { from: ROW_1, to: ROW_4 },
     MoveColumn => TrameCommand::MoveColumn { from: COL_1, to: COL_0 },
     ResizeCol => TrameCommand::ResizeCol {
@@ -978,6 +979,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::CommitCellEdit { .. } => Case::CommitCellEdit,
         C::FillCellEdit { .. } => Case::FillCellEdit,
         C::SetCellsBatch { .. } => Case::SetCellsBatch,
+        C::ClearSelection => Case::ClearSelection,
         C::SetCellStyle { .. } => Case::SetCellStyle,
         C::SetCellLink { .. } => Case::SetCellLink,
         C::MoveRow { .. } => Case::MoveRow,
