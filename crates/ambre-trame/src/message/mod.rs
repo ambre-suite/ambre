@@ -35,6 +35,8 @@ mod features;
 mod find;
 /// The number pattern a user types, tried before it is written.
 mod number_pattern;
+/// The marks a number pattern is typed and read with.
+mod pattern_marks;
 
 /// The charts and the pictures over the cells.
 mod floating;
@@ -70,6 +72,7 @@ pub use features::{
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use number_pattern::{PatternRefusal, PatternShown, PatternTry};
+pub use pattern_marks::PatternMarks;
 
 pub use floating::{
     ChartHeads, ChartSource, ChartView, CornerTie, FLOATING_SIDES, FigureStyles, FloatingBody,
