@@ -5509,12 +5509,10 @@ async fn the_hide_control_asks_first_and_offers_to_leave() {
         "a hide leaves no channel"
     );
     answer_settings(&frame).await;
+    let grouped = ".murmure-section:not([data-group=\"hidden\"]) .murmure-entry-name";
     assert!(
-        !frame
-            .texts(".murmure-entry-name")
-            .iter()
-            .any(|n| n == "sales"),
-        "the hidden channel leaves the sidebar"
+        !frame.texts(grouped).iter().any(|n| n == "sales"),
+        "the hidden channel leaves its group"
     );
     frame.settings.set(Vec::new());
     frame.click(".murmure-hide-toggle").await;
@@ -5527,12 +5525,7 @@ async fn the_hide_control_asks_first_and_offers_to_leave() {
         "the show sends at once"
     );
     answer_settings(&frame).await;
-    assert!(
-        frame
-            .texts(".murmure-entry-name")
-            .iter()
-            .any(|n| n == "sales")
-    );
+    assert!(frame.texts(grouped).iter().any(|n| n == "sales"));
 
     frame.click(".murmure-hide-toggle").await;
     frame.click(".murmure-hide-leave").await;
@@ -5540,6 +5533,60 @@ async fn the_hide_control_asks_first_and_offers_to_leave() {
         frame.relay.parting.get_untracked(),
         Some(acme.leaves_sales()),
         "the shell leaves it"
+    );
+}
+
+/// `MURMURE-982`, `MURMURE-983`: a press on the head of the hidden group lists
+/// the channels the user hid. A press on one opens it, and it stays hidden. Its
+/// button shows it again, while another channel is on screen.
+#[wasm_bindgen_test]
+async fn the_hidden_group_opens_a_channel_and_shows_it_again() {
+    use ambre_client_core::{ChannelVisibility, SettingChange};
+    let group = ".murmure-section[data-group=\"hidden\"]";
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    assert!(frame.query(group).is_none(), "nothing is hidden");
+    frame
+        .prefs
+        .update(|p| p.set_visibility(acme.sales, ChannelVisibility::Hidden));
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    let names = format!("{group} .murmure-entry-name");
+    assert_eq!(
+        frame.texts(&format!("{group} .murmure-section-hidden")),
+        ["1"]
+    );
+    assert!(frame.texts(&names).is_empty(), "folded at first");
+    frame
+        .click(&format!("{group} .murmure-section-title"))
+        .await;
+    assert_eq!(frame.texts(&names), ["sales"]);
+
+    frame.select("sales").await;
+    assert_eq!(frame.pane.get_untracked().shown_channel(), Some(acme.sales));
+    assert!(frame.settings.get_untracked().is_empty(), "it stays hidden");
+
+    frame.select("general").await;
+    let eye = format!("{group} .murmure-entry-show");
+    assert!(frame.width_of(&eye) > 0.0, "drawn with no hover");
+    let middle = |selector: &str| {
+        let at = frame.query(selector).unwrap().get_bounding_client_rect();
+        at.top() + at.height() / 2.0
+    };
+    let off = middle(&eye) - middle(&format!("{group} .murmure-entry"));
+    assert!(off.abs() < 1.0, "on the line of its channel: {off} px off");
+    frame.click(&eye).await;
+    assert_eq!(
+        frame.settings.get_untracked(),
+        [SettingChange::ChannelVisibility(
+            acme.sales,
+            ChannelVisibility::Shown
+        )]
+    );
+    answer_settings(&frame).await;
+    assert!(
+        frame.query(group).is_none(),
+        "the group leaves with the last"
     );
 }
 

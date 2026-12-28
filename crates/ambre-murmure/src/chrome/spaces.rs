@@ -629,11 +629,7 @@ impl MurmureRelay {
             let Some(space) = shown.get() else {
                 return false;
             };
-            sidebar.with(|s| {
-                !s.sections_in(Some(space)).iter().any(|section| {
-                    section.group != crate::SidebarGroup::Direct && !section.entries.is_empty()
-                })
-            })
+            sidebar.with(|s| s.space_is_empty(space))
         })
     }
 

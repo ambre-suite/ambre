@@ -123,15 +123,22 @@ impl MurmureRelay {
         Some(pending)
     }
 
-    /// What the palette lists before the commands: the channels in sidebar
-    /// order, each named as the sidebar names it (`MURMURE-172`). Then come
-    /// the other members of the space of the shown channel (`MURMURE-452`).
+    /// What the palette lists before the commands. The channels come first, in
+    /// sidebar order, each named as the sidebar names it (`MURMURE-172`), with
+    /// those the user hid at the end (`MURMURE-982`). Then come the other
+    /// members of the space of the shown channel (`MURMURE-452`).
     pub fn palette_entries(&self) -> Signal<Vec<PaletteEntry>> {
         let (sidebar, members, me) = (self.sidebar, self.shown_members(), self.me);
         Signal::derive(move || {
             let mut entries: Vec<PaletteEntry> = sidebar.with(|s| {
+                let hidden = crate::SidebarSection {
+                    group: crate::SidebarGroup::Hidden,
+                    title: None,
+                    entries: s.hidden(),
+                };
                 s.sections()
                     .into_iter()
+                    .chain(std::iter::once(hidden))
                     .flat_map(|section| {
                         let words = GroupWords::of(section.group);
                         section.entries.into_iter().map(move |entry| PaletteEntry {

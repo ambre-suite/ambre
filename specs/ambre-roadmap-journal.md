@@ -1320,6 +1320,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
 | `[x]` An owner manages the members of a space | MVP | every guest arrives as an editor, and nobody can remove one or change a role. An owner invites with a role, changes it, and removes a member, which rotates the keys. Done when a row binding each reads `verified` |
 | `[x]` A user leaves or deletes a space and a channel | MVP | no control of the page leaves a space, or deletes a space or a channel. Each gets its entry, with the confirmation of a final act, and an owner names the next one before leaving. Done when a row binding each reads `verified` |
+| `[x]` A hidden channel and a thread are one press away | MVP | a hidden channel cannot be shown again once another is open, and a press on the count of replies does nothing. The sidebar lists the hidden channels, and the count opens the thread. Done when a row binding each reads `verified` |
 
 ### Import and export
 

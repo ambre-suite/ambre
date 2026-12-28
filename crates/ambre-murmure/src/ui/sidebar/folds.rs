@@ -37,7 +37,8 @@ impl Narrowing {
     }
 
     /// The sections this view draws. The unread view keeps each channel with activity and the
-    /// channel `shown`, and leaves out a section it empties (`MURMURE-820`).
+    /// channel `shown`, and leaves out a section it empties (`MURMURE-820`). A hidden channel
+    /// counts as no unread one, so its group goes too.
     #[must_use]
     pub fn narrow(
         self,
@@ -49,6 +50,7 @@ impl Narrowing {
         }
         sections
             .into_iter()
+            .filter(|section| section.group != SidebarGroup::Hidden)
             .filter_map(|mut section| {
                 section
                     .entries
@@ -119,7 +121,9 @@ pub enum HiddenMark {
     Active,
 }
 
-/// The groups the user folded. The page keeps them until the settings document of the user
+/// The groups the user pressed an odd count of times. A group is open at
+/// first, but the group of the hidden channels, which starts folded
+/// (`MURMURE-982`). The page keeps them until the settings document of the user
 /// holds them (`MURMURE-723`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Folds(HashSet<SidebarGroup>);
@@ -128,10 +132,11 @@ impl Folds {
     /// The fold of `group`.
     #[must_use]
     pub fn of(&self, group: SidebarGroup) -> Folding {
-        if self.0.contains(&group) {
-            Folding::Folded
-        } else {
+        let folded_first = group == SidebarGroup::Hidden;
+        if self.0.contains(&group) == folded_first {
             Folding::Open
+        } else {
+            Folding::Folded
         }
     }
 
@@ -193,10 +198,19 @@ pub fn fold(sections: Vec<SidebarSection>, folds: &Folds, kept: Kept<'_>) -> Vec
                     mark: HiddenMark::Quiet,
                 };
             }
+            // What the user hid stays quiet: neither a call nor a message brings
+            // it back, a mention does, in its own group (`MURMURE-281`).
+            let hides = section.group == SidebarGroup::Hidden;
             let (shown, gone): (Vec<SidebarEntry>, Vec<SidebarEntry>) =
-                section.entries.into_iter().partition(|e| kept.keeps(e));
+                section.entries.into_iter().partition(|e| {
+                    if hides {
+                        Some(e.channel) == kept.shown
+                    } else {
+                        kept.keeps(e)
+                    }
+                });
             section.entries = shown;
-            let mark = if gone.iter().any(|e| e.activity != Activity::None) {
+            let mark = if !hides && gone.iter().any(|e| e.activity != Activity::None) {
                 HiddenMark::Active
             } else {
                 HiddenMark::Quiet

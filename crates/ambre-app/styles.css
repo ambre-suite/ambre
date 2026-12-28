@@ -3579,6 +3579,27 @@ button.ambre-code-name:focus-visible {
     color: var(--text-faint);
 }
 
+/* A hidden channel takes the faint ink too, and leaves room for the button
+   that shows it again (`MURMURE-982`, `MURMURE-983`). */
+.murmure-section[data-group="hidden"] li {
+    position: relative;
+}
+
+.murmure-section[data-group="hidden"] .murmure-entry {
+    padding-right: calc(var(--space-4) + 28px);
+}
+
+.murmure-section[data-group="hidden"] .murmure-entry:not([aria-current="page"]) {
+    color: var(--text-faint);
+}
+
+.murmure-section li > .murmure-entry-show {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    translate: 0 -50%;
+}
+
 .murmure-entry[aria-current="page"] {
     background: var(--surface);
     color: var(--text);

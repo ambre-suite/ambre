@@ -438,8 +438,3 @@ in a cell of its own (`MURMURE-421`).
   channel or a message lands with the `A link to a message` Story (`ambre-roadmap.md` E5).
 * **The personal order of the sidebar is not here.** Groups, order, mute, hide and bookmarks are
   `features/ambre-spec-murmure-sidebar.md`.
-* **No control shows a hidden channel again once another one is open.** It lands with the
-  `A hidden channel and a thread are one press away` Story (`ambre-roadmap.md`).
-* **The messages of a member who left disappear for whoever loads the page again.** The replay names
-  its signers from the present members alone, so it refuses what the leaver signed. No row states
-  what a channel keeps of a member who left.

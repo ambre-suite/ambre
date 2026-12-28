@@ -9942,3 +9942,9 @@ msgstr "Il peut revenir pendant 30 jours. Demandez à un propriétaire de {space
 
 msgid "Show"
 msgstr "Afficher"
+
+msgid "Hidden"
+msgstr "Masqués"
+
+msgid "Hidden channel"
+msgstr "Canal masqué"

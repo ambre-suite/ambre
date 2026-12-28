@@ -550,6 +550,8 @@ ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::Dele
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::DeleteSpace.name | field | String	free-text	the name of the space, for the toast
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveChannel.name | field | String	free-text	the name of the channel, for the question
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveSpace.name | field | String	free-text	the name of the space, for the question
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::shows_in() | ret | bool	generic	predicate result: whether a channel shows under a space
+ambre-murmure | src/ui/sidebar/quiet.rs | crate::ui::sidebar::quiet | Sidebar::space_is_empty() | ret | bool	generic	predicate result: whether a space holds no channel
 ambre-odt | src/package.rs | crate::package | <PackagePictures<'_,'_> as read::Pictures>::picture(path) | param | &str	foreign-api	a part path of the OpenDocument package, as the file spells it
 ambre-odt | src/error.rs | crate::error | OdtError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
 ambre-odt | src/package.rs | crate::package | part_name(name) | param | &str	foreign-api	a part path of the OpenDocument package, as the file spells it

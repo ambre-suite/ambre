@@ -9,8 +9,9 @@ use crate::{
     Activity, DrawnSection, Folding, HiddenMark, Kept, PhoneTab, RequestRow, SidebarEntry,
     SidebarGroup, SidebarSection,
 };
-use ambre_bus::{Authored, DirectAnswer, Instant};
+use ambre_bus::{Authored, ChannelPlace, DirectAnswer, Instant};
 use ambre_chrome::Show;
+use ambre_client_core::{ChannelVisibility, SettingChange};
 use ambre_core::StaticKey;
 use ambre_core::id::{Channel, Id, Space, User};
 use ambre_core::index::Pos;
@@ -22,11 +23,13 @@ use leptos::prelude::*;
 /// once known (`MURMURE-165`). Selecting one goes through the relay, and
 /// `send` carries what the relay answers. `in_call` names the channel of the
 /// call the page is in, whose entry shows no line under it (`MURMURE-763`).
+/// `on_setting` carries to the account the show of a channel the user hid.
 #[component]
 pub fn ChannelList(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
     #[prop(optional, into)] in_call: Option<Signal<Option<Id<Channel>>>>,
+    #[prop(optional_no_strip)] on_setting: Option<Callback<SettingChange>>,
 ) -> impl IntoView {
     let in_call = in_call.unwrap_or_else(|| Signal::stored(None));
     let heads = relay.space_heads();
@@ -65,7 +68,7 @@ pub fn ChannelList(
                             SidebarGroup::Category { space, .. } => (Some(space), Reach::Public),
                             SidebarGroup::ToJoin => (shown_space.get_untracked(), Reach::Public),
                             SidebarGroup::Private => (shown_space.get_untracked(), Reach::Private),
-                            SidebarGroup::Direct => (None, Reach::Private),
+                            SidebarGroup::Direct | SidebarGroup::Hidden => (None, Reach::Private),
                         };
                         let adds = space
                             .filter(|space| {
@@ -75,7 +78,7 @@ pub fn ChannelList(
                                 }))
                             })
                             .map(|space| SectionAdd { space, reach });
-                        section_view(relay, send, section, in_call, adds)
+                        section_view(relay, send, section, in_call, adds, on_setting)
                     })
                     .collect_view()
             }}
@@ -221,6 +224,11 @@ impl GroupWords {
                 ambre_commands::tr!("To join"),
                 ambre_commands::tr!("To join"),
             ),
+            SidebarGroup::Hidden => (
+                "hidden",
+                ambre_commands::tr!("Hidden"),
+                ambre_commands::tr!("Hidden channel"),
+            ),
         };
         let unnamed = match group {
             SidebarGroup::Direct => ambre_commands::tr!("Direct message"),
@@ -245,11 +253,12 @@ enum EntryKind {
 }
 
 impl EntryKind {
-    fn of(group: SidebarGroup) -> Self {
-        match group {
-            SidebarGroup::Category { .. } | SidebarGroup::ToJoin => Self::Public,
-            SidebarGroup::Private => Self::Private,
-            SidebarGroup::Direct => Self::Direct,
+    /// What `place` gives. A channel to join has no place yet, and is public.
+    fn of(place: Option<ChannelPlace>) -> Self {
+        match place {
+            None | Some(ChannelPlace::Public(_)) => Self::Public,
+            Some(ChannelPlace::Private(_)) => Self::Private,
+            Some(ChannelPlace::Direct) => Self::Direct,
         }
     }
 
@@ -278,6 +287,7 @@ fn section_view(
     drawn: DrawnSection,
     in_call: Signal<Option<Id<Channel>>>,
     adds: Option<SectionAdd>,
+    on_setting: Option<Callback<SettingChange>>,
 ) -> impl IntoView {
     let DrawnSection {
         section,
@@ -338,7 +348,17 @@ fn section_view(
                 {section
                     .entries
                     .into_iter()
-                    .map(|entry| entry_view(relay, send, entry, unnamed, EntryKind::of(group), in_call))
+                    .map(|entry| {
+                        let kind = EntryKind::of(untrack(|| {
+                            relay.sidebar.with(|s| s.place_of(entry.channel))
+                        }));
+                        let unnamed = match kind {
+                            EntryKind::Direct => ambre_commands::tr!("Direct message"),
+                            EntryKind::Public | EntryKind::Private => unnamed,
+                        };
+                        let shows = on_setting.filter(|_| group == SidebarGroup::Hidden);
+                        entry_view(relay, send, entry, unnamed, kind, in_call, shows)
+                    })
                     .collect_view()}
             </ul>
         </section>
@@ -377,6 +397,7 @@ fn entry_view(
     unnamed: &'static str,
     kind: EntryKind,
     in_call: Signal<Option<Id<Channel>>>,
+    shows: Option<Callback<SettingChange>>,
 ) -> impl IntoView {
     let channel = entry.channel;
     let current = move || (relay.pane.get().shown_channel() == Some(channel)).then_some("page");
@@ -512,6 +533,19 @@ fn entry_view(
                 {call}
                 {badge}
             </button>
+            // The way back of a hidden channel, drawn with no hover
+            // (`MURMURE-983`).
+            {shows.map(|on_setting| view! {
+                <ambre_chrome::IconButton
+                    icon=icondata::LuEye
+                    label=Signal::stored(ambre_commands::tr!("Show in the sidebar").to_owned())
+                    look=ambre_chrome::IconLook::Ghost
+                    class="murmure-entry-show"
+                    on_press=Callback::new(move |()| {
+                        on_setting.run(SettingChange::ChannelVisibility(channel, ChannelVisibility::Shown));
+                    })
+                />
+            })}
             {since}
         </li>
     }

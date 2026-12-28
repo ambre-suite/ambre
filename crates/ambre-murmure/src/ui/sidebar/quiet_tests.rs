@@ -1,4 +1,7 @@
-use super::super::{Activity, Sidebar, SidebarSection, SpaceActivity};
+use super::super::{
+    Activity, Folding, Folds, HiddenMark, Kept, LiveCalls, Narrowing, Sidebar, SidebarGroup,
+    SidebarSection, SpaceActivity, fold,
+};
 use ambre_bus::{ChannelActivity, ChannelPlace, MemberChannel, Mentions, Unread};
 use ambre_client_core::{ChannelPrefs, ChannelVisibility, Muting, NotifyLevel};
 use ambre_core::StepDirection;
@@ -166,6 +169,67 @@ fn a_hidden_channel_leaves_the_sidebar_and_stays_a_member() {
     prefs.set_visibility(busy.calm, ChannelVisibility::Shown);
     busy.sidebar.set_prefs(prefs);
     assert!(busy.drawn(busy.calm).is_some(), "shown, it is back");
+}
+
+/// `MURMURE-982`: the channels the user hid come last, in a group of their
+/// own that starts folded. It counts them, marks nothing, and leaves with the
+/// last of them. The space still holds them, so it is not empty.
+#[test]
+fn the_hidden_channels_come_last_in_a_folded_group() {
+    let mut busy = Busy::new();
+    let group = |busy: &Busy| {
+        let mut sections = busy.sidebar.sections_to_draw(Some(busy.space));
+        sections.retain(|s| s.group == SidebarGroup::Hidden || !s.entries.is_empty());
+        sections.pop().filter(|s| s.group == SidebarGroup::Hidden)
+    };
+    assert_eq!(group(&busy), None, "nothing is hidden");
+    let mut prefs = ChannelPrefs::default();
+    for channel in [busy.calm, busy.board, busy.busy] {
+        prefs.set_visibility(channel, ChannelVisibility::Hidden);
+    }
+    busy.sidebar.set_prefs(prefs.clone());
+    let hidden = group(&busy).expect("a group");
+    let held = |section: &SidebarSection| {
+        let mut held: Vec<Id<Channel>> = section.entries.iter().map(|e| e.channel).collect();
+        held.sort_by_key(|c| *c.as_bytes());
+        held
+    };
+    let mut both = vec![busy.calm, busy.board];
+    both.sort_by_key(|c| *c.as_bytes());
+    assert_eq!(held(&hidden), both, "a mention keeps its channel in place");
+    assert!(!busy.sidebar.space_is_empty(busy.space));
+
+    let calls = LiveCalls::default();
+    let drawn = |folds: &Folds, shown| {
+        fold(
+            vec![hidden.clone()],
+            folds,
+            Kept {
+                shown,
+                calls: &calls,
+            },
+        )
+        .remove(0)
+    };
+    let mut folds = Folds::default();
+    let folded = drawn(&folds, None);
+    assert_eq!(folded.folding, Folding::Folded);
+    assert_eq!((folded.hidden.get(), folded.mark), (2, HiddenMark::Quiet));
+    assert!(folded.section.entries.is_empty());
+    let on_screen = drawn(&folds, Some(busy.calm));
+    assert_eq!(
+        held(&on_screen.section),
+        [busy.calm],
+        "the one on screen shows"
+    );
+    folds.toggle(SidebarGroup::Hidden);
+    assert_eq!(held(&drawn(&folds, None).section), both, "a press opens it");
+    assert!(
+        Narrowing::Unread
+            .narrow(vec![hidden.clone()], None)
+            .is_empty(),
+        "a hidden channel is no unread one"
+    );
 }
 
 /// A hidden channel to join stays in the list of channels to join. A hide

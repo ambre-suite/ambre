@@ -91,6 +91,7 @@ pub(crate) fn MurmureShell(
                 <ChannelList
                     relay=relay
                     send=send
+                    on_setting=on_setting
                     in_call=Signal::derive(|| crate::call::where_from().get().map(|(channel, _)| channel))
                 />
                 <PhoneTabs relay=relay />

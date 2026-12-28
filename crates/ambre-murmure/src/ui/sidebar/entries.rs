@@ -25,6 +25,9 @@ pub enum SidebarGroup {
     Direct,
     /// The public channels of an open space the user has not joined.
     ToJoin,
+    /// The channels the user hid, of the space shown and the direct messages
+    /// (`MURMURE-982`).
+    Hidden,
 }
 
 /// What a channel holds past the read cursor of the user.
@@ -344,6 +347,11 @@ impl Sidebar {
         self.members.iter().any(|m| m.channel_id == channel)
     }
 
+    /// Every channel of the user.
+    pub(super) fn member_channels(&self) -> impl Iterator<Item = Id<Channel>> {
+        self.members.iter().map(|m| m.channel_id)
+    }
+
     /// Whether a channel of the user is a direct message.
     pub fn is_direct(&self, channel: Id<Channel>) -> bool {
         self.members
@@ -452,7 +460,7 @@ impl Sidebar {
             .map(|(space, _)| *space)
     }
 
-    fn entry(&self, channel: Id<Channel>) -> SidebarEntry {
+    pub(super) fn entry(&self, channel: Id<Channel>) -> SidebarEntry {
         SidebarEntry {
             channel,
             name: self.name_of(channel),
@@ -520,13 +528,7 @@ impl Sidebar {
                 .map(|m| self.entry(m.channel_id))
                 .filter(|entry| self.drawn(entry) == ChannelVisibility::Shown)
                 .collect();
-            entries.sort_by(|a, b| {
-                (a.name.is_none(), &a.name, a.channel.as_bytes()).cmp(&(
-                    b.name.is_none(),
-                    &b.name,
-                    b.channel.as_bytes(),
-                ))
-            });
+            sort_by_name(&mut entries);
             push(&mut sections, group, None, entries);
         }
         let mut to_join = Vec::new();
@@ -554,22 +556,27 @@ impl Sidebar {
             .or_else(|| self.spaces.first().copied())
     }
 
+    /// Whether `channel` shows under `space`: a direct message shows under each.
+    pub(super) fn shows_in(&self, channel: Id<Channel>, space: Option<Id<Space>>) -> bool {
+        match self.place_of(channel) {
+            Some(ChannelPlace::Public(s) | ChannelPlace::Private(s)) => Some(s) == space,
+            Some(ChannelPlace::Direct) => true,
+            None => self.listed_in(channel) == space,
+        }
+    }
+
     /// The sections of the space `space` alone: its categories, its private channels and its
     /// channels to join, with the direct messages of every space (`MURMURE-163`).
     #[must_use]
     pub fn sections_in(&self, space: Option<Id<Space>>) -> Vec<SidebarSection> {
-        let mine = |channel: Id<Channel>| match self.place_of(channel) {
-            Some(ChannelPlace::Public(s) | ChannelPlace::Private(s)) => Some(s) == space,
-            Some(ChannelPlace::Direct) => true,
-            None => self.listed_in(channel) == space,
-        };
+        let mine = |channel: Id<Channel>| self.shows_in(channel, space);
         self.sections()
             .into_iter()
             .filter_map(|mut section| {
                 match section.group {
                     SidebarGroup::Category { space: s, .. } if Some(s) != space => return None,
                     SidebarGroup::Category { .. } | SidebarGroup::Direct => {}
-                    SidebarGroup::Private | SidebarGroup::ToJoin => {
+                    SidebarGroup::Private | SidebarGroup::ToJoin | SidebarGroup::Hidden => {
                         section.entries.retain(|e| mine(e.channel));
                     }
                 }
@@ -579,7 +586,8 @@ impl Sidebar {
     }
 
     /// [`Self::sections_in`], with a head for the private channels of an open
-    /// space that has none: its `+` creates the first (`MURMURE-972`).
+    /// space that has none: its `+` creates the first (`MURMURE-972`). The
+    /// channels the user hid come last (`MURMURE-982`).
     #[must_use]
     pub fn sections_to_draw(&self, space: Option<Id<Space>>) -> Vec<SidebarSection> {
         let mut sections = self.sections_in(space);
@@ -600,6 +608,12 @@ impl Sidebar {
                 },
             );
         }
+        push(
+            &mut sections,
+            SidebarGroup::Hidden,
+            None,
+            self.hidden_in(space),
+        );
         sections
     }
 
@@ -631,6 +645,17 @@ impl Sidebar {
             .find(|e| e.activity != Activity::None && Some(e.channel) != from)
             .map(|e| e.channel)
     }
+}
+
+/// Puts the entries in the order of their names, the unnamed ones last.
+pub(super) fn sort_by_name(entries: &mut [SidebarEntry]) {
+    entries.sort_by(|a, b| {
+        (a.name.is_none(), &a.name, a.channel.as_bytes()).cmp(&(
+            b.name.is_none(),
+            &b.name,
+            b.channel.as_bytes(),
+        ))
+    });
 }
 
 /// Where a public channel stands in the catalogue: at its rank, or after
