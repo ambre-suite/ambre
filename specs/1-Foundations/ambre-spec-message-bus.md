@@ -19,16 +19,22 @@ prefix is `BUS`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `BUS-002` | `INV` | A document command MUST reach the Logic thread as a variant of a closed sum, never as an opaque payload. | this spec section 2 | exhaustive-match -- `AppCommand` and `AppEvent` are closed enums, so a missing document type fails the exhaustive `match` in `ambre_logic::data::handle_app_command` | none | verified |
+| `BUS-002` | `INV` | Every application content command MUST reach Logic as a variant of the closed `AppCommand` sum, never as an opaque payload or a separate application content plane. | this spec section 2; `BUS-027` | exhaustive-match -- the closed application sum requires an explicit handler for each application command family | none | unimplemented |
 | `BUS-006` | `INV` | The document registry MUST stay flat: an embedded child MUST be addressed by its own identity, in one lookup. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-084` | `ambre_logic::dispatch::tests::an_embedded_child_is_gated_by_its_own_role_not_the_boards`; `::owning_the_board_grants_nothing_on_a_document_embedded_in_it` -- each seeds a parent and a child side by side and asserts the child's role decides, which only holds if the child is its own entry | none | verified |
 | `BUS-001` | `INV` | A message on the UI to Logic path MUST travel as a typed Rust value by move: nothing on that path MUST be encoded. | this spec section 2; `ambre-spec-architecture.md section 2` | `ambre_bus::host::the_ui_to_logic_path_carries_nothing_an_encoder_takes` -- `LogicCommand` and `UiEvent` implement no `Serialize`, whatever they carry; `ambre_logic::app::tests::the_sums_on_the_ui_to_logic_path_carry_nothing_an_encoder_takes` -- nor do the two sums they carry | none | verified |
-| `BUS-044` | `INV` | An event MUST reach each view of its document once. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::two_views_of_one_document_never_take_an_event_twice` -- of two views of one document, the one that took an event first is not offered it again when the other reads; type-level -- each view queue holds a backlog of its own | none | verified |
+| `BUS-044` | `INV` | An application event MUST reach each subscribed view of its target resource at most once per delivery, in that view's event order. The routing MUST use the resource kind and identity, and MUST preserve bounded per-view backlogs. | this spec section 2; `BUS-055`; `BUS-058`; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::two_views_of_one_document_never_take_an_event_twice` -- existing document guarantee; equivalent channel and space tests are required | not built | the application runtime unification Story | unimplemented |
 | `BUS-029` | `INV` | A message field that carries an identifier MUST carry a type of its own, never a bare string or integer. | this spec section 2; `ai/ambre-rust-style.md`; `UI-THREAD-060`, the same rule for a shell signal | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses an `id`, `*_id` or `*_ids` field of a bare primitive type in `ambre-bus` and in each application's message vocabulary above its tests, each alias resolved (`ambre_primitives::driver::rules::an_identifier_field_of_a_message_under_an_alias_is_refused`); type-level -- the sheet, filter view, conditional format and paragraph style ids each carry a newtype, so a swapped name and id fail to compile | none | verified |
 | `BUS-032` | `INV` | An application's content commands and events MUST be declared in that application's crate, never in the crate that carries the envelopes. | this spec section 2; `ambre-spec-architecture.md`, `ARCH-018` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses a command or event enum of `ambre-bus` other than the four envelopes and the service family, a macro-written one included (`ambre_primitives::driver::bounds::the_bus_and_the_worker_hold_no_application_message_behind_a_macro_or_a_re_export`); type-level -- `LogicCommand` and `UiEvent` take the document command and event as a parameter and the channel types through a `ChannelPlane`, so the bus names none of an application's | none | verified |
 | `BUS-027` | `INV` | Murmure's content commands MUST be members of the same closed application command sum as Trame, Toile and Prose. They MUST NOT travel through a separate application content plane. | this spec section 2; `BUS-032`; `ambre-spec-architecture.md`, `ARCH-156` | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
 | `BUS-054` | `INV` | Every application content command MUST carry a typed target that distinguishes its resource kind and identity. A document command MUST target a document, a channel command a channel, and a space command a space; Logic MUST NOT infer or fabricate a document identity for another resource kind. | this spec section 2; `BUS-027`; `ambre-spec-architecture.md`, `ARCH-156` | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
 | `BUS-055` | `INV` | Murmure's content events MUST be members of the same closed application event sum as Trame, Toile and Prose. The view envelope MUST route them by their typed resource identity without treating a channel or space as a document. | this spec section 2; `BUS-027`; `BUS-054` | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
-| `BUS-056` | `INV` | Every application content command MUST pass through the Logic content dispatch boundary, which MUST resolve the target resource, invoke its owning application handler and consume its outcome. Resource-specific handlers MAY differ, but MUST NOT bypass that boundary to dispatch effects independently. | this spec section 2; `BUS-010`; `ambre-spec-architecture.md`, `ARCH-156` | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
+| `BUS-056` | `INV` | Every application content command MUST pass through the Logic content dispatch boundary, which MUST resolve the target resource, invoke its owning application handler and consume its outcome. Resource-specific handlers MAY differ, but MUST NOT bypass that boundary to dispatch effects independently. | this spec section 2; `BUS-010`; `ambre-spec-architecture.md`, `ARCH-156` | not built | the application runtime unification Story | unimplemented |
+| `BUS-057` | `INV` | Every application handler MUST return an outcome through one common Logic-owned effect contract. The contract MUST represent shared UI, Sync, local-persistence and service effects, and MAY carry typed application-specific effects. Logic MUST interpret all such effects; handlers MUST NOT fan them out independently. | this spec section 2; `BUS-056`; `ambre-spec-architecture.md`, `ARCH-157` | not built | the application runtime unification Story | unimplemented |
+| `BUS-058` | `INV` | Application events MUST be delivered through one resource-aware view-routing mechanism. It MUST preserve per-view order, bounded backlogs and at-most-once delivery, while selecting recipients according to the event's explicit resource scope. | this spec section 2; `BUS-044`; `BUS-055`; `ambre-spec-architecture.md`, `ARCH-158` | not built | the application runtime unification Story | unimplemented |
+| `BUS-059` | `INV` | Every application command MUST expose separate mutation and traffic classifications to the common gates. Mutation MUST state whether application state changes; traffic MUST state whether queue pressure may drop the command. The classifications MUST NOT be conflated. | this spec section 2; `ambre-spec-architecture.md`, `ARCH-159` | not built | the application runtime unification Story | unimplemented |
+| `BUS-060` | `INV` | Every application resource MUST follow a common Logic-coordinated lifecycle of opening, readiness, closing and release. Resource-specific loading, restoration, session establishment and teardown MUST remain application-owned. | this spec section 2; `ambre-spec-architecture.md`, `ARCH-160` | not built | the application runtime unification Story | unimplemented |
+| `BUS-061` | `INV` | Common authorization and session-readiness gates MUST receive explicit resource-specific policy facts from the owning application. Logic MUST coordinate the gates without deriving channel or space permissions from document roles, or document permissions from channel or space roles. | this spec section 2; `ambre-spec-architecture.md`, `ARCH-161` | not built | the application runtime unification Story | unimplemented |
+| `BUS-062` | `INV` | Applications MUST express local persistence work through the common Logic effect contract. The contract MUST support snapshot, incremental update, read-back and erase operations where needed; snapshot cadence, replay, compaction and restoration policy remain application-owned. | this spec section 2; `BUS-057`; `ambre-spec-architecture.md`, `ARCH-157` | not built | the application runtime unification Story | unimplemented |
 | `BUS-028` | `INV` | No envelope MUST carry an application content command or event as opaque bytes. | this spec section 2 | type-level -- the UI to Logic and Logic to UI envelopes carry typed application values; the Sync hop carries CRDT deltas as bytes through `SendUpdate`, without decoding an application payload (`BUS-021`) | none | verified |
 | `BUS-033` | `INV` | A view MUST write to the Logic thread through its outbox alone. | this spec section 2; `BUS-011` | type-level -- `Port` keeps its sends private to `ambre-bus` and implements no `Clone`, so a view moves its one port into one `Outbox`. The outbox's `send` and `send_lossy` are the two sends a view can name. The launcher builds each view's port from its own outbox and keeps no queue sender to hand a view (`BUS-035`) | none | verified |
 | `BUS-035` | `INV` | A launcher sender that owns no frame MUST write to the Logic thread through the launcher's one outbox. | this spec section 2; `BUS-011` | type-level -- the raw end of the UI to Logic queue moves into `ShellOutbox::new` where it is made, so the compiler refuses a later use of it; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads the type of each expression. It refuses above its tests a launcher file other than `outbox.rs` that holds a `Sender<LogicCommand>` under any alias, past the one move into `ShellOutbox::new`, or builds a port over one (`ambre_primitives::driver::wiring::the_raw_logic_sender_under_an_alias_is_refused_past_the_outbox`); `ambre_app::outbox::tests::two_senders_on_a_full_queue_hold_their_commands_in_call_order` -- wasm tier: two clones share one hold queue and its order | none | verified |
@@ -189,7 +195,9 @@ application command or event therefore requires an exhaustive dispatch or routin
 is a typed resource identity, not an assumption that every application resource is a document
 (`BUS-054`, `BUS-055`). A document, a channel and a space remain distinct resource kinds. An
 embedded child document remains an ordinary entry of the flat document registry, addressed by its
-own identity (`BUS-006`). The view layer may nest while the data layer stays flat.
+own identity (`BUS-006`). The view layer may nest while the data layer stays flat. Every event also
+states its routing scope, so a channel-wide event need not be broadcast to each constituent document
+view (`BUS-058`).
 
 **Each application owns its vocabulary and state.** The transport envelopes stay split by
  direction: each is bound to one hop. Every application declares its command enum, event enum and
@@ -206,13 +214,25 @@ remain channel and space identities; they are never smuggled through a document 
 is an aggregate that may own several CRDT documents, so it does not become a `DocState`, and its
 session state does not have to imitate `LiveDoc`. The Murmure crate continues to own the aggregate,
 its state and its handlers. Logic owns the common content dispatch boundary and consumes the
-outcomes of those handlers (`BUS-056`, `ambre-spec-architecture.md`, `ARCH-156`).
+outcomes of those handlers (`BUS-056`, `ambre-spec-architecture.md`, `ARCH-156`). The outcome
+uses the shared effect contract: Logic alone interprets UI delivery, Sync sends, persistence and
+service work, while typed application-specific effects remain possible (`BUS-057`). The same
+contract carries Murmure's persistence operations without forcing it to adopt document snapshot or
+compaction policy (`BUS-062`).
+
+**Mutation and traffic are separate classifications.** A command's mutation classification says
+whether it changes application state; its traffic classification says whether queue pressure may
+drop it. The view outbox and Logic gates use the latter for lossy/lossless handling. Authorization
+uses the former plus the owning resource's policy. A read may still be lossless, and a non-mutating
+request is not automatically safe to drop (`BUS-059`).
 
 **The role gate.** Each open document carries this client's role on **that** document. The
 dispatcher drops a mutating command when the role is not writable (`BUS-007`). A freshly opened
 document assumes the owner role so edits route before the members answer arrives, and the real role
 supersedes it on `DocumentReady` (`BUS-008`). The gate is comfort, never security: the relay
-re-checks every write, and the client is the attacker's own machine.
+re-checks every write, and the client is the attacker's own machine. Murmure supplies its own
+channel/space authorization facts; Logic coordinates the common gate but never maps a document role
+onto a channel or space (`BUS-061`).
 
 The page holds the same gate one step earlier. Every view writes through one lane, which knows the
 role of each document (`BUS-052`) and refuses a write of a reader (`BUS-050`). The view draws
@@ -235,6 +255,11 @@ later frame (`BUS-011`). `Outbox::send_lossy` drops a lossy one. It refuses any 
 because the lossy class carries no intent the user gave (`BUS-023`, `BUS-034`). The caller reads
 the outcome: it writes nothing into the view for a command that did not leave (`BUS-018`), and
 re-offers a dropped request (`BUS-024`).
+
+**The resource lifecycle.** Logic coordinates opening, readiness, closing and release for documents,
+channels and spaces. Each application retains its own loading, restoration and session mechanics.
+Opening a channel may open and coordinate several constituent CRDT documents; it is not an alias for
+opening one document (`BUS-060`).
 
 **The launcher writes through one outbox of its own.** The shell, the landing, the route poll, the
 switchboard, the local store and the vault send commands no view owns. None of them has a frame, so
