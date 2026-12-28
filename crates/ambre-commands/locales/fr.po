@@ -9851,3 +9851,15 @@ msgstr "Monter : rien ne se trouve au-dessus"
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move: off while you suggest changes"
 msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Long date"
+msgstr "Date longue"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Short date"
+msgstr "Date courte"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "YYYY-MM-DD"
+msgstr "AAAA-MM-JJ"

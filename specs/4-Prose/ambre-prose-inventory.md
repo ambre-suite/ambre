@@ -25,7 +25,7 @@
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 38 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
-| `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 51 |  |
+| `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 52 |  |
 | `prose-headings` | Six levels of section title. | implemented | 15 |  |
 | `prose-images` | A picture in the document. | implemented | 105 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 148 |  |
@@ -52,4 +52,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**36 features: 31 implemented, 4 partial, 1 design-only. 1638 contract rows, 0 loose.**
+**36 features: 31 implemented, 4 partial, 1 design-only. 1639 contract rows, 0 loose.**

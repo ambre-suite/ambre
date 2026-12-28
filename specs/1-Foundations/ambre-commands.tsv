@@ -27,8 +27,6 @@ prose BlockInit::Heading	engine	an import and a paste write a heading; the page 
 prose BlockInit::SectionBreak	story	A document holds sections
 prose CrossRefTarget::Block	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose CrossRefTarget::Note	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
-prose DateFieldFormat::Iso	story	Every choice of a command has a control
-prose DateFieldFormat::Short	story	Every choice of a command has a control
 prose FontFamily::Other	story	A user adds a font to a document
 prose ImageAlign::Left	engine	an import writes it; the page aligns a picture as it aligns a paragraph
 prose MarkdownFlavor::CommonMark	story	Every choice of a command has a control
