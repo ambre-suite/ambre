@@ -1,5 +1,6 @@
 //! The keys and the inputs the host hands in, and the command each sends.
 
+use crate::message::HeldMarks;
 use crate::message::{DocChar, ProseCommand};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::presence::Told;
@@ -140,6 +141,7 @@ impl ProseUiState {
         let mut sent: Vec<Sent> = Vec::new();
         let before = self.cursor;
         self.forget_colon();
+        self.drop_moved_held();
         let consumed = {
             let mut tracked = |command: ProseCommand| {
                 let note = Sent::of(&command);
@@ -162,6 +164,7 @@ impl ProseUiState {
         };
         self.follow_band(before);
         self.settle_whole(before, input);
+        self.settle_held(input);
         self.settle_bar_dismissal();
         self.sent_seen = sent_seen;
         if synced {
@@ -172,10 +175,13 @@ impl ProseUiState {
             match note {
                 Sent::Form(typeset) => {
                     let [put, taken] = typeset.edits();
-                    self.draw_ahead(put, Some(typeset.form));
+                    self.draw_ahead(put, Some((typeset.form, HeldMarks::default())));
                     self.draw_ahead(taken, None);
                 }
-                Sent::Text(edit, text) => self.draw_ahead(edit, text.as_deref()),
+                Sent::Text(edit, typed) => {
+                    let typed = typed.as_ref().map(|(text, held)| (text.as_str(), *held));
+                    self.draw_ahead(edit, typed);
+                }
                 Sent::Barrier => {
                     barrier = true;
                     // It moves text or the caret in a way the edits do not
@@ -376,6 +382,10 @@ impl ProseUiState {
                     self.add_note(send);
                 } else if crate::ui::commands::NOTE_MENU.contains(id) {
                     self.note_command(*id, send);
+                } else if let Some(root) =
+                    crate::ui::commands::mark_key(*id).filter(|_| self.selects_no_letter())
+                {
+                    self.hold_mark(root);
                 } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
@@ -522,12 +532,24 @@ impl ProseUiState {
         let Some(cursor) = self.cursor else {
             return Consumed::Yes;
         };
-        let command = ProseCommand::InsertText {
-            block_id: cursor.block_id,
-            pos: cursor.offset,
-            text: text.clone(),
+        let (block_id, pos) = (cursor.block_id, cursor.offset);
+        let (held, typed) = (self.held_to_write(), text.clone());
+        let command = if held.is_empty() {
+            ProseCommand::InsertText {
+                block_id,
+                pos,
+                text: typed,
+            }
+        } else {
+            ProseCommand::InsertHeld {
+                block_id,
+                pos,
+                text: typed,
+                held,
+            }
         };
         if send(command).accepted() {
+            self.held_written();
             self.advance_cursor(ambre_core::char_len(&text).as_axis::<DocChar>());
         }
         Consumed::Yes

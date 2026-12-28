@@ -142,6 +142,25 @@ fn a_band_and_a_note_hold_one_line_of_text() {
     assert!(blocks.iter().all(|&id| why(Place::default(), id).is_none()));
 }
 
+/// `PROSE-UI-708`: a header and a footer take the three other alignments.
+#[test]
+fn a_band_is_never_justified() {
+    let band = Place {
+        aside: Aside::Band,
+        ..Place::default()
+    };
+    let words = Some("A header or a footer stands left, centred or right");
+    assert_eq!(why(band, c::JUSTIFY), words);
+    for id in [c::ALIGN_LEFT, c::ALIGN_CENTRE, c::ALIGN_RIGHT] {
+        assert_eq!(why(band, id), None, "{id:?}");
+    }
+    let note = Place {
+        aside: Aside::Note,
+        ..Place::default()
+    };
+    assert_eq!(why(note, c::JUSTIFY), None);
+}
+
 /// `PROSE-UI-692`: the review commands ask for a suggestion, and no
 /// suggestion holds a footnote or its deletion.
 #[test]

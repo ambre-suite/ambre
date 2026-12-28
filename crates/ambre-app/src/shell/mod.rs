@@ -84,6 +84,10 @@ mod prose_find;
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// The browser-tier tests of a mark pressed with no letter selected.
+#[cfg(test)]
+#[path = "prose_held_tests.rs"]
+mod prose_held;
 /// The browser-tier tests of the blocks a user moves.
 #[cfg(test)]
 #[path = "prose_move_tests.rs"]

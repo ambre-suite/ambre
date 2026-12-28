@@ -344,6 +344,8 @@ pub enum ProseCommand {
 
     // -- Text editing (`features/ambre-spec-prose-text-editing.md`) --
     InsertText    { block_id: BlockId, pos: Pos<DocChar>, text: String },
+    /// The same run, with the marks pressed at the caret (`PROSE-FEAT-523`).
+    InsertHeld    { block_id: BlockId, pos: Pos<DocChar>, text: String, held: HeldMarks },
     DeleteText    { block_id: BlockId, range: Span<DocChar> },
     /// One arbitrary, possibly cross-block, selection deleted in one command. The endpoints
     /// arrive in either order and the dispatcher normalizes them; it is also the single join

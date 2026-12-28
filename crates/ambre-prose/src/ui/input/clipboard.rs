@@ -5,6 +5,7 @@
 use super::{ProseInput, ProseKey};
 use crate::logic::layout::run::Affinity;
 use crate::logic::outcome::block_id;
+use crate::message::HeldMarks;
 use crate::message::{CursorPosition, DocChar, ProseCommand, ProseEvent};
 use crate::ui::caret::Spot;
 use crate::ui::state::{ProseUiState, SendResult};
@@ -190,6 +191,11 @@ impl ProseUiState {
             text: text.replace("\r\n", "\n"),
             html: html.map(str::to_owned),
             payload: rich.cloned(),
+            held: if rich.is_none() && html.is_none() {
+                self.held_to_write()
+            } else {
+                HeldMarks::default()
+            },
         });
         // The selection collapses to its start once the paste that replaces
         // it reached the channel, as a deletion of it would.

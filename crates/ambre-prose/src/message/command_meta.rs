@@ -33,6 +33,12 @@ impl fmt::Debug for ProseCommand {
                 pos,
                 text,
             } => texts!("InsertText", block_id, pos; text),
+            Self::InsertHeld {
+                block_id,
+                pos,
+                text,
+                held,
+            } => texts!("InsertHeld", block_id, pos; text, held),
             Self::DeleteText { block_id, range } => fields!("DeleteText", block_id, range),
             Self::Typeset(typeset) => typeset.fmt(f),
             Self::Find(command) => command.fmt(f),
@@ -200,6 +206,7 @@ impl fmt::Debug for ProseCommand {
                 text,
                 html,
                 payload,
+                held,
             } => f
                 .debug_struct("Paste")
                 .field("at", at)
@@ -207,6 +214,7 @@ impl fmt::Debug for ProseCommand {
                 .field("text", &ambre_core::RedactedChars::of(text))
                 .field("html", &html.as_deref().map(ambre_core::RedactedChars::of))
                 .field("payload", payload)
+                .field("held", held)
                 .finish(),
             Self::FormatSelection {
                 anchor,
@@ -357,6 +365,7 @@ impl ambre_bus::Mutation for ProseCommand {
             Self::Sync { .. }
             | Self::ReadBlockKind { .. }
             | Self::InsertText { .. }
+            | Self::InsertHeld { .. }
             | Self::DeleteText { .. }
             | Self::Typeset(_)
             | Self::DeleteRange { .. }
@@ -528,7 +537,7 @@ impl ProseCommand {
     pub fn name(&self) -> StaticKey<CommandNames> {
         StaticKey::new(match self {
             Self::Sync { .. } => "catching up",
-            Self::InsertText { .. } | Self::Typeset(_) => "typing",
+            Self::InsertText { .. } | Self::InsertHeld { .. } | Self::Typeset(_) => "typing",
             Self::CopyRange { .. } | Self::CopyPicture(..) => "copying",
             Self::Paste { .. } => return Self::PASTE_NAME,
             Self::DeleteText { .. } => "deleting text",

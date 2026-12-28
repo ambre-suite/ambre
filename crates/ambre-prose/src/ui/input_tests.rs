@@ -5851,6 +5851,10 @@ mod bands;
 #[path = "note_input_tests.rs"]
 mod notes;
 
+/// The marks pressed at a caret.
+#[path = "held_tests.rs"]
+mod held;
+
 /// The keys pressed beside an object.
 #[path = "object_tests.rs"]
 mod object;

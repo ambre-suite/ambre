@@ -418,15 +418,7 @@ impl ProseState {
 
 /// The seven on-or-off keys of the format bar and the context panel, in the
 /// order of [`ActiveMarks`].
-pub(super) const BAR_KEYS: [MarkRoot; 7] = [
-    MarkRoot::Bold,
-    MarkRoot::Italic,
-    MarkRoot::Underline,
-    MarkRoot::Strike,
-    MarkRoot::Code,
-    MarkRoot::Superscript,
-    MarkRoot::Subscript,
-];
+pub(super) const BAR_KEYS: [MarkRoot; 7] = crate::message::HeldMarks::ROOTS;
 
 /// What the values folded so far say of one property: none yet, one, or
 /// two that disagree.

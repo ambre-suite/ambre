@@ -26,6 +26,8 @@ mod count;
 mod event;
 /// The options, the matches and the refusals of a find.
 mod find;
+/// The marks pressed at a caret, for the letters typed next.
+mod held;
 /// The import and export formats, and the constructs a conversion reports.
 mod interop;
 /// The inline marks a run carries, and their values.
@@ -70,6 +72,7 @@ pub use command::ProseCommand;
 pub use count::{CountedSelection, Graphemes, Paragraphs, SelectionCount, WordCount, Words};
 pub use event::{BlockSeat, ChangeOrigin, ProseEvent, SharedLayout, TextEdit, TextMove, TextStep};
 pub use find::{FindCommand, FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
+pub use held::HeldMarks;
 pub use interop::{
     ConversionReport, ExportFormat, ImportFormat, LiftedBlock, PdfExport, ProseConstruct,
     ProseImport, ProseInterop, ReviewExport, WordExport,

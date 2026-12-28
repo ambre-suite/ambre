@@ -244,6 +244,8 @@ pub struct ProseUiState {
     pub(crate) band: crate::ui::band::BandView,
     /// The text of a footnote over its call, and the note just added.
     pub(crate) note: crate::ui::note::NoteView,
+    /// The marks the next letters take (`PROSE-FEAT-523`).
+    pub(crate) held: crate::ui::held::HeldStyle,
     /// The picture, the rule or the page break that is selected
     /// (`PROSE-UI-241`, `PROSE-UI-704`).
     pub(crate) object_selected: Option<crate::ui::object::ObjectSelected>,
@@ -486,6 +488,7 @@ impl ProseUiState {
     /// (`PROSE-UI-027`). A split leaves the caret at the start of the new
     /// paragraph (`PROSE-UI-141`), because the event names the block minted.
     pub fn apply_event(&mut self, event: &ProseEvent) {
+        let holds = self.holds_here();
         match event {
             ProseEvent::Clipboard {
                 ticket,
@@ -680,6 +683,9 @@ impl ProseUiState {
             | ProseEvent::StyleDeleted(_) => {}
         }
         self.settle_bands_on(event);
+        if holds {
+            self.carry_held();
+        }
     }
 
     /// A caret the document placed: no selection, no column kept.

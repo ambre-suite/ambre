@@ -52,6 +52,8 @@ pub mod format_copy;
 pub mod format_source;
 /// The headings of the navigation list, and the one the reader is in.
 pub mod headings;
+/// The marks pressed at a caret, held for the letters typed next.
+mod held;
 /// The inline highlights a block paint carries.
 mod highlight;
 /// From a point on the canvas to a place in the text.

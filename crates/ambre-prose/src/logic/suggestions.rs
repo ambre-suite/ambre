@@ -6,6 +6,7 @@
 //! takes back the text, the mark and the entry together.
 
 use crate::message::DocChar;
+use crate::message::HeldMarks;
 use ambre_core::id::{Id, Suggestion};
 use ambre_core::index::{Len, Pos, Span};
 use loro::{LoroMap, TreeID};
@@ -59,6 +60,7 @@ pub(super) fn passes_while_suggesting(command: &ProseCommand) -> bool {
         || matches!(
             command,
             ProseCommand::InsertText { .. }
+                | ProseCommand::InsertHeld { .. }
                 | ProseCommand::DeleteText { .. }
                 | ProseCommand::DeleteRange { .. }
                 | ProseCommand::JoinBlock { .. }
@@ -135,8 +137,13 @@ impl ProseState {
         block: &TreeID,
         pos: Pos<DocChar>,
         text: &str,
+        held: HeldMarks,
     ) -> ProseOutcome {
-        match self.propose_insert(block, pos, text) {
+        let typed = Span::<DocChar>::from_len(pos, ambre_core::char_len(text).as_axis::<DocChar>());
+        let proposed = self
+            .propose_insert(block, pos, text)
+            .and_then(|()| self.write_held(block, typed, held));
+        match proposed {
             Ok(()) => self.commit_with(Vec::new()),
             Err(outcome) => outcome,
         }

@@ -25,11 +25,11 @@
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 38 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
-| `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 51 |  |
+| `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 52 |  |
 | `prose-headings` | Six levels of section title. | implemented | 15 |  |
 | `prose-images` | A picture in the document. | implemented | 105 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 148 |  |
-| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 51 |  |
+| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 56 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 40 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
@@ -48,8 +48,8 @@
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 26 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 54 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
-| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 112 |  |
+| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 113 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**36 features: 31 implemented, 4 partial, 1 design-only. 1625 contract rows, 0 loose.**
+**36 features: 31 implemented, 4 partial, 1 design-only. 1632 contract rows, 0 loose.**

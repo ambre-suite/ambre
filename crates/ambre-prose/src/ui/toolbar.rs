@@ -111,7 +111,7 @@ impl ProseUiState {
             return ToolbarState {
                 anchor: None,
                 values,
-                active,
+                active: self.shown_active(active),
                 held: crate::ui::panel::TextSelected::Empty,
                 picture: self.selected_picture(),
                 contents: self.contents_focus(),
@@ -131,7 +131,7 @@ impl ProseUiState {
         ToolbarState {
             anchor,
             values: self.panel_of(active.as_ref()),
-            active,
+            active: self.shown_active(active),
             held: crate::ui::panel::TextSelected::Held,
             picture: self.selected_picture(),
             contents: None,
@@ -236,6 +236,16 @@ impl ProseUiState {
     #[must_use]
     pub fn panel_values(&self) -> Option<crate::message::SelectionValues> {
         self.toolbar().values
+    }
+
+    /// The marks the buttons show: those read, with those held over them
+    /// (`PROSE-FEAT-523`).
+    fn shown_active(&self, read: Option<ActiveMarks>) -> Option<ActiveMarks> {
+        let held = self.held_marks();
+        if held.is_empty() {
+            return read;
+        }
+        Some(held.over(read.unwrap_or_default()))
     }
 
     fn panel_of(&self, active: Option<&ActiveMarks>) -> Option<crate::message::SelectionValues> {

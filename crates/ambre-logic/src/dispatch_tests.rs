@@ -4139,6 +4139,7 @@ fn an_html_paste_waits_on_the_markup_module_and_lands_formatted() {
             text: "plain".to_owned(),
             html: Some("<h1>Title</h1>".to_owned()),
             payload: None,
+            held: ambre_prose::message::HeldMarks::default(),
         }),
     };
     state.handle_logic_command(paste());
@@ -4191,6 +4192,7 @@ fn an_html_paste_calls_its_module_on_the_converter_thread() {
             text: "plain".to_owned(),
             html: Some("<h1>Title</h1>".to_owned()),
             payload: None,
+            held: ambre_prose::message::HeldMarks::default(),
         }),
     });
     let text_of = |state: &LogicState| match &state.docs.get(&document_id).map(|d| &d.state) {
@@ -4239,6 +4241,7 @@ fn a_paste_whose_markup_module_fails_lands_its_plain_text() {
             text: "plain".to_owned(),
             html: Some("<h1>Title</h1>".to_owned()),
             payload: None,
+            held: ambre_prose::message::HeldMarks::default(),
         }),
     });
     state.handle_logic_event(LogicEvent::ConverterRefused {

@@ -9135,6 +9135,10 @@ msgstr "Modifier le lien..."
 msgid "A frame on this board"
 msgstr "Un cadre de ce tableau"
 
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "A header or a footer stands left, centred or right"
+msgstr "Un en-tête ou un pied de page se place à gauche, au centre ou à droite"
+
 #: crates/ambre-toile/src/ui/panel.rs
 msgid "Another document"
 msgstr "Un autre document"

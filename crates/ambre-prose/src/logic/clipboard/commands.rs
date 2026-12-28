@@ -8,7 +8,7 @@ use crate::logic::ProseState;
 use crate::logic::document::{self, StoredLevel};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::logic::text::{marked_runs, write_runs};
-use crate::message::{BlockId, ProseEvent};
+use crate::message::{BlockId, HeldMarks, ProseEvent};
 use crate::message::{BlockType, DocChar, HeadingLevel, ListStyle};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_prose_form::clip::{ClipBlock, ClipItem, ClipKind, ClipRun};
@@ -75,8 +75,9 @@ impl ProseState {
     }
 
     /// Write plain text of several lines at `at`, one paragraph per line,
-    /// the way a rich payload of paragraphs lands (`PROSE-UI-042`).
-    fn paste_text(&mut self, at: (TreeID, Pos<DocChar>), text: &str) -> ProseOutcome {
+    /// the way a rich payload of paragraphs lands (`PROSE-UI-042`). Each line
+    /// takes the marks pressed at the caret (`PROSE-FEAT-523`).
+    fn paste_text(&mut self, at: Place, text: &str, held: HeldMarks) -> ProseOutcome {
         let blocks = text
             .split('\n')
             .map(|line| ClipBlock {
@@ -96,6 +97,7 @@ impl ProseState {
                 magic: MAGIC,
                 blocks,
             },
+            held,
         )
     }
 
@@ -121,14 +123,14 @@ impl ProseState {
         &mut self,
         at: Place,
         over: Option<Place>,
-        text: &str,
+        (text, held): (&str, HeldMarks),
         html: Vec<ClipItem>,
         bytes: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
     ) -> ProseOutcome {
         let items = match own_payload(bytes) {
             Some(own) => own.blocks.into_iter().map(ClipItem::Block).collect(),
             None if html.is_empty() => {
-                return self.write_over(at, over, |state, at| state.paste_text(at, text));
+                return self.write_over(at, over, |state, at| state.paste_text(at, text, held));
             }
             None => html,
         };
@@ -178,6 +180,7 @@ impl ProseState {
                 magic: MAGIC,
                 blocks,
             },
+            HeldMarks::default(),
         )
     }
 
@@ -232,7 +235,7 @@ impl ProseState {
         flushed
     }
 
-    fn paste_blocks(&mut self, at: (TreeID, Pos<DocChar>), payload: Payload) -> ProseOutcome {
+    fn paste_blocks(&mut self, at: Place, payload: Payload, held: HeldMarks) -> ProseOutcome {
         let Some(body) = self.body_of(&at.0) else {
             return Self::err_no_block(&at.0);
         };
@@ -253,6 +256,10 @@ impl ProseState {
             if let Err(e) = write_runs(&body, pos, &marked(first)) {
                 return Self::err_write(e);
             }
+            let lines = Span::<DocChar>::from_len(pos, len_of(first));
+            if let Err(refused) = self.write_held(&at.0, lines, held) {
+                return refused;
+            }
             return self.commit_with(vec![ProseEvent::CaretPlaced {
                 block: block_id(at.0),
                 offset: at.1 + len_of(first),
@@ -271,6 +278,10 @@ impl ProseState {
         if let Err(e) = write_runs(&body, pos, &marked(first)) {
             return Self::err_write(e);
         }
+        let line = Span::<DocChar>::from_len(pos, len_of(first));
+        if let Err(refused) = self.write_held(&at.0, line, held) {
+            return refused;
+        }
         let mut previous = at.0;
         for block in middle.iter().chain([last]) {
             let init = init(&block.kind);
@@ -284,6 +295,10 @@ impl ProseState {
             let text = document::get_block_text(&self.doc, &id);
             if let Err(e) = write_runs(&text, Pos::<DocChar>::ZERO, &marked(block)) {
                 return Self::err_write(e);
+            }
+            let line = Span::<DocChar>::from_len(Pos::<DocChar>::ZERO, len_of(block));
+            if let Err(refused) = self.write_held(&id, line, held) {
+                return refused;
             }
             previous = id;
         }

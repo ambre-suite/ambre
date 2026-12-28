@@ -2,9 +2,11 @@
 //! yet. It holds the text typed and the text deleted, apart from the document
 //! (`PROSE-UI-135`, `PROSE-UI-201`).
 
+use crate::logic::layout::measure::MarkedSpan;
 use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
-use crate::message::{BlockId, TextEdit};
+use crate::message::{BlockId, HeldMarks, TextEdit};
+use crate::ui::held::held_span;
 use ambre_core::index::{Delta, Len, Pos, Span};
 use ambre_core::{Byte, char_to_byte};
 
@@ -63,20 +65,67 @@ ambre_core::define_flag! {
 /// prints its length alone.
 #[derive(Clone, PartialEq, Eq)]
 enum Change {
-    Insert(String),
+    Insert(String, HeldMarks),
     Delete(Len<DocChar>),
 }
 
 impl std::fmt::Debug for Change {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Insert(text) => f
+            Self::Insert(text, held) => f
                 .debug_tuple("Insert")
                 .field(&ambre_core::Redacted::new(text))
+                .field(held)
                 .finish(),
             Self::Delete(count) => f.debug_tuple("Delete").field(count).finish(),
         }
     }
+}
+
+/// The marks of a text typed at the start of `typed` with marks held. `None`
+/// with none held: the text then takes those before it.
+fn marks_typed(marks: &[MarkedSpan], held: HeldMarks, typed: Span<Byte>) -> Option<MarkedSpan> {
+    if held.is_empty() {
+        return None;
+    }
+    let before = marks
+        .iter()
+        .find(|mark| mark.start < typed.start && typed.start <= mark.end)
+        .cloned()
+        .unwrap_or_default();
+    Some(MarkedSpan {
+        start: typed.start,
+        end: typed.end,
+        // Text typed after a call is no call, nor a reference.
+        call: None,
+        reference: None,
+        ..held_span(held, before)
+    })
+}
+
+/// Put `over` in place of the marks its range holds.
+fn lay_over(marks: &mut Vec<MarkedSpan>, over: MarkedSpan) {
+    let mut kept = Vec::with_capacity(marks.len() + 2);
+    for mark in marks.drain(..) {
+        let (start, end) = (mark.start, mark.end);
+        if start < over.start {
+            kept.push(MarkedSpan {
+                end: end.min(over.start),
+                ..mark.clone()
+            });
+        }
+        if end > over.end {
+            kept.push(MarkedSpan {
+                start: start.max(over.end),
+                ..mark
+            });
+        }
+    }
+    let at = kept.partition_point(|mark| mark.start < over.start);
+    if over.is_marked() {
+        kept.insert(at, over);
+    }
+    *marks = kept;
 }
 
 impl DraftBuffer {
@@ -109,7 +158,19 @@ impl DraftBuffer {
         block_id: &BlockId,
         pos: Pos<DocChar>,
     ) {
-        self.push(seq, *block_id, pos, Change::Insert(text.to_owned()));
+        self.push_held(seq, (text, HeldMarks::default()), block_id, pos);
+    }
+
+    /// [`Self::push_str`], of a text written with the marks pressed at the
+    /// caret (`PROSE-FEAT-523`).
+    pub(crate) fn push_held(
+        &mut self,
+        seq: ambre_core::Seq<crate::message::TextAck>,
+        (text, held): (&str, HeldMarks),
+        block_id: &BlockId,
+        pos: Pos<DocChar>,
+    ) {
+        self.push(seq, *block_id, pos, Change::Insert(text.to_owned(), held));
     }
 
     /// A deletion sent over `start..end` in `block_id`, acknowledged as
@@ -232,7 +293,7 @@ impl DraftBuffer {
         for edit in self.of(block) {
             let start = char_to_byte(&text, edit.at.as_axis::<ambre_core::Char>());
             match &edit.change {
-                Change::Insert(inserted) => text.insert_str(start.to_usize(), inserted),
+                Change::Insert(inserted, _) => text.insert_str(start.to_usize(), inserted),
                 Change::Delete(len) => {
                     let end = char_to_byte(&text, (edit.at + *len).as_axis::<ambre_core::Char>());
                     text.replace_range(Span::<Byte>::new(start, end).to_usize_range(), "");
@@ -256,8 +317,10 @@ impl DraftBuffer {
         for edit in self.of(block) {
             let start = char_to_byte(&text, edit.at.as_axis::<ambre_core::Char>());
             match &edit.change {
-                Change::Insert(inserted) => {
+                Change::Insert(inserted, held) => {
                     let n = Len::<Byte>::of(inserted.len());
+                    let typed = Span::<Byte>::from_len(start, n);
+                    let taken = marks_typed(&marks, *held, typed);
                     // A mark expands after its range: text typed at its end
                     // joins it, text typed at its start does not.
                     for mark in &mut marks {
@@ -267,6 +330,9 @@ impl DraftBuffer {
                         } else if mark.end >= start {
                             mark.end += n;
                         }
+                    }
+                    if let Some(taken) = taken {
+                        lay_over(&mut marks, taken);
                     }
                     text.insert_str(start.to_usize(), inserted);
                 }
@@ -300,7 +366,7 @@ impl DraftBuffer {
     pub fn delta(&self, block: BlockId) -> Delta<DocChar> {
         self.of(block)
             .map(|edit| match &edit.change {
-                Change::Insert(text) => {
+                Change::Insert(text, _) => {
                     Delta::<DocChar>::from_len(ambre_core::char_len(text).as_axis::<DocChar>())
                 }
                 Change::Delete(len) => Delta::<DocChar>::from_len(*len).reversed(),
@@ -314,7 +380,7 @@ impl DraftBuffer {
     pub fn to_doc(&self, block: BlockId, laid: Pos<RunChar>) -> Pos<DocChar> {
         let start = laid.as_axis::<DocChar>();
         self.of(block).fold(start, |at, edit| match &edit.change {
-            Change::Insert(text) if at > edit.at => {
+            Change::Insert(text, _) if at > edit.at => {
                 at + ambre_core::char_len(text).as_axis::<DocChar>()
             }
             Change::Delete(len) if at > edit.at => (at - *len).max(edit.at),
@@ -330,7 +396,7 @@ impl DraftBuffer {
             .of(block)
             .rev()
             .fold(offset, |at, edit| match &edit.change {
-                Change::Insert(text) if at > edit.at => {
+                Change::Insert(text, _) if at > edit.at => {
                     (at - ambre_core::char_len(text).as_axis::<DocChar>()).max(edit.at)
                 }
                 Change::Delete(len) if at > edit.at => at + *len,

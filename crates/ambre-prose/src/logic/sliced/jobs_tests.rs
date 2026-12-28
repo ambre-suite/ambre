@@ -335,6 +335,7 @@ fn a_stored_paste_lands_the_import_first() {
         text: String::new(),
         html: None,
         payload: Some(payload),
+        held: crate::message::HeldMarks::default(),
     });
     let [crate::message::MediaRequest::Upload { id, .. }] = state.take_media_requests()[..] else {
         panic!("one upload");

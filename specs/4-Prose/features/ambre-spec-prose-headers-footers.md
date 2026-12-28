@@ -79,6 +79,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-171` | `POST` | An alignment MUST be written into the configuration of the band the caret is in. | this spec section 3; this spec section 4 | `ambre_prose::logic::bands::tests::an_alignment_lands_on_the_band_named_and_on_no_other`; `ambre_prose::ui::input_tests::an_alignment_chord_aligns_the_band_that_holds_the_caret` -- from the chord, and the panel reads the alignment back | none | verified |
 | `PROSE-FEAT-285` | `POST` | An alignment MUST apply to its band on every page that band is drawn on. | this spec section 3; this spec section 4 | `ambre_prose::logic::bands::tests::an_alignment_applies_on_every_page_its_band_is_drawn_on` | none | verified |
 | `PROSE-FEAT-172` | `FRAME` | An alignment MUST NOT change the block's text, the paragraph styles inside it, or the alignment of any other band. | this spec section 3 | `ambre_prose::logic::bands::tests::an_alignment_lands_on_the_band_named_and_on_no_other` | none | verified |
+| `PROSE-UI-708` | `FAIL` | While the caret is in a band, Justify MUST be off under a name that says why. | this spec section 3; `PROSE-FEAT-171`; `CHROME-727` | `ambre_app::shell::prose_band::justify_says_why_it_is_off_in_a_header` -- wasm tier, from the chord and the palette; `ambre_prose::ui::why_off::tests::a_band_is_never_justified` | none | verified |
 
 ### 1.6 Enter and leave a band
 
@@ -104,12 +105,11 @@ status values are normative in `ambre-spec-template.md`.
   the pagination rows of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own: a header is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 51 `verified`.
-  `PROSE-FEAT-160` is compiler-held the day the command enum exists, because a nested content
-  command is a variant that is not there. `PROSE-FEAT-065`, `PROSE-FEAT-066` and `PROSE-FEAT-164`
-  are the three a two-peer test reaches without a page. Two peers whose clocks differ must render
-  one date, and two peers typing in one band must converge. The rows of section 1.6 and of the
-  panel start from the real press, menu row or key.
+* **Verification.** 52 `verified`. `PROSE-FEAT-160` is compiler-held the day the command enum
+  exists, because a nested content command is a variant that is not there. `PROSE-FEAT-065`,
+  `PROSE-FEAT-066` and `PROSE-FEAT-164` are the three a two-peer test reaches without a page. Two
+  peers whose clocks differ must render one date, and two peers typing in one band must converge.
+  The rows of section 1.6 and of the panel start from the real press, menu row or key.
 
 ---
 

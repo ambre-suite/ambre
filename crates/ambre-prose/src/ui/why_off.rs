@@ -24,6 +24,7 @@ const NO_FORMAT_OF_CELLS: TitleWords = words!("A format is copied from text, not
 const NO_FORMAT_OF_A_PICTURE: TitleWords =
     words!("A format is copied from text, not from a picture");
 const NO_JUSTIFIED_PICTURE: TitleWords = words!("A picture stands left, centred or right");
+const NO_JUSTIFIED_BAND: TitleWords = words!("A header or a footer stands left, centred or right");
 const NO_MARK_IN_CONTENTS: TitleWords =
     words!("The text of a table of contents comes from its headings");
 const NO_CONTENTS: TitleWords = words!("Put the caret in a table of contents first");
@@ -98,6 +99,7 @@ impl Place {
                 (self.block != Block::Contents).then_some(NO_CONTENTS)
             }
             c::JUSTIFY if on_picture => Some(NO_JUSTIFIED_PICTURE),
+            c::JUSTIFY if self.aside == Aside::Band => Some(NO_JUSTIFIED_BAND),
             c::COPY_FORMAT | c::PASTE_FORMAT if on_picture => Some(NO_FORMAT_OF_A_PICTURE),
             _ if c::mark_key(id).is_some() && self.block != Block::Plain => Some(if on_picture {
                 NO_TEXT

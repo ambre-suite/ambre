@@ -847,6 +847,13 @@ macro_rules! over {
 
 writes! { ids;
     InsertText => ProseInput::Text("my ".to_owned()),
+    InsertHeld => ProseCommand::InsertHeld {
+        block_id: ids.second,
+        pos: at(0),
+        text: "my ".to_owned(),
+        held: crate::message::HeldMarks::default()
+            .with(crate::message::mark::MarkRoot::Bold, Some(crate::message::MarkAction::Apply)),
+    },
     DeleteText => ProseKey::Backspace,
     DeleteRange => ProseKey::Backspace,
     JoinBlock => ProseCommand::JoinBlock {
@@ -1177,6 +1184,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
     use ProseCommand as C;
     Kind::Writes(match command {
         C::InsertText { .. } => Case::InsertText,
+        C::InsertHeld { .. } => Case::InsertHeld,
         C::DeleteText { .. } => Case::DeleteText,
         C::DeleteRange { .. } => Case::DeleteRange,
         C::JoinBlock { .. } => Case::JoinBlock,

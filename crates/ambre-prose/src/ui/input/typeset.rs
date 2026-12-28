@@ -6,9 +6,12 @@
 
 use crate::logic::layout::marked::{TextKind, kind_after};
 use crate::logic::typography::{Before, Form, Key};
+use crate::message::MarkAction;
 use crate::message::ProseCommand;
+use crate::message::mark::MarkRoot;
 use crate::ui::caret::Spot;
 use crate::ui::state::{ProseUiState, SendResult};
+use ambre_core::Flag as _;
 use ambre_core::index::Pos;
 use ambre_draw::Consumed;
 
@@ -128,10 +131,15 @@ impl ProseUiState {
         let Some(run) = self.run_of(block) else {
             return TextKind::Prose;
         };
+        let held = self.held_marks().of(MarkRoot::Code);
         if let Some(style) = run.style()
             && style.text_kind == TextKind::Code
         {
             return TextKind::Code;
+        }
+        // The mark pressed at the caret says it first (`PROSE-FEAT-523`).
+        if let Some(action) = held {
+            return TextKind::from_bool(action == MarkAction::Apply);
         }
         if self.provisional_run(block).is_some() {
             kind_after(run.marks(), before.end_byte())
