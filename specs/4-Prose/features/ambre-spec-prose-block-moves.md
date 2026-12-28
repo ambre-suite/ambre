@@ -21,6 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-702` | `OBS` | The two moves MUST be off, with their reason, in a header, in a footer, in a note and while the user suggests changes. | this spec section 4; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_block_moves_in_the_page_alone`; `ambre_prose::ui::block_handle::tests::no_handle_shows_where_no_block_moves`; `ambre_app::shell::prose_move::a_move_is_off_while_the_user_suggests` -- wasm tier | none | verified |
+| `PROSE-UI-717` | `OBS` | With no block on that side to go past, Move up or Move down MUST be off and say why, unless a move still waits for its layout. | this spec section 4; `PROSE-193` | `ambre_prose::ui::why_off::tests::a_block_moves_in_the_page_alone`; `ambre_app::shell::prose_move::a_move_past_an_end_is_off` -- wasm tier; `ambre_app::shell::prose_move::a_table_and_a_nested_item_know_their_ends` -- wasm tier | none | verified |
 
 ### 1.2 Move with a key
 
@@ -54,7 +55,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Budget.** none of its own. Each command is one edit of the document, and the place of the handle
   is read once a frame, inside the budgets of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none: the place of a block is sealed with the document (`ZK-001`).
-* **Verification.** 15 `verified`. The keys, the panel, the palette, the handle and its menu run on
+* **Verification.** 16 `verified`. The keys, the panel, the palette, the handle and its menu run on
   the wasm tier, from the press to the document. The rules of a move run on the host.
 
 ---

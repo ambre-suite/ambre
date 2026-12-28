@@ -31,6 +31,8 @@ const NO_PICTURE: TitleWords = words!("Select a picture first");
 const NO_FOOTNOTE_SUGGESTED: TitleWords = words!("Footnote: off while you suggest changes");
 const NO_REFERENCE_SUGGESTED: TitleWords = words!("Cross reference: off while you suggest changes");
 const NO_MOVE_SUGGESTED: TitleWords = words!("Move: off while you suggest changes");
+const NO_BLOCK_ABOVE: TitleWords = words!("Move up: nothing stands above");
+const NO_BLOCK_BELOW: TitleWords = words!("Move down: nothing stands below");
 const NO_BLOCK_DELETION_SUGGESTED: TitleWords =
     words!("Delete block: off while you suggest changes");
 const NO_DELETION_SUGGESTED: TitleWords = words!("Delete footnote: off while you suggest changes");
@@ -42,6 +44,16 @@ ambre_core::define_flag! {
         Apart,
         /// One merged cell.
         Whole,
+    }
+}
+
+ambre_core::define_flag! {
+    /// Whether a block stands on one side of the blocks a key moves.
+    pub enum Beyond {
+        /// One does, or the view waits for the layout of a move.
+        Block,
+        /// None does: a move that way changes nothing (`PROSE-UI-717`).
+        Nothing,
     }
 }
 
@@ -80,6 +92,8 @@ pub struct Place {
     pub block: Block,
     pub suggestion: CaretSuggestion,
     pub mode: EditMode,
+    /// Above, then below, the blocks a key moves.
+    pub beyond: (Beyond, Beyond),
 }
 
 impl Place {
@@ -130,7 +144,9 @@ impl Place {
             c::MOVE_UP | c::MOVE_DOWN | c::DELETE_BLOCK if self.aside != Aside::None => {
                 Some(NO_BLOCK_IN_A_BAND)
             }
-            c::MOVE_UP | c::MOVE_DOWN => suggesting.then_some(NO_MOVE_SUGGESTED),
+            c::MOVE_UP | c::MOVE_DOWN if suggesting => Some(NO_MOVE_SUGGESTED),
+            c::MOVE_UP => (self.beyond.0 == Beyond::Nothing).then_some(NO_BLOCK_ABOVE),
+            c::MOVE_DOWN => (self.beyond.1 == Beyond::Nothing).then_some(NO_BLOCK_BELOW),
             c::DELETE_BLOCK => suggesting.then_some(NO_BLOCK_DELETION_SUGGESTED),
             c::INSERT_REFERENCE => suggesting.then_some(NO_REFERENCE_SUGGESTED),
             _ if super::table_write::table_command(id).is_some() && !in_table => Some(NO_TABLE),
@@ -166,6 +182,7 @@ impl ProseUiState {
             block,
             suggestion: CaretSuggestion::from_bool(self.suggestion_at_caret().is_some()),
             mode: self.edit_mode,
+            beyond: self.beyond_blocks(),
         }
     }
 }

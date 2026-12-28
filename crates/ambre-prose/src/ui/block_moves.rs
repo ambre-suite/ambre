@@ -2,12 +2,15 @@
 //! (`features/ambre-spec-prose-block-moves.md section 4`).
 
 use ambre_core::index::Pos;
-use ambre_core::{Doc, Px};
+use ambre_core::{Doc, Flag as _, Px};
 
+use crate::logic::layout::run::Flow;
+use crate::logic::outcome::tree_id;
 use crate::message::{DocChar, MoveStep, ProseCommand};
 use crate::ui::band::ReadsOnly;
 use crate::ui::caret::Spot;
 use crate::ui::state::{ProseUiState, SendResult};
+use crate::ui::why_off::Beyond;
 
 /// A move asked for, and where the caret stood then. The next layout shows
 /// the caret in its new place.
@@ -70,6 +73,45 @@ impl ProseUiState {
             .object_selected
             .map(|object| (object.block(), Pos::<DocChar>::ZERO));
         object.map(|at| (at, at)).or_else(|| self.marks_spots())
+    }
+
+    /// Whether a block stands above, then below, the blocks a move takes: a
+    /// neighbour under the same parent, as the engine reads it (`PROSE-193`).
+    /// A move on its way hides both answers, so a fast second press is sent.
+    pub(super) fn beyond_blocks(&self) -> (Beyond, Beyond) {
+        let ends = self.held_blocks().and_then(|((a, _), (b, _))| {
+            let at = |block| {
+                let table = self.cell_place(block).map(|(table, ..)| table);
+                self.flow_index(&table.unwrap_or(tree_id(block)))
+            };
+            let (a, b) = (at(a)?, at(b)?);
+            Some((a.min(b), a.max(b)))
+        });
+        let (None, Some((first, last))) = (self.pulled.followed, ends) else {
+            return (Beyond::Block, Beyond::Block);
+        };
+        // The moved blocks share a parent at the least depth of the range.
+        let depth = std::iter::successors(Some(first), |at| Some(at.next()))
+            .take_while(|at| *at <= last)
+            .map(|at| self.depth_of(at))
+            .min()
+            .unwrap_or_default();
+        let deeper = |at: &Pos<Flow>| self.depth_of(*at) > depth;
+        let stands = |at: Option<Pos<Flow>>| {
+            let found = at.filter(|at| self.shaped.block(*at).is_some());
+            Beyond::from_bool(found.is_none_or(|at| self.depth_of(at) != depth))
+        };
+        let before = |from: Pos<Flow>| {
+            std::iter::successors(from.prev(), |at| at.prev()).find(|at| !deeper(at))
+        };
+        let top = if deeper(&first) {
+            before(first)
+        } else {
+            Some(first)
+        };
+        let after =
+            std::iter::successors(Some(last.next()), |at| Some(at.next())).find(|at| !deeper(at));
+        (stands(top.and_then(before)), stands(after))
     }
 
     /// A layout was taken: a caret that moved with its block comes back into

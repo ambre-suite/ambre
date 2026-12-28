@@ -9757,5 +9757,13 @@ msgid "No digit in the pattern. Write 0 or # where the number goes."
 msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."
 
 #: crates/ambre-prose/src/ui/why_off.rs
+msgid "Move down: nothing stands below"
+msgstr "Descendre : rien ne se trouve en dessous"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Move up: nothing stands above"
+msgstr "Monter : rien ne se trouve au-dessus"
+
+#: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move: off while you suggest changes"
 msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
