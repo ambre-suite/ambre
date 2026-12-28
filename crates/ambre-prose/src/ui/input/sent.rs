@@ -67,6 +67,7 @@ impl Sent {
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::InsertBlock { .. }
             | ProseCommand::DeleteBlock { .. }
+            | ProseCommand::DeleteBlocks { .. }
             | ProseCommand::InsertTable { .. }
             | ProseCommand::PickTable { .. }
             | ProseCommand::DeleteTable { .. }

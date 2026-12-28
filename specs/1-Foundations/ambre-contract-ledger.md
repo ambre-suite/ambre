@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7879 rows: 7492 shipped, of which 19 loose. 387 unbuilt.**
+**7886 rows: 7499 shipped, of which 19 loose. 387 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2799 | 936 | 1290 | 1648 | 800 | 7473 |
+| `verified` | 2799 | 936 | 1290 | 1655 | 800 | 7480 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 151 | 42 | 29 | 15 | 150 | 387 |
@@ -151,7 +151,7 @@
 | `ambre-spec-toile-viewport.md` | 51 | 49 | 49 |  | 2 |
 | `ambre-spec-toile-z-order.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-prose-schema.md` | 49 | 49 | 49 |  |  |
-| `ambre-spec-prose-block-moves.md` | 7 | 7 | 7 |  |  |
+| `ambre-spec-prose-block-moves.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-prose-clipboard.md` | 58 | 58 | 58 |  |  |
 | `ambre-spec-prose-code-blocks.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-prose-comments.md` | 55 | 55 | 55 |  |  |
@@ -289,7 +289,7 @@
 | `ambre-spec-presence.md` | PRESENCE-001..018 |
 | `ambre-spec-profile.md` | PROFILE-001..012 |
 | `ambre-spec-prose-accessibility.md` | PROSE-UI-066..069,077..081 |
-| `ambre-spec-prose-block-moves.md` | PROSE-192..195; PROSE-UI-700..702 |
+| `ambre-spec-prose-block-moves.md` | PROSE-192..197; PROSE-UI-700..707 |
 | `ambre-spec-prose-clipboard.md` | PROSE-157,163; PROSE-FEAT-460; PROSE-UI-013,040..044,105..112,219..227,234..235,237..240,249,511..516,518..519,521..532,541..545 |
 | `ambre-spec-prose-code-blocks.md` | PROSE-FEAT-503..505,515; PROSE-IO-194..195; PROSE-UI-652..656,676..679,681,683 |
 | `ambre-spec-prose-comments.md` | PROSE-FEAT-001,009,075..081,185..204,279,295..297,358,502,506,514; PROSE-UI-049..050,144,231..232,412,657..667,684 |

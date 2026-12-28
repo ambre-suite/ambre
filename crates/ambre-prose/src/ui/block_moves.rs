@@ -6,6 +6,7 @@ use ambre_core::{Doc, Px};
 
 use crate::message::{DocChar, MoveStep, ProseCommand};
 use crate::ui::band::ReadsOnly;
+use crate::ui::caret::Spot;
 use crate::ui::state::{ProseUiState, SendResult};
 
 /// A move asked for, and where the caret stood then. The next layout shows
@@ -14,6 +15,12 @@ use crate::ui::state::{ProseUiState, SendResult};
 pub(crate) struct Followed {
     /// The top of the caret, from the top of the column.
     from: Px<Doc>,
+}
+
+impl From<Px<Doc>> for Followed {
+    fn from(from: Px<Doc>) -> Self {
+        Self { from }
+    }
 }
 
 impl ProseUiState {
@@ -28,11 +35,7 @@ impl ProseUiState {
         if self.band.access == ReadsOnly::Reads {
             return;
         }
-        let picture = self
-            .selected_picture()
-            .map(|picture| (picture.block, Pos::<DocChar>::ZERO));
-        let Some((anchor, focus)) = picture.map(|at| (at, at)).or_else(|| self.marks_spots())
-        else {
+        let Some((anchor, focus)) = self.held_blocks() else {
             return;
         };
         let sent = send(ProseCommand::MoveSelection {
@@ -43,6 +46,30 @@ impl ProseUiState {
         if sent.accepted() {
             self.pulled.followed = self.caret_span().map(|(from, _)| Followed { from });
         }
+    }
+
+    /// Delete the block of the caret, the selected picture, or every block the
+    /// selection touches, with the blocks under them (`PROSE-UI-705`).
+    pub(crate) fn delete_blocks(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) {
+        if self.band.access == ReadsOnly::Reads {
+            return;
+        }
+        let Some((anchor, focus)) = self.held_blocks() else {
+            return;
+        };
+        if send(ProseCommand::DeleteBlocks { anchor, focus }).accepted() {
+            self.picture_selected = None;
+            self.cell_pick = None;
+            self.set_caret(anchor);
+        }
+    }
+
+    /// The two ends of what a command on blocks acts on.
+    fn held_blocks(&self) -> Option<(Spot, Spot)> {
+        let picture = self
+            .selected_picture()
+            .map(|picture| (picture.block, Pos::<DocChar>::ZERO));
+        picture.map(|at| (at, at)).or_else(|| self.marks_spots())
     }
 
     /// A layout was taken: a caret that moved with its block comes back into

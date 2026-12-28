@@ -2113,6 +2113,10 @@ msgstr "Supprimer le message"
 msgid "Delete picture"
 msgstr "Supprimer l'image"
 
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete block"
+msgstr "Supprimer le bloc"
+
 #: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete row"
 msgstr "Supprimer la ligne"
@@ -9140,6 +9144,13 @@ msgstr "Placez d'abord le curseur dans une suggestion"
 
 msgid "A format is copied from text, not from cells"
 msgstr "Une mise en forme se copie depuis du texte, pas depuis des cellules"
+
+msgid "Delete block: off while you suggest changes"
+msgstr "Supprimer le bloc : indisponible pendant que vous suggérez des modifications"
+
+#: crates/ambre-prose/src/chrome/block_handle.rs
+msgid "Block: drag to move, press for the menu"
+msgstr "Bloc : glisser pour déplacer, appuyer pour le menu"
 
 msgid "Delete footnote: off while you suggest changes"
 msgstr "Supprimer la note : désactivé pendant que vous suggérez des modifications"

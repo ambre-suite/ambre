@@ -80,6 +80,10 @@ mod prose_file_drop;
 #[cfg(test)]
 #[path = "prose_find_tests.rs"]
 mod prose_find;
+/// The browser-tier tests of the handle beside a block.
+#[cfg(test)]
+#[path = "prose_handle_tests.rs"]
+mod prose_handle;
 /// The browser-tier tests of the headings list of Prose.
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]

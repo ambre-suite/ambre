@@ -324,6 +324,7 @@ impl ProseView {
         self.take_table_pick();
         self.take_slash_pick();
         self.take_file_drag();
+        self.take_handle();
     }
 
     /// Act on what the panel or the popover asked for. An intent that waits

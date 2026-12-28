@@ -224,7 +224,7 @@ impl ProseUiState {
     }
 
     /// The spot of a caret with no selection.
-    fn caret_spot(&self) -> Option<Spot> {
+    pub(super) fn caret_spot(&self) -> Option<Spot> {
         if self.selection().is_some() {
             return None;
         }

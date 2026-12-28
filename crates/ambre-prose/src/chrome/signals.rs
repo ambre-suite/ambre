@@ -148,6 +148,12 @@ pub struct ProseSignals {
     /// The steps of a drag of files over the page, in order, until the view
     /// drains them (`PROSE-UI-599`).
     pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
+    /// The handle beside the block under the pointer (`PROSE-UI-703`).
+    pub handle: RwSignal<Option<crate::ui::block_handle::ShownHandle>>,
+    /// The steps of the pointer on that handle, until the view drains them.
+    pub handle_steps: RwSignal<Vec<crate::ui::block_handle::HandleStep>>,
+    /// Whether the menu that opens is the one of a block (`PROSE-UI-705`).
+    pub menu_kind: RwSignal<super::MenuKind>,
     /// The size the open picker shows, which Enter takes. `None` while no
     /// picker is drawn (`PROSE-UI-501`).
     pub picker_size: RwSignal<
@@ -293,6 +299,9 @@ impl ProseSignals {
             ref_targets: RwSignal::new(None),
             ref_pick: RwSignal::new(None),
             file_drag: RwSignal::new(Vec::new()),
+            handle: RwSignal::new(None),
+            handle_steps: RwSignal::new(Vec::new()),
+            menu_kind: RwSignal::new(super::MenuKind::Page),
             picker_size: RwSignal::new(None),
             place: RwSignal::new(crate::ui::why_off::Place::default()),
             table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),

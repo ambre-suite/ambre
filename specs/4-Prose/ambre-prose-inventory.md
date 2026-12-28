@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `prose-block-moves` | A key moves the paragraph, the item, the picture or the table of the caret past the block before it or after it. | implemented | 7 |  |
+| `prose-block-moves` | A key moves the paragraph, the item, the picture or the table of the caret past the block before it or after it. | implemented | 14 |  |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
 | `prose-code-blocks` | A code block names its language at its top left. | implemented | 17 |  |
 | `prose-comments` | A discussion attached to a passage of the text. | implemented | 55 |  |
@@ -52,4 +52,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**36 features: 31 implemented, 4 partial, 1 design-only. 1614 contract rows, 0 loose.**
+**36 features: 31 implemented, 4 partial, 1 design-only. 1621 contract rows, 0 loose.**

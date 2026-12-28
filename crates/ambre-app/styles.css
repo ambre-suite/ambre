@@ -1633,6 +1633,48 @@ button.ambre-code-name:focus-visible {
     height: 1em;
 }
 
+/* The handle beside the block under the pointer (`PROSE-UI-703`). It lies on
+   the paper, which no theme changes. A finger has no pointer to rest, so a
+   touch screen shows none: its panel holds the same moves. */
+.ambre-block-handle {
+    position: fixed;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--prose-ink);
+    opacity: 0.7;
+    cursor: grab;
+    touch-action: none;
+}
+
+.ambre-block-handle:hover,
+.ambre-block-handle:active {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    opacity: 1;
+}
+
+.ambre-block-handle:active {
+    cursor: grabbing;
+}
+
+.ambre-block-handle svg {
+    width: 14px;
+    height: 14px;
+}
+
+@media (hover: none) {
+    .ambre-block-handle {
+        display: none;
+    }
+}
+
 .ambre-code-list {
     position: fixed;
     z-index: 900;

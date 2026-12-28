@@ -3,7 +3,8 @@
 **Type:** Vertical (feature)
 
 > A key moves the paragraph, the item, the picture or the table of the caret past the block before
-> it or after it. One undo puts it back.
+> it or after it. A handle in the margin drags a block anywhere in the page, and a press on it opens
+> the menu of the block. One undo puts it back.
 
 The levels of a list belong to `features/ambre-spec-prose-lists.md`. The rows and the columns of a
 table belong to `features/ambre-spec-prose-table-configuration.md`.
@@ -19,7 +20,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-702` | `OBS` | The two moves MUST be off, with their reason, in a header, in a footer, in a note and while the user suggests changes. | this spec section 4; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_block_moves_in_the_page_alone`; `ambre_app::shell::prose_move::a_move_is_off_while_the_user_suggests` -- wasm tier | none | verified |
+| `PROSE-UI-702` | `OBS` | The two moves MUST be off, with their reason, in a header, in a footer, in a note and while the user suggests changes. | this spec section 4; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_block_moves_in_the_page_alone`; `ambre_prose::ui::block_handle::tests::no_handle_shows_where_no_block_moves`; `ambre_app::shell::prose_move::a_move_is_off_while_the_user_suggests` -- wasm tier | none | verified |
 
 ### 1.2 Move with a key
 
@@ -32,11 +33,28 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-195` | `POST` | A move of a list item MUST take the items nested under it. | this spec section 3 | `ambre_prose::logic::block_moves::tests::an_item_takes_its_items_along` | none | verified |
 | `PROSE-193` | `FRAME` | With no block on that side, or in a header, a footer or a note, a move MUST NOT write anything. | this spec section 3 | `ambre_prose::logic::block_moves::tests::a_block_at_the_end_stays`; `ambre_prose::logic::block_moves::tests::a_header_and_a_suggestion_move_nothing` | none | verified |
 
-* **Budget.** none of its own. A move is one edit of the document, inside the budgets of
-  `ambre-spec-budgets.md section 1`.
+### 1.3 Move with the handle
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-703` | `POST` | A pointer at rest on a block of the page MUST show the handle of that block in the left margin, to a user who can write. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_handle_stands_beside_the_block_under_the_pointer`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_prose::ui::block_handle::tests::a_tall_block_keeps_its_handle_in_view`; `ambre_app::shell::prose_handle::the_handle_follows_the_pointer` -- wasm tier; `ambre_app::shell::prose_handle::a_reader_sees_no_handle` -- wasm tier | none | verified |
+| `PROSE-UI-704` | `POST` | A drag of the handle MUST move its block to the gap the line shows, at the release. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_dropped_block_goes_to_the_nearest_gap`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_app::shell::prose_handle::a_drag_moves_the_block` -- wasm tier | none | verified |
+| `PROSE-UI-707` | `POST` | A block held near an edge of the window MUST scroll the page. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_block_held_at_an_edge_scrolls_the_page`; `ambre_app::shell::prose_handle::a_drag_at_the_edge_scrolls_the_page` -- wasm tier | none | verified |
+| `PROSE-UI-706` | `FRAME` | A drag ended by Escape, or by the browser, MUST NOT write anything. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_drag_given_up_writes_nothing`; `ambre_app::shell::prose_handle::escape_ends_a_drag` -- wasm tier | none | verified |
+
+### 1.4 Act on a block from its menu
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-705` | `POST` | A press on the handle MUST open a menu whose commands act on its whole block. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_menu_acts_on_the_whole_block`; `ambre_app::shell::prose_handle::a_press_opens_the_menu_of_the_block` -- wasm tier; `ambre_app::shell::prose_handle::the_page_keeps_its_own_menu` -- wasm tier | none | verified |
+| `PROSE-196` | `POST` | A deletion of blocks MUST take every block of the selection, with the items nested in them, as one undo step. | this spec section 3 | `ambre_prose::logic::block_moves::tests::the_blocks_of_a_selection_are_deleted_as_one` | none | verified |
+| `PROSE-197` | `FRAME` | In a header, or while the user suggests changes, a deletion of blocks MUST NOT write anything. | this spec section 3 | `ambre_prose::logic::block_moves::tests::a_header_and_a_suggestion_delete_nothing` | none | verified |
+
+* **Budget.** none of its own. Each command is one edit of the document, and the place of the handle
+  is read once a frame, inside the budgets of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none: the place of a block is sealed with the document (`ZK-001`).
-* **Verification.** 7 `verified`. The chords, the panel and the palette run on the wasm tier, from
-  the key or the press to the document. The rules of a move run on the host.
+* **Verification.** 14 `verified`. The keys, the panel, the palette, the handle and its menu run on
+  the wasm tier, from the press to the document. The rules of a move run on the host.
 
 ---
 
@@ -74,7 +92,17 @@ pub enum MoveStep {
 4. the next layout shows the caret in its new place, and the page follows it (`PROSE-UI-701`).
 
 **Code:** `crates/ambre-prose/src/logic/block_moves.rs` holds the move.
-`crates/ambre-prose/src/ui/block_moves.rs` holds what the keys ask for.
+`crates/ambre-prose/src/ui/block_moves.rs` holds what the keys ask for, and
+`crates/ambre-prose/src/ui/block_handle.rs` the handle and its drag.
+
+---
+
+**The deletion.** `DeleteBlocks` hides each block of the selection, as `DeleteBlock` hides one, in
+one commit (`PROSE-196`). A document left with no block takes an empty paragraph, so the caret has a
+place.
+
+**The drag.** The view alone holds the dragged block. The release sends one `MoveBlock`, which
+names the block to go after. A drag given up has nothing to take back (`PROSE-UI-706`).
 
 ---
 
@@ -85,8 +113,18 @@ pub enum MoveStep {
 | Alt+Shift+Up, Alt+Shift+Down | the block goes up or down one place, and the caret goes with it (`PROSE-UI-700`) |
 | Move up, Move down, in the Actions section of the panel | the same (`PROSE-UI-700`) |
 | Move up, Move down, in the palette | the same (`PROSE-UI-700`) |
+| the pointer over a block | the handle stands in the margin, beside the first line in view (`PROSE-UI-703`) |
+| a drag of the handle | the block fades, a line shows its place, and the release moves it there (`PROSE-UI-704`) |
+| a drag held near an edge of the window | the page scrolls (`PROSE-UI-707`) |
+| Escape, during a drag | the block stays where it was (`PROSE-UI-706`) |
+| a press on the handle | the block is selected, and its menu opens: Move up, Move down, Copy, Delete block (`PROSE-UI-705`) |
 
-On a phone, the panel is a sheet at the bottom of the screen, and its Actions hold the two moves.
+A nested item has no handle of its own: the one of its top item stands beside it, and takes the whole
+item. The place that leaves a block where it is shows no line. Typing hides the handle until the
+pointer moves.
+
+A touch screen shows no handle, for a finger does not rest over the text. On a phone, the panel is a
+sheet at the bottom of the screen, and its Actions hold the two moves.
 
 ---
 
@@ -95,11 +133,12 @@ On a phone, the panel is a sheet at the bottom of the screen, and its Actions ho
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
 | An item moves among the items of its parent | the first nested item goes out to the level above | a move would change the level of an item, which Tab does (`features/ambre-spec-prose-lists.md`) |
+| The line and the faded block show a drag | a copy of the block under the pointer | the copy would cover the line that shows the place |
+| A nested item goes with its top item | a drop inside a list | the drop would need a level, which Tab gives |
 | A move is off while the user suggests changes | a suggested move | a suggestion marks text, and a move changes none |
 
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **No handle in the margin drags the block.** It is on the roadmap, as the
-  `A block moves by a handle` Story (`ambre-roadmap.md`).
+Nothing.

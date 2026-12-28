@@ -31,6 +31,8 @@ const NO_PICTURE: TitleWords = words!("Select a picture first");
 const NO_FOOTNOTE_SUGGESTED: TitleWords = words!("Footnote: off while you suggest changes");
 const NO_REFERENCE_SUGGESTED: TitleWords = words!("Cross reference: off while you suggest changes");
 const NO_MOVE_SUGGESTED: TitleWords = words!("Move: off while you suggest changes");
+const NO_BLOCK_DELETION_SUGGESTED: TitleWords =
+    words!("Delete block: off while you suggest changes");
 const NO_DELETION_SUGGESTED: TitleWords = words!("Delete footnote: off while you suggest changes");
 
 ambre_core::define_flag! {
@@ -125,8 +127,11 @@ impl Place {
             }
             c::INSERT_TABLE => in_table.then_some(NO_TABLE_IN_A_CELL),
             c::FOOTNOTE => suggesting.then_some(NO_FOOTNOTE_SUGGESTED),
-            c::MOVE_UP | c::MOVE_DOWN if self.aside != Aside::None => Some(NO_BLOCK_IN_A_BAND),
+            c::MOVE_UP | c::MOVE_DOWN | c::DELETE_BLOCK if self.aside != Aside::None => {
+                Some(NO_BLOCK_IN_A_BAND)
+            }
             c::MOVE_UP | c::MOVE_DOWN => suggesting.then_some(NO_MOVE_SUGGESTED),
+            c::DELETE_BLOCK => suggesting.then_some(NO_BLOCK_DELETION_SUGGESTED),
             c::INSERT_REFERENCE => suggesting.then_some(NO_REFERENCE_SUGGESTED),
             _ if super::table_write::table_command(id).is_some() && !in_table => Some(NO_TABLE),
             c::TABLE_UNMERGE => (self.merged == Merged::Apart).then_some(NO_MERGE),

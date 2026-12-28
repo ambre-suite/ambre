@@ -34,7 +34,7 @@ pub enum FileDrag {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct FilePlace {
     pub place: DropPlace,
-    page: Pos<Page>,
+    pub(super) page: Pos<Page>,
     /// The line, from the top of the body of `page`.
     y: Px<Doc>,
 }
@@ -66,7 +66,7 @@ impl ProseUiState {
     }
 
     /// The gap between two blocks nearest to a canvas point.
-    fn file_place_at(&self, at: Point<Px<View>>) -> Option<FilePlace> {
+    pub(super) fn file_place_at(&self, at: Point<Px<View>>) -> Option<FilePlace> {
         let DocPos::OnPage {
             page, y_in_page, ..
         } = self.column.screen_to_doc(&self.viewport, at)
@@ -81,11 +81,7 @@ impl ProseUiState {
             .last()
             .or(pieces.first())?;
         let block = self.shaped.block(under.index)?;
-        let nested = |index: Pos<Flow>| {
-            let id = self.shaped.block(index).map(|block| block.block_id);
-            id.and_then(|id| self.shaped.markers.get(&id))
-                .is_some_and(|(_, mark)| !mark.depth.is_zero())
-        };
+        let nested = |index| self.nests(index);
         let top = under.fragment.top;
         let middle = top + under.fragment.height / 2.0;
         // A block cut by a page has one of its two gaps on this page at most.
@@ -114,8 +110,16 @@ impl ProseUiState {
         })
     }
 
-    /// Draw the line over the pages, in the column's space.
+    /// Whether the block at `index` is an item nested in another one.
+    pub(super) fn nests(&self, index: Pos<Flow>) -> bool {
+        let id = self.shaped.block(index).map(|block| block.block_id);
+        id.and_then(|id| self.shaped.markers.get(&id))
+            .is_some_and(|(_, mark)| !mark.depth.is_zero())
+    }
+
+    /// Draw the line over the pages, and the veil of a dragged block, in the column's space.
     pub(crate) fn paint_file_place<S: DrawSurface>(&self, surface: &mut S, palette: &PagePalette) {
+        self.paint_block_veil(surface, palette);
         let Some(at) = self.file_place else {
             return;
         };

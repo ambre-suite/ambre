@@ -43,6 +43,12 @@ impl ProseView {
         self.take_asked();
         if let InputEvent::PointerMove { at } | InputEvent::PointerDown { at, .. } = ev {
             self.pointer = Some(*at);
+            self.session.pointed = Some(*at);
+        }
+        if matches!(ev, InputEvent::PointerDown { .. }) {
+            self.annotations
+                .menu_kind
+                .set(ambre_prose::chrome::MenuKind::Page);
         }
         match ev {
             // A wheel held with `Ctrl`, a trackpad pinch included, zooms about
@@ -134,6 +140,10 @@ impl ProseView {
                     self.annotations
                         .page_setup
                         .set(ambre_prose::ui::panel::PageSetup::Closed);
+                }
+                // Typing hides the handle until the pointer moves.
+                if matches!(input, ProseInput::Key { .. } | ProseInput::Text(_)) {
+                    self.session.pointed = None;
                 }
                 let start = super::super::probe::now();
                 let (outbox, document_id) = (&mut self.outbox, self.document_id);

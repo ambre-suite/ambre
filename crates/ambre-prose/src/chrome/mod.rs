@@ -14,6 +14,9 @@ mod cell_bar;
 /// The files dropped on the page.
 mod file_drop;
 pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries};
+/// The handle beside a block.
+mod block_handle;
+pub use block_handle::{ProseBlockHandle, ProseBlockHandleProps};
 /// The name over each code block, and the list of languages.
 mod code_names;
 /// The find panel of the page, and the command each of its asks becomes.
@@ -60,7 +63,9 @@ mod text_bar;
 pub use cell_bar::{quick_entries, quick_focus};
 pub use file_drop::{DroppedFiles, dragged_picture, drop_command};
 pub use handler::ProseHandler;
-pub use menu::{MenuSelection, cell_entries, context_entries, note_entries, page_entries};
+pub use menu::{
+    MenuKind, MenuSelection, cell_entries, context_entries, note_entries, page_entries,
+};
 pub use notify::{notify_event, offer_undo};
 pub use panel::prose_panel;
 pub use panel_contents::{ProseContentsHint, ProseContentsHintProps};
