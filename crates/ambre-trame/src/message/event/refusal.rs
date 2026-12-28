@@ -50,6 +50,10 @@ pub enum TrameRefusal {
     FilterOffScreen,
     /// The column holds no data to filter.
     NothingToFilter,
+    /// A sort finds fewer than two rows with content (`TRAME-435`).
+    NothingToSort,
+    /// The selection holds no merged cell to split (`TRAME-435`).
+    NothingToSplit,
     /// The sheet holds as many filter views as it keeps.
     TooManyFilterViews,
     /// The sheet holds as many charts and pictures as a sheet reads.
@@ -104,6 +108,10 @@ impl std::fmt::Display for TrameRefusal {
             Self::LinesMoved => f.write_str(ambre_commands::tr!(
                 "a collaborator changed those rows or columns first: nothing was written"
             )),
+            Self::NothingToSort => f.write_str(ambre_commands::tr!(
+                "there is nothing to sort: select two rows or more that hold data"
+            )),
+            Self::NothingToSplit => f.write_str(ambre_commands::tr!("no selected cell is merged")),
             Self::LastSheet => f.write_str(ambre_commands::tr!(
                 "a workbook must keep at least one sheet"
             )),

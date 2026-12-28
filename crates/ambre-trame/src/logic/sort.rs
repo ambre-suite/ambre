@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::logic::formula::identity::{AxisEdit, LineEdit};
+use crate::message::TrameRefusal;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos, Span};
 
@@ -50,7 +51,7 @@ impl TrameState {
             return TrameOutcome::display_only(vec![]);
         }
         let Some(rows) = self.sortable_rows(rect, header_rows(header)) else {
-            return TrameOutcome::display_only(vec![]);
+            return super::filter_views::refused(TrameRefusal::NothingToSort);
         };
 
         // Key each sortable row by its uid and the evaluated value of its sort
@@ -125,7 +126,7 @@ impl TrameState {
             return TrameOutcome::display_only(vec![]);
         }
         let Some(rows) = self.sortable_rows(rect, header_rows(header)) else {
-            return TrameOutcome::display_only(vec![]);
+            return super::filter_views::refused(TrameRefusal::NothingToSort);
         };
 
         // Key each sortable row by its uid and the evaluated value in every sort

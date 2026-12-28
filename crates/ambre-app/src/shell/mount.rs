@@ -161,6 +161,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         look: grid_look,
         active_sheet,
         filter_active,
+        place: trame_place,
         find: find_trame,
         view_cmd: trame_view_cmd,
         cover: _,
@@ -332,7 +333,16 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         let commands = CommandPath {
             handler,
             current_doc,
-            access: app_root::page_access(booted, prose_signals),
+            access: app_root::page_access(
+                booted,
+                prose_signals,
+                trame_chrome::Reads {
+                    place: trame_place,
+                    history: trame_toggles,
+                    setup: sheet_setup,
+                    style: style_state,
+                },
+            ),
             to_logic: to_logic.clone(),
             canvas: StoredValue::new_local(None),
             clipboard_paste,

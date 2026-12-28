@@ -51,6 +51,9 @@ pub struct TrameSignals {
     pub active_sheet: RwSignal<Id<ambre_core::id::Sheet>>,
     /// Whether a filter is active on the sheet.
     pub filter_active: RwSignal<crate::chrome::SheetFilter>,
+    /// What the commands of the sheet depend on, which says why one is off
+    /// (`CHROME-727`).
+    pub place: RwSignal<crate::ui::why_off::Place>,
     /// The find counters.
     pub find: ambre_chrome::FindPort,
     /// A command the view performs itself, set by the command handler.

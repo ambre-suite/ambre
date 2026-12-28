@@ -519,6 +519,17 @@ pub fn margin_choice(margins: crate::message::PageMargins) -> Option<StaticKey<C
     .find_map(|(m, id)| (m == margins).then_some(id))
 }
 
+/// The commands that give the paper, the orientation and the margins `page`
+/// already has (`TRAME-UI-346`).
+#[must_use]
+pub fn page_choices(page: crate::message::PageSetup) -> [Option<StaticKey<Commands>>; 3] {
+    [
+        Some(paper_choice(page.paper)),
+        Some(orientation_choice(page.orientation)),
+        margin_choice(page.margins),
+    ]
+}
+
 /// The axis a group of the rows and columns section edits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Axis {

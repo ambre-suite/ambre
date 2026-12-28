@@ -119,6 +119,14 @@ msgstr "Fait une note de chaque ligne"
 msgid "New slide"
 msgstr "Nouvelle diapositive"
 
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "No row or column is frozen"
+msgstr "Aucune ligne ni colonne n'est figée"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "no selected cell is merged"
+msgstr "aucune cellule sélectionnée n'est fusionnée"
+
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "Nothing to paste: no text and no picture was found."
 msgstr "Rien à coller : aucun texte et aucune image trouvés."
@@ -187,6 +195,18 @@ msgstr "Au milieu"
 msgid "At the end"
 msgstr "À la fin"
 
+#: crates/ambre-trame/src/chrome/icons.rs
+msgid "Select a cell with a number first"
+msgstr "Sélectionnez d'abord une cellule qui contient un nombre"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "Select a chart first"
+msgstr "Sélectionnez d'abord un graphique"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "Select a merged cell first"
+msgstr "Sélectionnez d'abord une cellule fusionnée"
+
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Select cells of two columns or more first"
 msgstr "Sélectionnez d'abord des cellules de deux colonnes ou plus"
@@ -211,9 +231,37 @@ msgstr "Ordre de tri"
 msgid "Spread out"
 msgstr "Répartis"
 
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The cell holds no link"
+msgstr "La cellule ne contient aucun lien"
+
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "The frame gives this element its place. Drag it to change the order."
 msgstr "Le cadre donne sa place à cet élément. Faites-le glisser pour changer l’ordre."
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The link of the cell is its text"
+msgstr "Le lien de la cellule est son texte"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The link of the cell opens no page"
+msgstr "Le lien de la cellule n'ouvre aucune page"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet has no filter"
+msgstr "La feuille n'a pas de filtre"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet holds no chart"
+msgstr "La feuille ne contient aucun graphique"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet holds no other chart"
+msgstr "La feuille ne contient aucun autre graphique"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "there is nothing to sort: select two rows or more that hold data"
+msgstr "il n'y a rien à trier : sélectionnez au moins deux lignes qui contiennent des données"
 
 #: crates/ambre-toile/src/ui/combine.rs
 msgid "Unite"

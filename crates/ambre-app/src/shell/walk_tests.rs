@@ -340,7 +340,7 @@ fn pressed(el: &web_sys::HtmlElement) -> bool {
 
 /// Whether `el` states the choice made, whose press changes nothing by right.
 fn chosen(el: &web_sys::HtmlElement) -> bool {
-    el.matches("[role=radio][aria-checked=true], .ambre-select-option[aria-selected=true]")
+    el.matches("[aria-checked=true]:is([role=radio], [role=option]), .ambre-select-option[aria-selected=true]")
         .unwrap()
 }
 

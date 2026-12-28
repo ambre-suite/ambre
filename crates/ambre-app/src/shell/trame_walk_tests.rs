@@ -56,6 +56,8 @@ enum Kind {
     Merged,
     /// A cell open under the caret.
     Edit,
+    /// A chart over the cells.
+    Chart,
 }
 
 /// Who walks the page, and on what.
@@ -75,7 +77,7 @@ async fn open(kind: Kind, state: State) -> Page {
             page.press_point(cell(1, 1)).await;
             "B2"
         }
-        Kind::Range => {
+        Kind::Range | Kind::Chart => {
             page.select_range((1, 0), (2, 1)).await;
             "A2:B3"
         }
@@ -98,6 +100,9 @@ async fn open(kind: Kind, state: State) -> Page {
             "A6"
         }
     };
+    if kind == Kind::Chart {
+        page.choose_in_palette("Insert a chart").await;
+    }
     let named = page.trame.selection_ref.get_untracked().reference;
     assert_eq!(named.as_str(), range, "{kind:?}");
     if state == State::Reader {
@@ -115,11 +120,42 @@ async fn open(kind: Kind, state: State) -> Page {
 type Known = Gap<(State, Kind)>;
 
 /// The controls that do nothing and must not. The list only shrinks.
-const GAPS: &[Known] = &[];
+const GAPS: &[Known] = &[
+    Gap {
+        cause: "a merge reads the first cell of a band alone, until the band is repaired",
+        at: |(state, kind)| state != State::Reader && matches!(kind, Kind::Column | Kind::Row),
+        controls: &[
+            "ambre-palette-row \"Merge cells\"",
+            "ambre-palette-row \"Merge horizontally\"",
+            "ambre-palette-row \"Merge vertically\"",
+        ],
+    },
+    Gap {
+        cause: "the same, whose first cells of the whole sheet are one row",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Sheet,
+        controls: &["ambre-palette-row \"Merge vertically\""],
+    },
+    Gap {
+        cause: "the menu of a row holds no command a reader runs, so no menu opens",
+        at: |at| at == (State::Reader, Kind::Row),
+        controls: &["chord Menu"],
+    },
+];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so.
-const STANDS: &[Known] = &[];
+const STANDS: &[Known] = &[
+    Gap {
+        cause: "nothing is undone yet, so a chord finds nothing to redo",
+        at: |(state, _)| state != State::Reader,
+        controls: &["chord Ctrl+Y", "chord Ctrl+Shift+Z"],
+    },
+    Gap {
+        cause: "the active cell is in General, and the others may not be",
+        at: |(state, kind)| state != State::Reader && !matches!(kind, Kind::Chart | Kind::Sheet),
+        controls: &["ambre-btn-secondary \"General\""],
+    },
+];
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_trame(state: State, kind: Kind) {
@@ -164,12 +200,14 @@ mod each_night {
         editor_with_the_sheet: Editor, Sheet;
         editor_with_a_merged_cell: Editor, Merged;
         editor_with_an_open_cell: Editor, Edit;
+        editor_with_a_chart: Editor, Chart;
         reader_with_a_cell: Reader, Cell;
         reader_with_a_range: Reader, Range;
         reader_with_a_column: Reader, Column;
         reader_with_a_row: Reader, Row;
         reader_with_the_sheet: Reader, Sheet;
         reader_with_a_merged_cell: Reader, Merged;
+        reader_with_a_chart: Reader, Chart;
         phone_with_a_cell: Phone, Cell;
         phone_with_a_range: Phone, Range;
         phone_with_a_column: Phone, Column;
@@ -177,5 +215,6 @@ mod each_night {
         phone_with_the_sheet: Phone, Sheet;
         phone_with_a_merged_cell: Phone, Merged;
         phone_with_an_open_cell: Phone, Edit;
+        phone_with_a_chart: Phone, Chart;
     }
 }

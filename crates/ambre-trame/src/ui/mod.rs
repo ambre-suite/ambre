@@ -66,6 +66,8 @@ pub mod validation_form_state;
 pub mod view;
 /// The form state of the filter views of the context panel.
 pub mod view_form_state;
+/// Why a command cannot run on the selection as it stands.
+pub mod why_off;
 
 pub use grid::TrameUiState;
 #[cfg(target_arch = "wasm32")]

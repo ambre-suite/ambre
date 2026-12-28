@@ -161,6 +161,10 @@ mod toile_walk;
 #[cfg(test)]
 #[path = "trame_entries_tests.rs"]
 mod trame_entries;
+/// The commands of a sheet that cannot run on the selection.
+#[cfg(test)]
+#[path = "trame_off_tests.rs"]
+mod trame_off;
 /// A sheet as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "trame_page_tests.rs"]

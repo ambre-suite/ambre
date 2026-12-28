@@ -43,12 +43,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-115` | `FAIL` | A sort naming a sheet other than the active one MUST change nothing, and MUST NOT be acknowledged. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_noops` -- it asserts the outcome carries neither an update nor a single display event | none | verified |
 | `TRAME-184` | `FAIL` | A sort left with no key inside the range MUST change nothing, and MUST NOT be acknowledged. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_multi_no_keys_is_noop` -- it runs over an empty key list and over a key naming a column outside the range | none | verified |
 | `TRAME-185` | `FAIL` | A sort over fewer than two sortable rows MUST change nothing, and MUST NOT be acknowledged. | this spec section 3 | `ambre_trame::logic::tests::group13::a_sort_of_fewer_than_two_rows_changes_nothing` | none | verified |
+| `TRAME-435` | `FAIL` | A sort that finds fewer than two rows with content, and a split that finds no merge, MUST raise a notice that says so. | this spec section 3; `TRAME-185`; `TRAME-137` | `ambre_trame::logic::tests::group13::a_sort_of_fewer_than_two_rows_changes_nothing`; `ambre_trame::logic::tests::group11::an_unmerge_crossing_no_merge_writes_nothing`; `ambre_app::shell::trame_off::the_chord_of_a_sort_on_one_cell_says_why` -- wasm tier, from the chord | none | verified |
 
 ### 1.3 The sort dialog
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-101` | `OBS` | The dialog MUST offer exactly the columns the sort will order. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_sort_reply_opens_the_dialog_over_its_columns`; `ambre_trame::logic::tests::group4::sort_range_query_spans_the_used_width_of_a_row_band`; `ambre_app::shell::trame_entries::the_sort_dialog_offers_the_columns_the_sort_orders` | none | verified |
+| `TRAME-UI-343` | `OBS` | Over one row, the two sorts of the selection MUST be off with their reason. | this spec section 4; `CHROME-727` | `ambre_trame::ui::why_off::tests::a_sort_asks_for_two_rows`; `ambre_app::shell::trame_off::a_range_brings_the_sort_and_the_merge_back` -- wasm tier, the menu of a cell; `ambre_app::shell::trame_off::one_bare_cell_says_what_each_command_waits_for` -- wasm tier, the palette says it | none | verified |
 | `TRAME-UI-150` | `INV` | The dialog MUST always hold at least one level, and never more levels than the range has columns. | this spec section 4 | `ambre_trame::ui::sort_form_state::tests::the_levels_stay_between_one_and_one_per_column`; `ambre_trame::tests::chrome_ui::the_dialog_holds_one_level_to_one_per_column`; `ambre_app::shell::trame_entries::the_sort_dialog_orders_by_each_level_under_the_header` | none | verified |
 
 ### 1.4 Apply the levels, or give up
@@ -65,7 +67,7 @@ status values are normative in `ambre-spec-template.md`.
   row of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own: a sort emits moves into the document, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 25 `verified`. What holds is the permutation, in the shape the user cares about:
+* **Verification.** 27 `verified`. What holds is the permutation, in the shape the user cares about:
   whole rows travel, the header stays, an already-ordered range writes nothing. A row outside the
   range stays put, and a refusal carries no acknowledgement. The comparator is held whole: the type
   rank, the blank, the stability and a NaN. The dialog is held in a browser: its bounds, its close
