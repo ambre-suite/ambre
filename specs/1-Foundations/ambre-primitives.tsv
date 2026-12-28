@@ -7554,8 +7554,8 @@ ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::edit_
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | edited_reply_v20() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::EditReply.text | field | String	free-text	the words of the user, the text of a comment
 ambre-chrome | src/controls/place.rs | crate::controls::place | beside::GAP | const | f64	math	a length the browser measures in f64
-ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks.decimal | field | char	local	one letter of a pattern, or those around it
-ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks.group | field | char	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks.decimal | field | char	free-text	the character a pattern's point prints as and is typed as
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks.group | field | char	free-text	the character a pattern's thousands comma prints as and is typed as
 ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::is_typed_space() | ret | bool	local	whether one letter is a space the user typed for the group mark
 ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::is_typed_space(after) | param | &[char]	local	one letter of a pattern, or those around it
 ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::is_typed_space(before) | param | Option<char>	local	one letter of a pattern, or those around it
