@@ -106,7 +106,10 @@ fn a_drag_of_the_handle_fills_to_its_edge() {
         )),
         "sent {sent:?}"
     );
-    assert_eq!(rig.view.state.selection.bounds(), rect(0, 0, 4, 0));
+    assert_eq!(
+        rig.view.state.selection.selected().every_cell(),
+        rect(0, 0, 4, 0)
+    );
 }
 
 /// `TRAME-UI-156`: a double-click on a cell opens the editor on its formula,
@@ -238,7 +241,11 @@ fn shift_extends_from_the_keys_and_from_a_header() {
         rig.click(x, y);
         rig.chord(key, ModifierKeys::SHIFT);
         assert_eq!(rig.active(), (3, 2), "{key:?}");
-        assert_eq!(rig.view.state.selection.bounds(), reached, "{key:?}");
+        assert_eq!(
+            rig.view.state.selection.selected().every_cell(),
+            reached,
+            "{key:?}"
+        );
     }
     let (x, y) = rig.col_header_mid(1);
     rig.click(x, y);

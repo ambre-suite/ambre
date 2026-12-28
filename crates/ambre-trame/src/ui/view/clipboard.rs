@@ -76,7 +76,7 @@ impl TrameView {
         // emptiness from the viewport cache without reintroducing the limit. Only
         // the trivial case, a single active cell that is empty in cache, lets the
         // browser default proceed. Any multi-cell selection defers to Logic.
-        let bounds = self.state.selection.bounds();
+        let bounds = self.state.selection.selected().every_cell();
         if bounds.is_single_cell()
             && self
                 .state
@@ -100,7 +100,7 @@ impl TrameView {
             return CopyOutcome::Nothing;
         }
         self.copies.asked(ticket);
-        self.state.clipboard_anchor = Some(self.state.selection.bounds());
+        self.state.clipboard_anchor = Some(self.state.selection.selected().every_cell());
         self.cut_pending = (write == ClipboardWrite::Cut).then_some(ticket);
         self.edit_dirty = true; // repaint the marching-ants overlay
         CopyOutcome::Deferred

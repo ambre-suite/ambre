@@ -4,6 +4,7 @@ use super::super::*;
 use super::interop::{FreezeIntent, MergeLines, PageSetupPatch, TrameInterop};
 use super::names::{DefinedName, GoTo, SheetName};
 use super::protection::ProtectionWrite;
+use super::selection::Filled;
 use ambre_core::id::Id;
 use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
 use ambre_core::index::Pos;
@@ -90,12 +91,12 @@ pub enum TrameCommand {
         text: String,
     },
 
-    /// Commit session `session` into every cell of `cells`, each with `text` as
+    /// Commit session `session` into the cells of `cells`, each with `text` as
     /// typed (Ctrl+Enter), on the sheet the session opened on. One undo item.
     /// A session the Logic thread no longer holds writes nothing.
     FillCellEdit {
         session: ambre_bus::token::Token<EditSession>,
-        cells: Vec<CellPos>,
+        cells: Filled,
         text: String,
     },
 
@@ -109,6 +110,11 @@ pub enum TrameCommand {
     /// over a range (Delete on a selection). The whole batch is one undo item,
     /// where each cell edit is its own. An empty `text` clears that cell.
     SetCellsBatch { cells: Vec<(CellPos, String)> },
+
+    /// Empty every used cell of the tracked selection, for a Delete over whole
+    /// lines: the view does not know how far they are used (`TRAME-UI-338`).
+    /// One undo item.
+    ClearSelection,
 
     /// Close the undo group opened by the cell edit, on cell exit (`trame-cell-editing`,
     /// `trame-undo`). An interactive edit can mutate the `LoroDoc` more than once: the cell

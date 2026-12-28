@@ -38,6 +38,6 @@ pub use protection::{
     DocumentMember, ProtectionEntry, ProtectionHold, ProtectionTerms, ProtectionWrite,
     SheetProtections,
 };
-pub use selection::{EditSession, SelectionKind, inserted_lines};
+pub use selection::{EditSession, Filled, Selected, SelectionKind, inserted_lines};
 pub use size::{LineSize, SizeRefusal};
 pub use vocabulary::TrameCommand;

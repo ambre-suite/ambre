@@ -4,11 +4,11 @@
 use super::order::LineOrder;
 use super::{commands, runs};
 use crate::logic::{TrameOutcome, TrameState};
-use crate::message::{LineLayout, SelectionKind, TrameCommand, TrameEvent, TrameRefusal};
+use crate::message::{LineLayout, Selected, TrameCommand, TrameEvent, TrameRefusal};
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::Seq;
 use ambre_core::id::{Id, Sheet};
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::Len;
 
 /// How many past orders one view keeps: the one it shows, and the two before
 /// the current one. A tab that sleeps under a stream of changes then holds
@@ -329,18 +329,7 @@ impl TrameState {
             }
             Named::Lost => (Box::new(|_| None), Box::new(|_| None)),
         };
-        // A band covers the whole of the other axis, whatever lines it holds.
-        let band = match self.selection.kind {
-            SelectionKind::Cells => live,
-            SelectionKind::Cols => CellRect::spanning(
-                CellPos::new(Pos::ZERO, live.top_left.col),
-                CellPos::new(crate::LAST_ROW, live.bottom_right.col),
-            ),
-            SelectionKind::Rows => CellRect::spanning(
-                CellPos::new(live.top_left.row, Pos::ZERO),
-                CellPos::new(live.bottom_right.row, crate::LAST_COL),
-            ),
-        };
+        let band = Selected::new(live, self.selection.kind).every_cell();
         let whole = rect(band).is_some() && reported.extra.iter().all(|r| rect(*r).is_some());
         self.active = cell(reported.active).unwrap_or(reported.active);
         self.selection.corner = cell(reported.corner).unwrap_or(reported.corner);

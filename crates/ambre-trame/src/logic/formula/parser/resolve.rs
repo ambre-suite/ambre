@@ -74,6 +74,7 @@ pub fn resolve_refs(
         Expr::Name(name) => match ctx.resolve_name(&name) {
             Some(NameTarget::Cell(r)) => Ok(Expr::CellRef(r)),
             Some(NameTarget::Range(r)) => Ok(Expr::Range(r)),
+            Some(NameTarget::Lines(s)) => Ok(Expr::AxisSpan(s)),
             Some(NameTarget::Broken) => {
                 Ok(Expr::Literal(CellValue::Error(FormulaError::BrokenRef)))
             }

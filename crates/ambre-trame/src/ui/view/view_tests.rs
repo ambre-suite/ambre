@@ -1420,7 +1420,10 @@ fn an_open_session_writes_nothing_and_holds_the_grid() {
         "a buffer key moved the grid: {sent:?}"
     );
     assert_eq!(rig.active(), (0, 0));
-    assert_eq!(rig.view.state.selection.bounds(), rect(0, 0, 0, 0));
+    assert_eq!(
+        rig.view.state.selection.selected().every_cell(),
+        rect(0, 0, 0, 0)
+    );
     let _ = rig.view.handle_input(&InputEvent::CompositionEnd {
         text: "か".to_owned(),
     });
@@ -1610,12 +1613,17 @@ fn a_filled_formula_reaches_each_selected_cell_as_typed() {
     }) else {
         panic!("no batch in {sent:?}");
     };
-    let mut placed: Vec<CellPos> = cells.clone();
+    let crate::message::Filled::These(mut placed) = cells.clone() else {
+        panic!("the view knows these cells");
+    };
     placed.sort_unstable();
     assert_eq!(placed, vec![at(0, 0), at(0, 1), at(1, 0), at(1, 1)]);
     assert_eq!(text, "=A1+1");
     assert_eq!(rig.active(), (0, 0));
-    assert_eq!(rig.view.state.selection.bounds(), rect(0, 0, 1, 1));
+    assert_eq!(
+        rig.view.state.selection.selected().every_cell(),
+        rect(0, 0, 1, 1)
+    );
 }
 
 impl Rig {
@@ -2530,7 +2538,10 @@ fn a_refused_fill_leaves_the_selection() {
         button: PointerButton::Primary,
         mods: ModifierKeys::NONE,
     });
-    assert_eq!(rig.view.state.selection.selected_cells(), [at(0, 0)]);
+    assert_eq!(
+        rig.view.state.selection.selected_cells(),
+        Some(vec![at(0, 0)])
+    );
 }
 
 /// `TRAME-UI-260`: the modifier held at the release asks the Logic thread for
@@ -2881,7 +2892,7 @@ fn a_finished_pdf_is_handed_to_the_browser_and_nothing_else() {
     assert!(rig.key(Key::ArrowDown));
     rig.frame();
     let _ = rig.sent();
-    let selection = rig.view.state.selection.bounds();
+    let selection = rig.view.state.selection.selected().every_cell();
     let active = rig.active();
     let before = painted(&mut rig);
     super::DOWNLOADS.with(|d| d.borrow_mut().clear());
@@ -2908,7 +2919,7 @@ fn a_finished_pdf_is_handed_to_the_browser_and_nothing_else() {
     let handed = super::DOWNLOADS.with(|d| d.borrow().clone());
     assert_eq!(handed, [("Sheet1.pdf".to_owned(), b"%PDF-1.7".to_vec())]);
     assert!(rig.sent().is_empty(), "the handoff sent a command");
-    assert_eq!(rig.view.state.selection.bounds(), selection);
+    assert_eq!(rig.view.state.selection.selected().every_cell(), selection);
     assert_eq!(rig.active(), active);
     assert_eq!(painted(&mut rig).ops(), before.ops(), "the grid changed");
 }

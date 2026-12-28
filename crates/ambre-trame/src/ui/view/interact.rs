@@ -37,7 +37,7 @@ impl TrameView {
     pub(crate) fn resize_target_cols(&self, c: Pos<Col>) -> Vec<Pos<Col>> {
         let sel = &self.state.selection;
         if sel.band_contains(AxisPos::Col(c)) {
-            return sel.live_rect().cols().into_iter().collect();
+            return sel.selected().every_cell().cols().into_iter().collect();
         }
         vec![c]
     }
@@ -46,7 +46,7 @@ impl TrameView {
     pub(crate) fn resize_target_rows(&self, r: Pos<Row>) -> Vec<Pos<Row>> {
         let sel = &self.state.selection;
         if sel.band_contains(AxisPos::Row(r)) {
-            return sel.live_rect().rows().into_iter().collect();
+            return sel.selected().every_cell().rows().into_iter().collect();
         }
         vec![r]
     }

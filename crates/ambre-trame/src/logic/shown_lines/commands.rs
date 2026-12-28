@@ -5,7 +5,9 @@
 use super::layouts::{Held, Named};
 use super::order::OrderNow;
 use crate::logic::{TrameOutcome, TrameState};
-use crate::message::{FloatingWrite, ProtectionWrite, TrameCommand, TrameEvent, ViewCriterion};
+use crate::message::{
+    Filled, FloatingWrite, ProtectionWrite, TrameCommand, TrameEvent, ViewCriterion,
+};
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
@@ -79,7 +81,14 @@ impl Then<'_> {
         use TrameCommand as C;
         match cmd {
             C::SetCellsBatch { cells } => cells.iter_mut().try_for_each(|(at, _)| self.cell(at)),
-            C::FillCellEdit { cells, .. } => cells.iter_mut().try_for_each(|at| self.cell(at)),
+            C::FillCellEdit {
+                cells: Filled::These(cells),
+                ..
+            } => cells.iter_mut().try_for_each(|at| self.cell(at)),
+            C::FillCellEdit {
+                cells: Filled::Selection,
+                ..
+            } => self.selection(),
             C::MoveRow { from, to } => {
                 let way = (*from).cmp(to);
                 self.row(from)?;
@@ -159,7 +168,8 @@ impl Then<'_> {
             C::RequestColumnContent { col } => self.col(col),
             C::GoTo(crate::message::GoTo::Cells(rect)) => self.rect(rect),
             // They act on the selection the Logic thread tracks.
-            C::SetCellStyle { .. }
+            C::ClearSelection
+            | C::SetCellStyle { .. }
             | C::SetCellLink { .. }
             | C::InsertRowAbove
             | C::InsertRowBelow
