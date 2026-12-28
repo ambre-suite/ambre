@@ -1683,9 +1683,9 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | is_root() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | message_key(key) | param | &str	foreign-api	an amendments or threads map key as Loro hands it back
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | names() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | thread_set() | ret | bool	generic	state flag/predicate: the verdict on one write; the key is parsed as a MessageKey and the thread as an Id<Document> inside
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | ThreadField::read(stored) | param | Option<String>	generic	enum<->stored string codec at the CRDT boundary: the raw string the Loro thread field stores, parsed into the enum here
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | ThreadField::takes() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | thread_set() | ret | bool	generic	state flag/predicate: the verdict on one write; the key is parsed as a MessageKey and the thread as an Id<Document> inside
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | ThreadField::read(stored) | param | Option<String>	generic	enum<->stored string codec at the CRDT boundary: the raw string the Loro thread field stores, parsed into the enum here
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | ThreadField::takes() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | check(call_ends) | param | impl Fn(&ContainerID)->bool	generic	a predicate the caller passes: whether a container is the call_end map of a message
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | creates() | ret | bool	generic	state flag/predicate: whether a container is the one its operation creates
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | peer_unclaimed() | ret | bool	generic	predicate result
@@ -5855,7 +5855,7 @@ ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held::name
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
 ambre-server | src/db/members.rs | crate::db::members | holds_owner() | ret | Result<bool,AppError>	generic	predicate answer: whether any member row of the document is an owner, selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::caps_document() | ret | bool	generic	predicate answer: whether a valid revoke of the log caps the document, selects no mode
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | receipt_set() | ret | bool	generic	predicate answer: whether a write sets the link receipt of a root that names no thread yet, selects no mode
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | receipt_set() | ret | bool	generic	predicate answer: whether a write sets the link receipt of a root that names no thread yet, selects no mode
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | LINK_DOMAIN | const | &[u8]	generic	domain-separation tag of the link receipt transcript
 ambre-sync | src/erasure.rs | crate::erasure | holds() | ret | bool	generic	predicate answer: whether a signature verifies, selects no mode
 ambre-sync | src/erasure.rs | crate::erasure | linked() | ret | bool	generic	predicate answer: whether a link receipt proves the thread, selects no mode
@@ -5865,7 +5865,7 @@ ambre-sync | src/erasure.rs | crate::erasure | LinkKeySlot.marker | field | [u8;
 ambre-sync | src/erasure.rs | crate::erasure | LinkKeySlot.key | field | [AtomicU8;32]	foreign-api	the std atomic, so no optimisation folds the bytes a patch writes; key() types them as FixedBytes<PublicKey>
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.named | field | &'a dyn Fn(Id<Document>)->bool	generic	a predicate the caller passes: whether a root of the document names a thread, or the amendments record it
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | fresh_allowed(named) | param | &dyn Fn(Id<Document>)->bool	generic	the predicate of Held.named, passed on: whether the document names the thread a fresh receipt proves
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | names_thread() | ret | bool	generic	predicate answer: whether a message of a segment names a thread, selects no mode
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | names_thread() | ret | bool	generic	predicate answer: whether a message of a segment names a thread, selects no mode
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | FreshKey::parse(key) | param | &str	foreign-api	a thread_receipts map key as Loro hands it back, parsed into the thread and the member here
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | FreshKey::spell() | ret | String	foreign-api	the thread_receipts map key that LoroMap::insert and get take as &str, spelled from its two identifiers
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | fresh_receipts_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
