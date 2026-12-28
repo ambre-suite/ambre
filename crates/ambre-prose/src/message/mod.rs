@@ -30,6 +30,8 @@ mod find;
 mod held;
 /// The import and export formats, and the constructs a conversion reports.
 mod interop;
+/// The case a command gives the letters of a text.
+mod letter_case;
 /// The inline marks a run carries, and their values.
 pub mod mark;
 /// The paragraph style register: alignment, line height, spacing and keeps.
@@ -77,6 +79,7 @@ pub use interop::{
     ConversionReport, ExportFormat, ImportFormat, LiftedBlock, PdfExport, ProseConstruct,
     ProseImport, ProseInterop, ReviewExport, WordExport,
 };
+pub use letter_case::{CaseStep, LetterCase};
 pub use mark::MarkValue;
 pub use paragraph::{
     Align, AspectLock, DropCap, DropCapEdit, DropCapLines, DropCapPlace, DropCapPosition,

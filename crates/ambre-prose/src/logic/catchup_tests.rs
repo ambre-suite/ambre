@@ -149,6 +149,11 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             focus,
             edit: m::DropCapEdit::default(),
         },
+        ProseCommand::SetSelectionCase {
+            anchor,
+            focus,
+            step: m::CaseStep::Next,
+        },
         ProseCommand::SetSelectionKind {
             anchor,
             focus,

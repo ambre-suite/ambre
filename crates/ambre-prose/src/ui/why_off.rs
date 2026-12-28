@@ -101,11 +101,15 @@ impl Place {
             c::JUSTIFY if on_picture => Some(NO_JUSTIFIED_PICTURE),
             c::JUSTIFY if self.aside == Aside::Band => Some(NO_JUSTIFIED_BAND),
             c::COPY_FORMAT | c::PASTE_FORMAT if on_picture => Some(NO_FORMAT_OF_A_PICTURE),
-            _ if c::mark_key(id).is_some() && self.block != Block::Plain => Some(if on_picture {
-                NO_TEXT
-            } else {
-                NO_MARK_IN_CONTENTS
-            }),
+            _ if (c::mark_key(id).is_some() || c::case_step(id).is_some())
+                && self.block != Block::Plain =>
+            {
+                Some(if on_picture {
+                    NO_TEXT
+                } else {
+                    NO_MARK_IN_CONTENTS
+                })
+            }
             _ if BarPrompt::of(id).is_some() => (no_range || in_cells).then_some(NO_TEXT),
             c::CLEAR_FORMATTING | c::ZOOM_TO_SELECTION => no_range.then_some(NO_TEXT),
             c::COPY_FORMAT | c::PASTE_FORMAT => in_cells.then_some(NO_FORMAT_OF_CELLS),

@@ -244,6 +244,7 @@ impl ProseState {
             | ProseCommand::MarkSelection { anchor, focus, .. }
             | ProseCommand::SetSelectionParagraph { anchor, focus, .. }
             | ProseCommand::SetSelectionDropCap { anchor, focus, .. }
+            | ProseCommand::SetSelectionCase { anchor, focus, .. }
             | ProseCommand::SetSelectionKind { anchor, focus, .. }
             | ProseCommand::ToggleSelectionHeading { anchor, focus, .. }
             | ProseCommand::SetSelectionList { anchor, focus, .. }

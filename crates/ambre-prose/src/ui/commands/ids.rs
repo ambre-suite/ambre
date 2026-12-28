@@ -1,6 +1,7 @@
 //! The command ids and the categories of the table, the menus that list
 //! them, and the mark each format control sets (`ambre-spec-commands.md`).
 
+use super::cases::{CAPITAL_PER_WORD, LOWER_CASE, SENTENCE_CASE, UPPER_CASE, case_step};
 use crate::logic::document::mark::MarkRoot;
 use crate::message::FormatStep;
 use ambre_commands::{KeyBinding, KeyChar};
@@ -214,7 +215,7 @@ pub const MENU_CLIPBOARD: [StaticKey<Commands>; 3] = [CUT, COPY, PASTE];
 /// The entries of the page's context menu, in the order it shows them: the
 /// clipboard, then the formatting the context panel also holds
 /// (`CHROME-182`, `CHROME-209`).
-pub const CONTEXT_MENU: [StaticKey<Commands>; 8] = [
+pub const CONTEXT_MENU: [StaticKey<Commands>; 12] = [
     CUT,
     COPY,
     PASTE,
@@ -223,12 +224,17 @@ pub const CONTEXT_MENU: [StaticKey<Commands>; 8] = [
     LINK,
     COMMENT_SELECTION,
     CLEAR_FORMATTING,
+    SENTENCE_CASE,
+    LOWER_CASE,
+    UPPER_CASE,
+    CAPITAL_PER_WORD,
 ];
 
 /// The entries of the page's context menu after which a separator falls
 /// (`CHROME-214`). The mockup groups the clipboard, then the marks and the
-/// link, then the comment and clearing the formatting.
-pub const MENU_GROUP_ENDS: [StaticKey<Commands>; 2] = [PASTE, LINK];
+/// link, then the comment and clearing the formatting. The four cases end it
+/// (`PROSE-UI-727`).
+pub const MENU_GROUP_ENDS: [StaticKey<Commands>; 3] = [PASTE, LINK, CLEAR_FORMATTING];
 
 /// The five controls of the format bar. A control and its chord invoke the
 /// same id, and the id resolves to one mark key (`PROSE-UI-056`).
@@ -380,6 +386,7 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
     id == CLEAR_FORMATTING
         || format_step(id).is_some()
         || id == DROP_CAP
+        || case_step(id).is_some()
         || mark_key(id).is_some()
         || paragraph_align(id).is_some()
         || super::headings::heading_level(id).is_some()

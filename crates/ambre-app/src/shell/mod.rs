@@ -62,6 +62,10 @@ mod phone_sheets;
 #[cfg(test)]
 #[path = "prose_band_tests.rs"]
 mod prose_band;
+/// The browser-tier tests of the case of the letters.
+#[cfg(test)]
+#[path = "prose_case_tests.rs"]
+mod prose_case;
 /// The browser-tier tests of the language of a code block.
 #[cfg(test)]
 #[path = "prose_code_tests.rs"]

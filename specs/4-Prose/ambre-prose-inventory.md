@@ -30,6 +30,7 @@
 | `prose-images` | A picture in the document. | implemented | 105 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 148 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 56 |  |
+| `prose-letter-case` | A text typed in the wrong case is not typed again. | implemented | 9 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 40 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
@@ -52,4 +53,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**36 features: 31 implemented, 4 partial, 1 design-only. 1632 contract rows, 0 loose.**
+**37 features: 32 implemented, 4 partial, 1 design-only. 1641 contract rows, 0 loose.**

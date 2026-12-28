@@ -340,6 +340,14 @@ impl ProseUiState {
         if id == crate::ui::commands::DROP_CAP {
             return self.drop_cap_toggle();
         }
+        if let Some(step) = crate::ui::commands::case_step(id) {
+            let (anchor, focus) = self.selection_or_caret()?;
+            return Some(ProseCommand::SetSelectionCase {
+                anchor,
+                focus,
+                step,
+            });
+        }
         let (anchor, focus) = self.selection()?;
         if id == crate::ui::commands::CLEAR_FORMATTING {
             return Some(ProseCommand::ClearSelectionMarks { anchor, focus });

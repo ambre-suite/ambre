@@ -68,6 +68,7 @@ pub(super) fn passes_while_suggesting(command: &ProseCommand) -> bool {
                     FindCommand::ReplaceOne { .. } | FindCommand::ReplaceAll { .. }
                 )
                 | ProseCommand::Typeset(_)
+                | ProseCommand::SetSelectionCase { .. }
                 | ProseCommand::StepTableCell { .. }
                 | ProseCommand::StampModified { .. }
                 | ProseCommand::AddComment { .. }

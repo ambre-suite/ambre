@@ -7497,3 +7497,30 @@ ambre-prose | src/ui/object.rs | crate::ui::object | ProseUiState::object_announ
 ambre-prose | src/ui/object.rs | crate::ui::object | RULE_ROOM | const | f64	generic	a drawing measure of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/object.rs | crate::ui::object | rule_item((left,right)) | param | (f64,f64)	generic	the ends of a horizontal rule in pixels of the page, handed to the surface as kurbo coordinates
 ambre-prose | src/ui/object.rs | crate::ui::object | rule_item(y) | param | f64	generic	the height of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::capital() | ret | String	free-text	what a character of the document text becomes, several characters for some letters
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::capital(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::lower() | ret | String	free-text	what a character of the document text becomes, several characters for some letters
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::lower(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::upper() | ret | String	free-text	what a character of the document text becomes, several characters for some letters
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | CaseRules::upper(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | Sentence::after(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | letters() | ret | Vec<String>	free-text	each character of the document text in another case
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | letters(text) | param | &str	free-text	the document text of a paragraph, walked by word
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | next_case(recased) | param | impl FnMut(LetterCase)->String	free-text	the maker of the selected text in a case
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | next_case(text) | param | &str	free-text	the selected text, compared with itself in each case
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | without_tonos() | ret | Option<char>	free-text	a character of the document text, or none for an accent alone
+ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | without_tonos(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Letter.c | field | char	free-text	a character of the document text
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Letter.run | field | usize	local	the index of a run of marks in the delta of one paragraph, compared for equality alone
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph.chosen | field | Range<usize>	local	indexes into the letters of the same value
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph.text | field | String	free-text	the document text of a paragraph, without the text proposed for deletion
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::changes() | ret | bool	generic	predicate result
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::changes(at) | param | usize	local	an index into the letters of the paragraph
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::changes(cased) | param | &[String]	free-text	each character of the document text in another case
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::chosen_in() | ret | String	free-text	the selected text in another case
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::chosen_text() | ret | String	free-text	the selected text
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::word_at() | ret | Range<usize>	local	indexes into the letters of the paragraph
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::words() | ret | impl Iterator<Item=Range<usize>>	local	indexes into the letters of the paragraph
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | ProseState::rewrite_letters(text) | param | &str	free-text	the document text written over a run
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.letters | field | Range<usize>	local	indexes into the letters of the paragraph
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.text | field | String	free-text	the document text written over a run

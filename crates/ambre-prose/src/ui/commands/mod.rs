@@ -8,6 +8,8 @@
 
 /// The commands of the block that holds the focus.
 mod blocks;
+/// The commands of the case of the letters.
+mod cases;
 /// The commands of a table: its lines, its merge, its selects and its delete.
 mod cells;
 /// The commands of the six heading levels and their chords.
@@ -32,6 +34,9 @@ mod titles;
 pub use blocks::{
     CONTENTS_DELETE, CONTENTS_LEVELS, CONTENTS_MENU, CONTENTS_NUMBERS, MOVE_DOWN, MOVE_UP,
     PICTURE_ALT, PICTURE_CAPTION, PICTURE_DELETE, PICTURE_MENU, move_step,
+};
+pub use cases::{
+    CAPITAL_PER_WORD, CASE_MENU, CHANGE_CASE, LOWER_CASE, SENTENCE_CASE, UPPER_CASE, case_step,
 };
 pub use cells::{
     TABLE_CONTEXT_MENU, TABLE_DELETE, TABLE_DELETE_COLS, TABLE_DELETE_ROWS, TABLE_DISTRIBUTE,

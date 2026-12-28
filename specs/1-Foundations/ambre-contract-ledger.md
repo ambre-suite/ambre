@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7894 rows: 7507 shipped, of which 19 loose. 387 unbuilt.**
+**7903 rows: 7516 shipped, of which 19 loose. 387 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2800 | 932 | 1290 | 1666 | 800 | 7488 |
+| `verified` | 2800 | 932 | 1290 | 1675 | 800 | 7497 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 151 | 42 | 29 | 15 | 150 | 387 |
@@ -166,6 +166,7 @@
 | `ambre-spec-prose-images.md` | 105 | 105 | 105 |  |  |
 | `ambre-spec-prose-import-export.md` | 148 | 148 | 148 |  |  |
 | `ambre-spec-prose-inline-styles.md` | 56 | 56 | 56 |  |  |
+| `ambre-spec-prose-letter-case.md` | 9 | 9 | 9 |  |  |
 | `ambre-spec-prose-lists.md` | 40 | 40 | 40 |  |  |
 | `ambre-spec-prose-page-rendering.md` | 54 | 53 | 53 |  | 1 |
 | `ambre-spec-prose-pagination.md` | 70 | 70 | 70 |  |  |
@@ -304,6 +305,7 @@
 | `ambre-spec-prose-images.md` | PROSE-155; PROSE-FEAT-052..059,205..226,286,314..332,449,459,485,494; PROSE-IO-007..008,040..041,105..110,187..190; PROSE-UI-046,145..146,241..246,492..498,505..510,517,520,581,599..601,642..648,682 |
 | `ambre-spec-prose-import-export.md` | PROSE-IO-001..006,009..014,016..028,043..102,111..129,132..172,191..193 |
 | `ambre-spec-prose-inline-styles.md` | PROSE-FEAT-007..008,020..025,173..184,287..288,290,298..299,309..311,313,337..338,360..368,370..372,461..468,523..527 |
+| `ambre-spec-prose-letter-case.md` | PROSE-FEAT-528..533; PROSE-UI-727..729 |
 | `ambre-spec-prose-lists.md` | PROSE-005; PROSE-FEAT-002,026..028,136..146,278,373..379,450..458,488; PROSE-UI-407,504,570..571,573..574 |
 | `ambre-spec-prose-page-rendering.md` | PROSE-UI-006,014,016..020,113..122,172..173,205,207,209..210,236,255,280,283,285..289,296,302..306,352..363,394,425..426,703 |
 | `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147,154,158,164..171 |

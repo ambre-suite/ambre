@@ -628,6 +628,7 @@ fn a_modifier_chord_on_a_typing_pipe_is_the_pages() {
 
 /// `CHROME-730`: an arrow held with Alt on the pipe is a key of the keymap. A
 /// letter held with Alt stays typed text there, and a chrome field keeps both.
+/// A function key goes the way of the arrow.
 #[wasm_bindgen_test]
 fn an_arrow_held_with_alt_on_the_pipe_is_a_chord() {
     let document = leptos::prelude::document();
@@ -644,6 +645,10 @@ fn an_arrow_held_with_alt_on_the_pipe_is_a_chord() {
     assert!(!held(pipe.element(), "ArrowUp"));
     assert!(held(pipe.element(), "s"));
     assert!(held(&field, "ArrowUp"));
+    let plain = web_sys::KeyboardEventInit::new();
+    assert!(!reads_editable_with(pipe.element(), "F3", &plain));
+    assert!(reads_editable_with(pipe.element(), "F", &plain));
+    assert!(reads_editable_with(&field, "F3", &plain));
     field.remove();
     pipe.element().remove();
 }

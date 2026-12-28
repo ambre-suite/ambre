@@ -515,6 +515,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         edit: crate::message::DropCapEdit,
     },
+    /// Write the letters a selection covers in another case, in one commit
+    /// (`PROSE-FEAT-528`). With no selection, the word around the caret.
+    SetSelectionCase {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        step: crate::message::CaseStep,
+    },
     /// Make every block a selection covers a body paragraph, a heading, a
     /// quote or a list item, in one commit (`PROSE-UI-189`).
     SetSelectionKind {

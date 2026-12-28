@@ -55,6 +55,8 @@ pub mod interop;
 mod landed;
 /// Pagination: the page box, family resolution, and the measure and place passes.
 pub mod layout;
+/// The command that changes the case of the letters.
+mod letter_cases;
 /// The list-item gestures: the marker and the two nesting directions.
 mod lists;
 /// The write path of the inline mark registry.

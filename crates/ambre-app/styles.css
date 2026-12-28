@@ -1038,6 +1038,31 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     line-height: 1.45;
 }
 
+/* In a panel, the button has the height of the marks beside it, and its menu
+   opens under it, against the end of the section (`PROSE-UI-727`). */
+.ambre-ctx-section-body .ambre-kit-control > .ambre-creation-menu > .ambre-icon-button[data-size] {
+    flex-direction: row;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-2);
+}
+
+.ambre-ctx-section-body .ambre-creation-menu {
+    position: static;
+}
+
+.ambre-ctx-section-body .ambre-kit-control:has(> .ambre-creation-menu) {
+    position: relative;
+}
+
+.ambre-ctx-section-body .ambre-creation-menu-list {
+    top: calc(100% + var(--space-2));
+    right: 0;
+    bottom: auto;
+    left: auto;
+    transform: none;
+}
+
 .ambre-creation-menu[data-split] .ambre-creation-menu-list:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

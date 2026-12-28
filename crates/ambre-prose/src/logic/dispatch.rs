@@ -433,6 +433,11 @@ impl ProseState {
                 focus,
                 edit,
             } => self.set_selection_drop_cap(anchor, focus, &edit),
+            ProseCommand::SetSelectionCase {
+                anchor,
+                focus,
+                step,
+            } => self.set_selection_case(anchor, focus, step),
             ProseCommand::SetSelectionKind {
                 anchor,
                 focus,

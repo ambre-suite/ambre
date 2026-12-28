@@ -1386,6 +1386,10 @@ msgstr "Annuler la modification"
 msgid "Cannot reach the server"
 msgstr "Impossible de joindre le serveur"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Capital Per Word"
+msgstr "Majuscule À Chaque Mot"
+
 #: crates/ambre-app/src/before_home.rs
 msgid "Caps Lock is on."
 msgstr "Le verrouillage des majuscules est activé."
@@ -1467,6 +1471,10 @@ msgstr "Centré"
 #: crates/ambre-prose/src/chrome/ruler.rs
 msgid "Centred tab stop"
 msgstr "Taquet centré"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Change case"
+msgstr "Changer la casse"
 
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "Change passphrase..."
@@ -4193,6 +4201,10 @@ msgctxt "emoji"
 msgid "loudly crying face"
 msgstr "visage qui pleure à chaudes larmes"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "lower case"
+msgstr "minuscules"
+
 #: crates/ambre-prose/src/message/interop.rs crates/ambre-trame/src/message/event/construct.rs
 msgid "macro"
 msgstr "macro"
@@ -6251,6 +6263,10 @@ msgstr "Envoyez ce lien d'invitation à la personne invitée"
 msgid "Send to back"
 msgstr "Mettre à l'arrière-plan"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Sentence case"
+msgstr "Majuscule en début de phrase"
+
 #: crates/ambre-app/src/limits.rs
 msgid "Sep"
 msgstr "sept."
@@ -8090,6 +8106,10 @@ msgstr "Mettre à jour le style selon la sélection"
 #: crates/ambre-murmure/src/ui/composer/state.rs
 msgid "uploading"
 msgstr "envoi en cours"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "UPPER CASE"
+msgstr "MAJUSCULES"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"

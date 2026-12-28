@@ -26,12 +26,12 @@ use crate::logic::document::sheet::StyleKind;
 use crate::logic::gestures;
 use crate::logic::tables::tests::{cell_at, pos};
 use crate::message::{
-    Align, AspectLock, BandState, CellFormat, ColSize, CrossRefKind, DefaultFont, DisplaySize,
-    DropCapEdit, DropCapPlace, EditMode, FindOptions, FirstPage, FormatStep, HeaderField,
-    HeadingLevel, HfTarget, ImageAlign, ImportFormat, IndentStep, LineAxis, LineSide, ListMarker,
-    ListStyle, MarkAction, MergeMode, OrderedStyle, ParagraphKind, ParagraphStyle, ProseImport,
-    SourceProperty, StyleEdit, StyleId, StyleShown, TabAlignment, TabLeader, TabStop, TablePlace,
-    TocNumbering, TodoMark,
+    Align, AspectLock, BandState, CaseStep, CellFormat, ColSize, CrossRefKind, DefaultFont,
+    DisplaySize, DropCapEdit, DropCapPlace, EditMode, FindOptions, FirstPage, FormatStep,
+    HeaderField, HeadingLevel, HfTarget, ImageAlign, ImportFormat, IndentStep, LineAxis, LineSide,
+    ListMarker, ListStyle, MarkAction, MergeMode, OrderedStyle, ParagraphKind, ParagraphStyle,
+    ProseImport, SourceProperty, StyleEdit, StyleId, StyleShown, TabAlignment, TabLeader, TabStop,
+    TablePlace, TocNumbering, TodoMark,
 };
 use crate::message::{FindCommand, SuggestionVerdict};
 use ambre_bus::app::find::{FindQuery, FindText};
@@ -113,7 +113,7 @@ struct Member {
     /// The operations of the last paint.
     page: String,
     /// The writes this member ran, as [`kind_of`] names them.
-    ran: Vec<Case>,
+    ran: Vec<Covered>,
 }
 
 /// The ids of the shared document a command names.
@@ -805,7 +805,7 @@ impl From<ProseKey> for Act {
 
 /// Whether a command writes the document, and which case covers it.
 enum Kind {
-    Writes(Case),
+    Writes(Covered),
     /// The role gate counts the command as a write, and no open page runs it
     /// to a change. The reason stands beside its arm in [`kind_of`].
     Idle,
@@ -818,8 +818,8 @@ enum Kind {
 macro_rules! writes {
     ($ids:ident; $($name:ident => $case:expr,)+) => {
         #[derive(Clone, Copy, Debug, PartialEq)]
-        enum Case { $($name,)+ }
-        impl Case {
+        enum Covered { $($name,)+ }
+        impl Covered {
             const ALL: &'static [Self] = &[$(Self::$name,)+];
             /// What the user does, over the shared document.
             fn case($ids: &Ids, write: Self) -> Act {
@@ -1053,6 +1053,7 @@ writes! { ids;
         place: Some(DropCapPlace::Dropped),
         ..DropCapEdit::default()
     }),
+    SetSelectionCase => over!(ids, SetSelectionCase, step: CaseStep::Next),
     SetSelectionKind => over!(ids, SetSelectionKind,
         kind: ParagraphKind::Heading(HeadingLevel::H3)),
     ToggleSelectionHeading => over!(ids, ToggleSelectionHeading, level: HeadingLevel::H4),
@@ -1131,7 +1132,7 @@ writes! { ids;
 }
 
 /// What the document needs before `write` can land.
-fn ground(write: Case, ids: &Ids) -> Vec<ProseCommand> {
+fn ground(write: Covered, ids: &Ids) -> Vec<ProseCommand> {
     let underline = over!(
         ids,
         FormatSelection,
@@ -1139,25 +1140,25 @@ fn ground(write: Case, ids: &Ids) -> Vec<ProseCommand> {
         action: MarkAction::Apply
     );
     match write {
-        Case::Typeset => vec![ProseCommand::InsertText {
+        Covered::Typeset => vec![ProseCommand::InsertText {
             block_id: ids.first,
             pos: Pos::ZERO,
             text: "'".to_owned(),
         }],
-        Case::StartTypedList => vec![ProseCommand::InsertText {
+        Covered::StartTypedList => vec![ProseCommand::InsertText {
             block_id: ids.first,
             pos: Pos::ZERO,
             text: "- ".to_owned(),
         }],
-        Case::UnindentList => vec![ProseCommand::IndentList {
+        Covered::UnindentList => vec![ProseCommand::IndentList {
             block_id: ids.next_item,
         }],
-        Case::SetTablePlace => vec![ProseCommand::SetTableWidth {
+        Covered::SetTablePlace => vec![ProseCommand::SetTableWidth {
             table_id: ids.table,
             width: Some(points(200.0)),
         }],
-        Case::ClearSelectionMarks | Case::ClearSourceProperty => vec![underline],
-        Case::UpdateStyleToMatch => vec![over!(
+        Covered::ClearSelectionMarks | Covered::ClearSourceProperty => vec![underline],
+        Covered::UpdateStyleToMatch => vec![over!(
             ids,
             SetSelectionParagraph,
             style: ParagraphStyle {
@@ -1165,13 +1166,13 @@ fn ground(write: Case, ids: &Ids) -> Vec<ProseCommand> {
                 ..ParagraphStyle::default()
             }
         )],
-        Case::InsertHeaderField => vec![ProseCommand::SetHeaderEnabled {
+        Covered::InsertHeaderField => vec![ProseCommand::SetHeaderEnabled {
             shown: BandState::On,
         }],
-        Case::RestoreStyle => vec![ProseCommand::Style(StyleCommand::DeleteStyle {
+        Covered::RestoreStyle => vec![ProseCommand::Style(StyleCommand::DeleteStyle {
             style: ids.style.clone(),
         })],
-        Case::ReopenComment => vec![ProseCommand::ResolveComment {
+        Covered::ReopenComment => vec![ProseCommand::ResolveComment {
             comment_id: ids.thread,
         }],
         _ => Vec::new(),
@@ -1183,103 +1184,104 @@ fn ground(write: Case, ids: &Ids) -> Vec<ProseCommand> {
 fn kind_of(command: &ProseCommand) -> Kind {
     use ProseCommand as C;
     Kind::Writes(match command {
-        C::InsertText { .. } => Case::InsertText,
-        C::InsertHeld { .. } => Case::InsertHeld,
-        C::DeleteText { .. } => Case::DeleteText,
-        C::DeleteRange { .. } => Case::DeleteRange,
-        C::JoinBlock { .. } => Case::JoinBlock,
-        C::SplitBlock { .. } => Case::SplitBlock,
-        C::InsertBlock { .. } => Case::InsertBlock,
-        C::DeleteBlock { .. } => Case::DeleteBlock,
-        C::MoveBlock { .. } => Case::MoveBlock,
-        C::SetHeadingLevel { .. } => Case::SetHeadingLevel,
-        C::SetCodeLang { .. } => Case::SetCodeLang,
-        C::SetListStyle { .. } => Case::SetListStyle,
-        C::StartTypedList { .. } => Case::StartTypedList,
-        C::Typeset(_) => Case::Typeset,
-        C::IndentList { .. } => Case::IndentList,
-        C::UnindentList { .. } => Case::UnindentList,
-        C::SetParagraphStyle { .. } => Case::SetParagraphStyle,
-        C::SetTabStop { .. } => Case::SetTabStop,
-        C::InsertTable { .. } => Case::InsertTable,
-        C::ResizeTableCol { .. } => Case::ResizeTableCol,
-        C::MergeTableCells { .. } => Case::MergeTableCells,
-        C::UnmergeTableCell { .. } => Case::UnmergeTableCell,
-        C::DrawTableBorders(_) => Case::DrawTableBorders,
-        C::FormatTableCells { .. } => Case::FormatTableCells,
-        C::InsertTableLines { .. } => Case::InsertTableLines,
-        C::DeleteTableLines { .. } => Case::DeleteTableLines,
-        C::PickTable { .. } => Case::PickTable,
-        C::DeleteTable { .. } => Case::DeleteTable,
-        C::ClearTableCells { .. } => Case::ClearTableCells,
-        C::SizeTableCols { .. } => Case::SizeTableCols,
-        C::ResizeTableRows { .. } => Case::ResizeTableRows,
-        C::SetTableWidth { .. } => Case::SetTableWidth,
-        C::SetTablePlace { .. } => Case::SetTablePlace,
-        C::RepeatHeaderRows { .. } => Case::RepeatHeaderRows,
-        C::StepTableCell { .. } => Case::StepTableCell,
-        C::InsertToc { .. } => Case::InsertToc,
-        C::UpdateTocConfig { .. } => Case::UpdateTocConfig,
-        C::ResizeImage { .. } => Case::ResizeImage,
-        C::SetImageAlign { .. } => Case::SetImageAlign,
-        C::SetImageWrap { .. } => Case::SetImageWrap,
-        C::SetImageDistance { .. } => Case::SetImageDistance,
-        C::SetSection { .. } => Case::SetSection,
-        C::SetImageAlt { .. } => Case::SetImageAlt,
-        C::SetImageCaption { .. } => Case::SetImageCaption,
-        C::Paste { .. } => Case::Paste,
-        C::FormatSelection { .. } => Case::FormatSelection,
-        C::SetHeaderEnabled { .. } => Case::SetHeaderEnabled,
-        C::SetFooterEnabled { .. } => Case::SetFooterEnabled,
-        C::SetDifferentFirstPage { .. } => Case::SetDifferentFirstPage,
-        C::InsertHeaderField { .. } => Case::InsertHeaderField,
-        C::InsertFooterField { .. } => Case::InsertFooterField,
-        C::InsertPageNumber { .. } => Case::InsertPageNumber,
-        C::SetBandAlign { .. } => Case::SetBandAlign,
-        C::StampModified { .. } => Case::StampModified,
-        C::SetDocumentLocale { .. } => Case::SetDocumentLocale,
-        C::SetPageFormat { .. } => Case::SetPageFormat,
-        C::ClearSelectionMarks { .. } => Case::ClearSelectionMarks,
-        C::MarkSelection { .. } => Case::MarkSelection,
-        C::SetSelectionParagraph { .. } => Case::SetSelectionParagraph,
-        C::SetSelectionDropCap { .. } => Case::SetSelectionDropCap,
-        C::SetSelectionKind { .. } => Case::SetSelectionKind,
-        C::ToggleSelectionHeading { .. } => Case::ToggleSelectionHeading,
-        C::SetSelectionList { .. } => Case::SetSelectionList,
-        C::SetSelectionStyle { .. } => Case::SetSelectionStyle,
-        C::Style(StyleCommand::CreateStyleFromSelection { .. }) => Case::CreateStyleFromSelection,
-        C::Style(StyleCommand::EditStyle { .. }) => Case::EditStyle,
-        C::CopyFormat { step: FormatStep::Lay, .. } => Case::CopyFormat,
-        C::Style(StyleCommand::UpdateStyleToMatch { .. }) => Case::UpdateStyleToMatch,
-        C::Style(StyleCommand::RenameStyle { .. }) => Case::RenameStyle,
-        C::Style(StyleCommand::DeleteStyle { .. }) => Case::DeleteStyle,
-        C::Style(StyleCommand::RestoreStyle { .. }) => Case::RestoreStyle,
-        C::Style(StyleCommand::ClearSourceProperty { .. }) => Case::ClearSourceProperty,
-        C::IndentSelection { .. } => Case::IndentSelection,
-        C::MoveSelection { .. } => Case::MoveSelection,
-        C::SetDefaultFont { .. } => Case::SetDefaultFont,
-        C::Find(FindCommand::ReplaceOne { .. }) => Case::ReplaceOne,
-        C::Find(FindCommand::ReplaceAll { .. }) => Case::ReplaceAll,
-        C::Spelling(SpellingCommand::CorrectSpelling { .. }) => Case::CorrectSpelling,
-        C::InsertFootnote { .. } => Case::InsertFootnote,
-        C::DeleteFootnote { .. } => Case::DeleteFootnote,
-        C::AddComment { .. } => Case::AddComment,
-        C::ReplyToComment { .. } => Case::ReplyToComment,
-        C::ResolveComment { .. } => Case::ResolveComment,
-        C::ReopenComment { .. } => Case::ReopenComment,
-        C::DeleteComment { .. } => Case::DeleteComment,
-        C::DeleteReply { .. } => Case::DeleteReply,
-        C::EditCommentReply { .. } => Case::EditCommentReply,
-        C::EnableTrackChanges { .. } => Case::EnableTrackChanges,
-        C::Suggestion(SuggestionVerdict::Accept { .. }) => Case::AcceptSuggestion,
-        C::Suggestion(SuggestionVerdict::Reject { .. }) => Case::RejectSuggestion,
-        C::Suggestion(SuggestionVerdict::AcceptAll) => Case::AcceptAllSuggestions,
-        C::Suggestion(SuggestionVerdict::RejectAll) => Case::RejectAllSuggestions,
-        C::InsertCrossRef { .. } => Case::InsertCrossRef,
-        C::Undo => Case::Undo,
-        C::Redo => Case::Redo,
+        C::InsertText { .. } => Covered::InsertText,
+        C::InsertHeld { .. } => Covered::InsertHeld,
+        C::DeleteText { .. } => Covered::DeleteText,
+        C::DeleteRange { .. } => Covered::DeleteRange,
+        C::JoinBlock { .. } => Covered::JoinBlock,
+        C::SplitBlock { .. } => Covered::SplitBlock,
+        C::InsertBlock { .. } => Covered::InsertBlock,
+        C::DeleteBlock { .. } => Covered::DeleteBlock,
+        C::MoveBlock { .. } => Covered::MoveBlock,
+        C::SetHeadingLevel { .. } => Covered::SetHeadingLevel,
+        C::SetCodeLang { .. } => Covered::SetCodeLang,
+        C::SetListStyle { .. } => Covered::SetListStyle,
+        C::StartTypedList { .. } => Covered::StartTypedList,
+        C::Typeset(_) => Covered::Typeset,
+        C::IndentList { .. } => Covered::IndentList,
+        C::UnindentList { .. } => Covered::UnindentList,
+        C::SetParagraphStyle { .. } => Covered::SetParagraphStyle,
+        C::SetTabStop { .. } => Covered::SetTabStop,
+        C::InsertTable { .. } => Covered::InsertTable,
+        C::ResizeTableCol { .. } => Covered::ResizeTableCol,
+        C::MergeTableCells { .. } => Covered::MergeTableCells,
+        C::UnmergeTableCell { .. } => Covered::UnmergeTableCell,
+        C::DrawTableBorders(_) => Covered::DrawTableBorders,
+        C::FormatTableCells { .. } => Covered::FormatTableCells,
+        C::InsertTableLines { .. } => Covered::InsertTableLines,
+        C::DeleteTableLines { .. } => Covered::DeleteTableLines,
+        C::PickTable { .. } => Covered::PickTable,
+        C::DeleteTable { .. } => Covered::DeleteTable,
+        C::ClearTableCells { .. } => Covered::ClearTableCells,
+        C::SizeTableCols { .. } => Covered::SizeTableCols,
+        C::ResizeTableRows { .. } => Covered::ResizeTableRows,
+        C::SetTableWidth { .. } => Covered::SetTableWidth,
+        C::SetTablePlace { .. } => Covered::SetTablePlace,
+        C::RepeatHeaderRows { .. } => Covered::RepeatHeaderRows,
+        C::StepTableCell { .. } => Covered::StepTableCell,
+        C::InsertToc { .. } => Covered::InsertToc,
+        C::UpdateTocConfig { .. } => Covered::UpdateTocConfig,
+        C::ResizeImage { .. } => Covered::ResizeImage,
+        C::SetImageAlign { .. } => Covered::SetImageAlign,
+        C::SetImageWrap { .. } => Covered::SetImageWrap,
+        C::SetImageDistance { .. } => Covered::SetImageDistance,
+        C::SetSection { .. } => Covered::SetSection,
+        C::SetImageAlt { .. } => Covered::SetImageAlt,
+        C::SetImageCaption { .. } => Covered::SetImageCaption,
+        C::Paste { .. } => Covered::Paste,
+        C::FormatSelection { .. } => Covered::FormatSelection,
+        C::SetHeaderEnabled { .. } => Covered::SetHeaderEnabled,
+        C::SetFooterEnabled { .. } => Covered::SetFooterEnabled,
+        C::SetDifferentFirstPage { .. } => Covered::SetDifferentFirstPage,
+        C::InsertHeaderField { .. } => Covered::InsertHeaderField,
+        C::InsertFooterField { .. } => Covered::InsertFooterField,
+        C::InsertPageNumber { .. } => Covered::InsertPageNumber,
+        C::SetBandAlign { .. } => Covered::SetBandAlign,
+        C::StampModified { .. } => Covered::StampModified,
+        C::SetDocumentLocale { .. } => Covered::SetDocumentLocale,
+        C::SetPageFormat { .. } => Covered::SetPageFormat,
+        C::ClearSelectionMarks { .. } => Covered::ClearSelectionMarks,
+        C::MarkSelection { .. } => Covered::MarkSelection,
+        C::SetSelectionParagraph { .. } => Covered::SetSelectionParagraph,
+        C::SetSelectionDropCap { .. } => Covered::SetSelectionDropCap,
+        C::SetSelectionCase { .. } => Covered::SetSelectionCase,
+        C::SetSelectionKind { .. } => Covered::SetSelectionKind,
+        C::ToggleSelectionHeading { .. } => Covered::ToggleSelectionHeading,
+        C::SetSelectionList { .. } => Covered::SetSelectionList,
+        C::SetSelectionStyle { .. } => Covered::SetSelectionStyle,
+        C::Style(StyleCommand::CreateStyleFromSelection { .. }) => Covered::CreateStyleFromSelection,
+        C::Style(StyleCommand::EditStyle { .. }) => Covered::EditStyle,
+        C::CopyFormat { step: FormatStep::Lay, .. } => Covered::CopyFormat,
+        C::Style(StyleCommand::UpdateStyleToMatch { .. }) => Covered::UpdateStyleToMatch,
+        C::Style(StyleCommand::RenameStyle { .. }) => Covered::RenameStyle,
+        C::Style(StyleCommand::DeleteStyle { .. }) => Covered::DeleteStyle,
+        C::Style(StyleCommand::RestoreStyle { .. }) => Covered::RestoreStyle,
+        C::Style(StyleCommand::ClearSourceProperty { .. }) => Covered::ClearSourceProperty,
+        C::IndentSelection { .. } => Covered::IndentSelection,
+        C::MoveSelection { .. } => Covered::MoveSelection,
+        C::SetDefaultFont { .. } => Covered::SetDefaultFont,
+        C::Find(FindCommand::ReplaceOne { .. }) => Covered::ReplaceOne,
+        C::Find(FindCommand::ReplaceAll { .. }) => Covered::ReplaceAll,
+        C::Spelling(SpellingCommand::CorrectSpelling { .. }) => Covered::CorrectSpelling,
+        C::InsertFootnote { .. } => Covered::InsertFootnote,
+        C::DeleteFootnote { .. } => Covered::DeleteFootnote,
+        C::AddComment { .. } => Covered::AddComment,
+        C::ReplyToComment { .. } => Covered::ReplyToComment,
+        C::ResolveComment { .. } => Covered::ResolveComment,
+        C::ReopenComment { .. } => Covered::ReopenComment,
+        C::DeleteComment { .. } => Covered::DeleteComment,
+        C::DeleteReply { .. } => Covered::DeleteReply,
+        C::EditCommentReply { .. } => Covered::EditCommentReply,
+        C::EnableTrackChanges { .. } => Covered::EnableTrackChanges,
+        C::Suggestion(SuggestionVerdict::Accept { .. }) => Covered::AcceptSuggestion,
+        C::Suggestion(SuggestionVerdict::Reject { .. }) => Covered::RejectSuggestion,
+        C::Suggestion(SuggestionVerdict::AcceptAll) => Covered::AcceptAllSuggestions,
+        C::Suggestion(SuggestionVerdict::RejectAll) => Covered::RejectAllSuggestions,
+        C::InsertCrossRef { .. } => Covered::InsertCrossRef,
+        C::Undo => Covered::Undo,
+        C::Redo => Covered::Redo,
         // The four formats land through one path, from one intermediate form.
-        C::Interop(InteropRequest::Import(_)) => Case::Import,
+        C::Interop(InteropRequest::Import(_)) => Covered::Import,
         // The command waits for the Sync worker to store the bytes, then
         // writes the picture block.
         C::InsertImageFile { .. }
@@ -1318,11 +1320,11 @@ fn kind_of(command: &ProseCommand) -> Kind {
 }
 
 /// Run `write` under `focus` in both members, and collect what is stale.
-fn run(write: Case, focus: Focus, speller: &Speller, stale: &mut Vec<String>) {
+fn run(write: Covered, focus: Focus, speller: &Speller, stale: &mut Vec<String>) {
     let (mut logic, mut ids) = document();
     let (cursor, held) = match (write, focus) {
         // The key deletes a range only when one is selected.
-        (Case::DeleteRange, _) | (_, Focus::Range) => {
+        (Covered::DeleteRange, _) | (_, Focus::Range) => {
             let held = ((ids.first, at(2)), (ids.second, at(4)));
             (held.1, held)
         }
@@ -1334,7 +1336,7 @@ fn run(write: Case, focus: Focus, speller: &Speller, stale: &mut Vec<String>) {
     };
     ids.held = held;
     let selected =
-        write != Case::DeleteText && (focus == Focus::Range || write == Case::DeleteRange);
+        write != Covered::DeleteText && (focus == Focus::Range || write == Covered::DeleteRange);
     let cursor = Some(CursorPosition {
         block_id: cursor.0,
         offset: cursor.1,
@@ -1348,17 +1350,17 @@ fn run(write: Case, focus: Focus, speller: &Speller, stale: &mut Vec<String>) {
         );
     }
     // The style a write restores is a deleted one, which has no edit view.
-    let style = (write != Case::RestoreStyle).then_some(&ids.style);
+    let style = (write != Covered::RestoreStyle).then_some(&ids.style);
     // Each member opens the document, so no write of the ground is unseen.
     let logic = opened(&logic, NEAR.0, NEAR.1);
     let mut far = Member::opening(opened(&logic, FAR.0, FAR.1), FAR.1, cursor, style, speller);
     let mut near = Member::opening(logic, NEAR.1, cursor, style, speller);
-    if write == Case::Undo {
+    if write == Covered::Undo {
         // The undo needs a write to take back.
         let typed = near.act(Act::from(ProseInput::Text("my ".to_owned())));
         far.receive(&typed.expect("the text is written"));
     }
-    if write == Case::CopyFormat {
+    if write == Covered::CopyFormat {
         // The format belongs to the session, so the member takes it.
         near.act(Act::from(ProseCommand::CopyFormat {
             anchor: (ids.title, at(0)),
@@ -1368,7 +1370,7 @@ fn run(write: Case, focus: Focus, speller: &Speller, stale: &mut Vec<String>) {
     }
     let before = near.check("before any write", stale);
     let steps = [
-        ("the command", Case::case(&ids, write)),
+        ("the command", Covered::case(&ids, write)),
         ("its undo", Act::from(ProseKey::Undo)),
         ("its redo", Act::from(ProseKey::Redo)),
     ];
@@ -1397,16 +1399,16 @@ fn run(write: Case, focus: Focus, speller: &Speller, stale: &mut Vec<String>) {
 }
 
 /// Why `write` changes nothing on screen, when it changes nothing.
-fn unseen(write: Case) -> Option<&'static str> {
+fn unseen(write: Covered) -> Option<&'static str> {
     match write {
-        Case::Redo => Some("the redo of each other case covers it"),
-        Case::EnableTrackChanges => Some("the mode belongs to the session, so no peer sees it"),
-        Case::RepeatHeaderRows => Some("the table fits on one page, so no row repeats"),
-        Case::StampModified => Some("no surface shows the stamp"),
-        Case::SetImageWrap | Case::SetImageDistance => {
+        Covered::Redo => Some("the redo of each other case covers it"),
+        Covered::EnableTrackChanges => Some("the mode belongs to the session, so no peer sees it"),
+        Covered::RepeatHeaderRows => Some("the table fits on one page, so no row repeats"),
+        Covered::StampModified => Some("no surface shows the stamp"),
+        Covered::SetImageWrap | Covered::SetImageDistance => {
             Some("`Text wrapped around a picture` lays the text beside it")
         }
-        Case::SetSection => Some("`A document holds sections` lays the parts out"),
+        Covered::SetSection => Some("`A document holds sections` lays the parts out"),
         _ => None,
     }
 }
@@ -1417,7 +1419,7 @@ fn holds(focus: Focus) {
     let speller = Converter::load(family, &Payload::new(Vec::new()));
     let speller = std::rc::Rc::new(speller.expect("the host links the spelling engine"));
     let mut stale = Vec::new();
-    for &write in Case::ALL {
+    for &write in Covered::ALL {
         run(write, focus, &speller, &mut stale);
     }
     assert!(
@@ -1464,9 +1466,9 @@ fn every_command_that_changes_the_blocks_holds_the_inputs_after_it() {
         live
     };
     let mut early = Vec::new();
-    for &write in Case::ALL {
+    for &write in Covered::ALL {
         let (mut logic, ids) = document();
-        let command = match Case::case(&ids, write) {
+        let command = match Covered::case(&ids, write) {
             Act::Send(ProseCommand::Interop(_)) | Act::Input(_) => continue,
             Act::Send(command) => command,
         };
@@ -1509,9 +1511,9 @@ fn every_command_that_changes_a_kind_makes_the_layout_late() {
         kinds
     };
     let mut missed = Vec::new();
-    for &write in Case::ALL {
+    for &write in Covered::ALL {
         let (mut logic, ids) = document();
-        let command = match Case::case(&ids, write) {
+        let command = match Covered::case(&ids, write) {
             Act::Send(ProseCommand::Interop(_)) | Act::Input(_) => continue,
             Act::Send(command) => command,
         };

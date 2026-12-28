@@ -384,6 +384,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "code-tags" => icondata::LuCode,
         "format-superscript" => icondata::LuSuperscript,
         "format-subscript" => icondata::LuSubscript,
+        "letter-case" => icondata::LuCaseSensitive,
         "format-clear" => icondata::LuRemoveFormatting,
         "format-paint" => icondata::LuPaintbrush,
         "format-paint-lay" => icondata::LuPaintRoller,
