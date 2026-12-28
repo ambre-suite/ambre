@@ -9716,3 +9716,7 @@ msgstr "Trois parties au plus : au-dessus de zéro, sous zéro, zéro."
 #: crates/ambre-trame/src/chrome/number_pattern_panel.rs
 msgid "No digit in the pattern. Write 0 or # where the number goes."
 msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Move: off while you suggest changes"
+msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"

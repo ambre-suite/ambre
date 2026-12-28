@@ -65,6 +65,16 @@ pub enum ParagraphKind {
     List(ListStyle),
 }
 
+/// Which way a key moves the blocks of a selection, past one block
+/// (`PROSE-192`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MoveStep {
+    /// Before the block above.
+    Up,
+    /// After the block below.
+    Down,
+}
+
 /// Which way an indent control moves the blocks of a selection
 /// (`PROSE-UI-267`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

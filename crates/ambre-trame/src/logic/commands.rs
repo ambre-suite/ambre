@@ -341,6 +341,12 @@ impl TrameState {
             TrameCommand::ReplyComment { thread, text, now } => {
                 self.reply_comment(&thread, &text, now)
             }
+            TrameCommand::EditReply {
+                thread,
+                reply,
+                text,
+                now,
+            } => self.edit_reply(&thread, reply, &text, now),
             TrameCommand::SetCommentState { thread, state } => {
                 self.set_comment_state(&thread, state)
             }

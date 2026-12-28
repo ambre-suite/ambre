@@ -198,6 +198,7 @@ pub fn ProseCodeList(signals: ProseSignals) -> impl IntoView {
         let pick = move |name: &CodeName| {
             signals.code_list.set(None);
             signals.code_ask.set(Some(CodeAsk::Mark(block, name.tag())));
+            super::panel_focus::focus_text();
         };
         let on_key = move |ev: web_sys::KeyboardEvent| {
             let count = names.with_untracked(Vec::len);
@@ -218,6 +219,7 @@ pub fn ProseCodeList(signals: ProseSignals) -> impl IntoView {
                 Some(Key::Escape) => {
                     signals.code_list.set(None);
                     signals.code_ask.set(Some(CodeAsk::Page));
+                    super::panel_focus::focus_text();
                 }
                 _ => return,
             }

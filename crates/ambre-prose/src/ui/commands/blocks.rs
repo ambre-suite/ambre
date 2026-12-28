@@ -23,6 +23,42 @@ pub const PICTURE_CAPTION: StaticKey<Commands> =
 /// Delete the selected picture.
 pub const PICTURE_DELETE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.picture.delete");
 
+/// Move the block of the caret, or those of the selection, up one place.
+pub const MOVE_UP: StaticKey<Commands> = StaticKey::<Commands>::new("prose.block.up");
+/// Move the block of the caret, or those of the selection, down one place.
+pub const MOVE_DOWN: StaticKey<Commands> = StaticKey::<Commands>::new("prose.block.down");
+
+/// The way `id` moves the blocks, if it moves any (`PROSE-UI-700`).
+#[must_use]
+pub fn move_step(id: StaticKey<Commands>) -> Option<crate::message::MoveStep> {
+    match id {
+        MOVE_UP => Some(crate::message::MoveStep::Up),
+        MOVE_DOWN => Some(crate::message::MoveStep::Down),
+        _ => None,
+    }
+}
+
+/// The entry of [`MOVE_UP`]. The Actions section of the panel holds it.
+pub(super) const MOVE_UP_ENTRY: Command = Command {
+    keybindings: &[KeyBinding::new(ModifierKeys::ALT_SHIFT, Key::ArrowUp)],
+    home: Home::ContextPanel,
+    ..entry(
+        MOVE_UP,
+        ambre_commands::words!("Move up"),
+        StaticKey::<Icons>::new("block-up"),
+    )
+};
+/// The entry of [`MOVE_DOWN`], beside it.
+pub(super) const MOVE_DOWN_ENTRY: Command = Command {
+    keybindings: &[KeyBinding::new(ModifierKeys::ALT_SHIFT, Key::ArrowDown)],
+    home: Home::ContextPanel,
+    ..entry(
+        MOVE_DOWN,
+        ambre_commands::words!("Move down"),
+        StaticKey::<Icons>::new("block-down"),
+    )
+};
+
 /// A command of a block menu, with its title and its icon.
 const fn entry(
     id: StaticKey<Commands>,

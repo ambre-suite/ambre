@@ -238,6 +238,7 @@ impl Then<'_> {
             | C::SetPageSetup { .. }
             | C::Interop(_)
             | C::ReplyComment { .. }
+            | C::EditReply { .. }
             | C::SetCommentState { .. }
             | C::DeleteComment { .. } => Some(()),
         }

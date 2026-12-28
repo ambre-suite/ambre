@@ -121,7 +121,11 @@ async fn the_slash_menu_opens_the_picker_of_each_target() {
     page.press_on(ENTRY).await;
     page.press_labelled(SEGMENT, "Notes").await;
     assert_eq!(page.texts(ROWS), ["1. whypage 1"]);
-    page.press_labelled(BUTTON, "Insert").await;
+    let row = page.el(ROWS);
+    let _ = row
+        .dispatch_event(&super::prose_page::mouse("dblclick"))
+        .unwrap();
+    page.settle().await;
     assert_eq!(shown(&page), some(&["The red card", "1"]));
     assert_eq!(line(&page), format!("{CARRIER}{CARRIER}See "));
 }
@@ -152,7 +156,7 @@ async fn the_picker_asks_what_the_reference_shows() {
     assert_eq!(shown(&page), some(&["1", "2", "over there"]));
 }
 
-/// `PROSE-UI-583`: Escape, Cancel and a press outside close the picker, and a
+/// `PROSE-UI-699`: Escape, Cancel and a press outside close the picker, and a
 /// search that finds nothing offers no insert. None of them writes.
 #[wasm_bindgen_test]
 async fn the_picker_closes_and_writes_nothing() {
@@ -171,14 +175,29 @@ async fn the_picker_closes_and_writes_nothing() {
     page.press_labelled(BUTTON, "Cancel").await;
     assert_eq!(page.count(PICKER), 0);
     page.press_on(ENTRY).await;
-    let init = web_sys::PointerEventInit::new();
-    init.set_bubbles(true);
-    let press = web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap();
-    page.el("canvas").dispatch_event(&press).unwrap();
+    super::prose_page::pointer_down(&page.el("canvas"));
     page.settle().await;
     assert_eq!((page.count(PICKER), inserts(&page)), (0, 0));
     page.write("on").await;
     assert_eq!(line(&page), "See on", "the keys are back in the page");
+}
+
+/// `PROSE-UI-694`: the keys are back in the page before the next frame, so
+/// the letter typed right after Enter follows the reference. A second press
+/// on the entry opens the picker again.
+#[wasm_bindgen_test]
+async fn a_letter_typed_right_after_the_pick_is_kept() {
+    let mut page = report().await;
+    page.press_on(ENTRY).await;
+    let _ = super::page::send_key(&page.el(SEARCH), "Enter", NONE);
+    assert!(
+        page.el(".ambre-input").matches(":focus").unwrap(),
+        "the page takes the next key"
+    );
+    page.write(",").await;
+    assert_eq!(line(&page), format!("See {CARRIER},"));
+    page.press_on(ENTRY).await;
+    assert_eq!(page.count(PICKER), 1);
 }
 
 /// `PROSE-UI-583`: a reader is offered no picker, by the bar or the palette.

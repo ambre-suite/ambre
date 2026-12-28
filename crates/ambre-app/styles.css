@@ -5111,7 +5111,7 @@ button.ambre-code-name:focus-visible {
    (`TRAME-UI-330`). The line of the result keeps its height while the answer
    is on its way. */
 .ambre-trame-pattern {
-    font-family: var(--font-mono);
+    font-family: ui-monospace, monospace;
 }
 
 .ambre-trame-pattern-result {

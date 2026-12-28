@@ -24,6 +24,17 @@ use crate::{Col, MergeSpan, Row};
 
 use super::schema::{DefaultsKey, Root, SheetContainer, SheetRoot, stamp};
 
+/// Version 19 to 20: a reply of a comment may say when its author corrected
+/// it, under `edited_at` (`ambre-spec-trame-schema.md section 7`).
+///
+/// No version-19 workbook holds that key, so the step stamps the version
+/// alone. A peer of version 19 would show the new text with no word that it
+/// changed. The raised version keeps such a peer from opening the workbook.
+pub(super) fn edited_reply_v20(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    Ok(())
+}
+
 /// Version 18 to 19: each sheet may hold charts and pictures in
 /// `floating_{sheet}` (`ambre-spec-trame-schema.md section 7`).
 ///

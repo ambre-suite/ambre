@@ -110,7 +110,11 @@ fn word(label: TitleWords) -> ChoiceView {
 pub fn ProseRefPicker(signals: ProseSignals) -> impl IntoView {
     let open = Memo::new(move |_| signals.ref_picker.with(Option::is_some));
     let root = NodeRef::<leptos::html::Div>::new();
+    // A press while the picker is closed is no answer: it may open it.
     let press = window_event_listener(leptos::ev::pointerdown, move |ev| {
+        if !open.get_untracked() {
+            return;
+        }
         let target = ev.target().and_then(|t| t.dyn_into::<web_sys::Node>().ok());
         let outside = root
             .get_untracked()
@@ -141,6 +145,12 @@ pub fn ProseRefPicker(signals: ProseSignals) -> impl IntoView {
             }
         })
     }
+}
+
+/// Hand the view the answer of the user, and the keys to the page.
+fn answer(signals: ProseSignals, pick: RefPick) {
+    signals.ref_pick.set(Some(pick));
+    super::panel_focus::focus_text();
 }
 
 fn picker_body(signals: ProseSignals) -> impl IntoView {
@@ -185,7 +195,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
     });
     let insert = move || {
         if let Some(pick) = pick.get_untracked() {
-            signals.ref_pick.set(Some(pick));
+            answer(signals, pick);
         }
     };
     let on_key = move |ev: web_sys::KeyboardEvent| {
@@ -197,7 +207,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
             Some(Key::ArrowDown) if count > 0 => at.update(|i| *i = (*i + 1) % count),
             Some(Key::ArrowUp) if count > 0 => at.update(|i| *i = (*i + count - 1) % count),
             Some(Key::Enter) if typed => insert(),
-            Some(Key::Escape) => signals.ref_pick.set(Some(RefPick::Close)),
+            Some(Key::Escape) => answer(signals, RefPick::Close),
             _ => return,
         }
         ev.prevent_default();
@@ -327,7 +337,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
             {own_field}
             <div class="ambre-confirm-actions">
                 <button class="ambre-btn-secondary"
-                    on:click=move |_| signals.ref_pick.set(Some(RefPick::Close))>
+                    on:click=move |_| answer(signals, RefPick::Close)>
                     {ambre_commands::tr!("Cancel")}
                 </button>
                 <button class="ambre-btn-primary"
