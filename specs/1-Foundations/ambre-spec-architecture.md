@@ -38,7 +38,12 @@ prefix is `ARCH`.
 | `ARCH-014` | `INV` | The client MUST NOT rely on a queue disconnection to detect a thread failure. | this spec section 2 | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses a panic hook of `ambre-app` and an error handler of the Sync worker whose closure, read through the binding it comes from, does not call `ambre_canvas::signal_fatal` (`ambre_primitives::driver::wiring::every_start_and_every_failure_path_of_the_launcher_is_recorded`). The judge refuses a launcher with no such hook or handler (`ambre_primitives::boundaries::tests::a_second_start_or_a_missing_fact_of_the_wiring_is_refused`) | none | verified |
 | `ARCH-018` | `INV` | The launcher MUST hold integration and the shell alone: the logic of an application, what one of its commands does included, MUST live in that application's crate. | this spec section 2 | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses a path of `ambre-app` above its tests that reaches a variant of an application's command or event, or one of its command ids (`ambre_primitives::driver::bounds::an_application_variant_or_command_id_under_an_alias_is_refused_in_the_launcher`) | none | verified |
 | `ARCH-121` | `INV` | The Logic runtime MUST name Murmure in its content sums and its dispatch alone: the state and the handlers of Murmure's channels, spaces and direct messages MUST live in Murmure's crate. | this spec section 2; `ARCH-018`; `1-Foundations/ambre-spec-message-bus.md` (`BUS-010`, `BUS-027`, `BUS-056`) | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path, method call and type-relative path once it resolves, so an alias, a glob and a method name what they reach. It refuses a path of `ambre-logic` above its tests that reaches `ambre-murmure`, outside `app.rs` and `dispatch.rs` (`ambre_primitives::driver::bounds::murmure_named_by_the_logic_runtime_outside_its_sums_and_its_dispatch_is_refused`) | none | verified |
-| `ARCH-156` | `INV` | The Logic runtime MUST route every application's content resources through one application dispatch boundary. Resource-specific state and handlers MUST remain in their owning application crate; a shared dispatch boundary MUST NOT require every resource to use the same state or session implementation. | this spec section 2; `ARCH-018`; `ARCH-121`; `1-Foundations/ambre-spec-message-bus.md` (`BUS-054`--`BUS-056`) | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
+| `ARCH-156` | `INV` | The Logic runtime MUST route every application's content resources through one application dispatch boundary. Resource-specific state and handlers MUST remain in their owning application crate; a shared dispatch boundary MUST NOT require every resource to use the same state or session implementation. | this spec section 2; `ARCH-018`; `ARCH-121`; `1-Foundations/ambre-spec-message-bus.md` (`BUS-054`--`BUS-062`) | not built | the application runtime unification Story | unimplemented |
+| `ARCH-157` | `INV` | Every application handler MUST return effects through one Logic-owned outcome boundary. Logic MUST interpret shared effects for UI delivery, Sync, local persistence and service work; application-specific effects MAY remain typed extensions handled at that same boundary. An application handler MUST NOT independently fan out effects to worker queues or views. | this spec section 2; `ARCH-156`; `1-Foundations/ambre-spec-message-bus.md` (`BUS-056`, `BUS-057`, `BUS-062`) | not built | the application runtime unification Story | unimplemented |
+| `ARCH-158` | `INV` | Logic MUST route every application event by its typed resource identity through the common view-delivery mechanism. Delivery MUST preserve per-view ordering, bounded backlogs and the existing no-duplicate guarantee. Resource-specific event scope MAY differ, but MUST be explicit and MUST NOT assume every resource is a document. | this spec section 2; `ambre-spec-message-bus.md` (`BUS-055`, `BUS-058`) | not built | the application runtime unification Story | unimplemented |
+| `ARCH-159` | `INV` | Every application command MUST expose its traffic and mutation classification to the common Logic and view gates. The classifications MUST remain distinct: mutation describes whether the command changes application state; traffic describes whether it may be dropped under queue pressure. | this spec section 2; `ambre-spec-message-bus.md` (`BUS-059`) | not built | the application runtime unification Story | unimplemented |
+| `ARCH-160` | `INV` | Every application resource MUST participate in a common Logic-owned lifecycle contract for opening, readiness, closing and release. Resource-specific loading, restoration, session establishment and teardown MAY differ and MUST remain in the owning application. | this spec section 2; `ARCH-156`; `ambre-spec-message-bus.md` (`BUS-060`) | not built | the application runtime unification Story | unimplemented |
+| `ARCH-161` | `INV` | Cross-cutting authorization and session-readiness gates MUST be coordinated at the common Logic boundary. Each application MUST provide the resource-specific facts and policy decisions required by those gates; Logic MUST NOT infer channel or space permissions from document roles, or vice versa. | this spec section 2; `ARCH-156`; `ambre-spec-message-bus.md` (`BUS-061`) | not built | the application runtime unification Story | unimplemented |
 | `ARCH-017` | `INV` | The Logic thread MUST answer a view once per pass over the commands waiting on its inbound queues, not once per command. | this spec section 2 | `ambre_logic::pass_tests::a_burst_of_keystrokes_is_answered_once` | none | verified |
 | `ARCH-151` | `INV` | A change of the text of a Prose document MUST reach the view together with the layout made with it, so that no key acts between the two. The slices of an import before its last are exempt. | this spec section 2; `ARCH-017` | `ambre_logic::pass_tests::a_change_of_the_text_leaves_with_its_layout`; `ambre_prose::ui::input_tests::race::the_view_the_document_and_the_peer_end_on_one_text` -- the view reads whole passes, as the worker sends them | none | verified |
 | `ARCH-027` | `INV` | The Logic thread MUST hand local persistence the delta an edit wrote, and a whole snapshot only when no snapshot of this session holds the log, the log grew past its bound, or the document closes. | this spec section 2 | `ambre_logic::pass_tests::a_burst_of_keystrokes_is_answered_once`; `ambre_logic::pass_tests::the_first_save_is_a_snapshot`; `ambre_logic::pass_tests::a_long_log_is_folded_into_a_snapshot`; `ambre_logic::pass_tests::a_document_closed_in_the_pass_keeps_its_last_edit` -- the close | none | verified |
@@ -258,13 +263,33 @@ Logic thread. The two threads share one instance, so they share one subscriber.
 | Converter thread | a worker sharing the Main instance's heap, from the first job (`ARCH-112`) | the conversions the Logic thread hands it and never waits on: today a picture decode, the raster of a Toile PNG export, the module call of a Prose, Trame or Toile file import or export, and the write of every PDF export (this section, the converter thread) |
 | Converter module | an instance inside the Logic worker per format family, from the first conversion of that family, each with its own memory. The converter thread holds an instance of its own of each module it runs | the file formats of its family: no key, no document, no import (this section, the converter modules) |
 
-**One application dispatch boundary.** Logic owns the routing and dispatch boundary for every application's
-content resources. A command names a typed resource and reaches the owning application handler;
-Logic consumes the resulting outcome and coordinates the effects that cross to the UI, local
-persistence and Sync. Trame, Toile and Prose currently use document state and sessions. Murmure
-owns channel and space aggregates whose state may span several CRDT documents. The common boundary
-unifies orchestration, not the internal state shape: Murmure does not become a `DocState`, and its
-aggregate does not have to imitate `LiveDoc`.
+**One application runtime boundary.** Logic owns the routing and dispatch boundary for every
+application content resource. A command names a typed resource and reaches the owning application
+handler; Logic consumes its outcome and coordinates all effects that cross to the UI, local
+persistence, Sync or service work. Handlers return effects; they do not send to queues or views
+independently. The common effect contract carries shared operations and permits typed application-
+specific effects, which Logic interprets at the same boundary.
+
+Application events use the same typed resource identity and the common view-delivery mechanism.
+Per-view ordering, bounded backlogs and no-duplicate delivery remain invariants. Event scope is
+still explicit: a document event, a channel event and a space event need not reach the same set of
+views.
+
+Every application command exposes two separate classifications. Mutation says whether it changes
+application state; traffic says whether it may be dropped under queue pressure. The shared gates use
+those classifications without treating every non-mutating command as lossy or every lossless command
+as a mutation.
+
+Every resource also participates in one Logic-owned lifecycle contract: opening, readiness, closing
+and release. The application still owns how it loads, restores and establishes its sessions. Logic
+coordinates the lifecycle and common authorization/session-readiness gates, but never substitutes a
+document role for a channel or space policy.
+
+Trame, Toile and Prose use document state and sessions. Murmure owns channel and space aggregates
+whose state may span several CRDT documents. Local persistence uses a common effect vocabulary, but
+the application retains its own snapshot, replay, compaction and restoration policy. The common
+boundary unifies orchestration, not internal state shape: Murmure does not become a `DocState`, and
+its aggregate does not have to imitate `LiveDoc`.
 
 A document with macros adds a fourth context: a sandboxed frame on a domain of its own, outside both
 instances. It speaks to Logic by message only (`ambre-spec-macros.md section 3`). It holds no key,
