@@ -121,6 +121,8 @@ pub(crate) mod packing;
 mod page_setup;
 /// The PDF export of a sheet.
 mod print;
+/// The charts of a printed sheet.
+mod print_objects;
 /// What a protection refuses.
 mod protection_gate;
 /// The protections of a sheet.
@@ -162,6 +164,8 @@ mod validation_gate;
 mod validations;
 /// The Excel import.
 mod xlsx;
+/// What a cell of an Excel file becomes, and back.
+mod xlsx_cells;
 /// The conditional formats across the Excel import and export.
 mod xlsx_conditions;
 /// The Excel export.

@@ -561,6 +561,10 @@ msgid "angles of a chart in three dimensions"
 msgstr "angles d’un graphique en trois dimensions"
 
 #: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "ranges of a chart"
+msgstr "plages d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "bubble chart"
 msgstr "graphique à bulles"
 

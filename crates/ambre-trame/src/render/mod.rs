@@ -59,7 +59,7 @@ mod text;
 mod walk;
 
 pub use cells::draw_cells_on;
-pub use chart::{ChartFigures, draw_chart_on};
+pub use chart::{ChartFigures, draw_chart_on, lay_object, object_rect};
 pub use content::{CellContent, Decoration, Strikethrough, Underline, draw_cell_borders_on};
 pub use formula_bar::{CommitDirection, FormulaAction};
 pub use grid::draw_grid_lines_on;

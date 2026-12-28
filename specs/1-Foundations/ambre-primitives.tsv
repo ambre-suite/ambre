@@ -4946,9 +4946,9 @@ ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schem
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | TrameState::has_pending_work() | ret | bool	generic	a predicate: whether an Excel import is still being applied
 ambre-prose | src/logic/sliced/jobs.rs | crate::logic::sliced::jobs | ProseState::has_pending_work() | ret | bool	generic	a predicate: whether a conversion is still being applied
 ambre-toile | src/logic/interop/pdf_export.rs | crate::logic::interop::pdf_export | DeckRecording::is_recorded() | ret | bool	generic	a predicate: whether every page of a deck export is recorded
-ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | VERBATIM_MARKER | const | char	generic	the byte a verbatim Excel formula is stored behind, which no user types; the stored text is the raw form the cell map holds
-ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | calls_builtins() | ret | bool	generic	a predicate: whether every function a formula calls is a built-in
-ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | verbatim_formula() | ret | Option<&str>	generic	the Excel text a stored cell holds after its marker, which the module validates as an Excel formula
+ambre-trame | src/logic/xlsx_cells.rs | crate::logic::xlsx_cells | VERBATIM_MARKER | const | char	generic	the byte a verbatim Excel formula is stored behind, which no user types; the stored text is the raw form the cell map holds
+ambre-trame | src/logic/xlsx_cells.rs | crate::logic::xlsx_cells | calls_builtins() | ret | bool	generic	a predicate: whether every function a formula calls is a built-in
+ambre-trame | src/logic/xlsx_cells.rs | crate::logic::xlsx_cells | verbatim_formula() | ret | Option<&str>	generic	the Excel text a stored cell holds after its marker, which the module validates as an Excel formula
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | SheetFile::media_type() | ret | &'static str	generic	the media type of the exported file, which IANA fixes per format
 ambre-xlsx | src/book/map.rs | crate::book::map | excel_name(name) | param | &str	free-text	the sheet name a person gave in Trame, brought here to Excel's rule
 ambre-xlsx | src/book/map.rs | crate::book::map | excel_name(taken) | param | &mut Vec<String>	local	the case-folded names already given in one export, read by this one call to keep each unique
@@ -7489,3 +7489,18 @@ ambre-prose | src/ui/object.rs | crate::ui::object | ProseUiState::object_announ
 ambre-prose | src/ui/object.rs | crate::ui::object | RULE_ROOM | const | f64	generic	a drawing measure of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/object.rs | crate::ui::object | rule_item((left,right)) | param | (f64,f64)	generic	the ends of a horizontal rule in pixels of the page, handed to the surface as kurbo coordinates
 ambre-prose | src/ui/object.rs | crate::ui::object | rule_item(y) | param | f64	generic	the height of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-xlsx | src/book/block.rs | crate::book::block | COPIED_MAX | const | usize	generic	a cap on the length of a list the module builds
+ambre-xlsx | src/book/block.rs | crate::book::block | LINES_MAX | const | u32	generic	a cap on a count of lines of either axis
+ambre-xlsx | src/book/block.rs | crate::book::block | SeriesAlong::cell(along) | param | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | SeriesAlong::cell(line) | param | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | SeriesAlong::split() | ret | (u32,u32)	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | Strip.first | field | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | Strip.last | field | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | Strip.line | field | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | cited() | ret | Option<(String,CellRange)>	local	the name of a sheet as a file cites it, in lower case, compared with the sheets of the file and kept nowhere
+ambre-xlsx | src/book/block.rs | crate::book::block | labels(on_sheet) | param | &impl Fn(&FileCells)->Option<(String,CellRange)>	local	the answer of `cited`, on the sheet of the block
+ambre-xlsx | src/book/block.rs | crate::book::block | labels_are_days() | ret | bool	generic	predicate result
+ambre-xlsx | src/book/chart.rs | crate::book::chart | BookChart.description | field | String	free-text	the text a person wrote for a chart, as the file holds it
+ambre-xlsx | src/book/chart.rs | crate::book::chart | ChartBlock.sheet | field | String	free-text	the name of a sheet, as the book holds each of them
+ambre-xlsx | src/floating.rs | crate::floating | last_before(holds) | param | impl Fn(Pos<A>)->bool	local	the predicate of a binary search
+ambre-trame | src/logic/floating/files.rs | crate::logic::floating::files | TrameState::imported(stack) | param | f64	local	the place of an object in the stacking order, a fraction between two others as the record stores it

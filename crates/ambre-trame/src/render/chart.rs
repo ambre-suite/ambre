@@ -1,13 +1,14 @@
 //! The figures and the words of a chart over the cells, in the format and the
 //! language of the reader.
 
-use ambre_chart::{ChartInks, ChartText, ChartWords, FigureOf};
+use ambre_chart::{ChartInks, ChartText, ChartWords, FigureOf, Laid};
 use ambre_client_core::CellFloat;
-use ambre_core::{Bounded, Validated};
+use ambre_core::{Bounded, Px, Size, Surface, Validated};
 use ambre_draw::{Color, DrawSurface, Rect};
 
 use crate::Decimals;
-use crate::message::{CellFormat, CellStyle, FigureStyles};
+use crate::message::{CellFormat, CellStyle, FigureStyles, FloatingBody, FloatingPlace};
+use crate::render::SheetAxes;
 
 /// The words of a chart whose figures follow the formats of its cells.
 pub struct ChartFigures<'a>(&'a FigureStyles);
@@ -51,11 +52,51 @@ impl ChartWords for ChartFigures<'_> {
     }
 }
 
+/// The drawing of an object in a box of `size`, or the words that say why it
+/// has none.
+#[must_use]
+pub fn lay_object(
+    body: &FloatingBody,
+    size: Size<Px<Surface>>,
+    shaper: &mut ambre_chart::Shaper<'_>,
+) -> Laid {
+    let mut notice = |words: &str| Laid::notice(Validated::new(words.to_owned()), size, shaper);
+    match body {
+        FloatingBody::Chart(chart) if chart.source.is_none() => {
+            notice(ambre_commands::tr!("The cells of this chart are gone"))
+        }
+        FloatingBody::Chart(chart) if chart.drawing.highest.is_none() => {
+            notice(ambre_commands::tr!("No number in these cells yet"))
+        }
+        FloatingBody::Chart(chart) => {
+            let words = ChartFigures::new(&chart.styles);
+            Laid::of(&chart.drawing, size, &words, shaper)
+        }
+        FloatingBody::Later => notice(ambre_commands::tr!(
+            "A newer version of Ambre draws this object"
+        )),
+    }
+}
+
+/// The box of an object at `place` of a sheet laid out by `axes`.
+#[must_use]
+pub fn object_rect(axes: &SheetAxes<'_>, place: &FloatingPlace) -> Rect {
+    let at = ambre_draw::Point::new(
+        axes.col_x(place.cell.col).get() + f64::from(place.inset.x.get()),
+        axes.row_y(place.cell.row).get() + f64::from(place.inset.y.get()),
+    );
+    let size = (
+        f64::from(place.size.width.get()),
+        f64::from(place.size.height.get()),
+    );
+    Rect::from_origin_size(at, size)
+}
+
 /// Draw a chart in the box `at` of the sheet, and nothing outside of it
 /// (`TRAME-UI-021`).
 pub fn draw_chart_on<S: DrawSurface>(
     surface: &mut S,
-    chart: &ambre_chart::Laid,
+    chart: &Laid,
     at: Rect,
     inks: &ChartInks,
     frame: Color,
@@ -64,7 +105,7 @@ pub fn draw_chart_on<S: DrawSurface>(
     let own = at.with_origin(ambre_draw::Point::ZERO);
     surface.push_clip(own);
     chart.paint(inks, surface);
-    surface.stroke_rect(own, frame, ambre_core::Px::<ambre_core::Surface>::new(1.0));
+    surface.stroke_rect(own, frame, Px::<Surface>::new(1.0));
     surface.pop_clip();
     surface.pop_transform();
 }

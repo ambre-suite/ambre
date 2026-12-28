@@ -103,6 +103,8 @@ pub(super) struct RangeLines {
     /// The first cell that holds a value.
     origin: CellPos,
     series_in: SeriesIn,
+    /// The cells from the first line to the last that holds a value.
+    pub(super) rect: CellRect,
     /// What the ends of the range hold. A range of one line has no line to
     /// spare for them.
     pub(super) heads: ChartHeads,
@@ -146,6 +148,7 @@ impl RangeLines {
                 first.col + Len::<Col>::new(right),
             ),
             series_in: source.series_in,
+            rect,
             heads,
             series: Vec::new(),
             places: Vec::new(),
