@@ -914,7 +914,7 @@ async fn each_page_setup_row_of_the_palette_stores_its_field() {
 
 /// `TRAME-UI-295`: a validation, a conditional format and a filter view are
 /// each set and taken back by the controls of the page. So is a scale
-/// (`TRAME-UI-347`).
+/// (`TRAME-UI-345`).
 #[wasm_bindgen_test]
 async fn each_data_rule_leaves_by_the_button_of_its_section() {
     const RULE_FIELD: &str = "[data-section=\"trame.validation\"] input.ambre-kit-text";
@@ -965,7 +965,7 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     page.press_on("[aria-label=\"Remove the format\"]").await;
     assert!(page.all(LINE).is_empty(), "the format is gone");
 
-    // A scale takes its colours in the place of a style (`TRAME-UI-347`).
+    // A scale takes its colours in the place of a style (`TRAME-UI-345`).
     const FORM: &str = "[data-section=\"trame.cond_formats\"]";
     page.press_on(ADD).await;
     page.press_on(&format!(

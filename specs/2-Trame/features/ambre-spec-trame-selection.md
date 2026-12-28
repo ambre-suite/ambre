@@ -22,14 +22,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-031` | `INV` | A cell covered by two selected rectangles MUST be acted on once. | this spec section 3 | `ambre_trame::ui::grid::tests::group1::selected_cells_enumerates_and_dedups` -- it covers the enumeration two paths read, the clear and the `Ctrl`+`Enter` fill, which carry their cells | none | verified |
 | `TRAME-UI-032` | `INV` | A range operation MUST act on the rectangle the user selected, never on the active cell alone. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_selection_resolves_against_tracked_selection` -- a `SetActiveCell` reporting A1:B3, then a parameterless `SortSelectionAsc`, sorts the three rows; `ambre_trame::ui::view::view_tests::entries::a_clear_reaches_each_selected_cell_in_one_command` | none | verified |
 | `TRAME-UI-129` | `INV` | A range operation MUST act on every rectangle the user selected, not on the live one alone. | this spec section 4 | `ambre_trame::logic::tests::group4::disjoint_selection_styles_every_rectangle` -- a `SetActiveCell` reporting A1 and C3, then a `SetCellStyle`, bolds both blocks | none | verified |
-| `TRAME-UI-342` | `INV` | A whole column, row or sheet that is selected MUST be read as every line it takes, and never as its first cell or its first line. | this spec section 3, what a rectangle takes | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_header_names_its_whole_line`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_header_asks_for_the_totals_of_its_line`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_cell_joins_a_column_and_stays_a_cell`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_merged_head_leaves_the_column_selected`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_name_of_a_column_holds_the_column` -- each from a real press on a header | none | verified |
+| `TRAME-UI-336` | `INV` | A whole column, row or sheet that is selected MUST be read as every line it takes, and never as its first cell or its first line. | this spec section 3, what a rectangle takes | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_header_names_its_whole_line`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_header_asks_for_the_totals_of_its_line`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_cell_joins_a_column_and_stays_a_cell`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_merged_head_leaves_the_column_selected`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_name_of_a_column_holds_the_column`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_chart_and_an_insert_read_the_columns` -- each from a real press on a header | none | verified |
 | `TRAME-UI-035` | `INV` | A selection MUST NOT be written to the document. | `ambre-spec-ui.md section 2` | structural -- `Selection` lives in `ui/grid/`, which `TRAME-UI-001` forbids any document access. The Logic thread keeps its own copy, and there the argument is an enumeration: the field is private and its ten readers each resolve a geometry | none | verified |
 | `TRAME-UI-130` | `INV` | A selection MUST NOT reach a peer. | `ambre-spec-ui.md section 2` | `ambre_trame::logic::tests::group4::a_selection_reaches_no_peer` | none | verified |
 | `TRAME-UI-034` | `OBS` | A lone selected cell MUST show the active border. | this spec section 4 | `ambre_trame::ui::renderer::tests::draw_overlay_draws_headers_and_active_border` -- one 2px stroke in the selection colour; `::multi_cell_selection_fills_and_outlines_each_range` -- the other side, that a multi-cell selection draws no border beyond the outline of each rectangle | none | verified |
 | `TRAME-UI-212` | `OBS` | A multi-cell selection MUST outline each of its rectangles in a 2 px stroke of the selection colour. | this spec section 4, the marks of the selection; `TRAME-UI-034` | `ambre_trame::ui::renderer::tests::multi_cell_selection_fills_and_outlines_each_range` -- two rectangles, two strokes of 2 px | none | verified |
 | `TRAME-UI-213` | `OBS` | The head of the column of the active cell MUST read in the selection colour, and every other head in the colour of the headers. | this spec section 4, the marks of the selection; `TRAME-UI-045` | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- one run of glyphs in the selection colour | none | verified |
 | `TRAME-UI-131` | `OBS` | A lone selected cell MUST show no range fill behind it. | this spec section 4 | `ambre_trame::ui::renderer::tests::a_lone_selected_cell_shows_no_range_fill` | none | verified |
-| `TRAME-UI-346` | `OBS` | Whole lines MUST show no fill handle. | this spec section 3, what a rectangle takes | `ambre_trame::ui::grid::tests::group1::whole_lines_show_no_fill_handle` | none | verified |
+| `TRAME-UI-340` | `OBS` | Whole lines MUST show no fill handle. | this spec section 3, what a rectangle takes | `ambre_trame::ui::grid::tests::group1::whole_lines_show_no_fill_handle` | none | verified |
 | `TRAME-UI-019` | `INV` | A remote cursor MUST NOT force a viewport re-derive. | this spec section 3; `PRESENCE-018` | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6). The half about leaving no trace in the document is `PRESENCE-001` | unimplemented |
 
 ### 1.2 Move or extend the selection
@@ -47,9 +47,9 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-033` | `FRAME` | A whole-column or whole-row selection MUST NOT require the document height from the UI thread. | this spec section 4 | `ambre_trame::ui::grid::tests::group1::axis_report_carries_the_band_not_the_cache` -- the `SetActiveCell` built from a band carries its kind and no perpendicular extent; `ambre_trame::logic::tests::group4::selection_stats_covers_the_whole_band` -- the Logic thread resolves that extent to the used range; `ambre_trame::ui::view::view_tests::entries::a_press_on_a_header_takes_whole_lines` | none | verified |
-| `TRAME-UI-343` | `POST` | A rule, a protection or a name put on a whole line MUST cover the lines added later. | this spec section 3, what a rectangle takes; `TRAME-435` | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_rule_on_a_column_covers_the_rows_to_come`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_protected_column_is_closed_on_every_row` -- another member writes on no row of it, one past the used range included | none | verified |
-| `TRAME-UI-344` | `POST` | A clear, a fill, a copy or a print of whole lines MUST take their used cells. | this spec section 3, what a rectangle takes | `ambre_trame::ui::view::view_tests::moved_lines::bands::delete_empties_the_whole_column` -- in one undo item; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_fill_writes_the_used_rows_of_the_column`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_column_with_an_empty_head_is_copied`; `ambre_trame::logic::print::tests::the_selection_prints_alone_and_an_empty_sheet_stops` | none | verified |
-| `TRAME-UI-345` | `FAIL` | Given whole lines that hold fewer than two cells in use, a merge MUST be refused with its reason. | this spec section 3, what a rectangle takes | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_merge_of_a_column_joins_its_used_rows` -- a column with content merges | none | verified |
+| `TRAME-UI-337` | `POST` | A rule, a protection or a name put on a whole line MUST cover the lines added later. | this spec section 3, what a rectangle takes; `TRAME-430` | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_rule_on_a_column_covers_the_rows_to_come`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_protected_column_is_closed_on_every_row` -- another member writes on no row of it, one past the used range included | none | verified |
+| `TRAME-UI-338` | `POST` | A clear, a fill, a copy, a print, a sort or a border of whole lines MUST take their used cells. | this spec section 3, what a rectangle takes | `ambre_trame::ui::view::view_tests::moved_lines::bands::delete_empties_the_whole_column` -- in one undo item; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_fill_writes_the_used_rows_of_the_column`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_column_with_an_empty_head_is_copied`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_column_sorts_filters_and_takes_borders_over_its_used_rows`; `ambre_trame::logic::print::tests::the_selection_prints_alone_and_an_empty_sheet_stops` | none | verified |
+| `TRAME-UI-339` | `FAIL` | Given whole lines that hold fewer than two cells in use, a merge MUST be refused with its reason. | this spec section 3, what a rectangle takes | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_merge_of_a_column_joins_its_used_rows` -- a column with content merges | none | verified |
 
 ### 1.4 A link cell
 
@@ -121,16 +121,16 @@ pub struct Selection {
 ```
 
 **What a rectangle takes.** `Selected` says it: cells, whole columns, whole rows, or the sheet
-(`TRAME-UI-342`). Whole lines have no far end, so they are no rectangle. A reader that needs one asks
+(`TRAME-UI-336`). Whole lines have no far end, so they are no rectangle. A reader that needs one asks
 for it by name:
 
 * `every_cell` reaches the last line of the grid. The name box, a rule, a protection and a name
-  read it, so they cover the lines added later (`TRAME-UI-343`).
+  read it, so they cover the lines added later (`TRAME-UI-337`).
 * `within` stops at the used range, which the Logic thread knows. A merge, a clear, a fill, a copy
-  and a print read it (`TRAME-UI-344`). A band with nothing in use holds its first line alone, so a
-  merge of it is refused (`TRAME-UI-345`).
+  and a print read it (`TRAME-UI-338`). A band with nothing in use holds its first line alone, so a
+  merge of it is refused (`TRAME-UI-339`).
 
-Whole lines have no far corner to drag, so they show no fill handle (`TRAME-UI-346`).
+Whole lines have no far corner to drag, so they show no fill handle (`TRAME-UI-340`).
 
 The live rectangle is `anchor` to `corner`, normalized on read. The active cell is the anchor: the
 cursor, the editor, the formula bar and the format commands target it. The whole selection is

@@ -6,7 +6,7 @@
 //
 // Such a rule needs one pass over its whole range. The state keeps what the
 // pass found until a value or a line of the workbook moves, so a scroll reads
-// no cell twice (`TRAME-433`).
+// no cell twice (`TRAME-434`).
 
 use super::hash::HashMap;
 use super::*;
@@ -22,7 +22,7 @@ pub(super) struct Painted {
     pub(super) bar: Option<CellBar>,
     /// The colour of a text that names none, over the fill of a scale. Nobody
     /// picked that fill for the text, and a theme may draw the text light
-    /// (`TRAME-UI-350`).
+    /// (`TRAME-UI-348`).
     pub(super) ink: Option<Rgb>,
 }
 
@@ -243,7 +243,7 @@ struct Held {
 
 impl TrameState {
     /// What the pass over the range of `rule` finds. A second call reads no
-    /// cell while no value and no line moved (`TRAME-433`).
+    /// cell while no value and no line moved (`TRAME-434`).
     pub(super) fn spread_of(&self, rule: &super::cond_formats::Conditional) -> Option<Spread> {
         let revision = self.engine.revision();
         let mut spreads = self.spreads.borrow_mut();

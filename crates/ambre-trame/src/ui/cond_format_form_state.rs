@@ -56,9 +56,9 @@ pub enum Refused {
     Cells,
     /// A value the condition reads is blank.
     Values,
-    /// The number of cells a ranking marks does not read (`TRAME-UI-348`).
+    /// The number of cells a ranking marks does not read (`TRAME-UI-346`).
     Ranks,
-    /// The percentage a ranking marks does not read (`TRAME-UI-348`).
+    /// The percentage a ranking marks does not read (`TRAME-UI-346`).
     Share,
     /// The custom style sets nothing (`TRAME-UI-243`).
     Style,

@@ -37,7 +37,7 @@ pub struct CellContent<'a> {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = the palette `content_bg`).
     pub bg: Option<Rgb>,
-    /// The bar of a conditional format, behind the text (`TRAME-431`).
+    /// The bar of a conditional format, behind the text (`TRAME-432`).
     pub bar: Option<crate::message::CellBar>,
     /// Font family (`None` = the grid default).
     pub font: Option<&'a ambre_core::FontFamily>,
@@ -132,7 +132,7 @@ pub(super) fn rgb(packed: Rgb) -> Color {
 }
 
 /// Draw the bar of a cell over its fill, inset so two rows of bars stay apart
-/// (`TRAME-UI-349`).
+/// (`TRAME-UI-347`).
 pub(super) fn draw_bar<S: DrawSurface>(
     surface: &mut S,
     layout: &super::GridLayout<'_>,

@@ -310,7 +310,7 @@ pub struct TrameState {
     /// the change (`TRAME-284`).
     pub(super) served_version: ambre_core::Seq<ambre_bus::ViewportVersion>,
     /// What the passes of the scales, the bars and the rankings of the sheet
-    /// on screen found (`TRAME-433`).
+    /// on screen found (`TRAME-434`).
     pub(super) spreads: std::cell::RefCell<cond_spread::Spreads>,
     /// The reader's own locale and convention, which the device holds and no
     /// document carries (`LOCALE-017`).
@@ -522,7 +522,7 @@ impl Default for TrameState {
 }
 
 impl TrameState {
-    /// What the live selection takes: cells, or whole lines (`TRAME-UI-342`).
+    /// What the live selection takes: cells, or whole lines (`TRAME-UI-336`).
     pub(super) fn selected(&self) -> Selected {
         let live = CellRect::spanning(self.active, self.selection.corner);
         Selected::new(live, self.selection.kind)

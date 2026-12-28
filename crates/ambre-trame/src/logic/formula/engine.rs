@@ -73,7 +73,7 @@ pub struct FormulaEngine {
     /// What the writes since [`take_writes`](Self::take_writes) leave to do.
     writes: Writes,
     /// The state of the values, for a reader that keeps what it computed over
-    /// many of them (`TRAME-433`). Each change of a value or of a line moves
+    /// many of them (`TRAME-434`). Each change of a value or of a line moves
     /// it on.
     revision: Seq<EngineRevision>,
 }

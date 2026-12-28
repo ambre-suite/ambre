@@ -27,7 +27,7 @@ pub enum SelectionKind {
 }
 
 /// What one rectangle of a selection takes: cells, or whole lines
-/// (`TRAME-UI-342`).
+/// (`TRAME-UI-336`).
 ///
 /// Whole lines have no far end, so they are no rectangle. A reader that needs
 /// one asks for it by name. [`every_cell`](Self::every_cell) covers the lines

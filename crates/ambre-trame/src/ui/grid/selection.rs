@@ -257,7 +257,7 @@ impl Selection {
         CellRect::spanning(self.anchor, self.corner)
     }
 
-    /// What the live selection takes: cells, or whole lines (`TRAME-UI-342`).
+    /// What the live selection takes: cells, or whole lines (`TRAME-UI-336`).
     pub fn selected(&self) -> Selected {
         Selected::new(self.live_rect(), self.kind.into())
     }

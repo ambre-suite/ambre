@@ -564,7 +564,7 @@ pub struct DisplayCell {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).
     pub bg: Option<Rgb>,
-    /// The bar a conditional format draws behind the text (`TRAME-431`).
+    /// The bar a conditional format draws behind the text (`TRAME-432`).
     pub bar: Option<CellBar>,
     /// Font family (`None` = grid default).
     pub font: Option<ambre_core::FontFamily>,

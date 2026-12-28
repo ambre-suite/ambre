@@ -77,7 +77,7 @@ impl TrameView {
         }
     }
 
-    /// Clear the used cells of the lines selected (`TRAME-UI-344`). The Logic
+    /// Clear the used cells of the lines selected (`TRAME-UI-338`). The Logic
     /// thread knows them, and its answer names the cells to draw again.
     fn clear_lines(&mut self) {
         if self

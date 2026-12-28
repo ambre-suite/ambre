@@ -112,7 +112,7 @@ pub enum TrameCommand {
     SetCellsBatch { cells: Vec<(CellPos, String)> },
 
     /// Empty every used cell of the tracked selection, for a Delete over whole
-    /// lines: the view does not know how far they are used (`TRAME-UI-344`).
+    /// lines: the view does not know how far they are used (`TRAME-UI-338`).
     /// One undo item.
     ClearSelection,
 

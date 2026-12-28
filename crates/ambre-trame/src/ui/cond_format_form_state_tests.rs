@@ -110,7 +110,7 @@ fn a_form_that_does_not_read_says_why() {
     assert_eq!(refused(&mut state), Refused::Cells);
 }
 
-/// `TRAME-UI-347`: a bar opens with its colour, takes another one, and becomes
+/// `TRAME-UI-345`: a bar opens with its colour, takes another one, and becomes
 /// a scale, which writes its colours and no style.
 #[test]
 fn a_scale_and_a_bar_take_their_colours() {
@@ -136,7 +136,7 @@ fn a_scale_and_a_bar_take_their_colours() {
     assert_eq!(style, PLAIN);
 }
 
-/// `TRAME-UI-348`: a ranking takes a whole number above zero, or a percentage
+/// `TRAME-UI-346`: a ranking takes a whole number above zero, or a percentage
 /// above zero and at most a hundred. It opens again as typed.
 #[test]
 fn a_ranking_refuses_a_number_it_cannot_mark() {

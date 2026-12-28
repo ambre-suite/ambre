@@ -62,7 +62,7 @@ pub enum TrameRefusal {
     /// list, no reference, no number or no date (`TRAME-FEAT-100`).
     RuleUnreadable,
     /// Whole lines hold fewer than two cells in use, so a merge joins
-    /// nothing (`TRAME-UI-345`).
+    /// nothing (`TRAME-UI-339`).
     NothingToMerge,
     /// The margins leave less than the smallest printable area on the
     /// paper (`TRAME-IO-085`).

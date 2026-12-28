@@ -1,5 +1,5 @@
 //! A press on a header selects whole lines, and every reader of the selection
-//! takes them whole (`TRAME-UI-342`). What a rule or a name covers reaches the
+//! takes them whole (`TRAME-UI-336`). What a rule or a name covers reaches the
 //! lines past the used range too.
 
 use super::*;
@@ -74,7 +74,7 @@ const WHOLE_C: CellRect = CellRect {
     bottom_right: CellPos::new(crate::LAST_ROW, Pos::<Col>::new(2)),
 };
 
-/// `TRAME-UI-342`: the name box, the count and the panels name every line.
+/// `TRAME-UI-336`: the name box, the count and the panels name every line.
 #[test]
 fn a_header_names_its_whole_line() {
     let mut table = Table::numbered();
@@ -91,7 +91,7 @@ fn a_header_names_its_whole_line() {
     assert_eq!(table.offered().bottom_right.row, crate::LAST_ROW);
 }
 
-/// `TRAME-UI-342`: one column asks for its totals, as two do.
+/// `TRAME-UI-336`: one column asks for its totals, as two do.
 #[test]
 fn a_header_asks_for_the_totals_of_its_line() {
     let mut table = Table::numbered();
@@ -107,7 +107,7 @@ fn a_header_asks_for_the_totals_of_its_line() {
     );
 }
 
-/// `TRAME-UI-343`: a protection and a validation put on a column hold on the
+/// `TRAME-UI-337`: a protection and a validation put on a column hold on the
 /// rows added later too.
 #[test]
 fn a_rule_on_a_column_covers_the_rows_to_come() {
@@ -151,7 +151,7 @@ fn a_rule_on_a_column_covers_the_rows_to_come() {
     }
 }
 
-/// `TRAME-UI-344`: Delete empties every cell of the column, in one undo item.
+/// `TRAME-UI-338`: Delete empties every cell of the column, in one undo item.
 #[test]
 fn delete_empties_the_whole_column() {
     let mut table = Table::numbered();
@@ -170,7 +170,7 @@ fn delete_empties_the_whole_column() {
     assert_eq!(table.column(2), before);
 }
 
-/// `TRAME-UI-344`: Ctrl+Enter writes the used rows of the column.
+/// `TRAME-UI-338`: Ctrl+Enter writes the used rows of the column.
 #[test]
 fn a_fill_writes_the_used_rows_of_the_column() {
     let mut table = Table::numbered();
@@ -182,7 +182,7 @@ fn a_fill_writes_the_used_rows_of_the_column() {
     assert_eq!(places.len(), ROWS as usize, "{places:?}");
 }
 
-/// `TRAME-UI-344`: a column whose first cell is empty copies its others.
+/// `TRAME-UI-338`: a column whose first cell is empty copies its others.
 #[test]
 fn a_column_with_an_empty_head_is_copied() {
     let mut table = Table::numbered();
@@ -195,7 +195,7 @@ fn a_column_with_an_empty_head_is_copied() {
     assert!(blob.text.contains("11") && blob.text.contains("15"));
 }
 
-/// `TRAME-UI-345`: a merge of a column joins its used rows, and one that
+/// `TRAME-UI-339`: a merge of a column joins its used rows, and one that
 /// joins nothing says so.
 #[test]
 fn a_merge_of_a_column_joins_its_used_rows() {
@@ -222,7 +222,7 @@ fn a_merge_of_a_column_joins_its_used_rows() {
     }
 }
 
-/// `TRAME-UI-342`: Ctrl and a press on a cell keeps the column and adds that
+/// `TRAME-UI-336`: Ctrl and a press on a cell keeps the column and adds that
 /// cell alone.
 #[test]
 fn a_cell_joins_a_column_and_stays_a_cell() {
@@ -237,7 +237,7 @@ fn a_cell_joins_a_column_and_stays_a_cell() {
     assert!(left.contains("c4"), "the head of column E stays: {left:?}");
 }
 
-/// `TRAME-UI-342`: a merged block under the head of a column does not turn
+/// `TRAME-UI-336`: a merged block under the head of a column does not turn
 /// the column into the block.
 #[test]
 fn a_merged_head_leaves_the_column_selected() {
@@ -252,7 +252,7 @@ fn a_merged_head_leaves_the_column_selected() {
     assert_eq!(table.reference(), "C:C");
 }
 
-/// `TRAME-UI-343`: a member the protection of a column leaves out writes in
+/// `TRAME-UI-337`: a member the protection of a column leaves out writes in
 /// none of its rows, one past the used range included.
 #[test]
 fn a_protected_column_is_closed_on_every_row() {
@@ -287,7 +287,7 @@ fn a_protected_column_is_closed_on_every_row() {
     assert!(!table.state_labels().contains("taken"));
 }
 
-/// `TRAME-UI-342`: a name given to a column holds the whole column, and the
+/// `TRAME-UI-336`: a name given to a column holds the whole column, and the
 /// box that goes to it selects the column again.
 #[test]
 fn a_name_of_a_column_holds_the_column() {
@@ -352,7 +352,7 @@ fn a_merged_number_takes_the_grouping() {
     }
 }
 
-/// `TRAME-UI-344`: a sort and the borders of a column take its used rows, and
+/// `TRAME-UI-338`: a sort and the borders of a column take its used rows, and
 /// its filter lists every value.
 #[test]
 fn a_column_sorts_filters_and_takes_borders_over_its_used_rows() {
@@ -396,7 +396,7 @@ fn a_column_sorts_filters_and_takes_borders_over_its_used_rows() {
     assert_eq!(shown, ["c2", "15", "14", "13", "12", "11"]);
 }
 
-/// `TRAME-UI-342`: a chart of a column reads the whole column, and an insert
+/// `TRAME-UI-336`: a chart of a column reads the whole column, and an insert
 /// beside two columns adds two.
 #[test]
 fn a_chart_and_an_insert_read_the_columns() {
