@@ -567,6 +567,14 @@ impl DocState {
         }
     }
 
+    /// Go on with the view of `former`, the state this one replaces
+    /// (`AUTHOR-053`). Prose alone counts what its view applied.
+    pub(super) fn take_view_of(&mut self, former: &mut Self) {
+        if let (DocState::Prose(state), DocState::Prose(former)) = (self, former) {
+            state.take_view_of(former);
+        }
+    }
+
     /// The events that draw this document whole, for a view that lost one
     /// (`BUS-042`). Prose answers none: its view keeps a text it reconciles
     /// change by change, which a resent state does not repair (`BUS-043`).

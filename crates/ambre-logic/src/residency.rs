@@ -274,10 +274,11 @@ impl LogicState {
             self.note_earlier_sessions(document_id, sessions);
         } else {
             tracing::warn!("Logic: doc {document_id} has no usable local copy, fetching it");
-            if let (Some(state), Some(doc)) = (
+            if let (Some(mut state), Some(doc)) = (
                 self.fresh_state(document_id, doc_type),
                 self.docs.get_mut(&document_id),
             ) {
+                state.take_view_of(&mut doc.state);
                 doc.state = state;
                 doc.held_restores.clear();
             }
