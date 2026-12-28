@@ -172,3 +172,39 @@ async fn the_formatting_marks_follow_the_account() {
         Some("hidden")
     );
 }
+
+/// `PROSE-FEAT-522`: the count of a long selection never pushes a control out
+/// of the bar. It is whole in a wide one.
+#[wasm_bindgen_test]
+async fn a_long_count_leaves_every_control_in_the_bar() {
+    use crate::shell::prose_phone::styled_frame;
+    for (width, whole) in [(1500, true), (1060, false), (720, false)] {
+        let (frame, inner) = styled_frame(width);
+        let figures = RwSignal::new(Some(StatusFigures {
+            words: "18,412 of 120,480 words".to_owned(),
+            characters: "108,300 of 702,650 characters".to_owned(),
+            page: "page 214 of 312".to_owned(),
+        }));
+        let zoom = RwSignal::new(Scale::ONE);
+        let signals = crate::host::ProseSignals::new();
+        let handle = crate::shell::test_mount::mount_owned(inner.body().unwrap(), move || {
+            view! {
+                <div class="ambre-statusbar">
+                    <ProseFigures figures=figures zoom=zoom signals=signals />
+                </div>
+            }
+        });
+        leptos::task::tick().await;
+        let el = |selector: &str| inner.query_selector(selector).unwrap().unwrap();
+        let end = el(".statusbar-zoom-btn").get_bounding_client_rect().right();
+        assert!(end <= f64::from(width), "{width}: the zoom ends at {end}");
+        let words = el(".stat");
+        assert_eq!(
+            words.scroll_width() <= words.client_width(),
+            whole,
+            "{width}: the words"
+        );
+        drop(handle);
+        frame.remove();
+    }
+}

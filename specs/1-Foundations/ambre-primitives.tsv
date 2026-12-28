@@ -2206,6 +2206,11 @@ ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.characters | 
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.words | field | String	free-text	the status bar's labelled word count, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.page | field | String	free-text	the status bar's labelled page the reader is on, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures::labels() | ret | [&str;3]	free-text	the three labelled figures in the order the status bar shows them
+ambre-prose | src/chrome/selected_count.rs | crate::chrome::selected_count | menu_count() | ret | Signal<String>	free-text	the count the head of the menu shows to a person
+ambre-prose | src/chrome/selected_count.rs | crate::chrome::selected_count | menu_count(head) | param | Signal<String>	free-text	the line the head of the panel shows to a person
+ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::selection_announcement() | ret | Option<(crate::message::CountedSelection,String)>	free-text	the words a screen reader says
+ambre-prose | src/ui/status.rs | crate::ui::status | characters_label() | ret | String	free-text	a count of characters with its unit, as the user reads it
+ambre-prose | src/ui/status.rs | crate::ui::status | selection_label() | ret | String	free-text	the count of a selection with its units, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | words_label() | ret | String	free-text	a count of words with its unit, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | grouped() | ret | String	free-text	a count with its digits grouped by three, as the user reads it
 ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::caret_announcement() | ret | Option<(BlockId,String)>	free-text	the block holding the caret, and the text a screen reader hears of it
@@ -7477,3 +7482,10 @@ ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | nothing_wor
 ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | row_label() | ret | String	free-text	the name of a target in the list, the user's words
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | words_of() | ret | String	free-text	the user's words of a block, on one line
 ambre-prose | src/message/annotation.rs | crate::message::annotation | RefTarget.words | field | String	free-text	user content
+ambre-prose | src/logic/text.rs | crate::logic::text | ProseState::leaves_a_table() | ret | bool	generic	predicate result: whether a join would leave a table
+ambre-prose | src/ui/object.rs | crate::ui::object | ObjectSelected::said() | ret | &'static str	free-text	the words a screen reader says of a selected object, which no code matches back
+ambre-prose | src/ui/object.rs | crate::ui::object | ProseUiState::names_break() | ret | bool	generic	predicate result
+ambre-prose | src/ui/object.rs | crate::ui::object | ProseUiState::object_announcement() | ret | Option<(BlockId,String)>	free-text	the words a screen reader says of the selected object, beside its block
+ambre-prose | src/ui/object.rs | crate::ui::object | RULE_ROOM | const | f64	generic	a drawing measure of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/object.rs | crate::ui::object | rule_item((left,right)) | param | (f64,f64)	generic	the ends of a horizontal rule in pixels of the page, handed to the surface as kurbo coordinates
+ambre-prose | src/ui/object.rs | crate::ui::object | rule_item(y) | param | f64	generic	the height of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate

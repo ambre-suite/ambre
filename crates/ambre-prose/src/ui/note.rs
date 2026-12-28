@@ -271,7 +271,7 @@ impl ProseUiState {
     fn jump(&mut self, spot: Spot) {
         self.set_caret(spot);
         self.last_press = None;
-        self.picture_selected = None;
+        self.object_selected = None;
         self.reveal_caret();
     }
 
