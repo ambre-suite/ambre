@@ -9355,6 +9355,18 @@ msgstr "Autres"
 msgid "The cells of this chart are gone"
 msgstr "Les cellules de ce graphique ont disparu"
 
+#: crates/ambre-trame/src/render/chart.rs
+msgid "No value above zero to share out"
+msgstr "Aucune valeur au-dessus de zéro à répartir"
+
+#: crates/ambre-trame/src/render/chart.rs
+msgid "No row holds both numbers of a point"
+msgstr "Aucune ligne ne contient les deux nombres d’un point"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "This kind draws one series, the first: {series}."
+msgstr "Ce type dessine une seule série, la première : {series}."
+
 #: crates/ambre-trame/src/ui/floating/views.rs
 msgid "No number in these cells yet"
 msgstr "Aucun nombre dans ces cellules pour l’instant"

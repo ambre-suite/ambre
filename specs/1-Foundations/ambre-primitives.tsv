@@ -7421,6 +7421,7 @@ ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel.curren
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel.description | field | String	free-text	the words a screen reader says
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::describe(text) | param | &str	free-text	the words a screen reader says
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::left_out() | ret | Option<String>	free-text	a sentence of the interface, translated
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::one_drawn() | ret | Option<String>	free-text	a sentence of the interface, translated
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_axes() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_bars() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_lines() | ret | bool	generic	predicate result: whether the panel offers a control

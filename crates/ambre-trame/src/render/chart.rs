@@ -1,7 +1,7 @@
 //! The figures and the words of a chart over the cells, in the format and the
 //! language of the reader.
 
-use ambre_chart::{ChartInks, ChartText, ChartWords, FigureOf, Laid};
+use ambre_chart::{Blank, ChartInks, ChartText, ChartWords, FigureOf, Laid};
 use ambre_client_core::CellFloat;
 use ambre_core::{Bounded, Px, Size, Surface, Validated};
 use ambre_draw::{Color, DrawSurface, Rect};
@@ -65,13 +65,19 @@ pub fn lay_object(
         FloatingBody::Chart(chart) if chart.source.is_none() => {
             notice(ambre_commands::tr!("The cells of this chart are gone"))
         }
-        FloatingBody::Chart(chart) if chart.drawing.highest.is_none() => {
-            notice(ambre_commands::tr!("No number in these cells yet"))
-        }
-        FloatingBody::Chart(chart) => {
-            let words = ChartFigures::new(&chart.styles);
-            Laid::of(&chart.drawing, size, &words, shaper)
-        }
+        FloatingBody::Chart(chart) => match chart.drawing.blank() {
+            Some(Blank::NoNumber) => notice(ambre_commands::tr!("No number in these cells yet")),
+            Some(Blank::NothingAboveZero) => {
+                notice(ambre_commands::tr!("No value above zero to share out"))
+            }
+            Some(Blank::NoPoint) => {
+                notice(ambre_commands::tr!("No row holds both numbers of a point"))
+            }
+            None => {
+                let words = ChartFigures::new(&chart.styles);
+                Laid::of(&chart.drawing, size, &words, shaper)
+            }
+        },
         FloatingBody::Later => notice(ambre_commands::tr!(
             "A newer version of Ambre draws this object"
         )),

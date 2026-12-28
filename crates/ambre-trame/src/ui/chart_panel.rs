@@ -301,6 +301,22 @@ impl ChartPanel {
         ))
     }
 
+    /// The one series a pie or a doughnut draws, when the chart reads others
+    /// too (`TRAME-UI-338`).
+    #[must_use]
+    pub fn one_drawn(&self) -> Option<String> {
+        if !self.choices.look.kind.is_round() {
+            return None;
+        }
+        let mut shown = self.shown();
+        let first = shown.next()?;
+        shown.next()?;
+        Some(trf!(
+            "This kind draws one series, the first: {series}.",
+            series = first.name.as_str()
+        ))
+    }
+
     /// The format of `role`, `None` for a code the panel does not offer.
     #[must_use]
     pub fn format(&self, role: AxisRole) -> Option<AxisFormat> {

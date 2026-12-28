@@ -1155,6 +1155,20 @@ fn a_chart_prints_over_its_cells() {
     assert!(!text.contains("/Subtype /Image"));
 }
 
+/// `CHART-057`: a chart with nothing to draw says why in its own box.
+#[test]
+fn a_chart_with_nothing_to_draw_says_why() {
+    let mut state = charted(ambre_chart::ChartKind::Pie, CellPos::new(row(6), col(0)));
+    for r in 1..5 {
+        state.enter_text(row(r), col(1), "-3".to_owned());
+    }
+    let fonts = &mut shipped_font_context();
+    let (_, file) = export(&mut state, fonts, PdfExport::default());
+    let words = page_words(&file).concat().join(" ");
+    let why = "No value above zero to share out";
+    assert!(words.contains(why), "{words}");
+}
+
 /// `CHART-025`, `TRAME-IO-132`: a chart past the last cell widens the printed
 /// range. One across a page edge stands on both pages, below the title row.
 #[test]

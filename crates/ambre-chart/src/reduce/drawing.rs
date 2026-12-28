@@ -57,6 +57,17 @@ pub enum Crowding {
     Slices { share: Bounded<CellFloat> },
 }
 
+/// Why a chart holds no mark (`CHART-057`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Blank {
+    /// No cell of the series holds a number.
+    NoNumber,
+    /// A pie draws what is above zero, and nothing is.
+    NothingAboveZero,
+    /// No place of a scatter holds both numbers of a point.
+    NoPoint,
+}
+
 /// A chart ready for the painter, in the size of the screen.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Drawing {
@@ -76,6 +87,25 @@ pub struct Drawing {
     /// The highest and the lowest value, over every value.
     pub highest: Option<PeakAt>,
     pub lowest: Option<PeakAt>,
+}
+
+impl Drawing {
+    /// Why there is nothing to draw, `None` when a mark is drawn.
+    #[must_use]
+    pub fn blank(&self) -> Option<Blank> {
+        if self.highest.is_none() {
+            return Some(Blank::NoNumber);
+        }
+        let mut runs = self.series.iter().flat_map(|series| &series.runs);
+        if runs.any(|run| !run.is_empty()) {
+            return None;
+        }
+        Some(if self.look.kind.is_round() {
+            Blank::NothingAboveZero
+        } else {
+            Blank::NoPoint
+        })
+    }
 }
 
 /// Where the highest or the lowest value of a chart stands.

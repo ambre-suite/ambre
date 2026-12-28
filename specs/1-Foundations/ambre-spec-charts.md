@@ -37,6 +37,8 @@ prefix is `CHART`.
 | `CHART-018` | `OBS` | A smoothed line MUST pass through each value and stay between two neighbours. | this spec section 3, the painter | `ambre_chart::paint::tests::a_smooth_line_stays_between_its_points` | none | verified |
 | `CHART-019` | `OBS` | A date axis at true intervals MUST place each point at the distance of its date. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_date_places_its_point`; `ambre_chart::paint::tests::a_day_stands_at_its_distance` | none | verified |
 | `CHART-020` | `OBS` | A scatter MUST read the first line of its range as the X of every series that names no X of its own. | this spec section 3, the values | `ambre_chart::reduce::tests::a_scatter_reads_its_x` | none | verified |
+| `CHART-057` | `OBS` | A chart with nothing to draw MUST say why, in its own box. | this spec section 3, the values | `ambre_chart::reduce::tests::a_chart_with_no_mark_says_why`; `ambre_trame::logic::print::tests::a_chart_with_nothing_to_draw_says_why` -- in a PDF, by the painter of the screen | none | verified |
+| `CHART-058` | `OBS` | A scatter whose first line holds no number MUST place its points at 1, 2 and 3, as Excel does. | this spec section 3, the values | `ambre_trame::logic::floating::tests::a_scatter_over_texts_counts_its_points` | none | verified |
 | `CHART-021` | `OBS` | The first six colours MUST be six that colour-blind readers tell apart, in light and in dark. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_six_colours_stay_apart_for_a_colour_blind_reader` | none | verified |
 | `CHART-022` | `OBS` | A series past the sixth colour MUST carry a dash the first six lack. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::a_repeated_colour_takes_a_dash` | none | verified |
 | `CHART-023` | `OBS` | A series MUST keep its colour when another series goes. | this spec section 3, the painter | `ambre_chart::paint::tests::a_series_keeps_its_colour_when_another_goes` | none | verified |
@@ -96,7 +98,7 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 51 `verified`, 5 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 53 `verified`, 5 `unimplemented`. The model, the reductions and the painter are
   built, and a sheet shows its charts (`2-Trame/features/ambre-spec-trame-sheet-charts.md`).
 
 ---
@@ -141,6 +143,10 @@ that holds a value. The blank end of a whole column so draws nothing.
 **The values.** The Logic thread reads the range when one of its cells changes. A text, an error and
 an empty cell are not numbers (`CHART-014`, `CHART-015`). The panel names the first cell left out. A
 line the user hid or filtered away is not read (`CHART-017`), as in Excel.
+
+A scatter over names, such as months, counts its points from one (`CHART-058`). With one number among
+the names, the first line is an X again, and a name is a missing point. A chart left with nothing to
+draw says so in its box (`CHART-057`), since an empty box reads as a fault.
 
 **The scales.** An axis starts from the lowest and the highest value it holds. Its step is the smallest
 of 1, 2 or 5 times a power of ten that cuts the axis in five or fewer. Zero is held where a length

@@ -4,7 +4,7 @@ use ambre_client_core::CellFloat;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Bounded, Px, Size, Surface, Validated};
 
-use super::{Crowding, Drawing, Mark, PLACES_OF_A_PIE, reduce};
+use super::{Blank, Crowding, Drawing, Mark, PLACES_OF_A_PIE, reduce};
 use crate::look::{
     AxisSide, BarGap, ChartKind, ChartLook, ChartText, EmptyCells, SeriesLook, SeriesShape,
     Stacking,
@@ -450,5 +450,30 @@ mod properties {
                 }
             }
         }
+    }
+}
+
+/// `CHART-057`: a chart with no mark says which of its values are missing, and
+/// one with a mark says nothing.
+#[test]
+fn a_chart_with_no_mark_says_why() {
+    let texts = [cells(&[f64::INFINITY, f64::INFINITY])];
+    let below = [cells(&[-1.0, 0.0])];
+    let blank = |kind, across, series: &[_]| drawing(&look(kind), across, series).blank();
+    for kind in [ChartKind::Columns, ChartKind::Pie, ChartKind::Scatter] {
+        let why = blank(kind, Across::Labels, &texts);
+        assert_eq!(why, Some(Blank::NoNumber), "{kind:?}");
+    }
+    for kind in [ChartKind::Pie, ChartKind::Doughnut] {
+        let why = blank(kind, Across::Labels, &below);
+        assert_eq!(why, Some(Blank::NothingAboveZero), "{kind:?}");
+    }
+    // The one X stands beside the empty cell.
+    let shared = [Some(figure(1.0)), None];
+    let apart = [cells(&[f64::NAN, 4.0])];
+    let why = blank(ChartKind::Scatter, Across::Numbers(&shared), &apart);
+    assert_eq!(why, Some(Blank::NoPoint));
+    for kind in [ChartKind::Columns, ChartKind::Lines, ChartKind::Area] {
+        assert_eq!(blank(kind, Across::Labels, &below), None, "{kind:?}");
     }
 }

@@ -450,6 +450,26 @@ fn the_cells_propose_the_kind() {
     assert_eq!(across, [1.0, 4.0, 9.0]);
 }
 
+/// `CHART-058`: over labels that hold no number, the points of a scatter
+/// stand at one, two and three. One number among them is an X again.
+#[test]
+fn a_scatter_over_texts_counts_its_points() {
+    let mut state = sales(1);
+    let id = add(&mut state, rect(0, 0, 4, 2));
+    let scatter = ChartSetting::Kind(ChartKind::Scatter);
+    let settings = vec![scatter];
+    write(&mut state, FloatingWrite::Set { id, settings });
+    let across = |state: &mut TrameState| -> Vec<f64> {
+        let shown = chart(state);
+        assert_eq!(shown.drawing.series.len(), 2);
+        let marks = shown.drawing.series[1].runs.iter().flatten();
+        marks.map(|mark| mark.across.get()).collect()
+    };
+    assert_eq!(across(&mut state), [1.0, 2.0, 3.0, 4.0]);
+    state.enter_text(Pos::new(2), Pos::ZERO, "12".to_owned());
+    assert_eq!(across(&mut state), [12.0]);
+}
+
 /// `CHART-014`: the chart names the first cell it leaves out.
 #[test]
 fn a_text_among_the_numbers_is_named() {

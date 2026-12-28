@@ -281,3 +281,29 @@ fn the_panel_names_the_cell_that_holds_no_number() {
     let words = wired.panel().left_out().expect("a missing point");
     assert!(words.contains("B3"), "{words}");
 }
+
+/// `TRAME-UI-357`: over two series, the panel of a pie names the one drawn. It
+/// names the next once the user takes that one out, and then has no more to
+/// say.
+#[test]
+fn the_panel_of_a_pie_names_the_series_it_draws() {
+    let (mut wired, panel) = Wired::paneled();
+    assert_eq!(panel.one_drawn(), None);
+    for kind in [ChartKind::Pie, ChartKind::Doughnut] {
+        let round = wired.ask(Some(panel.set(vec![ChartSetting::Kind(kind)])));
+        let first = names(&round)[0].clone();
+        let words = round.one_drawn().expect("one of two series is drawn");
+        assert!(words.contains(&first), "{words}");
+    }
+    let mut left = names(&wired.panel());
+    while left.len() > 1 {
+        let round = wired.panel();
+        let line = round.shown().next().expect("a series").id.clone();
+        let out = SeriesChange::Shown(SeriesShown::Hidden);
+        let next = wired.ask(Some(round.change(&line, out)));
+        left.remove(0);
+        let named = next.one_drawn();
+        assert_eq!(named.is_some(), left.len() > 1);
+        assert!(named.is_none_or(|words| words.contains(&left[0])));
+    }
+}

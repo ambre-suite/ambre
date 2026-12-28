@@ -447,6 +447,46 @@ async fn the_slider_of_the_gap_writes_its_place() {
     assert_eq!(page.taken(), set(ChartSetting::Gap(gap)));
 }
 
+/// `TRAME-UI-357`: the panel of a pie over two series names the one it draws.
+#[wasm_bindgen_test]
+async fn the_panel_of_a_pie_says_what_it_draws() {
+    let mut chart = shown();
+    let page = Page::over(Some(chart.clone())).await;
+    let words = "This kind draws one series, the first: Units.";
+    assert!(!page.shows(words));
+    chart.choices.look.kind = ChartKind::Pie;
+    page.data.chart.set(Some(chart));
+    settle().await;
+    assert!(page.shows(words));
+}
+
+/// `TRAME-UI-332`: the eight kinds stand in two rows, with a line between two
+/// kinds and none at the edge of the bar.
+#[wasm_bindgen_test]
+async fn the_bar_of_the_kinds_has_a_line_between_two_kinds_alone() {
+    let window = web_sys::window().unwrap();
+    let doc = window.document().unwrap();
+    let sheet = doc.create_element("style").unwrap();
+    let styles = include_str!("../../ambre-app/styles.css");
+    let tokens = include_str!("../../ambre-canvas/src/theme.css");
+    sheet.set_text_content(Some(&format!("{tokens}\n{styles}")));
+    doc.head().unwrap().append_child(&sheet).unwrap();
+    let page = Page::over(Some(shown())).await;
+    let kinds = page
+        .root
+        .query_selector_all(".ambre-trame-kinds .ambre-segments > button")
+        .unwrap();
+    assert_eq!(kinds.length(), 8);
+    for at in 0..8 {
+        let kind: web_sys::Element = kinds.item(at).unwrap().dyn_into().unwrap();
+        let style = window.get_computed_style(&kind).unwrap().unwrap();
+        let line = |side: &str| style.get_property_value(side).unwrap() == "solid";
+        assert_eq!(line("border-left-style"), at % 4 != 0, "kind {at}");
+        assert_eq!(line("border-top-style"), at >= 4, "kind {at}");
+    }
+    sheet.remove();
+}
+
 /// `TRAME-UI-335`: the panel deletes the chart through its command.
 #[wasm_bindgen_test]
 async fn the_panel_deletes_the_chart() {

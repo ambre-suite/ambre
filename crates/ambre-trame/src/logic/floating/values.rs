@@ -287,13 +287,17 @@ fn read_cells(
     read
 }
 
-/// The number beside each place, or its rank for a range with no labels.
+/// The number beside each place, or the rank of each when no label holds one
+/// (`CHART-058`).
 fn across_values(range: &RangeLines, sheet: &ReadSheet<'_>) -> AcrossValues {
-    let at = |(rank, place): (usize, &Pos<Place>)| match range.label(*place) {
-        Some(at) => number(&sheet.value(at)),
-        None => Bounded::<CellFloat>::new(f64::from(Len::<Place>::of(rank + 1).get())),
-    };
-    range.places.iter().enumerate().map(at).collect()
+    let label = |place: &Pos<Place>| number(&sheet.value(range.label(*place)?));
+    let read: AcrossValues = range.places.iter().map(label).collect();
+    if read.iter().any(Option::is_some) {
+        return read;
+    }
+    (1..=range.places.len())
+        .map(|rank| Bounded::<CellFloat>::new(f64::from(Len::<Place>::of(rank).get())))
+        .collect()
 }
 
 /// The figure a value is, `None` for a text, an error or an endless number.
