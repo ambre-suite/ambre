@@ -3,14 +3,57 @@
 //! command.
 
 use ambre_bus::DocType;
+use ambre_chrome::Checked;
 use ambre_chrome::commands::Keymap;
+use ambre_commands::{TitleWords, words};
+use ambre_core::{Availability, Board, Commands, Flag as _, Scale, StaticKey, View};
+use leptos::prelude::{Callback, Get as _, RwSignal, With as _};
 
 use super::icons;
+use crate::ui::Tool;
+use crate::ui::menu::CtxScope;
+use crate::ui::{arrow, menu_bar, palette};
 
-/// What a page of this application offers its user (`CHROME-696`).
+/// What the answers of the page of a board read.
+#[derive(Clone, Copy)]
+pub struct Reads {
+    /// What the view last published of the selection.
+    pub scope: RwSignal<CtxScope>,
+    pub history: super::Toggles,
+    pub tool: RwSignal<Tool>,
+    pub zoom: RwSignal<Scale<Board, View>>,
+}
+
+/// What a page of this application offers its user (`CHROME-696`), and why a
+/// command is off now (`CHROME-727`). It checks the choice the board already
+/// holds (`CHROME-733`).
 #[must_use]
-pub fn page_access() -> ambre_chrome::PageAccess {
+pub fn page_access(reads: Reads) -> ambre_chrome::PageAccess {
     ambre_chrome::PageAccess::new(crate::ui::commands::READS)
+        .with_off(Callback::new(move |id| why_off(reads, id)))
+        .with_current(Callback::new(move |id| {
+            Checked::from_bool(match id {
+                menu_bar::ZOOM_RESET => reads.zoom.get() == Scale::ONE,
+                id if arrow::LINES.contains(&id) => {
+                    (reads.scope).with(|scope| scope.wire.is_some_and(|wire| wire.holds(id)))
+                }
+                id => palette::command_for_tool(reads.tool.get()) == Some(id),
+            })
+        }))
+}
+
+/// Why the command `id` cannot run now. It tracks what it reads.
+fn why_off(reads: Reads, id: StaticKey<Commands>) -> Option<TitleWords> {
+    let spent = |step: RwSignal<Availability>| step.get() == Availability::Disabled;
+    match id {
+        menu_bar::UNDO => {
+            spent(reads.history.undo_enabled).then_some(words!("There is nothing to undo"))
+        }
+        menu_bar::REDO => {
+            spent(reads.history.redo_enabled).then_some(words!("There is nothing to redo"))
+        }
+        _ => reads.scope.with(|scope| scope.why_off(id)),
+    }
 }
 
 /// The glyph a command of the board declares, resolved to its asset. The

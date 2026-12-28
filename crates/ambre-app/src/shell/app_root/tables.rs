@@ -34,9 +34,10 @@ pub(crate) fn page_access(
     kind: DocType,
     prose: ambre_prose::chrome::ProseSignals,
     trame: trame_chrome::Reads,
+    toile: toile_chrome::Reads,
 ) -> ambre_chrome::PageAccess {
     match kind {
-        DocType::Toile => toile_chrome::page_access(),
+        DocType::Toile => toile_chrome::page_access(toile),
         DocType::Prose => ambre_prose::chrome::page_access(prose),
         DocType::Trame => trame_chrome::page_access(trame),
         DocType::Murmure | DocType::Settings => ambre_chrome::PageAccess::default(),

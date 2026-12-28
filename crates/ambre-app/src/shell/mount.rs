@@ -342,6 +342,12 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                     setup: sheet_setup,
                     style: style_state,
                 },
+                toile_chrome::Reads {
+                    scope: toile_ctx_scope,
+                    history: toile_toggles,
+                    tool: toile_active_tool,
+                    zoom: board_zoom,
+                },
             ),
             to_logic: to_logic.clone(),
             canvas: StoredValue::new_local(None),

@@ -119,6 +119,10 @@ msgstr "Fait une note de chaque ligne"
 msgid "New slide"
 msgstr "Nouvelle diapositive"
 
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "No frame contains the selection"
+msgstr "Aucun cadre ne contient la sélection"
+
 #: crates/ambre-trame/src/ui/why_off.rs
 msgid "No row or column is frozen"
 msgstr "Aucune ligne ni colonne n'est figée"
@@ -203,9 +207,25 @@ msgstr "Sélectionnez d'abord une cellule qui contient un nombre"
 msgid "Select a chart first"
 msgstr "Sélectionnez d'abord un graphique"
 
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select a frame first"
+msgstr "Sélectionnez d'abord un cadre"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select a group first"
+msgstr "Sélectionnez d'abord un groupe"
+
 #: crates/ambre-trame/src/ui/why_off.rs
 msgid "Select a merged cell first"
 msgstr "Sélectionnez d'abord une cellule fusionnée"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select an arrow first"
+msgstr "Sélectionnez d'abord une flèche"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select an object first"
+msgstr "Sélectionnez d'abord un objet"
 
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Select cells of two columns or more first"
@@ -215,9 +235,37 @@ msgstr "Sélectionnez d'abord des cellules de deux colonnes ou plus"
 msgid "Select cells of two rows or more first"
 msgstr "Sélectionnez d'abord des cellules de deux lignes ou plus"
 
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select one note first"
+msgstr "Sélectionnez d'abord une seule note"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select one object first"
+msgstr "Sélectionnez d'abord un seul objet"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select one object that holds a text first"
+msgstr "Sélectionnez d'abord un seul objet qui contient un texte"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select one unlocked note of two lines or more first"
+msgstr "Sélectionnez d'abord une seule note non verrouillée d'au moins deux lignes"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select three objects or more first"
+msgstr "Sélectionnez d'abord au moins trois objets"
+
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Select two cells or more first"
 msgstr "Sélectionnez d'abord deux cellules ou plus"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select two closed and unlocked shapes or more first"
+msgstr "Sélectionnez d'abord au moins deux formes fermées et non verrouillées"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select two objects or more first"
+msgstr "Sélectionnez d'abord au moins deux objets"
 
 #: crates/ambre-trame/src/chrome/sort_dialog.rs
 msgid "Sort column"
@@ -247,6 +295,26 @@ msgstr "Le lien de la cellule est son texte"
 msgid "The link of the cell opens no page"
 msgstr "Le lien de la cellule n'ouvre aucune page"
 
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "The selection holds no link"
+msgstr "La sélection ne contient aucun lien"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "The selection is in no frame"
+msgstr "La sélection n'est dans aucun cadre"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "The selection is locked"
+msgstr "La sélection est verrouillée"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "The selection is not locked"
+msgstr "La sélection n'est pas verrouillée"
+
+#: crates/ambre-toile/src/ui/view/driver.rs
+msgid "The shapes do not overlap"
+msgstr "Les formes ne se chevauchent pas"
+
 #: crates/ambre-trame/src/ui/why_off.rs
 msgid "The sheet has no filter"
 msgstr "La feuille n'a pas de filtre"
@@ -258,6 +326,10 @@ msgstr "La feuille ne contient aucun graphique"
 #: crates/ambre-trame/src/ui/why_off.rs
 msgid "The sheet holds no other chart"
 msgstr "La feuille ne contient aucun autre graphique"
+
+#: crates/ambre-toile/src/ui/view/driver.rs
+msgid "The top shapes cover the bottom one, so nothing would be left"
+msgstr "Les formes du dessus couvrent celle du dessous : il ne resterait rien"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "there is nothing to sort: select two rows or more that hold data"

@@ -143,6 +143,10 @@ mod toile_entries;
 #[cfg(test)]
 #[path = "toile_files_tests.rs"]
 mod toile_files;
+/// The commands of a board that cannot run on the selection.
+#[cfg(test)]
+#[path = "toile_off_tests.rs"]
+mod toile_off;
 /// A board as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "toile_page_tests.rs"]

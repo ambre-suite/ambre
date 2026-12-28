@@ -281,12 +281,16 @@ impl ToileView {
                 e @ (ToileError::NoFrameToPresent
                 | ToileError::PictureNotCopied
                 | ToileError::PictureTooLarge
-                | ToileError::PictureNotStored),
+                | ToileError::PictureNotStored
+                | ToileError::BooleanEmpty
+                | ToileError::NoOverlap),
             ) => {
                 self.notices.publish(ambre_commands::shown(match e {
                     ToileError::PictureNotCopied => &super::driver::PICTURE_NOT_COPIED,
                     ToileError::PictureTooLarge => &super::driver::PICTURE_TOO_LARGE,
                     ToileError::PictureNotStored => &super::driver::PICTURE_NOT_STORED,
+                    ToileError::BooleanEmpty => &super::driver::NOTHING_LEFT,
+                    ToileError::NoOverlap => &super::driver::NO_OVERLAP,
                     _ => &super::driver::NO_FRAME_TO_PRESENT,
                 }));
             }

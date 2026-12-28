@@ -80,7 +80,11 @@ impl ToileState {
 
         let result = boolean_op(op, &paths, FLATTEN_TOL);
         if result.elements().is_empty() {
-            return ToileOutcome::display_only(vec![ToileEvent::Error(ToileError::BooleanEmpty)]);
+            let why = match op {
+                BoolOp::Intersect => ToileError::NoOverlap,
+                _ => ToileError::BooleanEmpty,
+            };
+            return ToileOutcome::display_only(vec![ToileEvent::Error(why)]);
         }
         let rect = result.bounding_box();
 

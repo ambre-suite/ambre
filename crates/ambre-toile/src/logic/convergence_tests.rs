@@ -8589,7 +8589,7 @@ fn an_empty_combine_is_refused() {
     });
     assert!(matches!(
         out.display.as_slice(),
-        [ToileEvent::Error(ToileError::BooleanEmpty)]
+        [ToileEvent::Error(ToileError::NoOverlap)]
     ));
     assert!(out.update.is_none());
     assert_eq!(st.crdt().oplog_vv(), before);

@@ -45,15 +45,16 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-FEAT-036` | `FAIL` | Fewer than two eligible outlines MUST be refused rather than write a degenerate element. | this spec section 3 | `ambre_toile::logic::state::boolean::tests::fewer_than_two_eligible_is_rejected` -- the handler; `ambre_toile::logic::boolean::tests::fewer_than_two_paths_is_empty` -- the solver | none | verified |
 | `TOILE-UI-573` | `FAIL` | With fewer than two unlocked elements of closed outline selected, an entry that combines MUST send nothing and say what it needs. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::combine::tests::two_closed_and_unlocked_shapes_combine`; `ambre_toile::ui::view::driver::view_tests::opposites::two_pressed_shapes_become_one` -- one shape, from the palette; `ambre_toile::tests::chrome_combine::the_bar_opens_the_combinations`; `ambre_toile::tests::chrome_combine::the_panel_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_menu_combines_the_shapes` -- the entries refuse the press; `ambre_toile::tests::chrome_combine::the_quick_sheet_combines_the_shapes` -- the sheet leaves them out | none | verified |
 | `TOILE-FEAT-037` | `FAIL` | An empty result MUST be refused rather than write an element with no outline. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_empty_combine_is_refused` | none | verified |
+| `TOILE-UI-594` | `FAIL` | Given shapes that share no area, Intersect MUST write nothing and raise a notice that they do not overlap. | this spec section 3; `TOILE-FEAT-037` | `ambre_toile::logic::convergence_tests::an_empty_combine_is_refused`; `ambre_app::shell::toile_off::shapes_that_do_not_overlap_say_so` -- wasm tier, from the palette to the notice | none | verified |
 
 * **Budget.** the in-flight preview under 0.5 ms, one row of
   `ambre-spec-budgets.md section 2` -- it is a view-state update per click, not per frame.
 * **Boundary.** none: the pen is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The finished path enters the document as one create and leaves as
   bytes the Sync worker seals (`ZK-001`).
-* **Verification.** 16 `verified`. The tests read the span each pen gesture places and both refusals.
-  They also read the frame conditions that keep a path in flight off the board. Each entry that
-  combines is pressed on its surface, and the result is read from the board.
+* **Verification.** 17 `verified`. The tests read the span each pen gesture places and both
+  refusals. They also read the frame conditions that keep a path in flight off the board. Each entry
+  that combines is pressed on its surface, and the result is read from the board.
 
 ---
 

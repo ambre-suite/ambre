@@ -68,6 +68,10 @@ pub(super) struct Page {
     pub(super) others: usize,
     /// How many commands asked the document to change and changed nothing.
     pub(super) idle: usize,
+    /// The notices the view raises, which the launcher shows.
+    notices: ambre_canvas::NoticePublisher,
+    /// What the view told the user in a notice, in order.
+    pub(super) told: Vec<String>,
     /// What the last frame drew on the canvas.
     drawn: String,
     commands: super::CommandPath,
@@ -150,6 +154,7 @@ impl Page {
                 signals: toile,
             },
         );
+        let raised = notices.clone();
         let host = Rc::new(RefCell::new(FrameHost::new(
             AppView::Toile(view),
             web_sys::window().unwrap().performance().unwrap(),
@@ -198,6 +203,8 @@ impl Page {
             sent: Vec::new(),
             others: 0,
             idle: 0,
+            notices: raised,
+            told: Vec::new(),
             drawn: String::new(),
             commands,
             live: Vec::new(),
@@ -287,6 +294,10 @@ impl Page {
         if self.outbox.take_read_only_attempt() {
             self.others += 1;
         }
+        // So it does for what the view could not do.
+        let told = self.notices.take();
+        self.others += told.len();
+        self.told.extend(told);
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
             let command = match command {
