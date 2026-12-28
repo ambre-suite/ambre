@@ -116,8 +116,20 @@ deliberately not the fields of the internal runtime types.
 pub struct Client;
 pub struct DocumentSession;
 pub struct OperationReceipt;
-pub enum OperationState;
-pub enum DocumentEvent;
+pub enum OperationState {
+    Pending,
+    AppliedLocally,
+    PersistedLocally,
+    Acknowledged,
+    Refused,
+}
+pub enum DocumentEvent {
+    Ready,
+    Changed,
+    AccessChanged,
+    ConnectionChanged,
+    OperationUpdated,
+}
 pub enum ClientError;
 ```
 
