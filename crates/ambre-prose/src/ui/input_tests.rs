@@ -5851,6 +5851,10 @@ mod bands;
 #[path = "note_input_tests.rs"]
 mod notes;
 
+/// The keys that delete while the user suggests changes.
+#[path = "suggest_input_tests.rs"]
+mod suggest;
+
 /// The keys pressed beside an object.
 #[path = "object_tests.rs"]
 mod object;

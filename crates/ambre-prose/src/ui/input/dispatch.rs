@@ -516,6 +516,7 @@ impl ProseUiState {
         if text.is_empty() || self.cursor.is_none() {
             return Consumed::No;
         }
+        self.erased = StepDirection::Forward;
         if !self.take_selection(send) {
             return Consumed::Yes;
         }
@@ -642,6 +643,7 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         let forward = direction == StepDirection::Forward;
+        self.erased = direction;
         if let Some(command) = self.delete_over_cells() {
             let _ = send(command);
             return Consumed::Yes;

@@ -122,6 +122,10 @@ mod prose_review;
 mod prose_space;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
+/// The browser-tier tests of the suggestions of a document.
+#[cfg(test)]
+#[path = "prose_suggest_tests.rs"]
+mod prose_suggest;
 /// The walk over every control of a text document.
 #[cfg(test)]
 #[path = "prose_walk_tests.rs"]

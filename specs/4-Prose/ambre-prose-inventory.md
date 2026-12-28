@@ -49,7 +49,7 @@
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 54 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 114 |  |
-| `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
+| `prose-track-changes` | A reviewer edits without changing the document. | partial | 49 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**36 features: 31 implemented, 4 partial, 1 design-only. 1630 contract rows, 0 loose.**
+**36 features: 31 implemented, 4 partial, 1 design-only. 1631 contract rows, 0 loose.**
