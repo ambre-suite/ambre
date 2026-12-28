@@ -1092,3 +1092,30 @@ Le travail prioritaire consiste à réaligner quelques frontières :
 - supprimer les instances et couches qui n’apportent plus de garantie effective.
 
 **La bonne stratégie est une série de corrections localisées, vérifiées par les invariants et les tests existants. Pas une simplification globale.**
+
+---
+
+## 11. Points à trancher avant le refacto
+
+Ajoutés le 28 décembre 2026, après relecture de l'audit et des specs du même jour. Chaque constat dont une story est tirée a été vérifié dans le code. Aucun de ces points ne bloque les stories de fonctionnalités.
+
+### 11.1 Décisions du propriétaire
+
+1. **Livraison d'un événement à une vue.** `BUS-044` demande qu'un événement atteigne chaque vue de son document une fois. `BUS-058` et `BUS-065` disent « au plus une fois », ce qui permet d'en perdre un. `BUS-038`, `BUS-039` et `BUS-041` interdisent pourtant une perte silencieuse. *Recommandation :* exactement une fois tant que la vue est ouverte.
+2. **Partage entre `ambre-text` et `ambre-draw`.** `ambre-text` doit posséder la mise en forme du texte, mais `ambre-draw` contient déjà `shaping.rs`, `text.rs` et `face.rs`. *Recommandation :* ces fichiers rejoignent `ambre-text`, et `ambre-draw` consomme son contrat typographique, sans dépendance inverse (section 4.10).
+3. **Modules de `ambre-canvas` sans destination.** `ARCH-162` ne lui laisse que le rendu GPU et la boucle de frame. Rien ne dit où vont `fonts.rs`, `video.rs`, `fatal.rs`, `perf.rs` et `host.rs`. Murmure utilise les types de `video.rs` : sans réponse, il ne peut pas quitter `ambre-canvas`. *Recommandation :* `ambre-draw` pour la vidéo ; les autres sont à examiner un par un.
+
+### 11.2 À reprendre dans les specs quand les stories se réalisent
+
+- **`BUS-027` et `BUS-064` se contredisent par construction.** La première décrit le plan de canal d'aujourd'hui, la seconde l'interdit demain. La story du runtime réécrit `BUS-002`, `BUS-027`, `BUS-044`, le mécanisme de `BUS-032` et `ambre-spec-murmure-engine.md`.
+- **Des cibles sont écrites au présent.** C'est le cas de `AppResource`, `LogicCommand<A>` et `AppCommand::Murmure` dans `ambre-spec-message-bus.md`, de `ambre-theme` dans `ambre-spec-design-tokens.md`, et des trois nouvelles crates dans `ambre-spec-drawing-surface.md`. Aucune n'existe encore.
+- **Des règles se répètent.** `BUS-058` redit `BUS-065` à `BUS-067`, et `BUS-056` à `BUS-062` redisent en grande partie `ARCH-156` à `ARCH-161`. Garder une seule des deux.
+- **Des lignes portent encore plusieurs règles** : `ARCH-156`, `157`, `159`, `161` à `165`, et `BUS-054` à `BUS-062`. À scinder quand elles se vérifient.
+- **`ambre-spec-machine-access.md` dit que l'API programmatique n'est pas spécifiée**, alors que `ambre-spec-programmatic-api.md` existe.
+
+### 11.3 Calendrier et coûts
+
+- **La campagne de tests manuels vient après le refacto.** Il touche le clavier, le texte et l'affichage des quatre applications : une validation faite avant serait à refaire. L'allègement du premier téléchargement vient aussi après, car le refacto déplace ce qu'il mesure.
+- **Les petits déplacements passent d'abord**, puis les types communs, les fondations de vue et le runtime commun. Les deux derniers touchent presque toutes les crates : ils ne se font ni en même temps, ni à côté d'une story de fonctionnalité.
+- **Le contrôle élargi des primitives peut coûter cher.** `ARCH-142` l'a limité aux crates modifiées pour cette raison. La story mesure d'abord ; un refus motivé la termine aussi.
+- **L'instance de conversion de Logic** sert aussi à refuser un module illisible et à répondre aux commandes en attente. Ces deux garanties passent au Converter Thread avant sa suppression. `ARCH-125` disparaît avec elle.

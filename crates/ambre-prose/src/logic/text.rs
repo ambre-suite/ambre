@@ -124,6 +124,8 @@ impl ProseState {
     /// Join `id` with the block that touches it on `side`, for a caret at
     /// `pos`. It is the deletion of an empty range (`PROSE-039`).
     ///
+    /// An empty paragraph beside a table is deleted alone (`PROSE-196`).
+    ///
     /// The block beside it is read here, whatever the view held. A table, a
     /// picture, a break or the edge of a cell may stand there. Nothing is
     /// written then, and the caret goes back to `pos` (`PROSE-190`).
@@ -133,6 +135,9 @@ impl ProseState {
         pos: Pos<DocChar>,
         side: StepDirection,
     ) -> ProseOutcome {
+        if self.leaves_a_table(id, side) {
+            return self.delete_block(&id);
+        }
         let Some((from, to)) = self.joined_edges(id, pos, side) else {
             return ProseOutcome {
                 display: vec![ProseEvent::CaretPlaced {
@@ -149,6 +154,32 @@ impl ProseState {
             }]),
             Err(refused) => refused,
         }
+    }
+
+    /// Whether `id` is an empty paragraph between a table on `side` and a text
+    /// on its other side. It alone goes, and a place to write stays
+    /// (`PROSE-196`).
+    fn leaves_a_table(&self, id: TreeID, side: StepDirection) -> bool {
+        let order = self.document_order();
+        let Some(at) = order.iter().position(|block| *block == id) else {
+            return false;
+        };
+        let before = at.checked_sub(1).and_then(|at| order.get(at));
+        let (Some(before), Some(after)) = (before, order.get(at + 1)) else {
+            return false;
+        };
+        let (table, text) = match side {
+            StepDirection::Forward => (after, before),
+            StepDirection::Backward => (before, after),
+        };
+        let tree = document::blocks(&self.doc);
+        let in_table = |id: &TreeID| Self::nearest(&tree, id, BlockType::Table).is_some();
+        self.body_of(&id).is_some_and(|body| body.is_empty())
+            && document::children_of(&tree, Some(id)).is_empty()
+            && !in_table(&id)
+            && in_table(table)
+            && self.body_of(text).is_some()
+            && !in_table(text)
     }
 
     /// The end of one block and the start of the next one, around the edge a

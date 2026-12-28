@@ -18,6 +18,14 @@ use crate::message::{BlockId, Page};
 use crate::ui::hit::{Fragment, cell_frame};
 use crate::ui::state::ProseUiState;
 
+/// Where a block of a cell sat, in the last layout that carried its table.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct CellSeat {
+    block: BlockId,
+    table: TreeID,
+    place: (Pos<ShapeCell>, Pos<CellBlock>),
+}
+
 /// The place of a text block in the reading order of the document. It is the
 /// block in the flow, then for a cell block the cell and the place there.
 pub(crate) type ReadingRank = (Pos<Flow>, Option<(Pos<ShapeCell>, Pos<CellBlock>)>);
@@ -108,7 +116,39 @@ impl ProseUiState {
         if let Some((table, _, cell, at)) = self.cell_place(block) {
             return Some((self.flow_index(&table)?, Some((cell, at))));
         }
-        Some((self.flow_index(&tree_id(block))?, None))
+        if let Some(index) = self.flow_index(&tree_id(block)) {
+            return Some((index, None));
+        }
+        let seat = self.unloaded_seat(block)?;
+        Some((self.flow_index(&seat.table)?, Some(seat.place)))
+    }
+
+    /// Where `block` sat in its table, while that table is not loaded. A
+    /// table in view says itself what it holds: a merge may hide the cell.
+    pub(super) fn unloaded_seat(&self, block: BlockId) -> Option<CellSeat> {
+        let seat = self.cell_seats.iter().find(|seat| seat.block == block)?;
+        (!self.shaped.tables.contains_key(&seat.table)).then_some(*seat)
+    }
+
+    /// Remember where the ends of the selection sit in their tables, before
+    /// the layout in force goes. The next one may not carry those tables
+    /// (`PROSE-UI-698`).
+    pub(super) fn keep_cell_seats(&mut self) {
+        let Some(caret) = self.cursor else {
+            self.cell_seats.clear();
+            return;
+        };
+        let ends = [Some(caret.block_id), caret.anchor.map(|spot| spot.0)];
+        let seats = ends.into_iter().flatten().filter_map(|block| {
+            let read = self.cell_place(block).map(|(table, _, cell, at)| CellSeat {
+                block,
+                table,
+                place: (cell, at),
+            });
+            let kept = || self.cell_seats.iter().find(|seat| seat.block == block);
+            read.or_else(|| kept().copied())
+        });
+        self.cell_seats = seats.collect();
     }
 
     /// The table that holds the cell block `block`, and the top of the
@@ -241,7 +281,7 @@ impl ProseUiState {
     /// The first text block past the block at `index` in `direction`. A
     /// table on the way is entered. A horizontal move enters its first cell
     /// or its last, and a vertical one the cell under the column `x`.
-    fn item_beside(
+    pub(super) fn item_beside(
         &self,
         index: Pos<Flow>,
         direction: StepDirection,

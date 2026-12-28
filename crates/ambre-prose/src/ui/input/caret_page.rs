@@ -5,7 +5,7 @@
 //! until that text is here (`PROSE-UI-696`).
 
 use crate::logic::layout::run::LayoutVersion;
-use crate::logic::outcome::{block_id, tree_id};
+use crate::logic::outcome::tree_id;
 use crate::message::{BlockId, ProseCommand};
 use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::{ProseUiState, SendResult, SyncHold};
@@ -35,14 +35,16 @@ impl ProseUiState {
     /// The text block that touches `block` in the flow, on one side. `None`
     /// when a table, a picture or a break stands there, or a block the view
     /// does not hold.
-    pub(super) fn beside(&self, block: BlockId, direction: StepDirection) -> Option<BlockId> {
-        let index = self.flow_index(&tree_id(block))?;
-        let index = match direction {
-            StepDirection::Forward => index.next(),
-            StepDirection::Backward => index.prev()?,
-        };
-        let id = self.shaped.block(index)?.block_id;
-        self.shaped.blocks.contains_key(&id).then(|| block_id(id))
+    pub(in crate::ui) fn beside(
+        &self,
+        block: BlockId,
+        direction: StepDirection,
+    ) -> Option<BlockId> {
+        let (beside, _) = self.block_beside(block, direction)?;
+        self.shaped
+            .blocks
+            .contains_key(&tree_id(beside))
+            .then_some(beside)
     }
 
     /// Whether the input waits for the page of the caret. The wait ends with
@@ -87,8 +89,28 @@ impl ProseUiState {
     }
 
     /// Whether `input` is a key that reads the text beside the caret: a move,
-    /// or a deletion with nothing selected.
+    /// or a deletion with nothing selected. With the caret of a selection in a
+    /// cell, every edit reads the table to tell a selection of cells from one
+    /// of text (`PROSE-UI-698`).
     fn reads_beside(&self, input: &ProseInput) -> bool {
+        let caret = self.cursor.filter(|caret| caret.anchor.is_some());
+        let in_cell = caret.is_some_and(|caret| self.unloaded_seat(caret.block_id).is_some());
+        let edits = matches!(
+            input,
+            ProseInput::Text(_)
+                | ProseInput::Compose(_)
+                | ProseInput::ComposeEnd(_)
+                | ProseInput::Paste { .. }
+                | ProseInput::Copy(_)
+                | ProseInput::Format(_)
+                | ProseInput::Key {
+                    key: ProseKey::Backspace | ProseKey::Delete | ProseKey::Enter,
+                    ..
+                }
+        );
+        if in_cell && edits {
+            return true;
+        }
         let ProseInput::Key { key, .. } = input else {
             return false;
         };
@@ -103,7 +125,7 @@ impl ProseUiState {
             | ProseKey::PageDown => true,
             ProseKey::Backspace | ProseKey::Delete => {
                 self.taken().is_none()
-                    && self.selected_picture().is_none()
+                    && self.object_selected.is_none()
                     && self.delete_over_cells().is_none()
             }
             _ => false,

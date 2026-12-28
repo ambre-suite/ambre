@@ -7,6 +7,7 @@ use ambre_draw::{FontContext, Rect};
 
 use super::Grip;
 use crate::message::{CellPos, CellRect, Col, FloatingPlace, FloatingView, Row};
+use crate::render::object_rect;
 use crate::ui::grid::{SelKind, TrameUiState};
 use crate::ui::renderer::{Pane, sheet_axes};
 
@@ -39,16 +40,7 @@ impl TrameUiState {
             return now;
         }
         let place = self.floating.place(view);
-        let axes = sheet_axes(self);
-        let at = ambre_draw::Point::new(
-            axes.col_x(place.cell.col).get() + f64::from(place.inset.x.get()),
-            axes.row_y(place.cell.row).get() + f64::from(place.inset.y.get()),
-        );
-        let size = (
-            f64::from(place.size.width.get()),
-            f64::from(place.size.height.get()),
-        );
-        Rect::from_origin_size(at, size)
+        object_rect(&sheet_axes(self), place)
     }
 
     /// The place of an object whose box is `rect`. A corner that

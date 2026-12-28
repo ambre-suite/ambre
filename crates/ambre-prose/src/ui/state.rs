@@ -246,8 +246,9 @@ pub struct ProseUiState {
     pub(crate) band: crate::ui::band::BandView,
     /// The text of a footnote over its call, and the note just added.
     pub(crate) note: crate::ui::note::NoteView,
-    /// The picture a press selected: it wears its handles (`PROSE-UI-241`).
-    pub(crate) picture_selected: Option<BlockId>,
+    /// The picture, the rule or the page break that is selected
+    /// (`PROSE-UI-241`, `PROSE-UI-704`).
+    pub(crate) object_selected: Option<crate::ui::object::ObjectSelected>,
     /// What the next Tab does: edit the page, or leave it after an Escape
     /// (`PROSE-UI-370`).
     pub(crate) tab_key: crate::ui::input::TabKey,
@@ -340,6 +341,8 @@ pub struct ProseUiState {
     pub(crate) kind_told: Option<(BlockId, crate::message::BlockSeat)>,
     /// The input held meanwhile, replayed in order once it is answered.
     pub(crate) queued: VecDeque<crate::ui::input::ProseInput>,
+    /// Where the ends of the selection sit in their tables (`PROSE-UI-698`).
+    pub(crate) cell_seats: Vec<crate::ui::caret_table::CellSeat>,
     /// The page of the caret the input waits for (`PROSE-UI-696`).
     pub(crate) page_wait: crate::ui::input::caret_page::PageWait,
 }
@@ -551,10 +554,7 @@ impl ProseUiState {
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
             ProseEvent::SelectionCounted {
-                anchor,
-                focus,
-                count,
-            } => self.take_selection_count((*anchor, *focus), *count),
+                selection, count, } => self.take_selection_count(*selection, *count),
             ProseEvent::BlockKind { block_id, seat } => self.kind_told = Some((*block_id, *seat)),
             ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {

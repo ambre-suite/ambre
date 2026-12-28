@@ -250,6 +250,8 @@ pub enum ChartLoss {
     AxisFormat,
     /// The angles a 3D chart is seen from.
     SolidView,
+    /// Series that share no block of their sheet, drawn from the nearest one.
+    Ranges,
 }
 
 impl ChartLoss {
@@ -277,6 +279,7 @@ impl ChartLoss {
             Self::LongSeries => "values past the bound of a chart",
             Self::AxisFormat => "number format of a chart axis",
             Self::SolidView => "angles of a chart in three dimensions",
+            Self::Ranges => "ranges of a chart",
         }
     }
 
@@ -290,6 +293,7 @@ impl ChartLoss {
                 | Self::SplitPie
                 | Self::ReversedAxis
                 | Self::HiddenAxis
+                | Self::Ranges
                 | Self::LegendPlace
                 | Self::PartLabels
                 | Self::LabelLevels

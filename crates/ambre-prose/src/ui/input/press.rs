@@ -5,6 +5,7 @@
 use crate::message::DocChar;
 use crate::message::{BlockInit, ProseCommand};
 use crate::ui::caret::SelectUnit;
+use crate::ui::object::ObjectSelected;
 use crate::ui::state::{BlockWait, ProseUiState, SendResult};
 use ambre_commands::SelectionMode;
 use ambre_core::index::Pos;
@@ -105,10 +106,10 @@ impl ProseUiState {
         let picture = self.picture_at(at);
         if let Some((block_id, crate::ui::picture_handles::PictureFailed::Failed)) = picture {
             send(ProseCommand::RetryImageLoad { block_id });
-            self.picture_selected = Some(block_id);
+            self.object_selected = Some(ObjectSelected::Picture(block_id));
             return Consumed::Yes;
         }
-        self.picture_selected = picture.map(|(block, _)| block);
+        self.object_selected = picture.map(|(block, _)| ObjectSelected::Picture(block));
         self.whole = crate::ui::input::clipboard::Whole::No;
         // A press outside every sheet leaves nothing in focus and writes
         // nothing. The context panel then shows the page (`PROSE-UI-327`,
@@ -156,7 +157,7 @@ impl ProseUiState {
                 self.start_drag(anchor);
                 self.update_drag(at);
                 // The range is what the next key takes (`PROSE-UI-509`).
-                self.picture_selected = None;
+                self.object_selected = None;
             }
             Clicks::Single => {
                 // A plain press collapses the selection (`PROSE-UI-154`).

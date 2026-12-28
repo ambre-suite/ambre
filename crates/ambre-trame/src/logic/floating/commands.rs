@@ -126,7 +126,7 @@ impl TrameState {
     }
 
     /// The place past every other object of the active sheet, at `end`.
-    fn stack_end(&self, end: StackEnd) -> f64 {
+    pub(super) fn stack_end(&self, end: StackEnd) -> f64 {
         let held = self.floating_records(&self.active_sheet);
         match end {
             StackEnd::Front => held.last().map_or(0.0, |(_, top)| top.stack + 1.0),
