@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7908 rows: 7521 shipped, of which 19 loose. 387 unbuilt.**
+**7910 rows: 7523 shipped, of which 19 loose. 387 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2813 | 932 | 1290 | 1648 | 819 | 7502 |
+| `verified` | 2813 | 932 | 1290 | 1648 | 821 | 7504 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 151 | 42 | 29 | 15 | 150 | 387 |
@@ -206,7 +206,7 @@
 | `ambre-spec-murmure-reactions.md` | 8 | 8 | 8 |  |  |
 | `ambre-spec-murmure-search.md` | 21 | 10 | 10 |  | 11 |
 | `ambre-spec-murmure-segments.md` | 39 | 39 | 39 |  |  |
-| `ambre-spec-murmure-sidebar.md` | 27 | 19 | 19 |  | 8 |
+| `ambre-spec-murmure-sidebar.md` | 29 | 21 | 21 |  | 8 |
 | `ambre-spec-murmure-spaces.md` | 73 | 68 | 68 |  | 5 |
 | `ambre-spec-murmure-threads.md` | 46 | 40 | 40 |  | 6 |
 | `ambre-spec-murmure-typing-presence.md` | 16 | 14 | 14 |  | 2 |
@@ -276,7 +276,7 @@
 | `ambre-spec-murmure-schema.md` | MURMURE-001..020,157,437,566,582,770 |
 | `ambre-spec-murmure-search.md` | MURMURE-147..151,313..316,318..322,336..337,478,496,736,946,948 |
 | `ambre-spec-murmure-segments.md` | MURMURE-062..077,153,222,238..239,263,435..436,481..483,876,878,881..883,886..887,952..956,959 |
-| `ambre-spec-murmure-sidebar.md` | MURMURE-275..289,298,720..725,917..920,979 |
+| `ambre-spec-murmure-sidebar.md` | MURMURE-275..289,298,720..725,917..920,979,982..983 |
 | `ambre-spec-murmure-spaces.md` | MURMURE-031..045,234..237,247..250,254,258,301..304,317,479..480,487,583..585,635,671..673,764..769,771..774,776,841..842,847..848,870,877,879,892,961..966,968..974,980 |
 | `ambre-spec-murmure-threads.md` | MURMURE-105..112,260..261,290..295,415,484..485,497,532..533,538..539,545..548,588,732..735,737..741,806..807,858,891,914..916,941 |
 | `ambre-spec-murmure-typing-presence.md` | MURMURE-121..127,296..297,515..518,521,536..537 |

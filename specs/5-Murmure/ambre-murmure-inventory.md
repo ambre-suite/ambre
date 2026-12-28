@@ -35,7 +35,7 @@
 | `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 57 |  |
 | `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | partial | 10 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 21 |  |
-| `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 27 |  |
+| `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 29 |  |
 | `murmure-spaces` | A team gathers in a space. | partial | 73 |  |
 | `murmure-threads` | A member replies to a message, and the replies gather in a thread beside the channel. | partial | 46 |  |
 | `murmure-typing-presence` | A member sees who is in the channel and who is typing. | partial | 16 |  |
@@ -45,4 +45,4 @@
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 
-**29 features: 9 implemented, 15 partial, 5 design-only. 944 contract rows, 0 loose.**
+**29 features: 9 implemented, 15 partial, 5 design-only. 946 contract rows, 0 loose.**
