@@ -365,8 +365,8 @@ fn the_order_of_arrival_leaves_the_fallback_table_unchanged() {
 /// one before and after the lazy faces arrive (`CANVAS-116`).
 ///
 /// The sans holds seven arrows and seventeen mathematical signs. A double
-/// arrow in it drew the box of a missing glyph, then the CJK face drew it on
-/// the machine that had fetched that face, and on no other.
+/// arrow in it drew the box of a missing glyph. The CJK face then drew it,
+/// on a machine that had fetched that face and on no other.
 #[test]
 fn a_sign_the_family_lacks_draws_on_one_base_face_everywhere() {
     let signs = "\u{21d2}\u{21a6}\u{2234}\u{2205}\u{2208}\u{2200}\u{2300}\u{2103}\u{25a1}";

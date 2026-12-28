@@ -296,9 +296,9 @@ impl LazyFont {
             | 0xF900..=0xFAFF
             | 0xFF00..=0xFFEF => Some(LazyFont::Cjk),
             // Emoji: the supplementary-plane pictograph blocks, the enclosed
-            // and symbol blocks including the regional indicators, plus the
-            // BMP symbols the emoji face draws, and no other: a music
-            // note comes from a base face (`CANVAS-117`).
+            // and symbol blocks including the regional indicators. Then the
+            // BMP symbols the emoji face draws, and no other: a music note
+            // comes from a base face (`CANVAS-117`).
             //
             // The BMP text-arrows block is left to the base faces. Those
             // glyphs are monochrome symbols, so claiming them here would fetch

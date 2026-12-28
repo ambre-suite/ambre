@@ -7524,3 +7524,7 @@ ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | ProseState::rewrite_letters(text) | param | &str	free-text	the document text written over a run
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.letters | field | Range<usize>	local	indexes into the letters of the paragraph
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.text | field | String	free-text	the document text written over a run
+ambre-draw | src/text.rs | crate::text | EMOJI_SYMBOLS | const | [u64;7]	generic	one bit per code point of two Unicode blocks, set for a symbol the emoji face draws
+ambre-draw | src/text.rs | crate::text | Fallback::face_name() | ret | &'static str	foreign-api	the family name a face registers under in fontique
+ambre-draw | src/text.rs | crate::text | is_emoji_symbol() | ret | bool	generic	predicate: whether the emoji face draws a symbol
+ambre-draw | src/text.rs | crate::text | is_emoji_symbol(code) | param | u32	foreign-api	a Unicode code point
