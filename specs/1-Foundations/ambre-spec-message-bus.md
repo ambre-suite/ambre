@@ -25,7 +25,10 @@ prefix is `BUS`.
 | `BUS-044` | `INV` | An event MUST reach each view of its document once. | this spec section 2; `ambre-spec-toile-embeds.md`, `TOILE-UI-340` | `ambre_app::switchboard::tests::two_views_of_one_document_never_take_an_event_twice` -- of two views of one document, the one that took an event first is not offered it again when the other reads; type-level -- each view queue holds a backlog of its own | none | verified |
 | `BUS-029` | `INV` | A message field that carries an identifier MUST carry a type of its own, never a bare string or integer. | this spec section 2; `ai/ambre-rust-style.md`; `UI-THREAD-060`, the same rule for a shell signal | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses an `id`, `*_id` or `*_ids` field of a bare primitive type in `ambre-bus` and in each application's message vocabulary above its tests, each alias resolved (`ambre_primitives::driver::rules::an_identifier_field_of_a_message_under_an_alias_is_refused`); type-level -- the sheet, filter view, conditional format and paragraph style ids each carry a newtype, so a swapped name and id fail to compile | none | verified |
 | `BUS-032` | `INV` | An application's content commands and events MUST be declared in that application's crate, never in the crate that carries the envelopes. | this spec section 2; `ambre-spec-architecture.md`, `ARCH-018` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses a command or event enum of `ambre-bus` other than the four envelopes and the service family, a macro-written one included (`ambre_primitives::driver::bounds::the_bus_and_the_worker_hold_no_application_message_behind_a_macro_or_a_re_export`); type-level -- `LogicCommand` and `UiEvent` take the document command and event as a parameter and the channel types through a `ChannelPlane`, so the bus names none of an application's | none | verified |
-| `BUS-027` | `INV` | A Murmure command MUST reach the Logic thread as a variant of the content plane, addressed to its channel. | this spec section 2; `BUS-002` | exhaustive-match -- `LogicCommand::Channel` carries the `Murmure` plane's `MurmureCommand`, a closed enum matched in `ambre_murmure::logic::runtime::Runtime::handle_channel_command`, so a new command does not build until its arm is written; `ambre_logic::channels::tests::a_channel_command_reaches_its_engine_and_leaves_as_a_delta_and_an_event` | none | verified |
+| `BUS-027` | `INV` | Murmure's content commands MUST be members of the same closed application command sum as Trame, Toile and Prose. They MUST NOT travel through a separate application content plane. | this spec section 2; `BUS-032`; `ambre-spec-architecture.md`, `ARCH-156` | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
+| `BUS-054` | `INV` | Every application content command MUST carry a typed target that distinguishes its resource kind and identity. A document command MUST target a document, a channel command a channel, and a space command a space; Logic MUST NOT infer or fabricate a document identity for another resource kind. | this spec section 2; `BUS-027`; `ambre-spec-architecture.md`, `ARCH-156` | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
+| `BUS-055` | `INV` | Murmure's content events MUST be members of the same closed application event sum as Trame, Toile and Prose. The view envelope MUST route them by their typed resource identity without treating a channel or space as a document. | this spec section 2; `BUS-027`; `BUS-054` | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
+| `BUS-056` | `INV` | Every application content command MUST pass through the Logic content dispatch boundary, which MUST resolve the target resource, invoke its owning application handler and consume its outcome. Resource-specific handlers MAY differ, but MUST NOT bypass that boundary to dispatch effects independently. | this spec section 2; `BUS-010`; `ambre-spec-architecture.md`, `ARCH-156` | not built | the Murmure first-class application dispatch Story (not scheduled) | unimplemented |
 | `BUS-028` | `INV` | No envelope MUST carry a channel message as opaque bytes. | this spec section 2 | type-level -- `LogicCommand::Channel` and `UiEvent::Channel` hold the typed `MurmureCommand` and `MurmureEvent` of the `Murmure` plane, and no `SyncCommand` or `LogicEvent` variant names a channel message: a channel delta is the `SendUpdate` of its document | none | verified |
 | `BUS-033` | `INV` | A view MUST write to the Logic thread through its outbox alone. | this spec section 2; `BUS-011` | type-level -- `Port` keeps its sends private to `ambre-bus` and implements no `Clone`, so a view moves its one port into one `Outbox`. The outbox's `send` and `send_lossy` are the two sends a view can name. The launcher builds each view's port from its own outbox and keeps no queue sender to hand a view (`BUS-035`) | none | verified |
 | `BUS-035` | `INV` | A launcher sender that owns no frame MUST write to the Logic thread through the launcher's one outbox. | this spec section 2; `BUS-011` | type-level -- the raw end of the UI to Logic queue moves into `ShellOutbox::new` where it is made, so the compiler refuses a later use of it; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads the type of each expression. It refuses above its tests a launcher file other than `outbox.rs` that holds a `Sender<LogicCommand>` under any alias, past the one move into `ShellOutbox::new`, or builds a port over one (`ambre_primitives::driver::wiring::the_raw_logic_sender_under_an_alias_is_refused_past_the_outbox`); `ambre_app::outbox::tests::two_senders_on_a_full_queue_hold_their_commands_in_call_order` -- wasm tier: two clones share one hold queue and its order | none | verified |
@@ -123,11 +126,11 @@ is what a full queue means.
 **CRDT containers.** none. The bus carries commands and events; the document lives on the Logic
 thread.
 
-**Three planes, and each is routed differently.**
+**Three planes, with one application content plane.**
 
 | Plane | Carried by | Payload | Logic routing |
 |---|---|---|---|
-| **Content** | `LogicCommand::App` / `LogicCommand::Channel` / `UiEvent::{Viewport,Presence,Channel}` | `AppCommand` / `AppEvent`, and `MurmureCommand` / `MurmureEvent`, typed and closed | by document identity, or by channel identity to that channel's documents |
+| **Content** | `LogicCommand::App` / `UiEvent` application events | one closed `AppCommand` / `AppEvent` sum, including Trame, Toile, Prose and Murmure | by a typed resource target: document, channel or space identity |
 | **Service** | the `Rest { id, .. }` variant of all four envelopes | `RestCommand` / `RestEvent`, defined once | relayed verbatim, plus a state hook for the few that change the registry. Two are served inside Sync and reach no relay: the seal and the open of a file (`DOCFILE-014`) |
 | **Network** | `SyncCommand::Send*` / `LogicEvent::Remote*` and the pushes | opaque bytes: CRDT deltas | applied to the document, or forwarded |
 
@@ -143,18 +146,27 @@ travels towards the downstream worker and an `Event` always flows back.
 | shared service plane | `RestCommand` / `RestEvent` / `Request` | `rest.rs` | 31 / 34 |
 
 ```rust
-pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
-    App { document_id: Id<Document>, command: A },   // content, the view's own command
-    Channel { channel_id: Id<Channel>, command: P::Command }, // content, a channel
-    Rest { id: Seq<Request>, cmd: RestCommand },     // service, relayed
-    OpenDocument { document_id: Id<Document>, doc_type: DocType },
-    // control and local restore variants, one per fire-and-forget operation
+pub enum AppResource {
+    Document(Id<Document>),
+    Channel(Id<Channel>),
+    Space(Id<Space>),
 }
-pub enum Request {}  // a family of `ambre_core::Seq`; `None` answers no request
+pub enum LogicCommand<A = Infallible> {
+    App { resource: AppResource, command: A }, // one typed application content plane
+    Rest { id: Seq<Request>, cmd: RestCommand }, // service, relayed
+    // control and local restore variants remain explicit
+}
+pub enum Request {} // a family of `ambre_core::Seq`; `None` answers no request
 // in `ambre-logic`, downstream of every application:
-pub enum AppCommand { Trame(TrameCommand), Toile(ToileCommand), Prose(ProseCommand) }
-pub enum AppEvent { Trame(TrameEvent), Toile(ToileEvent), Prose(ProseEvent) }
-pub type LogicCommand = ambre_bus::LogicCommand<AppCommand, Murmure>;
+pub enum AppCommand {
+    Trame(TrameCommand), Toile(ToileCommand), Prose(ProseCommand),
+    Murmure(MurmureCommand),
+}
+pub enum AppEvent {
+    Trame(TrameEvent), Toile(ToileEvent), Prose(ProseEvent),
+    Murmure(MurmureEvent),
+}
+pub type LogicCommand = ambre_bus::LogicCommand<AppCommand>;
 ```
 
 The four envelopes and the service family are the contract. The variant lists are not restated
@@ -171,30 +183,30 @@ here, because a second copy of two hundred variants is a copy that drifts. They 
 | a server push: a remote change, a connection status, a revocation, a document put in the trash | an explicit envelope variant |
 | a failure: an authentication error, an interface error | an explicit envelope variant, correlated by identity only where a route recorded one |
 
-**The content plane is a closed world.** Adding a document type is one variant in `AppCommand` and
-one in `AppEvent`, and the dispatcher stops compiling until the new arm is written. Nesting adds
-nothing. An embedded child is an ordinary entry of the flat registry, addressed by its own identity
-(`BUS-006`). The view layer nests while the data layer stays flat. What crosses into a focused
-child is a raw input event, never a command, because a parent view cannot name a child's view type.
+**The application content plane is a closed world.** Each application contributes its command
+and event variants to the sums Logic declares downstream of every application. Adding an
+application command or event therefore requires an exhaustive dispatch or routing arm. The target
+is a typed resource identity, not an assumption that every application resource is a document
+(`BUS-054`, `BUS-055`). A document, a channel and a space remain distinct resource kinds. An
+embedded child document remains an ordinary entry of the flat document registry, addressed by its
+own identity (`BUS-006`). The view layer may nest while the data layer stays flat.
 
-**Each application owns its vocabulary.** The transport envelopes stay split by direction: each is
-bound to one hop. The two UI to Logic envelopes are generic over the document command and event
-they carry. Each application declares its command enum, event enum and value types in its own crate
-(`BUS-032`). The Logic runtime declares the sums over them, since it sits downstream of every
-application.
+**Each application owns its vocabulary and state.** The transport envelopes stay split by
+ direction: each is bound to one hop. Every application declares its command enum, event enum and
+value types in its own crate (`BUS-032`). The Logic runtime declares the closed sums over them,
+since it sits downstream of every application. A view holds a `Port` and a `Feed` typed by its own
+vocabulary. The launcher builds them over the shared queues: `Embed` wraps a view's command into
+the sum, and unwraps its events. So the Sync worker builds against no application's vocabulary
+(`ARCH-070`). A `Port` has no send outside the bus and no `Clone`: the view moves it into its one
+outbox (`BUS-033`).
 
-A view holds a `Port` and a `Feed` typed by its own vocabulary. The launcher builds them over the
-shared queues: `Embed` wraps a view's command into the sum, and unwraps its events. So the Sync
-worker builds against no application's vocabulary (`ARCH-070`). A `Port` has no send outside the
-bus and no `Clone`: the view moves it into its one outbox (`BUS-033`).
-
-**Murmure's content rides a channel plane.** Its commands and events are addressed to a channel or
-a space, never to a document (`BUS-027`), so they keep variants of their own. The envelopes take
-their types through a second parameter, a `ChannelPlane` whose associated types the `Murmure`
-marker fixes. Every other sender carries `NoChannels`, whose types are uninhabited. `PlaneOf`
-embeds a view's plane into the launcher's, as `Embed` does for the document command. What stays
-in `ambre-bus` is shared by nature: the grid, the find query, and the channel types of the service
-plane, which the worker reads.
+**Murmure is a first-class application with aggregate resources.** Its channel and space commands
+and events are variants of the same application sums as the document applications. Their targets
+remain channel and space identities; they are never smuggled through a document identity. A channel
+is an aggregate that may own several CRDT documents, so it does not become a `DocState`, and its
+session state does not have to imitate `LiveDoc`. The Murmure crate continues to own the aggregate,
+its state and its handlers. Logic owns the common content dispatch boundary and consumes the
+outcomes of those handlers (`BUS-056`, `ambre-spec-architecture.md`, `ARCH-156`).
 
 **The role gate.** Each open document carries this client's role on **that** document. The
 dispatcher drops a mutating command when the role is not writable (`BUS-007`). A freshly opened
