@@ -88,7 +88,7 @@ impl PatternForm {
                     prop:value=move || form.with(|s| s.pattern().to_owned())
                     on:input=move |ev| send.run(Msg::Typed(event_target_value(&ev)))
                     on:keydown=move |ev| {
-                        if ev.key() == "Enter" && !ev.is_composing() {
+                        if ambre_chrome::typed_key(&ev) == "Enter" {
                             send.run(Msg::ApplyPressed);
                         }
                     }

@@ -33,10 +33,11 @@ mod event;
 mod features;
 /// The options of a find or a replace.
 mod find;
-/// The charts and the pictures over the cells.
-mod floating;
 /// The number pattern a user types, tried before it is written.
 mod number_pattern;
+
+/// The charts and the pictures over the cells.
+mod floating;
 /// The cell styles, the filters and the number formats.
 mod style;
 /// The source, stored and display forms of a cell text.
@@ -67,12 +68,13 @@ pub use features::{
     ValidationTone, ViewCriterion,
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
+pub use number_pattern::{PatternRefusal, PatternShown, PatternTry};
+
 pub use floating::{
     ChartHeads, ChartSource, ChartView, CornerTie, FLOATING_SIDES, FigureStyles, FloatingBody,
     FloatingPlace, FloatingSheet, FloatingView, FloatingWrite, LineNames, SeriesChange, SeriesIn,
     SeriesShown, SeriesView, SourceView, StackEnd,
 };
-pub use number_pattern::{PatternRefusal, PatternShown, PatternTry};
 pub use style::{
     BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CELL_FONT_SIZE_MAX,
     CELL_FONT_SIZE_MIN, CellFormat, CellHAlign, CellStyle, CellVAlign, Decimals, DecimalsStep,
