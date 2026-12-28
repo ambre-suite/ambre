@@ -73,7 +73,8 @@ theme is a setting of the account, kept in the user settings (`ambre-spec-user-s
 2. `just tokens-write` reads it and writes a stylesheet of custom properties and a Rust module of
    constants, both committed;
 3. `just tokens-check` fails when either file is not what the source generates (`UI-THREAD-030`).
-   The drawing crate declares the module and embeds the sheet as text;
+   The graphics-independent theme crate (`ambre-theme`) owns the generated Rust module and embeds
+   the sheet as text; the renderer and the views consume its palette and theme values (`UI-THREAD-073`);
 4. the launcher injects the stylesheet into the page at startup and sets the document's theme
    attribute. It takes the theme of the boot hint, or the theme the system asks for without one
    (`UI-THREAD-065`, `ambre-spec-user-settings.md`);
