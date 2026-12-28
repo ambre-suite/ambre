@@ -598,7 +598,7 @@ impl ProseUiState {
     }
 
     /// Scroll the least that brings a span of the column into the window.
-    fn reveal_span(&mut self, (top, bottom): (Px<Doc>, Px<Doc>)) {
+    pub(super) fn reveal_span(&mut self, (top, bottom): (Px<Doc>, Px<Doc>)) {
         let visible = self.viewport.visible_height();
         let scroll = self.viewport.scroll_y;
         let wanted = if top < scroll {

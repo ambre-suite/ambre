@@ -28,7 +28,7 @@ pub(super) fn sound_size(size: Option<Size<Px<Doc>>>) -> Size<Px<Doc>> {
 }
 
 /// An inset, never outside of what one cell can hold.
-fn sound_inset(inset: Point<Px<Doc>>) -> Point<Px<Doc>> {
+pub(super) fn sound_inset(inset: Point<Px<Doc>>) -> Point<Px<Doc>> {
     let along = |by: Px<Doc>| {
         if by.is_finite() {
             Px::<Doc>::new(by.get().clamp(0.0, *FLOATING_SIDES.end()))
@@ -76,6 +76,26 @@ impl TrameState {
             inset: sound_inset(Point::new(corner.at.x - of_cell.x, corner.at.y - of_cell.y)),
             size,
         }
+    }
+
+    /// The last row and the last column an object of the active sheet covers.
+    pub(in crate::logic) fn floating_extent(&self) -> Option<CellPos> {
+        let ends = self
+            .floating_records(&self.active_sheet)
+            .into_iter()
+            .map(|(_, record)| {
+                let place = self.floating_place(&record);
+                let corner = self.point_of(place.cell);
+                // Half a pixel short, for an object that ends where a cell does.
+                let end = |corner: Px<Doc>, inset: Px<Doc>, side: Px<Doc>| {
+                    Px::<Doc>::new((corner + inset + side).get() - 0.5)
+                };
+                self.cell_at(Point::new(
+                    end(corner.x, place.inset.x, place.size.width),
+                    end(corner.y, place.inset.y, place.size.height),
+                ))
+            });
+        ends.reduce(|a, b| CellPos::new(a.row.max(b.row), a.col.max(b.col)))
     }
 
     /// The top-left corner of `cell` on the active sheet, from the sizes the

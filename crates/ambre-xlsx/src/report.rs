@@ -176,6 +176,19 @@ impl Report {
         self.record_count(construct, outcome, Count::new(1));
     }
 
+    /// Count as dropped one `construct` that the read had carried so far.
+    #[cfg(feature = "codec")]
+    pub(crate) fn lose(&mut self, construct: XlsxConstruct) {
+        let carried =
+            |entry: &ReportEntry| entry.construct == construct && entry.outcome == Outcome::Carried;
+        if let Some(entry) = self.entries.iter_mut().find(|entry| carried(entry)) {
+            entry.count = entry.count.minus(Count::new(1));
+        }
+        self.entries
+            .retain(|entry| !carried(entry) || entry.count != Count::ZERO);
+        self.record(construct, Outcome::Dropped);
+    }
+
     /// Count `count` more `construct` with `outcome`. A zero count records
     /// nothing.
     pub fn record_count(

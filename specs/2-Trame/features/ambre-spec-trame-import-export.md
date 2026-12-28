@@ -106,7 +106,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-111` | `POST` | An Excel import MUST land each note of a cell as one thread on that cell, its text the note's, under the name the file gives. | this spec section 3; `features/ambre-spec-trame-cell-comments.md section 3` | `ambre_trame::logic::xlsx_tests::a_note_imports_as_a_thread_under_the_name_the_file_gives` -- two notes land as two threads, the reply bound to the importer, and a session with no user reports both dropped; `ambre_xlsx::notes::tests::an_excel_note_reads_without_its_author_line` -- the runs flatten and the line Excel opens a note with goes | none | verified |
 | `TRAME-IO-114` | `POST` | An Excel import MUST land the address of each hyperlink on its cell as that cell's link, apart from its text. | this spec section 3; `features/ambre-spec-trame-cell-links.md section 3` | `ambre_trame::logic::xlsx_tests::a_link_imports_onto_its_cell_and_leaves_from_it` -- a link lands beside the text of its cell, and on an empty cell leaves it empty; `ambre_xlsx::read::tests::an_excel_hyperlink_reads_its_address_onto_its_cell` -- the address reads from the external relationship the hyperlink names | none | verified |
 | `TRAME-IO-116` | `POST` | An Excel hyperlink over a range MUST import onto the top-left cell of the range. | this spec section 3; `TRAME-IO-012` | `ambre_xlsx::read::tests::an_excel_hyperlink_reads_its_address_onto_its_cell` -- a range lands on its first cell and is reported approximated, and a link to a place inside the workbook is reported dropped | none | verified |
-| `TRAME-IO-012` | `FAIL` | Every ignored Excel feature MUST raise a typed warning; silence MUST NOT be the report. | this spec section 3; section 6; `INTEROP-003` | `ambre_trame::logic::xlsx_tests::every_ignored_excel_feature_is_named_in_the_report` -- a picture, a pivot table and a 1904 workbook: each construct the codec drops or approximates reaches the report under its own name; `ambre_trame::logic::xlsx_tests::a_chart_the_sheet_cannot_hold_is_named_in_the_report` | none | verified |
+| `TRAME-IO-012` | `FAIL` | Every ignored Excel feature MUST raise a typed warning; silence MUST NOT be the report. | this spec section 3; section 6; `INTEROP-003` | `ambre_trame::logic::xlsx_tests::every_ignored_excel_feature_is_named_in_the_report` -- a picture, a pivot table and a 1904 workbook: each construct the codec drops or approximates reaches the report under its own name; `ambre_trame::logic::floating::tests::files::the_charts_of_another_program_land_on_their_sheets` -- the kind Ambre does not draw is named | none | verified |
 
 ### 1.7 Hand a workbook back as Excel
 
@@ -352,7 +352,8 @@ the grid, or past the lines one write may add, is counted as a cell past the gri
 
 | What the file holds | What the import does |
 |---|---|
-| macros, pivot tables, charts, shapes | drops them, and reports each one (`TRAME-IO-012`). A chart of a kind Ambre does not draw is named by its kind |
+| charts | land over the cells they stood on (`CHART-029`). A chart of a kind Ambre does not draw is dropped, and named by its kind (`CHART-034`) |
+| macros, pivot tables, shapes | drops them, and reports each one (`TRAME-IO-012`) |
 | a link to another workbook | keeps the formula verbatim, and drops the link |
 | an array formula the engine cannot run | keeps it verbatim, to re-export unchanged (`TRAME-IO-011`) |
 | a hidden sheet | keeps it, hidden (`TRAME-IO-015`) |
@@ -428,9 +429,9 @@ report (`INTEROP-003`):
 
 | Outcome | On a read | On a write |
 |---|---|---|
-| carried | sheet, cell, formula, shared formula, style, merge, column width, row height, hidden sheet, frozen pane, comment, hyperlink, data validation, conditional format | sheet, cell, formula, style, merge, column width, row height, hidden sheet, frozen pane, comment, hyperlink, data validation, conditional format |
+| carried | chart, sheet, cell, formula, shared formula, style, merge, column width, row height, hidden sheet, frozen pane, comment, hyperlink, data validation, conditional format | chart, sheet, cell, formula, style, merge, column width, row height, hidden sheet, frozen pane, comment, hyperlink, data validation, conditional format |
 | approximated | formula Trame cannot run, very hidden sheet, 1904 date system, alignment, border stroke, pattern fill, double underline, hyperlink over a range, conditional format whose style Trame draws in part, list validation whose unanchored source moves with each cell | currency format: Trame draws the reader's currency, and the file names the generic sign |
-| dropped | chart, chart sheet, picture, shape, pivot table, macro, data validation of a kind Trame does not store, conditional format of a kind Trame does not draw or on a formula it cannot run, hyperlink to a place inside the workbook, defined name, table, protection, filter, link to another workbook, rich text runs, diagonal border, gradient fill, font effect, text rotation, hidden row or column, data table | a list rule whose value holds a comma or a quote, which a quoted list cannot spell |
+| dropped | chart of a kind Ambre does not draw, chart sheet, picture, shape, pivot table, macro, data validation of a kind Trame does not store, conditional format of a kind Trame does not draw or on a formula it cannot run, hyperlink to a place inside the workbook, defined name, table, protection, filter, link to another workbook, rich text runs, diagonal border, gradient fill, font effect, text rotation, hidden row or column, data table | a list rule whose value holds a comma or a quote, which a quoted list cannot spell |
 
 **Code:**
 

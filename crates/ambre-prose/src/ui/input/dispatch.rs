@@ -313,8 +313,8 @@ impl ProseUiState {
         {
             return Consumed::Yes;
         }
-        // Delete, Backspace and Escape act on a selected picture first
-        // (`PROSE-UI-510`, `PROSE-UI-506`).
+        // Delete, Backspace and Escape act on a selected object first
+        // (`PROSE-UI-510`, `PROSE-UI-506`, `PROSE-UI-704`).
         if let ProseInput::Key { key, .. } = input
             && self.picture_key(*key, send).is_yes()
         {
@@ -370,7 +370,7 @@ impl ProseUiState {
                 } else if *id == crate::ui::commands::PICTURE_DELETE {
                     // The entry removes it as the key does (`PROSE-UI-645`).
                     if let Some(picture) = self.selected_picture() {
-                        self.remove_picture(picture, send);
+                        self.remove_object(picture.block, send);
                     }
                 } else if *id == crate::ui::commands::INSERT_REFERENCE {
                     self.open_ref_picker(send);
@@ -676,6 +676,9 @@ impl ProseUiState {
             // or neither (`PROSE-190`). A text the view does not hold has no
             // edge here (`PROSE-UI-696`).
             None if self.run_of(here.0).is_none() => return Consumed::Yes,
+            None if self.delete_beside(here.0, direction, send).is_yes() => {
+                return Consumed::Yes;
+            }
             None => {
                 let caret = match self.beside(here.0, direction) {
                     Some(before) if !forward => (before, self.block_len(before).as_end()),

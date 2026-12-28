@@ -93,6 +93,21 @@ impl Sheet {
         }
     }
 
+    /// The cell that holds the point `at` of the sheet, and the place inside it.
+    #[cfg(feature = "codec")]
+    pub(crate) fn corner_at(&self, at: Point<Px<Doc>>) -> Corner {
+        let col = last_before(crate::cellref::LAST_COL, |col| self.left_of(col) <= at.x);
+        let row = last_before(crate::cellref::LAST_ROW, |row| self.top_of(row) <= at.y);
+        let inside = |at: Px<Doc>, from: Px<Doc>| Px::new((at - from).get().max(0.0));
+        Corner {
+            cell: CellRef { row, col },
+            inset: Point::new(
+                inside(at.x, self.left_of(col)),
+                inside(at.y, self.top_of(row)),
+            ),
+        }
+    }
+
     fn left_of(&self, col: Pos<Col>) -> Px<Doc> {
         let mut left = COLUMN * col.get() as f32;
         for run in self.column_widths.iter().filter(|run| run.first < col) {
@@ -110,4 +125,20 @@ impl Sheet {
         }
         top
     }
+}
+
+/// The last line up to `last` that `holds`, which holds up to some line and
+/// never past it. The first line when none does.
+#[cfg(feature = "codec")]
+fn last_before<A: ambre_core::index::Axis>(last: Pos<A>, holds: impl Fn(Pos<A>) -> bool) -> Pos<A> {
+    let (mut low, mut high) = (0, last.get());
+    while low < high {
+        let middle = high - (high - low) / 2;
+        if holds(Pos::new(middle)) {
+            low = middle;
+        } else {
+            high = middle - 1;
+        }
+    }
+    Pos::new(low)
 }

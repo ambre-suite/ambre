@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `prose-block-moves` | A key moves the paragraph, the item, the picture or the table of the caret past the block before it or after it. | implemented | 14 |  |
+| `prose-block-moves` | A key moves the paragraph, the item, the picture or the table of the caret past the block before it or after it. | implemented | 15 |  |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
 | `prose-code-blocks` | A code block names its language at its top left. | implemented | 17 |  |
 | `prose-comments` | A discussion attached to a passage of the text. | implemented | 55 |  |
@@ -34,22 +34,22 @@
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches, and a second one beside it. | implemented | 43 |  |
-| `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 51 |  |
+| `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 52 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
 | `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 84 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 23 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 66 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
-| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 58 |  |
+| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 61 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 55 |  |
-| `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 21 |  |
-| `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
+| `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 26 |  |
+| `prose-page-rendering` | What a page looks like on the canvas. | partial | 54 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 112 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**36 features: 31 implemented, 4 partial, 1 design-only. 1621 contract rows, 0 loose.**
+**36 features: 31 implemented, 4 partial, 1 design-only. 1632 contract rows, 0 loose.**

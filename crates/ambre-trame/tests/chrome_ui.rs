@@ -3717,7 +3717,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
         .dispatch_event(&web_sys::Event::new("input").unwrap())
         .unwrap();
     // The Enter that accepts a word of an input method posts nothing
-    // (`CHROME-729`).
+    // (`CHROME-711`).
     for (code, posted) in [(229, 0), (13, 1)] {
         let init = web_sys::KeyboardEventInit::new();
         init.set_key("Enter");

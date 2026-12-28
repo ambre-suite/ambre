@@ -68,7 +68,7 @@ walk may not disturb is Prose's.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-156` | `POST` | A replace-all MUST replace every match the search reported, each with the text the gesture carries. | this spec section 3 | `ambre_prose::logic::find::tests::replace_all_replaces_every_match_and_nothing_else` | none | verified |
+| `PROSE-FEAT-156` | `POST` | A replace-all MUST replace every match the search reported, each with the text the gesture carries. | this spec section 3 | `ambre_prose::logic::find::tests::replace_all_replaces_every_match_and_nothing_else`; `ambre_prose::ui::input_tests::far::replace_all_reaches_every_page` | none | verified |
 | `PROSE-FEAT-036` | `POST` | A replace-all MUST apply its replacements from the end of the document backwards, so that no replacement invalidates a later position. | this spec section 3 | `ambre_prose::logic::find::tests::replacing_backwards_keeps_every_later_position_valid`; `::a_replace_all_is_one_undo_item` | none | verified |
 | `PROSE-FEAT-157` | `FRAME` | A replace-all MUST NOT change any character outside the ranges the search reported, and MUST NOT change the query or its switches. | derived | `ambre_prose::logic::find::tests::replace_all_replaces_every_match_and_nothing_else` | none | verified |
 

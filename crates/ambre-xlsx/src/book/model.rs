@@ -57,6 +57,8 @@ pub struct BookSheet {
     pub validations: Vec<crate::rules::DataValidation>,
     /// The conditional formats, as the model holds them.
     pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
+    /// The charts over the cells, from the back to the front.
+    pub charts: Vec<super::BookChart>,
 }
 
 /// One cell: where it is, what it holds, and the place of its style in

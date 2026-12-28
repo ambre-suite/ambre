@@ -27,9 +27,6 @@ pub const HANDLE: (Px<View>, Px<View>) = (Px::<View>::new(22.0), Px::<View>::new
 /// The room between the handle and the text, in screen pixels.
 const HANDLE_GAP: Px<View> = Px::<View>::new(12.0);
 
-/// How much of the paper covers a block while it is dragged, over one.
-const VEIL: f32 = 0.6;
-
 /// The handle on the page.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ShownHandle {
@@ -290,13 +287,12 @@ impl ProseUiState {
     /// Select `block` whole, with the items nested in it, so the commands of
     /// its menu act on it. No bar shows over that selection.
     fn pick_block(&mut self, block: BlockId) {
-        let id = tree_id(block);
         self.cell_pick = None;
-        self.picture_selected = None;
+        self.object_selected = None;
         let start = (block, Pos::<DocChar>::ZERO);
-        if self.shaped.pictures.contains_key(&id) {
+        if let Some(object) = self.object_of(block) {
             self.set_caret(start);
-            self.picture_selected = Some(block);
+            self.object_selected = Some(object);
             return;
         }
         if let Some(cell) = self.first_cell(block) {
@@ -350,7 +346,7 @@ impl ProseUiState {
                 let height = f64::from(piece.fragment.height.get());
                 surface.fill_rect(
                     Rect::new(x, top, right, top + height),
-                    palette.sheet.multiply_alpha(VEIL),
+                    palette.sheet.multiply_alpha(0.6),
                 );
             }
         }

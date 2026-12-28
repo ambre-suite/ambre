@@ -1,9 +1,11 @@
 //! The word count: the count kinds and the four counts of the text
 //! (`features/ambre-spec-prose-word-count.md`).
 
-use super::axes::Page;
+use super::BlockId;
+use super::axes::{DocChar, Page};
+use ambre_bus::app::grid::CellRect;
 use ambre_core::Count;
-use ambre_core::index::Len;
+use ambre_core::index::{Len, Pos};
 
 /// A number of words, as Unicode word boundaries split the text.
 pub enum Words {}
@@ -78,4 +80,18 @@ impl From<WordCount> for SelectionCount {
             characters: count.characters_with_spaces,
         }
     }
+}
+
+/// A selection whose text is counted: the text between two ends, in either
+/// order, or the cells of a rectangle (`PROSE-FEAT-508`, `PROSE-FEAT-509`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CountedSelection {
+    Text {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+    Cells {
+        table: BlockId,
+        rect: CellRect,
+    },
 }

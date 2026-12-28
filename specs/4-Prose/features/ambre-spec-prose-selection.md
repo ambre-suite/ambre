@@ -26,6 +26,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-039` | `INV` | A selection MUST be valid with its end before its start. | this spec section 2 | `ambre_prose::ui::input_tests::a_backwards_selection_is_read_in_order` | none | verified |
 | `PROSE-UI-151` | `INV` | Every reader of a selection MUST order its two ends before it uses them: a backwards selection MUST NOT reach a caller as it is held. | this spec section 2 | `ambre_prose::ui::input_tests::a_backwards_selection_is_read_in_order` | none | verified |
 | `PROSE-UI-418` | `INV` | A selection with an end in a table cell MUST order its two ends in reading order, a cell sorting inside its table. | this spec section 2, moving through a table; `PROSE-UI-151` | `ambre_prose::ui::caret_table::tests::shift_down_into_a_table_extends_in_reading_order` | none | verified |
+| `PROSE-UI-698` | `INV` | A selection with an end in a table cell MUST keep its order and its cells while the table is not loaded. | this spec section 2; `PROSE-UI-418` | `ambre_prose::ui::input_tests::far::a_selection_keeps_its_order_when_its_table_is_unloaded`; `::cells_selected_far_from_the_canvas_are_emptied_whole` | none | verified |
 | `PROSE-UI-034` | `INV` | A vertical move MUST keep the column the caret started from until a horizontal move, a click or an edit ends the run of vertical moves. | this spec section 2 | `ambre_prose::ui::input_tests::a_run_of_vertical_moves_keeps_its_column` | none | verified |
 | `PROSE-UI-152` | `INV` | A change from a collaborator MUST NOT move the anchor of a drag in flight: the anchor is a gesture, not a document position, for as long as the gesture lasts. | this spec section 2 | `ambre_prose::ui::input_tests::a_remote_change_does_not_move_the_anchor_of_a_drag` | none | verified |
 | `PROSE-UI-033` | `INV` | Header and footer text MUST hit-test like body text, so the caret can enter it. | this spec section 2 | `ambre_prose::ui::input_tests::a_press_in_a_header_or_a_footer_lands_in_its_text`; `ambre_prose::ui::input_tests::a_selection_does_not_cross_the_edge_of_a_band` | none | verified |
@@ -81,7 +82,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-038` | `POST` | While a drag holds past the edge of the window, each tick MUST scroll and then re-resolve the pointer, so the selection follows the text being revealed. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_past_the_edge_scrolls_and_the_selection_follows` | none | verified |
+| `PROSE-UI-038` | `POST` | While a drag holds past the edge of the window, each tick MUST scroll and then re-resolve the pointer, so the selection follows the text being revealed. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_past_the_edge_scrolls_and_the_selection_follows`; `ambre_prose::ui::input_tests::far::a_drag_past_the_loaded_pages_takes_what_it_covers` | none | verified |
 | `PROSE-UI-163` | `FRAME` | A tick MUST NOT run once the pointer is released: releasing MUST leave nothing armed. | this spec section 2 | `ambre_prose::ui::input_tests::a_released_drag_leaves_nothing_armed` | none | verified |
 
 ### 1.7 Press Escape
@@ -118,7 +119,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: `PROSE-UI-010` (`features/ambre-spec-prose-engine.md section 1`) keeps the
   selection out of the document, and the UI thread reaches no network, crypto or persistence path
   (`UI-THREAD-004`).
-* **Verification.** 51 `verified`. The scroll tick is driven by hand in the tests, as the host
+* **Verification.** 52 `verified`. The scroll tick is driven by hand in the tests, as the host
   drives it once a frame. `PROSE-UI-008` is a round trip: the point the layout draws an offset at
   resolves back to that offset, at any zoom and scroll. `PROSE-UI-071` holds by the shape of the
   view: it sets a field and opens nothing, and the shell is the one reader of that field.

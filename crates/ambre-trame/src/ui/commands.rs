@@ -596,6 +596,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
                 fit: crate::message::PrintFit::Width,
                 title_row: crate::message::TitleRow::Repeated,
                 page: crate::message::PageSetupPatch::default(),
+                language: ambre_commands::shown_locale(),
             },
         )),
         // The same, over the live selection alone.
@@ -605,6 +606,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
                 fit: crate::message::PrintFit::Width,
                 title_row: crate::message::TitleRow::Repeated,
                 page: crate::message::PageSetupPatch::default(),
+                language: ambre_commands::shown_locale(),
             },
         )),
         // The page setup of the active sheet, one field at a time, so two
@@ -768,6 +770,7 @@ pub fn pdf_options() -> ambre_commands::options::OptionsAsk<TrameCommand> {
                     orientation: Choice::chosen(PDF_ORIENTATIONS, answers.pick(ORIENTATION))?,
                     margins: Choice::chosen(PDF_MARGINS, answers.pick(MARGINS))?,
                 },
+                language: ambre_commands::shown_locale(),
             },
         )))
     };

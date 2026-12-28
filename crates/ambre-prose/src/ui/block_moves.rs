@@ -24,9 +24,9 @@ impl From<Px<Doc>> for Followed {
 }
 
 impl ProseUiState {
-    /// Move the block of the caret, the selected picture, or every block the
-    /// selection touches, by one place (`PROSE-UI-700`). A reader moves
-    /// nothing.
+    /// Move the block of the caret, or every block the selection touches, by
+    /// one place (`PROSE-UI-700`). A selected object goes alone
+    /// (`PROSE-UI-706`). A reader moves nothing.
     pub(crate) fn move_blocks(
         &mut self,
         step: MoveStep,
@@ -48,7 +48,7 @@ impl ProseUiState {
         }
     }
 
-    /// Delete the block of the caret, the selected picture, or every block the
+    /// Delete the block of the caret, the selected object, or every block the
     /// selection touches, with the blocks under them (`PROSE-UI-714`).
     pub(crate) fn delete_blocks(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) {
         if self.band.access == ReadsOnly::Reads {
@@ -58,7 +58,7 @@ impl ProseUiState {
             return;
         };
         if send(ProseCommand::DeleteBlocks { anchor, focus }).accepted() {
-            self.picture_selected = None;
+            self.object_selected = None;
             self.cell_pick = None;
             self.set_caret(anchor);
         }
@@ -66,10 +66,10 @@ impl ProseUiState {
 
     /// The two ends of what a command on blocks acts on.
     fn held_blocks(&self) -> Option<(Spot, Spot)> {
-        let picture = self
-            .selected_picture()
-            .map(|picture| (picture.block, Pos::<DocChar>::ZERO));
-        picture.map(|at| (at, at)).or_else(|| self.marks_spots())
+        let object = self
+            .object_selected
+            .map(|object| (object.block(), Pos::<DocChar>::ZERO));
+        object.map(|at| (at, at)).or_else(|| self.marks_spots())
     }
 
     /// A layout was taken: a caret that moved with its block comes back into

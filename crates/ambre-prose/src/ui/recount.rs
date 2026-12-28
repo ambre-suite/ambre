@@ -5,32 +5,28 @@
 //! The view holds the text of the pages around the screen alone, so it
 //! counts nothing itself.
 
-use ambre_core::index::Pos;
-use ambre_core::{Count, FracMs, Instant, PageLoad, TimeSpan};
+use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
 
 use crate::logic::layout::run::LayoutVersion;
-use crate::message::{BlockId, DocChar, ProseCommand, SelectionCount, Words};
+use crate::message::{CountedSelection, ProseCommand, SelectionCount};
 use crate::ui::state::{Changed, ProseUiState, RECOUNT_DELAY};
-
-/// The two ends of a selection of text, the first one first.
-type Ends = ((BlockId, Pos<DocChar>), (BlockId, Pos<DocChar>));
 
 /// How long a selection must rest before the view asks for its count
 /// (`PROSE-FEAT-516`). A key held down with Shift repeats faster than this.
 pub const SELECTION_REST: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(150.0);
 
-/// The count of the selected text: the one asked, and the last one answered.
+/// The count of the selection: the one asked, and the last one answered.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct SelectedText {
     /// The selection and the layout the clock runs for, and since when.
     resting: Option<(Asked, Instant<PageLoad>)>,
     asked: Option<Asked>,
-    told: Option<(Ends, SelectionCount)>,
+    told: Option<(CountedSelection, SelectionCount)>,
 }
 
 /// A selection, in the layout it was read in. An edit of a peer inside it
 /// moves the layout and not always the ends.
-type Asked = (Ends, ambre_core::Seq<LayoutVersion>);
+type Asked = (CountedSelection, ambre_core::Seq<LayoutVersion>);
 
 impl ProseUiState {
     /// Advance the recount clock by one frame, and answer the recount when
@@ -52,16 +48,26 @@ impl ProseUiState {
         Some(ProseCommand::CountWords)
     }
 
-    /// The count of the selected text to ask for on this frame, once the
-    /// selection rests (`PROSE-FEAT-516`).
-    ///
-    /// A drag in flight rests on nothing. A selection of cells is counted by
-    /// its cells, which the head of the panel shows (`PROSE-UI-475`).
+    /// What the selection holds to count: its cells, or the text between its
+    /// ends. `None` for a caret.
+    fn counted_selection(&self) -> Option<CountedSelection> {
+        if let Some(range) = self.cell_range() {
+            return Some(CountedSelection::Cells {
+                table: range.table,
+                rect: range.rect,
+            });
+        }
+        let (anchor, focus) = self.selection()?;
+        Some(CountedSelection::Text { anchor, focus })
+    }
+
+    /// The count of the selection to ask for on this frame, once it rests
+    /// (`PROSE-FEAT-516`). A drag in flight rests on nothing.
     pub fn selection_query(&mut self, now: Instant<PageLoad>) -> Option<ProseCommand> {
         let held = self
-            .selection()
-            .filter(|_| self.dragging.is_none() && self.cell_range().is_none())
-            .map(|ends| (ends, self.layout_version));
+            .counted_selection()
+            .filter(|_| self.dragging.is_none())
+            .map(|selection| (selection, self.layout_version));
         let clock = &mut self.selected_text;
         let Some(held) = held else {
             clock.resting = None;
@@ -77,8 +83,8 @@ impl ProseUiState {
                 return None;
             }
         };
-        let ((anchor, focus), _) = held;
-        (now - since >= SELECTION_REST).then_some(ProseCommand::CountSelection { anchor, focus })
+        let (selection, _) = held;
+        (now - since >= SELECTION_REST).then_some(ProseCommand::CountSelection { selection })
     }
 
     /// The question [`selection_query`](Self::selection_query) answered
@@ -89,18 +95,21 @@ impl ProseUiState {
     }
 
     /// Take the count of the selection it names.
-    pub(crate) fn take_selection_count(&mut self, ends: Ends, count: SelectionCount) {
-        self.selected_text.told = Some((ends, count));
+    pub(crate) fn take_selection_count(
+        &mut self,
+        selection: CountedSelection,
+        count: SelectionCount,
+    ) {
+        self.selected_text.told = Some((selection, count));
     }
 
-    /// The words of the selected text, which the subtitle of the context
-    /// panel shows (`CHROME-241`). `None` with no selection, and until the
-    /// count of this very selection arrives (`PROSE-FEAT-517`).
+    /// The selection and its count, which the status bar and the head of the
+    /// panel show (`PROSE-FEAT-518`, `CHROME-241`). `None` with no selection,
+    /// and until the count of this very selection arrives (`PROSE-FEAT-517`).
     #[must_use]
-    pub fn selected_words(&self) -> Option<Count<Words>> {
-        let ends = self.selection()?;
-        let (told, count) = self.selected_text.told?;
-        (told == ends).then_some(count.words)
+    pub fn selection_count(&self) -> Option<(CountedSelection, SelectionCount)> {
+        let held = self.counted_selection()?;
+        self.selected_text.told.filter(|(told, _)| *told == held)
     }
 }
 

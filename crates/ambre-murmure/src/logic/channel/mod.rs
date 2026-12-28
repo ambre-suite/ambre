@@ -40,6 +40,8 @@ mod confirming;
 mod finalizing;
 /// The fold of a final segment's amendments.
 mod folding;
+/// The documents a channel holds, and what founds one.
+mod held;
 /// The older segments the view asks for, and their load.
 mod older;
 /// The pins of the channel, and their cap.
@@ -69,7 +71,6 @@ pub use state::LinkedOpening;
 pub(crate) use state::Matching;
 pub use state::{ChannelState, Named, Sent};
 
+use held::{Created, Held};
 use state::CloseAsk;
-use state::Created;
-use state::Held;
 use state::Rotation;
