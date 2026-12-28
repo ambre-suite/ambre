@@ -131,6 +131,40 @@ pub(super) fn rgb(packed: Rgb) -> Color {
     Color::from_rgb8(r, g, b)
 }
 
+/// The two colours of a cell that a bar lies between.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Under {
+    pub(super) fill: Color,
+    pub(super) ink: Color,
+}
+
+/// The colour a bar is drawn in: its own, mixed into the fill of the cell. The
+/// share falls until the text reads over it (`TRAME-UI-350`).
+pub(super) fn bar_ground(bar: Rgb, under: Under) -> Color {
+    /// The shares of the bar, in percent. The first is the one of the mockup.
+    const SHARES: [u16; 4] = [55, 45, 35, 25];
+    /// The contrast WCAG 2 asks of a text.
+    const READS: f64 = 4.5;
+    let packed = |c: Color| {
+        let c = c.to_rgba8();
+        Rgb::from_channels(c.r, c.g, c.b)
+    };
+    let (fill, ink) = (packed(under.fill), packed(under.ink));
+    let mixed = SHARES.map(|share| {
+        let ([r, g, b], [fr, fg, fb]) = (bar.channels(), fill.channels());
+        let mix = |a: u8, b: u8| {
+            let sum = u16::from(a) * share + u16::from(b) * (100 - share);
+            u8::try_from(sum / 100).unwrap_or(u8::MAX)
+        };
+        Rgb::from_channels(mix(r, fr), mix(g, fg), mix(b, fb))
+    });
+    let [.., faintest] = mixed;
+    rgb(mixed
+        .into_iter()
+        .find(|ground| ground.contrast(ink) >= READS)
+        .unwrap_or(faintest))
+}
+
 /// Draw the bar of a cell over its fill, inset so two rows of bars stay apart
 /// (`TRAME-UI-347`).
 pub(super) fn draw_bar<S: DrawSurface>(
@@ -138,6 +172,7 @@ pub(super) fn draw_bar<S: DrawSurface>(
     layout: &super::GridLayout<'_>,
     cell: Rect,
     bar: &crate::message::CellBar,
+    under: Under,
 ) {
     let inset = super::BAR_INSET.zoomed_on_surface(layout.zoom).get();
     let room = cell.inset(-inset);
@@ -146,7 +181,7 @@ pub(super) fn draw_bar<S: DrawSurface>(
     };
     let bounds = Rect::new(along(bar.from), room.y0, along(bar.to), room.y1);
     if bounds.width() > 0.0 && room.height() > 0.0 {
-        surface.fill_rect(bounds, rgb(bar.color));
+        surface.fill_rect(bounds, bar_ground(bar.color, under));
     }
 }
 

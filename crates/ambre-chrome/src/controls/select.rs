@@ -9,7 +9,7 @@ use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 use leptos_icons::Icon;
 
-use super::place::below;
+use super::place::beside;
 use crate::menu::{MenuKey, MenuRow, Openness, Selected, initial, menu_key};
 use crate::{ChoiceRow, ChoiceView, ControlSize};
 
@@ -93,20 +93,18 @@ pub fn Select(
     });
     on_cleanup(move || press.remove());
 
-    // Open under the trigger. The keyboard takes the focus to the current
+    // Open beside the trigger. The keyboard takes the focus to the current
     // choice; a pointer leaves it on the canvas.
     let open_list = move |focus: Openness| {
-        let Some(button) = trigger.get_untracked() else {
+        let Some((button, list)) = trigger.get_untracked().zip(list.get_untracked()) else {
             return;
         };
-        at.set(Some(below(&button)));
+        // The attribute follows the signal on a later tick. An element still
+        // hidden has no height and refuses the focus, so show it now.
+        list.set_hidden(false);
+        at.set(Some(beside(&button, &list)));
         open.set(Openness::Open);
-        if focus == Openness::Open
-            && let Some(list) = list.get_untracked()
-        {
-            // The attribute follows the signal on a later tick; an element
-            // still hidden refuses the focus, so show it now.
-            list.set_hidden(false);
+        if focus == Openness::Open {
             let index = selected
                 .get_untracked()
                 .and_then(Pos::to_index)

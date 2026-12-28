@@ -295,7 +295,7 @@ fn fields(
     let wrong_cells = Signal::derive(move || refused.get() == Refused::Cells);
     let sound = Signal::stored(false);
     view! {
-        <span class="ambre-kit-control" data-reach=reach(panel::COND_FORMAT_NEW)>
+        <div class="ambre-trame-form" data-reach=reach(panel::COND_FORMAT_NEW)>
             <Field label=ambre_commands::tr!("Cells")>
                 {typed(ambre_commands::tr!("Cells"), form, |d| d.cells.clone(), wrong_cells, Callback::new(move |v| send.run(Msg::CellsTyped(v))))}
             </Field>
@@ -339,7 +339,8 @@ fn fields(
                         {move || (choice.get() == Some(StyleChoice::Custom)).then(|| custom_style(form, theme, send))}
                     }.into_any()
                 } else {
-                    stops.iter().map(|stop| stop_colour(*stop, form, send)).collect_view().into_any()
+                    let colours = stops.iter().map(|stop| stop_colour(*stop, form, send)).collect_view();
+                    view! { <div class="ambre-trame-stops">{colours}</div> }.into_any()
                 }
             }}
             {move || refusal(refused.get()).map(|words| view! {
@@ -359,7 +360,7 @@ fn fields(
                     on_press=Callback::new(move |()| send.run(Msg::CancelPressed))
                 />
             </div>
-        </span>
+        </div>
     }
     .into_any()
 }
@@ -395,6 +396,7 @@ fn stop_colour(stop: Stop, form: RwSignal<State>, send: Callback<Msg>) -> impl I
                 <ColorPopover
                     title=label
                     icon=icondata::LuPaintBucket
+                    face=ambre_chrome::ColourFace::Dot
                     current=current
                     default=Signal::stored(Colours::default().at(stop))
                     reset_label=ambre_commands::tr!("The usual colour")

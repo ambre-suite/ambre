@@ -5104,13 +5104,35 @@ button.ambre-code-name:focus-visible {
 
 .ambre-btn-secondary.ambre-trame-protect-add {
     padding: var(--space-2) var(--space-4);
+    font-family: inherit;
     font-size: var(--font-small);
+}
+
+/* A form of the panel: each label above its field, both as wide as the
+   section (`TRAME-UI-330`, `TRAME-UI-345`). */
+.ambre-trame-form {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+/* The colours of a scale, side by side from the lowest to the highest. */
+.ambre-trame-stops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+}
+
+.ambre-trame-stops > .ambre-kit-field {
+    display: grid;
+    gap: var(--space-2);
 }
 
 /* The number pattern of the panel, its result and its buttons
    (`TRAME-UI-330`). The line of the result keeps its height while the answer
    is on its way. */
-.ambre-trame-pattern {
+.ambre-kit-text.ambre-trame-pattern {
     font-family: ui-monospace, monospace;
 }
 
@@ -5127,6 +5149,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-trame-pattern-row button {
     padding: var(--space-2) var(--space-3);
+    font-family: inherit;
     font-size: var(--font-small);
 }
 

@@ -13,6 +13,35 @@ pub(super) fn below(el: &web_sys::Element) -> Point<Px<Css>> {
     }
 }
 
+/// The point where the open `list` of a trigger hangs: [`below`] it, or over
+/// it when the foot of the window would cut the list (`CHROME-733`). A list
+/// too tall for either side keeps its foot in the window.
+pub(super) fn beside(trigger: &web_sys::Element, list: &web_sys::HtmlElement) -> Point<Px<Css>> {
+    /// The margin of the sheet over a list, `--space-2`.
+    const GAP: f64 = 4.0;
+    let under = below(trigger);
+    let Some(window) = web_sys::window()
+        .and_then(|w| w.inner_height().ok())
+        .and_then(|h| h.as_f64())
+    else {
+        return under;
+    };
+    let height = f64::from(list.offset_height());
+    let button = trigger.get_bounding_client_rect();
+    let last = window - height - 2.0 * GAP;
+    let y = if button.bottom() <= last {
+        return under;
+    } else if button.top() - height >= 2.0 * GAP {
+        button.top() - height - 2.0 * GAP
+    } else {
+        last.max(0.0)
+    };
+    Point {
+        y: Px::<Css>::new(y as f32),
+        ..under
+    }
+}
+
 /// The viewport point that a fixed descendant of `el` measures its `left` and
 /// `top` from. That point is the corner of the viewport by default. An
 /// ancestor with a transform, a filter, a perspective or a containment holds

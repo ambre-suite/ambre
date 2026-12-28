@@ -157,11 +157,12 @@ fn insert_middle_row(st: &mut TrameState) {
 
 /// Write a number into column A of the middle row, as one edit.
 fn write_middle_cell(st: &mut TrameState) {
-    st.enter_text(
-        Pos::<Row>::new(FORMULAS / 2),
-        Pos::<Col>::new(0),
-        "7".to_owned(),
-    );
+    write(st, (FORMULAS / 2, 0), "7");
+}
+
+/// Write `text` in the cell at a row and a column.
+fn write(st: &mut TrameState, (row, col): (u32, u32), text: &str) {
+    st.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     st.handle_command(TrameCommand::CommitEdit);
 }
 
@@ -459,6 +460,15 @@ const OPERATIONS: &[(&str, fn())] = &[
         scale_both_columns(&mut st);
         write_middle_cell(&mut st);
         assert_eq!(first_screen(&mut st), Some(Rgb::BLACK));
+    }),
+    ("scale_pass_by_formula", || {
+        let mut st = sheet();
+        // A formula of the range reads a cell outside of it.
+        write(&mut st, (FORMULAS / 2, 0), "=D1");
+        scale_both_columns(&mut st);
+        write(&mut st, (0, 3), "7");
+        assert_eq!(first_screen(&mut st), Some(Rgb::BLACK));
+        assert!(shows_a(&mut st, FORMULAS / 2, "7"), "the formula followed");
     }),
     ("remote_batch", || {
         let mut author = sheet();

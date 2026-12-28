@@ -670,6 +670,56 @@ async fn a_screen_reader_hears_the_name_the_chord_and_the_description_of_an_icon
     root.remove();
 }
 
+/// `CHROME-733`: the list of a trigger at the foot of the window opens over it.
+#[wasm_bindgen_test]
+async fn a_list_at_the_foot_of_the_window_stays_whole_in_it() {
+    with_styles();
+    for foot in [false, true] {
+        let edge = if foot { "bottom" } else { "top" };
+        let style = format!("position: fixed; left: 200px; {edge}: 4px");
+        let sizes: Vec<_> = (0..20)
+            .map(|n| ChoiceView::text(format!("Size {n}")))
+            .collect();
+        let root = mount_in_container(move || {
+            view! {
+                <div style=style>
+                    <Select
+                        label="Paper"
+                        choices=sizes
+                        selected=Signal::derive(|| None)
+                        on_pick=Callback::new(|_| {})
+                    />
+                </div>
+            }
+        });
+        leptos::task::tick().await;
+        let trigger: web_sys::HtmlElement = q(&root, ".ambre-select-trigger").dyn_into().unwrap();
+        trigger.click();
+        leptos::task::tick().await;
+        let list = q(&root, "[role=listbox]").get_bounding_client_rect();
+        let button = trigger.get_bounding_client_rect();
+        let window = web_sys::window()
+            .unwrap()
+            .inner_height()
+            .unwrap()
+            .as_f64()
+            .unwrap();
+        assert!(list.height() > 100.0, "the list is open");
+        assert!(
+            list.top() >= 0.0 && list.bottom() <= window,
+            "{} to {} of {window}",
+            list.top(),
+            list.bottom()
+        );
+        if foot {
+            assert!(list.bottom() <= button.top(), "over its trigger");
+        } else {
+            assert!(list.top() >= button.bottom(), "under its trigger");
+        }
+        root.remove();
+    }
+}
+
 #[wasm_bindgen_test]
 async fn a_select_is_operable_from_the_keyboard_alone() {
     with_styles();

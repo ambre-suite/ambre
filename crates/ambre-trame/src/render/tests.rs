@@ -1,6 +1,7 @@
 // ambre-trame/src/render/tests.rs
 // Renderer unit tests (moved verbatim out of render.rs).
 
+use super::content::{Under, bar_ground};
 use super::*;
 use crate::logic::test_support::at;
 use ambre_canvas::{TextCache, Theme};
@@ -929,6 +930,28 @@ fn a_bar_lies_over_the_fill_and_under_the_text() {
         ..bar
     });
     assert_eq!(fills(&draw_one(&l, 0, 0, c)).len(), 1);
+}
+
+/// `TRAME-UI-350`: the text of a cell reads over its bar, in either theme and
+/// whatever the colour of the bar.
+#[test]
+fn a_text_reads_over_its_bar() {
+    let of = |c: Color| {
+        let c = c.to_rgba8();
+        Rgb::from_channels(c.r, c.g, c.b)
+    };
+    for theme in [ambre_canvas::Theme::Light, ambre_canvas::Theme::Dark] {
+        let palette = theme.palette();
+        let under = Under {
+            fill: palette.content_bg,
+            ink: palette.cell_text,
+        };
+        for bar in [0xA9_D8_B5, 0x63_8E_C6, 0xFF_FF_FF, 0x00_00_00, 0xF8_69_6B] {
+            let drawn = of(bar_ground(Rgb::from_bits(bar), under));
+            let contrast = drawn.contrast(of(under.ink));
+            assert!(contrast >= 4.5, "{theme:?}, {bar:06x}: {contrast}");
+        }
+    }
 }
 
 #[test]

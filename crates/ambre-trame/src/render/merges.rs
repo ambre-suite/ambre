@@ -4,7 +4,7 @@
 // Submodule of `render`; reaches sibling helpers, constants and imports through
 // the `use super::*` glob (the parent re-exports every renderer item).
 
-use super::content::{TextFit, cell_alignment, cell_v_offset, rgb};
+use super::content::{TextFit, Under, cell_alignment, cell_v_offset, rgb};
 use super::narrow::{FIT_SLACK, narrow_number};
 use super::*;
 use crate::message::Overwide;
@@ -56,7 +56,8 @@ where
         let bg = content.bg.map(rgb).unwrap_or(palette.content_bg);
         surface.fill_rect(rect, bg);
         if let Some(bar) = &content.bar {
-            draw_bar(surface, layout, rect, bar);
+            let ink = content.fg.map(rgb).unwrap_or(palette.cell_text);
+            draw_bar(surface, layout, rect, bar, Under { fill: bg, ink });
         }
         // Re-stroke the span perimeter in the grid-line colour so the block reads
         // as one cell (the fill above paints over the perimeter separators). A

@@ -312,14 +312,15 @@ pub struct Colours {
     bar: Rgb,
 }
 
-/// The red, yellow and green of Excel's first scale, and the blue of its bars.
+/// The red, yellow and green of the mockup, pale enough for the ink of a number.
+/// A bar takes the green.
 impl Default for Colours {
     fn default() -> Self {
         Self {
-            lowest: Rgb::from_bits(0xF8_69_6B),
-            middle: Rgb::from_bits(0xFF_EB_84),
-            highest: Rgb::from_bits(0x63_BE_7B),
-            bar: Rgb::from_bits(0x63_8E_C6),
+            lowest: Rgb::from_bits(0xF3_B7_A8),
+            middle: Rgb::from_bits(0xF6_EE_B8),
+            highest: Rgb::from_bits(0xA9_D8_B5),
+            bar: Rgb::from_bits(0xA9_D8_B5),
         }
     }
 }

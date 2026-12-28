@@ -101,13 +101,14 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-347` | `OBS` | The bar of a cell MUST be drawn over its fill and under its text, two pixels from its edges at zoom 1. | this spec section 3; `TRAME-432` | `ambre_trame::render::tests::a_bar_lies_over_the_fill_and_under_the_text` | none | verified |
 | `TRAME-UI-348` | `OBS` | A text that names no colour, over the fill of a scale, MUST take black or white, the one that contrasts more. | this spec section 3; `TRAME-431` | `ambre_trame::logic::cond_spread::tests::a_text_over_a_scale_reads` | none | verified |
+| `TRAME-UI-350` | `INV` | The text of a cell MUST contrast at 4.5 to 1 or more with the bar under it, in each theme. | this spec section 3; `TRAME-UI-347` | `ambre_trame::render::tests::a_text_reads_over_its_bar` -- five colours of a bar, black and white among them | none | verified |
 
 * **Budget.** The pass of a conditional format over its range, in `ambre-spec-budgets.md`. A restyle
   has none: it is one LWW register write. What the styles add to memory sits inside the `LoroDoc` holder of
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 55 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 56 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -257,7 +258,8 @@ The state keeps the result until a value or a line moves, so a scroll reads no r
 
 The text over a scale takes black or white when its cell names no colour (`TRAME-UI-348`). Nobody picked
 that fill for the text, and the dark theme draws a text light. The renderer draws a bar over the fill of
-the cell (`TRAME-UI-347`), so a page printed holds it too.
+the cell (`TRAME-UI-347`), so a page printed holds it too. The bar is mixed into that fill, and less so
+while the text does not read over it (`TRAME-UI-350`).
 
 **When a rule runs.** A rule runs when the window is packed, over the cells it covers there. Each
 formula is parsed once per pack.

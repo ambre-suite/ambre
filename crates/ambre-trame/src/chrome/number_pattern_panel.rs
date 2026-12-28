@@ -79,24 +79,26 @@ impl PatternForm {
             form.with(|s| matches!(s.result(), Some((_, PatternShown::Refused(_)))))
         });
         view! {
-            <Field label=ambre_commands::tr!("Your own pattern")>
-                <input
-                    class="ambre-kit-text ambre-trame-pattern"
-                    type="text"
-                    spellcheck="false"
-                    autocomplete="off"
-                    aria-label=ambre_commands::tr!("Your own pattern")
-                    aria-invalid=move || refused.get().to_string()
-                    data-reach=reach(panel::NUMBER_FORMAT)
-                    prop:value=move || form.with(State::pattern)
-                    on:input=move |ev| send.run(Msg::Typed(event_target_value(&ev)))
-                    on:keydown=move |ev| {
-                        if ambre_chrome::typed_key(&ev) == "Enter" {
-                            send.run(Msg::ApplyPressed);
+            <div class="ambre-trame-form">
+                <Field label=ambre_commands::tr!("Your own pattern")>
+                    <input
+                        class="ambre-kit-text ambre-trame-pattern"
+                        type="text"
+                        spellcheck="false"
+                        autocomplete="off"
+                        aria-label=ambre_commands::tr!("Your own pattern")
+                        aria-invalid=move || refused.get().to_string()
+                        data-reach=reach(panel::NUMBER_FORMAT)
+                        prop:value=move || form.with(State::pattern)
+                        on:input=move |ev| send.run(Msg::Typed(event_target_value(&ev)))
+                        on:keydown=move |ev| {
+                            if ambre_chrome::typed_key(&ev) == "Enter" {
+                                send.run(Msg::ApplyPressed);
+                            }
                         }
-                    }
-                />
-            </Field>
+                    />
+                </Field>
+            </div>
             <p class="ambre-trame-protect-note ambre-trame-pattern-result" role="status">
                 {move || form.with(result_words)}
             </p>

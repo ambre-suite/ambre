@@ -344,6 +344,17 @@ CEILINGS = [
         row="Trame pass of a conditional format over its range, 20k cells (< 5 ms)",
         ceiling=5 * PER_MS,
     ),
+    # The same pass, after a write outside the range that a formula of the range
+    # reads (`TRAME-434`).
+    Ceiling(
+        crate="ambre-trame",
+        bench="instructions",
+        features=TRAME_GESTURES,
+        operation="scale_pass_by_formula",
+        symbol="pass_over",
+        row="Trame pass of a conditional format over its range, 20k cells (< 5 ms)",
+        ceiling=5 * PER_MS,
+    ),
     # The undo and the redo of one move on a board of 2 000 stickies, each
     # from its command to its outcome. An undo refreshes only the caches of
     # what it wrote (`TOILE-292`), so both hold the < 1 ms of the row
