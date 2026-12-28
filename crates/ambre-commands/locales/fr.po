@@ -9558,8 +9558,8 @@ msgid "Format of the axis"
 msgstr "Format de l’axe"
 
 #: crates/ambre-trame/src/ui/panel.rs
-msgid "Gap between bars"
-msgstr "Écart entre les barres"
+msgid "Bar gap"
+msgstr "Espacement"
 
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Grid lines"

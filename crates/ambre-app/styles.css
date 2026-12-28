@@ -9806,6 +9806,7 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius);
     background: transparent;
     color: var(--text);
+    font-family: inherit;
     font-size: var(--font-body);
     cursor: pointer;
 }
@@ -9820,6 +9821,7 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius);
     background: var(--error);
     color: var(--bg);
+    font-family: inherit;
     font-size: var(--font-body);
     cursor: pointer;
 }

@@ -95,7 +95,7 @@ alone, so a peer who moves the chart meanwhile keeps the move.
 | Kind, in the panel | the kind, and Apart, Stacked or 100% where the kind stacks (`TRAME-UI-332`) |
 | Cells, Switch rows and columns, Empty cells | what the chart reads, and how a line crosses a hole (`TRAME-UI-333`) |
 | the lines of the series, Add a series | the colour, the order, in or out; in a combined chart the shape and the axis too (`TRAME-UI-337`) |
-| Title, Legend, Labels, Gap between bars, Markers, Smoothed line | the look of the whole chart (`TRAME-UI-332`) |
+| Title, Legend, Labels, Bar gap, Markers, Smoothed line | the look of the whole chart (`TRAME-UI-332`) |
 | Axes | the titles, the minimum, the maximum, the step, the format and the grid lines (`TRAME-UI-336`) |
 | True intervals | days at their distance, over an axis of dates (`TRAME-UI-332`) |
 | Description | the words of a screen reader, in place of the ones Ambre writes (`CHART-028`) |
