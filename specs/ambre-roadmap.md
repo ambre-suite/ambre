@@ -632,6 +632,7 @@ row reads `V1`.
 | `[ ]` Murmure bots and webhooks | bots that read a whole channel as members, with their own keys. Needs `Machine members` first |
 | `[ ]` Cross-app rich paste | a paste from one app into another keeps its structure instead of falling back to plain text |
 | `[ ]` Machine members | a program joins a document as a member, marked as a machine, with its declared host, and its removal rotates the key |
+| `[ ]` A programmatic client | a person or a machine uses Ambre through one stable client API, with a Rust library, a CLI and an MCP adapter over the same sealed session runtime |
 | `[ ]` Document macros | a user saves a signed macro in a document, approves each version, and runs it as one undoable change |
 | `[ ]` Macro triggers | a macro runs after a kind of local edit, in the editing client only |
 | `[ ]` Macro network access | a macro calls a domain its user approved, held by the browser's content policy |
