@@ -121,6 +121,19 @@ and only the brush has one. A caller passes the render colour explicitly.
 A glyph run carries no text, so `draw_glyphs` takes the text its layout was built from (`PDF-005`).
 The PDF surface reads each glyph's cluster from it, through `ambre_draw::list::print_glyphs` alone.
 
+**Crate ownership.** `ambre-draw` owns the renderer-neutral geometry, paint and
+`DrawSurface` contract. `ambre-canvas` owns the GPU implementation (`WgpuSurface`), its
+renderer, GPU resources and the UI frame runtime; it is not the general-purpose home for every
+facility a content view happens to need. Shared input/repaint contracts live in `ambre-view`,
+reusable text shaping, measurement, cache and editing services in `ambre-text`, and palettes plus
+generated design tokens in `ambre-theme`. The GPU runtime may depend on these crates, but none of
+them may depend on the GPU runtime. The crate graph and the application dependency choices are
+normative in `ambre-spec-architecture.md` (`ARCH-162`--`ARCH-165`).
+
+This separation does not move application-specific layout or document rendering into shared
+crates. Nor does it require Prose to use the GPU renderer: its renderer-neutral drawing path and
+application-owned pagination remain valid.
+
 **The three implementations.** Each lives in the crate that owns its back end, never in
 `ambre-draw` (`CANVAS-025`).
 
