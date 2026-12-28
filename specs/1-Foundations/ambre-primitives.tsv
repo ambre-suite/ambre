@@ -7576,8 +7576,10 @@ ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | is_
 ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | turned() | ret | String	free-text	a number pattern, as the document stores it or as its marks spell it
 ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | turned(pattern) | param | &str	free-text	a number pattern, as the document stores it or as its marks spell it
 ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | turned(turn) | param | impl Fn(char,Option<char>,&[char],&mut String)	local	one letter of a pattern, or those around it
-ambre-trame | src/render/content.rs | crate::render::content | bar_ground::READS | const | f64	math	a contrast ratio of WCAG 2, which has no unit
 ambre-trame | src/render/content.rs | crate::render::content | bar_ground::SHARES | const | [u16;4]	math	a share in percent of an integer mix
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | Msg::ReadyPressed.0 | field | &'static str	free-text	one of the ready patterns of the form
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State::pattern() | ret | String	free-text	a number pattern, as the document stores it or as its marks spell it
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State::stored() | ret | String	free-text	a number pattern, as the document stores it or as its marks spell it
+ambre-logic | src/app.rs | crate::app | AppCommand::places_edits() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/render/content.rs | crate::render::content | READS | const | f64	math	the contrast ratio a reader needs, of WCAG 1.4.3
+ambre-trame | src/render/content.rs | crate::render::content | mixed(share) | param | u16	math	how much of 255 the bar keeps of its own colour
