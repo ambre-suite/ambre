@@ -348,8 +348,6 @@ segments, because the shared surface carries no dash parameter.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **No file carries a scale, a bar or a ranking.** An import drops each and an export writes none. It
-  waits on "A sheet colours its cells by their values".
 * **A rule's cost grows with the rules over the window.** A pack tests each cell against each rule
   that covers it, and a formula operand compiles once per cell. A budget row holds the pass over a
   range alone.

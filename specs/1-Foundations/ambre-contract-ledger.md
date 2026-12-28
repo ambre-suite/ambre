@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7798 rows: 7404 shipped, of which 19 loose. 394 unbuilt.**
+**7800 rows: 7406 shipped, of which 19 loose. 394 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2777 | 915 | 1290 | 1610 | 793 | 7385 |
+| `verified` | 2777 | 917 | 1290 | 1610 | 793 | 7387 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 155 | 44 | 29 | 16 | 150 | 394 |
@@ -105,7 +105,7 @@
 | `ambre-spec-trame-function-library.md` | 44 | 38 | 38 |  | 6 |
 | `ambre-spec-trame-grid-viewport.md` | 25 | 23 | 23 |  | 2 |
 | `ambre-spec-trame-headers.md` | 15 | 14 | 14 |  | 1 |
-| `ambre-spec-trame-import-export.md` | 105 | 100 | 100 |  | 5 |
+| `ambre-spec-trame-import-export.md` | 107 | 102 | 102 |  | 5 |
 | `ambre-spec-trame-named-ranges.md` | 28 | 28 | 28 |  |  |
 | `ambre-spec-trame-number-formats.md` | 29 | 28 | 28 |  | 1 |
 | `ambre-spec-trame-pdf-export.md` | 22 | 22 | 22 |  |  |
@@ -381,7 +381,7 @@
 | `ambre-spec-trame-function-library.md` | TRAME-014,049..061,194..207,244,246..247,249..251,253..254,258,359..361,380,392,394,396 |
 | `ambre-spec-trame-grid-viewport.md` | TRAME-UI-004..005,007,012..013,024..029,049,143..149,175,191..194,251 |
 | `ambre-spec-trame-headers.md` | TRAME-UI-043..048,121..123,187,198..199,209,296,299 |
-| `ambre-spec-trame-import-export.md` | TRAME-IO-001..015,017..019,025..030,033..071,080..082,088..098,101..107,109..128,131 |
+| `ambre-spec-trame-import-export.md` | TRAME-IO-001..015,017..019,025..030,033..071,080..082,088..098,101..107,109..128,131..133 |
 | `ambre-spec-trame-named-ranges.md` | TRAME-062..069,155..156,373,398..403,406,412..414,424; TRAME-UI-311..315,319 |
 | `ambre-spec-trame-number-formats.md` | TRAME-102..110,157..158,223,237..238,329..333,336..338,379,395,425..427; TRAME-UI-330..331 |
 | `ambre-spec-trame-pdf-export.md` | TRAME-IO-021..023,031,072..079,083..087,099..100,108,129..130 |

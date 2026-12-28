@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use ambre_core::{Count, Payload};
 
 use crate::cellref::CellRef;
-use crate::conditional::{Condition, ConditionalFormat, Highlight};
+use crate::conditional::Highlight;
 use crate::formula::Formula;
 use crate::model::{Cell, Content, FrozenPane, Sheet, Value, Visibility, Workbook};
 use crate::opc::{self, PackageWriter, PartName, RelKind, RelTarget};
@@ -436,7 +436,8 @@ fn sheet_xml(
         }
         out.push_str("</mergeCells>");
     }
-    conditional_xml(&mut out, &sheet.conditional_formats, dxfs, report);
+    let bars =
+        crate::write_conditional::rules_xml(&mut out, &sheet.conditional_formats, dxfs, report);
     validations_xml(&mut out, &sheet.validations, report);
     if !related.links.is_empty() {
         out.push_str("<hyperlinks>");
@@ -454,84 +455,9 @@ fn sheet_xml(
     if let Some(id) = &related.drawing {
         let _ = write!(out, "<legacyDrawing r:id=\"{}\"/>", id.as_str());
     }
+    out.push_str(&bars);
     out.push_str("</worksheet>");
     out
-}
-
-/// The `conditionalFormatting` elements of a sheet, after its merges, as the
-/// schema orders them. Each rule stops the rules after it when it holds:
-/// Trame draws the first rule that matches. Each style joins `dxfs` once. A
-/// rule with no range is dropped and counted.
-fn conditional_xml(
-    out: &mut String,
-    rules: &[ConditionalFormat],
-    dxfs: &mut Vec<Highlight>,
-    report: &mut Report,
-) {
-    for rule in rules {
-        let Some(anchor) = rule.ranges.first().map(|r| r.first()) else {
-            report.record(XlsxConstruct::ConditionalFormat, Outcome::Dropped);
-            continue;
-        };
-        let dxf = dxfs
-            .iter()
-            .position(|d| *d == rule.highlight)
-            .unwrap_or_else(|| {
-                dxfs.push(rule.highlight);
-                dxfs.len() - 1
-            });
-        let sqref: Vec<String> = rule.ranges.iter().map(ToString::to_string).collect();
-        let (kind, formulas): (&str, Vec<String>) = match &rule.test {
-            Condition::Compare { op, first, second } => {
-                let mut operands = vec![first.clone()];
-                if op.is_range() {
-                    operands.push(second.clone());
-                }
-                ("cellIs", operands)
-            }
-            Condition::Contains(_) => ("containsText", Vec::new()),
-            Condition::BeginsWith(_) => ("beginsWith", Vec::new()),
-            Condition::Expression(formula) => ("expression", vec![formula.clone()]),
-            Condition::Blank => ("containsBlanks", Vec::new()),
-            Condition::NotBlank => ("notContainsBlanks", Vec::new()),
-            Condition::Error => ("containsErrors", Vec::new()),
-        };
-        let _ = write!(
-            out,
-            "<conditionalFormatting sqref=\"{}\"><cfRule type=\"{kind}\" dxfId=\"{dxf}\" priority=\"{}\" stopIfTrue=\"1\"",
-            sqref.join(" "),
-            rule.priority
-        );
-        match &rule.test {
-            Condition::Compare { op, .. } => {
-                let _ = write!(out, " operator=\"{}\"", op.word());
-            }
-            Condition::Contains(text) => {
-                let _ = write!(
-                    out,
-                    " operator=\"containsText\" text=\"{}\"",
-                    xml::escape(text)
-                );
-            }
-            Condition::BeginsWith(text) => {
-                let _ = write!(
-                    out,
-                    " operator=\"beginsWith\" text=\"{}\"",
-                    xml::escape(text)
-                );
-            }
-            _ => {}
-        }
-        out.push('>');
-        for formula in formulas
-            .iter()
-            .chain(rule.test.implied_formula(anchor).iter())
-        {
-            let _ = write!(out, "<formula>{}</formula>", xml::escape(formula));
-        }
-        out.push_str("</cfRule></conditionalFormatting>");
-        report.record(XlsxConstruct::ConditionalFormat, Outcome::Carried);
-    }
 }
 
 /// The `dataValidations` element of a sheet, after its merges, as the

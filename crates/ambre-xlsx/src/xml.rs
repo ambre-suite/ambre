@@ -60,6 +60,19 @@ pub(crate) struct Element {
 }
 
 impl Element {
+    /// The element a start tag opens, with no child.
+    ///
+    /// # Errors
+    ///
+    /// A malformed attribute or an unknown entity in a value.
+    pub(crate) fn of(e: &BytesStart<'_>) -> Result<Self, XmlError> {
+        Ok(Self {
+            name: local_name(e),
+            attrs: attributes(e)?,
+            children: Vec::new(),
+        })
+    }
+
     /// The local name of the element.
     pub(crate) fn name(&self) -> &str {
         &self.name
