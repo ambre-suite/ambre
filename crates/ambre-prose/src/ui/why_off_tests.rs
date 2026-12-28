@@ -65,7 +65,7 @@ fn taken() -> Place {
     }
 }
 
-/// `PROSE-UI-704`: a format is copied before it is laid.
+/// `PROSE-UI-709`: a format is copied before it is laid.
 #[test]
 fn a_paste_of_a_format_asks_for_a_copy() {
     let none = Place::default();
@@ -74,7 +74,7 @@ fn a_paste_of_a_format_asks_for_a_copy() {
     assert_eq!(why(taken(), c::PASTE_FORMAT), None);
 }
 
-/// `PROSE-UI-705`: a merge asks for two cells it can join.
+/// `PROSE-UI-710`: a merge asks for two cells it can join.
 #[test]
 fn a_merge_asks_for_two_cells() {
     let count = ambre_core::Count::new;
@@ -103,7 +103,7 @@ fn a_merge_asks_for_two_cells() {
     assert_eq!(reasons(of(2, 2)), [None; 3]);
 }
 
-/// `PROSE-UI-706`: a block of code and a table of contents become no heading,
+/// `PROSE-UI-711`: a block of code and a table of contents become no heading,
 /// and code still takes a mark.
 #[test]
 fn code_and_contents_become_no_heading() {
@@ -204,7 +204,7 @@ fn a_band_and_a_note_hold_one_line_of_text() {
             let words = Some("A header, a footer and a note hold text only");
             assert_eq!(why(place, id), words, "{id:?}");
         }
-        // `PROSE-UI-707`: the alignment of a band has three places.
+        // `PROSE-UI-712`: the alignment of a band has three places.
         let justified =
             (aside == Aside::Band).then_some("A header and a footer stand left, centred or right");
         assert_eq!(why(place, c::JUSTIFY), justified);

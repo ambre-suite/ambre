@@ -128,7 +128,7 @@ async fn show_the_format_source_leaves_page_setup() {
     assert!(head.starts_with("Caret"), "{head}");
 }
 
-/// `PROSE-UI-706`: the chord of a heading in a block of code sends nothing,
+/// `PROSE-UI-711`: the chord of a heading in a block of code sends nothing,
 /// and a notice says why.
 #[wasm_bindgen_test]
 async fn a_heading_chord_in_code_says_why_it_does_nothing() {
@@ -144,7 +144,7 @@ async fn a_heading_chord_in_code_says_why_it_does_nothing() {
     assert!(page.sent.iter().all(|command| !command.is_mutating()));
 }
 
-/// `PROSE-UI-707`: the chord of Justify in a header sends nothing, and a
+/// `PROSE-UI-712`: the chord of Justify in a header sends nothing, and a
 /// notice says why.
 #[wasm_bindgen_test]
 async fn a_header_says_that_it_is_not_justified() {

@@ -211,7 +211,7 @@ async fn a_reader_inserts_no_reference() {
     assert!(!rows.iter().any(|row| row.starts_with("Cross reference")));
 }
 
-/// `PROSE-UI-708`: a press shorter than a frame opens the picker again.
+/// `PROSE-UI-713`: a press shorter than a frame opens the picker again.
 #[wasm_bindgen_test]
 async fn the_picker_opens_again_after_a_close() {
     let mut page = report().await;
