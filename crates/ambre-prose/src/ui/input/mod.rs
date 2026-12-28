@@ -9,6 +9,8 @@
 pub use press::MULTI_PRESS_WINDOW;
 pub(crate) use press::Press;
 
+/// The wait for the page of the caret, when the view does not hold it.
+pub(in crate::ui) mod caret_page;
 /// The copy, the paste and the drop of text, through the clipboard of the host.
 pub(super) mod clipboard;
 pub use clipboard::outlives_its_document;

@@ -305,8 +305,12 @@ fn message(
     };
     let day = ambre_chrome::day_of(message.created_at)
         .unwrap_or_else(|| ambre_commands::tr!("today").to_owned());
+    // A corrected message says so, and keeps no earlier text (`PROSE-UI-684`).
+    let edited = message.edited_at.map(|_| {
+        view! { <small class="ambre-review-edited">{ambre_commands::tr!("edited")}</small> }
+    });
     let head = view! {
-        <span class="ambre-review-who">{who}<small>{day}</small></span>
+        <span class="ambre-review-who">{who}<small>{day}</small>{edited}</span>
     };
     if act == Some(CardAct::Edit(reply)) {
         return view! { <div class="ambre-review-message">{head}{edit_field(signals)}</div> }

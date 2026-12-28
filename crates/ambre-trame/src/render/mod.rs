@@ -35,6 +35,8 @@ use ambre_draw::{
 // `render::GridLayout`, and so on.
 /// The cell-body pass.
 mod cells;
+/// The figures of a chart, and its place on the sheet.
+mod chart;
 /// The content of a cell, and its colour, alignment and border helpers.
 mod content;
 /// The actions of the formula bar.
@@ -57,6 +59,7 @@ mod text;
 mod walk;
 
 pub use cells::draw_cells_on;
+pub use chart::{ChartFigures, draw_chart_on};
 pub use content::{CellContent, Decoration, Strikethrough, Underline, draw_cell_borders_on};
 pub use formula_bar::{CommitDirection, FormulaAction};
 pub use grid::draw_grid_lines_on;

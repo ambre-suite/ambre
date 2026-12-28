@@ -20,8 +20,8 @@ use crate::logic::document::picture::{self, ImageRecord, Want};
 use crate::logic::document::{self, AttrKey};
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{
-    AspectLock, BlockType, DecodedPicture, DisplaySize, DropPlace, ImageAlign, MediaFailure,
-    MediaRequest, ProseRefusal,
+    AspectLock, BlockType, DecodedPicture, DisplaySize, DropPlace, ImageAlign, ImageWrap,
+    MediaFailure, MediaRequest, ProseRefusal,
 };
 use crate::message::{BlockId, ProseEvent};
 
@@ -293,6 +293,55 @@ impl ProseState {
         self.write_attrs(
             id,
             &[(AttrKey::ImageAlign, LoroValue::I64(i64::from(align.byte())))],
+        )
+    }
+
+    /// Store where the text runs around the picture, and nothing else. Alone
+    /// is the absent key (`PROSE-186`).
+    pub(super) fn set_image_wrap(&mut self, id: &TreeID, wrap: ImageWrap) -> ProseOutcome {
+        if self.image_record(id).is_none() {
+            return ProseOutcome::refused(ProseRefusal::NotAPicture(block_id(*id)));
+        }
+        match wrap {
+            ImageWrap::Side => self.write_attrs(
+                id,
+                &[(
+                    AttrKey::ImageWrap,
+                    ambre_core::crdt::CrdtName::as_str(document::picture::WrapWord::Side).into(),
+                )],
+            ),
+            ImageWrap::Alone => {
+                let tree = document::blocks(&self.doc);
+                let attrs = document::node_of(&tree, id).and_then(|node| document::attrs_at(&node));
+                if let Some(attrs) = attrs.filter(|attrs| attrs.contains(AttrKey::ImageWrap))
+                    && let Err(e) = attrs.delete(AttrKey::ImageWrap)
+                {
+                    return Self::err_write(e);
+                }
+                self.commit_with(Vec::new())
+            }
+        }
+    }
+
+    /// Store the distance between the picture and the text beside it, and
+    /// nothing else (`PROSE-187`).
+    pub(super) fn set_image_distance(
+        &mut self,
+        id: &TreeID,
+        distance: ambre_core::PrintLength<ambre_core::Pt>,
+    ) -> ProseOutcome {
+        if self.image_record(id).is_none() {
+            return ProseOutcome::refused(ProseRefusal::NotAPicture(block_id(*id)));
+        }
+        if !document::picture::admits_distance(distance) {
+            return ProseOutcome::refused(ProseRefusal::PictureDistance);
+        }
+        self.write_attrs(
+            id,
+            &[(
+                AttrKey::ImageDistance,
+                LoroValue::Double(f64::from(distance.get())),
+            )],
         )
     }
 

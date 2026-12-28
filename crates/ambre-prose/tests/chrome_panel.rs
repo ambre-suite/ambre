@@ -575,8 +575,8 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
 #[wasm_bindgen_test]
 async fn the_sections_of_a_selection_follow_the_mockup() {
     use ambre_prose::ui::commands::{
-        BOLD, CLEAR_FORMATTING, CODE, COMMENT_SELECTION, COPY_FORMAT, ITALIC, LINK, PASTE_FORMAT,
-        STRIKETHROUGH, SUBSCRIPT, SUPERSCRIPT, UNDERLINE,
+        BOLD, CLEAR_FORMATTING, CODE, COMMENT_SELECTION, COPY_FORMAT, ITALIC, LINK, MOVE_DOWN,
+        MOVE_UP, PASTE_FORMAT, STRIKETHROUGH, SUBSCRIPT, SUPERSCRIPT, UNDERLINE,
     };
     use ambre_prose::ui::panel::{self, TextValue};
     let signals = ProseSignals::new();
@@ -744,7 +744,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         .unwrap();
     assert_eq!(left.value(), "0.5");
     // The actions: the link, the comment and clearing, then the copy and
-    // the paste of a format. Each is a text action
+    // the paste of a format, and the two moves of a block. Each is a text action
     // that leads with its icon, its chord in the tooltip alone.
     let actions = root
         .query_selector_all(&format!(
@@ -765,6 +765,8 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         CLEAR_FORMATTING,
         COPY_FORMAT,
         PASTE_FORMAT,
+        MOVE_UP,
+        MOVE_DOWN,
     ]
     .into_iter()
     .map(|id| {
@@ -782,7 +784,10 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
             .map(|e| e.get_attribute("aria-pressed"))
             .collect()
     };
-    let shown = |on: &str| vec![None, None, None, Some(on.to_owned()), None];
+    let shown = |on: &str| {
+        let copy = Some(on.to_owned());
+        vec![None, None, None, copy, None, None, None]
+    };
     assert_eq!(states(), shown("false"));
     signals
         .toolbar

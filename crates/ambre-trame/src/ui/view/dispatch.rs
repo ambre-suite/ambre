@@ -76,6 +76,7 @@ impl TrameView {
                 // and its `FilterViews` answer says whether a view is open.
                 if self.state.active_sheet != active {
                     self.state.view_open = crate::ui::data_tools::ViewOpen::Closed;
+                    self.state.floating.clear();
                 }
                 self.state.active_sheet = active;
                 self.needs_full = true;
@@ -86,6 +87,9 @@ impl TrameView {
                 let words = refusal.to_string();
                 tracing::warn!("[UI] Trame rejected: {words}");
                 self.text_input.announce(&words);
+                // A refused move leaves the chart where it stood.
+                self.state.floating.recall();
+                self.needs_full = true;
             }
             // A peer moved the lines of the sheet: every later event names the
             // new ones (`TRAME-UI-282`).
@@ -140,6 +144,10 @@ impl TrameView {
                 self.filter_active
                     .set(crate::chrome::SheetFilter::Unfiltered);
                 self.needs_full = true;
+            }
+            // The charts and the pictures over the cells of the active sheet.
+            TrameEvent::Floating(sheet) => {
+                self.take_floating(*sheet);
             }
             // The views of a sheet: the header strips of the active sheet
             // take the grey ground while this reader has a view open
@@ -306,6 +314,7 @@ impl TrameView {
             | TrameEvent::ProtectionDenied { .. }
             | TrameEvent::Names(_)
             | TrameEvent::NameUses { .. }
+            | TrameEvent::PatternTried(_)
             | TrameEvent::ProtectionViolationWarning { .. } => {}
         }
     }

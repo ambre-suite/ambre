@@ -1524,8 +1524,12 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Merge"
         ]
     );
-    // `CHROME-415`: the number section ends on the list of every format.
-    assert_eq!(labels(panel::NUMBER), ["Format", "All formats"]);
+    // `CHROME-415`: the number section ends on the list of every format, then
+    // the pattern field.
+    assert_eq!(
+        labels(panel::NUMBER),
+        ["Format", "All formats", "Your own pattern"]
+    );
     let in_cell = |selector: &str| {
         container
             .query_selector_all(&format!(
@@ -3538,7 +3542,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     use ambre_core::id::{Thread, User};
     use ambre_core::{Authored, DisplayName, Instant, ThreadState, Validated};
-    use ambre_trame::message::{CellPos, CellReply, CellThread};
+    use ambre_trame::message::{CellPos, CellReply, CellThread, ReplyId, ReplyOwner};
     use ambre_trame::ui::comments::CommentIntent;
     use ambre_trame::ui::panel;
     let at = |row: u32, col: u32| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
@@ -3548,8 +3552,14 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
         state: ThreadState::Open,
         replies: vec![CellReply {
             author: Some(Validated::<DisplayName>::try_from("Ada".to_owned()).expect("a name")),
+            id: ReplyId {
+                peer: ambre_core::PeerId::new(n),
+                counter: ambre_core::OpCounter::new(0),
+            },
             user: Id::<User>::mint(),
+            owner: ReplyOwner::Another,
             created_at: Instant::<Authored>::new(0),
+            edited_at: None,
             text: text.to_owned(),
         }],
     };
@@ -4339,6 +4349,7 @@ impl Grid {
                     formula_ref: RwSignal::new(String::new()),
                     selection_ref: RwSignal::new(ambre_trame::ui::panel::PanelSelection::default()),
                     range_bar: RwSignal::new(None),
+                    chart: RwSignal::new(None),
                     sheet_setup: RwSignal::new(None),
                     formula_text,
                     formula_action,

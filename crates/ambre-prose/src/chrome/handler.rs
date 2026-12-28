@@ -161,6 +161,7 @@ impl CommandHandler for ProseHandler {
             || matches!(id, CONTENTS_NUMBERS | CONTENTS_DELETE | PICTURE_DELETE)
             || crate::ui::commands::NOTE_MENU.contains(&id)
             || id == crate::ui::commands::FOOTNOTE
+            || id == crate::ui::commands::INSERT_REFERENCE
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
             || matches!(id, UNDO | REDO)
         {
@@ -333,7 +334,8 @@ impl CommandHandler for ProseHandler {
         }
         // The chord of Fit to window holds Ctrl, so no text field types it
         // (`CHROME-387`).
-        if id == FIT_WINDOW {
+        // So does the chord of the formatting marks (`PROSE-UI-440`).
+        if id == FIT_WINDOW || id == crate::ui::commands::FORMATTING_MARKS {
             self.format.set(Some(id));
             return KeyRoute::Run(Vec::new());
         }
@@ -348,11 +350,12 @@ impl CommandHandler for ProseHandler {
         // reloads the page on `Ctrl+Shift+R` and opens a console on
         // `Ctrl+Shift+J`. A chrome field has no paragraph, so it aligns
         // nothing (`CHROME-455`, `CHROME-456`).
-        // The chords of the format copy, of a heading level and of a footnote
-        // take the key the same way.
+        // The chords of the format copy, of a heading level, of a footnote
+        // and of a move take the key the same way.
         if paragraph_align(id).is_some()
             || format_step(id).is_some()
             || heading_level(id).is_some()
+            || crate::ui::commands::move_step(id).is_some()
             || id == crate::ui::commands::FOOTNOTE
         {
             if target == ambre_chrome::KeyTarget::Canvas {

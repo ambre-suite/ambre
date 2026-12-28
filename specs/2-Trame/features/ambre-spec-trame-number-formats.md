@@ -66,16 +66,28 @@ mark of the forms the reader sees it in, and the cell keeps the same value.
 | `TRAME-331` | `POST` | The grouping toggle MUST set the grouping of each selected cell whose family groups, and leave every other cell alone. | this spec section 3 | `ambre_trame::logic::tests::group17::the_grouping_sets_each_cell_whose_family_groups` -- a number groups, a date, a text and a word keep their text, and a second press ungroups; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 | `TRAME-332` | `POST` | A decimal step or the grouping toggle on a number in General MUST turn the cell to Number, with the decimal places its value shows. | this spec section 3 | `ambre_trame::logic::tests::group17::a_step_on_a_number_in_general_turns_it_to_number` -- `3.14159` steps to `3.141590` and to `3.1416`, and `1234.5` groups to `1,234.5`; `::a_step_on_no_number_in_general_leaves_it_alone`; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 
+### 1.5 Type a pattern
+
+A user writes `0" kg"` in the panel and reads what the active cell would show. Apply then gives the
+pattern to the selected cells.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-425` | `PRE` | A typed pattern MUST close its quotes, hold at most three parts, and hold a place for a digit, a date or a time. | this spec section 2 | `ambre_trame::logic::number_format::tests::a_pattern_says_why_it_does_not_read` | none | verified |
+| `TRAME-426` | `FRAME` | Trying a pattern MUST answer what the active cell would show, and write nothing. | this spec section 3 | `ambre_trame::logic::try_pattern::tests::a_try_answers_what_the_cell_would_show` -- a number, a word, an empty cell and a refused pattern | none | verified |
+| `TRAME-427` | `FRAME` | A typed pattern that does not read MUST be refused whole, and each selected cell keep its format. | `TRAME-425` | `ambre_trame::logic::try_pattern::tests::an_unreadable_pattern_formats_nothing` | none | verified |
+| `TRAME-UI-330` | `POST` | Each key in the pattern field MUST show what the active cell would show, or why the pattern does not read. | `TRAME-426` | `ambre_trame::ui::number_pattern_form_state::tests::a_key_asks_for_its_result_and_writes_nothing`; `ambre_app::shell::trame_entries::a_typed_pattern_shows_its_result_then_formats_the_cell` | none | verified |
+| `TRAME-UI-331` | `POST` | Apply MUST give the pattern of the field to the selected cells, and General MUST clear their format. | this spec section 3 | `ambre_trame::ui::number_pattern_form_state::tests::apply_writes_a_pattern_that_reads`; `::general_clears_the_format_and_the_field`; `ambre_app::shell::trame_entries::a_typed_pattern_shows_its_result_then_formats_the_cell` | none | verified |
+
 * **Budget.** none of its own. A format is a pure function of a value and a pattern, applied per
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 23 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
+* **Verification.** 28 `verified`, 1 `unimplemented` on 2026-12-26, counted from the rows above.
   What holds is the pair at the root of the area. A type-level argument gives what a cell holds
   (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
   decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
-  their test. What is loose is the surface: no control lets a user type a pattern, so `TRAME-109`
-  holds for patterns only a document carries.
+  their test.
 
 ---
 
@@ -166,7 +178,11 @@ Find, replace and CSV export read the same rendered text, never the computed one
 | `.` / `,` / `%` | the decimal point, the thousands grouping, and the value times a hundred |
 | `"text"` / `\c` | a literal |
 | `y m d h s`, `AM/PM` | the date and time parts; `m` after `h` or before `s` is the minutes |
-| anything else | itself: no pattern is refused |
+| anything else | itself |
+
+A pattern a file brings is drawn as it stands and never refused. A pattern a user types is checked
+first (`TRAME-425`). It is written with `.` and `,` in every locale, and each reader sees the marks of
+their own forms.
 
 **Code.** `logic/styles.rs` -- `format_display`, `displayed_text`; `logic/packing.rs` --
 `format_number`, `promote_general`; `logic/number_format.rs` -- the calendar and the pattern language;
@@ -179,6 +195,10 @@ Find, replace and CSV export read the same rendered text, never the computed one
 | Control | Effect |
 |---|---|
 | the format list | the families, a check on the active one (`TRAME-157`) |
+| the pattern field | the pattern of the active cell. Each key shows its result on that cell under the field (`TRAME-UI-330`) |
+| five ready patterns | fill the field: two places, percent, a unit, brackets below zero, the number of a file. Each shows its result as a key does (`TRAME-UI-330`) |
+| Apply, or Enter in the field | gives the pattern to the selected cells in one undo step (`TRAME-UI-331`); disabled while the pattern is blank or refused |
+| General, under the field | clears the format of the selected cells and the field (`TRAME-UI-331`) |
 | decrease decimals | removes one place from each selected cell's count, down to zero (`TRAME-105`) |
 | increase decimals | adds one place to each selected cell's count, from its family default (`TRAME-105`) |
 | both decimal buttons | disabled unless the active cell's family renders decimals, or it holds a number in General (`TRAME-104`) |
@@ -203,6 +223,8 @@ format edit is a restyle -- one undo item, one delta, whole-cell last-writer-win
 | The cell stores whether it groups, never the mark | storing the group mark, or the grouped text | two readers in two locales read one cell. A stored comma is a wrong mark for the French reader, and the same defect the locale register exists to close (`ambre-spec-locale.md section 5`). |
 | A step on a number in General turns it to Number with the places it shows | refusing the step, or turning it to Number with the default of two | a disabled step on a number is the defect this rule closes. The default of two rounds `3.14159` to `3.14` on a request for one more place. |
 | A currency groups when it names no grouping | one default for every family | Trame drew every currency grouped before the grouping existed. One default would ungroup each currency of an older workbook (`SCHEMA-017`). |
+| A typed pattern is checked, an imported one is not | one rule for both | a refused import would drop the look of a cell the user never touched. A refused key costs nothing, and the line under the field says why. |
+| The result comes from the Logic thread | a second renderer in the panel | the value and the forms of the reader live there. Two renderers of one pattern language disagree one day. |
 | The family and the decimal count are two fields | folding the count into each numeric variant | the count is meaningful for four families and meaningless for six, and folding it in loses the precision a user chose the moment they change family. |
 | `General` is the default and does nothing | defaulting to a fixed decimal count | a spreadsheet must show what was typed until asked otherwise; a default that rounds would make an untouched document lie about its own contents. |
 | The currency follows the region of the workbook's locale | the euro in every workbook | the owner ruled on 2026-12-10 that the currency follows the workbook's locale, as Excel and Google Sheets do, and the euro only when the locale names none (`1-Foundations/ambre-spec-shell.md section 4`). A language alone names no region, so `en` and `fr` keep the euro. The symbol is CLDR's narrow one, `scripts/locale_table.py` reads it (`TRAME-337`) |

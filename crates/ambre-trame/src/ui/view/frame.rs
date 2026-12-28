@@ -4,6 +4,8 @@
 use super::*;
 use ambre_core::index::Pos;
 use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
+#[cfg(target_arch = "wasm32")]
+use leptos::prelude::WithUntracked as _;
 
 impl TrameView {
     /// Swap the active document in place (SPA route change). Drop every
@@ -198,6 +200,12 @@ impl TrameView {
             if self.range_bar.get_untracked() != bar {
                 self.range_bar.set(bar);
             }
+            if self.state.floating.take_news() == crate::ui::floating::PanelNews::Waiting {
+                let chart = self.chart_shown();
+                if self.chart_panel.with_untracked(|shown| *shown != chart) {
+                    self.chart_panel.set(chart);
+                }
+            }
         }
     }
 
@@ -347,6 +355,8 @@ impl TrameView {
             &*self.clock,
             &mut self.draw_stats,
         );
+        self.state.lay_floating(font_cx);
+        renderer::draw_floating(surface, &self.state, self.theme, strip);
     }
 
     pub fn paint_overlay<S: DrawSurface>(
@@ -518,6 +528,9 @@ impl TrameView {
     /// the active cell on the sign of a formula (`CHROME-255`). Open link
     /// follows the link of the active cell. Any other id does nothing.
     pub fn run_view_command(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
+        if self.run_chart_command(id).is_yes() {
+            return;
+        }
         if id == crate::ui::commands::ZOOM_TO_SELECTION {
             self.zoom_to_selection();
         } else if id == crate::ui::commands::INSERT_FUNCTION {
@@ -646,6 +659,9 @@ impl TrameView {
         // An open edit session owns text, IME and the editing keys.
         if self.editor.is_some() {
             return self.handle_input_editing(ev);
+        }
+        if let Some(consumed) = self.handle_floating(ev) {
+            return consumed;
         }
         self.handle_input_nav(ev)
     }

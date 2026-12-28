@@ -12,11 +12,10 @@ use leptos::prelude::*;
 
 use super::overlay::{Shape, hint_box, overlay, overlay_box};
 use super::{ProseSignals, icon_of};
-use crate::message::{Align, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField};
+use crate::message::{Align, BandState, DateFieldFormat, FirstPage, HeaderField};
 use crate::ui::band::{BandPick, BandSide};
-use crate::ui::commands::{BAND_MENU, COMMANDS, FOOTNOTE, INSERT_PICTURE, INSERT_SEPARATOR};
+use crate::ui::commands::{BAND_MENU, COMMANDS};
 use crate::ui::panel;
-use crate::ui::table_picker::NO_BLOCK_IN_A_BAND;
 
 /// The fields a band takes, in the order the panel offers them.
 const FIELDS: [HeaderField; 4] = [
@@ -74,21 +73,6 @@ pub fn ProseBandFrame(signals: ProseSignals) -> impl IntoView {
         let shown = veils.chain([framed]).chain(hint).collect();
         Some(overlay(signals, frame.canvas, shown))
     }
-}
-
-/// Why an entry of the creation bar is off, and `None` for one that runs. A
-/// band and a note hold text only (`PROSE-UI-610`). No suggestion can hold a
-/// footnote (`PROSE-UI-622`).
-pub fn creation_off(signals: ProseSignals) -> Callback<StaticKey<Commands>, Option<&'static str>> {
-    Callback::new(move |id| {
-        let held =
-            || signals.band.with(Option::is_some) || signals.notes.with(|n| n.focus.is_some());
-        if [INSERT_PICTURE, INSERT_SEPARATOR, FOOTNOTE].contains(&id) && held() {
-            return Some(ambre_commands::shown(&NO_BLOCK_IN_A_BAND));
-        }
-        (id == FOOTNOTE && signals.mode.get() == EditMode::Suggesting)
-            .then(|| ambre_commands::tr!("Footnote: off while you suggest changes"))
-    })
 }
 
 /// The Header and footer entry of the creation bar: one menu that holds the

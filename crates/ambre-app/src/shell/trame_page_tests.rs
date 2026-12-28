@@ -507,6 +507,7 @@ impl Page {
                         | TrameCommand::RequestSelectionStats
                         | TrameCommand::RequestDataRules { .. }
                         | TrameCommand::RequestCellList
+                        | TrameCommand::TryPattern { .. }
                 )
             })
             .collect()

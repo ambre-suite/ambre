@@ -182,12 +182,20 @@ async fn a_suggestion_holds_no_footnote() {
     page.press_key("Escape", NONE).await;
     page.choose_in_palette("Suggest changes").await;
     assert_eq!(page.prose.mode.get_untracked(), EditMode::Suggesting);
-    let off = page.all(".ambre-creation-bar button:disabled");
+    let off =
+        page.all(".ambre-creation-bar button:disabled:not([aria-label='Select some text first'])");
     let names: Vec<_> = off
         .iter()
         .filter_map(|el| el.get_attribute("aria-label"))
         .collect();
-    assert_eq!(names, ["Footnote: off while you suggest changes"]);
+    let mut off = [
+        "Footnote: off while you suggest changes",
+        "Cross reference: off while you suggest changes",
+    ];
+    off.sort_unstable();
+    let mut names = names;
+    names.sort_unstable();
+    assert_eq!(names, off);
     page.right_press(in_note(&page, 20.0)).await;
     page.press_labelled(".ambre-ctx-item", "Delete footnote")
         .await;

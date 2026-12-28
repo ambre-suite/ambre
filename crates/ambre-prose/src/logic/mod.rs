@@ -10,6 +10,8 @@ mod carried;
 
 /// The headers, the footers and their fields.
 mod bands;
+/// The blocks of a selection moved by one place.
+mod block_moves;
 /// The block lifecycle, the nesting guard and the style registers.
 mod blocks;
 /// The commands of the view caught up with the changes it had not seen.
@@ -72,6 +74,8 @@ mod print;
 pub(crate) mod redact;
 /// The root containers a document holds, known without opening them.
 mod roots;
+/// The settings of the part a section break opens.
+mod sections;
 /// The commands that write one value over every block a selection covers.
 mod selection;
 /// A conversion applied one slice per pass of the Logic thread.

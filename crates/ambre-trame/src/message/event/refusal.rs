@@ -44,12 +44,16 @@ pub enum TrameRefusal {
     UnknownSheet(SheetName),
     /// A cell font size lies outside its range.
     FontSizeOutOfRange,
+    /// A number pattern does not read (`TRAME-425`).
+    PatternUnreadable,
     /// A filter applies to the sheet on screen only.
     FilterOffScreen,
     /// The column holds no data to filter.
     NothingToFilter,
     /// The sheet holds as many filter views as it keeps.
     TooManyFilterViews,
+    /// The sheet holds as many charts and pictures as a sheet reads.
+    TooManyFloating,
     /// A data rule applies to the sheet on screen only.
     RuleOffScreen,
     /// The data rule is of a kind this build does not store yet.
@@ -136,6 +140,9 @@ impl std::fmt::Display for TrameRefusal {
             Self::FontSizeOutOfRange => f.write_str(ambre_commands::tr!(
                 "a cell font size lies between 1 and 409 points"
             )),
+            Self::PatternUnreadable => f.write_str(ambre_commands::tr!(
+                "the pattern of the number format cannot be read"
+            )),
             Self::FilterOffScreen => f.write_str(ambre_commands::tr!(
                 "the filter applies to the sheet on screen only"
             )),
@@ -147,6 +154,9 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::RuleUnreadable => f.write_str(ambre_commands::tr!(
                 "a field of the rule cannot be read: check its values"
+            )),
+            Self::TooManyFloating => f.write_str(ambre_commands::tr!(
+                "this sheet holds no more charts: delete one first"
             )),
             Self::TooManyFilterViews => f.write_str(ambre_commands::tr!(
                 "this sheet keeps no more filter views: delete one first"

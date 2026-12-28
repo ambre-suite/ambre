@@ -163,6 +163,7 @@ pub fn main() {
     let formula_ref = RwSignal::new(String::new());
     let selection_ref = RwSignal::new(ambre_trame::ui::panel::PanelSelection::default());
     let range_bar = RwSignal::new(None);
+    let chart = RwSignal::new(None);
     let sheet_setup = RwSignal::new(None);
     let formula_text = RwSignal::new(String::new());
     let formula_action = RwSignal::new(None::<FormulaAction>);
@@ -302,6 +303,7 @@ pub fn main() {
         formula_ref,
         selection_ref,
         range_bar,
+        chart,
         sheet_setup,
         formula_text,
         formula_action,
@@ -1178,7 +1180,8 @@ pub fn main() {
 
         // Raise what the view could not show on the board.
         for message in notice_pump.take() {
-            toasts.warning(message);
+            // A key held down repeats: one toast stands for all of them.
+            toasts.raise_once(ambre_chrome::ToastKind::Warning, message);
         }
 
         // Open the shared filter popover when the canvas raised the one-shot intent
@@ -1350,6 +1353,7 @@ pub fn main() {
                             ambre_trame::ui::panel::PanelSelection::default(),
                         ),
                         range_bar: RwSignal::new(None),
+                        chart: RwSignal::new(None),
                         sheet_setup: RwSignal::new(None),
                         formula_text: ch_formula_text,
                         formula_action: ch_formula_action,

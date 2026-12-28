@@ -39,6 +39,11 @@ impl fmt::Debug for ProseCommand {
             Self::Spelling(command) => command.fmt(f),
             Self::Style(command) => command.fmt(f),
             Self::DeleteRange { anchor, focus } => fields!("DeleteRange", anchor, focus),
+            Self::JoinBlock {
+                block_id,
+                pos,
+                side,
+            } => fields!("JoinBlock", block_id, pos, side),
             Self::SplitBlock { block_id, pos } => fields!("SplitBlock", block_id, pos),
             Self::InsertBlock {
                 parent_id,
@@ -157,6 +162,11 @@ impl fmt::Debug for ProseCommand {
                 lock_aspect,
             } => fields!("ResizeImage", block_id, size, lock_aspect),
             Self::SetImageAlign { block_id, align } => fields!("SetImageAlign", block_id, align),
+            Self::SetImageWrap { block_id, wrap } => fields!("SetImageWrap", block_id, wrap),
+            Self::SetImageDistance { block_id, distance } => {
+                fields!("SetImageDistance", block_id, distance)
+            }
+            Self::SetSection { block_id, edit } => fields!("SetSection", block_id, edit),
             Self::SetImageAlt { block_id, alt } => fields!("SetImageAlt", block_id, alt),
             Self::SetImageCaption { block_id, caption } => {
                 fields!("SetImageCaption", block_id, caption)
@@ -271,6 +281,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 step,
             } => fields!("IndentSelection", anchor, focus, step),
+            Self::MoveSelection {
+                anchor,
+                focus,
+                step,
+            } => fields!("MoveSelection", anchor, focus, step),
             Self::SetDefaultFont { font } => fields!("SetDefaultFont", font),
             Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::InsertFootnote {
@@ -301,15 +316,17 @@ impl fmt::Debug for ProseCommand {
                 comment_id,
                 reply_id,
                 new_text,
-            } => texts!("EditCommentReply", comment_id, reply_id; new_text),
+                now,
+            } => texts!("EditCommentReply", comment_id, reply_id, now; new_text),
             Self::EnableTrackChanges { mode } => fields!("EnableTrackChanges", mode),
             Self::Suggestion(verdict) => f.debug_tuple("Suggestion").field(verdict).finish(),
             Self::InsertCrossRef {
                 block_id,
                 pos,
-                target_block_id,
+                target,
                 kind,
-            } => fields!("InsertCrossRef", block_id, pos, target_block_id, kind),
+            } => fields!("InsertCrossRef", block_id, pos, target, kind),
+            Self::ListRefTargets => f.write_str("ListRefTargets"),
             Self::FollowCrossRef { block_id, pos } => fields!("FollowCrossRef", block_id, pos),
             Self::UpdateCursor { pos, told } => fields!("UpdateCursor", pos, told),
             Self::Undo => f.write_str("Undo"),
@@ -343,6 +360,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::DeleteText { .. }
             | Self::Typeset(_)
             | Self::DeleteRange { .. }
+            | Self::JoinBlock { .. }
             | Self::SplitBlock { .. }
             | Self::InsertBlock { .. }
             | Self::DeleteBlock { .. }
@@ -378,6 +396,9 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::InsertPictures { .. }
             | Self::ResizeImage { .. }
             | Self::SetImageAlign { .. }
+            | Self::SetImageWrap { .. }
+            | Self::SetImageDistance { .. }
+            | Self::SetSection { .. }
             | Self::SetImageAlt { .. }
             | Self::SetImageCaption { .. }
             | Self::RetryImageLoad { .. }
@@ -409,6 +430,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionStyle { .. }
             | Self::CopyFormat { .. }
             | Self::IndentSelection { .. }
+            | Self::MoveSelection { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
             | Self::InsertFootnote { .. }
@@ -425,6 +447,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::Find(_)
             | Self::Spelling(_)
             | Self::InsertCrossRef { .. }
+            | Self::ListRefTargets
             | Self::FollowCrossRef { .. }
             | Self::Undo
             | Self::Redo
@@ -475,6 +498,7 @@ impl ProseCommand {
                 )
                 | Self::CopyRange { .. }
                 | Self::CopyPicture(..)
+                | Self::ListRefTargets
                 | Self::FollowCrossRef { .. }
                 | Self::RetryImageLoad { .. }
         ) && match self {
@@ -509,6 +533,7 @@ impl ProseCommand {
             Self::Paste { .. } => return Self::PASTE_NAME,
             Self::DeleteText { .. } => "deleting text",
             Self::DeleteRange { .. } => "deleting the selection",
+            Self::JoinBlock { .. } => "joining the blocks",
             Self::SplitBlock { .. } => "splitting the block",
             Self::InsertBlock { .. } => "inserting a block",
             Self::DeleteBlock { .. } => "deleting the block",
@@ -545,6 +570,9 @@ impl ProseCommand {
             }
             Self::ResizeImage { .. } => "resizing the picture",
             Self::SetImageAlign { .. } => "aligning the picture",
+            Self::SetImageWrap { .. } => "running the text around the picture",
+            Self::SetImageDistance { .. } => "setting the distance of the picture",
+            Self::SetSection { .. } => "setting the section",
             Self::SetImageAlt { .. } => "setting the picture's alternative text",
             Self::SetImageCaption { .. } => "setting the picture's caption",
             Self::RetryImageLoad { .. } => "asking for the picture again",
@@ -578,6 +606,7 @@ impl ProseCommand {
             Self::SetSelectionStyle { .. } => "setting a style of the document",
             Self::CopyFormat { .. } => "copying the formatting",
             Self::IndentSelection { .. } => "indenting the paragraphs",
+            Self::MoveSelection { .. } => "moving the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",
             Self::InsertFootnote { .. } => "inserting a footnote",
@@ -595,6 +624,7 @@ impl ProseCommand {
             Self::Spelling(command) => return command.name(),
             Self::Style(command) => return command.name(),
             Self::InsertCrossRef { .. } => "inserting a cross reference",
+            Self::ListRefTargets => "listing what a reference can name",
             Self::FollowCrossRef { .. } => "following the cross reference",
             Self::UpdateCursor { .. } => "moving the cursor",
             Self::Undo => "undoing",

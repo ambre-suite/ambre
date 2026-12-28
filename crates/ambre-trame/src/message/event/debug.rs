@@ -68,6 +68,7 @@ impl std::fmt::Debug for TrameEvent {
             Self::SelectRange { rect } => fields!("SelectRange", rect),
             Self::Names(names) => f.debug_tuple("Names").field(names).finish(),
             Self::NameUses { name, formulas } => fields!("NameUses", name, formulas),
+            Self::PatternTried(answer) => f.debug_tuple("PatternTried").field(answer).finish(),
             Self::MergeRejected { at } => fields!("MergeRejected", at),
             Self::SheetComments(threads) => f.debug_tuple("SheetComments").field(threads).finish(),
             Self::MergeConflictDetected {
@@ -164,6 +165,13 @@ impl std::fmt::Debug for TrameEvent {
                 .field("row", row)
                 .field("col", col)
                 .field("values", &values.len())
+                .finish(),
+            // The titles, the labels and the figures are document content.
+            Self::Floating(sheet) => f
+                .debug_struct("Floating")
+                .field("order", &sheet.order)
+                .field("changed", &sheet.changed.len())
+                .field("made", &sheet.made)
                 .finish(),
             Self::FilterViews {
                 sheet_id,

@@ -280,7 +280,7 @@ async fn mounted_with_a_panel() -> (
 
 /// The dialog of a page with a context panel holds the side of the
 /// panel. A pick docks the panel to that side and writes the side to the
-/// account (`SETTINGS-057`).
+/// account (`SETTINGS-057`, `SETTINGS-041`).
 #[wasm_bindgen_test]
 async fn the_settings_dialog_sets_the_side_of_the_panel() {
     use wasm_bindgen::JsCast as _;

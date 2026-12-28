@@ -356,10 +356,21 @@ pub const fn creation_mode() -> ambre_core::StaticKey<ambre_core::Commands> {
     crate::ui::commands::INSERT_TEXT
 }
 
-/// What a page of this application offers its user (`CHROME-696`).
+/// What a page of this application offers its user (`CHROME-696`), and why a
+/// command is off where the view last published the caret (`CHROME-727`).
 #[must_use]
-pub fn page_access() -> ambre_chrome::PageAccess {
-    ambre_chrome::PageAccess::new(crate::ui::commands::READS)
+pub fn page_access(signals: ProseSignals) -> ambre_chrome::PageAccess {
+    use crate::ui::commands::{READS, REDO, UNDO};
+    ambre_chrome::PageAccess::new(READS).with_off(Callback::new(move |id| {
+        let spent = |step| step == ambre_core::Availability::Disabled;
+        match id {
+            UNDO => spent(signals.history.get().undo)
+                .then_some(ambre_commands::words!("There is nothing to undo")),
+            REDO => spent(signals.history.get().redo)
+                .then_some(ambre_commands::words!("There is nothing to redo")),
+            _ => signals.place.get().why_off(id),
+        }
+    }))
 }
 
 /// The glyph a command of the page declares, resolved to its asset.
@@ -403,11 +414,14 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "table-header" => icondata::LuHeading,
         "picture-alt" => icondata::LuText,
         "picture-caption" => icondata::LuCaptions,
+        "block-up" => icondata::LuArrowUp,
+        "block-down" => icondata::LuArrowDown,
         "contents" => icondata::LuTableOfContents,
         "contents-numbers" => icondata::LuListOrdered,
         "table-remove" => icondata::LuTrash2,
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "footnote" => icondata::LuAsterisk,
+        "reference" => icondata::LuCornerDownRight,
         "note-delete" => icondata::LuTrash2,
         "page-header" => icondata::LuPanelTop,
         "page-footer" => icondata::LuPanelBottom,

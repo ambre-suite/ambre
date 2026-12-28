@@ -151,6 +151,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         formula_ref,
         selection_ref,
         range_bar,
+        chart: trame_chart,
         sheet_setup,
         formula_text,
         formula_action,
@@ -244,7 +245,10 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             sel_stats,
             locale: trame_locale,
             threads: RwSignal::new(Vec::new()),
-            data: trame_chrome::DataSignals::new(),
+            data: trame_chrome::DataSignals {
+                chart: trame_chart,
+                ..trame_chrome::DataSignals::new()
+            },
         };
         let toile_relay = toile_chrome::ToileRelay {
             sel_stats: sel_stats_toile,
@@ -328,7 +332,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         let commands = CommandPath {
             handler,
             current_doc,
-            access: app_root::page_access(booted),
+            access: app_root::page_access(booted, prose_signals),
             to_logic: to_logic.clone(),
             canvas: StoredValue::new_local(None),
             clipboard_paste,

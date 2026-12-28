@@ -749,7 +749,11 @@ fn a_relay_that_hides_a_snapshot_and_renumbers_is_caught() {
     assert!(author.adopt_session(ALICE, crate::test_entry(ALICE)));
     let mut cell = |row: u32| {
         author
-            .enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), "word".to_owned())
+            .handle_command(gestures::write(
+                Pos::<Row>::new(row),
+                Pos::<Col>::new(0),
+                "word",
+            ))
             .update
             .expect("an edit writes a delta")
     };

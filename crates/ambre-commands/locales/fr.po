@@ -2364,6 +2364,10 @@ msgstr "Dupliquer"
 msgid "Each member of the channel is notified of this message."
 msgstr "Chaque membre du canal est notifié de ce message."
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Edit"
+msgstr "Modifier"
+
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "{range} is protected."
 msgstr "{range} est protégée."
@@ -2385,10 +2389,6 @@ msgid "{count} protected cell kept its value."
 msgid_plural "{count} protected cells kept their value."
 msgstr[0] "{count} cellule protégée a gardé sa valeur."
 msgstr[1] "{count} cellules protégées ont gardé leur valeur."
-
-#: crates/ambre-prose/src/chrome/review.rs
-msgid "Edit"
-msgstr "Modifier"
 
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Edit message"
@@ -7726,6 +7726,10 @@ msgid "this session has no fresh sheet id; reopen the document to add a sheet"
 msgstr "cette session n'a plus d'identifiant de feuille libre ; rouvrez le document pour ajouter une feuille"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
+msgid "this sheet holds no more charts: delete one first"
+msgstr "cette feuille ne tient plus de graphique : supprimez-en un d’abord"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
 msgid "this sheet keeps no more filter views: delete one first"
 msgstr "cette feuille ne garde pas plus de vues filtrées : supprimez-en une d'abord"
 
@@ -9119,6 +9123,48 @@ msgstr "modifié"
 msgid "another range already has that name"
 msgstr "une autre plage porte déjà ce nom"
 
+msgid "Select some text first"
+msgstr "Sélectionnez d'abord du texte"
+
+msgid "Put the caret in a table first"
+msgstr "Placez d'abord le curseur dans un tableau"
+
+msgid "Put the caret in a merged cell first"
+msgstr "Placez d'abord le curseur dans une cellule fusionnée"
+
+msgid "Put the caret in a footnote first"
+msgstr "Placez d'abord le curseur dans une note de bas de page"
+
+msgid "Put the caret in a suggestion first"
+msgstr "Placez d'abord le curseur dans une suggestion"
+
+msgid "A format is copied from text, not from cells"
+msgstr "Une mise en forme se copie depuis du texte, pas depuis des cellules"
+
+msgid "Delete footnote: off while you suggest changes"
+msgstr "Supprimer la note : désactivé pendant que vous suggérez des modifications"
+
+msgid "A format is copied from text, not from a picture"
+msgstr "Une mise en forme se copie depuis du texte, pas depuis une image"
+
+msgid "A picture stands left, centred or right"
+msgstr "Une image se place à gauche, au centre ou à droite"
+
+msgid "The text of a table of contents comes from its headings"
+msgstr "Le texte d'une table des matières vient de ses titres"
+
+msgid "Put the caret in a table of contents first"
+msgstr "Placez d'abord le curseur dans une table des matières"
+
+msgid "Select a picture first"
+msgstr "Sélectionnez d'abord une image"
+
+msgid "There is nothing to undo"
+msgstr "Il n'y a rien à annuler"
+
+msgid "There is nothing to redo"
+msgstr "Il n'y a rien à rétablir"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Protect cells..."
 msgstr "Protéger des cellules..."
@@ -9233,6 +9279,94 @@ msgid_plural "{count} formulas use {name}, and will show an error."
 msgstr[0] "{count} formule utilise {name} et affichera une erreur."
 msgstr[1] "{count} formules utilisent {name} et afficheront une erreur."
 
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Insert a chart"
+msgstr "Insérer un graphique"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select the next chart"
+msgstr "Sélectionner le graphique suivant"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Bring the chart to front"
+msgstr "Mettre le graphique au premier plan"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Send the chart to back"
+msgstr "Mettre le graphique à l’arrière-plan"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Duplicate the chart"
+msgstr "Dupliquer le graphique"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Delete the chart"
+msgstr "Supprimer le graphique"
+
+#: crates/ambre-trame/src/render/chart.rs
+msgid "Others"
+msgstr "Autres"
+
+#: crates/ambre-trame/src/ui/floating/views.rs
+msgid "The cells of this chart are gone"
+msgstr "Les cellules de ce graphique ont disparu"
+
+#: crates/ambre-trame/src/ui/floating/views.rs
+msgid "No number in these cells yet"
+msgstr "Aucun nombre dans ces cellules pour l’instant"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "A newer version of Ambre draws this object"
+msgstr "Une version plus récente d’Ambre dessine cet objet"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Bars"
+msgstr "Barres"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Lines"
+msgstr "Courbes"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Area"
+msgstr "Aires"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Pie"
+msgstr "Secteurs"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Doughnut"
+msgstr "Anneau"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Scatter"
+msgstr "Nuage de points"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Combined"
+msgstr "Combiné"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Chart, {kind}: {title}."
+msgstr "Graphique, {kind} : {title}."
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Chart, {kind}."
+msgstr "Graphique, {kind}."
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Series: {series}. Points: {points}."
+msgstr "Séries : {series}. Points : {points}."
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Highest: {of}: {value}."
+msgstr "Maximum : {of} : {value}."
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Lowest: {of}: {value}."
+msgstr "Minimum : {of} : {value}."
+
 #: crates/ambre-trame/src/chrome/cond_format_panel.rs
 msgid "Add a format"
 msgstr "Ajouter une mise en forme"
@@ -9260,6 +9394,232 @@ msgstr "Choisissez un remplissage, une couleur de texte ou le gras."
 #: crates/ambre-trame/src/chrome/cond_format_panel.rs
 msgid "Save the format"
 msgstr "Enregistrer la mise en forme"
+
+#: crates/ambre-prose/src/ui/commands/notes.rs
+msgid "Cross reference"
+msgstr "Renvoi"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Cross reference: off while you suggest changes"
+msgstr "Renvoi : indisponible pendant que vous suggérez des modifications"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Its caption"
+msgstr "Sa légende"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Its text"
+msgstr "Son texte"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgctxt "reference"
+msgid "Page"
+msgstr "Page"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgctxt "reference"
+msgid "Number"
+msgstr "Numéro"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Own words"
+msgstr "Vos mots"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Figures"
+msgstr "Figures"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Picture with no caption"
+msgstr "Image sans légende"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Nothing holds \"{query}\"."
+msgstr "Rien ne contient « {query} »."
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "The document has no heading."
+msgstr "Le document n'a aucun titre."
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "The document has no picture."
+msgstr "Le document n'a aucune image."
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "The document has no note."
+msgstr "Le document n'a aucune note."
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "page {page}"
+msgstr "page {page}"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "The reference shows"
+msgstr "Le renvoi affiche"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Search a target"
+msgstr "Chercher une cible"
+
+#: crates/ambre-prose/src/chrome/ref_picker.rs
+msgid "Target of the reference"
+msgstr "Cible du renvoi"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "A screen reader says this text. Left empty, Ambre writes it from the figures."
+msgstr "Un lecteur d’écran dit ce texte. Laissé vide, Ambre l’écrit à partir des chiffres."
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Add a series"
+msgstr "Ajouter une série"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Apart"
+msgstr "Séparées"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "As the cells"
+msgstr "Comme les cellules"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Axes"
+msgstr "Axes"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Axis"
+msgstr "Axe"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Axis of {name}"
+msgstr "Axe de {name}"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Chart"
+msgstr "Graphique"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Colour of {name}"
+msgstr "Couleur de {name}"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Data"
+msgstr "Données"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Description"
+msgstr "Description"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Empty cells"
+msgstr "Cellules vides"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Format of the axis"
+msgstr "Format de l’axe"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Gap between bars"
+msgstr "Écart entre les barres"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Grid lines"
+msgstr "Quadrillage"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Joined"
+msgstr "Reliées"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Labels"
+msgstr "Étiquettes"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Legend"
+msgstr "Légende"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Look"
+msgstr "Aspect"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Main axis"
+msgstr "Axe principal"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Markers"
+msgstr "Points"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Move {name} up"
+msgstr "Monter {name}"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "No title"
+msgstr "Sans titre"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Said"
+msgstr "Texte lu"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Second axis"
+msgstr "Second axe"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Series"
+msgstr "Séries"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Series of the chart"
+msgstr "Séries du graphique"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Shape of {name}"
+msgstr "Forme de {name}"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Smoothed line"
+msgstr "Ligne lissée"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Stacked"
+msgstr "Empilées"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Step"
+msgstr "Pas"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Switch rows and columns"
+msgstr "Permuter lignes et colonnes"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Take {name} out of the chart"
+msgstr "Retirer {name} du graphique"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "The minimum stays under the maximum."
+msgstr "Le minimum reste sous le maximum."
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "The step is more than zero."
+msgstr "Le pas est supérieur à zéro."
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "True intervals"
+msgstr "Vrais intervalles"
+
+#: crates/ambre-trame/src/chrome/chart_panel.rs
+msgid "Write a number, or nothing."
+msgstr "Écrivez un nombre, ou rien."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Zero"
+msgstr "Zéro"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "{cell} holds no number, so its point is missing."
+msgstr "{cell} ne contient pas de nombre : son point manque."
 
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "For everyone"
@@ -9395,3 +9755,63 @@ msgstr "Personne d’autre ne peut le lire, pas même un propriétaire de {space
 
 msgid "No signed entry links this member"
 msgstr "Aucune entrée signée ne relie ce membre"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the pattern of the number format cannot be read"
+msgstr "le modèle du format de nombre ne peut pas être lu"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Your own pattern"
+msgstr "Votre propre modèle"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Apply"
+msgstr "Appliquer"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Two places"
+msgstr "Deux décimales"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "With a unit"
+msgstr "Avec une unité"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Brackets below zero"
+msgstr "Parenthèses sous zéro"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Number of a file"
+msgstr "Numéro de dossier"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "Type a pattern to see the result."
+msgstr "Tapez un modèle pour voir le résultat."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "{cell} shows {text}"
+msgstr "{cell} affiche {text}"
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "{cell} shows {text}. This cell holds text, so the pattern changes nothing."
+msgstr "{cell} affiche {text}. Cette cellule contient du texte, le modèle n’y change rien."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "{cell} is empty."
+msgstr "{cell} est vide."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "A quote is open. Close the text with \"."
+msgstr "Un guillemet est ouvert. Fermez le texte avec \"."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "At most three parts: above zero, below zero, zero."
+msgstr "Trois parties au plus : au-dessus de zéro, sous zéro, zéro."
+
+#: crates/ambre-trame/src/chrome/number_pattern_panel.rs
+msgid "No digit in the pattern. Write 0 or # where the number goes."
+msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Move: off while you suggest changes"
+msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"

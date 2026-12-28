@@ -67,6 +67,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RenameName { .. }
             | Self::DeleteName { .. }
             | Self::CountNameUses { .. }
+            | Self::TryPattern { .. }
             | Self::GoTo(_)
             | Self::ActivateSheet { .. }
             | Self::CreateSheet { .. }
@@ -94,8 +95,10 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::WriteValidation { .. }
             | Self::RemoveValidation { .. }
             | Self::Protection(_)
+            | Self::Floating { .. }
             | Self::AddComment { .. }
             | Self::ReplyComment { .. }
+            | Self::EditReply { .. }
             | Self::SetCommentState { .. }
             | Self::DeleteComment { .. } => ambre_bus::Traffic::Lossless,
         }
@@ -153,6 +156,7 @@ impl TrameCommand {
                 | Self::ActivateSheet { .. }
                 | Self::GoTo(_)
                 | Self::CountNameUses { .. }
+                | Self::TryPattern { .. }
                 | Self::ActivateFilterView { .. }
                 | Self::OpenTemporaryView { .. }
                 | Self::LeaveFilterView { .. }

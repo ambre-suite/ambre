@@ -44,7 +44,16 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-067` | `FRAME` | A reply MUST NOT change the replies its thread already holds. | this spec section 3 | `ambre_trame::logic::comments::tests::a_reply_appends_and_reopens_a_resolved_thread` -- the first reply reads as written; `ambre_trame::logic::comments::tests::two_replies_at_once_converge_in_one_order` -- the root reply stays first on both peers | none | verified |
 | `TRAME-FEAT-062` | `FAIL` | Given a thread the sheet no longer holds, a reply MUST change nothing. | this spec section 3 | `ambre_trame::logic::comments::tests::a_command_on_a_missing_thread_writes_nothing` -- a reply, a resolve and a delete on an unknown thread write no delta | none | verified |
 
-### 1.4 Resolve, reopen or delete a thread
+### 1.4 Correct a reply
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-FEAT-108` | `POST` | A correction MUST put the new text in place of the old one for every member, and keep no earlier text in view. | this spec section 3; `PROSE-UI-684` | `ambre_trame::logic::comments::tests::the_author_corrects_a_reply_and_it_says_so` -- both members read the new text, and an undo leaves it | none | verified |
+| `TRAME-FEAT-109` | `POST` | A corrected reply MUST carry when its author corrected it, beside when they wrote it. | this spec section 3; `PROSE-UI-684` | `ambre_trame::logic::comments::tests::the_author_corrects_a_reply_and_it_says_so` -- both stamps read, and the other reply has one | none | verified |
+| `TRAME-FEAT-110` | `FAIL` | Given another author, a blank text, the text it already holds or a reply that is gone, a correction MUST change nothing. | this spec section 3; `AUTHOR-039` | `ambre_trame::logic::comments::tests::a_correction_that_changes_nothing_writes_nothing` -- each of the four writes no delta | none | verified |
+| `TRAME-FEAT-111` | `FRAME` | A correction MUST NOT change another reply, the state of the thread, or the cell. | this spec section 3 | `ambre_trame::logic::comments::tests::the_author_corrects_a_reply_and_it_says_so` -- the thread stays resolved, the second reply and the cell as they were | none | verified |
+
+### 1.5 Resolve, reopen or delete a thread
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -52,14 +61,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-064` | `POST` | Deleting a thread MUST remove it with its replies, and leave its cell as it was. | this spec section 3 | `ambre_trame::logic::comments::tests::a_comment_whose_row_is_deleted_stays_without_a_cell` -- the delete removes the thread whole; `ambre_app::shell::trame_entries::a_thread_lives_from_its_entry_to_its_deletion` | none | verified |
 | `TRAME-FEAT-065` | `FRAME` | Resolving, reopening or deleting a thread MUST NOT change the value or the style of its cell. | this spec section 3 | `ambre_trame::logic::comments::tests::settling_a_thread_leaves_its_cell_alone` -- the cell reads the same text and weight after each of the three | none | verified |
 
-### 1.5 Open a workbook from a file
+### 1.6 Open a workbook from a file
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-FEAT-068` | `POST` | Opening a Trame file MUST show each reply it holds under the name the file gives, written by the user who opens it. | this spec section 3; `DOCFILE-024`; `AUTHOR-039` | `ambre_trame::logic::comments::tests::the_replies_of_an_opened_file_show_under_their_names_as_the_openers` -- the reply hidden after the load shows under the file's name and the opener's user | none | verified |
 | `TRAME-FEAT-069` | `FRAME` | Opening a Trame file MUST NOT send the claim of its replies to the relay, nor leave it to an undo. | this spec section 3; `DOCFILE-024` | `ambre_trame::logic::comments::tests::the_replies_of_an_opened_file_show_under_their_names_as_the_openers` -- no delta flushes, an undo keeps the reply, and a second claim writes nothing | none | verified |
 
-### 1.6 See the comments
+### 1.7 See the comments
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -73,7 +82,7 @@ status values are normative in `ambre-spec-template.md`.
   changed since the last send, so a scroll sends none.
 * **Boundary.** none of its own: a comment is document content, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 24 `verified`.
+* **Verification.** 28 `verified`.
 
 ---
 
@@ -93,8 +102,9 @@ status values are normative in `ambre-spec-template.md`.
 
 **Containers.** `comments_{sheet}`, one entry per thread under a minted thread id
 (`ambre-spec-trame-schema.md section 3`). An entry holds the anchor, the resolved flag and the reply
-list. A reply holds the same four fields as a Prose reply: the display name, the user, the stamp and
-the text (`4-Prose/features/ambre-spec-prose-comments.md section 3`).
+list. A reply holds the fields of a Prose reply: the display name, the user, the text and two
+stamps. One says when it was written, the other when it was last corrected
+(`4-Prose/features/ambre-spec-prose-comments.md section 3`).
 
 **The anchor is the key of the cell**, the pair of line elements `cells_{sheet}` keys a value with.
 A sort and a move change the order of the lines, never their elements, so the comment follows its
@@ -106,6 +116,10 @@ line places. The thread stays, listed without a cell (`TRAME-FEAT-052`).
 never with the command's payload (`TRAME-FEAT-053`). A reader shows a reply only when every write to
 it resolves to that user (`TRAME-FEAT-054`, `AUTHOR-039`).
 
+**A reply is named by its operation.** `ReplyId` is the peer and the counter of the write that made
+the reply, so a correction needs no stored id. The correction goes in the text the reply already
+holds (`TRAME-FEAT-108`).
+
 **Out of the undo history.** Every comment command commits under the comment origin, which the
 history skips, as in Prose and Toile (`TRAME-FEAT-057`). The notes an Excel import brings belong to
 its one undo step (`TRAME-IO-111`).
@@ -115,9 +129,10 @@ writer. The opener writes each again under the file's name, outside the history 
 (`TRAME-FEAT-068`, `DOCFILE-024`).
 
 **Commands** (`ambre_trame::message`): `AddComment { text, now }` on the active cell,
-`ReplyComment { thread, text, now }`, `SetCommentState { thread, state }` and
-`DeleteComment { thread }`. **Event:** `SheetComments(threads)`, every thread of the active sheet,
-each with its cell or none, its state and its readable replies.
+`ReplyComment { thread, text, now }`, `EditReply { thread, reply, text, now }`,
+`SetCommentState { thread, state }` and `DeleteComment { thread }`. **Event:**
+`SheetComments(threads)`, every thread of the active sheet, each with its cell or none, its state and
+its readable replies.
 
 **Steps, when a thread is created:**
 
@@ -171,7 +186,8 @@ field in the page. A blank text sends nothing (`TRAME-UI-224`).
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **A reply cannot be edited or deleted.** The thread is deleted whole, by anyone, as in Prose.
+* **A reply cannot be deleted alone.** The thread is deleted whole, by anyone.
+* **No screen corrects a reply yet.** The engine holds the command (`TRAME-FEAT-108`).
 * **The creation bar offers no comment yet.** It lands with its own story, which needs this one.
 * **Nothing says who may comment.** A viewer's rights over a thread are a permission question no row
   covers (`ambre-spec-membership.md`).

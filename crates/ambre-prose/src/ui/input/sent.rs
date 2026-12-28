@@ -63,6 +63,7 @@ impl Sent {
             ProseCommand::StartTypedList { .. } => Self::Barrier,
             // They add, hide or remove a block, or put the caret elsewhere.
             ProseCommand::SplitBlock { .. }
+            | ProseCommand::JoinBlock { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::InsertBlock { .. }
             | ProseCommand::DeleteBlock { .. }
@@ -78,6 +79,7 @@ impl Sent {
             | ProseCommand::InsertToc { .. }
             | ProseCommand::Paste { .. }
             | ProseCommand::InsertFootnote { .. }
+            | ProseCommand::InsertCrossRef { .. }
             | ProseCommand::DeleteFootnote { .. }
             | ProseCommand::SetHeaderEnabled { .. }
             | ProseCommand::SetFooterEnabled { .. }
@@ -114,10 +116,14 @@ impl Sent {
             | ProseCommand::UpdateTocConfig { .. }
             | ProseCommand::ResizeImage { .. }
             | ProseCommand::SetImageAlign { .. }
+            | ProseCommand::SetImageWrap { .. }
+            | ProseCommand::SetImageDistance { .. }
+            | ProseCommand::SetSection { .. }
             | ProseCommand::SetImageAlt { .. }
             | ProseCommand::SetImageCaption { .. }
             // They move a block, which keeps its id, its text and the caret.
             | ProseCommand::MoveBlock { .. }
+            | ProseCommand::MoveSelection { .. }
             | ProseCommand::IndentList { .. }
             // They size or draw a table, and keep each cell.
             | ProseCommand::ResizeTableCol { .. }
@@ -141,7 +147,6 @@ impl Sent {
             // sent meanwhile through that change (`PROSE-UI-182`).
             | ProseCommand::Find(FindCommand::ReplaceOne { .. } | FindCommand::ReplaceAll { .. })
             | ProseCommand::Spelling(SpellingCommand::CorrectSpelling { .. })
-            | ProseCommand::InsertCrossRef { .. }
             | ProseCommand::Suggestion(_)
             // They write a thread beside the text.
             | ProseCommand::AddComment { .. }
@@ -171,6 +176,7 @@ impl Sent {
             | ProseCommand::CopyPicture(..)
             | ProseCommand::Find(FindCommand::FindStart { .. } | FindCommand::FindNext | FindCommand::FindPrev | FindCommand::FindClose)
             | ProseCommand::Spelling(SpellingCommand::SuggestSpelling { .. } | SpellingCommand::IgnoreSpelling { .. } | SpellingCommand::AddToDictionary { .. })
+            | ProseCommand::ListRefTargets
             | ProseCommand::FollowCrossRef { .. }
             | ProseCommand::UpdateCursor { .. } => return None,
         })

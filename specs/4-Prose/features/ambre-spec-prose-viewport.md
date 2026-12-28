@@ -43,6 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-217` | `POST` | A flick released with speed MUST keep the column moving, each frame slower than the last, until it stops or meets an end of the column, where it MUST stop. | this spec section 3 | `ambre_prose::ui::input_tests::a_flick_slows_down_and_stops_at_the_end_of_the_column` | none | verified |
 | `PROSE-UI-218` | `FRAME` | A press, a key, a new scroll or a new finger MUST stop the motion a flick left, and the motion MUST NOT write to the document. A layout that arrives MUST NOT stop it: the pages a scroll asks for would. | derived | `ambre_prose::ui::input_tests::a_press_stops_a_flick_and_the_motion_writes_nothing` | none | verified |
 | `PROSE-UI-212` | `POST` | Revealing a block the layout in force does not carry MUST ask for its pages, then scroll to it once a layout carries it. | this spec section 2 | `ambre_prose::ui::tests::revealing_a_block_not_carried_asks_for_it_then_shows_it` | none | verified |
+| `PROSE-UI-697` | `POST` | After a move of the caret in a table cell or a header, a scroll MUST load the pages it reaches. | this spec section 2; `PROSE-UI-211` | `ambre_prose::ui::input_tests::far::a_move_in_a_cell_or_a_header_leaves_the_pages_loading` | none | verified |
 
 ### 1.3 Zoom the page
 
@@ -140,7 +141,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the scroll offset and the zoom are view state on the UI thread, where
   `UI-THREAD-004` bans a network, crypto or persistence path. `PROSE-UI-010`
   (`features/ambre-spec-prose-engine.md section 1`) keeps both out of the document.
-* **Verification.** 54 `verified`. The state rows are property tests over the column in
+* **Verification.** 55 `verified`. The state rows are property tests over the column in
   `crates/ambre-prose`, being arithmetic over a few numbers; the others are host tests of the view.
   The zoom about the pointer, the scroll bar on the page and the headings list on screen are also
   held at the wasm tier. The flick rows drive the ticks by hand, as the host does once a frame.

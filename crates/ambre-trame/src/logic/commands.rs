@@ -35,6 +35,12 @@ impl TrameState {
         }
         let before = self.before_own_edit();
         let mut outcome = self.run_command(cmd);
+        // The undo state stays the last event of an answer.
+        let undo = outcome
+            .display
+            .pop_if(|e| matches!(e, TrameEvent::UndoState { .. }));
+        self.tell_floating(&mut outcome.display);
+        outcome.display.extend(undo);
         self.after_own_edit(before, &mut outcome.display);
         outcome
     }
@@ -323,6 +329,7 @@ impl TrameState {
             }),
             TrameCommand::DeleteName { name } => self.delete_name(&name),
             TrameCommand::CountNameUses { name } => self.count_name_uses(name),
+            TrameCommand::TryPattern { pattern } => self.try_pattern(pattern),
             TrameCommand::GoTo(to) => self.go_to(&to),
             TrameCommand::ActivateSheet { sheet_id } => self.activate_sheet(&sheet_id),
             TrameCommand::CreateSheet { name } => self.create_sheet(&name),
@@ -334,6 +341,12 @@ impl TrameState {
             TrameCommand::ReplyComment { thread, text, now } => {
                 self.reply_comment(&thread, &text, now)
             }
+            TrameCommand::EditReply {
+                thread,
+                reply,
+                text,
+                now,
+            } => self.edit_reply(&thread, reply, &text, now),
             TrameCommand::SetCommentState { thread, state } => {
                 self.set_comment_state(&thread, state)
             }
@@ -476,6 +489,15 @@ impl TrameState {
                 TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
             }
             TrameCommand::Protection(write) => self.write_protection(write),
+            TrameCommand::Floating { sheet_id, write } => {
+                if sheet_id == self.active_sheet {
+                    self.write_floating(write)
+                } else {
+                    TrameOutcome::display_only(vec![TrameEvent::Error {
+                        refusal: crate::message::TrameRefusal::RuleOffScreen,
+                    }])
+                }
+            }
         }
     }
 

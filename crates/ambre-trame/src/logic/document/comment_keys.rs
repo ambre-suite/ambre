@@ -19,7 +19,7 @@ ambre_core::crdt_names! {
 }
 
 ambre_core::crdt_names! {
-    /// The keys of one reply map, the four fields a Prose reply holds
+    /// The keys of one reply map, the five fields a Prose reply holds
     /// beside its id (`TRAME-FEAT-053`).
     pub(crate) enum ReplyKey: FieldKey {
         /// The display name of the writer, or the name an imported file
@@ -30,6 +30,9 @@ ambre_core::crdt_names! {
         User = "user_id",
         /// The writer's clock, an `i64`.
         Created = "created_at",
+        /// The writer's clock at the last correction, an `i64`. Absent until
+        /// there is one (`TRAME-FEAT-109`).
+        Edited = "edited_at",
         /// The body, a text container.
         Text = "text",
     }

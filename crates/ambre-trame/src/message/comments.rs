@@ -24,16 +24,42 @@ pub struct CellThread {
     pub replies: Vec<CellReply>,
 }
 
+/// The name a command gives one reply of a thread: the operation that wrote
+/// it. A reply above it that goes or comes leaves the name as it is.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct ReplyId {
+    pub peer: ambre_core::PeerId,
+    pub counter: ambre_core::OpCounter,
+}
+
+ambre_core::define_flag! {
+    /// Whether the user of this sheet wrote a reply, so may correct it
+    /// (`TRAME-FEAT-108`).
+    pub enum ReplyOwner {
+        /// Another member wrote it.
+        Another,
+        /// The user of this sheet wrote it.
+        Me,
+    }
+}
+
 /// One reply of a thread, stamped by the engine from the session that wrote
 /// it (`TRAME-FEAT-053`).
 #[derive(Clone, PartialEq, Eq)]
 pub struct CellReply {
+    /// What a correction names it by.
+    pub id: ReplyId,
     /// The display name the session or the imported file gave, if any.
     pub author: Option<Validated<DisplayName>>,
     /// The user every write to the reply resolves to.
     pub user: Id<User>,
+    /// Whether that user is the one of this sheet.
+    pub owner: ReplyOwner,
     /// The writer's clock, shown and never used to order.
     pub created_at: Instant<Authored>,
+    /// When the author corrected the text last, `None` when they never did
+    /// (`TRAME-FEAT-109`).
+    pub edited_at: Option<Instant<Authored>>,
     /// The body.
     pub text: String,
 }
@@ -42,9 +68,12 @@ pub struct CellReply {
 impl fmt::Debug for CellReply {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("CellReply")
+            .field("id", &self.id)
             .field("author", &self.author)
             .field("user", &self.user)
+            .field("owner", &self.owner)
             .field("created_at", &self.created_at)
+            .field("edited_at", &self.edited_at)
             .field("text", &ambre_core::RedactedChars::of(&self.text))
             .finish()
     }

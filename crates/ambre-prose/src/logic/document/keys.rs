@@ -265,6 +265,30 @@ ambre_core::crdt_names! {
         ImageAlign = "align",
         /// The address the media flow gave an image's bytes.
         ContentHash = "content_hash",
+        /// Where the text runs around an image: `side`, beside it. Absent, or a
+        /// word no build knows, reads as alone on its lines (`PROSE-186`).
+        ImageWrap = "wr",
+        /// The distance between an image and the text beside it, in points.
+        ImageDistance = "wd",
+        /// The sheet of the part a section break opens: its two sides in
+        /// millimetres, as `297x210`.
+        Sheet = "sheet",
+        /// The margins of the part, in millimetres.
+        MarginTop = "mt",
+        MarginBottom = "mb",
+        MarginLeft = "ml",
+        MarginRight = "mr",
+        /// Whether the part draws its own bands, not those of the part before.
+        OwnBands = "ob",
+        /// Whether the first page of the part has bands of its own.
+        OwnFirstPage = "fp",
+        /// The number of the first page of the part.
+        NumStart = "ns",
+        /// The four band registers of the part, each keyed by [`BandKey`].
+        Header = "header",
+        Footer = "footer",
+        HeaderFirst = "header_first",
+        FooterFirst = "footer_first",
     }
 }
 
@@ -332,6 +356,9 @@ ambre_core::crdt_names! {
         Author = "author",
         User = "user_id",
         Created = "created_at",
+        /// When its author last corrected it, absent until then
+        /// (`PROSE-FEAT-514`).
+        Edited = "edited_at",
         /// The reply's body, a text container.
         Text = "text",
     }

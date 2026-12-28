@@ -4,6 +4,7 @@ use super::shape::ANY;
 use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{FilterRecord, FilterViewRecord};
+use crate::logic::floating::Corner;
 use crate::logic::following::FollowingRange;
 use crate::logic::protections::ProtectionRecord;
 use crate::logic::styles::StyleRecord;
@@ -12,7 +13,7 @@ use crate::message::{
     BorderLine, BorderPen, Borders, CellFormat, CellHAlign, CellStyle, CellVAlign, FilterKind,
     FilterOp,
 };
-use ambre_core::Rgb;
+use ambre_core::{Doc, Point, Px, Rgb, Size};
 
 /// The `postcard` layout of each binary register, as the encoding of one
 /// canonical value.
@@ -198,6 +199,31 @@ pub(super) fn postcard_layouts() -> Vec<(String, String)> {
             author: user(1),
             allowed: vec![user(2)],
             description: "d".to_owned(),
+        }),
+    ));
+    layouts.push((
+        format!("floating_{ANY}/{ANY}/anchor"),
+        hex_of(&Corner {
+            cell: FollowingRange::read("c"),
+            inset: Point::new(Px::<Doc>::new(1.0), Px::<Doc>::new(2.0)),
+            at: Point::new(Px::<Doc>::new(3.0), Px::<Doc>::new(4.0)),
+        }),
+    ));
+    layouts.push((
+        format!("floating_{ANY}/{ANY}/size"),
+        hex_of(&Size::new(Px::<Doc>::new(5.0), Px::<Doc>::new(6.0))),
+    ));
+    layouts.push((
+        format!("floating_{ANY}/{ANY}/solid"),
+        hex_of(&ambre_chart::Solid {
+            bars: ambre_chart::SolidBar::Cone,
+            tilt: ambre_core::Bounded::new(15),
+            turn: ambre_core::Bounded::new(20),
+            perspective: ambre_core::Bounded::new(30),
+            height: ambre_core::Bounded::new(50),
+            depth: ambre_core::Bounded::new(100),
+            gap: ambre_core::Bounded::new(150),
+            angles: ambre_chart::SolidAngles::default(),
         }),
     ));
     layouts.extend(
