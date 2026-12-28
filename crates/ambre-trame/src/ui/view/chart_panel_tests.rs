@@ -166,7 +166,7 @@ fn a_chart_of_another_sheet_keeps_reading_it() {
     assert_eq!(chart.source.as_ref().map(|s| s.sheet.clone()), Some(home));
 }
 
-/// `TRAME-UI-337`: a series goes up, leaves the chart and comes back.
+/// `TRAME-UI-321`: a series goes up, leaves the chart and comes back.
 #[test]
 fn a_series_goes_up_leaves_and_comes_back() {
     let (mut wired, _) = Wired::paneled();
@@ -194,7 +194,7 @@ fn a_series_goes_up_leaves_and_comes_back() {
     assert_eq!(panel.shown().count(), end + 1, "then the next line");
 }
 
-/// `TRAME-UI-337`: the last series of a chart stays.
+/// `TRAME-UI-321`: the last series of a chart stays.
 #[test]
 fn the_last_series_of_a_chart_stays() {
     let (mut wired, mut panel) = Wired::paneled();
@@ -233,7 +233,7 @@ fn markers_and_curves_go_to_each_series_at_once() {
     assert_eq!(looks(&wired.panel()), looks(&plain), "one step for all");
 }
 
-/// `TRAME-UI-336`: a format of the panel is stored as its code, and the
+/// `TRAME-UI-320`: a format of the panel is stored as its code, and the
 /// panel knows it again.
 #[test]
 fn a_format_of_the_panel_reads_back() {

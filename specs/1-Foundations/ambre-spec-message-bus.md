@@ -123,8 +123,8 @@ is what a full queue means.
 
 * **Budget.** two rows of `ambre-spec-budgets.md section 1`: the queue send and receive at
   < 1 us, and the Logic to Sync `postMessage` hop at < 1 ms. Neither is measured.
-* **Boundary.** none of its own. The bus carries plaintext and reaches no relay: every byte that
-  leaves does so through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
+* **Boundary.** none of its own. The bus carries plaintext and reaches no relay: a byte
+  leaves through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
   worker hop itself is the accepted internal boundary of `ambre-spec-zero-knowledge.md`.
 * **Verification.** 52 `verified`, 16 `unimplemented`. Host tests drive the Logic dispatcher: a
   role, a service round trip, the lossy gate, a full queue and a resend. Native views drive the
