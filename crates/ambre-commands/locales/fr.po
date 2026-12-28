@@ -98,6 +98,10 @@ msgstr "Comme la diapositive en cours"
 msgid "Condition"
 msgstr "Condition"
 
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "contains"
+msgstr "contient"
+
 #: crates/ambre-trame/src/chrome/formula_bar.rs
 msgid "Content of the cell"
 msgstr "Contenu de la cellule"
@@ -106,9 +110,41 @@ msgstr "Contenu de la cellule"
 msgid "Copy a format first"
 msgstr "Copiez d'abord une mise en forme"
 
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "does not contain"
+msgstr "ne contient pas"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Draw a slide of the presentation"
 msgstr "Dessiner une diapositive de la présentation"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "equals"
+msgstr "est égal à"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "greater or equal"
+msgstr "est supérieur ou égal à"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "greater than"
+msgstr "est supérieur à"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "is empty"
+msgstr "est vide"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "is not empty"
+msgstr "n'est pas vide"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "less or equal"
+msgstr "est inférieur ou égal à"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "less than"
+msgstr "est inférieur à"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Makes one note of each line"
@@ -130,6 +166,10 @@ msgstr "Aucune ligne ni colonne n'est figée"
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "no selected cell is merged"
 msgstr "aucune cellule sélectionnée n'est fusionnée"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "not equals"
+msgstr "est différent de"
 
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "Nothing to paste: no text and no picture was found."
@@ -279,6 +319,10 @@ msgstr "Ordre de tri"
 msgid "Spread out"
 msgstr "Répartis"
 
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "starts with"
+msgstr "commence par"
+
 #: crates/ambre-trame/src/ui/why_off.rs
 msgid "The cell holds no link"
 msgstr "La cellule ne contient aucun lien"
@@ -315,7 +359,7 @@ msgstr "La sélection n'est pas verrouillée"
 msgid "The shapes do not overlap"
 msgstr "Les formes ne se chevauchent pas"
 
-#: crates/ambre-trame/src/ui/why_off.rs
+#: crates/ambre-trame/src/chrome/icons.rs
 msgid "The sheet has no filter"
 msgstr "La feuille n'a pas de filtre"
 

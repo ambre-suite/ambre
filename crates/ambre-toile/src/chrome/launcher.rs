@@ -32,13 +32,16 @@ pub fn page_access(reads: Reads) -> ambre_chrome::PageAccess {
     ambre_chrome::PageAccess::new(crate::ui::commands::READS)
         .with_off(Callback::new(move |id| why_off(reads, id)))
         .with_current(Callback::new(move |id| {
-            Checked::from_bool(match id {
+            Some(Checked::from_bool(match id {
                 menu_bar::ZOOM_RESET => reads.zoom.get() == Scale::ONE,
                 id if arrow::LINES.contains(&id) => {
                     (reads.scope).with(|scope| scope.wire.is_some_and(|wire| wire.holds(id)))
                 }
-                id => palette::command_for_tool(reads.tool.get()) == Some(id),
-            })
+                id if palette::TOOL_COMMANDS.contains(&id) => {
+                    palette::command_for_tool(reads.tool.get()) == Some(id)
+                }
+                _ => return None,
+            }))
         }))
 }
 

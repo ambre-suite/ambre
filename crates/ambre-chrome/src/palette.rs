@@ -240,7 +240,7 @@ struct Drawn {
     off: Option<TitleWords>,
     /// Whether the document already holds the choice the command gives
     /// (`CHROME-733`).
-    current: crate::menu::Checked,
+    current: Option<crate::menu::Checked>,
 }
 
 /// What a drawn row runs once chosen.
@@ -335,7 +335,7 @@ pub fn CommandPalette(
             home: None,
             chord: None,
             off: None,
-            current: crate::menu::Checked::Off,
+            current: None,
         });
         self::rows(&entries, table, &counted, shell, &query, &crate::language())
             .into_iter()
@@ -356,7 +356,7 @@ pub fn CommandPalette(
                     home: None,
                     chord: None,
                     off: None,
-                    current: crate::menu::Checked::Off,
+                    current: None,
                 },
                 PaletteRow::Command(c) => Drawn {
                     chosen: Chosen::Command(c.id),
@@ -378,7 +378,7 @@ pub fn CommandPalette(
                     home: Some(row.home()),
                     chord: row.chord().map(Chip::Chord),
                     off: None,
-                    current: crate::menu::Checked::Off,
+                    current: None,
                 },
             })
             .chain(find)
@@ -486,9 +486,9 @@ pub fn CommandPalette(
                             .map(|(i, row)| {
                                 let i = Pos::<PaletteLine>::from_usize(i);
                                 let Drawn { chosen, label, hint, icon, home, chord, off, current } = row;
-                                let current = current == crate::menu::Checked::On;
                                 // The mark takes the slot of the icon.
-                                let icon = if current { Some(icondata::LuCheck) } else { icon };
+                                let held = current == Some(crate::menu::Checked::On);
+                                let icon = if held { Some(icondata::LuCheck) } else { icon };
                                 view! {
                                     <li
                                         class="ambre-palette-row"
@@ -496,7 +496,7 @@ pub fn CommandPalette(
                                         class:off=off.is_some()
                                         role="option"
                                         aria-disabled=off.map(|_| "true")
-                                        aria-checked=current.then_some("true")
+                                        aria-checked=current.map(crate::menu::Checked::aria)
                                         aria-selected=move || {
                                             crate::menu::Selected::from_bool(focused.get() == i).aria()
                                         }

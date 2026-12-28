@@ -95,6 +95,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-241` | `OBS` | The sort and filter section MUST list each view of the sheet on one line that opens it, or leaves it when open. A name typed under the list MUST save what the sheet shows, and a blank one MUST save nothing. | this spec section 3 | `ambre_trame::ui::data_forms::tests::the_view_list_opens_leaves_and_saves`; `ambre_trame::ui::view_form_state::tests::a_press_opens_or_leaves_and_a_name_saves` | none | verified |
 | `TRAME-UI-244` | `OBS` | While this reader has a filter view open, a bar over the grid MUST name the view, act on it, and offer a labelled Leave that shows the shared filter again. With no view open, no bar MUST show. | this spec section 4; `TRAME-FEAT-087` | `ambre_trame::ui::data_forms::tests::the_bar_names_the_open_view_and_leaves_it`; `ambre_trame::tests::chrome_ui::the_view_bar_names_the_open_view_and_leaves_it` -- wasm tier, a saved view, its menu, Leave, then no view; `ambre_app::shell::trame_entries::a_user_filters_for_their_eyes_alone` -- wasm tier, a temporary one saved for everyone | none | verified |
 | `TRAME-UI-328` | `OBS` | The filter popover MUST offer the filter for everyone, or for this user alone. A user who cannot write MUST see the second alone. | this spec section 4; `TRAME-FEAT-098` | `ambre_trame::ui::filter_form_state::tests::a_filter_goes_to_everyone_or_to_this_user`; `ambre_app::shell::trame_entries::a_user_filters_for_their_eyes_alone` -- wasm tier, a writer then a reader | none | verified |
+| `TRAME-UI-356` | `OBS` | The operators of a condition MUST read in the language of the interface. | this spec section 4; `SETTINGS-074` | `ambre_trame::tests::chrome_forms::the_operators_of_a_condition_speak_the_language_of_the_page` -- wasm tier, the page in French | none | verified |
 | `TRAME-UI-329` | `OBS` | The list of views MUST rename a view in its place. A blank name, or a view deleted meanwhile, MUST keep the field open and say so. | this spec section 4; `TRAME-FEAT-090`; `CHROME-695` | `ambre_trame::ui::view_form_state::tests::a_view_is_renamed_in_its_place`; `::a_blank_name_keeps_the_field_open`; `::a_deleted_view_keeps_what_the_user_typed`; `ambre_app::shell::trame_entries::a_user_filters_for_their_eyes_alone` -- wasm tier | none | verified |
 | `TRAME-UI-245` | `OBS` | While this reader has a filter view open, the header strips MUST draw on the grey ground of the grid lines, and the headers of the active cell MUST keep their accent tint. | this spec section 4 | `ambre_trame::ui::renderer::tests::an_open_view_greys_the_headers_and_keeps_the_active_tint` | none | verified |
 
@@ -102,7 +103,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 49 `verified`, 4 `unimplemented`. The definition is one register, so a
+* **Verification.** 50 `verified`, 4 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.

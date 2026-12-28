@@ -339,6 +339,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 trame_chrome::Reads {
                     place: trame_place,
                     history: trame_toggles,
+                    filter: filter_active,
                     setup: sheet_setup,
                     style: style_state,
                 },

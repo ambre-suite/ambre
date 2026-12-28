@@ -9,9 +9,9 @@ use ambre_commands::{TitleWords, words};
 use ambre_core::index::Len;
 use ambre_core::{Commands, StaticKey};
 
-use super::commands::{self as c, SheetFilter};
+use super::commands as c;
 use crate::message::{FrozenPane, Merge};
-use crate::ui::grid::{MenuLink, SelKind};
+use crate::ui::grid::MenuLink;
 use crate::{Col, Row};
 
 const NO_TWO_CELLS: TitleWords = words!("Select two cells or more first");
@@ -22,7 +22,6 @@ const NO_LINK: TitleWords = words!("The cell holds no link");
 const NO_WEB_ADDRESS: TitleWords = words!("The link of the cell opens no page");
 const NO_STORED_LINK: TitleWords = words!("The link of the cell is its text");
 const NO_FROZEN: TitleWords = words!("No row or column is frozen");
-const NO_FILTER: TitleWords = words!("The sheet has no filter");
 const NO_CHART: TitleWords = words!("The sheet holds no chart");
 const NO_OTHER_CHART: TitleWords = words!("The sheet holds no other chart");
 const NO_SELECTED_CHART: TitleWords = words!("Select a chart first");
@@ -43,9 +42,7 @@ pub enum Charts {
 /// What the commands of the sheet depend on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Place {
-    /// Cells, or a band of whole columns or rows.
-    pub kind: SelKind,
-    /// The rows of the rectangle a merge joins.
+    /// The rows of the rectangle a merge joins. A whole column has them all.
     pub rows: Len<Row>,
     /// Its columns.
     pub cols: Len<Col>,
@@ -55,7 +52,6 @@ pub struct Place {
     pub merged: Merge,
     /// What the link of the active cell allows.
     pub link: MenuLink,
-    pub filter: SheetFilter,
     pub frozen: FrozenPane,
     pub charts: Charts,
 }
@@ -63,13 +59,11 @@ pub struct Place {
 impl Default for Place {
     fn default() -> Self {
         Self {
-            kind: SelKind::Cells,
             rows: Len::ONE,
             cols: Len::ONE,
             sorted: Len::ONE,
             merged: Merge::Single,
             link: MenuLink::None,
-            filter: SheetFilter::Unfiltered,
             frozen: FrozenPane::NONE,
             charts: Charts::None,
         }
@@ -80,21 +74,19 @@ impl Place {
     /// Why `id` cannot run here, and `None` for a command that runs.
     #[must_use]
     pub fn why_off(self, id: StaticKey<Commands>) -> Option<TitleWords> {
-        // The engine alone knows the cells a band holds.
-        let cells = self.kind == SelKind::Cells;
         let lone_row = self.rows == Len::ONE;
         let lone_col = self.cols == Len::ONE;
         match id {
-            c::MERGE => (cells && lone_row && lone_col).then_some(NO_TWO_CELLS),
-            c::MERGE_ACROSS => (cells && lone_col).then_some(NO_TWO_COLUMNS),
-            c::MERGE_DOWN => (cells && lone_row).then_some(NO_TWO_ROWS),
+            c::MERGE => (lone_row && lone_col).then_some(NO_TWO_CELLS),
+            c::MERGE_ACROSS => lone_col.then_some(NO_TWO_COLUMNS),
+            c::MERGE_DOWN => lone_row.then_some(NO_TWO_ROWS),
             // The view holds the merges in view alone, so a range stays on
             // and the engine answers for it.
             c::UNMERGE => {
-                (cells && lone_row && lone_col && self.merged == Merge::Single).then_some(NO_MERGE)
+                (lone_row && lone_col && self.merged == Merge::Single).then_some(NO_MERGE)
             }
             c::SORT_RANGE_ASC | c::SORT_RANGE_DESC => {
-                (self.kind != SelKind::Cols && self.sorted == Len::ONE).then_some(NO_TWO_ROWS)
+                (self.sorted == Len::ONE).then_some(NO_TWO_ROWS)
             }
             c::OPEN_LINK => match self.link {
                 MenuLink::None => Some(NO_LINK),
@@ -107,7 +99,6 @@ impl Place {
                 MenuLink::Unopenable | MenuLink::Stored => None,
             },
             c::UNFREEZE => self.frozen.is_none().then_some(NO_FROZEN),
-            c::CLEAR_FILTER => (!self.filter.is_filtered()).then_some(NO_FILTER),
             c::NEXT_CHART => match self.charts {
                 Charts::None => Some(NO_CHART),
                 Charts::Lone => Some(NO_OTHER_CHART),

@@ -34,8 +34,9 @@ pub struct PageAccess {
 /// for one that runs.
 pub type WhyOff = Callback<StaticKey<Commands>, Option<TitleWords>>;
 
-/// Whether a command gives a choice the document already holds.
-pub type IsCurrent = Callback<StaticKey<Commands>, crate::menu::Checked>;
+/// Whether a command gives a choice the document already holds, and `None`
+/// for a command that gives no choice.
+pub type IsCurrent = Callback<StaticKey<Commands>, Option<crate::menu::Checked>>;
 
 impl PageAccess {
     /// The access of a page whose application names in `reads` its commands
@@ -78,12 +79,11 @@ impl PageAccess {
         }
     }
 
-    /// Whether the command `id` gives a choice the document already holds. It
-    /// tracks what the answer reads.
+    /// Whether the command `id` gives a choice the document already holds, and
+    /// `None` for one that gives no choice. It tracks what the answer reads.
     #[must_use]
-    pub fn current(self, id: StaticKey<Commands>) -> crate::menu::Checked {
-        self.current
-            .map_or(crate::menu::Checked::Off, |current| current.run(id))
+    pub fn current(self, id: StaticKey<Commands>) -> Option<crate::menu::Checked> {
+        self.current.and_then(|current| current.run(id))
     }
 
     /// The access of the page that holds the current component.

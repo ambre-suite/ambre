@@ -120,27 +120,11 @@ async fn open(kind: Kind, state: State) -> Page {
 type Known = Gap<(State, Kind)>;
 
 /// The controls that do nothing and must not. The list only shrinks.
-const GAPS: &[Known] = &[
-    Gap {
-        cause: "a merge reads the first cell of a band alone, until the band is repaired",
-        at: |(state, kind)| state != State::Reader && matches!(kind, Kind::Column | Kind::Row),
-        controls: &[
-            "ambre-palette-row \"Merge cells\"",
-            "ambre-palette-row \"Merge horizontally\"",
-            "ambre-palette-row \"Merge vertically\"",
-        ],
-    },
-    Gap {
-        cause: "the same, whose first cells of the whole sheet are one row",
-        at: |(state, kind)| state != State::Reader && kind == Kind::Sheet,
-        controls: &["ambre-palette-row \"Merge vertically\""],
-    },
-    Gap {
-        cause: "the menu of a row holds no command a reader runs, so no menu opens",
-        at: |at| at == (State::Reader, Kind::Row),
-        controls: &["chord Menu"],
-    },
-];
+const GAPS: &[Known] = &[Gap {
+    cause: "the menu of a row holds no command a reader runs, so no menu opens",
+    at: |at| at == (State::Reader, Kind::Row),
+    controls: &["chord Menu"],
+}];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so.

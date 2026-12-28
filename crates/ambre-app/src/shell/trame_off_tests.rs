@@ -19,7 +19,7 @@ async fn said(page: &mut Page, label: &str) -> String {
     said
 }
 
-/// `TRAME-UI-342`, `TRAME-UI-343`, `TRAME-UI-344`: on one bare cell the
+/// `TRAME-UI-351`, `TRAME-UI-352`, `TRAME-UI-353`: on one bare cell the
 /// palette says what each command waits for, and nothing is written.
 #[wasm_bindgen_test]
 async fn one_bare_cell_says_what_each_command_waits_for() {
@@ -47,7 +47,7 @@ async fn one_bare_cell_says_what_each_command_waits_for() {
     assert!(page.writes().is_empty());
 }
 
-/// `TRAME-UI-343`: the menu of a cell shows the sort off, and a range brings
+/// `TRAME-UI-352`: the menu of a cell shows the sort off, and a range brings
 /// it back.
 #[wasm_bindgen_test]
 async fn a_range_brings_the_sort_and_the_merge_back() {
@@ -73,7 +73,7 @@ async fn the_chord_of_a_sort_on_one_cell_says_why() {
     assert_eq!(page.column(0, 3), ["3", "1", "2"]);
 }
 
-/// `TRAME-UI-345`: the button that posts a comment waits for its words.
+/// `TRAME-UI-354`: the button that posts a comment waits for its words.
 #[wasm_bindgen_test]
 async fn an_empty_comment_is_not_posted() {
     let mut page = Page::with(COLUMN).await;
@@ -84,7 +84,7 @@ async fn an_empty_comment_is_not_posted() {
     assert!(!page.el(post).has_attribute("disabled"));
 }
 
-/// `TRAME-UI-346`: the palette checks the paper the sheet has, and the mark
+/// `TRAME-UI-355`: the palette checks the paper the sheet has, and the mark
 /// follows a choice.
 #[wasm_bindgen_test]
 async fn the_palette_checks_the_page_setup_the_sheet_has() {
@@ -98,6 +98,16 @@ async fn the_palette_checks_the_page_setup_the_sheet_has() {
     };
     let mut page = Page::open().await;
     assert_eq!(checked(&mut page).await, ["Page setup: A4 paper"]);
+    page.press_key("k", ModifierKeys::PRIMARY).await;
+    let marks = async |page: &mut Page, query: &str| {
+        page.type_in(".ambre-palette-query", query).await;
+        page.el(".ambre-palette-row").get_attribute("aria-checked")
+    };
+    // Another choice says no, and a command that gives none says nothing.
+    assert_eq!(marks(&mut page, "A3 paper").await.as_deref(), Some("false"));
+    assert_eq!(marks(&mut page, "Bold").await, None);
+    let query = page.el(".ambre-palette-query");
+    page.press_key_on(&query, "Escape", NONE).await;
     page.choose_in_palette("Page setup: A3 paper").await;
     assert_eq!(checked(&mut page).await, ["Page setup: A3 paper"]);
 }

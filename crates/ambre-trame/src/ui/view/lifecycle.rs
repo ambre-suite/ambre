@@ -335,22 +335,17 @@ impl TrameView {
     }
 
     /// What the commands of the sheet depend on now (`CHROME-727`).
-    #[cfg(any(target_arch = "wasm32", test))]
+    #[cfg(target_arch = "wasm32")]
     pub(super) fn place(&self) -> crate::ui::why_off::Place {
         let selection = &self.state.selection;
         let live = selection.selected().every_cell();
         let sorted = (selection.rects()).fold(live, CellRect::union);
         crate::ui::why_off::Place {
-            kind: selection.kind,
             rows: live.row_count(),
             cols: live.col_count(),
             sorted: sorted.row_count(),
             merged: self.active_merge(),
             link: self.menu_link(),
-            filter: match self.state.filtered_col {
-                Some(_) => crate::ui::commands::SheetFilter::Filtered,
-                None => crate::ui::commands::SheetFilter::Unfiltered,
-            },
             frozen: self.state.frozen,
             charts: self.state.floating.charts(),
         }
