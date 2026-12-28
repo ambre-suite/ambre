@@ -78,6 +78,15 @@ fn threads(state: &TrameState) -> Vec<CellThread> {
     state.threads_of(&state.active_sheet.clone(), &state.index)
 }
 
+/// What two members share of `threads`: all but which replies are theirs.
+fn shared(threads: &[CellThread]) -> Vec<CellThread> {
+    let mut threads = threads.to_vec();
+    for reply in threads.iter_mut().flat_map(|t| &mut t.replies) {
+        reply.owner = ReplyOwner::Another;
+    }
+    threads
+}
+
 /// The cell of the one thread of `state`.
 fn the_cell(state: &TrameState) -> Option<CellPos> {
     let all = threads(state);
@@ -259,7 +268,7 @@ fn two_peers_commenting_on_one_cell_keep_two_threads() {
     a.apply_remote(&from_b);
     b.apply_remote(&from_a);
     let (on_a, on_b) = (threads(&a), threads(&b));
-    assert_eq!(on_a, on_b);
+    assert_eq!(shared(&on_a), shared(&on_b));
     assert_eq!(on_a.len(), 2);
     assert!(on_a.iter().all(|t| t.at == Some(cell(1, 1))));
 }
@@ -288,7 +297,7 @@ fn two_replies_at_once_converge_in_one_order() {
     a.apply_remote(&from_b);
     b.apply_remote(&from_a);
     let (on_a, on_b) = (threads(&a), threads(&b));
-    assert_eq!(on_a, on_b);
+    assert_eq!(shared(&on_a), shared(&on_b));
     let mut seen = bodies(&on_a[0]);
     assert_eq!(seen.remove(0), "root");
     seen.sort_unstable();
@@ -478,4 +487,84 @@ fn the_replies_of_an_opened_file_show_under_their_names_as_the_openers() {
     );
     opener.handle_command(TrameCommand::Undo);
     assert_eq!(bodies(&threads(&opener)[0]), ["from the file"]);
+}
+
+/// Ask for `text` in place of the first reply of the one thread of `state`.
+fn correct(state: &mut TrameState, text: &str) -> Option<Payload<ambre_core::DeltaBytes>> {
+    let thread = threads(state).remove(0);
+    state
+        .handle_command(TrameCommand::EditReply {
+            thread: thread.id,
+            reply: thread.replies[0].id,
+            text: text.to_owned(),
+            now: Instant::<Authored>::from_i64(5_000),
+        })
+        .update
+}
+
+/// `TRAME-FEAT-108`, `TRAME-FEAT-109`, `TRAME-FEAT-111`: the author corrects a reply. Both
+/// members read the new text and when it was corrected, under the first stamp.
+/// The thread stays resolved, the second reply as it was, and no undo takes
+/// the correction back.
+#[test]
+fn the_author_corrects_a_reply_and_it_says_so() {
+    let mut a = workbook(Id::<User>::mint(), "Ada");
+    let mut b = workbook(Id::<User>::mint(), "Bob");
+    type_in(&mut a, 0, 0, "x");
+    comment(&mut a, 0, 0, "tipo");
+    let id = threads(&a)[0].id.clone();
+    a.handle_command(TrameCommand::ReplyComment {
+        thread: id.clone(),
+        text: "second".to_owned(),
+        now: Instant::<Authored>::from_i64(2_000),
+    });
+    a.handle_command(TrameCommand::SetCommentState {
+        thread: id,
+        state: ThreadState::Resolved,
+    });
+    join(&mut a, &mut b);
+    assert_eq!(threads(&a)[0].replies[0].owner, ReplyOwner::Me);
+    assert_eq!(threads(&b)[0].replies[0].owner, ReplyOwner::Another);
+    let delta = correct(&mut a, "typo").expect("the author writes");
+    b.apply_remote(&delta);
+    assert_eq!(shared(&threads(&a)), shared(&threads(&b)));
+    a.handle_command(TrameCommand::Undo);
+    let thread = threads(&a).remove(0);
+    assert_eq!(bodies(&thread), ["typo", "second"]);
+    assert_eq!(thread.state, ThreadState::Resolved);
+    let [first, second] = &thread.replies[..] else {
+        panic!("two replies");
+    };
+    assert_eq!(first.created_at, Instant::<Authored>::from_i64(1_000));
+    assert_eq!(first.edited_at, Some(Instant::<Authored>::from_i64(5_000)));
+    assert_eq!(second.edited_at, None);
+    assert_eq!(b.cell_text(cell(0, 0)), "x");
+}
+
+/// `TRAME-FEAT-110`: another member, a blank text, the same text and a reply
+/// that is gone write nothing, and the reply never says it was corrected.
+#[test]
+fn a_correction_that_changes_nothing_writes_nothing() {
+    let mut a = workbook(Id::<User>::mint(), "Ada");
+    let mut b = workbook(Id::<User>::mint(), "Bob");
+    comment(&mut a, 0, 0, "mine");
+    join(&mut a, &mut b);
+    assert!(correct(&mut b, "yours").is_none());
+    for text in ["", "  \n", "mine"] {
+        assert!(correct(&mut a, text).is_none(), "{text:?}");
+    }
+    let thread = threads(&a).remove(0);
+    let gone = ReplyId {
+        peer: PeerId::new(7),
+        counter: ambre_core::OpCounter::new(0),
+    };
+    let outcome = a.handle_command(TrameCommand::EditReply {
+        thread: thread.id,
+        reply: gone,
+        text: "ghost".to_owned(),
+        now: Instant::<Authored>::from_i64(5_000),
+    });
+    assert!(outcome.update.is_none());
+    assert_eq!(threads(&a)[0].replies[0].edited_at, None);
+    assert_eq!(bodies(&threads(&a)[0]), ["mine"]);
 }
