@@ -71,7 +71,7 @@ fn names(drawing: &Drawing, words: &impl ChartWords) -> Vec<(Validated<ChartText
             })
             .collect();
     }
-    let slices = drawing.sliced().into_iter().enumerate();
+    let slices = super::disc::sliced(drawing).into_iter().enumerate();
     let named = slices.filter_map(|(at, place)| {
         Some((
             label_of(drawing, place)?,

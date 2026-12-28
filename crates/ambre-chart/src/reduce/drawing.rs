@@ -90,17 +90,6 @@ pub struct Drawing {
 }
 
 impl Drawing {
-    /// The places with a slice of their own in a pie or in a ring, in order.
-    /// The rank of one here is its colour, so a label keeps one colour through
-    /// every ring (`CHART-059`).
-    pub(crate) fn sliced(&self) -> Vec<Pos<Place>> {
-        let marks = self.series.iter().flat_map(|series| &series.runs).flatten();
-        let mut places: Vec<_> = marks.map(|mark| mark.place).collect();
-        places.sort_unstable();
-        places.dedup();
-        places
-    }
-
     /// Why there is nothing to draw, `None` when a mark is drawn.
     #[must_use]
     pub fn blank(&self) -> Option<Blank> {

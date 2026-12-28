@@ -77,7 +77,7 @@ pub(super) fn lay(
         0.0
     };
     let wide = (radius - hole) / rings;
-    let named = drawing.sliced();
+    let named = sliced(drawing);
     let mut taken: Vec<Rect> = Vec::new();
     for (at, series) in drawing.series.iter().enumerate() {
         let ring = Ring {
@@ -136,6 +136,17 @@ pub(super) fn lay(
             }
         }
     }
+}
+
+/// The places with a slice of their own in a pie or in a ring, in order. The
+/// rank of one here is its colour, so a label keeps one colour through every
+/// ring (`CHART-059`).
+pub(super) fn sliced(drawing: &Drawing) -> Vec<Pos<Place>> {
+    let marks = drawing.series.iter().flat_map(|series| &series.runs);
+    let mut places: Vec<_> = marks.flatten().map(|mark| mark.place).collect();
+    places.sort_unstable();
+    places.dedup();
+    places
 }
 
 /// Lay one slice of `ring` out, from `start` over `sweep`. The answer is its
