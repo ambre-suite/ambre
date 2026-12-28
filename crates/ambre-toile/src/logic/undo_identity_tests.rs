@@ -147,7 +147,6 @@ enum Target {
     Back,
     Forward,
     Backward,
-    Index(u32),
 }
 
 fn op() -> impl Strategy<Value = Op> {
@@ -156,7 +155,6 @@ fn op() -> impl Strategy<Value = Op> {
         Just(Target::Back),
         Just(Target::Forward),
         Just(Target::Backward),
-        (0u32..6).prop_map(Target::Index),
     ];
     prop_oneof![
         3 => any::<u8>().prop_map(Op::Create),
@@ -210,7 +208,6 @@ impl Oracle {
                     Target::Back => 0,
                     Target::Forward => (from + 1).min(last),
                     Target::Backward => from.saturating_sub(1),
-                    Target::Index(t) => (t as usize).min(last),
                 };
                 if to == from {
                     return None;
@@ -256,7 +253,6 @@ fn command(op: &Op, board: &Board) -> Option<ToileCommand> {
                 Target::Back => ZTarget::Back,
                 Target::Forward => ZTarget::Forward,
                 Target::Backward => ZTarget::Backward,
-                Target::Index(t) => ZTarget::Index(Pos::new(t)),
             },
         },
         Op::Move(i, d) if !board.is_empty() && d != 0 => ToileCommand::MoveElements {

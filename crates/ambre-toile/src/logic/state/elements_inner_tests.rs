@@ -229,9 +229,7 @@ fn a_spent_counter_refuses_each_create_and_overwrites_nothing() {
 #[test]
 fn a_spent_counter_refuses_every_other_create_and_writes_nothing() {
     use crate::logic::command::ToileError;
-    use crate::message::{
-        Anchor, BoolOp, Cap, CommentAnchor, EndCaps, PathType, Sources, StrokePoint,
-    };
+    use crate::message::{Anchor, BoolOp, Cap, CommentAnchor, EndCaps, PathType, StrokePoint};
     let mut st = ToileState::new();
     st.set_user_id(Id::<User>::mint());
     let a = rect_at(&mut st, 0.0);
@@ -269,7 +267,6 @@ fn a_spent_counter_refuses_every_other_create_and_writes_nothing() {
             ToileCommand::BooleanOp {
                 op: BoolOp::Union,
                 ids: vec![a, b],
-                sources: Sources::Consume,
                 correlate: None,
             },
         ),

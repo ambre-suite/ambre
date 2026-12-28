@@ -13,9 +13,7 @@ use kurbo::{Affine, BezPath, Ellipse, Rect, Shape};
 use loro::LoroMap;
 
 use crate::logic::boolean::{FLATTEN_TOL, boolean_op, is_closed};
-use crate::logic::command::{
-    BoolOp, ElementCreation, Sources, ToileError, ToileEvent, ToileOutcome,
-};
+use crate::logic::command::{BoolOp, ElementCreation, ToileError, ToileEvent, ToileOutcome};
 use ambre_core::hash::HashSet;
 use ambre_core::id::{Element, Id};
 
@@ -44,7 +42,6 @@ impl ToileState {
         &mut self,
         op: BoolOp,
         ids: &[Id<Element>],
-        keep: Sources,
         correlate: Option<ambre_bus::Token<ElementCreation>>,
     ) -> ToileOutcome {
         // The eligible sources as world-space paths, in paint order.
@@ -126,10 +123,8 @@ impl ToileState {
         }
 
         // Consume the sources in the same commit so the op is one undo item.
-        if keep == Sources::Consume {
-            let consumed: Vec<_> = sources.iter().map(|(_, id, _)| id.clone()).collect();
-            self.delete_from_doc(&consumed);
-        }
+        let consumed: Vec<_> = sources.iter().map(|(_, id, _)| id.clone()).collect();
+        self.delete_from_doc(&consumed);
         self.rebuild_caches();
         // The result is a new element, so it joins the frame it lies in. A
         // member of a group stays with its group.

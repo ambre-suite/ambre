@@ -4,8 +4,8 @@ use super::{
     AlignOp, Anchor, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload, CommentAnchor,
     ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent, LinkTarget,
     LookEdit, NodeId, PathType, PlaceField, PresencePayload, ReactionKind, Slide, SlideFormat,
-    Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport,
-    ToileImport, ToileImportFormat, ToileInterop, Viewport, WireEdit, ZTarget,
+    StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport,
+    ToileImportFormat, ToileInterop, Viewport, WireEdit, ZTarget,
 };
 use ambre_core::Rgba;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
@@ -403,14 +403,12 @@ pub enum ToileCommand {
     /// combined client-side (kurbo has no path booleans). Needs at least two
     /// unlocked elements with a closed outline; the others are ignored. A
     /// subtraction cuts the bottom one in paint order. `correlate` is echoed
-    /// on `ElementCreated`. If
-    /// `sources` is `Consume` the inputs are deleted in the same commit, so the
+    /// on `ElementCreated`. The inputs are deleted in the same commit, so the
     /// whole operation is one undo item. An empty result (fully cancelled
     /// geometry) is a no-op.
     BooleanOp {
         op: BoolOp,
         ids: Vec<Id<Element>>,
-        sources: Sources,
         correlate: Option<ambre_bus::Token<ElementCreation>>,
     },
 

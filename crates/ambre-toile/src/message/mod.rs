@@ -73,7 +73,7 @@ pub use ambre_core::{
 };
 pub use ambre_core::{Elements, FontFamily, IdCounter, UnitFraction};
 pub use args::{
-    End, FindOptions, FindResults, ImportSlot, InitContent, MediaRef, TextDelta, ZOrder, ZTarget,
+    End, FindOptions, FindResults, ImportSlot, InitContent, MediaRef, TextDelta, ZTarget,
 };
 pub use clipboard::{
     ClipBytes, ClipConnector, ClipElement, ClipFile, ClipMembership, ClipPicture, ClipSlot,
@@ -88,7 +88,7 @@ pub use display::{
     DisplayViewport,
 };
 pub use drawn_shape::{DrawnArea, DrawnShape, ROUNDED_CORNER};
-pub use element::{BoolOp, ElementKind, FlowShape, ShapeKind, Sources};
+pub use element::{BoolOp, ElementKind, FlowShape, ShapeKind};
 pub use error::ToileError;
 pub use event::{MediaResolution, SelectionStats, StatsRequestKind, ToileEvent};
 pub use foreign::ForeignPaste;
