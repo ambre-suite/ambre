@@ -6866,7 +6866,6 @@ ambre-chrome | src/find/state.rs | crate::find::state | FindState::query() | ret
 ambre-chrome | src/find/state.rs | crate::find::state | FindState::replacement() | ret | &str	free-text	the text of the replacement field as typed
 ambre-chrome | src/controls/switch.rs | crate::controls::switch | Switch(on) | param | Signal<bool>	generic	the state of any property that is on or off
 ambre-chrome | src/controls/switch.rs | crate::controls::switch | Switch(on_turn) | param | Callback<bool>	generic	the state the press asks for, whatever the property
-ambre-chrome | src/creation.rs | crate::creation | CreationBar(off) | param | Option<Callback<StaticKey<Commands>,Option<&'static str>>>	free-text	why a command is off, the words of the interface, in its language
 ambre-chrome | src/creation_menu.rs | crate::creation_menu | CreationMenu(label) | param | &'static str	free-text	the name of the menu, the words of the interface, in its language
 ambre-chrome | src/day.rs | crate::day | day_of() | ret | Option<String>	free-text	a day as a person reads it
 ambre-prose | src/chrome/handler.rs | crate::chrome::handler | ProseHandler.selected_text | field | RwSignal<Option<String>>	free-text	the selected text of the document, which the find panel opens on
@@ -6875,7 +6874,6 @@ ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::is_settled() 
 ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::rewrite(replacement) | param | &str	free-text	the text that takes the place of a match
 ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::propose_replace(text) | param | &str	free-text	the text a suggestion proposes in the place of another
 ambre-prose | src/ui/toolbar.rs | crate::ui::toolbar | ProseUiState::selected_text() | ret | Option<String>	free-text	the selected text of the document
-ambre-prose | src/chrome/bands.rs | crate::chrome::bands | creation_off() | ret | Callback<StaticKey<Commands>,Option<&'static str>>	free-text	why a command is off, the words of the interface, in its language
 ambre-prose | src/chrome/bands.rs | crate::chrome::bands | field_name() | ret | &'static str	free-text	the name of a field, the words of the interface, in its language
 ambre-prose | src/chrome/bands.rs | crate::chrome::bands | pick_button(label) | param | &'static str	free-text	the face of a button, the words of the interface, in its language
 ambre-prose | src/ui/paint_band.rs | crate::ui::paint_band | FIELD_GROUND | const | f32	math	a part of an ink, from 0 to 1
@@ -6895,7 +6893,6 @@ ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | en
 ambre-server | src/compaction.rs | crate::compaction | Cadence::of(deltas) | param | Option<u64>	foreign-api	the number an environment variable holds, before the cadence takes it
 ambre-app | src/platform/browser.rs | crate::platform::browser | is_bare_character() | ret | bool	generic	predicate: whether a key event is a character with no modifier but Shift
 ambre-app | src/platform/browser.rs | crate::platform::browser | pipe_takes_text() | ret | bool	generic	predicate: whether the pipe of the page says that a key is typed text
-ambre-app | src/shell/app_root/tables.rs | crate::shell::app_root::tables | creation_bar_with(off) | param | Option<Callback<StaticKey<Commands>,Option<&'static str>>>	free-text	why a command is off, the words of the interface, in its language
 ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
 ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
 ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
@@ -7525,3 +7522,8 @@ ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | nothing_wor
 ambre-prose | src/chrome/ref_picker.rs | crate::chrome::ref_picker | row_label() | ret | String	free-text	the name of a target in the list, the user's words
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | words_of() | ret | String	free-text	the user's words of a block, on one line
 ambre-prose | src/message/annotation.rs | crate::message::annotation | RefTarget.words | field | String	free-text	user content
+ambre-chrome | src/context_menu.rs | crate::context_menu | MenuItem.why | field | Option<&'static str>	free-text	the reason an entry is off, as a person reads it
+ambre-chrome | src/palette.rs | crate::palette | Drawn.off | field | Option<&'static str>	free-text	the reason an entry is off, as a person reads it
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::edit_reply(text) | param | &str	free-text	the new text of a reply, as its author typed it
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | edited_reply_v20() | ret | Result<(),String>	free-text	the reason a step of the schema fails
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::EditReply.text | field | String	free-text	the new text of a reply, as its author typed it
