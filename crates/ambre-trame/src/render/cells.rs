@@ -4,7 +4,7 @@
 // Submodule of `render`; reaches sibling helpers, constants and imports through
 // the `use super::*` glob (the parent re-exports every renderer item).
 
-use super::content::{TextFit, Under, cell_alignment, cell_v_offset, rgb};
+use super::content::{TextFit, Under, cell_alignment, cell_v_offset};
 use super::narrow::{FIT_SLACK, narrow_number};
 use super::*;
 use crate::message::Overwide;
@@ -140,11 +140,10 @@ where
         let cell_max_width = (col_w - 2.0 * layout.pad_x().get()).max(0.0) as f32;
         // Lift the cell out of the pending grey with its fill (the manual fill
         // colour if set, else the opaque content background).
-        let bg = content.bg.map(rgb).unwrap_or(palette.content_bg);
-        surface.fill_rect(rect, bg);
+        let under = Under::of(&content, palette);
+        surface.fill_rect(rect, under.fill);
         if let Some(bar) = &content.bar {
-            let ink = content.fg.map(rgb).unwrap_or(palette.cell_text);
-            draw_bar(surface, layout, rect, bar, Under { fill: bg, ink });
+            draw_bar(surface, layout, rect, bar, under);
         }
 
         // Borders are a separate pass (draw_cell_borders_on) AFTER the grid lines,
@@ -271,7 +270,6 @@ where
         if needs_clip {
             surface.push_clip(clip_rect);
         }
-        let fg = content.fg.map(rgb).unwrap_or(palette.cell_text);
         let origin_x = rect.x0 + layout.pad_x().get() + x_off;
         let text = shown.as_deref().unwrap_or(content.text);
         let layout_text = text_cache.get_or_build(font_cx, text, look);
@@ -280,7 +278,7 @@ where
             layout_text,
             text,
             Point::new(origin_x, rect.y0 + y_off),
-            fg,
+            under.ink,
             font_size,
             Decoration::of(&content),
         );

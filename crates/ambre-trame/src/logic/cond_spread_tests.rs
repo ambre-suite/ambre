@@ -77,36 +77,6 @@ fn a_scale_colours_each_number_by_its_place() {
     assert_eq!(fills(&none, 1), [None]);
 }
 
-/// `TRAME-UI-348`: a text over a scale takes the ink that reads on its fill,
-/// unless its cell names a colour.
-#[test]
-fn a_text_over_a_scale_reads() {
-    let rule = CondFormatKind::ColorScale2 {
-        min_color: Rgb::BLACK,
-        max_color: Rgb::WHITE,
-    };
-    let mut state = over(&["0", "5", "10"], rule);
-    let inks =
-        |state: &TrameState| -> Vec<_> { drawn(state, 3).iter().map(|cell| cell.fg).collect() };
-    let shown = inks(&state);
-    assert_eq!((shown[0], shown[2]), (Some(Rgb::WHITE), Some(Rgb::BLACK)));
-    state.handle_command(TrameCommand::SetActiveCell {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        corner_row: Pos::<Row>::new(0),
-        corner_col: Pos::<Col>::new(0),
-        extra: vec![],
-        kind: crate::SelectionKind::Cells,
-    });
-    state.handle_command(TrameCommand::SetCellStyle {
-        patch: crate::StylePatch {
-            fg: Some(Some(HIGH)),
-            ..Default::default()
-        },
-    });
-    assert_eq!(inks(&state)[0], Some(HIGH));
-}
-
 /// `TRAME-435`: the second of three colours stands on the median, not halfway
 /// between the two ends.
 #[test]

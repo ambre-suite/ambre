@@ -131,38 +131,65 @@ pub(super) fn rgb(packed: Rgb) -> Color {
     Color::from_rgb8(r, g, b)
 }
 
-/// The two colours of a cell that a bar lies between.
+/// The packed form of an opaque [`Color`].
+fn packed(color: Color) -> Rgb {
+    let c = color.to_rgba8();
+    Rgb::from_channels(c.r, c.g, c.b)
+}
+
+/// The contrast WCAG 2 asks of a text.
+const READS: f64 = 4.5;
+
+/// The fill of a cell and the colour of its text. The cells and the merged
+/// blocks both ask here, so a text reads the same in either.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Under {
     pub(super) fill: Color,
     pub(super) ink: Color,
 }
 
+impl Under {
+    /// The two colours `content` draws with. A text that names no colour takes
+    /// the one of the theme. It takes black or white where that one does not
+    /// read over a fill the cell names (`TRAME-UI-348`).
+    pub(super) fn of(content: &CellContent<'_>, palette: &Palette) -> Self {
+        let themed = palette.cell_text;
+        let ink = match (content.fg, content.bg) {
+            (Some(named), _) => rgb(named),
+            (None, Some(fill)) if fill.contrast(packed(themed)) < READS => rgb(fill.initials_ink()),
+            (None, _) => themed,
+        };
+        Self {
+            fill: content.bg.map_or(palette.content_bg, rgb),
+            ink,
+        }
+    }
+}
+
+/// `over` mixed into `ground`, at `share` percent.
+fn mixed(over: Rgb, ground: Rgb, share: u16) -> Rgb {
+    let ([r, g, b], [gr, gg, gb]) = (over.channels(), ground.channels());
+    let mix = |a: u8, b: u8| {
+        let sum = u16::from(a) * share + u16::from(b) * (100 - share);
+        u8::try_from(sum / 100).unwrap_or(u8::MAX)
+    };
+    Rgb::from_channels(mix(r, gr), mix(g, gg), mix(b, gb))
+}
+
 /// The colour a bar is drawn in: its own, mixed into the fill of the cell. The
 /// share falls until the text reads over it (`TRAME-UI-350`).
+///
+/// A fill the text barely reads on has no room for a bar near the colour of
+/// the text. The bar then goes the other way, to white or to black.
 pub(super) fn bar_ground(bar: Rgb, under: Under) -> Color {
     /// The shares of the bar, in percent. The first is the one of the mockup.
     const SHARES: [u16; 4] = [55, 45, 35, 25];
-    /// The contrast WCAG 2 asks of a text.
-    const READS: f64 = 4.5;
-    let packed = |c: Color| {
-        let c = c.to_rgba8();
-        Rgb::from_channels(c.r, c.g, c.b)
-    };
     let (fill, ink) = (packed(under.fill), packed(under.ink));
-    let mixed = SHARES.map(|share| {
-        let ([r, g, b], [fr, fg, fb]) = (bar.channels(), fill.channels());
-        let mix = |a: u8, b: u8| {
-            let sum = u16::from(a) * share + u16::from(b) * (100 - share);
-            u8::try_from(sum / 100).unwrap_or(u8::MAX)
-        };
-        Rgb::from_channels(mix(r, fr), mix(g, fg), mix(b, fb))
-    });
-    let [.., faintest] = mixed;
-    rgb(mixed
+    rgb(SHARES
         .into_iter()
+        .map(|share| mixed(bar, fill, share))
         .find(|ground| ground.contrast(ink) >= READS)
-        .unwrap_or(faintest))
+        .unwrap_or_else(|| mixed(ink.initials_ink(), fill, 25)))
 }
 
 /// Draw the bar of a cell over its fill, inset so two rows of bars stay apart

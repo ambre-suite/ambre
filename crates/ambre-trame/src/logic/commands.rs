@@ -712,7 +712,6 @@ impl TrameState {
                 .then(|| conditions.style_at(at, &text))
                 .flatten();
             let bar = condition.and_then(|painted| painted.bar);
-            let ink = condition.and_then(|painted| painted.ink);
             let condition = condition.map(|painted| painted.style);
             let bold = self.bold.contains(&at) || condition.is_some_and(|c| c.bold == Weight::Bold);
             let kind = CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at));
@@ -730,7 +729,7 @@ impl TrameState {
                 overwide: style.format.overwide(kind),
                 v_align: style.v_align,
                 wrap: style.wrap,
-                fg: condition.and_then(|c| c.fg).or(style.fg).or(ink),
+                fg: condition.and_then(|c| c.fg).or(style.fg),
                 bg: condition.and_then(|c| c.bg).or(style.bg),
                 bar,
                 font: style.font.clone(),

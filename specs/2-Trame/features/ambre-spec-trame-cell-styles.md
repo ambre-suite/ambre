@@ -100,8 +100,8 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-347` | `OBS` | The bar of a cell MUST be drawn over its fill and under its text, two pixels from its edges at zoom 1. | this spec section 3; `TRAME-432` | `ambre_trame::render::tests::a_bar_lies_over_the_fill_and_under_the_text` | none | verified |
-| `TRAME-UI-348` | `OBS` | A text that names no colour, over the fill of a scale, MUST take black or white, the one that contrasts more. | this spec section 3; `TRAME-431` | `ambre_trame::logic::cond_spread::tests::a_text_over_a_scale_reads` | none | verified |
-| `TRAME-UI-350` | `INV` | The text of a cell MUST contrast at 4.5 to 1 or more with the bar under it, in each theme. | this spec section 3; `TRAME-UI-347` | `ambre_trame::render::tests::a_text_reads_over_its_bar` -- five colours of a bar, black and white among them | none | verified |
+| `TRAME-UI-348` | `INV` | A text that names no colour MUST contrast at 4.5 to 1 or more with the fill of its cell, in each theme. | this spec section 3; `TRAME-431` | `ambre_trame::render::tests::a_text_reads_over_the_fill_of_its_cell` -- seven fills, in a cell and in a merged block, and a colour picked stays | none | verified |
+| `TRAME-UI-350` | `INV` | A text that names no colour MUST contrast at 4.5 to 1 or more with the bar under it, in each theme. | this spec section 3; `TRAME-UI-347` | `ambre_trame::render::tests::a_text_reads_over_its_bar` -- five colours of a bar, black and white among them; `::a_text_reads_over_a_fill_and_its_bar` | none | verified |
 
 * **Budget.** The pass of a conditional format over its range, in `ambre-spec-budgets.md`. A restyle
   has none: it is one LWW register write. What the styles add to memory sits inside the `LoroDoc` holder of
@@ -256,10 +256,14 @@ way (`TRAME-432`).
 The state keeps the result until a value or a line moves, so a scroll reads no range again
 (`TRAME-434`).
 
-The text over a scale takes black or white when its cell names no colour (`TRAME-UI-348`). Nobody picked
-that fill for the text, and the dark theme draws a text light. The renderer draws a bar over the fill of
-the cell (`TRAME-UI-347`), so a page printed holds it too. The bar is mixed into that fill, and less so
-while the text does not read over it (`TRAME-UI-350`).
+**A text over a fill.** The theme gives its colour to a text that names none, and the dark theme draws
+that text light. A pale fill, picked or imported, would then hide it. The renderer keeps the colour of
+the theme where it reads over the fill, and takes black or white elsewhere (`TRAME-UI-348`). The fill of
+a scale goes by the same rule. A colour the user picked stays, even where it does not read.
+
+The renderer draws a bar over the fill of the cell (`TRAME-UI-347`), so a page printed holds it too. The
+bar is mixed into that fill, and less so while the text does not read over it (`TRAME-UI-350`). Where no
+share reads, the bar goes to white or to black, away from the text.
 
 **When a rule runs.** A rule runs when the window is packed, over the cells it covers there. Each
 formula is parsed once per pack.
