@@ -60,9 +60,9 @@ pub enum ProseEvent {
     /// (`PROSE-UI-005`, `PROSE-UI-028`, `PROSE-UI-143`).
     TextChanged {
         /// [`ChangeOrigin::Local`] when the change is what a text command of
-        /// the view did, as the view already drew it, and
-        /// [`ChangeOrigin::Marked`] when the text it deleted stays. Any other
-        /// change, remote or not, is [`ChangeOrigin::Remote`].
+        /// the view did, as the view already drew it. It is
+        /// [`ChangeOrigin::Marked`] when the text the view deleted stays. Any
+        /// other change, remote or not, is [`ChangeOrigin::Remote`].
         origin: ChangeOrigin,
         /// The count of changes the view did not draw, this one included unless
         /// `origin` is [`ChangeOrigin::Local`]. The view hands it back in

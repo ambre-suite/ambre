@@ -65,9 +65,9 @@ of this feature: the suggestion converges under one, and it is painted under the
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-267` | `POST` | A delete range MUST be cut into maximal segments by what covers each one before any text is touched. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_delete_removes_its_own_suggestion_and_marks_the_rest` | none | verified |
-| `PROSE-FEAT-087` | `POST` | Deleting text covered by the caller's own pending insertion MUST remove that text outright. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_delete_removes_its_own_suggestion_and_marks_the_rest`; `ambre_app::shell::prose_suggest::backspace_marks_the_text_and_takes_out_a_suggested_letter` | none | verified |
+| `PROSE-FEAT-087` | `POST` | Deleting text covered by the caller's own pending insertion MUST remove that text outright. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_delete_removes_its_own_suggestion_and_marks_the_rest`; `ambre_app::shell::prose_suggest::backspace_marks_the_text_and_takes_out_a_suggested_letter`; `ambre_prose::ui::input_tests::suggest::backspace_goes_from_its_own_letters_to_the_old_ones` | none | verified |
 | `PROSE-FEAT-088` | `POST` | Deleting any other text while suggesting MUST mark it rather than remove it. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_delete_removes_its_own_suggestion_and_marks_the_rest`; `ambre_prose::logic::suggestions::tests::backspaces_in_a_row_are_one_deletion`; `ambre_app::shell::prose_suggest::backspace_marks_the_text_and_takes_out_a_suggested_letter` | none | verified |
-| `PROSE-FEAT-268` | `FRAME` | Deleting while suggesting MUST NOT remove or alter a mark another peer owns. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_delete_never_takes_over_another_peers_deletion` | none | verified |
+| `PROSE-FEAT-268` | `FRAME` | Deleting while suggesting MUST NOT remove or alter a mark another peer owns. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_delete_never_takes_over_another_peers_deletion`; `ambre_prose::ui::input_tests::suggest::backspace_goes_over_the_letters_another_member_marked` | none | verified |
 
 ### 1.5 Accept a suggestion
 
