@@ -2,9 +2,9 @@
 
 **Date :** 28 décembre 2026  
 **Dépôt :** https://github.com/ambre-suite/ambre  
-**Branche de référence :** \`main\`  
-**Commit audité :** \`367bcd834bc47e5300abfdec7c61c3591bce25d4\` — *Record second MVP architecture prerequisite*  
-**Branche de restitution :** \`audit/architecture-2026-12-28\`  
+**Branche de référence :** `main`  
+**Commit audité :** `367bcd834bc47e5300abfdec7c61c3591bce25d4` — *Record second MVP architecture prerequisite*  
+**Branche de restitution :** `audit/architecture-2026-12-28`  
 **Périmètre :** les 31 crates du workspace, leurs frontières, leurs consommateurs, les principaux flux et les garanties documentées.
 
 ---
@@ -797,6 +797,59 @@ Contrats métriques communs à Server et SFU, avec labels fermés. Cette contrai
 **Preuves :** crates/ambre-metrics/src/lib.rs.
 
 ---
+
+
+## 4.15 Index des 31 crates du workspace
+
+Cette matrice complète les fiches détaillées. Les responsabilités et consommateurs sont ceux observés dans les manifests et les points d’entrée ; les verdicts ne signifient pas que chaque module interne a fait l’objet d’une revue exhaustive.
+
+| Crate | Responsabilité et consommateurs observés | Simplification / risque | Verdict / confiance |
+|---|---|---|---|
+| ambre-core | Types fondamentaux, IDs, payloads, domaines partagés ; tout le workspace | Compléter l’extraction des familles exclusivement clientes, sans déplacer les contrats partagés | Conserver / moyenne-élevée |
+| ambre-client-core | Types et services exclusivement client ; apps, Logic, Sync, Chrome | Retirer les dépendances inverses depuis Crypto ; ne pas micro-scinder | Conserver / élevée |
+| ambre-bus | IPC, queues, outboxes, service plane ; App, Logic, Sync | Déplacer app/grid ; supprimer ChannelPlane après runtime commun | Simplifier les frontières / élevée |
+| ambre-protocol | Messages réseau et signalisation ; Sync, Server, SFU | Aucune fusion avec Bus | Conserver / élevée |
+| ambre-logic | Orchestration des ressources, commandes et effets ; App, apps, Sync | Runtime commun, retrait de la fuite Logic → Prose | Simplifier / élevée |
+| ambre-sync | Réseau, clés, memberships, synchronisation et stockage ; App et Logic | Ne pas fusionner avec Crypto ou CRDT | Conserver / élevée |
+| ambre-crypto | Primitives cryptographiques ; Sync et Call Worker | Supprimer Crypto → Client Core si file_digest peut accepter les bytes directement | Conserver / élevée |
+| ambre-crdt | Intégration typée de Loro ; applications et Sync | Ne pas l’introduire dans Server ou Core | Conserver / élevée |
+| ambre-primitives | Driver rustc et règles architecturales ; CI | Garder les règles sémantiques dans rustc ; améliorer l’escalade du mode --changed | Conserver / élevée |
+| ambre-belt | Tests d’intégration navigateur ; CI | Pas de scission par application démontrée | Conserver / élevée |
+| ambre-canvas | Renderer GPU et runtime de frame, mais aussi fondations View/Text/Theme | Extraire les fondations non GPU | Scinder les responsabilités / élevée |
+| ambre-draw | Géométrie, peinture, DrawSurface ; apps, Canvas, PDF | Coordonner l’extraction Text sans cycle Draw ↔ Text | Conserver / élevée |
+| ambre-chrome | Composants DOM et chrome partagé ; App et applications | Pas de dépendance vers Canvas à introduire | Conserver / élevée |
+| ambre-convert | ABI, loader et moteurs de conversion par features ; Logic et modules WASM | Supprimer ou remplacer l’instance Logic inutilisée | Simplifier localement / élevée |
+| ambre-opc | Archive et package OOXML, archive partagée avec ODF ; codecs bureautiques | Ne pas extraire Archive dans un nouveau crate sans bénéfice mesuré | Conserver / élevée |
+| ambre-docx | Modèle Word et codec DOCX ; ProseForm et module Office | Garder le codec désactivé dans Main | Conserver / élevée |
+| ambre-odt | Codec OpenDocument Text et mapping Word ; module Office | Préserver son package ODF distinct | Conserver / élevée |
+| ambre-xlsx | Modèle workbook et codec XLSX ; Trame et module Office | Ne pas embarquer le codec dans Main | Conserver / élevée |
+| ambre-pptx | Modèle deck et codec PPTX ; Toile et module Office | Ne pas embarquer le codec dans Main | Conserver / élevée |
+| ambre-prose-form | Forme intermédiaire Prose / mapping Word ; Prose et codecs | Surveiller la dépendance au modèle DOCX si le modèle devient plus général que Word | Conserver / moyenne |
+| ambre-pdf | Backend PDF implémentant DrawSurface ; module PDF | Mettre à jour les commentaires de thread ; pas de fusion avec Canvas | Conserver / élevée |
+| ambre-trame | Modèle de tableur, formules, CRDT et UI ; Logic et App | Retirer la dépendance Canvas quand View/Text/Theme sont extraits | Conserver / élevée |
+| ambre-prose | Modèle documentaire, pagination, édition et UI ; Logic et App | Déplacer les helpers média partagés hors de Prose | Conserver / élevée |
+| ambre-toile | Modèle tableau blanc, géométrie, index spatial et UI ; Logic et App | Retirer la dépendance Canvas pour les fondations non GPU | Conserver / élevée |
+| ambre-murmure | Runtime de messagerie, Channel/Space, messages et UI ; Logic et App | Garder son modèle distinct, intégrer dispatch et effets communs | Conserver / élevée |
+| ambre-app | Composition root, host navigateur, FrameHost, AppView et switchboard | Étendre le routage aux ressources Channel/Space, sans créer un second host | Conserver / élevée |
+| ambre-call | Worker WASM de chiffrement média ; App et SFU via transport | Préserver l’isolation des clés | Conserver / élevée |
+| ambre-server | Relais aveugle, REST, auth, DB, Redis, S3 ; déploiement serveur | Pas de justification à scinder les routes en crates | Conserver / élevée |
+| ambre-sfu | Admission et forwarding média ; déploiement SFU | Garder le processus indépendant du relais | Conserver / élevée |
+| ambre-metrics | Contrats métriques fermés ; Server et SFU | Pas de duplication significative observée | Conserver / élevée |
+| ambre-commands | Registre de commandes UI ; Chrome et applications | Ne pas confondre avec AppCommand IPC | Conserver / élevée |
+
+### Dérives documentaires à corriger
+
+Plusieurs commentaires décrivent un état antérieur ou une frontière différente de celle observée :
+
+- ambre-core/src/payload.rs décrit encore le décodage de RgbaPixels comme exécuté dans Logic, alors que le chemin de production passe par Converter Thread.
+- ambre-convert/src/loader.rs et ambre-pdf décrivent certains chargements/exécutions comme étant dans Logic, sans distinguer l’instance de prévalidation de l’instance exécutée par Converter Thread.
+- Le commentaire de ConverterFamily::Office décrit une famille ISO/IEC 29500 alors que le module regroupe également ODT et ODS.
+- ambre-logic/src/doc_state.rs annonce Murmure comme futur DocState alors que Murmure a volontairement un modèle Channel/Space distinct.
+- La documentation d’AppView parle d’un registre de vues documentaires alors qu’il contient aussi la page Murmure.
+- ambre-server/Cargo.toml décrit sha2 comme déjà apporté par ambre-crypto, alors que Server ne dépend pas de Crypto.
+- ambre-bus/src/lib.rs cite Canvas comme consommateur de sa réexportation text_offset, mais Canvas ne dépend pas de Bus.
+
+Ces corrections sont peu coûteuses et évitent que les commentaires deviennent des arguments architecturaux erronés.
 
 ## 5. Scénarios de bout en bout
 
