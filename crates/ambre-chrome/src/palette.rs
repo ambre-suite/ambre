@@ -237,7 +237,7 @@ struct Drawn {
     /// The chord, the two-step chord or the slash word (`CHROME-574`).
     chord: Option<Chip>,
     /// Why the command cannot run now (`CHROME-727`).
-    off: Option<&'static str>,
+    off: Option<TitleWords>,
 }
 
 /// What a drawn row runs once chosen.
@@ -362,7 +362,7 @@ pub fn CommandPalette(
                     icon: icon(c),
                     home: (!untagged.contains(&c.id)).then_some(c.home),
                     chord: c.chip(),
-                    off: access.why_off(c.id).map(|why| ambre_commands::shown(&why)),
+                    off: access.why_off(c.id),
                 },
                 PaletteRow::Shell(row) => Drawn {
                     chosen: Chosen::Shell(row),
@@ -378,10 +378,10 @@ pub fn CommandPalette(
             .collect::<Vec<_>>()
     });
 
-    let run = move |chosen: Chosen, off: Option<&'static str>| {
+    let run = move |chosen: Chosen, off: Option<TitleWords>| {
         // A row that is off keeps the palette open, and says why.
         if off.is_some() {
-            said.set(off);
+            said.set(off.map(|why| ambre_commands::shown(&why)));
             return;
         }
         open.set(crate::Openness::Closed);
@@ -506,7 +506,7 @@ pub fn CommandPalette(
                                         </span>
                                         <span class="ambre-palette-label">{label}</span>
                                         {hint
-                                            .or(off)
+                                            .or(off.map(|why| ambre_commands::shown(&why)))
                                             .map(|hint| {
                                                 view! {
                                                     <span class="ambre-palette-hint">{hint}</span>
