@@ -50,6 +50,10 @@ msgstr " votre compte utilise "
 msgid " · presenting"
 msgstr " · présente"
 
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "1 connector"
+msgstr "1 connecteur"
+
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "A block of code cannot be a heading"
 msgstr "Un bloc de code ne peut pas être un titre"
@@ -170,6 +174,10 @@ msgstr "aucune cellule sélectionnée n'est fusionnée"
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "not equals"
 msgstr "est différent de"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "nothing selected"
+msgstr "aucune sélection"
 
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "Nothing to paste: no text and no picture was found."

@@ -9,7 +9,9 @@ Two modes:
 * With no flag, the gate fails on a word that still carries its French in the code (the
   two-language form `tr!("Close", "Fermer")`, `words!`, `trf!` or a
   `TitleWords { en, fr }` literal), and on an entry of the catalogue that no
-  word reads. A word with no French fails the build, not this gate.
+  word reads. It fails too on a constant of the interface that holds words as
+  plain text (`SETTINGS-084`). A word with no French fails the build, not
+  this gate.
 * `--migrate` moves the French of each two-language form into the catalogue
   and rewrites the form with its English alone. A branch written before the
   catalogue lands passes through it once after its merge.
@@ -22,6 +24,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -515,6 +518,33 @@ def rust_literal(value: str) -> str:
 # The gate
 
 
+# A constant of plain text: its name, and what it holds.
+LABELS = re.compile(
+    r"\b(?:const|static)\s+(\w+)\s*:((?:[^=;\[]|\[[^\]]*\])*)=(.*?);[ \t]*\n",
+    re.S,
+)
+PLAIN = re.compile(r"&\s*(?:'static\s+)?str\b")
+# A capitalised word, or two words and more. A class, a key and a path are neither.
+WORDS = re.compile(r"[A-Z][a-z]+|[A-Za-z][a-z',]*(?: [A-Za-z][a-z',]*)+[.:]?")
+# The names no language translates.
+NAMES = {"Ambre", "Noto Sans"}
+# The crates and the folders whose text a user reads. The engines write data.
+VIEWS = re.compile(r"crates/(?:ambre-(?:chrome|commands)/src/|ambre-app/src/shell/|[^/]+/src/(?:chrome|ui)/)")
+
+
+def bare_labels(rel: str, text: str) -> Iterator[str]:
+    """Each constant of the interface that holds words the catalogue does not see."""
+    if not VIEWS.match(rel):
+        return
+    for m in LABELS.finditer(text):
+        if not PLAIN.search(m[2]):
+            continue
+        words = [w for w in re.findall(r'"((?:[^"\\]|\\.)*)"', m[3]) if WORDS.fullmatch(w) and w not in NAMES]
+        if words:
+            line = text.count("\n", 0, m.start()) + 1
+            yield f"{rel}:{line}: the constant {m[1]} holds {words[0]!r}: write `words!` and `TitleWords`"
+
+
 def check() -> list[str]:
     """Every defect the gate holds, one line each."""
     defects: list[str] = []
@@ -525,6 +555,7 @@ def check() -> list[str]:
         if is_test(path):
             # A fixture may name words of its own, in both languages.
             continue
+        defects.extend(bare_labels(rel.as_posix(), text))
         for form in forms_of(path, text):
             read.add(form.key)
             if form.french is not None:
