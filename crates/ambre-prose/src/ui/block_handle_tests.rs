@@ -108,6 +108,30 @@ fn a_dropped_block_goes_to_the_nearest_gap() {
     }
 }
 
+/// `PROSE-UI-726`: from the first move, the pointer carries the first words of
+/// the block, or the name of a block with no text. It carries nothing after.
+#[test]
+fn the_pointer_carries_a_picture_of_the_block() {
+    let (_, mut ui, blocks) = page(|state| {
+        append(state, BlockInit::Paragraph, &"word ".repeat(40));
+        append(state, BlockInit::Paragraph, "");
+        append(state, BlockInit::PageBreak, "");
+    });
+    let mut carried = Vec::new();
+    for block in blocks {
+        ui.take_handle(HandleStep::Grab(block));
+        assert_eq!(ui.block_ghost(), None, "no move yet");
+        ui.take_handle(HandleStep::Over(at(600.0, 400.0)));
+        let ghost = ui.block_ghost().expect("a drag in progress");
+        assert_eq!(ghost.at, at(600.0, 400.0));
+        carried.push(ghost.words);
+        ui.take_handle(HandleStep::Cancel);
+        assert_eq!(ui.block_ghost(), None);
+    }
+    let long = "word ".repeat(16);
+    assert_eq!(carried, [long.as_str(), "Paragraph", "Page break"]);
+}
+
 /// `PROSE-UI-715`: Escape, or a pointer the browser takes away, ends the drag.
 /// The release that follows writes nothing.
 #[test]

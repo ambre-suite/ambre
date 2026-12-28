@@ -154,6 +154,10 @@ impl ProseView {
         if shown.handle.get_untracked() != handle {
             shown.handle.set(handle);
         }
+        let ghost = self.state.block_ghost();
+        if shown.ghost.with_untracked(|told| *told != ghost) {
+            shown.ghost.set(ghost);
+        }
         let words = self.state.picture_words();
         if shown.picture_words.with_untracked(|told| *told != words) {
             shown.picture_words.set(words);

@@ -76,8 +76,9 @@ async fn the_handle_follows_the_pointer() {
     assert!(!shown(&page));
 }
 
-/// `PROSE-UI-725`: a drag of the handle moves the block where the line
-/// stands, and one undo takes it back. The caret goes with the block.
+/// `PROSE-UI-725`, `PROSE-UI-726`: a drag of the handle moves the block where
+/// the line stands, and a picture of it follows the pointer. One undo takes
+/// the move back. The caret goes with the block.
 #[wasm_bindgen_test]
 async fn a_drag_moves_the_block() {
     let mut page = four().await;
@@ -87,10 +88,18 @@ async fn a_drag_moves_the_block() {
     pointer(&mut page, "pointerdown", from).await;
     pointer(&mut page, "pointermove", to).await;
     assert!(page.view(|view| view.state().dragged_place().is_some()));
+    page.settle().await;
+    assert_eq!(page.texts(".ambre-block-ghost"), ["three"]);
+    // Both lie on the paper, so they take its ink and not the one of the theme.
+    for on_paper in [".ambre-block-handle", ".ambre-block-ghost"] {
+        let style = page.el(on_paper).get_attribute("style");
+        assert!(style.is_some_and(|style| style.contains("--prose-ink")));
+    }
     assert_eq!(moves(&page), 0, "a drag writes at its end alone");
     pointer(&mut page, "pointerup", to).await;
     let (moved, was) = (page.text(), "one\ntwo\nthree\nfour");
     page.write("-").await;
+    assert_eq!(page.count(".ambre-block-ghost"), 0);
     let typed = page.text();
     page.press_key("z", ModifierKeys::PRIMARY).await;
     page.press_key("z", ModifierKeys::PRIMARY).await;

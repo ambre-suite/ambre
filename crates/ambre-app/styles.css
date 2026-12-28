@@ -1669,6 +1669,26 @@ button.ambre-code-name:focus-visible {
     height: 14px;
 }
 
+/* The picture of a dragged block beside the pointer (`PROSE-UI-726`). The
+   pointer passes through it, and the paper has one colour in both themes. */
+.ambre-block-ghost {
+    position: fixed;
+    z-index: 21;
+    max-width: 300px;
+    padding: var(--space-3) var(--space-4);
+    overflow: hidden;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--prose-sheet);
+    color: var(--prose-ink);
+    box-shadow: var(--shadow-mid);
+    font-size: var(--font-body);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
 @media (hover: none) {
     .ambre-block-handle {
         display: none;

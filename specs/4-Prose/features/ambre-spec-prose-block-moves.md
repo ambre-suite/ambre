@@ -22,6 +22,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-702` | `OBS` | The two moves MUST be off, with their reason, in a header, in a footer, in a note and while the user suggests changes. | this spec section 4; `CHROME-727` | `ambre_prose::ui::why_off::tests::a_block_moves_in_the_page_alone`; `ambre_prose::ui::block_handle::tests::no_handle_shows_where_no_block_moves`; `ambre_app::shell::prose_move::a_move_is_off_while_the_user_suggests` -- wasm tier | none | verified |
 | `PROSE-UI-717` | `OBS` | With no block on that side to go past, Move up or Move down MUST be off and say why, unless a move still waits for its layout. | this spec section 4; `PROSE-193` | `ambre_prose::ui::why_off::tests::a_block_moves_in_the_page_alone`; `ambre_app::shell::prose_move::a_move_past_an_end_is_off` -- wasm tier; `ambre_app::shell::prose_move::a_table_and_a_nested_item_know_their_ends` -- wasm tier | none | verified |
+| `PROSE-UI-726` | `OBS` | During a drag, the pointer MUST carry a picture of the block: its first words, or its name when it holds no text. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_pointer_carries_a_picture_of_the_block`; `ambre_app::shell::prose_handle::a_drag_moves_the_block` -- wasm tier, from the press to the release | none | verified |
 
 ### 1.2 Move with a key
 
@@ -55,7 +56,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Budget.** none of its own. Each command is one edit of the document, and the place of the handle
   is read once a frame, inside the budgets of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none: the place of a block is sealed with the document (`ZK-001`).
-* **Verification.** 16 `verified`. The keys, the panel, the palette, the handle and its menu run on
+* **Verification.** 17 `verified`. The keys, the panel, the palette, the handle and its menu run on
   the wasm tier, from the press to the document. The rules of a move run on the host.
 
 ---
@@ -116,7 +117,7 @@ names the block to go after. A drag given up has nothing to take back (`PROSE-UI
 | Move up, Move down, in the Actions section of the panel | the same (`PROSE-UI-700`) |
 | Move up, Move down, in the palette | the same (`PROSE-UI-700`) |
 | the pointer over a block | the handle stands in the margin, beside the first line in view (`PROSE-UI-724`) |
-| a drag of the handle | the block fades, a line shows its place, and the release moves it there (`PROSE-UI-725`) |
+| a drag of the handle | the block fades, its picture follows the pointer (`PROSE-UI-726`), a line shows its place, and the release moves it there (`PROSE-UI-725`) |
 | a drag held near an edge of the window | the page scrolls (`PROSE-UI-716`) |
 | Escape, during a drag | the block stays where it was (`PROSE-UI-715`) |
 | a press on the handle | the block is selected, and its menu opens: Move up, Move down, Copy, Delete block (`PROSE-UI-714`) |

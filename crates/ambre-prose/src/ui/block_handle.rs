@@ -11,7 +11,9 @@ use ambre_draw::{Consumed, DrawSurface, Rect};
 
 use crate::logic::layout::run::{Affinity, Flow};
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::{BlockId, CursorPosition, DocChar, DropPlace, EditMode, ProseCommand};
+use crate::message::{
+    BlockId, BlockType, CursorPosition, DocChar, DropPlace, EditMode, ProseCommand,
+};
 use crate::ui::band::ReadsOnly;
 use crate::ui::block_moves::Followed;
 use crate::ui::cell_selection::CellPickKind;
@@ -26,6 +28,19 @@ pub const HANDLE: (Px<View>, Px<View>) = (Px::<View>::new(22.0), Px::<View>::new
 
 /// The room between the handle and the text, in screen pixels.
 const HANDLE_GAP: Px<View> = Px::<View>::new(12.0);
+
+/// How much of its text the picture of a dragged block holds.
+const GHOST_TEXT: usize = 80;
+
+/// The picture of the dragged block that goes with the pointer
+/// (`PROSE-UI-726`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BlockGhost {
+    /// The first words of the block, or the name of what holds no text.
+    pub words: String,
+    /// The pointer, on the canvas.
+    pub at: Point<Px<View>>,
+}
 
 /// The handle on the page.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -77,6 +92,29 @@ impl ProseUiState {
             return None;
         }
         self.handle_of(self.top_block_at(at?)?)
+    }
+
+    /// The picture of the dragged block, from the first move to the release
+    /// (`PROSE-UI-726`).
+    #[must_use]
+    pub fn block_ghost(&self) -> Option<BlockGhost> {
+        let drag = self.pulled.block?;
+        let text = self.shown_text(drag.block).unwrap_or_default();
+        let start: String = text.trim().chars().take(GHOST_TEXT).collect();
+        let kind = self.block_layout(drag.block).map(|laid| laid.block_type);
+        let words = match kind {
+            Some(BlockType::Image) => ambre_commands::tr!("Picture").to_owned(),
+            Some(BlockType::Table) => ambre_commands::tr!("Table").to_owned(),
+            Some(BlockType::Toc) => ambre_commands::tr!("Table of contents").to_owned(),
+            Some(BlockType::PageBreak) => ambre_commands::tr!("Page break").to_owned(),
+            Some(BlockType::HRule) => ambre_commands::tr!("Separator").to_owned(),
+            _ if start.is_empty() => ambre_commands::tr!("Paragraph").to_owned(),
+            _ => start,
+        };
+        Some(BlockGhost {
+            words,
+            at: drag.at?,
+        })
     }
 
     /// The block of the page at a canvas point, the margins beside it

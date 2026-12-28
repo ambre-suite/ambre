@@ -10,11 +10,16 @@ use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast as _;
 
 use super::ProseSignals;
+use super::overlay::hex;
 use crate::message::BlockId;
 use crate::ui::block_handle::{HANDLE, HandleStep};
+use crate::ui::paint::PAPER;
 
 /// How far the pointer goes before a press is a drag, in screen pixels.
 const SLOP: Px<View> = Px::<View>::new(4.0);
+
+/// The room between the pointer and the picture of the block, in screen pixels.
+const GHOST_GAP: Px<View> = Px::<View>::new(14.0);
 
 /// A press on the handle that has not ended.
 #[derive(Clone, Copy)]
@@ -119,6 +124,7 @@ pub fn ProseBlockHandle(signals: ProseSignals) -> impl IntoView {
         <button
             class="ambre-block-handle"
             tabindex="-1"
+            style=("--prose-ink", hex(PAPER.ink))
             style:visibility=move || signals.handle.with(Option::is_none).then_some("hidden")
             style:left=move || at().map(|(left, _)| left)
             style:top=move || at().map(|(_, top)| top)
@@ -135,5 +141,20 @@ pub fn ProseBlockHandle(signals: ProseSignals) -> impl IntoView {
                 <path d="M4 2h2v2H4zM8 2h2v2H8zM4 6h2v2H4zM8 6h2v2H8zM4 10h2v2H4zM8 10h2v2H8z" />
             </svg>
         </button>
+        {move || ghost(signals)}
     }
+}
+
+/// The picture of the dragged block, under the pointer and beside it, so the
+/// line of the landing place stays in sight (`PROSE-UI-726`).
+fn ghost(signals: ProseSignals) -> Option<impl IntoView> {
+    let ghost = signals.ghost.get()?;
+    let origin = signals.canvas_origin.get();
+    let left = format!("{}px", origin.x.get() + (ghost.at.x + GHOST_GAP).get());
+    let top = format!("{}px", origin.y.get() + (ghost.at.y + GHOST_GAP).get());
+    Some(view! {
+        <div class="ambre-block-ghost" aria-hidden="true" style=("--prose-ink", hex(PAPER.ink)) style=("--prose-sheet", hex(PAPER.sheet)) style:left=left style:top=top>
+            {ghost.words}
+        </div>
+    })
 }

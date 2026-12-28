@@ -151,6 +151,8 @@ pub struct ProseSignals {
     pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
     /// The handle beside the block under the pointer (`PROSE-UI-724`).
     pub handle: RwSignal<Option<crate::ui::block_handle::ShownHandle>>,
+    /// The picture of the dragged block, beside the pointer (`PROSE-UI-726`).
+    pub ghost: RwSignal<Option<crate::ui::block_handle::BlockGhost>>,
     /// The steps of the pointer on that handle, until the view drains them.
     pub handle_steps: RwSignal<Vec<crate::ui::block_handle::HandleStep>>,
     /// Whether the menu that opens is the one of a block (`PROSE-UI-714`).
@@ -301,6 +303,7 @@ impl ProseSignals {
             ref_pick: RwSignal::new(None),
             file_drag: RwSignal::new(Vec::new()),
             handle: RwSignal::new(None),
+            ghost: RwSignal::new(None),
             handle_steps: RwSignal::new(Vec::new()),
             menu_kind: RwSignal::new(super::MenuKind::Page),
             picker_size: RwSignal::new(None),
