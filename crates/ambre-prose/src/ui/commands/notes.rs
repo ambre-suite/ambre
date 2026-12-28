@@ -1,4 +1,4 @@
-//! The three commands of a footnote.
+//! The three commands of a footnote, and the one of a cross reference.
 
 use super::ids::*;
 use super::titles::*;
@@ -44,5 +44,20 @@ pub(super) const DELETE_FOOTNOTE_ENTRY: Command = Command {
     keybindings: &[],
     category: NOTE,
     home: Home::ContextMenu,
+    description: None,
+};
+
+/// The words of the slash item, which opens the picker.
+pub const REFERENCE_ITEM: ambre_commands::TitleWords = ambre_commands::words!("Cross reference");
+
+/// Refer to a heading, a picture or a note.
+pub(super) const REFERENCE_ENTRY: Command = Command {
+    id: INSERT_REFERENCE,
+    title: REFERENCE_ITEM,
+    icon: Some(StaticKey::<Icons>::new("reference")),
+    trigger: ambre_commands::Trigger::Slash(REFERENCE_ITEM),
+    keybindings: &[],
+    category: INSERT,
+    home: Home::CreationBar,
     description: None,
 };

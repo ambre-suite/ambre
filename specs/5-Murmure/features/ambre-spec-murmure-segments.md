@@ -36,7 +36,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-067` | `POST` | Once the grace period of a closing segment ends, a member client MUST ask for its finalize lease. | this spec section 3; `SRV-113` | `ambre_murmure::logic::finalizing_tests::a_closing_segment_asks_for_its_lease_as_the_relay_says` -- the first tick past the close asks, then each deferral is waited out; `::a_withdrawn_copy_never_asks_for_the_lease` -- a withdrawn copy stops; `::a_lease_that_runs_out_is_asked_again` -- an expired lease is asked again; `ambre_sync::finalize::tests::a_lease_request_reads_the_grant_or_the_deferral` -- the relay's answer reads as a lease or a deferral; `ambre_logic::channels::tests::a_withdrawn_copy_stops_and_a_failed_one_asks_again` -- a failure asks again past its delay | none | verified |
+| `MURMURE-067` | `POST` | Once the grace period of a closing segment ends, a member client MUST ask for its finalize lease. | this spec section 3; `SRV-113` | `ambre_murmure::logic::finalizing_tests::a_closing_segment_asks_for_its_lease_as_the_relay_says` -- the first tick past the close asks, then each deferral is waited out; `::a_withdrawn_copy_never_asks_for_the_lease` -- a withdrawn copy stops; `::a_lease_that_runs_out_is_asked_again` -- an expired lease is asked again; `ambre_sync::finalize::tests::a_lease_request_reads_the_grant_the_deferral_or_the_end` -- the relay answers a lease, a deferral or that the segment is final; `ambre_logic::channels::tests::a_withdrawn_copy_stops_and_a_failed_one_asks_again` -- a failure asks again past its delay | none | verified |
 | `MURMURE-068` | `POST` | The lease holder MUST upload a shallow snapshot of the deltas up to the number the relay returns. | this spec section 3; `SRV-114` | `ambre_murmure::logic::finalizing_tests::the_lease_holder_seals_a_shallow_snapshot_at_the_horizon` -- the snapshot waits for every delta up to the horizon; `ambre_sync::finalize::tests::a_commit_uploads_the_snapshot_at_the_horizon_then_names_it` -- it uploads covering the horizon, and the commit names it; `ambre_sync::updates::tests::a_copy_the_relay_lacks_an_edit_of_never_finalizes` -- a copy the relay lacks an edit of seals nothing; `ambre_logic::channels::tests::a_closing_segment_finalizes_once_its_horizon_is_in` -- the tick hands the snapshot over once the horizon is in | none | verified |
 | `MURMURE-069` | `POST` | The lease holder MUST mark the segment `final` in `meta` once the relay accepts the commit. | this spec section 3; `SRV-117` | `ambre_murmure::logic::finalizing_tests::an_accepted_commit_marks_the_segment_final_for_every_member` -- `meta` names it final, and a second member settles it from the delta; `ambre_logic::channels::tests::a_closing_segment_finalizes_once_its_horizon_is_in` -- the mark leaves as a `meta` delta | none | verified |
 | `MURMURE-070` | `FRAME` | Finalizing a segment MUST NOT change the content of a message. | this spec section 3 | `ambre_murmure::logic::finalizing_tests::an_accepted_commit_marks_the_segment_final_for_every_member` -- the final segment reads the same messages on the holder, on a member who settles it, and on one who loads the snapshot | none | verified |
@@ -50,7 +50,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-881` | `POST` | A snapshot check MUST compare each text with its marks, and each container by its identity. | this spec section 3; `MURMURE-071` | `ambre_murmure::logic::channel::confirming::tests::the_view_a_check_compares_reads_marks_and_container_identities` -- two documents of one plain value whose marks differ read apart | none | verified |
 | `MURMURE-882` | `FAIL` | Given a snapshot whose header names a fold of amendments other than those `meta` names for its segment, the client MUST report a mismatch. | this spec section 3; `MURMURE-075` | `ambre_murmure::logic::channel::confirming::tests::a_snapshot_naming_a_fold_meta_does_not_name_is_a_mismatch` | none | verified |
 | `MURMURE-883` | `FRAME` | The snapshot check MUST NOT count the operations of a delta this copy refused or holds pending among those a snapshot owes. | this spec section 3; `MURMURE-072` | `ambre_murmure::logic::channel::confirming::tests::a_range_this_copy_never_imported_vetoes_no_snapshot` -- a range far past what the copy imported leaves the honest snapshot a match | none | verified |
-| `MURMURE-952` | `FRAME` | A snapshot of a channel document a client seals for the relay MUST NOT hold an operation of its own session that the relay has not numbered. | this spec section 3; `MURMURE-072`, `AUTHOR-017` | `ambre_logic::channels::tests::a_snapshot_sealed_while_a_message_leaves_is_confirmed` -- a member holding the same deltas confirms a snapshot sealed while a message leaves, and the next one holds that message once it has a number | none | verified |
+| `MURMURE-952` | `FRAME` | A snapshot of a channel or a space document a client seals for the relay MUST NOT hold an operation of its own session that the relay has not numbered. | this spec section 3; `MURMURE-072`, `AUTHOR-017` | `ambre_logic::channels::tests::a_snapshot_sealed_while_a_message_leaves_is_confirmed` -- a member holding the same deltas confirms a snapshot sealed while a message leaves, and the next one holds that message once it has a number; `ambre_logic::spaces::tests::a_member_confirms_the_space_snapshot_another_sealed` -- the edit of a space that has no number stays out, and no reader loses it once it has one | none | verified |
+| `MURMURE-954` | `POST` | A member who holds every delta a snapshot of a channel `meta` or of a space document covers MUST confirm it when it holds each one, and nothing this member never read. | this spec section 3; `AUTHOR-016`, `SRV-494` | `ambre_logic::spaces::tests::a_member_confirms_the_space_snapshot_another_sealed` -- the author of the first snapshot left, two members read on from it, and one confirms the snapshot the other seals, while one short of a numbered entry is a mismatch, and an unknown entry or a missing number leaves it unchecked; `ambre_logic::spaces::tests::a_refused_space_delta_stops_no_snapshot` -- a delta every client refuses is covered and stops neither the seal nor the check; `ambre_logic::channels::tests::a_member_confirms_the_meta_snapshot_another_sealed` -- the same for two pins of a `meta`, before and after a reopen from the local copy; `ambre_belt::murmure::tests::cold_open::a_newcomer_opens_a_channel_whose_founder_left` | none | verified |
 | `MURMURE-238` | `POST` | A dropped final snapshot MUST let another member client finalize the segment again. | this spec section 3; `SRV-133`, `SRV-200` | `ambre_murmure::logic::finalizing_tests::a_dropped_final_snapshot_is_sealed_again_by_another_member` -- a member holding the final segment takes the lease, seals it at the horizon and writes no `meta`, and stops once refused; `ambre_logic::channels::tests::a_dropped_final_snapshot_is_shown_and_sealed_again` -- the drop asks the lease and the commit again; `ambre_sync::updates::tests::a_dropped_snapshot_names_its_author_and_reporter` -- the author leaves it to another member | none | verified |
 | `MURMURE-153` | `FRAME` | Confirming a finalization MUST NOT change the snapshot or the deltas. | this spec section 3 | `ambre_murmure::logic::finalizing_tests::a_member_holding_the_deltas_confirms_the_final_snapshot` -- the check leaves the copy's version, its messages and the snapshot bytes as they were | none | verified |
 
@@ -62,6 +63,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-074` | `FRAME` | The rewrite MUST NOT drop the edit. | this spec section 3 | `ambre_murmure::logic::amending_tests::a_change_refused_by_the_lock_is_replayed` -- the segment reads as the relay holds it, and the edit survives as a replay; `::a_lost_race_fetches_the_amendments_the_relay_linked` -- a lost race keeps the change for the winner; `ambre_logic::channels::tests::a_lost_or_failed_link_moves_the_edit_to_another_document` -- the waiting edit moves to the winner | none | verified |
 | `MURMURE-263` | `FAIL` | Given a new message the relay refuses for a locked segment, the client MUST send it again to the active segment. | this spec section 3; `SRV-115` | `ambre_murmure::logic::closing_tests::a_message_refused_by_the_lock_moves_to_the_active_segment` -- the segment goes back to the relay's state, and the active segment holds the moved message with its identifier, body, style and reaction; `::a_refused_reaction_alone_moves_nothing` -- nothing moves, and the active segment is never rewound; `ambre_logic::channels::tests::a_message_refused_by_the_lock_leaves_for_the_active_segment` -- the moved message leaves for the active segment, and the view moves it; `ambre_murmure::logic::closing_tests::the_rewind_starts_at_the_first_refused_operation_in_any_order` -- refused deltas listed out of order still move every refused message | none | verified |
 | `MURMURE-953` | `FAIL` | Given a message the relay refuses for the lock of the segment this client still holds as active, the client MUST keep it, ask for the close, and send it to the successor once it can write there. | this spec section 3; `MURMURE-263`, `SRV-147`, `SRV-195` | `ambre_logic::channels::tests::messages_refused_before_the_close_is_known_wait_for_the_successor` -- the refused message and the next one stay in the segment, the close is asked, and both leave once for the successor after its identity lands | none | verified |
+| `MURMURE-955` | `FAIL` | Given a channel that closes here while it holds a change the lock of a segment refused, the client MUST tell the user that this change was not sent. | this spec section 3; `MURMURE-953`, `MURMURE-074` | `ambre_logic::channels::tests::a_channel_that_closes_on_a_refused_message_says_it_was_not_sent` -- one notice when the author closes the channel or leaves it, and none when nothing was refused | none | verified |
+| `MURMURE-956` | `FAIL` | Given an active segment the relay holds nothing of, a member who can write MUST found it on opening the channel, or at the last fetch of `MURMURE-482`. | this spec section 3; `SYNC-408`, `MURMURE-679` | `ambre_logic::channels::tests::an_empty_successor_is_founded_by_the_next_member_who_opens` -- its first update leaves and it takes a message, where a reader, a failed read or a late identity founds nothing; `ambre_murmure::logic::closing_tests::a_successor_still_empty_at_the_last_fetch_is_founded` -- not one fetch before; `::two_founders_of_one_successor_converge`; `::a_successor_minted_by_a_late_clock_follows_its_predecessor` -- a clock ten minutes late; `ambre_belt::murmure::tests::cold_open::a_successor_its_creator_left_empty_is_founded_by_the_next_member` | none | verified |
+| `MURMURE-959` | `FAIL` | Given a closing segment the relay already holds as final, the member who asks for its lease MUST mark it final in `meta`. | this spec section 3; `SRV-499`, `MURMURE-067` | `ambre_logic::channels::tests::a_segment_final_at_the_relay_is_marked_by_the_next_member_who_asks` -- one `meta` delta leaves, a second answer sends none, and the channel has no closing segment left; `::a_channel_already_stuck_heals_when_any_member_opens_it` -- a newcomer's first tick asks, an answer before their identity is asked again, and `meta` is marked | none | verified |
 
 ### 1.6 Re-finalize an amended segment
 
@@ -92,7 +96,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   and the row beside it bounds the deltas a cold open replays.
 * **Boundary.** a final snapshot is sealed like any snapshot (`ZK-001`). The relay learns the state
   of each segment and its finalization time (`ZK-015`).
-* **Verification.** 35 `verified`. The engine tests hold the close on one peer and on two, the byte
+* **Verification.** 39 `verified`. The engine tests hold the close on one peer and on two, the byte
   bound, and the fetch again of a successor. They hold the lease, the shallow snapshot, the final
   mark, the lock, its replays, the check, the seal again and the fold. The Logic tests hold the
   close, each successor, the tick, the verdict, the replay and the fold. The Sync tests hold the
@@ -222,8 +226,17 @@ shows twice.
 
 **The lock can come before the news of the close.** A rotation locks the segment before `meta` tells
 the other members (`SRV-147`). A client keeps what it was refused meanwhile, and asks for the close,
-which names the successor (`MURMURE-953`). Leaving the channel first loses it. So does a closer who
-goes before writing the successor: it stays empty, and opens for nobody.
+which names the successor (`MURMURE-953`). A channel closed first loses it, and says so
+(`MURMURE-955`).
+
+**The closer can go before it writes the successor.** The segment is then active and empty. The next
+member who opens the channel writes its header (`MURMURE-956`). A member present at the close waits
+for the last fetch, because the closer writes it within the first ones. A segment this client could
+not read is never taken for an empty one (`SYNC-408`).
+
+**A successor has one start.** Two members can found it at once, and they write one header. The start
+is the time its identifier was minted, and never before the start of the segment it follows. The list
+of `meta` orders the segments. The start only dates and places the band of an unread one.
 
 Each edit or delete they carried of an older message comes back as a replay (`MURMURE-074`). The
 segment counts as locked from then on. The Logic thread writes each replay again at the channel's
@@ -243,6 +256,10 @@ The snapshot must hold no operation the deltas lack, and every delta the relay s
 The member who seals a snapshot for the relay leaves out what they wrote and the relay has not
 numbered yet (`MURMURE-952`). Else the check of another member would report an honest author. The
 copy kept on the device holds everything.
+
+A `meta` and a space document keep their whole history. So the numbers of the relay name the version
+a snapshot owes, and the check reads it there (`MURMURE-954`). An operation unknown here accuses
+nobody: a newer client may accept what this one refused.
 
 An edit of this client the relay never sequenced stays out of the comparison. The check only reads
 the copy (`MURMURE-153`). The relay takes no confirmation of a final snapshot from its author, so a
@@ -313,11 +330,16 @@ The segments have no control of their own. A user meets them only as a channel t
   snapshot alone, and reads none of those amendments.
 * **A copy short of the fold folds what it holds.** One socket delivers the amendments before the
   mark, so only a lost delta leaves it short. It reads the relay's fold at its next load.
+* **A segment closes over a change nobody can read.** Such a change waits on one the relay never
+  stored. A member would otherwise hold the close open for ever. The final snapshot lacks it, and
+  each reader was told (`MURMURE-957`).
 * **A final snapshot carries no search index.** The index lands with the `Search on a new device`
   Story (`ambre-roadmap.md` E5).
 * **A reaction the lock refused alone is lost.** A new message moves, and an edit or a delete is
   replayed as an amendment. An amendment carries no reaction, and none is ruled yet.
-* **A successor fetched five times in vain is given up.** The member keeps writing to the old
-  segment until the next `meta` delta names the successor again (`MURMURE-482`).
+* **A successor fetched five times in vain is given up.** An empty one is founded instead
+  (`MURMURE-956`). A reader founds none, and waits for a member who can write. The member keeps
+  writing to the old segment until the next `meta` delta names the successor again
+  (`MURMURE-482`).
 * **A closed channel counts what its `meta` names.** After a key rotation, a new segment counts its
   activity alone. A `meta` write from another device of the same user counts nothing.

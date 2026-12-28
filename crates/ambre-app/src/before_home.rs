@@ -265,7 +265,7 @@ pub(crate) fn passphrase_field(
         } else {
             CapsLock::Off
         });
-        if ev.key() == "Enter" {
+        if ambre_chrome::typed_key(&ev) == "Enter" {
             submit.run(());
         }
     };

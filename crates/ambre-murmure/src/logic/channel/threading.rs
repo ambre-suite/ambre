@@ -416,8 +416,10 @@ impl ChannelState {
         document_id: Id<Document>,
         pending: Pending,
     ) -> Result<MurmureEvent, MurmureError> {
+        let mut left = Vec::new();
         let doc = schema::admit_with(DocumentKind::Thread, self.channel_id, document_id, |doc| {
-            delta::import_arrivals(doc, pending.arrivals, document_id, Rules::Thread)
+            left = delta::import_arrivals(doc, pending.arrivals, document_id, Rules::Thread)?;
+            Ok(())
         })?;
         let named = pending.named.ok_or(MurmureError::NotHeld(document_id))?;
         if header_root(&doc) != (Some(named.0), Some(named.1)) {
@@ -429,6 +431,7 @@ impl ChannelState {
         }
         let (segment, root) = named;
         self.threads.insert(root, Thread { segment, held });
+        self.note_cut(document_id, &left);
         let messages = self.read_segment(segment).unwrap_or_default();
         Ok(MurmureEvent::Messages { segment, messages })
     }

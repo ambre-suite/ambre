@@ -228,3 +228,27 @@ fn restore_entries(update: &mut JsonSchema) {
 #[cfg(test)]
 #[path = "update_tests.rs"]
 mod tests;
+
+/// A delta of a fresh session that waits on the one before it, which no
+/// document holds, and its signer.
+#[cfg(test)]
+pub(crate) fn waiting_on_a_lost_one() -> (Payload<DeltaBytes>, crate::Signer) {
+    let peer = ambre_core::PeerId::new(0x5CAF);
+    let doc = loro::LoroDoc::new();
+    doc.set_peer_id(peer.get()).expect("a PeerID");
+    let meta = doc.get_map(ambre_core::crdt::CrdtName::as_str(
+        ambre_core::crdt::FoundationRoot::Meta,
+    ));
+    meta.insert("note", 1).expect("a write");
+    doc.commit();
+    let lost = doc.oplog_vv();
+    meta.insert("note", 2).expect("a write");
+    doc.commit();
+    let update = doc.export_json_updates_without_peer_compression(&lost, &doc.oplog_vv());
+    let signer = crate::Signer {
+        nonce: TEST_NONCE,
+        peer,
+        user: Some(ambre_core::id::Id::mint()),
+    };
+    (encode(&update).expect("encode"), signer)
+}

@@ -190,6 +190,11 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             focus,
             step: m::IndentStep::In,
         },
+        ProseCommand::MoveSelection {
+            anchor,
+            focus,
+            step: m::MoveStep::Up,
+        },
         ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
             block_id: block,
             range,

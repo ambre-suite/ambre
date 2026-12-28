@@ -73,6 +73,34 @@ fn custom_date_and_time_tokens() {
     assert_eq!(f(serial, "h:mm AM/PM"), "2:05 PM");
 }
 
+/// `TRAME-425`: a pattern closes its quotes and holds at most three parts. One of
+/// them has a place for a digit, a date or a time.
+#[test]
+fn a_pattern_says_why_it_does_not_read() {
+    for pattern in [
+        "#,##0.00",
+        "0;(0);\"none; at all\"",
+        "0\\\"",
+        "\"No. \"0000",
+        "d mmm",
+        "h:mm AM/PM",
+        ";;0",
+        "0 \"C:\\\"",
+    ] {
+        assert_eq!(check_pattern(pattern), Ok(()), "{pattern}");
+    }
+    for (pattern, why) in [
+        ("0 \"kg", PatternRefusal::OpenQuote),
+        ("0;0;0;0", PatternRefusal::TooManyParts),
+        ("", PatternRefusal::NoPlace),
+        ("kg", PatternRefusal::NoPlace),
+        ("\"0\"", PatternRefusal::NoPlace),
+        ("\\0", PatternRefusal::NoPlace),
+    ] {
+        assert_eq!(check_pattern(pattern), Err(why), "{pattern}");
+    }
+}
+
 /// The literal part of a format is document content: the Debug form of
 /// its token holds a length alone.
 #[test]

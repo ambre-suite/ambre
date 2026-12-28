@@ -109,6 +109,16 @@ pub(crate) enum GridCursor {
     RowResize,
     /// Over the fill handle.
     Crosshair,
+    /// Over a chart, which a drag moves.
+    Move,
+    /// Over the handle of the left or the right side.
+    WidthResize,
+    /// Over the handle of the top or the bottom side.
+    HeightResize,
+    /// Over the top left or the bottom right handle.
+    FallingResize,
+    /// Over the top right or the bottom left handle.
+    RisingResize,
 }
 
 impl GridCursor {
@@ -121,6 +131,11 @@ impl GridCursor {
             Self::ColResize => "col-resize",
             Self::RowResize => "row-resize",
             Self::Crosshair => "crosshair",
+            Self::Move => "move",
+            Self::WidthResize => "ew-resize",
+            Self::HeightResize => "ns-resize",
+            Self::FallingResize => "nwse-resize",
+            Self::RisingResize => "nesw-resize",
         }
     }
 }

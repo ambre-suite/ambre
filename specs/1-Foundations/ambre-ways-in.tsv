@@ -64,7 +64,7 @@ crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU	menu	Ambre menu
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.find	menu	Ambre menu
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-prose/src/ui/commands/table.rs#UNTAGGED	gap	the commands the palette tags with no home
-crates/ambre-prose/src/ui/commands/table.rs#bind_keys	nothing	the keys of the page
+crates/ambre-prose/src/ui/commands/keys.rs#bind_keys	nothing	the keys of the page
 crates/ambre-prose/src/ui/input/dispatch.rs#act	nothing	the code that runs a command
 crates/ambre-prose/src/ui/note.rs#note_command	nothing	the code that runs a command
 crates/ambre-prose/src/ui/panel.rs	button	Context panel
@@ -114,11 +114,13 @@ crates/ambre-toile/src/ui/text_press.rs	button	Text bar
 crates/ambre-toile/src/ui/view/	nothing	the code that runs a command
 crates/ambre-trame/src/chrome/commands.rs	nothing	the state of a command
 crates/ambre-trame/src/chrome/comments.rs	button	Context panel
+crates/ambre-trame/src/chrome/chart_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/cond_format_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/data_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/handler.rs	nothing	the code that runs a command
 crates/ambre-trame/src/chrome/panel	button	Context panel
 crates/ambre-trame/src/chrome/names_panel.rs	button	Context panel
+crates/ambre-trame/src/chrome/number_pattern_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/protection_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/views_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/popovers/filter.rs	button	Filter window
@@ -126,6 +128,8 @@ crates/ambre-trame/src/chrome/range_bar.rs	button	Range bar
 crates/ambre-trame/src/chrome/status.rs	button	Status bar
 crates/ambre-trame/src/chrome/style.rs	nothing	the state of a command
 crates/ambre-trame/src/ui/commands.rs#CELL_	menu	Cell menu
+crates/ambre-trame/src/ui/commands.rs#CHART_COMMANDS	nothing	the commands the view runs on a chart
+crates/ambre-trame/src/ui/commands.rs#CHART_MENU	menu	Chart menu
 crates/ambre-trame/src/ui/commands.rs#CLIPBOARD_GROUP	menu	Cell menu
 crates/ambre-trame/src/ui/commands.rs#COLUMN_	menu	Column menu
 crates/ambre-trame/src/ui/commands.rs#CORNER_	menu	Corner menu
@@ -197,6 +201,7 @@ toile.note.split	button	Context panel	crates/ambre-toile/src/ui/panel.rs#further
 
 # A menu that a region holds, after `in` and the region.
 in ContextMenu	menu	Cell menu
+in ContextMenu	menu	Chart menu
 in ContextMenu	menu	Column menu
 in ContextMenu	menu	Corner menu
 in ContextMenu	menu	Row menu

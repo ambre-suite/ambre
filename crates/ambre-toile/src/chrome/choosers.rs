@@ -89,7 +89,7 @@ pub fn ToileChoosers(
                         embed_web_error.set(None);
                     }
                     on:keydown=move |ev: web_sys::KeyboardEvent| {
-                        if ev.key() == "Enter" {
+                        if ambre_chrome::typed_key(&ev) == "Enter" {
                             place_web();
                         }
                     }
@@ -149,7 +149,7 @@ pub fn ToileChoosers(
                         link_error.set(None);
                     }
                     on:keydown=move |ev: web_sys::KeyboardEvent| {
-                        if ev.key() == "Enter" {
+                        if ambre_chrome::typed_key(&ev) == "Enter" {
                             link_web();
                         }
                     }

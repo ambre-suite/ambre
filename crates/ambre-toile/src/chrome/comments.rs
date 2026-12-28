@@ -173,7 +173,7 @@ pub fn CommentsPanel(
                                         prop:value=move || reply.get()
                                         on:input=move |ev| reply.set(event_target_value(&ev))
                                         on:keydown=move |ev: web_sys::KeyboardEvent| {
-                                            if ev.key() == "Enter" {
+                                            if ambre_chrome::typed_key(&ev) == "Enter" {
                                                 ev.prevent_default();
                                                 send_reply();
                                             }
@@ -285,8 +285,8 @@ fn Message(
                         on:keydown=move |ev: web_sys::KeyboardEvent| {
                             // The keys of the field stay out of the board.
                             ev.stop_propagation();
-                            match ev.key().as_str() {
-                                "Enter" if !ev.shift_key() && !ev.is_composing() => {
+                            match ambre_chrome::typed_key(&ev).as_str() {
+                                "Enter" if !ev.shift_key() => {
                                     ev.prevent_default();
                                     save();
                                 }
@@ -363,7 +363,7 @@ pub fn CommentComposer(
                         prop:value=move || body.get()
                         on:input=move |ev| body.set(event_target_value(&ev))
                         on:keydown=move |ev: web_sys::KeyboardEvent| {
-                            match ev.key().as_str() {
+                            match ambre_chrome::typed_key(&ev).as_str() {
                                 "Enter" => { ev.prevent_default(); post(); }
                                 "Escape" => { ev.prevent_default(); discard(); }
                                 _ => {}

@@ -186,26 +186,6 @@ impl History {
     }
 }
 
-/// Which containers a history records.
-#[derive(Debug, Default)]
-pub(super) enum Reach {
-    /// Root maps and root lists alone.
-    #[default]
-    Roots,
-    /// Every container, a tree node's creation hidden under the marker.
-    Nested { hide: Option<Hide> },
-}
-
-impl Reach {
-    /// The marker a tree node's creation hides under, if any.
-    pub(super) fn hide(&self) -> Option<&Hide> {
-        match self {
-            Self::Roots => None,
-            Self::Nested { hide } => hide.as_ref(),
-        }
-    }
-}
-
 /// The origins of a local commit no application records: the registry entry
 /// (`AUTHOR-009`) and the replay of a step.
 pub(super) const UNRECORDED: [CommitOrigin; 2] = [CommitOrigin::Peers, CommitOrigin::Recorded];

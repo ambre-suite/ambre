@@ -626,7 +626,7 @@ impl Member {
             .flat_map(|t| t.replies.iter().map(|r| &r.text))
             .collect();
         let links: Vec<_> = ui.links.iter().map(|l| l.url.as_str()).collect();
-        let refs: Vec<_> = ui.cross_refs.iter().map(|r| &r.shown).collect();
+        let refs: Vec<_> = ui.cross_refs.list.iter().map(|r| &r.shown).collect();
         let mut entries: Vec<_> = ui
             .tocs
             .iter()
@@ -1071,6 +1071,7 @@ writes! { ids;
     ClearSourceProperty => over!(ids, in Style StyleCommand, ClearSourceProperty,
         property: SourceProperty::Mark(MarkRoot::Underline.key())),
     IndentSelection => over!(ids, IndentSelection, step: IndentStep::In),
+    MoveSelection => over!(ids, MoveSelection, step: crate::message::MoveStep::Down),
     SetDefaultFont => ProseCommand::SetDefaultFont {
         font: DefaultFont::Body(ambre_core::FontFamily::Serif),
     },
@@ -1247,6 +1248,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::Style(StyleCommand::RestoreStyle { .. }) => Case::RestoreStyle,
         C::Style(StyleCommand::ClearSourceProperty { .. }) => Case::ClearSourceProperty,
         C::IndentSelection { .. } => Case::IndentSelection,
+        C::MoveSelection { .. } => Case::MoveSelection,
         C::SetDefaultFont { .. } => Case::SetDefaultFont,
         C::Find(FindCommand::ReplaceOne { .. }) => Case::ReplaceOne,
         C::Find(FindCommand::ReplaceAll { .. }) => Case::ReplaceAll,
@@ -1300,6 +1302,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::Spelling(SpellingCommand::SuggestSpelling { .. })
         | C::Spelling(SpellingCommand::IgnoreSpelling { .. })
         | C::Spelling(SpellingCommand::AddToDictionary { .. })
+        | C::ListRefTargets
         | C::FollowCrossRef { .. }
         | C::UpdateCursor { .. }
         | C::Interop(InteropRequest::Export(_)) => return Kind::Reads,

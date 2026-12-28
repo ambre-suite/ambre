@@ -215,6 +215,43 @@ impl fmt::Debug for CrossRefKind {
     }
 }
 
+/// The lists the picker of a cross reference offers, in its order.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RefGroup {
+    #[default]
+    Headings,
+    /// The pictures of the document.
+    Figures,
+    Notes,
+}
+
+/// One thing a reference can name, as the picker lists it (`PROSE-UI-583`).
+#[derive(Clone, PartialEq, Eq)]
+pub struct RefTarget {
+    pub target: CrossRefTarget,
+    pub group: RefGroup,
+    /// The text of the heading or of the note, or the caption of the picture,
+    /// on one line. Empty for a picture with no caption.
+    pub words: String,
+    /// The number of a note.
+    pub number: Option<Ordinal<FootnoteCall>>,
+    /// The page it starts on, once a layout placed it.
+    pub page: Option<Ordinal<super::Page>>,
+}
+
+// The words are the author's: a log carries their length alone.
+impl fmt::Debug for RefTarget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RefTarget")
+            .field("target", &self.target)
+            .field("group", &self.group)
+            .field("words", &ambre_core::RedactedChars::of(&self.words))
+            .field("number", &self.number)
+            .field("page", &self.page)
+            .finish()
+    }
+}
+
 /// One cross reference as drawn from the last layout. Nothing here is stored
 /// (`PROSE-FEAT-129`).
 #[derive(Clone, PartialEq, Eq)]

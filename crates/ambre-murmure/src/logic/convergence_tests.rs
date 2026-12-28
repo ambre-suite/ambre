@@ -526,7 +526,7 @@ impl World {
         let new = self.relay.successor.map(|(_, new)| new).expect("set");
         let closed = self.members[peer]
             .state
-            .close_into(old, new, successor, NOW)
+            .close_into(old, new, successor)
             .expect("close");
         if successor == Successor::Created {
             let (id, entry) = fresh_entry();

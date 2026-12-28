@@ -98,6 +98,7 @@ fn an_unreadable_segment_shows_as_one_band_in_its_place() {
         Id::<id::Segment>::mint(),
     );
     let mut list = MessageList::default();
+    list.arrange(vec![older, unread, newer]);
     list.absorb(
         newer,
         vec![message(author, Instant::<Authored>::new(30), "c")],
@@ -178,6 +179,7 @@ fn segments_read_oldest_at_the_top_whatever_their_order_of_arrival() {
     let author = Id::<User>::mint();
     let (closing, active) = (Id::<id::Segment>::mint(), Id::<id::Segment>::mint());
     let mut list = MessageList::default();
+    list.arrange(vec![closing, active]);
     list.absorb(
         active,
         vec![
@@ -200,6 +202,43 @@ fn segments_read_oldest_at_the_top_whatever_their_order_of_arrival() {
         vec![message(author, Instant::<Authored>::new(50), "e")],
     );
     assert_eq!(texts(&list), ["a", "b", "c", "d", "e"]);
+}
+
+/// The order of `meta` alone places a segment. The clocks of the authors run
+/// apart, so a segment can start with a time before the segment it follows
+/// (`MURMURE-958`).
+#[test]
+fn a_late_clock_moves_no_segment() {
+    let author = Id::<User>::mint();
+    let channel = Id::<Channel>::mint();
+    let [first, middle, last] = std::array::from_fn(|_| Id::<id::Segment>::mint());
+    let mut talks = Conversations::default();
+    let said = |segment, ts, text| MurmureEvent::Messages {
+        segment,
+        messages: vec![message(author, Instant::<Authored>::new(ts), text)],
+    };
+    let ordered = |segments: &[Id<id::Segment>]| MurmureEvent::SegmentOrder {
+        segments: segments.to_vec(),
+    };
+    let mut tell = |event| {
+        let changed = talks.absorb(UiEvent::Channel {
+            channel_id: channel,
+            event,
+        });
+        let shown = talks.channel(channel).map(|list| texts(list).concat());
+        (changed, shown.unwrap_or_default())
+    };
+    assert!(!tell(ordered(&[first, last])).0, "nothing to move yet");
+    tell(said(last, 10, "c"));
+    // Ten minutes ahead, and yet before.
+    assert_eq!(tell(said(first, 600_010, "a")).1, "ac");
+    // A segment the order does not name comes last, until it does.
+    assert_eq!(tell(said(middle, 5, "b")).1, "acb");
+    assert_eq!(
+        tell(ordered(&[first, middle, last])),
+        (true, "abc".to_owned())
+    );
+    assert!(!tell(ordered(&[first, middle, last])).0, "told again");
 }
 
 /// A delta replaces a message in place, and one sent under another
@@ -637,6 +676,7 @@ fn each_row_has_a_key_and_the_oldest_segment_leads() {
     let author = Id::<User>::mint();
     let (older, newer) = (Id::<id::Segment>::mint(), Id::<id::Segment>::mint());
     let mut list = MessageList::default();
+    list.arrange(vec![older, newer]);
     assert_eq!(list.oldest_segment(), None);
     let later = message(author, Instant::<Authored>::new(30), "c");
     list.absorb(newer, vec![later.clone()]);

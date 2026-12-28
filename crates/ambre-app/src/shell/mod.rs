@@ -84,6 +84,10 @@ mod prose_find;
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// The browser-tier tests of the blocks a user moves.
+#[cfg(test)]
+#[path = "prose_move_tests.rs"]
+mod prose_move;
 /// The browser-tier tests of the footnotes of a text document.
 #[cfg(test)]
 #[path = "prose_note_tests.rs"]
@@ -104,6 +108,10 @@ mod prose_phone;
 #[cfg(test)]
 #[path = "prose_picture_tests.rs"]
 mod prose_picture;
+/// The browser-tier tests of the picker of a cross reference.
+#[cfg(test)]
+#[path = "prose_ref_tests.rs"]
+mod prose_ref;
 /// The browser-tier tests of the review of a text document.
 #[cfg(test)]
 #[path = "prose_review_tests.rs"]

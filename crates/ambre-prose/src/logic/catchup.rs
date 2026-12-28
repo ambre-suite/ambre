@@ -232,6 +232,7 @@ impl ProseState {
             | ProseCommand::CopyFormat { anchor, focus, .. }
             | ProseCommand::Style(StyleCommand::UpdateStyleToMatch { anchor, focus })
             | ProseCommand::IndentSelection { anchor, focus, .. }
+            | ProseCommand::MoveSelection { anchor, focus, .. }
             // A paste over a selection takes the place of the deletion of it.
             | ProseCommand::Paste {
                 at: anchor,
@@ -259,6 +260,7 @@ impl ProseState {
             | ProseCommand::CountSelection { .. }
             | ProseCommand::Spelling(SpellingCommand::SuggestSpelling { .. }) => {}
             // These name no place in a text.
+            ProseCommand::ListRefTargets => {}
             ProseCommand::InsertBlock { .. }
             | ProseCommand::DeleteBlock { .. }
             | ProseCommand::MoveBlock { .. }

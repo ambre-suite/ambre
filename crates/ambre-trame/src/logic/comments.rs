@@ -6,7 +6,8 @@
 //! comments_{sheet} (LoroMap)
 //! `-- {thread_id} (LoroMap): anchor: String (the cell key), resolved: bool
 //!     `-- replies (LoroList)
-//!         `-- [n] (LoroMap): author: String, user_id: String, created_at: i64
+//!         `-- [n] (LoroMap): author: String, user_id: String, created_at: i64,
+//!             |              edited_at: i64, once the author corrected it
 //!             `-- text (LoroText)
 //! ```
 //!
@@ -27,14 +28,21 @@
 
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Id, Sheet, Thread, User};
-use ambre_core::{Authored, DisplayName, Instant, StoredAsI64 as _, ThreadState, Validated};
-use loro::{Container, LoroList, LoroMap, LoroText, LoroValue, ValueOrContainer};
+use ambre_core::{
+    Authored, DisplayName, Flag as _, Instant, StoredAsI64 as _, ThreadState, Validated,
+};
+use loro::{
+    Container, ContainerID, ContainerTrait as _, LoroList, LoroMap, LoroText, LoroValue,
+    UpdateOptions, ValueOrContainer,
+};
 
 use super::TrameState;
 use super::document::SheetIndex;
 use super::document::schema::{Fields, ReplyKey, SheetRoot, ThreadKey};
 use super::outcome::TrameOutcome;
-use crate::message::{CellReply, CellThread, TrameConstruct, TrameEvent, TrameReport};
+use crate::message::{
+    CellReply, CellThread, ReplyId, ReplyOwner, TrameConstruct, TrameEvent, TrameReport,
+};
 use crate::{TOTAL_COLS, TOTAL_ROWS};
 use ambre_bus::CellPos;
 use ambre_bus::interop::{Occurrences, Outcome};
@@ -240,6 +248,49 @@ impl TrameState {
             tracing::warn!("[Logic] a comment reply was not written whole");
         }
         let _ = entry.insert(ThreadKey::Resolved, false);
+        self.commit_comments()
+    }
+
+    /// Write `text` in place of the text of `reply`, which then says when it
+    /// was corrected (`TRAME-FEAT-109`). A reply another user wrote, a reply
+    /// the sheet no longer holds, a blank text and the text it already holds
+    /// write nothing (`TRAME-FEAT-110`).
+    pub(super) fn edit_reply(
+        &mut self,
+        thread: &Id<Thread>,
+        reply: ReplyId,
+        text: &str,
+        now: Instant<Authored>,
+    ) -> TrameOutcome {
+        let own = self.my_user_id;
+        let found = self
+            .thread_entry(thread)
+            .and_then(|entry| replies_of(&entry))
+            .and_then(|list| {
+                reply_maps(&list)
+                    .find(|(id, _)| *id == reply)
+                    .map(|(_, map)| map)
+            })
+            .filter(|map| own.is_some() && bound_user(map, &self.binder()) == own);
+        let body = found
+            .as_ref()
+            .and_then(|map| match map.get(ReplyKey::Text) {
+                Some(ValueOrContainer::Container(Container::Text(body))) => Some(body),
+                _ => None,
+            });
+        let Some((map, body)) = found.as_ref().zip(body) else {
+            return TrameOutcome::display_only(Vec::new());
+        };
+        if text.trim().is_empty() || body.to_string() == text {
+            return TrameOutcome::display_only(Vec::new());
+        }
+        if body.update(text, UpdateOptions::default()).is_err()
+            || map
+                .insert(ReplyKey::Edited, now.to_i64_saturating())
+                .is_err()
+        {
+            tracing::warn!("[Logic] a reply was not corrected whole");
+        }
         self.commit_comments()
     }
 
@@ -460,10 +511,7 @@ fn claim_reply(
         Some(LoroValue::String(name)) => name.to_string(),
         _ => String::new(),
     };
-    let created = match reply.value(ReplyKey::Created) {
-        Some(LoroValue::I64(at)) => Instant::<Authored>::from_i64(at),
-        _ => Instant::<Authored>::default(),
-    };
+    let created = stamp_of(reply, ReplyKey::Created).unwrap_or_default();
     let text = match reply.get(ReplyKey::Text) {
         Some(ValueOrContainer::Container(Container::Text(body))) => body.to_string(),
         _ => String::new(),
@@ -476,6 +524,10 @@ fn claim_reply(
     copy.insert(ReplyKey::User, user.to_string()).ok()?;
     copy.insert(ReplyKey::Created, created.to_i64_saturating())
         .ok()?;
+    if let Some(edited) = stamp_of(reply, ReplyKey::Edited) {
+        copy.insert(ReplyKey::Edited, edited.to_i64_saturating())
+            .ok()?;
+    }
     copy.insert_container(ReplyKey::Text, LoroText::new())
         .ok()?
         .insert(0, &text)
@@ -506,15 +558,36 @@ pub(super) fn bound_user(
         .filter(|user| *user == named)
 }
 
+/// Each reply of `list` with the id a command names it by, in list order.
+fn reply_maps(list: &LoroList) -> impl Iterator<Item = (ReplyId, Fields<ReplyKey>)> + '_ {
+    (0..list.len()).filter_map(|at| match list.get(at)? {
+        ValueOrContainer::Container(Container::Map(map)) => {
+            let ContainerID::Normal { peer, counter, .. } = map.id() else {
+                return None;
+            };
+            let id = ReplyId {
+                peer: ambre_core::PeerId::new(peer),
+                counter: ambre_core::OpCounter::new(counter),
+            };
+            Some((id, Fields::<ReplyKey>::new(map)))
+        }
+        _ => None,
+    })
+}
+
+/// A clock `reply` stores under `key`, if it stores one.
+fn stamp_of(reply: &Fields<ReplyKey>, key: ReplyKey) -> Option<Instant<Authored>> {
+    match reply.value(key)? {
+        LoroValue::I64(at) => Some(Instant::<Authored>::from_i64(at)),
+        _ => None,
+    }
+}
+
 /// The replies of `list` a reader may show, in list order. Each binds to the
 /// user it names, and no other user wrote inside it (`TRAME-FEAT-054`).
 fn read_replies(list: &LoroList, binder: &ambre_crdt::authored::Binder<'_>) -> Vec<CellReply> {
-    (0..list.len())
-        .filter_map(|at| match list.get(at)? {
-            ValueOrContainer::Container(Container::Map(map)) => Some(Fields::<ReplyKey>::new(map)),
-            _ => None,
-        })
-        .filter_map(|reply| {
+    reply_maps(list)
+        .filter_map(|(id, reply)| {
             let named = bound_user(&reply, binder)?;
             let author = match reply.value(ReplyKey::Author) {
                 Some(LoroValue::String(name)) => {
@@ -522,18 +595,17 @@ fn read_replies(list: &LoroList, binder: &ambre_crdt::authored::Binder<'_>) -> V
                 }
                 _ => None,
             };
-            let created_at = match reply.value(ReplyKey::Created) {
-                Some(LoroValue::I64(at)) => Instant::<Authored>::from_i64(at),
-                _ => Instant::<Authored>::default(),
-            };
             let text = match reply.get(ReplyKey::Text)? {
                 ValueOrContainer::Container(Container::Text(body)) => body.to_string(),
                 _ => return None,
             };
             Some(CellReply {
+                id,
                 author,
                 user: named,
-                created_at,
+                owner: ReplyOwner::from_bool(binder.own() == Some(named)),
+                created_at: stamp_of(&reply, ReplyKey::Created).unwrap_or_default(),
+                edited_at: stamp_of(&reply, ReplyKey::Edited),
                 text,
             })
         })

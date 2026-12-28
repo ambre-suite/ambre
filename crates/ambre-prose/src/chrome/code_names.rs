@@ -198,18 +198,19 @@ pub fn ProseCodeList(signals: ProseSignals) -> impl IntoView {
         let pick = move |name: &CodeName| {
             signals.code_list.set(None);
             signals.code_ask.set(Some(CodeAsk::Mark(block, name.tag())));
+            super::panel_focus::focus_text();
         };
         let on_key = move |ev: web_sys::KeyboardEvent| {
             let count = names.with_untracked(Vec::len);
             let here = at.get_untracked();
-            match Key::from_dom(&ev.key()) {
+            match Key::from_dom(&ambre_chrome::typed_key(&ev)) {
                 Some(Key::ArrowDown) if count > 0 => {
                     at.set(Some(here.map_or(0, |i| (i + 1) % count)));
                 }
                 Some(Key::ArrowUp) if count > 0 => {
                     at.set(Some(here.map_or(count - 1, |i| (i + count - 1) % count)));
                 }
-                Some(Key::Enter) if !ev.is_composing() => {
+                Some(Key::Enter) => {
                     let name = names.with_untracked(|n| n.get(here.unwrap_or(0)).cloned());
                     if let Some(name) = name {
                         pick(&name);
@@ -218,6 +219,7 @@ pub fn ProseCodeList(signals: ProseSignals) -> impl IntoView {
                 Some(Key::Escape) => {
                     signals.code_list.set(None);
                     signals.code_ask.set(Some(CodeAsk::Page));
+                    super::panel_focus::focus_text();
                 }
                 _ => return,
             }

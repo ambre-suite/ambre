@@ -1654,7 +1654,7 @@ fn referenced() -> (Rig, BlockId) {
     });
     rig.deliver();
     rig.lay();
-    assert_eq!(rig.ui.cross_refs.len(), 1, "the reference is resolved");
+    assert_eq!(rig.ui.cross_refs.list.len(), 1, "the reference is resolved");
     (rig, block)
 }
 
@@ -2899,8 +2899,13 @@ fn an_item_touches_the_origin_block_alone() {
 #[test]
 fn every_item_is_a_command_the_plane_carries_out() {
     for index in 0..crate::ui::slash::ITEMS.len() {
-        let mut rig = Rig::new(&[""]);
+        let mut rig = Rig::new(&["", "a heading"]);
         let block = rig.blocks()[0];
+        rig.outbox.push(ProseCommand::SetHeadingLevel {
+            block_id: rig.blocks()[1],
+            level: Some(crate::message::HeadingLevel::H1),
+        });
+        rig.deliver();
         let roots = rig.logic.root_blocks().len();
         caret_at(&mut rig, block, 0);
         rig.type_text("/");
@@ -2918,6 +2923,18 @@ fn every_item_is_a_command_the_plane_carries_out() {
             rig.take_sent(picked.into_iter().collect());
         }
         rig.deliver();
+        // The reference item opens a picker of its own.
+        if let Some(target) = rig.ui.cross_refs.offered().and_then(|t| t.first()) {
+            let pick = crate::ui::references::RefPick::Insert(
+                target.target,
+                crate::message::CrossRefKind::Words,
+            );
+            rig.input(ProseInput::RefPick(pick));
+            rig.deliver();
+            let text = rig.logic.text_of(&block);
+            assert_eq!(text.as_deref(), Some("\u{fffc}"), "a reference alone");
+            continue;
+        }
         let turned = rig.logic.block_type_of(&block) == Some(crate::message::BlockType::Heading);
         assert!(
             turned || rig.logic.root_blocks().len() > roots,

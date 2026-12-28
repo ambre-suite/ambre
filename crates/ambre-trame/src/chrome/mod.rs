@@ -30,6 +30,8 @@
 
 /// The dropdown of a list cell, under the cell or as a phone sheet.
 mod cell_list;
+/// The sections of the panel over a selected chart.
+mod chart_panel;
 /// The themed colour defaults of the formatting controls.
 mod color;
 /// The chrome half of the command surface: ids, keymap, dispatch, event mirror.
@@ -52,10 +54,14 @@ mod icons;
 mod name_box;
 /// The names section of the panel.
 mod names_panel;
+/// The number pattern of the panel.
+mod number_pattern_panel;
 /// The sections of the context panel of the sheet.
 mod panel;
 /// The groups of the rows and columns section of the panel, each a caption over its buttons.
 mod panel_axis;
+/// What one edit of a shared cell control does to the sheet.
+mod panel_cell;
 /// The link field of the format section of the panel.
 mod panel_link;
 /// The number format and the fill the panel and the range bar share.
@@ -100,7 +106,8 @@ pub use handler::TrameHandler;
 pub use icons::{icon_of, page_access};
 pub use name_box::NameBox;
 pub use names_panel::names_section;
-pub use panel::{CellAction, TramePanelSignals, cell_action, trame_panel};
+pub use panel::{TramePanelSignals, trame_panel};
+pub use panel_cell::{CellAction, cell_action};
 pub use popovers::{FilterPopover, FilterPopoverState, SheetFilter};
 pub use protection_panel::protection_section;
 pub use range_bar::{RangeBar, quick_entries};

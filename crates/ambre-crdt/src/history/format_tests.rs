@@ -74,7 +74,7 @@ fn format(text: &LoroText, range: std::ops::Range<usize>, key: &str, value: Opti
 #[test]
 fn an_undone_format_keeps_a_peer_s_format() {
     let alice = doc();
-    let history = UndoHistory::watch_nested(&alice, &[], None);
+    let history = UndoHistory::watch(&alice, &[], None);
     let text = alice.get_text("t");
     text.insert(0, "abcdef").expect("a seed");
     alice.commit();
@@ -183,7 +183,7 @@ proptest! {
         peer in prop::collection::vec(format_op(), 0..5),
     ) {
         let alice = doc();
-        let history = UndoHistory::watch_nested(&alice, &[], None);
+        let history = UndoHistory::watch(&alice, &[], None);
         let text = alice.get_text("t");
         text.insert(0, SEED).expect("a seed");
         for op in &seed {
@@ -226,7 +226,7 @@ fn id_at(text: &LoroText, at: usize) -> Option<loro::ID> {
 #[test]
 fn an_undone_format_reaches_across_a_peer_s_typing() {
     let alice = doc();
-    let history = UndoHistory::watch_nested(&alice, &[], None);
+    let history = UndoHistory::watch(&alice, &[], None);
     let text = alice.get_text("t");
     text.insert(0, "abcdef").expect("a seed");
     alice.commit();
@@ -267,7 +267,7 @@ fn an_undone_format_reaches_across_a_peer_s_typing() {
 #[test]
 fn an_undone_format_reaches_a_character_its_own_undo_put_back() {
     let alice = doc();
-    let history = UndoHistory::watch_nested(&alice, &[], None);
+    let history = UndoHistory::watch(&alice, &[], None);
     let text = alice.get_text("t");
     text.insert(0, "abcdef").expect("a seed");
     alice.commit();
@@ -371,7 +371,7 @@ proptest! {
         concurrent in any::<bool>(),
     ) {
         let alice = doc();
-        let history = UndoHistory::watch_nested(&alice, &[], None);
+        let history = UndoHistory::watch(&alice, &[], None);
         let text = alice.get_text("t");
         text.insert(0, SEED).expect("a seed");
         alice.commit();

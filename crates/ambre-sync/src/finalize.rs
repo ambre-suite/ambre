@@ -28,6 +28,7 @@ pub(crate) async fn take_lease(
             horizon: granted.horizon,
             expires_in: granted.expires_in,
         },
+        None if answer.finality == ambre_core::Finality::Final => LeaseAnswer::Final,
         None => LeaseAnswer::Deferred {
             retry_in: answer.retry_in,
         },
@@ -240,7 +241,7 @@ mod tests {
     /// The relay's answer reads as a lease or a deferral (the Murmure
     /// segments spec).
     #[tokio::test]
-    async fn a_lease_request_reads_the_grant_or_the_deferral() {
+    async fn a_lease_request_reads_the_grant_the_deferral_or_the_end() {
         let (channel, segment) = (Id::<Channel>::mint(), Id::<Segment>::mint());
         let lease = Id::<Lease>::mint();
         let transport = Scripted::new([
@@ -254,6 +255,10 @@ mod tests {
             Ok((
                 200,
                 serde_json::json!({ "lease": null, "retry_in": 86_400_000 }),
+            )),
+            Ok((
+                200,
+                serde_json::json!({ "lease": null, "retry_in": 0, "finality": true }),
             )),
         ]);
         let auth = session("access-1", "refresh-1");
@@ -273,11 +278,10 @@ mod tests {
                 retry_in: TimeSpan::<Ms>::new(86_400_000)
             })
         );
+        let done = take_lease(&transport, &auth, &root(), channel, segment).await;
+        assert_eq!(done, Ok(LeaseAnswer::Final));
         let url = format!("{BASE}/api/channels/{channel}/segments/{segment}/lease");
-        assert_eq!(
-            transport.calls(),
-            vec![(http::Method::Post, url.clone()), (http::Method::Post, url)]
-        );
+        assert_eq!(transport.calls(), vec![(http::Method::Post, url); 3]);
     }
 
     /// The final snapshot uploads at the horizon, then the commit names the

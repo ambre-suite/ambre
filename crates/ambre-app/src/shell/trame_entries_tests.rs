@@ -419,6 +419,44 @@ async fn the_number_controls_change_what_the_cell_shows() {
     }
 }
 
+/// `TRAME-UI-330`, `TRAME-UI-331`: a pattern shows its result on the active
+/// cell at each key, and only Apply writes it.
+#[wasm_bindgen_test]
+async fn a_typed_pattern_shows_its_result_then_formats_the_cell() {
+    const FIELD: &str = ".ambre-trame-pattern";
+    const RESULT: &str = ".ambre-trame-pattern-result";
+    const ROW: &str = ".ambre-trame-pattern-row button";
+    let mut page = Page::with(&[(0, 0, "1234.5"), (1, 0, "n/a")]).await;
+    page.press_point(cell(0, 0)).await;
+    assert_eq!(page.texts(RESULT), ["Type a pattern to see the result."]);
+    page.writes();
+    page.type_in(FIELD, "0.00\" kg\"").await;
+    assert_eq!(page.texts(RESULT), ["A1 shows 1234.50 kg"]);
+    page.type_in(FIELD, "0.00\" kg").await;
+    assert_eq!(
+        page.texts(RESULT),
+        ["A quote is open. Close the text with \"."]
+    );
+    assert!(
+        page.el(".ambre-trame-pattern-row .ambre-btn-primary")
+            .has_attribute("disabled")
+    );
+    page.press_labelled(ROW, "Brackets below zero").await;
+    assert_eq!(page.texts(RESULT), ["A1 shows 1,235"]);
+    assert!(page.writes().is_empty(), "nothing is written before Apply");
+    page.press_labelled(ROW, "Apply").await;
+    assert_eq!(page.text(0, 0), "1,235");
+    page.press_point(cell(1, 0)).await;
+    page.press_labelled(ROW, "Percent").await;
+    assert_eq!(
+        page.texts(RESULT),
+        ["A2 shows n/a. This cell holds text, so the pattern changes nothing."]
+    );
+    page.press_point(cell(0, 0)).await;
+    page.press_labelled(ROW, "General").await;
+    assert_eq!(page.text(0, 0), "1234.5");
+}
+
 /// `TRAME-UI-225`, then `TRAME-FEAT-058`, `TRAME-FEAT-061`, `TRAME-FEAT-066`,
 /// `TRAME-FEAT-063` and `TRAME-FEAT-064`: a thread, from the entry Comment to
 /// its deletion.
@@ -939,7 +977,7 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     assert!(page.all(LINE).is_empty(), "the view is gone");
 }
 
-/// `TRAME-UI-320`, `TRAME-UI-244`, `TRAME-UI-321`: a filter for this user
+/// `TRAME-UI-328`, `TRAME-UI-244`, `TRAME-UI-329`: a filter for this user
 /// alone writes nothing until it is saved for everyone, and the saved view
 /// takes another name. A reader gets the first gesture alone.
 #[wasm_bindgen_test]

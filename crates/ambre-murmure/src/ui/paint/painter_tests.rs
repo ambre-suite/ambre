@@ -830,8 +830,10 @@ fn the_unread_line_paints_above_the_first_unread_message() {
 fn a_band_paints_as_one_muted_row() {
     let ada = Id::<User>::mint();
     let mut list = MessageList::default();
+    let (older, newer) = (Id::<Segment>::mint(), Id::<Segment>::mint());
+    list.arrange(vec![older, newer]);
     list.absorb(
-        Id::<Segment>::mint(),
+        newer,
         vec![message(ada, Instant::<Authored>::new(30), "abcd")],
     );
     let band = crate::ui::list::Band {
@@ -839,7 +841,7 @@ fn a_band_paints_as_one_muted_row() {
         from: Instant::<Authored>::new(10),
         to: Some(Instant::<Authored>::new(30)),
     };
-    list.unreadable(Id::<Segment>::mint(), band);
+    list.unreadable(older, band);
     let (surface, painted) = paint(&list, 600.0);
     assert_eq!(painted.laid_out.get(), 2);
     let muted = runs(&surface, LIGHT.header_text);

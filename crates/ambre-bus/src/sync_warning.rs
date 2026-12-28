@@ -81,4 +81,7 @@ pub enum SyncWarningCode {
     /// device, unsent. They leave once a read of the limits shows room, or
     /// once the user asks again (`SYNC-338`, `SYNC-339`).
     StorageFull = 13,
+    /// Raised by Logic. A channel closed here before it could send again what
+    /// the lock of a segment refused. Nobody else reads that change.
+    MessageNotSent = 14,
 }

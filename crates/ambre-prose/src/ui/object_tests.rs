@@ -57,7 +57,7 @@ fn edge(key: ProseKey, first: BlockId, last: BlockId) -> (BlockId, Pos<DocChar>)
 
 const OBJECTS: [BlockType; 3] = [BlockType::Image, BlockType::HRule, BlockType::PageBreak];
 
-/// `PROSE-UI-700`, `PROSE-190`: the first press selects the object and writes
+/// `PROSE-UI-704`, `PROSE-190`: the first press selects the object and writes
 /// nothing. The second one removes it alone, and one undo brings it back.
 #[test]
 fn a_first_key_selects_the_object_and_a_second_removes_it() {
@@ -87,7 +87,7 @@ fn a_first_key_selects_the_object_and_a_second_removes_it() {
     }
 }
 
-/// `PROSE-UI-700`: any other key and a typed letter leave the object, and act
+/// `PROSE-UI-704`: any other key and a typed letter leave the object, and act
 /// at the caret.
 #[test]
 fn another_key_or_a_letter_leaves_the_object() {
@@ -107,7 +107,7 @@ fn another_key_or_a_letter_leaves_the_object() {
     }
 }
 
-/// `PROSE-UI-700`: a press leaves a selected break, so the next Backspace
+/// `PROSE-UI-704`: a press leaves a selected break, so the next Backspace
 /// takes a letter and not the break.
 #[test]
 fn a_press_leaves_the_object() {
@@ -123,7 +123,7 @@ fn a_press_leaves_the_object() {
     assert_eq!(rig.logic.text_of(&last).as_deref(), Some("afer"));
 }
 
-/// `PROSE-UI-700`: while the user suggests, the engine removes no object. It
+/// `PROSE-UI-704`: while the user suggests, the engine removes no object. It
 /// stays, and stays selected.
 #[test]
 fn a_suggested_removal_leaves_the_object_selected() {
@@ -152,7 +152,7 @@ fn drawn(rig: &mut Rig) -> Vec<DrawOp> {
     surface.ops().to_vec()
 }
 
-/// `PROSE-UI-699`, `PROSE-UI-700`: a rule is a line across the column. Once
+/// `PROSE-UI-703`, `PROSE-UI-704`: a rule is a line across the column. Once
 /// selected it wears an outline, and a page break shows its line and words.
 #[test]
 fn a_rule_is_drawn_and_a_selected_object_shows() {
@@ -186,6 +186,41 @@ fn a_rule_is_drawn_and_a_selected_object_shows() {
     }
 }
 
+/// `PROSE-UI-706`: with an object selected beside the caret, a move takes the
+/// object and not the paragraph. It stays selected, the page is the one a
+/// whole layout gives, and a rule is drawn once.
+#[test]
+fn a_move_takes_the_selected_object() {
+    use crate::ui::commands::{MOVE_DOWN, MOVE_UP};
+    for kind in OBJECTS {
+        let (mut rig, first, object, last) = around(kind);
+        rig.ui.set_caret((last, Pos::<DocChar>::ZERO));
+        press(&mut rig, ProseKey::Backspace);
+        for (id, order) in [
+            (MOVE_UP, [object, first, last]),
+            (MOVE_DOWN, [first, object, last]),
+            (MOVE_DOWN, [first, last, object]),
+        ] {
+            rig.input(ProseInput::Format(id));
+            answer(&mut rig);
+            assert_eq!(rig.blocks(), order, "{kind:?}");
+            let selected = rig.ui.object_selected.map(|object| object.block());
+            assert_eq!(selected, Some(object), "{kind:?}");
+            let placed: Vec<_> = rig
+                .ui
+                .shaped
+                .layout
+                .blocks
+                .iter()
+                .map(|b| b.block_id)
+                .collect();
+            let once = |id| placed.iter().filter(|p| block_id(**p) == id).count();
+            assert_eq!(order.map(once), [1; 3], "{kind:?}");
+        }
+        assert_eq!(rig.caret().block_id, last, "the caret stays");
+    }
+}
+
 /// The texts under the empty paragraph a document opens on, and a table of two
 /// rows after the block at `after`, "kept" in each cell. All but the cells is
 /// answered in document order.
@@ -215,7 +250,7 @@ fn beside_a_table(texts: &[&str], after: usize) -> (Rig, Vec<BlockId>, [BlockId;
     (rig, blocks, cells)
 }
 
-/// `PROSE-UI-701`, `PROSE-190`: beside a table the caret goes to the nearest
+/// `PROSE-UI-705`, `PROSE-190`: beside a table the caret goes to the nearest
 /// cell. The text it leaves and the text of the table both stay.
 #[test]
 fn a_key_beside_a_table_enters_the_nearest_cell() {
@@ -237,7 +272,7 @@ fn a_key_beside_a_table_enters_the_nearest_cell() {
     }
 }
 
-/// `PROSE-192`, `PROSE-UI-701`: an empty paragraph between the table and a
+/// `PROSE-196`, `PROSE-UI-705`: an empty paragraph between the table and a
 /// text goes. One that opens or ends the document stays, for a text to go there.
 #[test]
 fn an_empty_paragraph_beside_a_table_goes_unless_it_ends_the_document() {

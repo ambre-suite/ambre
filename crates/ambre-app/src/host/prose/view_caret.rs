@@ -19,7 +19,7 @@ impl ProseView {
     }
 
     /// Announce the block the caret entered, or the object it selected
-    /// (`CHROME-023`, `PROSE-UI-700`). A move inside the
+    /// (`CHROME-023`, `PROSE-UI-704`). A move inside the
     /// block says nothing. A block no layout carries yet is announced once one
     /// does, on a later frame.
     pub(super) fn announce_caret_block(&mut self) {

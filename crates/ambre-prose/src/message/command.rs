@@ -16,7 +16,7 @@ use super::style::StyleCommand;
 use super::suggestion::SuggestionVerdict;
 use super::table::{CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace};
 use super::toc::TocNumbering;
-use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
+use super::toolbar::{DefaultFont, IndentStep, MarkAction, MoveStep, ParagraphKind};
 use super::typeset::Typeset;
 use super::{CodeLang, HeadingLevel, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
@@ -551,6 +551,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         step: IndentStep,
     },
+    /// Move every block a selection touches past the block above or below, in
+    /// one commit (`PROSE-192`).
+    MoveSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        step: MoveStep,
+    },
     /// Set the body font or the heading font of the document,
     /// `meta/defaults` (`PROSE-UI-261`, `PROSE-UI-266`).
     SetDefaultFont {
@@ -640,6 +647,11 @@ pub enum ProseCommand {
         target: CrossRefTarget,
         kind: CrossRefKind,
     },
+    /// List what a reference can name, for the picker (`PROSE-UI-583`). It
+    /// writes nothing, and [`ProseEvent::RefTargets`] answers it.
+    ///
+    /// [`ProseEvent::RefTargets`]: super::ProseEvent::RefTargets
+    ListRefTargets,
     /// Bring the target of the reference at `pos` in `block_id` into view. It
     /// writes nothing (`PROSE-UI-086`).
     FollowCrossRef {

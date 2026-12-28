@@ -761,9 +761,9 @@ impl ProseUiState {
             });
         let mut highlights = self.highlights.get(&id).cloned().unwrap_or_default();
         if let Some((_, span)) = frame.lit_call.filter(|(holder, _)| *holder == id) {
-            let kind = crate::ui::highlight::HighlightKind::NoteCall;
-            highlights.push(crate::ui::highlight::Highlight { kind, span });
+            highlights.push(crate::ui::highlight::Highlight::call(span));
         }
+        crate::ui::references::mark(run.data(), &mut highlights);
         frame.blocks.push(ScreenBlock {
             id,
             run: run.clone(),

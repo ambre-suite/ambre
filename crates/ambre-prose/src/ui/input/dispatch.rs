@@ -314,7 +314,7 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         // Delete, Backspace and Escape act on a selected object first
-        // (`PROSE-UI-510`, `PROSE-UI-506`, `PROSE-UI-700`).
+        // (`PROSE-UI-510`, `PROSE-UI-506`, `PROSE-UI-704`).
         if let ProseInput::Key { key, .. } = input
             && self.picture_key(*key, send).is_yes()
         {
@@ -350,9 +350,17 @@ impl ProseUiState {
                 }
                 Consumed::Yes
             }
+            ProseInput::RefPick(pick) => {
+                if let Some(command) = self.pick_reference(pick) {
+                    send(command);
+                }
+                Consumed::Yes
+            }
             ProseInput::Format(id) => {
                 if let Some(step) = crate::ui::commands::format_step(*id) {
                     self.copy_format(step, send);
+                } else if let Some(step) = crate::ui::commands::move_step(*id) {
+                    self.move_blocks(step, send);
                 } else if let Some(side) = crate::ui::commands::band_side(*id) {
                     self.enter_band(side, None, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
@@ -362,6 +370,8 @@ impl ProseUiState {
                     if let Some(picture) = self.selected_picture() {
                         self.remove_object(picture.block, send);
                     }
+                } else if *id == crate::ui::commands::INSERT_REFERENCE {
+                    self.open_ref_picker(send);
                 } else if *id == crate::ui::commands::FOOTNOTE {
                     self.add_note(send);
                 } else if crate::ui::commands::NOTE_MENU.contains(id) {

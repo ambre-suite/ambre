@@ -281,6 +281,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 step,
             } => fields!("IndentSelection", anchor, focus, step),
+            Self::MoveSelection {
+                anchor,
+                focus,
+                step,
+            } => fields!("MoveSelection", anchor, focus, step),
             Self::SetDefaultFont { font } => fields!("SetDefaultFont", font),
             Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::InsertFootnote {
@@ -321,6 +326,7 @@ impl fmt::Debug for ProseCommand {
                 target,
                 kind,
             } => fields!("InsertCrossRef", block_id, pos, target, kind),
+            Self::ListRefTargets => f.write_str("ListRefTargets"),
             Self::FollowCrossRef { block_id, pos } => fields!("FollowCrossRef", block_id, pos),
             Self::UpdateCursor { pos, told } => fields!("UpdateCursor", pos, told),
             Self::Undo => f.write_str("Undo"),
@@ -424,6 +430,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionStyle { .. }
             | Self::CopyFormat { .. }
             | Self::IndentSelection { .. }
+            | Self::MoveSelection { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
             | Self::InsertFootnote { .. }
@@ -440,6 +447,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::Find(_)
             | Self::Spelling(_)
             | Self::InsertCrossRef { .. }
+            | Self::ListRefTargets
             | Self::FollowCrossRef { .. }
             | Self::Undo
             | Self::Redo
@@ -490,6 +498,7 @@ impl ProseCommand {
                 )
                 | Self::CopyRange { .. }
                 | Self::CopyPicture(..)
+                | Self::ListRefTargets
                 | Self::FollowCrossRef { .. }
                 | Self::RetryImageLoad { .. }
         ) && match self {
@@ -597,6 +606,7 @@ impl ProseCommand {
             Self::SetSelectionStyle { .. } => "setting a style of the document",
             Self::CopyFormat { .. } => "copying the formatting",
             Self::IndentSelection { .. } => "indenting the paragraphs",
+            Self::MoveSelection { .. } => "moving the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",
             Self::InsertFootnote { .. } => "inserting a footnote",
@@ -614,6 +624,7 @@ impl ProseCommand {
             Self::Spelling(command) => return command.name(),
             Self::Style(command) => return command.name(),
             Self::InsertCrossRef { .. } => "inserting a cross reference",
+            Self::ListRefTargets => "listing what a reference can name",
             Self::FollowCrossRef { .. } => "following the cross reference",
             Self::UpdateCursor { .. } => "moving the cursor",
             Self::Undo => "undoing",

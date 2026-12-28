@@ -59,7 +59,8 @@ mod typeset;
 
 pub use annotation::{
     AnchorState, CommentReply, CommentThread, CrossRefKind, CrossRefTarget, FootnoteEntry,
-    LinkSpan, ReplyOwner, ResolvedCrossRef, Resolver, Suggestion, SuggestionChange, SuggestionSpan,
+    LinkSpan, RefGroup, RefTarget, ReplyOwner, ResolvedCrossRef, Resolver, Suggestion,
+    SuggestionChange, SuggestionSpan,
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
@@ -99,8 +100,8 @@ pub use table::{
 };
 pub use toc::{HeadingEntry, HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
-    ActiveMarks, DefaultFont, FormatStep, IndentStep, MarkAction, ParagraphKind, SelectionValues,
-    StyleChoice, StyleLook, TriState,
+    ActiveMarks, DefaultFont, FormatStep, IndentStep, MarkAction, MoveStep, ParagraphKind,
+    SelectionValues, StyleChoice, StyleLook, TriState,
 };
 pub use typeset::Typeset;
 // The kinds the intermediate form names live in its own crate, so the Office

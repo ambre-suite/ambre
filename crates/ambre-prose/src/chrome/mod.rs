@@ -99,6 +99,9 @@ pub use page_label::{ProsePageLabel, ProsePageLabelProps};
 /// The count of a selection, in the heads that show it.
 mod selected_count;
 pub use selected_count::menu_count;
+/// The picker of a cross reference.
+mod ref_picker;
+pub use ref_picker::{ProseRefPicker, ProseRefPickerProps};
 /// The size picker of a new table.
 mod table_picker;
 pub use table_picker::{ProseTablePicker, ProseTablePickerProps, table_entry};

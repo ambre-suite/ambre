@@ -316,6 +316,9 @@ impl ProseView {
     /// The host calls it before each input too, so a letter typed right
     /// after a press comes after the command (`PROSE-UI-502`).
     pub(super) fn take_asked(&mut self) {
+        // A press outside the open picker answers it, and what that press
+        // asked for comes after.
+        self.take_ref_pick();
         self.take_intent();
         self.take_format();
         self.take_band_pick();

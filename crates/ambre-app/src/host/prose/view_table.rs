@@ -47,6 +47,7 @@ impl ProseView {
         if self.annotations.table_picker.get_untracked() != picker {
             self.annotations.table_picker.set(picker);
         }
+        self.publish_ref_picker();
         let room = self.state.table_room();
         if self.annotations.table_room.get_untracked() != room {
             self.annotations.table_room.set(room);
@@ -84,6 +85,37 @@ impl ProseView {
         // A field of the picker may hold the focus, and it goes with it.
         self.text_input.focus();
         self.ask(&ProseInput::TablePick(pick));
+    }
+
+    /// Act on a press of the picker of a cross reference: one reference at the
+    /// caret, or the picker closed (`PROSE-UI-583`). The keys go back to the
+    /// page.
+    pub(super) fn take_ref_pick(&mut self) {
+        if self.fatal || self.outbox.is_busy() {
+            return;
+        }
+        let Some(pick) = self.annotations.ref_pick.get_untracked() else {
+            return;
+        };
+        self.annotations.ref_pick.set(None);
+        self.text_input.focus();
+        self.ask(&ProseInput::RefPick(pick));
+    }
+
+    /// Publish where that picker hangs and what it lists.
+    pub(super) fn publish_ref_picker(&self) {
+        let shown = &self.annotations;
+        let at = self.state.ref_picker_at();
+        if shown.ref_picker.get_untracked() != at {
+            shown.ref_picker.set(at);
+        }
+        let targets = self.state.cross_refs.offered();
+        if shown
+            .ref_targets
+            .with_untracked(|told| told.as_ref() != targets)
+        {
+            shown.ref_targets.set(targets.cloned());
+        }
     }
 
     /// Enter in the page with the size picker drawn: it hands the size the

@@ -124,7 +124,7 @@ impl ProseState {
     /// Join `id` with the block that touches it on `side`, for a caret at
     /// `pos`. It is the deletion of an empty range (`PROSE-039`).
     ///
-    /// An empty paragraph beside a table is deleted alone (`PROSE-192`).
+    /// An empty paragraph beside a table is deleted alone (`PROSE-196`).
     ///
     /// The block beside it is read here, whatever the view held. A table, a
     /// picture, a break or the edge of a cell may stand there. Nothing is
@@ -158,7 +158,7 @@ impl ProseState {
 
     /// Whether `id` is an empty paragraph between a table on `side` and a text
     /// on its other side. It alone goes, and a place to write stays
-    /// (`PROSE-192`).
+    /// (`PROSE-196`).
     fn leaves_a_table(&self, id: TreeID, side: StepDirection) -> bool {
         let order = self.document_order();
         let Some(at) = order.iter().position(|block| *block == id) else {

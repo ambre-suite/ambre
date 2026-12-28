@@ -206,13 +206,16 @@ impl ChannelState {
         if !listed {
             return Err(MurmureError::NotOlder(document_id));
         }
+        let mut left = Vec::new();
         let doc = schema::admit_with(DocumentKind::Segment, self.channel_id, document_id, |doc| {
-            delta::import_arrivals(doc, arrivals, document_id, Rules::Segment)
+            left = delta::import_arrivals(doc, arrivals, document_id, Rules::Segment)?;
+            Ok(())
         })?;
         if let Some(sequence) = self.sequences.get_mut(&document_id) {
             sequence.resolve(&doc);
         }
         self.loaded.insert(segment, doc);
+        self.note_cut(document_id, &left);
         let messages = self.read_segment(segment).unwrap_or_default();
         Ok(MurmureEvent::Messages { segment, messages })
     }

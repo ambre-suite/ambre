@@ -188,7 +188,14 @@ async fn a_suggestion_holds_no_footnote() {
         .iter()
         .filter_map(|el| el.get_attribute("aria-label"))
         .collect();
-    assert_eq!(names, ["Footnote: off while you suggest changes"]);
+    let mut off = [
+        "Footnote: off while you suggest changes",
+        "Cross reference: off while you suggest changes",
+    ];
+    off.sort_unstable();
+    let mut names = names;
+    names.sort_unstable();
+    assert_eq!(names, off);
     page.right_press(in_note(&page, 20.0)).await;
     page.press_labelled(".ambre-ctx-item", "Delete footnote")
         .await;

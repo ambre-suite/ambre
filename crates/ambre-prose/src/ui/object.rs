@@ -41,7 +41,7 @@ impl ObjectSelected {
         }
     }
 
-    /// What a screen reader hears once it is selected (`PROSE-UI-700`).
+    /// What a screen reader hears once it is selected (`PROSE-UI-704`).
     fn said(self) -> &'static str {
         match self {
             Self::Picture(_) => ambre_commands::tr!("Image selected"),
@@ -101,7 +101,7 @@ impl ProseUiState {
 
     /// Put the caret in the cell nearest to the paragraph it leaves. An empty
     /// paragraph goes when a text stands on its other side. A table with no
-    /// text beside it would leave no place to write (`PROSE-UI-701`).
+    /// text beside it would leave no place to write (`PROSE-UI-705`).
     fn enter_beside(
         &mut self,
         here: BlockId,
@@ -169,7 +169,7 @@ impl ProseUiState {
             || matches!(self.object_selected, Some(ObjectSelected::PageBreak(_)))
     }
 
-    /// Draw what says a rule or a page break is selected (`PROSE-UI-700`). A
+    /// Draw what says a rule or a page break is selected (`PROSE-UI-704`). A
     /// rule wears an outline, and a break shows its line and its words.
     pub(super) fn paint_object_selected<S: DrawSurface>(
         &self,
@@ -205,7 +205,7 @@ impl ProseUiState {
 }
 
 /// A rule as the page draws it: one line across the column, in the middle of
-/// its fragment at `y` (`PROSE-UI-699`).
+/// its fragment at `y` (`PROSE-UI-703`).
 pub(super) fn rule_item((left, right): (f64, f64), y: f64, height: Px<Doc>) -> PageItem {
     PageItem::Rule {
         x0: Px::<Surface>::new(left),

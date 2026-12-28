@@ -137,6 +137,10 @@ pub enum TrameEvent {
         formulas: Count<Formulas>,
     },
 
+    /// What the active cell would show under a pattern, the answer to
+    /// [`TryPattern`](super::super::TrameCommand::TryPattern).
+    PatternTried(super::super::PatternTry),
+
     /// A local [`MergeSelection`](super::super::TrameCommand::MergeSelection) was refused
     /// because the covered cell `at` is non-empty (`trame-cell-merges`). The
     /// chrome words the refusal; no CRDT mutation was produced.
@@ -376,6 +380,10 @@ pub enum TrameEvent {
         /// then shows.
         list_arrow: ListArrow,
     },
+
+    /// The objects that float over the active sheet (`trame-schema`), sent
+    /// when one of them or a value one reads changed.
+    Floating(Box<super::super::FloatingSheet>),
 
     /// The values the list rule over the active cell offers, in its order,
     /// replying to [`RequestCellList`](super::super::TrameCommand::RequestCellList).

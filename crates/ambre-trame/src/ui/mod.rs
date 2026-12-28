@@ -14,6 +14,14 @@
 
 /// The dropdown of a list cell: closed, asked, or shown with its values.
 pub mod cell_list;
+/// The ends and the step of an axis of a chart, as the user types them.
+pub mod chart_axis_form_state;
+/// What the panel shows of the selected chart.
+pub mod chart_panel;
+/// The cells a chart reads, as the user types them.
+pub mod chart_range_form_state;
+/// The sections of the panel over a selected chart, and their controls.
+pub mod chart_sections;
 /// The command registry: one description per affordance, and the context menus.
 pub mod commands;
 /// What the comments section of the context panel shows and asks.
@@ -26,6 +34,8 @@ pub mod data_forms;
 pub mod data_tools;
 /// The form state of the shared filter popover.
 pub mod filter_form_state;
+/// The charts and the pictures over the cells, as the view holds them.
+pub mod floating;
 /// The grid state of the UI thread: selection, scroll and viewport cache.
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.
@@ -36,6 +46,8 @@ pub mod name_box_form_state;
 pub mod name_form_state;
 /// What the view knows of the defined names.
 pub mod names;
+/// The form state of the number pattern the user types.
+pub mod number_pattern_form_state;
 /// What the context panel of the sheet shows.
 pub mod panel;
 /// The form state of the protection section of the context panel.

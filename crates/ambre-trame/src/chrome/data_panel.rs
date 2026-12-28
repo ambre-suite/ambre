@@ -32,11 +32,16 @@ pub struct DataSignals {
     pub views: RwSignal<ViewList>,
     /// The defined names of the workbook, which the name box reads too.
     pub names: RwSignal<crate::ui::names::NameList>,
+    /// The last pattern tried on the active cell (`TRAME-426`).
+    pub pattern: RwSignal<Option<crate::message::PatternTry>>,
     /// The sections the "+" row or the cell menu opened since the selection
     /// last changed (`TRAME-UI-233`).
     pub opened: RwSignal<Vec<StaticKey<PanelSections>>>,
     /// The dropdown of a list cell (`TRAME-UI-248`).
     pub list: RwSignal<crate::ui::cell_list::CellList>,
+    /// The selected chart, which the view publishes. The panel shows it in
+    /// place of the cells (`TRAME-UI-332`).
+    pub chart: RwSignal<Option<crate::ui::chart_panel::ChartPanel>>,
 }
 
 impl DataSignals {
@@ -46,8 +51,10 @@ impl DataSignals {
             rules: RwSignal::new(SelectionRules::default()),
             views: RwSignal::new(ViewList::default()),
             names: RwSignal::new(crate::ui::names::NameList::default()),
+            pattern: RwSignal::new(None),
             opened: RwSignal::new(Vec::new()),
             list: RwSignal::new(crate::ui::cell_list::CellList::Closed),
+            chart: RwSignal::new(None),
         }
     }
 

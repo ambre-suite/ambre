@@ -167,6 +167,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::RenameName { from, to } => fields!("RenameName", from, to),
             Self::DeleteName { name } => fields!("DeleteName", name),
             Self::CountNameUses { name } => fields!("CountNameUses", name),
+            Self::TryPattern { pattern } => fields!("TryPattern", pattern),
             Self::GoTo(to) => f.debug_tuple("GoTo").field(to).finish(),
             Self::ActivateSheet { sheet_id } => fields!("ActivateSheet", sheet_id),
             Self::CreateSheet { name } => fields!("CreateSheet", name),
@@ -231,6 +232,11 @@ impl std::fmt::Debug for TrameCommand {
             Self::RemoveValidation { sheet_id, range } => {
                 fields!("RemoveValidation", sheet_id, range)
             }
+            Self::Floating { sheet_id, write } => f
+                .debug_struct("Floating")
+                .field("sheet_id", sheet_id)
+                .field("write", write)
+                .finish(),
             Self::Protection(write) => f.debug_tuple("Protection").field(write).finish(),
             Self::AddComment { text, now } => f
                 .debug_struct("AddComment")
@@ -240,6 +246,18 @@ impl std::fmt::Debug for TrameCommand {
             Self::ReplyComment { thread, text, now } => f
                 .debug_struct("ReplyComment")
                 .field("thread", thread)
+                .field("text", &RedactedChars::of(text))
+                .field("now", now)
+                .finish(),
+            Self::EditReply {
+                thread,
+                reply,
+                text,
+                now,
+            } => f
+                .debug_struct("EditReply")
+                .field("thread", thread)
+                .field("reply", reply)
                 .field("text", &RedactedChars::of(text))
                 .field("now", now)
                 .finish(),
