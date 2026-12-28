@@ -44,7 +44,7 @@ use crate::logic::document::Uid;
 use crate::logic::document::schema::{
     FilterKey, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer, SheetRoot,
 };
-use crate::logic::formula::types::NameTarget;
+use crate::logic::formula::types::{NameTarget, SpanLines};
 use crate::{CellPos, Col};
 use ambre_core::Flag as _;
 
@@ -247,6 +247,17 @@ fn target_reading(target: &NameTarget) -> String {
             cell(CellPos::new(range.row_start, range.col_start)),
             cell(CellPos::new(range.row_end, range.col_end))
         ),
+        NameTarget::Lines(span) => match span.lines {
+            SpanLines::Rows { first, last } => {
+                format!("sheet {} rows {first:?} to {last:?}", span.sheet.number())
+            }
+            SpanLines::Cols { first, last } => {
+                format!(
+                    "sheet {} columns {first:?} to {last:?}",
+                    span.sheet.number()
+                )
+            }
+        },
         NameTarget::Broken => "#REF!".to_owned(),
     }
 }

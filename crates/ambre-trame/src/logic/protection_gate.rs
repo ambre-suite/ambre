@@ -54,14 +54,13 @@ impl TrameState {
     /// command does not build until someone says what it changes.
     fn together(&self, cmd: &TrameCommand) -> Together {
         use TrameCommand as C;
-        let live = self.live_selection_rect();
         match cmd {
             C::DeleteSelectedRows => Together::Rows(self.selection_bounds().rows()),
             C::DeleteSelectedCols => Together::Cols(self.selection_bounds().cols()),
-            C::InsertRowAbove => Together::RowsBefore(live.top_left.row),
-            C::InsertRowBelow => Together::RowsBefore(live.bottom_right.row + Len::ONE),
-            C::InsertColLeft => Together::ColsBefore(live.top_left.col),
-            C::InsertColRight => Together::ColsBefore(live.bottom_right.col + Len::ONE),
+            C::InsertRowAbove => Together::RowsBefore(self.lines_beside::<Row>().start),
+            C::InsertRowBelow => Together::RowsBefore(self.lines_beside::<Row>().end),
+            C::InsertColLeft => Together::ColsBefore(self.lines_beside::<Col>().start),
+            C::InsertColRight => Together::ColsBefore(self.lines_beside::<Col>().end),
             C::MoveRow { from, to } => Together::RowMoved(*from, *to),
             C::MoveColumn { from, to } => Together::ColMoved(*from, *to),
             // A sort takes each row whole along.
@@ -72,7 +71,7 @@ impl TrameState {
                 .index
                 .used_range()
                 .map_or(Together::EachAlone, |used| Together::Rows(used.rows())),
-            C::MergeSelection | C::MergeSelectionLines { .. } => Together::Cells(live),
+            C::MergeSelection | C::MergeSelectionLines { .. } => Together::Cells(self.selected_in_use()),
             C::UnmergeActive => Together::Cells(self.selection_bounds()),
             C::SetCellLink { .. } => {
                 Together::Cells(CellRect::cell(self.merge_master(self.active)))
@@ -82,6 +81,7 @@ impl TrameState {
             C::CommitCellEdit { .. }
             | C::FillCellEdit { .. }
             | C::SetCellsBatch { .. }
+            | C::ClearSelection
             | C::SetCellStyle { .. }
             | C::PasteRange { .. }
             | C::PasteCut { .. }

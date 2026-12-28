@@ -190,10 +190,7 @@ impl TrameState {
                 cells,
                 text,
             } => {
-                tracing::info!(
-                    "[Logic] FillCellEdit session={session} {} cells",
-                    cells.len()
-                );
+                tracing::info!("[Logic] FillCellEdit session={session}");
                 if let Some(refused) = self.refuse_stale_edit(session, &text) {
                     return refused;
                 }
@@ -203,6 +200,10 @@ impl TrameState {
             TrameCommand::SetCellsBatch { cells } => {
                 tracing::info!("[Logic] SetCellsBatch {} cells", cells.len());
                 self.write_cells(cells)
+            }
+            TrameCommand::ClearSelection => {
+                let cells = self.selected_cells().into_iter();
+                self.write_cells(cells.map(|at| (at, String::new())).collect())
             }
             TrameCommand::SetCellStyle { patch } => self.set_cell_style(patch),
             TrameCommand::SetCellLink { link } => self.set_cell_link(link),
@@ -293,10 +294,8 @@ impl TrameState {
             TrameCommand::InsertColRight => self.insert_beside::<Col>(InsertSide::After),
             TrameCommand::DeleteSelectedRows => self.delete_selected_axis::<Row>(),
             TrameCommand::DeleteSelectedCols => self.delete_selected_axis::<Col>(),
-            TrameCommand::MergeSelection => self.merge_cells(self.live_selection_rect()),
-            TrameCommand::MergeSelectionLines { lines } => {
-                self.merge_lines(self.live_selection_rect(), lines)
-            }
+            TrameCommand::MergeSelection => self.merge_selection(None),
+            TrameCommand::MergeSelectionLines { lines } => self.merge_selection(Some(lines)),
             TrameCommand::SizeSelection { size } => self.size_selection(size),
             TrameCommand::UnmergeActive => self.unmerge_selection(),
             // Single-column shared sort over the tracked selection
