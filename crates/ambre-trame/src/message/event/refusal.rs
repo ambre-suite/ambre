@@ -72,6 +72,9 @@ pub enum TrameRefusal {
     /// A cut or its paste takes a part of a merged block, so the block did
     /// not move (`TRAME-387`).
     MoveSplitsMerge,
+    /// The sheet of an edit was deleted before the edit reached it, so
+    /// nothing was written (`AUTHOR-056`).
+    SheetGone,
     /// A peer moved or deleted a line the command names before it arrived, so
     /// nothing was written (`TRAME-UI-283`).
     LinesMoved,
@@ -100,6 +103,9 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::MoveSplitsMerge => f.write_str(ambre_commands::tr!(
                 "the move would split a merged block: nothing was moved"
+            )),
+            Self::SheetGone => f.write_str(ambre_commands::tr!(
+                "the sheet was deleted first: nothing was written"
             )),
             Self::LinesMoved => f.write_str(ambre_commands::tr!(
                 "a collaborator changed those rows or columns first: nothing was written"
