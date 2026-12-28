@@ -809,12 +809,12 @@ impl SyncState {
                 self.refuse_creations(document_id);
             }
             SyncEvent::HttpError {
-                id: _id,
+                id,
                 request,
                 failure,
             } => {
                 self.send_to_logic(LogicEvent::ApiError {
-                    id: None,
+                    id: Some(id),
                     request,
                     failure,
                 });

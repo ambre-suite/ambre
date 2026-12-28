@@ -51,6 +51,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-413` | `OBS` | A list of members that did not load MUST show a retry in place of an older answer. | this spec section 3 | `ambre_app::people_form_state::tests::a_listing_that_failed_or_came_late_shows_no_older_row`; `ambre_app::shell::people::tests::a_list_that_did_not_load_offers_a_retry` -- wasm tier | none | verified |
 | `SYNC-414` | `OBS` | An invite MUST grant the role the owner picked, editor or viewer, when it was sent. | this spec section 3; `CHROME-073` | `ambre_app::people_form_state::tests::an_invite_grants_the_role_picked_and_keeps_a_refused_address`; `ambre_app::people_form_state::tests::a_role_outlives_the_dialog_that_sent_it` | none | verified |
 | `SYNC-415` | `OBS` | Given an invited address no account uses, the form MUST keep the address, under a line that says so. | this spec section 3; `SYNC-414` | `ambre_app::shell::people::tests::an_invite_no_account_answers_keeps_the_address` -- wasm tier, from the address typed | none | verified |
+| `SYNC-416` | `OBS` | The member list of a document the relay does not hold yet MUST hold its creator alone, as its owner. | this spec section 3; `SYNC-246` | `ambre_sync::members::tests::a_document_not_on_the_relay_yet_lists_its_creator_alone` -- the worker answers for the signed-in user, and the relay answers once it holds the document; `ambre_belt::prose::tests::an_invite_on_a_fresh_document_lands` -- browser tier, the owner invites from the share dialog | none | verified |
 | `SYNC-394` | `OBS` | A notice that a document was shared with the user MUST ask for the document list again and say so in a toast. | this spec section 3 | `ambre_app::switchboard::tests::the_landing_takes_each_list_and_a_change_asks_it_again` -- the notice answers the toast and a request for the list | none | verified |
 
 ### 1.2 A document is shared with someone
@@ -69,6 +70,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-245` | `POST` | An invite that lands MUST show its link in the share dialog of its document, or in the toolbar of a Murmure page, with a button that copies the link inside the click. | this spec section 3; `SYNC-208` | `ambre_app::shell::share::tests::the_dialog_shows_the_last_invite_link_of_its_document` -- the dialog shows the link of the last invite and a copy button, and no link of another document; `ambre_app::switchboard::tests::a_landed_invite_shows_the_link_pinned_to_its_inviter` -- no effect writes the clipboard when the invite lands; `ambre_app::switchboard::tests::a_landed_invite_on_a_murmure_page_shows_its_link` -- a Murmure page shows the link of an invite into a space, whose pin the invitee's page reads (`SYNC-236`); `ambre_belt::prose::tests::the_share_dialog_copies_the_invite_link_on_a_click` -- on Chrome and on Firefox, a click on the button puts the link on the clipboard, and the link opens the document for the invitee | none | verified |
 | `SYNC-246` | `POST` | An invite on a document the relay does not hold yet MUST wait for its creation, start it, and then go ahead. | this spec section 3, the invite steps; `ambre-spec-media.md`, `SYNC-145` | `ambre_sync::members::tests::an_invite_waits_for_its_document_on_the_relay` -- an invite on a local-only document answers nothing, then lands once the document is created; `ambre_belt::prose::tests::an_invite_on_a_fresh_document_lands` -- an invite from a Prose document with no edit shows the invitee in the member list, and the invitee opens the document from the link | none | verified |
 | `SYNC-247` | `FAIL` | Given an invite that waits for a creation that fails, or for a document closed first, the client MUST refuse the invite. | this spec section 3, the invite steps; `SYNC-246` | `ambre_sync::members::tests::an_invite_waits_for_its_document_on_the_relay` -- a creation that fails and a close that comes first each answer one refusal of the invite | none | verified |
+| `SYNC-417` | `FAIL` | Given a request about members that fails, the worker MUST name that request in the failure. | this spec section 3; `SYNC-410`, `SYNC-413` | `ambre_sync::members::tests::a_member_request_with_no_relay_answers_at_once`; `ambre_sync::websocket::tests::a_failed_listing_reaches_logic_as_a_failure_of_the_listing` -- a request the relay refused; `ambre_sync::sharing::tests::a_refused_invite_names_its_request` | none | verified |
 | `SYNC-093` | `FRAME` | A refused invitation MUST wrap nothing: no request MUST leave beyond the one that fetched the key. | `ambre-spec-key-verification.md`; audit `M14` | `ambre_sync::sharing::tests::invite_pin_mismatch_refuses_and_never_wraps` -- exactly one call was made, the search, so no wrap ran and no share request fired. It is the row that makes the pin comparison worth anything: refusing after the wrap has left tells the attacker the key anyway | none | verified |
 
 ### 1.3 A document is opened, and its key unwrapped
@@ -233,7 +235,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** the wrapped key crosses the relay and the relay can open none of them: `SYNC-010`
   seals each copy for one exchange key. What it learns is who is a member of what, which is the
   membership metadata `ambre-spec-zero-knowledge.md` accepts.
-* **Verification.** 173 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
+* **Verification.** 175 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
   browser: the wrap, the weak key, the pin, the invitee, the role and the log walk. What is loose is
   the branches that only run against a live relay.
 ---
@@ -342,6 +344,7 @@ the first shared document, which is why the rule is stated rather than left to t
 A new document lives on the client alone until its first edit. The relay then holds no member log
 to append the entry to. So phase 2 on such a document waits, and starts its creation
 (`SYNC-246`). A creation that fails, or a close that comes first, refuses the invite (`SYNC-247`).
+Its member list shows the creator alone meanwhile (`SYNC-416`).
 
 **The directory is membership, checked against the log.** It answers "which member wrote this
 envelope". The relay serves the rows, and an anchored log binds each signing key to one member.
