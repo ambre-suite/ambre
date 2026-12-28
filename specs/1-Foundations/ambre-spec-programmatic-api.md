@@ -87,7 +87,7 @@ The prefix is `PAPI`.
 
 ### The client boundary
 
-* The public client is a façade over the document engine and live collaboration session. It is
+* The public client is a facade over the document engine and live collaboration session. It is
   neither the Logic message protocol nor a server endpoint that reads plaintext.
 
 The current concepts have distinct duties:
@@ -95,7 +95,7 @@ The current concepts have distinct duties:
 - `LogicCommand` is the private UI-to-Logic runtime protocol. It also carries lifecycle, local
   storage, service and view work; its variants are not a public vocabulary.
 - `AppCommand` groups Trame, Toile and Prose engine commands, including viewport and presentation
-  operations. It is not a métier API.
+  operations. It is not a product API.
 - `DocState` owns one application's document model. It does not own the identity, replay and
   delivery state of a live collaboration.
 - `LiveDoc` holds the document model with the role, peer identity, replay/version state, pending
@@ -209,18 +209,18 @@ pub enum ClientError;
 
 | Decision | Rejected alternative | Why not |
 |---|---|---|
-| One stable métier API | Publish `LogicCommand` as the API | It exposes UI lifecycle, viewport, local storage and service implementation details as permanent public contracts. |
+| One stable product API | Publish `LogicCommand` as the API | It exposes UI lifecycle, viewport, local storage and service implementation details as permanent public contracts. |
 | One client runtime | Implement document operations separately in the CLI and the WASM application | The two paths would drift in role checks, identity gating, persistence and CRDT handling. |
 | The client holds plaintext authority | Add server REST endpoints that read and modify document content | The relay cannot decrypt the document; a server-side plaintext path would break the zero-knowledge boundary. |
 | MCP is an adapter | Make MCP the canonical domain API | MCP is a tool protocol. It should not own document semantics, authorization or synchronization. |
 | Explicit session handle | Return a bare `DocState` to callers | A model alone lacks the identity, replay, role and delivery state required for collaboration. |
-| Narrow métier operations | Expose raw CRDT deltas and a generic command executor | This couples callers to storage internals and creates a path around engine validation and authorization. |
+| Narrow product operations | Expose raw CRDT deltas and a generic command executor | This couples callers to storage internals and creates a path around engine validation and authorization. |
 
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-- No public métier API defines the operations of Trame, Toile, Prose or Murmure.
+- No public product API defines the operations of Trame, Toile, Prose or Murmure.
 - No host-independent session coordinator has been extracted from the Logic dispatch path.
 - The native Sync and cryptographic execution boundary is not settled.
 - No public error taxonomy, operation receipt, event ordering or cancellation contract exists.
