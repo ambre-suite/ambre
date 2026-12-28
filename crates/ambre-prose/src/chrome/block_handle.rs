@@ -10,7 +10,7 @@ use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast as _;
 
 use super::ProseSignals;
-use super::overlay::hex;
+use super::overlay::{Shape, hex, overlay, overlay_box};
 use crate::message::BlockId;
 use crate::ui::block_handle::{HANDLE, HandleStep};
 use crate::ui::paint::PAPER;
@@ -20,6 +20,10 @@ const SLOP: Px<View> = Px::<View>::new(4.0);
 
 /// The room between the pointer and the picture of the block, in screen pixels.
 const GHOST_GAP: Px<View> = Px::<View>::new(14.0);
+
+/// The height of the line of that picture, and the size of its text.
+const GHOST_LINE: Px<View> = Px::<View>::new(18.0);
+const GHOST_FONT: Px<View> = Px::<View>::new(13.0);
 
 /// A press on the handle that has not ended.
 #[derive(Clone, Copy)]
@@ -145,16 +149,22 @@ pub fn ProseBlockHandle(signals: ProseSignals) -> impl IntoView {
     }
 }
 
-/// The picture of the dragged block, under the pointer and beside it, so the
-/// line of the landing place stays in sight (`PROSE-UI-726`).
-fn ghost(signals: ProseSignals) -> Option<impl IntoView> {
+/// The veil over the dragged block, and its picture. The picture hangs below
+/// the pointer and beside it, so the line of the landing place stays in sight
+/// (`PROSE-UI-726`).
+fn ghost(signals: ProseSignals) -> Option<AnyView> {
     let ghost = signals.ghost.get()?;
-    let origin = signals.canvas_origin.get();
-    let left = format!("{}px", origin.x.get() + (ghost.at.x + GHOST_GAP).get());
-    let top = format!("{}px", origin.y.get() + (ghost.at.y + GHOST_GAP).get());
-    Some(view! {
-        <div class="ambre-block-ghost" aria-hidden="true" style=("--prose-ink", hex(PAPER.ink)) style=("--prose-sheet", hex(PAPER.sheet)) style:left=left style:top=top>
-            {ghost.words}
-        </div>
-    })
+    let at = Point::new(ghost.at.x + GHOST_GAP, ghost.at.y + GHOST_GAP);
+    let words = ghost.words.into_any();
+    let picture = overlay_box(
+        "ambre-block-ghost",
+        at,
+        Shape::Line(GHOST_LINE, GHOST_FONT),
+        words,
+    );
+    let veils = ghost.from.into_iter().map(|(at, size)| {
+        overlay_box("ambre-prose-band-veil", at, Shape::Box(size), ().into_any())
+    });
+    let shown = veils.chain([picture]).collect();
+    Some(overlay(signals, ghost.canvas, shown))
 }

@@ -260,7 +260,7 @@ fn tab_stops(
                 .collect_view()
         }}
         <button
-            class="ambre-prose-stop-add"
+            class="ambre-icon-button ambre-action ambre-action-text ambre-action-bare ambre-prose-stop-add"
             data-reach=Reach::Property(panel::STOP_ADD).marker()
             on:click=move |_| add.run(())
         >

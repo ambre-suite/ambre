@@ -7,20 +7,19 @@
 
 use ambre_core::index::Pos;
 use ambre_core::{Doc, Point, Px, View};
-use ambre_draw::{Consumed, DrawSurface, Rect};
+use ambre_draw::Consumed;
 
 use crate::logic::layout::run::{Affinity, Flow};
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{
     BlockId, BlockType, CursorPosition, DocChar, DropPlace, EditMode, ProseCommand,
 };
-use crate::ui::band::ReadsOnly;
+use crate::ui::band::{BodyBox, ReadsOnly};
 use crate::ui::block_moves::Followed;
 use crate::ui::cell_selection::CellPickKind;
 use crate::ui::column::DocPos;
 use crate::ui::file_drag::FilePlace;
 use crate::ui::state::ProseUiState;
-use crate::ui::walk::PagePalette;
 
 /// The width and the height of the handle, in screen pixels. It keeps them at
 /// every zoom.
@@ -37,6 +36,11 @@ pub struct BlockGhost {
     pub words: String,
     /// The pointer, on the canvas.
     pub at: Point<Px<View>>,
+    /// Where the block stands, which a veil makes paler. The canvas draws
+    /// its fills under the glyphs, so the veil lies in the chrome.
+    pub from: Vec<BodyBox>,
+    /// The width and the height of the canvas, which clips the picture.
+    pub canvas: (Px<View>, Px<View>),
 }
 
 /// The words are the user's, so a log reads their length alone.
@@ -121,6 +125,8 @@ impl ProseUiState {
         Some(BlockGhost {
             words,
             at: drag.at?,
+            from: self.dragged_boxes(drag.block),
+            canvas: (self.viewport.width, self.viewport.height),
         })
     }
 
@@ -370,31 +376,33 @@ impl ProseUiState {
             .unwrap_or(block)
     }
 
-    /// Fade the dragged block under the paper, in the column's space.
-    pub(super) fn paint_block_veil<S: DrawSurface>(&self, surface: &mut S, palette: &PagePalette) {
-        let Some(drag) = self.pulled.block else {
-            return;
-        };
-        let index = self.flow_index(&tree_id(drag.block));
+    /// Where the dragged block stands in view, a box for each part of it.
+    fn dragged_boxes(&self, block: BlockId) -> Vec<BodyBox> {
+        let index = self.flow_index(&tree_id(block));
         let layout = &self.shaped.layout;
-        let x = f64::from(layout.margin_left.get());
-        let right = x + f64::from(layout.content_width.get());
-        let pages = self.column.built_pages(&self.viewport);
-        for page in pages.into_iter().flatten() {
+        let scale = self.viewport.scale();
+        let on_canvas = |length: Px<Doc>| Px::<View>::new(length.get() * scale);
+        let x = self.column.left(&self.viewport) + on_canvas(layout.margin_left);
+        let pages = self.column.built_pages(&self.viewport).into_iter();
+        let mut boxes = Vec::new();
+        for page in pages.flatten() {
             let top_of_page = self.column.page_top_y(page) + layout.body_top();
             let (pieces, _) = self.pieces(page);
             for piece in pieces
                 .iter()
                 .filter(|piece| self.top_of(piece.index) == index)
             {
-                let top = f64::from((top_of_page + piece.fragment.top).get());
-                let height = f64::from(piece.fragment.height.get());
-                surface.fill_rect(
-                    Rect::new(x, top, right, top + height),
-                    palette.sheet.multiply_alpha(0.6),
-                );
+                let top = top_of_page + piece.fragment.top - self.viewport.scroll_y;
+                boxes.push((
+                    Point::new(x, on_canvas(top)),
+                    (
+                        on_canvas(layout.content_width),
+                        on_canvas(piece.fragment.height),
+                    ),
+                ));
             }
         }
+        boxes
     }
 }
 

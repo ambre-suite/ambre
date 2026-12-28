@@ -1672,8 +1672,7 @@ button.ambre-code-name:focus-visible {
 /* The picture of a dragged block beside the pointer (`PROSE-UI-726`). The
    pointer passes through it, and the paper has one colour in both themes. */
 .ambre-block-ghost {
-    position: fixed;
-    z-index: 21;
+    position: absolute;
     max-width: 300px;
     padding: var(--space-3) var(--space-4);
     overflow: hidden;
@@ -1682,11 +1681,9 @@ button.ambre-code-name:focus-visible {
     background: var(--prose-sheet);
     color: var(--prose-ink);
     box-shadow: var(--shadow-mid);
-    font-size: var(--font-body);
     text-overflow: ellipsis;
     white-space: nowrap;
-    opacity: 0.85;
-    pointer-events: none;
+    opacity: 0.95;
 }
 
 @media (hover: none) {
@@ -6371,14 +6368,19 @@ button.ambre-code-name:focus-visible {
 .ambre-prose-stop {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
 }
 
 .ambre-prose-stop .ambre-stepper {
     width: 100%;
     min-width: 0;
+}
+
+.ambre-prose-stop .ambre-select-trigger {
+    gap: var(--space-1);
+    padding: 0 var(--space-3);
 }
 
 .ambre-prose-stop .ambre-stepper-step {
@@ -6388,10 +6390,6 @@ button.ambre-code-name:focus-visible {
 .ambre-prose-stop-add {
     grid-column: 1 / -1;
     justify-self: start;
-    min-height: 24px;
-    color: var(--accent);
-    font-size: var(--font-ui);
-    font-weight: 600;
 }
 
 @media (hover: none) {

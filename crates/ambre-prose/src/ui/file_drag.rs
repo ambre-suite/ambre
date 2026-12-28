@@ -119,9 +119,8 @@ impl ProseUiState {
             .unwrap_or_default()
     }
 
-    /// Draw the line over the pages, and the veil of a dragged block, in the column's space.
+    /// Draw the line over the pages, in the column's space.
     pub(crate) fn paint_file_place<S: DrawSurface>(&self, surface: &mut S, palette: &PagePalette) {
-        self.paint_block_veil(surface, palette);
         let Some(at) = self.file_place else {
             return;
         };

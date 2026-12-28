@@ -90,8 +90,9 @@ async fn a_drag_moves_the_block() {
     assert!(page.view(|view| view.state().dragged_place().is_some()));
     page.settle().await;
     assert_eq!(page.texts(".ambre-block-ghost"), ["three"]);
+    assert_eq!(page.count(".ambre-prose-band-veil"), 1, "the block fades");
     // Both lie on the paper, so they take its ink and not the one of the theme.
-    for on_paper in [".ambre-block-handle", ".ambre-block-ghost"] {
+    for on_paper in [".ambre-block-handle", ".ambre-prose-band"] {
         let style = page.el(on_paper).get_attribute("style");
         assert!(style.is_some_and(|style| style.contains("--prose-ink")));
     }

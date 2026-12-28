@@ -124,6 +124,11 @@ fn the_pointer_carries_a_picture_of_the_block() {
         ui.take_handle(HandleStep::Over(at(600.0, 400.0)));
         let ghost = ui.block_ghost().expect("a drag in progress");
         assert_eq!(ghost.at, at(600.0, 400.0));
+        let [(place, (_, height))] = ghost.from.as_slice() else {
+            panic!("one veil over the block, {:?}", ghost.from);
+        };
+        let middle = middle(&ui, block);
+        assert!(place.y.get() <= middle && middle <= (place.y + *height).get());
         carried.push(ghost.words);
         ui.take_handle(HandleStep::Cancel);
         assert_eq!(ui.block_ghost(), None);

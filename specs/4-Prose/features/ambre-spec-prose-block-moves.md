@@ -136,7 +136,7 @@ sheet at the bottom of the screen, and its Actions hold the two moves.
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
 | An item moves among the items of its parent | the first nested item goes out to the level above | a move would change the level of an item, which Tab does (`features/ambre-spec-prose-lists.md`) |
-| The line and the faded block show a drag | a copy of the block under the pointer | the copy would cover the line that shows the place |
+| The first words of the block hang below the pointer | a copy of the whole block under it | a copy that size would cover the line that shows the place |
 | A nested item goes with its top item | a drop inside a list | the drop would need a level, which Tab gives |
 | A move is off while the user suggests changes | a suggested move | a suggestion marks text, and a move changes none |
 
