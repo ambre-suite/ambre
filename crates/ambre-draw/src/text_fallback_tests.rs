@@ -47,6 +47,13 @@ fn context_with(lazy: LazyFont) -> FontContext {
 
 /// The glyph ids `text` shapes to in `family`.
 fn glyphs(font_cx: &mut FontContext, text: &str, family: BundledFamily) -> Vec<u32> {
+    let drawn = drawn(font_cx, text, family);
+    drawn.into_iter().map(|(_, glyph)| glyph).collect()
+}
+
+/// The length of the font file and the glyph id of each glyph of `text` in
+/// `family`. No two files of the tree have one length.
+fn drawn(font_cx: &mut FontContext, text: &str, family: BundledFamily) -> Vec<(usize, u32)> {
     let mut layout_cx: LayoutContext<ParleyBrush> = LayoutContext::new();
     let mut builder = text_builder(&mut layout_cx, font_cx, text, family);
     builder.push_default(StyleProperty::FontSize(16.0));
@@ -56,7 +63,8 @@ fn glyphs(font_cx: &mut FontContext, text: &str, family: BundledFamily) -> Vec<u
     for line in layout.lines() {
         for item in line.items() {
             if let PositionedLayoutItem::GlyphRun(run) = item {
-                ids.extend(run.glyphs().map(|glyph| glyph.id));
+                let file = run.run().font().data.as_ref().len();
+                ids.extend(run.glyphs().map(|glyph| (file, glyph.id)));
             }
         }
     }
@@ -351,4 +359,62 @@ fn the_order_of_arrival_leaves_the_fallback_table_unchanged() {
     // A face delivered twice is named once.
     let mut twice = context_with_all(&[LazyFont::Cjk, LazyFont::Cjk]);
     assert_eq!(common_fallbacks(&mut twice), vec![LazyFont::Cjk]);
+}
+
+/// A sign the asked family lacks draws on a base face. It draws on the same
+/// one before and after the lazy faces arrive (`CANVAS-116`).
+///
+/// The sans holds seven arrows and seventeen mathematical signs. A double
+/// arrow in it drew the box of a missing glyph, then the CJK face drew it on
+/// the machine that had fetched that face, and on no other.
+#[test]
+fn a_sign_the_family_lacks_draws_on_one_base_face_everywhere() {
+    let signs = "\u{21d2}\u{21a6}\u{2234}\u{2205}\u{2208}\u{2200}\u{2300}\u{2103}\u{25a1}";
+    let metric = LazyFont::Metric(MetricFace::Carlito, MetricStyle::Regular);
+    let mut early = context_with_all(&[metric]);
+    let mut late = context_with_all(&[metric, LazyFont::Cjk, LazyFont::Emoji]);
+    for family in [
+        BundledFamily::Sans,
+        BundledFamily::Serif,
+        BundledFamily::Mono,
+        BundledFamily::Metric(MetricFace::Carlito),
+    ] {
+        for sign in signs.chars() {
+            // Beside a letter, a sign takes the script of the letter. Alone,
+            // it has the common one.
+            for text in [format!("a{sign}"), sign.to_string()] {
+                let before = drawn(&mut early, &text, family);
+                let name = family.face_name();
+                assert!(
+                    before.iter().all(|&(_, glyph)| glyph != 0),
+                    "{sign} drew no glyph under {name}"
+                );
+                let after = drawn(&mut late, &text, family);
+                assert_eq!(before, after, "{sign} moved to another face under {name}");
+            }
+        }
+    }
+}
+
+/// `CANVAS-117`: a symbol asks for the emoji face when that face draws it,
+/// and for no face otherwise. The emoji face is 10 MB, and a music note of a
+/// base face never fetches it.
+#[test]
+fn a_symbol_asks_for_the_emoji_face_only_when_that_face_draws_it() {
+    let mut font_cx = context_with(LazyFont::Emoji);
+    let family = font_cx
+        .collection
+        .family_by_name(LazyFont::Emoji.face_name())
+        .expect("the emoji face");
+    let face = family.default_font().expect("a font");
+    let bytes = face.load(None).expect("the bytes");
+    let charmap = face.charmap_index().charmap(bytes.as_ref()).expect("a map");
+    for code in (0x2600..=0x27BF_u32).chain(0x2B00..=0x2BFF) {
+        let c = char::from_u32(code).expect("a symbol");
+        assert_eq!(
+            LazyFont::for_char(c) == Some(LazyFont::Emoji),
+            charmap.map(code).is_some_and(|glyph| glyph != 0),
+            "U+{code:04X}"
+        );
+    }
 }

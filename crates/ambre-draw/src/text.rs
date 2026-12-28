@@ -205,6 +205,27 @@ pub enum LazyFont {
     SansMedium,
 }
 
+/// The signs of Miscellaneous Symbols and Dingbats, U+2600 to U+27BF, that
+/// the emoji face draws, one bit each.
+const EMOJI_SYMBOLS: [u64; 7] = [
+    0x0700_c44d_2132_401f,
+    0xc800_0169_800f_ff05,
+    0x6003_0c83_1afc_0000,
+    0x27bf_0600_001a_c130,
+    0x0018_0102_2054_bf24,
+    0x0000_0018_00b8_5090,
+    0x8001_0002_00e0_0000,
+];
+
+/// Whether the emoji face draws the symbol `code` of the first plane.
+fn is_emoji_symbol(code: u32) -> bool {
+    let bit = code.wrapping_sub(0x2600);
+    let listed = EMOJI_SYMBOLS
+        .get((bit / 64) as usize)
+        .is_some_and(|word| (word >> (bit % 64)) & 1 == 1);
+    listed || matches!(code, 0x2B05..=0x2B07 | 0x2B1B | 0x2B1C | 0x2B50 | 0x2B55)
+}
+
 impl LazyFont {
     /// Every lazy script, in the order [`LazyScripts::iter`] reports them.
     pub const ALL: [LazyFont; 34] = [
@@ -276,13 +297,14 @@ impl LazyFont {
             | 0xFF00..=0xFFEF => Some(LazyFont::Cjk),
             // Emoji: the supplementary-plane pictograph blocks, the enclosed
             // and symbol blocks including the regional indicators, plus the
-            // BMP Miscellaneous Symbols and Dingbats.
+            // BMP symbols the emoji face draws, and no other: a music
+            // note comes from a base face (`CANVAS-117`).
             //
             // The BMP text-arrows block is left to the base faces. Those
             // glyphs are monochrome symbols, so claiming them here would fetch
             // the emoji face and still tofu.
-            0x1F000..=0x1FAFF | 0x2600..=0x27BF | 0x2B00..=0x2BFF => Some(LazyFont::Emoji),
-            _ => None,
+            0x1F000..=0x1FAFF => Some(LazyFont::Emoji),
+            code => is_emoji_symbol(code).then_some(LazyFont::Emoji),
         }
     }
 
@@ -515,25 +537,65 @@ pub fn sealed_font_context() -> parley::FontContext {
 /// emoji.
 const COMMON_SCRIPT: Script = Script::from_bytes(*b"Zyyy");
 
-/// The order in which the lazy faces answer a script two of them cover.
+/// A face that answers the scripts the asked family misses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Fallback {
+    /// A base face, held from the start.
+    Base(BundledFamily),
+    /// A lazy face, once it arrives.
+    Lazy(LazyFont),
+}
+
+impl Fallback {
+    fn face_name(self) -> &'static str {
+        match self {
+            Self::Base(family) => family.face_name(),
+            Self::Lazy(script) => script.face_name(),
+        }
+    }
+
+    /// The scripts whose runs reach this face. A sign takes the script of the
+    /// letters around it, so a base face answers each script it can write. An
+    /// Arabic or a CJK run keeps the face of its script.
+    fn scripts(self) -> &'static [Script] {
+        const WRITTEN: [Script; 4] = [
+            COMMON_SCRIPT,
+            Script::from_bytes(*b"Latn"),
+            Script::from_bytes(*b"Grek"),
+            Script::from_bytes(*b"Cyrl"),
+        ];
+        match self {
+            Self::Base(_) => &WRITTEN,
+            Self::Lazy(script) => script.fallback_scripts(),
+        }
+    }
+}
+
+/// The order in which the faces answer a script several of them cover.
 ///
-/// The emoji face comes first: the CJK face draws some emoji in monochrome.
+/// The emoji face comes first: the others draw some emoji in monochrome.
+/// The two base faces come before the CJK face, which holds many signs too.
+/// Every peer holds the base faces, so a sign no lazy face is fetched for
+/// draws alike everywhere (`CANVAS-116`).
+///
 /// The order is fixed, never the order of arrival. Two peers then shape one
 /// codepoint on one face, whichever face each fetched first (`PROSE-108`).
-const FALLBACK_ORDER: [LazyFont; 4] = [
-    LazyFont::Emoji,
-    LazyFont::Cjk,
-    LazyFont::Arabic,
-    LazyFont::Devanagari,
+pub(crate) const FALLBACK_ORDER: [Fallback; 6] = [
+    Fallback::Lazy(LazyFont::Emoji),
+    Fallback::Base(BundledFamily::Serif),
+    Fallback::Base(BundledFamily::Mono),
+    Fallback::Lazy(LazyFont::Cjk),
+    Fallback::Lazy(LazyFont::Arabic),
+    Fallback::Lazy(LazyFont::Devanagari),
 ];
 
-/// Register the faces of one font file into `font_cx`, and make each lazy
-/// face the fallback of the scripts it covers (`CANVAS-089`).
+/// Register the faces of one font file into `font_cx`, and make each face of
+/// `FALLBACK_ORDER` the fallback of the scripts it covers (`CANVAS-089`).
 ///
 /// A sealed context has no fallback table: the system backend alone fills
 /// one, and the seal turns that backend off. Parley then tries the asked
 /// family and nothing else, so a lazy script under a base family shapes as
-/// glyph 0. Every registration of the workspace goes through here, so each
+/// glyph 0. So does a sign the sans lacks, such as a double arrow. Every registration of the workspace goes through here, so each
 /// thread and the export context wire the same table.
 ///
 /// The table names only the faces already in the collection, so a lazy face
@@ -545,30 +607,33 @@ const FALLBACK_ORDER: [LazyFont; 4] = [
 /// caller holds and copies none (`CANVAS-097`).
 pub fn register_face(font_cx: &mut parley::FontContext, face: &FontFace) {
     let families = face.register_into(&mut font_cx.collection);
-    let held: Vec<(LazyFont, parley::fontique::FamilyId)> = FALLBACK_ORDER
+    let held: Vec<(Fallback, parley::fontique::FamilyId)> = FALLBACK_ORDER
         .into_iter()
-        .filter_map(|script| {
-            let id = font_cx.collection.family_id(script.face_name())?;
-            Some((script, id))
+        .filter_map(|face| {
+            let id = font_cx.collection.family_id(face.face_name())?;
+            Some((face, id))
         })
         .collect();
     let arrived = held
         .iter()
         .any(|(_, id)| families.iter().any(|(registered, _)| registered == id));
     if !arrived {
-        // A base face: no lazy family arrived, so the table stays as it was.
+        // A face that answers no script: the table stays as it was.
         return;
     }
-    for &(script, _) in &held {
-        for &key in script.fallback_scripts() {
+    for &(face, _) in &held {
+        for &key in face.scripts() {
             let answering = held
                 .iter()
-                .filter(|(other, _)| other.fallback_scripts().contains(&key))
+                .filter(|(other, _)| other.scripts().contains(&key))
                 .map(|&(_, id)| id);
             font_cx.collection.set_fallbacks(key, answering);
         }
     }
-    if let Some(&(_, emoji)) = held.iter().find(|(script, _)| *script == LazyFont::Emoji) {
+    if let Some(&(_, emoji)) = held
+        .iter()
+        .find(|(face, _)| *face == Fallback::Lazy(LazyFont::Emoji))
+    {
         // Parley asks the generic emoji family for a cluster it reads as an
         // emoji, before any script fallback.
         font_cx
