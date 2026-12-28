@@ -105,9 +105,10 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 `MVP`.
 
 **The list is closed since 2026-12-25**, by a ruling of the owner. A new idea goes to section 4, unless it
-stops a loss of data or a hole in security. The owner added one explicit architecture prerequisite on
-2026-12-28: the common application runtime boundary for Murmure and the document applications. This
-is an MVP foundation, not a programmatic API or automation feature.
+stops a loss of data or a hole in security. The owner added two explicit architecture prerequisites on
+2026-12-28: the common application runtime boundary for Murmure and the document applications, and
+the separation of reusable view foundations from the GPU runtime. Both are MVP foundations, not a
+programmatic API or automation feature.
 
 **A feature of this section has its screen in this section**, by a ruling of the owner on 2026-12-26. An
 engine no control reaches is an unfinished story, never a story of V1. The owner decides each move to
