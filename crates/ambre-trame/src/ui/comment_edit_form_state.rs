@@ -104,10 +104,10 @@ impl State {
         }
     }
 
-    /// Whether the field of `reply` is open.
+    /// The reply whose field is open.
     #[must_use]
-    pub fn edits(&self, reply: ReplyId) -> bool {
-        self.editing.as_ref().is_some_and(|e| e.reply == reply)
+    pub fn edited(&self) -> Option<ReplyId> {
+        self.editing.as_ref().map(|e| e.reply)
     }
 
     /// The text of the field.

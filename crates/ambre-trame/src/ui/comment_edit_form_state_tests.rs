@@ -30,7 +30,7 @@ fn typed(n: i32, text: &str, draft: &str) -> State {
 #[test]
 fn a_save_sends_the_new_text_of_that_reply() {
     let mut state = typed(4, "tipo", "typo");
-    assert!(state.edits(reply(4)) && !state.edits(reply(5)));
+    assert_eq!(state.edited(), Some(reply(4)));
     let sent = state.update(Msg::SavePressed);
     assert!(matches!(
         sent,
@@ -45,7 +45,7 @@ fn a_save_sends_the_new_text_of_that_reply() {
 fn a_blank_unchanged_or_dismissed_correction_sends_nothing() {
     let mut blank = typed(4, "typo", "  ");
     assert!(blank.update(Msg::SavePressed).is_none());
-    assert!(blank.edits(reply(4)));
+    assert_eq!(blank.edited(), Some(reply(4)));
     assert_eq!(blank.draft(), "  ");
     for (draft, end) in [("typo", Msg::SavePressed), ("other", Msg::Dismissed)] {
         let mut state = typed(4, "typo", draft);

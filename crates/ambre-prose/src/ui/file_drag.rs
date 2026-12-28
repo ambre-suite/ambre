@@ -5,9 +5,10 @@
 //! the line runs across the text, at the nearest gap between two blocks.
 
 use ambre_core::index::Pos;
-use ambre_core::{Doc, Payload, Point, Px, View};
+use ambre_core::{Count, Doc, Payload, Point, Px, View};
 use ambre_draw::{DrawSurface, Rect};
 
+use crate::logic::document::numbering::ListDepth;
 use crate::logic::layout::run::Flow;
 use crate::logic::outcome::block_id;
 use crate::message::{DropPlace, Page, ProseCommand};
@@ -81,7 +82,7 @@ impl ProseUiState {
             .last()
             .or(pieces.first())?;
         let block = self.shaped.block(under.index)?;
-        let nested = |index| self.nests(index);
+        let nested = |index| !self.depth_of(index).is_zero();
         let top = under.fragment.top;
         let middle = top + under.fragment.height / 2.0;
         // A block cut by a page has one of its two gaps on this page at most.
@@ -110,11 +111,12 @@ impl ProseUiState {
         })
     }
 
-    /// Whether the block at `index` is an item nested in another one.
-    pub(super) fn nests(&self, index: Pos<Flow>) -> bool {
+    /// How deep the block at `index` nests in a list, zero at the top.
+    pub(super) fn depth_of(&self, index: Pos<Flow>) -> Count<ListDepth> {
         let id = self.shaped.block(index).map(|block| block.block_id);
         id.and_then(|id| self.shaped.markers.get(&id))
-            .is_some_and(|(_, mark)| !mark.depth.is_zero())
+            .map(|(_, mark)| mark.depth)
+            .unwrap_or_default()
     }
 
     /// Draw the line over the pages, and the veil of a dragged block, in the column's space.

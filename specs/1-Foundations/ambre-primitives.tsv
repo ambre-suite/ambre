@@ -2230,7 +2230,6 @@ ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::band_open() | ret
 ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::enters_band() | ret | bool	generic	predicate result
 ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::escape_band() | ret | bool	generic	whether Escape left a band
 ambre-prose | src/ui/caret.rs | crate::ui::caret | ProseUiState::shown_text() | ret | Option<String>	free-text	the text a block shows, the draft laid over the layout in force
-ambre-prose | src/ui/caret.rs | crate::ui::caret | ProseUiState::tick_autoscroll() | ret | bool	generic	whether an autoscroll tick moved the view
 ambre-prose | src/ui/column.rs | crate::ui::column | Viewport::scale() | ret | f32	math	a scalar multiplier: the zoom the column draws at, a multiplier held finite and above zero
 ambre-prose | src/ui/column.rs | crate::ui::column | PageColumn::on_sheet() | ret | bool	generic	predicate result: whether a canvas point lies on a sheet
 ambre-prose | src/ui/fling.rs | crate::ui::fling | ProseUiState::tick_fling() | ret | bool	generic	whether a tick of a flick moved the view
@@ -6174,6 +6173,7 @@ ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocab
 ambre-trame | src/message/comments.rs | crate::message::comments | CellReply.text | field | String	free-text	user content
 ambre-trame | src/ui/comments.rs | crate::ui::comments | CommentIntent::Add.text | field | String	free-text	user content
 ambre-trame | src/ui/comments.rs | crate::ui::comments | CommentIntent::Reply.text | field | String	free-text	user content
+ambre-trame | src/ui/comments.rs | crate::ui::comments | CommentIntent::Edit.text | field | String	free-text	user content
 ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | fill_corner_mark(side) | param | f64	math	the side of the triangle the mark fills, in the pixels of the surface the draw takes as f64
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | links_v14() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/links.rs | crate::logic::links | ImportedLink | alias | (CellPos,String)	foreign-api	the address of a hyperlink as the file spells it, which the import stores unread and an export writes back
@@ -7486,6 +7486,7 @@ ambre-prose | src/ui/object.rs | crate::ui::object | ProseUiState::object_announ
 ambre-prose | src/ui/object.rs | crate::ui::object | RULE_ROOM | const | f64	generic	a drawing measure of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/object.rs | crate::ui::object | rule_item((left,right)) | param | (f64,f64)	generic	the ends of a horizontal rule in pixels of the page, handed to the surface as kurbo coordinates
 ambre-prose | src/ui/object.rs | crate::ui::object | rule_item(y) | param | f64	generic	the height of a horizontal rule in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/autoscroll.rs | crate::ui::autoscroll | ProseUiState::tick_autoscroll() | ret | bool	generic	whether an autoscroll tick moved the view
 ambre-xlsx | src/book/block.rs | crate::book::block | COPIED_MAX | const | usize	generic	a cap on the length of a list the module builds
 ambre-xlsx | src/book/block.rs | crate::book::block | LINES_MAX | const | u32	generic	a cap on a count of lines of either axis
 ambre-xlsx | src/book/block.rs | crate::book::block | SeriesAlong::cell(along) | param | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
@@ -7506,3 +7507,8 @@ ambre-chrome | src/palette.rs | crate::palette | Drawn.off | field | Option<&'st
 ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::edit_reply(text) | param | &str	free-text	the words of the user, the text of a comment
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | edited_reply_v20() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::EditReply.text | field | String	free-text	the words of the user, the text of a comment
+ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Editing.draft | field | String	free-text	the text of a reply its author corrects, as typed
+ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Editing.found | field | String	free-text	the text of a reply its author corrects, as typed
+ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Msg::EditPressed.text | field | String	free-text	the text of a reply its author corrects, as typed
+ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Msg::Typed.0 | field | String	free-text	the text of a reply its author corrects, as typed
+ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | State::draft() | ret | &str	free-text	the text of a reply its author corrects, as typed

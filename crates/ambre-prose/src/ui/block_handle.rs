@@ -169,7 +169,7 @@ impl ProseUiState {
     /// layout in view starts under it.
     fn top_of(&self, index: Pos<Flow>) -> Option<Pos<Flow>> {
         let mut at = index;
-        while self.nests(at) {
+        while !self.depth_of(at).is_zero() {
             at = at.prev()?;
         }
         self.shaped.block(at).map(|_| at)
@@ -319,7 +319,7 @@ impl ProseUiState {
             return block;
         };
         std::iter::successors(Some(index.next()), |at| Some(at.next()))
-            .take_while(|at| self.nests(*at))
+            .take_while(|at| !self.depth_of(*at).is_zero())
             .last()
             .and_then(|at| self.block_of(at))
             .unwrap_or(block)

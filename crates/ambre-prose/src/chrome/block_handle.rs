@@ -14,7 +14,7 @@ use crate::message::BlockId;
 use crate::ui::block_handle::{HANDLE, HandleStep};
 
 /// How far the pointer goes before a press is a drag, in screen pixels.
-const SLOP: f32 = 4.0;
+const SLOP: Px<View> = Px::<View>::new(4.0);
 
 /// A press on the handle that has not ended.
 #[derive(Clone, Copy)]
@@ -76,7 +76,7 @@ pub fn ProseBlockHandle(signals: ProseSignals) -> impl IntoView {
         let at = on_canvas(&ev);
         if press.held == Held::Press {
             let (dx, dy) = (at.x - press.from.x, at.y - press.from.y);
-            if dx.get().hypot(dy.get()) < SLOP {
+            if Px::<View>::new(dx.get().hypot(dy.get())) < SLOP {
                 return;
             }
             press.held = Held::Drag;

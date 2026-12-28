@@ -214,7 +214,7 @@ fn reply_row(
         held.with(|t| t.as_ref()?.replies.iter().find(|r| r.id == id).cloned())
             .unwrap_or_else(|| reply.clone())
     });
-    let editing = Memo::new(move |_| mine && edit.with(|e| e.edits(id)));
+    let editing = Memo::new(move |_| mine && edit.with(|e| e.edited() == Some(id)));
     let edited = move || {
         now.with(|r| r.edited_at.is_some()).then(|| {
             view! { <small class="ambre-trame-comment-edited">{ambre_commands::tr!("edited")}</small> }
