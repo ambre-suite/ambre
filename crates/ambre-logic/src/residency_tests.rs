@@ -166,6 +166,55 @@ fn a_reopen_with_no_usable_copy_fetches_from_the_relay() {
     }
 }
 
+/// Holds `AUTHOR-055`: a reopened board whose local copy cannot be read starts
+/// afresh under the same view. Its next pictures are newer than those the view
+/// took.
+#[test]
+fn a_reopened_board_with_no_usable_copy_goes_on_from_its_view() {
+    let (to_ui, ui) = test_link();
+    let (to_sync, _sync) = test_link();
+    let (to_persist, _persist) = test_link();
+    let mut state = LogicState::new(to_ui, to_sync, to_persist);
+    let document_id = Id::<Document>::mint();
+    let doc_type = DocType::Toile;
+    state.open_with_identity(document_id, doc_type);
+    state.handle_logic_command(LogicCommand::CloseDocument { document_id });
+    state.handle_logic_command(LogicCommand::OpenDocument {
+        document_id,
+        doc_type,
+    });
+    let look = |state: &mut LogicState, x| {
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Toile(ambre_toile::ToileCommand::SetViewport(
+                ambre_toile::message::Viewport {
+                    center: kurbo::Point::new(x, 0.0),
+                    ..Default::default()
+                },
+            )),
+        });
+        let pictures = drain(&ui).into_iter().filter_map(|event| match event {
+            UiEvent::Viewport {
+                event: AppEvent::Toile(ambre_toile::ToileEvent::ViewportData(shown)),
+                ..
+            } => Some(shown.version),
+            _ => None,
+        });
+        pictures.last().expect("a picture")
+    };
+    look(&mut state, 0.0);
+    look(&mut state, 100.0);
+    let held = look(&mut state, 200.0);
+    state.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+        document_id,
+        doc_type,
+        snapshot: Some(b"not a document".to_vec().into()),
+        deltas: Vec::new(),
+        sessions: Vec::new(),
+    });
+    assert!(look(&mut state, 300.0) > held, "newer than the view holds");
+}
+
 /// Holds `RESID-018`. While the store refuses an unsent change, no edit
 /// is taken and the user is warned once. Editing resumes once the store
 /// takes the change again, or once the relay holds it.
