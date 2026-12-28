@@ -70,9 +70,17 @@ msgstr "Un stockage de données"
 msgid "A4 page"
 msgstr "Page A4"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Add a tab stop"
+msgstr "Ajouter un taquet"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Adds a slide after the current one"
 msgstr "Ajoute une diapositive après celle en cours"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Alignment of the tab stop"
+msgstr "Alignement du taquet"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "An input or an output of a flow chart"
@@ -82,13 +90,75 @@ msgstr "Une entrée ou une sortie d'un organigramme"
 msgid "As the current slide"
 msgstr "Comme la diapositive en cours"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "At least"
+msgstr "Au moins"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Avoid lone lines"
+msgstr "Éviter les lignes isolées"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgctxt "tab stop"
+msgid "Centre"
+msgstr "Centré"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Dashes"
+msgstr "Tirets"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Decimal"
+msgstr "Décimal"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Draw a slide of the presentation"
 msgstr "Dessiner une diapositive de la présentation"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Exactly"
+msgstr "Exactement"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Height of a line"
+msgstr "Hauteur d’une ligne"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Keep the lines together"
+msgstr "Garder les lignes ensemble"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Keep with the next paragraph"
+msgstr "Garder avec le paragraphe suivant"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Kept with next"
+msgstr "Gardé avec le suivant"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Leader of the tab stop"
+msgstr "Points de suite du taquet"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Lines together"
+msgstr "Lignes ensemble"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Lone lines allowed"
+msgstr "Lignes isolées permises"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Makes one note of each line"
 msgstr "Fait une note de chaque ligne"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Mixed page breaks"
+msgstr "Sauts de page mixtes"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgctxt "panel"
+msgid "More"
+msgstr "Plus"
 
 #: crates/ambre-toile/src/chrome/style/slides.rs
 #: crates/ambre-toile/src/ui/commands.rs
@@ -163,9 +233,37 @@ msgstr "Au milieu"
 msgid "At the end"
 msgstr "À la fin"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "off"
+msgstr "non"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Position of the tab stop"
+msgstr "Position du taquet"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Remove the tab stop"
+msgstr "Retirer le taquet"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgid "Set here"
+msgstr "Défini ici"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgid "Set in this style"
+msgstr "Défini dans ce style"
+
 #: crates/ambre-toile/src/chrome/layout.rs
 msgid "Spread out"
 msgstr "Répartis"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "Tab stop"
+msgstr "Taquet de tabulation"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "Tab stops"
+msgstr "Taquets de tabulation"
 
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "The frame gives this element its place. Drag it to change the order."
@@ -878,10 +976,6 @@ msgstr "Tous les formats"
 msgid "All sheets"
 msgstr "Toutes les feuilles"
 
-#: crates/ambre-prose/src/ui/panel.rs
-msgid "Allowed"
-msgstr "Permises"
-
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "Also in the document:"
 msgstr "Également dans le document :"
@@ -1088,10 +1182,6 @@ msgstr "Gain automatique"
 #: crates/ambre-trame/src/chrome/status.rs
 msgid "Average {}"
 msgstr "Moyenne {}"
-
-#: crates/ambre-prose/src/ui/panel.rs
-msgid "Avoided"
-msgstr "Évitées"
 
 #: crates/ambre-murmure/src/chrome/header.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "Back"
@@ -2379,6 +2469,12 @@ msgstr "Chaque membre du canal est notifié de ce message."
 #: crates/ambre-prose/src/chrome/review.rs
 msgid "Edit"
 msgstr "Modifier"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "{count} tab stop"
+msgid_plural "{count} tab stops"
+msgstr[0] "{count} taquet de tabulation"
+msgstr[1] "{count} taquets de tabulation"
 
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "{range} is protected."
@@ -3867,14 +3963,6 @@ msgstr "Justifier"
 #: crates/ambre-murmure/src/chrome/dialogs.rs
 msgid "Keep"
 msgstr "Garder"
-
-#: crates/ambre-prose/src/ui/format_source.rs
-msgid "Keep together"
-msgstr "Lignes solidaires"
-
-#: crates/ambre-prose/src/ui/format_source.rs
-msgid "Keep with next"
-msgstr "Paragraphes solidaires"
 
 #: crates/ambre-app/src/limits.rs
 msgid "Kept until "
@@ -8266,10 +8354,6 @@ msgstr "widget"
 #: crates/ambre-toile/src/message/interop.rs
 msgid "widgets"
 msgstr "widgets"
-
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs
-msgid "Widows and orphans"
-msgstr "Veuves et orphelines"
 
 #: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Width"

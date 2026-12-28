@@ -6253,6 +6253,135 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-ui);
 }
 
+/* What sets a value here, with the cross that clears it (`PROSE-UI-722`). The
+   line goes with its cross. */
+.ambre-prose-set {
+    grid-column: 1 / -1;
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+}
+
+.ambre-prose-set:not(:has(button)) {
+    display: none;
+}
+
+/* The fold of the paragraph section: the seldom settings, under a head that
+   names what it hides (`PROSE-UI-719`). */
+.ambre-prose-more {
+    grid-column: 1 / -1;
+    margin: 0 calc(-1 * var(--space-7)) calc(-1 * var(--space-6));
+    border-top: 1px solid var(--border);
+}
+
+.ambre-prose-more > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control);
+    padding: var(--space-3) var(--space-7);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+
+.ambre-prose-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.ambre-prose-more > summary::before {
+    content: "\203a";
+    color: var(--text-faint);
+}
+
+.ambre-prose-more[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.ambre-prose-more > summary:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--focus-width));
+}
+
+.ambre-prose-more > summary > small {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ambre-prose-more-body {
+    display: grid;
+    grid-template-columns: var(--ctx-label-w) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    padding: 0 var(--space-7) var(--space-6);
+}
+
+.ambre-prose-more-body > b {
+    grid-column: 1 / -1;
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.ambre-prose-check {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 24px;
+}
+
+.ambre-prose-check > label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.ambre-prose-stop {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.ambre-prose-stop .ambre-stepper {
+    width: 100%;
+    min-width: 0;
+}
+
+.ambre-prose-stop .ambre-stepper-step {
+    display: none;
+}
+
+.ambre-prose-stop-add {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 24px;
+    color: var(--accent);
+    font-size: var(--font-ui);
+    font-weight: 600;
+}
+
+@media (hover: none) {
+    .ambre-prose-more > summary,
+    .ambre-prose-check > label,
+    .ambre-prose-stop-add {
+        min-height: 44px;
+    }
+}
+
 /* A list that stands alone in a section, as the paragraph style, takes the
    width of the section, and a font list fills its control column, as the
    mockup's fields do (`CHROME-504`). */

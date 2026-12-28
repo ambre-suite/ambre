@@ -383,7 +383,6 @@ impl ProseState {
         let canonical;
         let write = match edit {
             StyleEdit::SetParagraph(paragraph) => EntryWrite::Paragraph(paragraph),
-            StyleEdit::ResetParagraph(field) => EntryWrite::ResetParagraph(*field),
             StyleEdit::SetMark { key, value } => {
                 if !is_style_mark(key) {
                     return refused(StyleRefusal::NotAFormat);
@@ -400,7 +399,7 @@ impl ProseState {
                 }
                 EntryWrite::Mark(key, &canonical)
             }
-            StyleEdit::ResetMark(key) => EntryWrite::ResetMark(key),
+            StyleEdit::Reset(properties) => EntryWrite::Reset(properties),
             StyleEdit::SetParent(parent) => {
                 if kind_of(&sheet, parent) != Some(kind) {
                     return refused(StyleRefusal::OtherKind);
@@ -629,7 +628,11 @@ impl ProseState {
         let mut fold = super::marks::MarkFold::default();
         fold.take_block(
             &paragraph,
-            paragraph.lone_lines.unwrap_or_default(),
+            super::marks::PageBreaks {
+                lone_lines: paragraph.lone_lines.unwrap_or_default(),
+                keep_together: paragraph.keep_together.unwrap_or_default(),
+                keep_with_next: paragraph.keep_with_next.unwrap_or_default(),
+            },
             None,
             Some(style.clone()),
         );

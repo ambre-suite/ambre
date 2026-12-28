@@ -476,8 +476,8 @@ impl ProseState {
             ProseCommand::Style(StyleCommand::ClearSourceProperty {
                 anchor,
                 focus,
-                property,
-            }) => self.clear_source_property(anchor, focus, &property),
+                properties,
+            }) => self.clear_source_properties(anchor, focus, &properties),
             ProseCommand::Style(StyleCommand::DeleteStyle { style }) => {
                 // The edit view of a style closes as it deletes it.
                 if self.shown_style.as_ref().is_some_and(|s| s.style == style) {

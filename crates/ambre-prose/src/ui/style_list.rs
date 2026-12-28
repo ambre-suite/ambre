@@ -287,7 +287,9 @@ pub fn style_edit_of(value: crate::ui::panel::TextValue) -> Option<crate::messag
             key: root.key(),
             value: Some(mark::validate_value(&root.key(), Some(&raw)).ok()?),
         }),
-        None => Some(StyleEdit::ResetMark(root.key())),
+        None => Some(StyleEdit::Reset(vec![
+            crate::message::SourceProperty::Mark(root.key()),
+        ])),
     };
     match value {
         TextValue::Font(family) => set(MarkRoot::FontFamily, family.map(|f| f.label().to_owned())),
@@ -308,7 +310,7 @@ pub fn mark_toggle_of(
     shown: crate::message::TriState,
 ) -> crate::message::StyleEdit {
     if shown == crate::message::TriState::On {
-        crate::message::StyleEdit::ResetMark(root.key())
+        crate::message::StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(root.key())])
     } else {
         crate::message::StyleEdit::SetMark {
             key: root.key(),

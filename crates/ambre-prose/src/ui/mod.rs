@@ -80,6 +80,8 @@ pub mod panel;
 mod panel_contents;
 /// The choices of the drop cap control, and the write each one makes.
 mod panel_drop_cap;
+/// The settings of a paragraph the panel folds, and a fixed line height.
+pub mod panel_more;
 /// The papers and the orientations of the page section.
 mod panel_paper;
 /// The selected picture, and the writes of its section.

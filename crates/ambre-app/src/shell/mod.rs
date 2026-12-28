@@ -104,6 +104,10 @@ mod prose_off;
 #[cfg(test)]
 #[path = "prose_page_tests.rs"]
 mod prose_page;
+/// The browser-tier tests of the settings of a paragraph.
+#[cfg(test)]
+#[path = "prose_paragraph_tests.rs"]
+mod prose_paragraph;
 /// The browser-tier tests of the Prose page on a phone.
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]

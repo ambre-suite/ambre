@@ -8,7 +8,7 @@ use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::logic::selection::tests::{two_paragraphs, values};
 use crate::message::{
     Align, BlockId, DocChar, MarkAction, ParagraphField, ParagraphStyle, ProseCommand, ProseEvent,
-    ProseRefusal, StyleCommand, StyleEdit, StyleId, StyleRefusal,
+    ProseRefusal, SourceProperty, StyleCommand, StyleEdit, StyleId, StyleRefusal,
 };
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Opaque, PrintLength, Pt};
@@ -211,7 +211,7 @@ fn an_edit_writes_one_field_and_a_reset_takes_it_back() {
     edit(
         &mut state,
         &id,
-        StyleEdit::ResetParagraph(ParagraphField::Align),
+        StyleEdit::Reset(vec![SourceProperty::Paragraph(ParagraphField::Align)]),
     );
     assert_eq!(sheet(&state).paragraph_of(&id).align, None);
     state.handle_command(ProseCommand::Undo);

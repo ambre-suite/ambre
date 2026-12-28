@@ -7,7 +7,7 @@ use leptos::prelude::*;
 
 use super::ProseSignals;
 use super::panel::{Pick, picked, prop};
-use super::panel_style_edit::{Inheritable, inherited};
+use super::panel_style_edit::{Inheritable, inherited, set_line};
 use crate::message::{Align, ParagraphStyle, SelectionValues, StyleId};
 use crate::ui::panel::{self, TextValue};
 
@@ -46,7 +46,8 @@ pub(super) fn alignment_field(
                 icon: Some(icondata::LuAlignRight),
             },
         ];
-        if !on_picture.get() {
+        let of_text = !on_picture.get();
+        if of_text {
             choices.push(Choice {
                 value: Pick::Align(Align::Justify),
                 label: ambre_commands::tr!("Justify"),
@@ -80,6 +81,9 @@ pub(super) fn alignment_field(
                         })
                     />
                 </div>
+                {of_text.then(|| {
+                    set_line(signals, editing, Inheritable::Align, ambre_commands::tr!("Alignment"))
+                })}
             </Field>
         }
     }

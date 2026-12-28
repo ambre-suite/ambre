@@ -89,7 +89,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-399` | `POST` | A preset MUST write the width, the line and the colour of the pen on each edge it names. | this spec section 3, the stored edge; `CHROME-644` | `ambre_prose::logic::table_borders::tests::all_borders_write_the_whole_pen_on_each_edge` | none | verified |
-| `PROSE-FEAT-400` | `POST` | An edge between two selected cells MUST be written on both cells. | this spec section 3, the stored edge | `ambre_prose::logic::table_borders::tests::an_inner_edge_is_written_on_both_cells` | none | verified |
+| `PROSE-FEAT-400` | `POST` | An edge between two selected cells MUST be written on both cells. | this spec section 3, the stored edge | `ambre_prose::logic::table_borders::tests::an_inner_edge_is_written_on_both_cells`; `ambre_app::shell::prose_paragraph::the_inner_borders_are_drawn_from_the_panel` -- wasm tier, from the list of borders | none | verified |
 | `PROSE-FEAT-401` | `POST` | Clear borders MUST remove the four edges of each selected cell. | this spec section 3, the stored edge; `CHROME-644` | `ambre_prose::logic::table_borders::tests::clear_borders_removes_the_four_edges` | none | verified |
 
 **Frame:** `CHROME-647`; `PROSE-FEAT-398`

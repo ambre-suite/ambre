@@ -45,6 +45,8 @@ mod panel_lengths;
 mod panel_lists;
 /// The marker menus of the lists row of the context panel.
 mod panel_markers;
+/// The line spacing and the folded settings of a paragraph in the context panel.
+mod panel_more;
 /// The Page section of the context panel.
 mod panel_page;
 /// The section of the selected picture in the context panel.

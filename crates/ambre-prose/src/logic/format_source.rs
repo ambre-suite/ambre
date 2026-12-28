@@ -39,7 +39,7 @@ const SOURCE_MARKS: [MarkRoot; 8] = [
 ];
 
 /// The paragraph properties the format source names, in its order.
-const SOURCE_FIELDS: [ParagraphField; 7] = [
+const SOURCE_FIELDS: [ParagraphField; 10] = [
     ParagraphField::Align,
     ParagraphField::IndentLeft,
     ParagraphField::IndentFirst,
@@ -47,6 +47,9 @@ const SOURCE_FIELDS: [ParagraphField; 7] = [
     ParagraphField::SpaceBefore,
     ParagraphField::SpaceAfter,
     ParagraphField::LineHeight,
+    ParagraphField::KeepWithNext,
+    ParagraphField::KeepTogether,
+    ParagraphField::LoneLines,
 ];
 
 /// The value of a stored mark as a row reads it. A mark that is on or off
@@ -307,14 +310,13 @@ impl ProseState {
             .unwrap_or_default()
     }
 
-    /// Remove one direct property from every character or block of a
-    /// selection, in one commit (`PROSE-STYLE-075`). It touches no other
-    /// property, no style and no anchor (`PROSE-STYLE-076`).
-    pub(super) fn clear_source_property(
+    /// Remove these direct properties from every character or block of a
+    /// selection, in one commit (`PROSE-STYLE-075`).
+    pub(super) fn clear_source_properties(
         &mut self,
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
-        property: &SourceProperty,
+        properties: &[SourceProperty],
     ) -> ProseOutcome {
         let spans = self.block_spans(anchor, focus);
         if spans.is_empty() {
@@ -322,18 +324,17 @@ impl ProseState {
         }
         let tree = document::blocks(&self.doc);
         for (block, span) in spans {
-            let written = match property {
-                SourceProperty::Mark(key) => self.unmark_span(block, span, key),
-                SourceProperty::Paragraph(field) => match document::node_of(&tree, &tree_id(block))
-                {
-                    Some(node) => {
-                        document::sheet::delete_key(&node, document::sheet::field_key(*field))
-                    }
-                    None => Ok(()),
-                },
-            };
-            if let Err(e) = written {
-                return Self::err_write(e);
+            for property in properties {
+                let written = match property {
+                    SourceProperty::Mark(key) => self.unmark_span(block, span, key),
+                    SourceProperty::Paragraph(field) => document::node_of(&tree, &tree_id(block))
+                        .map_or(Ok(()), |node| {
+                            document::sheet::delete_key(&node, document::sheet::field_key(*field))
+                        }),
+                };
+                if let Err(e) = written {
+                    return Self::err_write(e);
+                }
             }
         }
         self.commit_with(Vec::new())

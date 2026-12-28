@@ -11,17 +11,16 @@
 
 use ambre_chrome::commands::{Reach, Reading};
 use ambre_chrome::{
-    ActionButton, ActionFace, ActionFlow, Choice, ColourField, CommandButton, Field, FontField,
-    FontSizeSelect, JoinedGroup, Labelled, LengthField, PanelContent, PanelSection, Pressed,
-    Segmented, SelectField,
+    ActionButton, ActionFace, ActionFlow, ColourField, CommandButton, Field, FontField,
+    FontSizeSelect, JoinedGroup, Labelled, PanelContent, PanelSection, Pressed,
 };
 use ambre_core::Flag as _;
-use ambre_core::{Mm, PrintLength, Pt, Rgba};
+use ambre_core::{PrintLength, Pt, Rgba};
 use leptos::prelude::*;
 
 use super::ProseSignals;
-use super::panel_lengths::{Centimetres, Inches, Points};
-use super::panel_style_edit::Inheritable;
+use super::panel_lengths::{points_length, ruler_length};
+use super::panel_style_edit::{Inheritable, set_line};
 use crate::logic::document::Orientation;
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, SelectionValues};
@@ -42,8 +41,8 @@ pub(super) enum Pick {
     /// How many levels a table of contents lists.
     Depth(crate::message::HeadingLevel),
     Align(Align),
-    Spacing(Option<crate::message::LineHeight>),
-    Lone(crate::message::LoneLines),
+    StopAlign(crate::message::TabAlignment),
+    StopLeader(crate::message::TabLeader),
     Place(crate::message::TablePlace),
     DropCap(crate::message::DropCapPlace),
     /// The lines a drop cap spans, from 2 to 5.
@@ -51,6 +50,10 @@ pub(super) enum Pick {
     /// The font of the letter, an index into `panel::DROP_CAP_FONTS`.
     CapFont(usize),
 }
+
+/// How a length field of a paragraph reads its value, and what it writes.
+type ReadLength = fn(&SelectionValues) -> Reading<PrintLength<Pt>>;
+type LengthStyle = fn(PrintLength<Pt>) -> ParagraphStyle;
 
 /// A reading of one property, as the value the panel's controls take.
 pub(super) fn picked<T>(reading: Reading<T>, wrap: fn(T) -> Pick) -> Reading<Pick> {
@@ -173,6 +176,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 .collect_view()
     };
 
+    // Over a selection, the Format source section clears what the text sets.
+    let own_text = move |field, label| {
+        move || {
+            let shown = editing.with(Option::is_some);
+            shown.then(|| set_line(signals, editing, field, label))
+        }
+    };
     let text_section = move || {
         // Each group of the text section carries a label (`CHROME-218`).
         // The style row holds the three marks of the mockup, then the two
@@ -205,6 +215,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     })
                     on_write=Callback::new(move |f| text_write(TextValue::Font(f)))
                 />
+                {own_text(Inheritable::Font, ambre_commands::tr!("Font"))}
             </Field>
             <Field label=ambre_commands::tr!("Size") from=from(Inheritable::Size)>
                 <div class="ambre-prose-pair">
@@ -226,9 +237,11 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         </JoinedGroup>
                     </div>
                 </div>
+                {own_text(Inheritable::Size, ambre_commands::tr!("Size"))}
             </Field>
             <Field label=ambre_commands::tr!("Style") from=from(Inheritable::Marks)>
                 {command_buttons(marks, Labelled::Icon)}
+                {own_text(Inheritable::Marks, ambre_commands::tr!("Style"))}
             </Field>
             // The swatches of the text colour, then the highlight as an icon
             // (`PROSE-UI-301`, `PROSE-UI-316`).
@@ -258,95 +271,38 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         swatches=ambre_chrome::SwatchSet::Highlight
                     />
                 </div>
+                {own_text(Inheritable::Colour, ambre_commands::tr!("Colour"))}
             </Field>
         }
         .into_any()
     };
 
+    // The fold keeps its state from one paragraph to the next.
+    let more_open = RwSignal::new(ambre_chrome::Openness::Closed);
     let paragraph_section = move || {
-        let indent = move |id,
-                           label: &'static str,
-                           get: fn(&SelectionValues) -> Reading<PrintLength<Pt>>,
-                           field: fn(PrintLength<Pt>) -> ParagraphStyle| {
-            // The indents read in the unit of the ruler, the measure system
-            // of the document locale, whatever holds the focus
-            // (`PROSE-UI-293`, `PROSE-UI-391`).
-            let length = move || {
-                match signals.ruler.with(|r| r.measure) {
-                ambre_client_core::MeasureSystem::Metric => view! {
-                    <LengthField
-                        property=prop(id)
-                        value=Signal::derive(move || match values.with(get) {
-                            Reading::Uniform(pt) => Reading::Uniform(Centimetres::new(pt.in_unit::<Mm>())),
-                            Reading::Mixed => Reading::Mixed,
-                        })
-                        on_write=Callback::new(move |cm: Centimetres| paragraph(field(cm.get().in_unit::<Pt>())))
-                    />
-                }
-                .into_any(),
-                ambre_client_core::MeasureSystem::UsCustomary => view! {
-                    <LengthField
-                        property=prop(id)
-                        value=Signal::derive(move || match values.with(get) {
-                            Reading::Uniform(pt) => Reading::Uniform(Inches::new(pt)),
-                            Reading::Mixed => Reading::Mixed,
-                        })
-                        on_write=Callback::new(move |inches: Inches| paragraph(field(inches.get())))
-                    />
-                }
-                .into_any(),
-            }
-            };
+        // The indents read in the unit of the ruler, whatever holds the focus,
+        // and the space in points, as the size of a font does.
+        let mini = |label: &'static str, field: AnyView| {
             view! {
                 <span class="ambre-prose-mini">
                     <span class="ambre-prose-mini-label">{label}</span>
-                    {length}
+                    {field}
                 </span>
             }
         };
-        let space = move |id,
-                          label: &'static str,
-                          get: fn(&SelectionValues) -> Reading<PrintLength<Pt>>,
-                          field: fn(PrintLength<Pt>) -> ParagraphStyle| {
-            view! {
-                <span class="ambre-prose-mini">
-                    <span class="ambre-prose-mini-label">{label}</span>
-                    <LengthField
-                        property=prop(id)
-                        value=Signal::derive(move || match values.with(get) {
-                            Reading::Uniform(pt) => Reading::Uniform(Points::new(pt)),
-                            Reading::Mixed => Reading::Mixed,
-                        })
-                        on_write=Callback::new(move |points: Points| paragraph(field(points.get())))
-                    />
-                </span>
-            }
+        let indent = move |id, label, get: ReadLength, field: LengthStyle| {
+            let value = Signal::derive(move || values.with(get));
+            let write = Callback::new(move |pt| paragraph(field(pt)));
+            mini(label, ruler_length(signals, id, value, write).into_any())
         };
-        let lone_choices = panel::LONE_CHOICES
-            .into_iter()
-            .map(|(value, label)| Choice {
-                value: Pick::Lone(value),
-                label: ambre_commands::shown(&label),
-                icon: None,
-            })
-            .collect::<Vec<_>>();
-        // The drop cap: its place, its lines and the font of its letter
-        // (`PROSE-UI-449`). A paragraph with none reads the defaults.
-        let (cap_places, cap_lines, cap_fonts) =
-            super::panel_drop_cap::cap_choices(Pick::DropCap, Pick::CapLines, Pick::CapFont);
-        let cap = move || values.with(|v| v.drop_cap.clone());
-        let cap_reading = move |read: fn(Option<&crate::message::DropCap>) -> Pick| match cap() {
-            Reading::Uniform(cap) => Reading::Uniform(read(cap.as_ref())),
-            Reading::Mixed => Reading::Mixed,
+        let space = move |id, label, get: ReadLength, field: LengthStyle| {
+            let value = Signal::derive(move || values.with(get));
+            let write = Callback::new(move |pt| paragraph(field(pt)));
+            mini(label, points_length(id, value, write).into_any())
         };
-        let spacings = panel::LINE_SPACINGS
-            .into_iter()
-            .map(|(value, label)| Choice {
-                value: Pick::Spacing(value),
-                label: ambre_commands::shown(&label),
-                icon: None,
-            })
-            .collect::<Vec<_>>();
+        let write = Callback::new(text_write);
+        let more = super::panel_more::more_fold(signals, editing, values, more_open, write);
+        let spacing = super::panel_more::spacing_field(signals, editing, values, write);
         let alignment = {
             super::panel_align::alignment_field(signals, editing, values, Callback::new(text_write))
         };
@@ -354,103 +310,23 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         view! {
             {alignment}
             {lists_row}
-            <Field label=ambre_commands::tr!("Line spacing") from=from(Inheritable::LineSpacing)>
-                <SelectField
-                    property=prop(panel::LINE_SPACING)
-                    choices=spacings
-                    value=Signal::derive(move || {
-                        // A paragraph that names no spacing reads the
-                        // document's (`PROSE-UI-300`).
-                        // One that matches no choice reads as the default,
-                        // never as a mixed selection.
-                        let own = values.with(|v| v.line_height);
-                        let document = Some(crate::message::LineHeight::Multiple(
-                            signals.fonts.get().unwrap_or_default().line_height,
-                        ))
-                        .filter(|h| panel::LINE_SPACINGS.iter().any(|(c, _)| *c == Some(*h)));
-                        match own {
-                            Reading::Uniform(h) => Reading::Uniform(Pick::Spacing(h.or(document))),
-                            Reading::Mixed => Reading::Mixed,
-                        }
-                    })
-                    on_write=Callback::new(move |h: Pick| {
-                        let Pick::Spacing(h) = h else { return };
-                        // The default is the document's: the paragraph's own
-                        // spacing goes back to single, the seeded default.
-                        let height = h.unwrap_or(crate::message::LineHeight::Multiple(
-                            crate::message::LineSpacingMultiple::ONE_AND_HALF,
-                        ));
-                        paragraph(ParagraphStyle { line_height: Some(height), ..ParagraphStyle::default() });
-                    })
-                />
-            </Field>
+            {spacing}
             // The space above and under each paragraph (`PROSE-UI-668`).
             <Field label=ambre_commands::tr!("Space") from=from(Inheritable::Space)>
                 <div class="ambre-prose-minis ambre-prose-minis-2">
                     {space(SPACE_BEFORE, ambre_commands::tr!("Before"), |v| v.space_before, |pt| ParagraphStyle { space_before: Some(pt), ..ParagraphStyle::default() })}
                     {space(SPACE_AFTER, ambre_commands::tr!("After"), |v| v.space_after, |pt| ParagraphStyle { space_after: Some(pt), ..ParagraphStyle::default() })}
                 </div>
+                {set_line(signals, editing, Inheritable::Space, ambre_commands::tr!("Space"))}
             </Field>
             <Field label=ambre_commands::tr!("Indents") from=from(Inheritable::Indents)>
                 <div class="ambre-prose-minis ambre-prose-minis-2">
                     {indent(panel::INDENT_LEFT, ambre_commands::tr!("Left"), |v| v.indent_left, |pt| ParagraphStyle { indent_left: Some(pt), ..ParagraphStyle::default() })}
                     {indent(panel::INDENT_FIRST, ambre_commands::tr!("First line"), |v| v.indent_first, |pt| ParagraphStyle { indent_first: Some(pt), ..ParagraphStyle::default() })}
                 </div>
+                {set_line(signals, editing, Inheritable::Indents, ambre_commands::tr!("Indents"))}
             </Field>
-            // Whether a page break may leave one line of a paragraph alone,
-            // as Word's widow and orphan control (`PROSE-UI-410`).
-            <Field label=ambre_commands::tr!("Widows and orphans")>
-                <SelectField
-                    property=prop(panel::LONE_LINES)
-                    choices=lone_choices
-                    value=Signal::derive(move || picked(values.with(|v| v.lone_lines), Pick::Lone))
-                    on_write=Callback::new(move |pick: Pick| {
-                        let Pick::Lone(lone) = pick else { return };
-                        paragraph(ParagraphStyle { lone_lines: Some(lone), ..ParagraphStyle::default() });
-                    })
-                />
-            </Field>
-            <Field label=ambre_commands::tr!("Drop cap")>
-                <div class="ambre-prose-chips">
-                    <Segmented
-                        property=prop(panel::DROP_CAP)
-                        choices=cap_places
-                        value=Signal::derive(move || cap_reading(|cap| Pick::DropCap(crate::message::DropCapPlace::of(cap))))
-                        on_write=Callback::new(move |pick: Pick| {
-                            let Pick::DropCap(place) = pick else { return };
-                            text_write(panel::drop_cap_write(Some(place), None, None));
-                        })
-                    />
-                </div>
-                <div class="ambre-prose-minis ambre-prose-minis-2">
-                    <SelectField
-                        property=prop(panel::DROP_CAP_LINES)
-                        choices=cap_lines
-                        value=Signal::derive(move || cap_reading(|cap| {
-                            Pick::CapLines(cap.map_or(3, |cap| cap.lines.get()))
-                        }))
-                        on_write=Callback::new(move |pick: Pick| {
-                            let Pick::CapLines(lines) = pick else { return };
-                            let lines = ambre_core::Bounded::<crate::message::DropCapLines>::new(lines);
-                            text_write(panel::drop_cap_write(None, lines, None));
-                        })
-                    />
-                    <SelectField
-                        property=prop(panel::DROP_CAP_FONT)
-                        choices=cap_fonts
-                        value=Signal::derive(move || cap_reading(|cap| {
-                            let font = cap.and_then(|cap| cap.font.clone());
-                            let index = panel::DROP_CAP_FONTS.iter().position(|(f, _)| *f == font);
-                            Pick::CapFont(index.unwrap_or(0))
-                        }))
-                        on_write=Callback::new(move |pick: Pick| {
-                            let Pick::CapFont(index) = pick else { return };
-                            let Some((font, _)) = panel::DROP_CAP_FONTS.get(index) else { return };
-                            text_write(panel::drop_cap_write(None, None, Some(font.clone())));
-                        })
-                    />
-                </div>
-            </Field>
+            {more}
         }
         .into_any()
     };

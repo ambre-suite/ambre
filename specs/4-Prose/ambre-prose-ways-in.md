@@ -148,9 +148,12 @@ The palette lists none of these values.
 
 | Value | Where |
 | :--- | :--- |
+| Add a tab stop | Context panel |
 | Alignment | Context panel |
 | Alignment | Context panel, Text bar on a phone |
+| Alignment of the tab stop | Context panel |
 | Alternative text | Context menu, Context panel |
+| Avoid lone lines | Context panel |
 | Body font | Context panel |
 | Borders | Cell bar, Context panel |
 | Bottom margin | Context panel |
@@ -169,9 +172,13 @@ The palette lists none of these values.
 | Footer | Context panel |
 | Header | Context panel |
 | Heading font | Context panel |
+| Height of a line | Context panel |
 | Highlight | Context panel |
 | Increase indent | Context panel |
+| Keep the lines together | Context panel |
+| Keep with the next paragraph | Context panel |
 | Language | Context panel |
+| Leader of the tab stop | Context panel |
 | Left indent | Context panel |
 | Left margin | Context panel |
 | Levels | Context panel |
@@ -182,6 +189,8 @@ The palette lists none of these values.
 | Paragraph style | Context panel, Text bar, Text bar on a phone |
 | Place | Context panel |
 | Position | Context panel |
+| Position of the tab stop | Context panel |
+| Remove the tab stop | Context panel |
 | Right margin | Context panel |
 | Row height | Context panel |
 | Show numbers | Context menu, Context panel |
@@ -191,4 +200,3 @@ The palette lists none of these values.
 | Text colour | Context panel |
 | Top margin | Context panel |
 | Vertical alignment | Context panel |
-| Widows and orphans | Context panel |

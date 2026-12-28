@@ -3,8 +3,9 @@
 //! The space of a paragraph reads in points, as the size of its font does.
 //! Each type tells the field its unit, its step and its floor.
 
-use ambre_chrome::FieldLength as _;
-use ambre_core::{Mm, PrintLength, Pt};
+use ambre_chrome::commands::Reading;
+use ambre_chrome::{FieldLength as _, LengthField};
+use ambre_core::{Mm, PrintLength, Properties, Pt, StaticKey};
 
 use leptos::prelude::*;
 
@@ -122,4 +123,61 @@ pub(super) fn length_text(signals: ProseSignals, length: PrintLength<Pt>) -> Str
         MeasureSystem::UsCustomary => (Inches::UNIT, Inches::new(length).to_field()),
     };
     format!("{} {}", unit.text(value), unit.suffix)
+}
+
+/// A length of a paragraph in a field that reads in the unit of the ruler, the
+/// measure system of the document locale (`PROSE-UI-293`, `PROSE-UI-391`).
+pub(super) fn ruler_length(
+    signals: ProseSignals,
+    id: StaticKey<Properties>,
+    value: Signal<Reading<PrintLength<Pt>>>,
+    on_write: Callback<PrintLength<Pt>>,
+) -> impl IntoView {
+    use ambre_client_core::MeasureSystem;
+    let measure = Memo::new(move |_| signals.ruler.with(|ruler| ruler.measure));
+    let property = crate::ui::panel::property(id);
+    move || {
+        match measure.get() {
+        MeasureSystem::Metric => view! {
+            <LengthField
+                property=property
+                value=Signal::derive(move || match value.get() {
+                    Reading::Uniform(pt) => Reading::Uniform(Centimetres::new(pt.in_unit::<Mm>())),
+                    Reading::Mixed => Reading::Mixed,
+                })
+                on_write=Callback::new(move |cm: Centimetres| on_write.run(cm.get().in_unit::<Pt>()))
+            />
+        }
+        .into_any(),
+        MeasureSystem::UsCustomary => view! {
+            <LengthField
+                property=property
+                value=Signal::derive(move || match value.get() {
+                    Reading::Uniform(pt) => Reading::Uniform(Inches::new(pt)),
+                    Reading::Mixed => Reading::Mixed,
+                })
+                on_write=Callback::new(move |inches: Inches| on_write.run(inches.get()))
+            />
+        }
+        .into_any(),
+    }
+    }
+}
+
+/// A length in points, in a field (`PROSE-UI-668`).
+pub(super) fn points_length(
+    id: StaticKey<Properties>,
+    value: Signal<Reading<PrintLength<Pt>>>,
+    on_write: Callback<PrintLength<Pt>>,
+) -> impl IntoView {
+    view! {
+        <LengthField
+            property=crate::ui::panel::property(id)
+            value=Signal::derive(move || match value.get() {
+                Reading::Uniform(pt) => Reading::Uniform(Points::new(pt)),
+                Reading::Mixed => Reading::Mixed,
+            })
+            on_write=Callback::new(move |points: Points| on_write.run(points.get()))
+        />
+    }
 }
