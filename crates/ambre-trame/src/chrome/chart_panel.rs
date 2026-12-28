@@ -247,7 +247,7 @@ fn data_section(wires: Wires) -> AnyView {
     let source = wires.read(|chart| chart.source.is_some());
     let lone = Memo::new(move |_| source.get() != Some(true));
     let left_out = wires.read(ChartPanel::left_out);
-    let one_drawn = wires.read(ChartPanel::one_drawn);
+    let notes = wires.read(ChartPanel::notes);
     let parts = wires.read(ChartPanel::parts);
     let rows = wires.read(|chart| {
         let rows: Vec<_> = chart
@@ -271,9 +271,9 @@ fn data_section(wires: Wires) -> AnyView {
         >
             {title(ids::CHART_LINES)}
         </button>
-        {move || one_drawn.get().flatten().map(|words| view! {
+        {move || notes.get().into_iter().flatten().map(|words| view! {
             <p class="ambre-trame-protect-note">{words}</p>
-        })}
+        }).collect_view()}
         <For
             each=move || {
                 let parts = parts.get();

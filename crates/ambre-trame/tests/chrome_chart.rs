@@ -77,6 +77,7 @@ fn shown() -> ChartPanel {
         currency: "$",
         days: DayLabels::No,
         unread: None,
+        crowding: None,
     }
 }
 
@@ -452,7 +453,7 @@ async fn the_slider_of_the_gap_writes_its_place() {
 async fn the_panel_of_a_pie_says_what_it_draws() {
     let mut chart = shown();
     let page = Page::over(Some(chart.clone())).await;
-    let words = "This kind draws one series, the first: Units.";
+    let words = "A pie draws one series: Units.";
     assert!(!page.shows(words));
     chart.choices.look.kind = ChartKind::Pie;
     page.data.chart.set(Some(chart));

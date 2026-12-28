@@ -4,7 +4,7 @@ use ambre_chart::{
     Across, AxisSide, ChartCell, ChartKind, ChartSeries, ChartTable, ChartText, Drawing,
     FigureUnit, FileAcross, FirstColumn, FormatCode, Place, Proposal, RangeShape, propose, reduce,
 };
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::Len;
 use ambre_core::{Bounded, Flag as _, Px, Size, Surface, Validated};
 
 use super::lines::{RangeLine, RangeLines, ReadSheet, chart_line, source_of};
@@ -77,16 +77,16 @@ impl TrameState {
         let read = read_cells(&range, &shown, &sheet);
         let label = range.places.first().and_then(|place| range.label(*place));
         let placing = self.placing(record, &range, &sheet);
-        let numbers = match placing {
-            FileAcross::Labels => Vec::new(),
+        let across = match placing {
+            FileAcross::Labels => ReadAcross::default(),
             FileAcross::Dates | FileAcross::Numbers => across_values(&range, &sheet),
         };
         let table = ChartTable {
             places: Len::of(range.places.len()),
             across: match placing {
                 FileAcross::Labels => Across::Labels,
-                FileAcross::Dates => Across::Dates(&numbers),
-                FileAcross::Numbers => Across::Numbers(&numbers),
+                FileAcross::Dates => Across::Dates(&across.values),
+                FileAcross::Numbers => Across::Numbers(&across.values),
             },
             series: shown
                 .iter()
@@ -123,7 +123,7 @@ impl TrameState {
                 .collect(),
             drawing,
             styles,
-            unread: read.unread,
+            unread: read.unread.or(across.unread),
         }
     }
 
@@ -287,17 +287,42 @@ fn read_cells(
     read
 }
 
-/// The number beside each place, or the rank of each when no label holds one
-/// (`CHART-058`).
-fn across_values(range: &RangeLines, sheet: &ReadSheet<'_>) -> AcrossValues {
-    let label = |place: &Pos<Place>| number(&sheet.value(range.label(*place)?));
-    let read: AcrossValues = range.places.iter().map(label).collect();
-    if read.iter().any(Option::is_some) {
+/// What places the points: the labels read as numbers.
+#[derive(Default)]
+struct ReadAcross {
+    values: AcrossValues,
+    /// The first label among the numbers that holds none.
+    unread: Option<CellPos>,
+}
+
+/// The number beside each place when at least half of the filled labels hold
+/// one, and else the rank of each place (`CHART-058`).
+fn across_values(range: &RangeLines, sheet: &ReadSheet<'_>) -> ReadAcross {
+    let mut read = ReadAcross::default();
+    let (mut numbers, mut texts) = (0_usize, 0_usize);
+    for place in &range.places {
+        let at = range.label(*place);
+        let value = at.map_or(CellValue::Empty, |at| sheet.value(at));
+        let figure = number(&value);
+        match (&value, figure) {
+            (_, Some(_)) => numbers += 1,
+            (CellValue::Empty, None) => {}
+            (_, None) => {
+                texts += 1;
+                read.unread = read.unread.or(at);
+            }
+        }
+        read.values.push(figure);
+    }
+    if numbers > 0 && numbers >= texts {
         return read;
     }
-    (1..=range.places.len())
-        .map(|rank| Bounded::<CellFloat>::new(f64::from(Len::<Place>::of(rank).get())))
-        .collect()
+    ReadAcross {
+        values: (1..=range.places.len())
+            .map(|rank| Bounded::<CellFloat>::new(f64::from(Len::<Place>::of(rank).get())))
+            .collect(),
+        unread: None,
+    }
 }
 
 /// The figure a value is, `None` for a text, an error or an endless number.

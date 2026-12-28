@@ -46,11 +46,13 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-333` | `OBS` | A chart MUST read the cells the user types, and refuse a text that names none. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::chart_panel::a_chart_reads_other_cells_and_keeps_the_look_of_its_series`; `ambre_trame::ui::view::view_tests::chart_panel::rows_and_columns_change_hands_and_back`; `ambre_trame::ui::view::view_tests::chart_panel::a_chart_of_another_sheet_keeps_reading_it`; `ambre_trame::ui::chart_range_form_state::tests::cells_the_user_types_are_read_once_the_field_is_left`; `ambre_trame::ui::chart_range_form_state::tests::a_text_that_names_no_cells_is_refused_and_kept`; `ambre_trame::ui::chart_range_form_state::tests::a_repeat_of_the_document_keeps_the_field`; `ambre_trame::tests::chrome_chart::the_cells_of_a_chart_are_typed_and_swapped`; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted` | none | verified |
 | `TRAME-UI-320` | `OBS` | The panel MUST write no axis whose minimum reaches its maximum, and say why. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::chart_panel::a_format_of_the_panel_reads_back`; `ambre_trame::ui::chart_axis_form_state::tests::an_end_the_user_leaves_is_written_and_an_empty_one_is_automatic`; `ambre_trame::ui::chart_axis_form_state::tests::a_field_that_reads_wrong_says_why_and_writes_nothing`; `ambre_trame::ui::chart_axis_form_state::tests::a_value_of_another_user_leaves_the_field_being_filled`; `ambre_trame::ui::chart_axis_form_state::tests::an_end_reads_and_shows_in_the_number_form_of_the_document`; `ambre_trame::ui::chart_axis_form_state::tests::the_form_never_writes_an_axis_nobody_can_draw`; `ambre_trame::tests::chrome_chart::the_ends_of_an_axis_are_typed_and_emptied` | none | verified |
 | `TRAME-UI-321` | `OBS` | The panel MUST raise, take out and add the series of a chart, and keep the last one. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::chart_panel::a_series_goes_up_leaves_and_comes_back`; `ambre_trame::ui::view::view_tests::chart_panel::the_last_series_of_a_chart_stays`; `ambre_trame::tests::chrome_chart::the_buttons_of_a_series_raise_it_take_it_out_and_add_one`; `ambre_trame::tests::chrome_chart::a_combined_chart_picks_the_shape_of_a_series` | none | verified |
-| `TRAME-UI-357` | `OBS` | The panel of a pie or a doughnut over several series MUST name the one it draws. | this spec section 4; `CHART-016` | `ambre_trame::ui::view::view_tests::chart_panel::the_panel_of_a_pie_names_the_series_it_draws`; `ambre_trame::tests::chrome_chart::the_panel_of_a_pie_says_what_it_draws` | none | verified |
+| `TRAME-UI-357` | `OBS` | The panel of a pie or a doughnut over several series MUST name the ones it draws. | this spec section 4; `CHART-016`, `CHART-059` | `ambre_trame::ui::view::view_tests::chart_panel::the_panel_names_the_series_of_a_round_chart`; `ambre_trame::tests::chrome_chart::the_panel_of_a_pie_says_what_it_draws` | none | verified |
+| `TRAME-UI-358` | `OBS` | The panel MUST say that a chart pools slices, or leaves out bars it has no room for. | this spec section 4; `CHART-038`, `CHART-040` | `ambre_trame::ui::view::view_tests::chart_panel::the_panel_says_what_the_drawing_leaves_out` | none | verified |
+| `TRAME-UI-359` | `OBS` | A chart that a key, the palette or its own making selects MUST scroll into view. | this spec section 4 | `ambre_trame::ui::view::view_tests::floating::a_chart_selected_out_of_view_comes_into_it` | none | verified |
 
 * **Budget.** none of its own: a chart draws and reduces inside `1-Foundations/ambre-spec-budgets.md`.
 * **Boundary.** none of its own: a chart is document content, sealed with it (`ZK-001`).
-* **Verification.** 13 `verified`.
+* **Verification.** 15 `verified`.
 
 ---
 
@@ -89,7 +91,7 @@ alone, so a peer who moves the chart meanwhile keeps the move.
 | a press on a chart | selects it, and says it to a screen reader (`TRAME-UI-335`, `CHART-027`) |
 | a drag of the chart, or of a handle | moves or resizes it; Shift keeps the line or the shape (`TRAME-UI-323`, `TRAME-UI-324`) |
 | an arrow, with Shift | moves it one pixel of the sheet, or ten (`TRAME-UI-325`) |
-| Tab, Shift+Tab | the next chart, the one before (`TRAME-UI-325`) |
+| Tab, Shift+Tab | the next chart, the one before, brought into view (`TRAME-UI-325`, `TRAME-UI-359`) |
 | Delete, Backspace | deletes it (`TRAME-UI-325`) |
 | Escape, or a press on a cell | leaves the chart, and the cells show their selection again (`TRAME-UI-335`) |
 | the secondary button, or a long press | Duplicate, Bring to front, Send to back, Delete (`TRAME-UI-335`) |

@@ -8,9 +8,9 @@ use ambre_core::{Bounded, Px, Size, Surface};
 
 use super::drawing::{Crowding, Drawing, DrawnSeries, Mark};
 use super::places::{PixelColumn, column_at, columns_over, drawn};
-use crate::look::{AxisSide, SeriesShape, Stacking};
+use crate::look::{AxisSide, ChartKind, SeriesShape, Stacking};
 use crate::scale::Extent;
-use crate::table::{Across, ChartTable, Place, finite};
+use crate::table::{Across, ChartSeries, ChartTable, Place, finite};
 
 /// The slices a pie draws, at most: past it, the smallest are one slice
 /// (`CHART-040`). A thirtieth of a turn is still ten pixels wide on the rim of
@@ -107,58 +107,96 @@ pub(super) fn bars(
     }
 }
 
-/// The slices of a pie or a doughnut: the values of the first series that lie
-/// above zero (`CHART-016`).
+/// The slices of a pie, or of each ring of a doughnut: the values that lie
+/// above zero (`CHART-016`). A pie draws its first series alone, and a
+/// doughnut one ring per series, the first inside (`CHART-059`).
 pub(super) fn slices(table: &ChartTable<'_>, drawing: &mut Drawing) {
-    let Some(series) = table.series.first() else {
-        return;
+    let rings = match drawing.look.kind {
+        ChartKind::Doughnut => table.series.len(),
+        _ => 1,
     };
-    let mut slices: Vec<_> = series
-        .cells
-        .iter()
-        .take(table.places.to_usize())
-        .enumerate()
-        .filter_map(|(at, cell)| Some((at, drawn(Some(cell), drawing.look.empty)?)))
-        .filter(|(_, value)| value.get() > 0.0)
-        .collect();
-    // Halved, as the scale is: a sum of doubles may pass the largest one.
-    let whole: f64 = slices.iter().map(|(_, value)| value.get() / 2.0).sum();
-    let Some(whole) = finite(whole).filter(|whole| whole.get() > 0.0) else {
-        return;
-    };
-    let share = |value: Bounded<CellFloat>| value.get() / 2.0 / whole.get();
-    if slices.len() > PLACES_OF_A_PIE {
-        // One slice stands for the pooled ones.
-        slices.sort_by(|a, b| b.1.get().total_cmp(&a.1.get()).then(a.0.cmp(&b.0)));
-        let pooled = slices.split_off(PLACES_OF_A_PIE - 1);
-        slices.sort_by_key(|(at, _)| *at);
-        drawing.crowding = finite(pooled.iter().map(|(_, value)| share(*value)).sum())
-            .map(|share| Crowding::Slices { share });
-    }
-    let mut from = 0.0;
-    let run = slices
-        .into_iter()
-        .filter_map(|(at, value)| {
-            let start = from;
-            from += share(value);
-            Some(Mark {
-                place: Pos::from_usize(at),
-                across: finite(at as f64)?,
-                from: finite(start)?,
-                to: finite(from)?,
-                value,
-                share: finite(share(value))?,
-            })
+    let empty = drawing.look.empty;
+    let read = table.series.iter().take(rings).filter_map(|series| {
+        let slices: Vec<_> = series
+            .cells
+            .iter()
+            .take(table.places.to_usize())
+            .enumerate()
+            .filter_map(|(at, cell)| Some((at, drawn(Some(cell), empty)?)))
+            .filter(|(_, value)| value.get() > 0.0)
+            .collect();
+        // Halved, as the scale is: a sum of doubles may pass the largest one.
+        let whole: f64 = slices.iter().map(|(_, value)| value.get() / 2.0).sum();
+        let whole = finite(whole).filter(|whole| whole.get() > 0.0)?;
+        Some(Ring {
+            series,
+            slices,
+            whole,
         })
-        .collect();
-    drawing.series.push(DrawnSeries {
-        name: series.name.clone(),
-        slot: series.slot,
-        look: series.look,
-        shape: SeriesShape::Area,
-        runs: vec![run],
-        floor: Vec::new(),
     });
+    let rings: Vec<Ring<'_>> = read.collect();
+    let named = named_places(&rings);
+    let mut most_pooled = 0.0_f64;
+    for ring in &rings {
+        let share = |value: Bounded<CellFloat>| value.get() / 2.0 / ring.whole.get();
+        let (kept, pooled): (Vec<_>, Vec<_>) =
+            ring.slices.iter().partition(|(at, _)| named.contains(at));
+        let mut from = 0.0;
+        let run = kept
+            .into_iter()
+            .filter_map(|(at, value)| {
+                let start = from;
+                from += share(value);
+                Some(Mark {
+                    place: Pos::from_usize(at),
+                    across: finite(at as f64)?,
+                    from: finite(start)?,
+                    to: finite(from)?,
+                    value,
+                    share: finite(share(value))?,
+                })
+            })
+            .collect();
+        let pooled: f64 = pooled.iter().map(|(_, value)| share(*value)).sum();
+        most_pooled = most_pooled.max(pooled);
+        drawing.series.push(DrawnSeries {
+            name: ring.series.name.clone(),
+            slot: ring.series.slot,
+            look: ring.series.look,
+            shape: SeriesShape::Area,
+            runs: vec![run],
+            floor: Vec::new(),
+        });
+    }
+    drawing.crowding = finite(most_pooled)
+        .filter(|share| share.get() > 0.0)
+        .map(|share| Crowding::Slices { share });
+}
+
+/// The values above zero of one ring, and half their sum.
+struct Ring<'t> {
+    series: &'t ChartSeries<'t>,
+    slices: Vec<(usize, Bounded<CellFloat>)>,
+    whole: Bounded<CellFloat>,
+}
+
+/// The places each ring draws with a slice of their own. Past the bound, the
+/// ones of the largest shares over every ring keep theirs (`CHART-040`). A
+/// place then has a slice in each ring or in none.
+fn named_places(rings: &[Ring<'_>]) -> HashSet<usize> {
+    let mut shares: std::collections::HashMap<usize, f64> = std::collections::HashMap::new();
+    for ring in rings {
+        for (at, value) in &ring.slices {
+            *shares.entry(*at).or_default() += value.get() / 2.0 / ring.whole.get();
+        }
+    }
+    let mut places: Vec<_> = shares.into_iter().collect();
+    if places.len() > PLACES_OF_A_PIE {
+        // One slice stands for the pooled ones.
+        places.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        places.truncate(PLACES_OF_A_PIE - 1);
+    }
+    places.into_iter().map(|(at, _)| at).collect()
 }
 
 /// The dots of a scatter: per series, the first of the range in each cell of

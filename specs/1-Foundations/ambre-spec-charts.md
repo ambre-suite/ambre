@@ -37,8 +37,9 @@ prefix is `CHART`.
 | `CHART-018` | `OBS` | A smoothed line MUST pass through each value and stay between two neighbours. | this spec section 3, the painter | `ambre_chart::paint::tests::a_smooth_line_stays_between_its_points` | none | verified |
 | `CHART-019` | `OBS` | A date axis at true intervals MUST place each point at the distance of its date. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_date_places_its_point`; `ambre_chart::paint::tests::a_day_stands_at_its_distance` | none | verified |
 | `CHART-020` | `OBS` | A scatter MUST read the first line of its range as the X of every series that names no X of its own. | this spec section 3, the values | `ambre_chart::reduce::tests::a_scatter_reads_its_x` | none | verified |
-| `CHART-057` | `OBS` | A chart with nothing to draw MUST say why, in its own box. | this spec section 3, the values | `ambre_chart::reduce::tests::a_chart_with_no_mark_says_why`; `ambre_trame::logic::print::tests::a_chart_with_nothing_to_draw_says_why` -- in a PDF, by the painter of the screen | none | verified |
-| `CHART-058` | `OBS` | A scatter whose first line holds no number MUST place its points at 1, 2 and 3, as Excel does. | this spec section 3, the values | `ambre_trame::logic::floating::tests::a_scatter_over_texts_counts_its_points` | none | verified |
+| `CHART-057` | `OBS` | A chart with nothing to draw MUST say why, in its own box. | this spec section 3, the values | `ambre_chart::reduce::tests::a_chart_with_no_mark_says_why`; `ambre_trame::logic::floating::tests::each_kind_draws_or_says_why_over_each_range` -- each kind over thirteen shapes of range; `ambre_trame::logic::print::tests::a_chart_with_nothing_to_draw_says_why` -- in a PDF, by the painter of the screen | none | verified |
+| `CHART-058` | `OBS` | A scatter MUST place its points at 1, 2 and 3 when fewer than half of the filled cells of its first line are numbers. | this spec section 3, the values | `ambre_trame::logic::floating::tests::a_scatter_over_texts_counts_its_points` | none | verified |
+| `CHART-059` | `OBS` | A doughnut MUST draw one ring per series, the first inside, and a label MUST keep its colour in each ring. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_chart::paint::tests::a_doughnut_draws_a_ring_per_series`; `ambre_chart::reduce::tests::the_rings_pool_the_same_places` | none | verified |
 | `CHART-021` | `OBS` | The first six colours MUST be six that colour-blind readers tell apart, in light and in dark. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_six_colours_stay_apart_for_a_colour_blind_reader` | none | verified |
 | `CHART-022` | `OBS` | A series past the sixth colour MUST carry a dash the first six lack. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::a_repeated_colour_takes_a_dash` | none | verified |
 | `CHART-023` | `OBS` | A series MUST keep its colour when another series goes. | this spec section 3, the painter | `ambre_chart::paint::tests::a_series_keeps_its_colour_when_another_goes` | none | verified |
@@ -73,7 +74,7 @@ the UI thread receives what it can draw.
 | `CHART-037` | `POST` | A stacked series MUST be added point by point before it is reduced. | this spec section 3, the reduction | `ambre_chart::reduce::tests::a_stacked_area_adds_before_it_is_reduced` | none | verified |
 | `CHART-038` | `POST` | Bars thinner than a pixel MUST draw as the one value farthest above zero and the one farthest below, per pixel column. | this spec section 3, the reduction | `ambre_chart::reduce::tests::thin_bars_keep_the_farthest_on_each_side`; `ambre_chart::reduce::tests::thin_stacks_stay_whole` | none | verified |
 | `CHART-039` | `POST` | A scatter MUST keep one point per cell of two pixels, the first in the order of the range. | this spec section 3, the reduction | `ambre_chart::reduce::tests::a_scatter_keeps_one_dot_per_cell` | none | verified |
-| `CHART-040` | `POST` | A pie past the bound of its slices MUST pool the smallest ones into one slice. | this spec section 3, the reduction | `ambre_chart::reduce::tests::a_pie_pools_its_smallest_slices` | none | verified |
+| `CHART-040` | `POST` | A pie past the bound of its slices MUST pool the smallest ones into one slice. | this spec section 3, the reduction | `ambre_chart::reduce::tests::a_pie_pools_its_smallest_slices`; `ambre_chart::reduce::tests::the_rings_pool_the_same_places` | none | verified |
 | `CHART-041` | `FRAME` | A reduction MUST NOT join two runs a gap parts, nor place a point the range does not hold. | this spec section 3, the reduction | `ambre_chart::reduce::tests::properties::no_reduction_joins_two_runs_nor_adds_a_point` | none | verified |
 
 ### 1.3 Propose a kind for a range
@@ -98,7 +99,7 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 53 `verified`, 5 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 54 `verified`, 5 `unimplemented`. The model, the reductions and the painter are
   built, and a sheet shows its charts (`2-Trame/features/ambre-spec-trame-sheet-charts.md`).
 
 ---
@@ -144,9 +145,13 @@ that holds a value. The blank end of a whole column so draws nothing.
 an empty cell are not numbers (`CHART-014`, `CHART-015`). The panel names the first cell left out. A
 line the user hid or filtered away is not read (`CHART-017`), as in Excel.
 
-A scatter over names, such as months, counts its points from one (`CHART-058`). With one number among
-the names, the first line is an X again, and a name is a missing point. A chart left with nothing to
-draw says so in its box (`CHART-057`), since an empty box reads as a fault.
+A scatter over names, such as months, counts its points from one (`CHART-058`). When at least half of
+the filled cells are numbers, the line is an X, and a name is a missing point. Excel counts from one as
+soon as one cell is a text. Ambre does not, so one stray name does not move the whole drawing.
+
+A chart left with nothing to draw says why in its box (`CHART-057`), since an empty box reads as a
+fault. A doughnut draws one ring per series, the first inside, as Excel and LibreOffice do
+(`CHART-059`). A pie draws its first series alone.
 
 **The scales.** An axis starts from the lowest and the highest value it holds. Its step is the smallest
 of 1, 2 or 5 times a power of ten that cuts the axis in five or fewer. Zero is held where a length
@@ -161,7 +166,8 @@ when its lowest value is past three fifths of its highest.
 3. columns and bars: each bar as it is, until a bar is thinner than a pixel. The panel then says that
    there are too many to tell apart, and offers lines. A stack is kept whole, that of the highest sum;
 4. a scatter: one point per series and per cell of two pixels;
-5. a pie: thirty slices, the last one pooling the smallest. The panel says so.
+5. a pie: thirty slices, the last one pooling the smallest. The panel says so. The rings of a doughnut
+   pool the same labels, those of the smallest shares over every ring.
 
 **The proposal** reads the range from the top of section 1.3, and the first rule that fits answers. It
 never proposes a pie, an area or a stack: each supposes a meaning that no cell states.

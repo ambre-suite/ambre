@@ -450,8 +450,9 @@ fn the_cells_propose_the_kind() {
     assert_eq!(across, [1.0, 4.0, 9.0]);
 }
 
-/// `CHART-058`: over labels that hold no number, the points of a scatter
-/// stand at one, two and three. One number among them is an X again.
+/// `CHART-058`: a scatter reads its labels as X when at least half of the
+/// filled ones hold a number. The panel then names the first that does not.
+/// Otherwise its points stand at one, two and three.
 #[test]
 fn a_scatter_over_texts_counts_its_points() {
     let mut state = sales(1);
@@ -459,15 +460,24 @@ fn a_scatter_over_texts_counts_its_points() {
     let scatter = ChartSetting::Kind(ChartKind::Scatter);
     let settings = vec![scatter];
     write(&mut state, FloatingWrite::Set { id, settings });
-    let across = |state: &mut TrameState| -> Vec<f64> {
-        let shown = chart(state);
+    let mut with = |labels: [&str; 4]| {
+        for (at, label) in labels.into_iter().enumerate() {
+            state.enter_text(Pos::from_usize(at + 1), Pos::ZERO, label.to_owned());
+        }
+        let shown = chart(&mut state);
         assert_eq!(shown.drawing.series.len(), 2);
         let marks = shown.drawing.series[1].runs.iter().flatten();
-        marks.map(|mark| mark.across.get()).collect()
+        let across: Vec<f64> = marks.map(|mark| mark.across.get()).collect();
+        (across, shown.unread)
     };
-    assert_eq!(across(&mut state), [1.0, 2.0, 3.0, 4.0]);
-    state.enter_text(Pos::new(2), Pos::ZERO, "12".to_owned());
-    assert_eq!(across(&mut state), [12.0]);
+    let ranks = vec![1.0, 2.0, 3.0, 4.0];
+    assert_eq!(with(["Jan", "Feb", "Mar", "Apr"]), (ranks.clone(), None));
+    assert_eq!(with(["Jan", "12", "Mar", "Apr"]), (ranks.clone(), None));
+    let half = (vec![12.0, 14.0], Some(at(1, 0)));
+    assert_eq!(with(["Jan", "12", "Mar", "14"]), half);
+    // An empty label counts on neither side.
+    assert_eq!(with(["", "12", "Mar", ""]), (vec![12.0], Some(at(3, 0))));
+    assert_eq!(with(["", "", "", ""]), (ranks, None));
 }
 
 /// `CHART-014`: the chart names the first cell it leaves out.
@@ -747,3 +757,95 @@ fn a_record_reads_back_as_it_was_written() {
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "files_tests.rs"]
 mod files;
+
+/// `CHART-057`: each kind over each shape of range draws the colour of a
+/// series, or says why in its box.
+#[test]
+fn each_kind_draws_or_says_why_over_each_range() {
+    use crate::render::lay_object;
+    use ambre_chart::ChartInks;
+    use ambre_draw::testing::{DrawOp, RecordingSurface, shipped_font_context};
+
+    let sheets: [(&str, &[[&str; 3]], CellRect); 13] = [
+        ("names and two series", &SALES, rect(0, 0, 4, 2)),
+        (
+            "numbers alone",
+            &[["1", "5", "2"], ["4", "6", "1"], ["9", "7", "3"]],
+            rect(0, 0, 2, 2),
+        ),
+        ("one column of numbers", &SALES, rect(1, 1, 4, 1)),
+        ("one column and its name", &SALES, rect(0, 1, 4, 1)),
+        ("one column of names", &SALES, rect(0, 0, 4, 0)),
+        ("one row of numbers", &SALES, rect(1, 1, 1, 2)),
+        ("one row and its name", &SALES, rect(1, 0, 1, 2)),
+        ("one cell", &SALES, rect(1, 1, 1, 1)),
+        (
+            "some below zero",
+            &[["", "N", "S"], ["Jan", "-3", "4"], ["Feb", "5", "-6"]],
+            rect(0, 0, 2, 2),
+        ),
+        (
+            "all below zero",
+            &[["", "N", "S"], ["Jan", "-3", "-4"], ["Feb", "-5", "-6"]],
+            rect(0, 0, 2, 2),
+        ),
+        (
+            "holes",
+            &[
+                ["", "N", "S"],
+                ["Jan", "", "4"],
+                ["", "5", ""],
+                ["Mar", "", "2"],
+            ],
+            rect(0, 0, 3, 2),
+        ),
+        (
+            "names alone",
+            &[["a", "b", "c"], ["d", "e", "f"], ["g", "h", "i"]],
+            rect(0, 0, 2, 2),
+        ),
+        ("nothing", &[["", "", ""]], rect(0, 0, 3, 2)),
+    ];
+    let mut fonts = shipped_font_context();
+    let mut layout_cx = ambre_draw::LayoutContext::new();
+    let mut silent = Vec::new();
+    for (name, rows, range) in sheets {
+        for kind in ChartKind::ALL {
+            let mut state = TrameState::with_peer(PeerId::new(1));
+            fill(&mut state, rows);
+            let id = add(&mut state, range);
+            let settings = vec![ChartSetting::Kind(kind)];
+            write(&mut state, FloatingWrite::Set { id, settings });
+            let body = FloatingBody::Chart(Box::new(chart(&mut state)));
+            let mut shaper = ambre_chart::Shaper {
+                font_cx: &mut fonts,
+                layout_cx: &mut layout_cx,
+            };
+            let size = Size::new(Px::new(400.0), Px::new(270.0));
+            let laid = lay_object(&body, size, &mut shaper);
+            let mut surface = RecordingSurface::new();
+            laid.paint(&ChartInks::LIGHT, &mut surface);
+            let inks = ChartInks::LIGHT.series;
+            let marked = surface.ops().iter().any(|op| match op {
+                DrawOp::FillPath { color } => color.is_some_and(|ink| inks.contains(&ink)),
+                DrawOp::StrokePath { color, bounds, .. } => {
+                    let long = bounds.width() + bounds.height() > 0.0;
+                    long && color.is_some_and(|ink| inks.contains(&ink))
+                }
+                _ => false,
+            });
+            let FloatingBody::Chart(chart) = &body else {
+                panic!("a chart");
+            };
+            let says = chart.source.is_none() || chart.drawing.blank().is_some();
+            let written = surface
+                .ops()
+                .iter()
+                .any(|op| matches!(op, DrawOp::Glyphs { .. }));
+            if marked == says || !written {
+                silent.push(format!("{kind:?} over {name}: {marked} {says} {written}"));
+            }
+        }
+    }
+    assert!(silent.is_empty(), "{silent:#?}");
+}

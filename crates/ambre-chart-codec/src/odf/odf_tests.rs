@@ -118,11 +118,7 @@ fn a_written_document_reads_back_the_same() {
         chart.look.legend = LegendPlace::Right;
         chart.look.labels = Some(ValueLabels::Value);
         chart.look.empty = EmptyCells::Joined;
-        let lost = match kind {
-            ChartKind::Doughnut => vec![ChartLoss::OuterRings],
-            _ => vec![],
-        };
-        assert_eq!(back(&chart), (chart, lost), "{kind:?}");
+        assert_eq!(back(&chart), (chart, vec![]), "{kind:?}");
     }
 }
 

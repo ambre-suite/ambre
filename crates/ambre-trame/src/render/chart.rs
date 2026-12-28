@@ -111,7 +111,8 @@ pub fn draw_chart_on<S: DrawSurface>(
     let own = at.with_origin(ambre_draw::Point::ZERO);
     surface.push_clip(own);
     chart.paint(inks, surface);
-    surface.stroke_rect(own, frame, Px::<Surface>::new(1.0));
+    // Inside the box, so the clip leaves the whole line on each side.
+    surface.stroke_rect(own.inflate(-0.5, -0.5), frame, Px::<Surface>::new(1.0));
     surface.pop_clip();
     surface.pop_transform();
 }

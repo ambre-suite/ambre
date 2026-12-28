@@ -629,10 +629,6 @@ msgid "number format of a chart axis"
 msgstr "format de nombre d’un axe de graphique"
 
 #: crates/ambre-trame/src/message/event/chart_words.rs
-msgid "outer rings of a doughnut"
-msgstr "anneaux extérieurs d’un graphique"
-
-#: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "pattern or gradient of a chart"
 msgstr "motif ou dégradé d’un graphique"
 
@@ -9364,8 +9360,20 @@ msgid "No row holds both numbers of a point"
 msgstr "Aucune ligne ne contient les deux nombres d’un point"
 
 #: crates/ambre-trame/src/ui/chart_panel.rs
-msgid "This kind draws one series, the first: {series}."
-msgstr "Ce type dessine une seule série, la première : {series}."
+msgid "A pie draws one series: {series}."
+msgstr "Un secteur dessine une seule série : {series}."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "One ring per series, from the inside: {series}."
+msgstr "Un anneau par série, depuis l’intérieur : {series}."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "The smallest slices are drawn as one: Others."
+msgstr "Les plus petites parts n’en forment qu’une : Autres."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Too many bars for this width: only the tallest show. Lines show them all."
+msgstr "Trop de barres pour cette largeur : seules les plus hautes sont visibles. Des lignes les montrent toutes."
 
 #: crates/ambre-trame/src/ui/floating/views.rs
 msgid "No number in these cells yet"
