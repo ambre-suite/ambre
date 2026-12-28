@@ -69,6 +69,9 @@ pub enum MurmureEvent {
     /// another client, or the relay refused its open. Nothing of it is held
     /// any more (`MURMURE-468`, `MURMURE-469`).
     Left,
+    /// An owner put the channel in the trash. Nothing of it is held until a
+    /// restore (`MURMURE-966`).
+    Trashed,
     /// The other members who watch the channel, those of them who type in
     /// it, and those who type in each thread, by its root. Each list runs in
     /// the order of the identifiers. Sent whenever one changes

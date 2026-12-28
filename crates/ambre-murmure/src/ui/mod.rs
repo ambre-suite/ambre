@@ -21,6 +21,8 @@ pub mod call_volumes;
 pub mod channel_form_state;
 /// The state of the panel that lists who reads a channel.
 pub mod channel_members_form_state;
+/// The rows of the menu of a channel, and what a departure asks.
+pub mod channel_menu;
 /// The commands and keys Murmure registers with the shell.
 pub mod commands;
 /// The band where a member writes, edits and sends a message.

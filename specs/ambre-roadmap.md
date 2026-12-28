@@ -195,7 +195,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | :--- | :--- | :--- |
 | `[ ]` A link to a message | MVP | a link that opens a channel at one message, for a member of the channel, from Murmure, from the other applications and from the address bar. Done when every row of `ambre-spec-murmure-message-links.md` reads `verified` |
 | `[ ]` Pinned messages | MVP | messages pinned to a channel for every member, in the `pinned` map of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |
-| `[ ]` A user leaves or deletes a space and a channel | MVP | no control of the page leaves a space, or deletes a space or a channel. Each gets its entry, with the confirmation of a final act, and an owner names the next one before leaving. Done when a row binding each reads `verified` |
 | `[ ]` A hidden channel and a thread are one press away | MVP | a hidden channel cannot be shown again once another is open, and a press on the count of replies does nothing. The sidebar lists the hidden channels, and the count opens the thread. Done when a row binding each reads `verified` |
 | `[ ]` A user names and leaves a direct message | MVP | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
 | `[ ]` A channel has a topic and a category | MVP | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |

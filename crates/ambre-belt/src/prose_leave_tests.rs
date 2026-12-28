@@ -2,23 +2,23 @@
 
 use super::*;
 
-/// Leaves the open document from the share dialog: the row of the user asks a
-/// second press, since only an owner can invite them back.
+/// Leaves the open document from the share dialog. The row of the user closes
+/// it, and a dialog asks, since only an owner can invite them back.
 async fn leave_document(page: &Page) {
     for (what, class) in [
         ("the leave of the row", "ambre-share-leave"),
-        ("the confirmation of the leave", "ambre-share-confirm"),
+        ("the confirmation of the leave", "ambre-departure-confirm"),
     ] {
         page.browser
             .wait_for(
                 what,
                 &format!(
-                    "const p = document.querySelector('.ambre-share-input'); \
+                    "const p = document.querySelector('.ambre-share-input, .ambre-departure-confirm'); \
                      if (!p || !p.checkVisibility()) {{ \
                        document.querySelector('.ambre-header-end .ambre-primary-button').click(); \
                        return false; }} \
                      const b = document.querySelector('.{class}'); \
-                     if (!b) return false; b.click(); return true;"
+                     if (!b || b.disabled) return false; b.click(); return true;"
                 ),
                 STEP,
             )

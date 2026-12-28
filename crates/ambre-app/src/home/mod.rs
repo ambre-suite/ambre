@@ -38,7 +38,7 @@ mod screen;
 mod trash;
 
 pub(super) use screen::{HomeProps, HomeState, HomeWiring, Listing, home_view};
-pub(super) use trash::{hear, restore_words, send};
+pub(super) use trash::{hear, offer_undo, restore_words, send};
 
 use screen::Network;
 use screen::Place;

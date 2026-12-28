@@ -6,9 +6,7 @@
 // command without a worker.
 
 use super::share::{InviteLink, ShareInviteLink};
-use crate::people_form_state::{
-    Ask, BareName, Departure, Listing, Msg, Place, RowRight, State, Trouble,
-};
+use crate::people_form_state::{Ask, BareName, Listing, Msg, Place, RowRight, State, Trouble};
 use ambre_bus::{MemberInfo, MemberStanding, RestCommand, Role, SendOutcome};
 use ambre_chrome::commands::{tr, trf};
 use ambre_chrome::{ConfirmDialog, Dialog, For, Openness, Show};
@@ -59,10 +57,6 @@ fn command_of(ask: Ask) -> LogicCommand {
                 user_id: user,
             },
         ),
-        Ask::Leave {
-            document_id,
-            request,
-        } => (request, RestCommand::LeaveDocument { document_id }),
     };
     LogicCommand::Rest { id, cmd }
 }
@@ -83,8 +77,7 @@ enum Waits {
     No,
 }
 
-/// The dialog, over `people`. It opens on `place`, and closes itself when the
-/// user leaves the document.
+/// The dialog, over `people`. It opens on `place`.
 #[component]
 pub(crate) fn PeopleDialog(
     open: RwSignal<Openness>,
@@ -101,6 +94,8 @@ pub(crate) fn PeopleDialog(
     link: RwSignal<Option<InviteLink>>,
     /// Fired once the dialog closed.
     on_close: Callback<()>,
+    /// Asks to leave the document, which has a dialog of its own.
+    on_leave: Callback<()>,
     send: Callback<LogicCommand, SendOutcome>,
 ) -> impl IntoView {
     let tell = Callback::new(move |msg: Msg| {
@@ -150,7 +145,7 @@ pub(crate) fn PeopleDialog(
                 <h2>{heading}</h2>
                 <InviteForm people=people bare=bare tell=tell />
                 <ShareInviteLink link=link current_doc=shared />
-                <People people=people tell=tell />
+                <People people=people tell=tell on_leave=on_leave />
                 {move || people.with(|s| s.trouble().and_then(|t| trouble_words(s, t))).map(|words| view! {
                     <p class="ambre-share-trouble" role="alert">{words}</p>
                 })}
@@ -159,7 +154,7 @@ pub(crate) fn PeopleDialog(
                 </div>
             </div>
         </Dialog>
-        <DepartureConfirm people=people space_name=space_name tell=tell />
+        <RemovalConfirm people=people space_name=space_name tell=tell />
     }
 }
 
@@ -223,7 +218,7 @@ fn InviteForm(
 
 /// The members, one row each, or the reason there is none.
 #[component]
-fn People(people: RwSignal<State>, tell: Callback<Msg>) -> impl IntoView {
+fn People(people: RwSignal<State>, tell: Callback<Msg>, on_leave: Callback<()>) -> impl IntoView {
     let members = Memo::new(move |_| people.with(|s| s.rows().to_vec()));
     let listing = Memo::new(move |_| people.with(State::listing));
     // One line under the list: nobody else yet, or who may change it.
@@ -258,7 +253,7 @@ fn People(people: RwSignal<State>, tell: Callback<Msg>) -> impl IntoView {
         </Show>
         <ul class="ambre-share-members" aria-label=tr!("Members")>
             <For each=move || members.get() key=|m| m.user_id let:member>
-                <PersonRow people=people member=member tell=tell />
+                <PersonRow people=people member=member tell=tell on_leave=on_leave />
             </For>
         </ul>
         {move || note().map(|words| view! { <p class="ambre-share-note">{words}</p> })}
@@ -268,7 +263,12 @@ fn People(people: RwSignal<State>, tell: Callback<Msg>) -> impl IntoView {
 /// One member: who they are, their role, and what the user may do there. The
 /// row outlives a change of the list, so that its role list keeps the focus.
 #[component]
-fn PersonRow(people: RwSignal<State>, member: MemberInfo, tell: Callback<Msg>) -> impl IntoView {
+fn PersonRow(
+    people: RwSignal<State>,
+    member: MemberInfo,
+    tell: Callback<Msg>,
+    on_leave: Callback<()>,
+) -> impl IntoView {
     let user = member.user_id;
     let held = member.clone();
     let row = Memo::new(move |_| {
@@ -339,75 +339,61 @@ fn PersonRow(people: RwSignal<State>, member: MemberInfo, tell: Callback<Msg>) -
                     }).into_iter().collect_view()}
                 </select>
             </Show>
-            {move || match right.get() {
-                RowRight::Manage => view! {
-                    <button
-                        r#type="button"
-                        class="ambre-share-revoke"
-                        title=remove_label.clone()
-                        aria-label=remove_label.clone()
-                        prop:disabled=waits
-                        on:click=move |_| tell.run(Msg::RemovePressed(user))
-                    >
-                        {tr!("Remove")}
-                    </button>
-                }.into_any(),
-                RowRight::Leave => view! {
-                    <button
-                        r#type="button"
-                        class="ambre-share-leave"
-                        on:click=move |_| tell.run(Msg::LeavePressed)
-                    >
-                        {tr!("Leave")}
-                    </button>
-                }.into_any(),
-                RowRight::Read | RowRight::ChangeOwnRole | RowRight::OnlyOwner => ().into_any(),
-            }}
+            <Show when=move || right.get() == RowRight::Manage>
+                <button
+                    r#type="button"
+                    class="ambre-share-revoke"
+                    title=remove_label.clone()
+                    aria-label=remove_label.clone()
+                    prop:disabled=waits
+                    on:click=move |_| tell.run(Msg::RemovePressed(user))
+                >
+                    {tr!("Remove")}
+                </button>
+            </Show>
+            <Show when=move || people.with(|s| s.leaves(user))>
+                <button
+                    r#type="button"
+                    class="ambre-share-leave"
+                    on:click=move |_| on_leave.run(())
+                >
+                    {tr!("Leave")}
+                </button>
+            </Show>
         </li>
     }
 }
 
-/// The question a departure asks before it leaves (`SYNC-411`).
+/// The question a removal asks before it leaves (`SYNC-411`).
 #[component]
-fn DepartureConfirm(
+fn RemovalConfirm(
     people: RwSignal<State>,
     space_name: Callback<Id<Space>, String>,
     tell: Callback<Msg>,
 ) -> impl IntoView {
-    let asked = Memo::new(move |_| people.with(State::departure));
+    let asked = Memo::new(move |_| people.with(State::removal));
     let words = Signal::derive(move || {
         people.with(|s| {
-            Some(match (s.departure()?, s.place()?) {
-                (Departure::Remove(user), place) => {
-                    let name = s
-                        .row(user)
-                        .map(|m| m.display_name.as_str().to_owned())
-                        .unwrap_or_default();
-                    match place {
-                        Place::Space(space) => (
-                            trf!(
-                                "Remove {name} from {space}?",
-                                name = name,
-                                space = space_name.run(space)
-                            ),
-                            tr!(
-                                "They leave every channel of the space, the private ones included. The keys change, so they read nothing written from now on. They keep what their device already received."
-                            ),
-                            tr!("Remove"),
-                        ),
-                        Place::Document(_) => (
-                            trf!("Remove {name} from this document?", name = name),
-                            tr!(
-                                "The key changes, so they read nothing written from now on. They keep what their device already received."
-                            ),
-                            tr!("Remove"),
-                        ),
-                    }
-                }
-                (Departure::Leave, _) => (
-                    tr!("Leave this document?").to_owned(),
-                    tr!("Only an owner can invite you back."),
-                    tr!("Leave document"),
+            let name = s
+                .row(s.removal()?)
+                .map(|m| m.display_name.as_str().to_owned())
+                .unwrap_or_default();
+            Some(match s.place()? {
+                Place::Space(space) => (
+                    trf!(
+                        "Remove {name} from {space}?",
+                        name = name,
+                        space = space_name.run(space)
+                    ),
+                    tr!(
+                        "They leave every channel of the space, the private ones included. The keys change, so they read nothing written from now on. They keep what their device already received."
+                    ),
+                ),
+                Place::Document(_) => (
+                    trf!("Remove {name} from this document?", name = name),
+                    tr!(
+                        "The key changes, so they read nothing written from now on. They keep what their device already received."
+                    ),
                 ),
             })
         })
@@ -437,7 +423,7 @@ fn DepartureConfirm(
                     class="ambre-btn-danger ambre-share-confirm"
                     on:click=confirm
                 >
-                    {move || words.get().map(|w| w.2)}
+                    {tr!("Remove")}
                 </button>
             </div>
         </ConfirmDialog>

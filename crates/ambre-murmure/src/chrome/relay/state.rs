@@ -157,6 +157,16 @@ pub struct MurmureRelay {
     /// The space whose people the dialog of the shell shows (`SYNC-409`).
     /// The shell clears it once the dialog closed.
     pub people: RwSignal<Option<Id<ambre_core::id::Space>>>,
+    /// What the user asked to leave or to delete, until the shell takes it
+    /// (`SYNC-418`).
+    pub parting: RwSignal<Option<crate::ui::channel_menu::Parting>>,
+    /// The menu of a channel, `None` while none is open (`MURMURE-979`).
+    pub(in crate::chrome) channel_menu: RwSignal<Option<crate::chrome::ChannelMenuAt>>,
+    /// The channel whose hide waits for its confirmation (`MURMURE-282`).
+    pub(in crate::chrome) hiding: RwSignal<Option<Id<Channel>>>,
+    /// What another owner put in the trash under the eyes of the user
+    /// (`MURMURE-981`).
+    pub(in crate::chrome) gone: RwSignal<Option<crate::ui::channel_menu::Gone>>,
     /// What that screen holds while it is open (`MURMURE-764`).
     pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
     /// The dialog that creates a channel (`MURMURE-969`).
@@ -220,6 +230,10 @@ impl MurmureRelay {
             call_starts: RwSignal::new(HashMap::new()),
             space_screen: RwSignal::new(ambre_chrome::Openness::Closed),
             people: RwSignal::new(None),
+            parting: RwSignal::new(None),
+            channel_menu: RwSignal::new(None),
+            hiding: RwSignal::new(None),
+            gone: RwSignal::new(None),
             space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
             new_channel: RwSignal::new(crate::ui::channel_form_state::State::default()),
             fresh: RwSignal::new(None),

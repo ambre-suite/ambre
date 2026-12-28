@@ -2550,6 +2550,10 @@ button.ambre-code-name:focus-visible {
 .murmure-shortcut-icon,
 .murmure-i-plus,
 .murmure-i-users,
+.murmure-i-bell,
+.murmure-i-eye-off,
+.murmure-i-leave,
+.murmure-i-trash,
 .murmure-space-tick,
 .murmure-toggle-icon,
 .murmure-i-link,
@@ -2568,6 +2572,10 @@ button.ambre-code-name:focus-visible {
 }
 
 .murmure-i-chevron { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); }
+.murmure-i-bell { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E"); }
+.murmure-i-eye-off { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.9 5.2A9.6 9.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9M6.3 6.5A16.5 16.5 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.6-1.2M3 3l18 18'/%3E%3C/svg%3E"); }
+.murmure-i-leave { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4H5v16h9M10 12h11M17 8l4 4-4 4'/%3E%3C/svg%3E"); }
+.murmure-i-trash { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'/%3E%3C/svg%3E"); }
 .murmure-i-plus { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 .murmure-space-tick { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); color: var(--accent); }
 .murmure-i-megaphone { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12'/%3E%3C/svg%3E"); }
@@ -2722,6 +2730,16 @@ button.ambre-code-name:focus-visible {
     box-shadow: var(--shadow-high);
 }
 
+/* A row at the foot of the sidebar opens its menu higher, so no act falls
+   under the edge of the window. */
+.murmure-channel-menu {
+    top: clamp(
+        var(--header-h),
+        calc(var(--menu-top) + var(--space-2)),
+        max(var(--header-h), calc(100dvh - 260px))
+    );
+}
+
 .murmure-space-grab,
 .murmure-space-menu-title {
     display: none;
@@ -2730,6 +2748,9 @@ button.ambre-code-name:focus-visible {
 .murmure-space-row,
 .murmure-space-people-item,
 .murmure-space-invite-item,
+.murmure-channel-act,
+.murmure-space-leave-item,
+.murmure-space-delete-item,
 .murmure-new-space-toggle {
     display: flex;
     align-items: center;
@@ -2752,10 +2773,16 @@ button.ambre-code-name:focus-visible {
 .murmure-space-people-item:hover,
 .murmure-space-invite-item:hover,
 .murmure-new-space-toggle:hover,
+.murmure-channel-act:hover,
+.murmure-space-leave-item:hover,
+.murmure-space-delete-item:hover,
 .murmure-space-row:focus-visible,
 .murmure-space-people-item:focus-visible,
 .murmure-space-invite-item:focus-visible,
-.murmure-new-space-toggle:focus-visible {
+.murmure-new-space-toggle:focus-visible,
+.murmure-channel-act:focus-visible,
+.murmure-space-leave-item:focus-visible,
+.murmure-space-delete-item:focus-visible {
     background: var(--surface-2);
 }
 
@@ -2795,6 +2822,11 @@ button.ambre-code-name:focus-visible {
 
 .murmure-new-space-toggle {
     color: var(--text-dim);
+}
+
+.murmure-channel-act[data-act="delete"],
+.murmure-space-delete-item {
+    color: var(--error);
 }
 
 /* The controls of the space shown, as quiet rows of the sidebar
@@ -3262,6 +3294,23 @@ button.ambre-code-name:focus-visible {
     color: var(--text-dim);
 }
 
+/* The page in place of a channel its owner deleted (`MURMURE-981`). */
+.murmure-gone .murmure-i-trash {
+    width: var(--space-13);
+    height: var(--space-13);
+    color: var(--text-faint);
+}
+
+.murmure-gone-back {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .murmure-gone-back {
+        display: inline-flex;
+    }
+}
+
 /* The card of a new private channel sits over the list alone: the composer
    under it takes the first message (`MURMURE-971`). */
 .murmure-channel-ready {
@@ -3701,6 +3750,9 @@ button.ambre-code-name:focus-visible {
     }
 
     .murmure-space-row,
+    .murmure-channel-act,
+    .murmure-space-leave-item,
+    .murmure-space-delete-item,
     .murmure-new-space-toggle {
         gap: var(--space-6);
         min-height: 52px;
@@ -3815,6 +3867,30 @@ button.ambre-code-name:focus-visible {
 .murmure-channel-hash {
     color: var(--text-faint);
     font-weight: 500;
+}
+
+/* The name of a channel opens its menu (`MURMURE-979`). */
+.murmure-channel-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.murmure-channel-menu-toggle:hover,
+.murmure-channel-menu-toggle[aria-expanded="true"] {
+    background: var(--surface-2);
+}
+
+.murmure-channel-menu-toggle .murmure-i-chevron {
+    color: var(--text-faint);
 }
 
 .murmure-channel-topic {
@@ -10043,6 +10119,52 @@ button.ambre-code-name:focus-visible {
 
 .ambre-confirm-actions button {
     font-family: inherit;
+}
+
+/* The members who can own a place next, one per row (`SYNC-418`). */
+.ambre-heirs {
+    display: grid;
+    gap: var(--space-3);
+    max-height: 40vh;
+    margin-bottom: var(--space-8);
+    overflow-y: auto;
+}
+
+.ambre-heir {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.ambre-heir:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.ambre-heir input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.ambre-heir-name {
+    flex: 1;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.ambre-heir-role {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-confirm-dialog p.ambre-share-trouble {
+    color: var(--error);
 }
 
 .ambre-btn-secondary {

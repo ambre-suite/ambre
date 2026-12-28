@@ -22,7 +22,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-276` | `INV` | A hidden channel MUST stay a channel the user belongs to. | this spec section 3, mute and hide | `ambre_murmure::ui::sidebar::quiet::tests::a_hidden_channel_leaves_the_sidebar_and_stays_a_member`; structural -- a hide writes one entry of the user settings, and no command of the membership | none | verified |
 | `MURMURE-277` | `INV` | The personal groups, the order and the bookmarks MUST be the same on every device of the user. | this spec section 3; `SETTINGS-012` | not built | unbuilt -- lands with the `The personal sidebar` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-920` | `CONC` | Two devices that mute or hide two channels apart MUST both keep each choice. | this spec section 3, mute and hide; `SETTINGS-068` | `ambre_logic::settings::tests::two_devices_that_mute_and_hide_two_channels_apart_keep_both` | none | verified |
-| `MURMURE-282` | `OBS` | The hide action MUST say that the user stays a member, and offer to leave instead. | this spec section 3, mute and hide | `ambre_app::shell::murmure_regions::the_hide_control_asks_first_and_offers_to_leave` -- wasm tier, the dialog names the membership, and its leave sends the leave of the channel | none | verified |
+| `MURMURE-282` | `OBS` | The hide action MUST say that the user stays a member, and offer to leave instead. | this spec section 3, mute and hide | `ambre_app::shell::murmure_regions::the_hide_control_asks_first_and_offers_to_leave` -- wasm tier, the dialog names the membership, and its leave asks the shell to leave the channel | none | verified |
+| `MURMURE-979` | `OBS` | The menu of a channel MUST open from its name in the header and from its row, and offer the acts its user is granted. | this spec section 4; `SRV-174` | `ambre_murmure::ui::channel_menu::tests::the_menu_offers_delete_to_whom_the_relay_grants_it`; `ambre_murmure::ui::channel_menu::tests::a_direct_message_offers_neither_leave_nor_delete`; `ambre_app::shell::murmure_regions::the_menu_of_a_channel_opens_from_its_name_and_its_row` -- wasm tier, a press and a right click; `ambre_app::shell::murmure_regions::a_private_channel_opens_before_the_user_leaves_it` | none | verified |
 | `MURMURE-917` | `OBS` | A muted channel MUST show dimmed in the sidebar. | this spec section 3, mute and hide | `ambre_murmure::ui::sidebar::quiet::tests::a_muted_channel_counts_nothing_but_its_mentions` -- the entry carries its muting; `ambre_app::shell::murmure_regions::the_mute_control_dims_the_channel_and_sends_its_level` -- wasm tier, the entry takes the muted class | none | verified |
 | `MURMURE-721` | `OBS` | A folded group MUST still show the channel the view shows, a channel with a live call and each channel that mentions the user. | this spec section 3, a folded group | `ambre_murmure::ui::sidebar::entries::tests::a_folded_group_keeps_what_the_user_must_not_lose_and_counts_the_rest`; `ambre_app::shell::murmure_regions::a_folded_group_keeps_the_channel_shown_and_counts_the_rest` -- wasm tier | none | verified |
 | `MURMURE-722` | `OBS` | The head of a folded group MUST show the count of the channels it hides, and a mark while one of them has activity. | this spec section 3, a folded group | `ambre_murmure::ui::sidebar::entries::tests::a_folded_group_keeps_what_the_user_must_not_lose_and_counts_the_rest`; `ambre_app::shell::murmure_regions::a_folded_group_keeps_the_channel_shown_and_counts_the_rest` -- wasm tier: the count and the mark | none | verified |
@@ -73,7 +74,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   row of `ambre-spec-budgets.md section 6` bounds.
 * **Boundary.** every choice here lives in the sealed settings document (`SETTINGS-001`). The one
   that leaves it is the notification level of a muted channel, whose copy `ZK-016` bounds.
-* **Verification.** 18 `verified`, 8 `unimplemented`: the groups, the order, the bookmarks and the
+* **Verification.** 19 `verified`, 8 `unimplemented`: the groups, the order, the bookmarks and the
   fold of a group wait on their stories.
 
 ---
@@ -183,6 +184,7 @@ exists, a fold lasts the page. The head names itself and carries its expanded st
 | mute, in the header of the channel | the channel dims and stops counting; a second press unmutes (`MURMURE-278`, `MURMURE-918`) |
 | hide, in the header of the channel | a dialog that the user stays a member, with leave as the other choice (`MURMURE-282`) |
 | show, in the header of a hidden channel | the channel is back in the sidebar (`MURMURE-919`) |
+| a press on the name in the header, a right click or the menu key on a row | the menu of the channel: its members, mute, hide, leave, and delete for an owner (`MURMURE-979`) |
 | a drag in the sidebar | the channel moves, within a group or to another (`MURMURE-284`) |
 | new group, in the sidebar menu | a group named by the user (`MURMURE-285`) |
 | a press on the head of a group | the group folds to the channels it must keep in view, or unfolds (`MURMURE-720`) |

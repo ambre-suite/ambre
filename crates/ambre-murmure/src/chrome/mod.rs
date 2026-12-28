@@ -5,6 +5,8 @@
 
 /// The channel list of the sidebar and the phone tabs.
 mod channel_list;
+/// The menu of a channel, and the page of a deleted one.
+mod channel_menu;
 /// The confirmations the page asks for.
 mod dialogs;
 /// The handler of the shell's commands and keys.
@@ -34,6 +36,7 @@ pub use crate::ui::notices::{
     CHANNEL_NOT_CHANGED, CHANNEL_NOT_OPENED, DIRECT_MESSAGE_NOT_OPENED, ROOT_LOST, SPACE_NOT_OPENED,
 };
 pub use channel_list::{ChannelList, PhoneTabs};
+pub use channel_menu::{ChannelMenu, ChannelMenuAt, GonePage};
 pub use dialogs::{
     ChannelMentionConfirm, DeleteConfirm, LinkConfirm, LinkTarget, UnprovenThreadsConfirm,
 };
@@ -48,5 +51,6 @@ pub use relay::{
 };
 pub use row_bar::{MessageBar, pointing};
 pub use search::MessageSearch;
-pub use shell::{focus_of, notify_event, panel_label, panel_open};
+use shell::focus_of;
+pub use shell::{notify_event, panel_label, panel_open};
 pub use spaces::{SpaceList, SpaceReady, SpaceScreen, head_name};

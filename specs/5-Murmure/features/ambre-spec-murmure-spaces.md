@@ -34,6 +34,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-974` | `OBS` | The dialog that creates a channel MUST say who will read the channel. | this spec section 4; `MURMURE-969` | `ambre_app::shell::murmure_regions::a_new_private_channel_offers_to_invite_until_someone_writes` -- wasm tier: the words follow the choice | none | verified |
 | `MURMURE-971` | `OBS` | A private channel just created MUST show a card that offers to invite, until another member is in it or a message is. | this spec section 4; `MURMURE-501` | `ambre_app::shell::murmure_regions::a_new_private_channel_offers_to_invite_until_someone_writes` -- wasm tier: the card opens the list of the members, and the first message takes it away; `ambre_belt::murmure::tests::private_channel::a_private_channel_shows_to_the_member_invited_alone` -- browser tier: the composer under the card takes a message | none | verified |
 | `MURMURE-972` | `OBS` | The group of the private channels of the space shown MUST show every member a `+` on hover or focus, with no private channel too, whose press opens the dialog on a private channel. | this spec section 4; `MURMURE-847`, `MURMURE-969` | `ambre_app::shell::murmure_regions::a_viewer_creates_a_private_channel_and_a_refusal_keeps_its_name` -- wasm tier: a viewer of an empty space presses it; `ambre_app::shell::murmure_regions::a_space_with_no_channel_of_the_user_shows_its_channels_to_join` -- wasm tier: the head stands over the channels to join | none | verified |
+| `MURMURE-980` | `OBS` | The menu of the switcher MUST let a member leave the space, and an owner delete it. | this spec section 4; `MURMURE-258` | `ambre_app::shell::murmure_regions::the_switcher_leaves_the_space_and_an_owner_deletes_it` -- wasm tier: each press asks the shell, and a viewer reads no delete | none | verified |
 | `MURMURE-848` | `OBS` | The menu of the space switcher MUST open the people of the space shown, for each of its members. | this spec section 4; `MURMURE-585`, `MURMURE-711`, `SYNC-409` | `ambre_app::shell::murmure_regions::the_space_switcher_opens_the_people_of_the_space` -- wasm tier: the row follows the spaces, names the roles to an owner, who reads `Invite people` after it | none | verified |
 
 ### 1.2 Create a space
@@ -82,7 +83,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-234` | `POST` | Leaving a space, or being removed from it, MUST remove the member from every channel of the space, private channels included. | this spec section 3; `SRV-136` | `ambre_server::routes::channels::tests::leaving_a_space_leaves_every_channel_of_it`; `::a_removal_from_a_space_leaves_every_channel_of_it` -- a leave and a removal by an owner, over a public, a shared private and a sole-member private channel | none | verified |
 | `MURMURE-235` | `POST` | Each private channel the member leaves that way MUST owe a rotation. | this spec section 3; `SYNC-127` | `ambre_server::routes::channels::tests::leaving_a_space_leaves_every_channel_of_it` -- the shared private channel owes a rotation, the public one owes none | none | verified |
 | `MURMURE-237` | `FRAME` | Leaving a space MUST NOT remove the member from a direct message or from a channel of another space. | this spec section 3 | `ambre_server::routes::channels::tests::leaving_a_space_keeps_direct_messages_and_other_spaces` -- a direct message and a channel of a second space keep the member | none | verified |
-| `MURMURE-258` | `FAIL` | Given the last owner leaving a space that keeps other members, the client MUST first hand the owner role of the space document to one of them. | this spec section 3; `SRV-015` | `ambre_logic::spaces::tests::the_last_owner_hands_the_role_on_before_leaving`; `::a_leave_another_owner_covers_goes_at_once` -- the role passes before the leave, and a refusal fails the leave | none | verified |
+| `MURMURE-258` | `FAIL` | Given the last owner leaving a space that keeps other members, the client MUST have them name the next owner first. | this spec section 3; `SRV-015`; `ambre-spec-key-rotation.md`, `SYNC-418` | `ambre_logic::spaces::tests::the_leave_of_an_only_owner_names_nobody_in_their_place` -- the engine picks nobody; `ambre_app::shell::departure::tests::the_only_owner_picks_the_next_one_and_leaves` -- wasm tier | none | verified |
 | `MURMURE-479` | `FAIL` | Given a member who joined the space again, a removal of the space log signed before that join MUST NOT verify a channel removal. | this spec section 3; `MURMURE-236` | `ambre_sync::membership_log::tests::a_space_word_follows_its_latest_entries_and_adds_no_member` -- a removal, then a join of the same member, removes no one from the channel | none | verified |
 | `MURMURE-480` | `FRAME` | The log of a space MUST NOT verify a member of one of its channels. | this spec section 3; `MURMURE-254` | `ambre_sync::membership_log::tests::a_space_word_follows_its_latest_entries_and_adds_no_member` -- an owner and an editor of the space stay unverified in a channel that holds no entry of theirs | none | verified |
 | `MURMURE-487` | `POST` | Given the relay's notice that the user lost a space, by a leave, a removal or a delete, the client MUST close the space and tell the view once. | this spec section 3; `ambre-spec-server.md`, `SRV-218`; `MURMURE-234` | `ambre_logic::spaces::tests::a_space_the_user_lost_closes_and_the_view_learns_it` -- the space closes and the view learns it once, where another user's removal or a document no space holds changes nothing | none | verified |
@@ -139,7 +140,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotations (`MURMURE-671`).
 * **Boundary.** the catalogue and every key in it are sealed with the space document (`ZK-001`).
   The relay holds the public flag and the space of each channel (`ZK-015`).
-* **Verification.** 67 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
+* **Verification.** 68 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
   and the relay's database tier hold a new space, the catalogue and a signed self-join. The relay's
   database tier holds the leave and the delete, and the wasm tier the controls of the sidebar. The
   Sync worker and the Logic thread hold the key rotation on a leave. The guest and the retention are
@@ -266,8 +267,7 @@ adds link signers and removals, and never a member of a channel (`MURMURE-480`).
 
 **A sealed entry names its space key.** It starts with the id of the space key that sealed it. An
 admin therefore re-keys exactly the channels whose entry names an older space key. A last owner who
-leaves first hands the owner role to the first editor by id, or else the first viewer
-(`MURMURE-258`).
+leaves names the next one, whom no client picks in silence (`MURMURE-258`).
 
 **One screen to create or join.** The last row of the switcher opens both ways, create above
 join (`MURMURE-764`). Create takes a name, initials that follow the name until the user types
@@ -317,7 +317,8 @@ and accepts a self-join.
 | the catalogue of a space | the public channels, grouped by category, joined ones marked |
 | join on a public channel | the channel opens, and joins the sidebar |
 | invite a guest into a channel | the guest reaches that channel alone |
-| leave a space | the space leaves the sidebar, and its keys rotate |
+| leave a space, from the menu of the switcher | a question, which asks the only owner who comes next. The space then leaves the sidebar, and its keys rotate (`MURMURE-980`) |
+| delete a space, from the menu of the switcher | for an owner: the space goes to the trash, and a toast takes it back (`MURMURE-980`) |
 
 ---
 

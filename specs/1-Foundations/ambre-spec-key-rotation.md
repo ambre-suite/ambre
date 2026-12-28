@@ -92,8 +92,11 @@ A member who leaves cannot choose the key the others keep. The rotation is owed 
 | `SYNC-280` | `FAIL` | Given a frame that names this client's key under a signature that does not verify, the client MUST NOT read it as its own echo. | this spec section 3; `SYNC-129`, `SYNC-148` | `ambre_sync::updates::tests::an_echo_moves_the_clock_only_under_its_signature` -- a forged echo leaves the clock, and a signed one moves it | none | verified |
 | `SYNC-168` | `POST` | A rotation this client makes MUST reach the rest of the client, naming its document. | this spec section 3; `5-Murmure/features/ambre-spec-murmure-channels.md`, `MURMURE-060` | `ambre_sync::updates::tests::each_rotation_this_client_makes_reaches_logic` -- a revoke and an owed rotation paid each reach Logic once | none | verified |
 | `SYNC-130` | `FRAME` | Leaving MUST NOT choose the next key. | this spec section 3 | `ambre_sync::sharing::tests::leaving_posts_the_removal_alone_and_chooses_no_key` -- the departure reads no member and posts no key, so there is none to choose | none | verified |
-| `SYNC-141` | `POST` | A member who does not own a document MUST be able to leave it from the sharing screen, and the screen MUST send the departure from that document alone. | this spec section 3; `SYNC-127` | `ambre_app::shell::people::tests::a_member_who_does_not_own_the_document_leaves_it_from_their_row` -- a confirmed departure sends one command, the departure from the open document; `ambre_app::people_form_state::tests::each_row_offers_what_the_relay_lets_the_user_do` -- the user's own row offers the departure | none | verified |
-| `SYNC-142` | `FRAME` | The sharing screen MUST NOT offer an owner a departure. | this spec section 3 | `ambre_app::shell::people::tests::an_owner_is_offered_no_departure` -- the owner's own row carries no departure; `ambre_app::people_form_state::tests::each_row_offers_what_the_relay_lets_the_user_do` -- the owner's row offers nothing | none | verified |
+| `SYNC-141` | `POST` | Leaving a document MUST start from the share dialog, and the departure MUST name that document alone. | this spec section 3; `SYNC-127` | `ambre_app::shell::people::tests::a_member_leaves_the_document_from_their_own_row` -- an owner and an editor, on their own row alone; `ambre_app::departure_form_state::tests::members_that_did_not_load_ask_nothing`; `ambre_app::shell::departure::tests::members_that_did_not_load_offer_a_retry` -- wasm tier, the question names the document | none | verified |
+| `SYNC-418` | `FAIL` | Given the only owner leaving a document, a space or a private channel that keeps other members, the client MUST ask them to name the next owner first. | this spec section 3; `SRV-015` | `ambre_app::departure_form_state::tests::the_only_owner_names_the_next_one_before_leaving`; `ambre_app::departure_form_state::tests::a_refused_step_keeps_the_dialog_and_says_which`; `ambre_app::departure_form_state::tests::no_place_is_left_with_no_owner` -- drawn members; `ambre_app::shell::departure::tests::the_only_owner_picks_the_next_one_and_leaves` -- wasm tier, from the pick of the person | none | verified |
+| `SYNC-419` | `FAIL` | Given a user alone in a place they leave, the client MUST say what becomes of it before it goes. | this spec section 3; `SYNC-418` | `ambre_app::departure_form_state::tests::a_user_who_is_alone_is_told_what_goes` -- a private channel is erased, and a document or a space goes to the trash | none | verified |
+| `SYNC-420` | `FRAME` | Leaving a public channel MUST NOT ask a question. | this spec section 3; `SYNC-418` | `ambre_app::departure_form_state::tests::a_public_channel_is_left_with_no_question` | none | verified |
+| `SYNC-421` | `POST` | Deleting a channel MUST offer an undo at once. | this spec section 3; `ambre-spec-launcher.md`, `CHROME-657` | `ambre_app::departure_form_state::tests::a_deleted_channel_offers_its_undo`; `ambre_app::shell::departure::tests::the_toast_of_a_deleted_channel_restores_it` -- wasm tier, the press of the undo restores its `meta` | none | verified |
 
 * **Budget.** one elliptic-curve operation per remaining member, charged to the crypto rows of
   `ambre-spec-budgets.md section 1`, which a full snapshot seal joins (`SYNC-048`). A space
@@ -103,7 +106,7 @@ A member who leaves cannot choose the key the others keep. The rotation is owed 
 * **Boundary.** every wrapped copy crosses the relay and the relay can open none of them
   (`SYNC-010`). What it learns is that a document was re-keyed and by whom: the membership metadata
   `ambre-spec-zero-knowledge.md` accepts. It holds each link and opens none.
-* **Verification.** 43 `verified`. The relay half holds, as do the key wipe, the open by name, the
+* **Verification.** 46 `verified`. The relay half holds, as do the key wipe, the open by name, the
   one-request revoke, the departure's debt and the chain. The notice follows the stored copies. Each
   rotation this client makes reaches Logic, and a snapshot under the new key follows it.
 
@@ -336,9 +339,9 @@ is for the members who stay, and it reports no departure (`SYNC-081`).
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **A departure is confirmed on screen only.** The sharing screen asks once, then sends it
-  (`SYNC-141`). Nothing asks the relay whether the user is the last owner; an owner is simply never
-  offered the departure (`SYNC-142`).
+* **The next owner is named in two steps.** The role passes, then the user leaves (`SYNC-418`). A
+  departure refused after the first step leaves two owners, and the dialog says that the user is
+  still there.
 * **A rotation outrun three times gives up.** Members who keep joining between the read and the
   post end the revoke with an error after three tries (`SYNC-143`). The user revokes again.
 * **A member with an unparsable exchange key is reported, and loses the document until invited

@@ -3,6 +3,7 @@ use ambre_bus::{
     AuthFailure, Consent, DeletionAsk, DeletionPlan, DeletionStep, Request, RestCommand, RestEvent,
     Role,
 };
+use ambre_bus::{MemberInfo, MemberStanding};
 use ambre_client_core::{AccountEnd, SettingChange};
 use ambre_core::{Count, Seq};
 use ambre_logic::app::{LogicCommand, UiEvent};

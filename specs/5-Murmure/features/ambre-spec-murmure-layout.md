@@ -440,8 +440,6 @@ in a cell of its own (`MURMURE-421`).
   `features/ambre-spec-murmure-sidebar.md`.
 * **No control shows a hidden channel again once another one is open.** It lands with the
   `A hidden channel and a thread are one press away` Story (`ambre-roadmap.md`).
-* **No control deletes a channel or a space.** It lands with the
-  `A user leaves or deletes a space and a channel` Story (`ambre-roadmap.md`).
 * **The messages of a member who left disappear for whoever loads the page again.** The replay names
   its signers from the present members alone, so it refuses what the leaver signed. No row states
   what a channel keeps of a member who left.

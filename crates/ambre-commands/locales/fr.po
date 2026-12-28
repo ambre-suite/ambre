@@ -9829,9 +9829,6 @@ msgstr "Retirer {name} de ce document ?"
 msgid "The key changes, so they read nothing written from now on. They keep what their device already received."
 msgstr "La clé change : cette personne ne lira rien de ce qui sera écrit ensuite. Elle garde ce que son appareil a déjà reçu."
 
-msgid "Leave this document?"
-msgstr "Quitter ce document ?"
-
 msgid "No Ambre account uses this address. Ask them to sign up first."
 msgstr "Aucun compte Ambre n'utilise cette adresse. Demandez d'abord à cette personne de s'inscrire."
 
@@ -9852,3 +9849,96 @@ msgstr "Personnes et rôles..."
 
 msgid "People..."
 msgstr "Personnes..."
+
+msgid "Who owns {place} after you?"
+msgstr "À qui appartiendra {place} après vous ?"
+
+msgid "Leave and erase {place}?"
+msgstr "Quitter et effacer {place} ?"
+
+msgid "Delete {place}?"
+msgstr "Supprimer {place} ?"
+
+msgid "Leave {place}?"
+msgstr "Quitter {place} ?"
+
+msgid "You are its only owner. The person you name manages its members and its channels. You then leave every channel of the space, the private ones too. Your direct messages stay."
+msgstr "Vous en êtes l'unique propriétaire. La personne que vous nommez gérera ses membres et ses canaux. Vous quitterez ensuite tous les canaux de l'espace, privés compris. Vos messages directs restent."
+
+msgid "You are its only owner. The person you name manages its members."
+msgstr "Vous en êtes l'unique propriétaire. La personne que vous nommez gérera ses membres."
+
+msgid "Make {name} owner and leave"
+msgstr "Nommer {name} propriétaire et quitter"
+
+msgid "You are its last member."
+msgstr "Vous en êtes le dernier membre."
+
+msgid "Leaving erases the channel and its messages for good. No trash keeps it, since nobody would be left to restore it."
+msgstr "En partant, vous effacez définitivement le canal et ses messages. Aucune corbeille ne le garde, puisque personne ne resterait pour le restaurer."
+
+msgid "Leave and erase"
+msgstr "Quitter et effacer"
+
+msgid "You are its only member, so nobody would be left in it."
+msgstr "Vous en êtes le seul membre : personne n'y resterait."
+
+msgid "It waits 30 days in your trash, where you can restore it."
+msgstr "Il attend 30 jours dans votre corbeille, où vous pouvez le restaurer."
+
+msgid "You leave its channels too, the private ones included, and their keys change. Your direct messages stay."
+msgstr "Vous quittez aussi ses canaux, privés compris, et leurs clés changent. Vos messages directs restent."
+
+msgid "Leave the space"
+msgstr "Quitter l'espace"
+
+msgid "Its key changes, so you read nothing written after you leave."
+msgstr "Sa clé change : vous ne lirez rien de ce qui sera écrit après votre départ."
+
+msgid "Only a member can invite you back."
+msgstr "Seul un membre peut vous réinviter."
+
+msgid "Leave channel"
+msgstr "Quitter le canal"
+
+msgid "Leave channel..."
+msgstr "Quitter le canal..."
+
+msgid "{name} is not an owner: the server refused it. You are still here."
+msgstr "{name} n'est pas propriétaire : le serveur a refusé. Vous êtes toujours membre."
+
+msgid "You are still here: the server refused it."
+msgstr "Vous êtes toujours membre : le serveur a refusé."
+
+msgid "Next owner"
+msgstr "Prochain propriétaire"
+
+msgid "{channel} is in the trash."
+msgstr "{channel} est dans la corbeille."
+
+msgid "this channel"
+msgstr "ce canal"
+
+msgid "this document"
+msgstr "ce document"
+
+msgid "Leave the space..."
+msgstr "Quitter l'espace..."
+
+msgid "Delete the space"
+msgstr "Supprimer l'espace"
+
+msgid "Delete channel"
+msgstr "Supprimer le canal"
+
+msgid "The owner deleted {name}"
+msgstr "Le propriétaire a supprimé {name}"
+
+msgid "It can come back for 30 days. Ask one of its owners."
+msgstr "Il peut revenir pendant 30 jours. Demandez à l'un de ses propriétaires."
+
+msgid "It can come back for 30 days. Ask an owner of {space}."
+msgstr "Il peut revenir pendant 30 jours. Demandez à un propriétaire de {space}."
+
+msgid "Show"
+msgstr "Afficher"

@@ -22,6 +22,8 @@ mod commands;
 mod composer_bar;
 /// The deletion of the account: its section of the settings, and its dialog.
 mod deletion_dialog;
+/// The question before the user leaves a document, a space or a channel.
+mod departure;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
 /// The files dropped where no application takes them.
@@ -175,6 +177,7 @@ mod walk;
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
 pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
+pub(crate) use departure::Departures;
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;

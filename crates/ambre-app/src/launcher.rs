@@ -687,6 +687,7 @@ pub fn main() {
     });
     let relay_tx = shell_outbox.clone();
     let trash_tx = shell_outbox.clone();
+    let departures = shell::Departures::new(home_state, toasts, shell_outbox.clone());
     // The chrome of each document application, fed from each event.
     let chrome_mirror = chrome_mirror::ChromeMirror {
         store,
@@ -887,6 +888,10 @@ pub fn main() {
                 devices::Heard::Other => {}
             }
             if home_state.deletion.hear(&ev, &relay_tx) {
+                continue;
+            }
+            // So does the question before a departure.
+            if departures.hear(&ev) {
                 continue;
             }
             // The members dialog tells the failure of its own requests.

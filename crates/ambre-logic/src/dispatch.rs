@@ -363,11 +363,6 @@ impl LogicState {
                         self.rest_routes.retain(|_, d| d != document_id);
                         self.forget_pending_seals(Some(*document_id));
                     }
-                    RestCommand::LeaveDocument { document_id }
-                        if self.route(|m| m.hand_off_before_leave(id, *document_id)) =>
-                    {
-                        return;
-                    }
                     // A revoke on the `meta` of a channel names the documents
                     // its sealed state holds (`SYNC-320`).
                     RestCommand::RevokeFromDocument {
@@ -578,10 +573,6 @@ impl LogicState {
                     // application here, and never reaches the engine, which knows
                     // nothing of the seal.
                     if self.resolve_pending_seal(id, &evt) {
-                        return;
-                    }
-                    // The owner role passed on: the leave it held goes now.
-                    if self.route(|m| m.handed_off(id, &evt)) {
                         return;
                     }
                     // The erase of a deleted message's file, which no view awaits.
@@ -1202,12 +1193,6 @@ impl LogicState {
                 {
                     return;
                 }
-                // A hand-off the relay refused fails the leave it held, which
-                // never left (the Murmure spaces spec).
-                let id = match id.map(|id| self.route(|m| m.hand_off_refused(id))) {
-                    Some(Some(leave)) => Some(leave),
-                    _ => id,
-                };
                 self.send_to_ui(UiEvent::ApiError {
                     id,
                     request,

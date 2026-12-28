@@ -6,7 +6,7 @@ use super::{MurmureRelay, spaces};
 use crate::MurmurePane;
 use crate::message::LogicCommand;
 use ambre_chrome::Show;
-use ambre_core::Validated;
+use ambre_core::{Css, Flag as _, Px, Validated};
 use leptos::prelude::*;
 
 /// The header of the current channel, in the command bar of the shell
@@ -47,6 +47,26 @@ pub fn ChannelHeader(
     // A space that waits for its first channel names itself in place of the channel
     // (`MURMURE-824`).
     let ready = relay.ready_space();
+    let title = move || match ready.get() {
+        Some(head) => spaces::head_name(&head),
+        None => name.get().map(Validated::into_string).unwrap_or_default(),
+    };
+    let menu_of = move || {
+        let channel = pane.get().shown_channel()?;
+        (ready.with(Option::is_none) && relay.has_menu(channel)).then_some(channel)
+    };
+    let toggle_ref = NodeRef::<leptos::html::Button>::new();
+    let open_menu = move |_| {
+        let (Some(channel), Some(el)) = (untrack(menu_of), toggle_ref.get_untracked()) else {
+            return;
+        };
+        let under = el.get_bounding_client_rect();
+        relay.channel_menu.set(Some(super::ChannelMenuAt {
+            channel,
+            top: Px::<Css>::new(under.bottom() as f32),
+            left: Px::<Css>::new(under.left() as f32),
+        }));
+    };
     let members_open = move || matches!(pane.get(), MurmurePane::Members { .. });
     let toggle_members = move |()| {
         pane.update(|p| {
@@ -87,10 +107,24 @@ pub fn ChannelHeader(
                 <Show when=move || hashed.get() && ready.with(Option::is_none)>
                     <span class="murmure-channel-hash" aria-hidden="true">"#"</span>
                 </Show>
-                <span class="murmure-channel-name">{move || match ready.get() {
-                    Some(head) => spaces::head_name(&head),
-                    None => name.get().map(Validated::into_string).unwrap_or_default(),
-                }}</span>
+                <Show
+                    when=move || menu_of().is_some()
+                    fallback=move || view! { <span class="murmure-channel-name">{title}</span> }
+                >
+                    <button
+                        r#type="button"
+                        class="murmure-channel-menu-toggle"
+                        aria-haspopup="menu"
+                        aria-expanded=move || {
+                            ambre_chrome::Openness::from_bool(relay.channel_menu.with(Option::is_some)).aria()
+                        }
+                        node_ref=toggle_ref
+                        on:click=open_menu
+                    >
+                        <span class="murmure-channel-name">{title}</span>
+                        <span class="murmure-i-chevron" aria-hidden="true"></span>
+                    </button>
+                </Show>
             </h2>
             {move || {
                 let topic = if ready.with(Option::is_some) {

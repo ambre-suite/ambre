@@ -286,12 +286,13 @@ impl<D> Runtime<D> {
         let Some((space_id, now)) = self.deleting.remove(&channel_id) else {
             return;
         };
+        let meta = self.meta_held(channel_id);
         self.drop_channel(channel_id);
         self.mark_channel_deleted(space_id, channel_id, now);
         self.note_trashed(space_id, channel_id);
         self.emit(UiEvent::Space {
             space_id,
-            event: SpaceEvent::ChannelDeleted { channel_id },
+            event: SpaceEvent::ChannelDeleted { channel_id, meta },
         });
         self.show_catalogue(space_id);
     }
@@ -310,9 +311,14 @@ impl<D> Runtime<D> {
     }
 
     /// The relay removed this user from `document_id`. Is it a space held
-    /// here? Then the user left it, an owner removed them, or it was deleted.
-    /// The space closes, and the view learns it (the Murmure spaces spec).
+    /// here? Then the user left it, or an owner removed them. The space
+    /// closes, and the view learns it (the Murmure spaces spec).
     pub fn space_revoked(&mut self, document_id: Id<Document>) {
+        self.lose_space(document_id, SpaceEvent::Left);
+    }
+
+    /// Close the space `document_id` holds, if any, and tell the view `why`.
+    pub(super) fn lose_space(&mut self, document_id: Id<Document>, why: SpaceEvent) {
         let space_id = Id::<Space>::from_document(document_id);
         if !self.spaces.contains_key(&space_id) && !self.space_opening.contains_key(&space_id) {
             return;
@@ -320,7 +326,7 @@ impl<D> Runtime<D> {
         self.close_space(space_id);
         self.emit(UiEvent::Space {
             space_id,
-            event: SpaceEvent::Left,
+            event: why,
         });
     }
 
@@ -330,6 +336,16 @@ impl<D> Runtime<D> {
     /// delete asked here ends on the notice, so an answer lost after it keeps
     /// nothing.
     pub fn channel_revoked(&mut self, document_id: Id<Document>) {
+        self.lose_channel(document_id, crate::message::MurmureEvent::Left);
+    }
+
+    /// Drop the channel whose `meta` is `document_id`, if any, and tell the
+    /// view `why`.
+    pub(super) fn lose_channel(
+        &mut self,
+        document_id: Id<Document>,
+        why: crate::message::MurmureEvent,
+    ) {
         let meta = Id::<Meta>::from_document(document_id);
         let Some(channel_id) = self.channel_held_by(meta) else {
             return;
@@ -343,8 +359,23 @@ impl<D> Runtime<D> {
         self.drop_channel(channel_id);
         self.emit(UiEvent::Channel {
             channel_id,
-            event: crate::message::MurmureEvent::Left,
+            event: why,
         });
+    }
+
+    /// The `meta` of a channel held here, open, opening or closed.
+    fn meta_held(&self, channel_id: Id<Channel>) -> Option<Id<Meta>> {
+        let open = self.channels.get(&channel_id).map(|c| c.meta_id());
+        let opening = || {
+            let opening = self.opening.get(&channel_id)?.as_ref()?;
+            Some(opening.meta_id())
+        };
+        let closed = || {
+            self.closed_channels
+                .get(&channel_id)
+                .map(|closed| closed.meta())
+        };
+        open.or_else(opening).or_else(closed)
     }
 
     /// The channel held here whose `meta` is `meta`, open, opening or closed.

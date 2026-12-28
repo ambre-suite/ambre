@@ -125,6 +125,9 @@ mod creating;
 /// What the page holds of the deletion of the account.
 #[cfg(target_arch = "wasm32")]
 mod deletion;
+/// The question before the user leaves a place, as a state.
+#[cfg(any(target_arch = "wasm32", test))]
+mod departure_form_state;
 /// The development sign-in, behind the `dev-login` feature (`ZK-045`).
 #[cfg(target_arch = "wasm32")]
 mod dev_login;

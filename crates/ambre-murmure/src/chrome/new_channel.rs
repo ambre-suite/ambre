@@ -272,7 +272,7 @@ impl MurmureRelay {
         let settled = match event {
             MurmureEvent::Members { members } => members.len() > 1,
             MurmureEvent::Messages { messages, .. } => !messages.is_empty(),
-            MurmureEvent::Left | MurmureEvent::OpenFailed => true,
+            MurmureEvent::Left | MurmureEvent::Trashed | MurmureEvent::OpenFailed => true,
             _ => false,
         };
         if settled {

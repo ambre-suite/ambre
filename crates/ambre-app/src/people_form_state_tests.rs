@@ -105,7 +105,7 @@ fn a_removal_leaves_once_it_is_confirmed() {
         vec![member(1, Role::Owner), member(2, Role::Editor)],
     );
     assert_eq!(state.update(Msg::RemovePressed(user(2))), None);
-    assert_eq!(state.departure(), Some(Departure::Remove(user(2))));
+    assert_eq!(state.removal(), Some(user(2)));
     state.update(Msg::Cancelled);
     assert_eq!(state.update(Msg::Confirmed { request: n(2) }), None);
 
@@ -178,7 +178,13 @@ fn each_row_offers_what_the_relay_lets_the_user_do() {
     assert_eq!(of(document, 1, &[Owner]).grants(), [Editor, Viewer, Owner]);
     let editor = of(document, 2, &[Owner, Editor]);
     assert_eq!(editor.right_on(user(1)), RowRight::Read);
-    assert_eq!(editor.right_on(user(2)), RowRight::Leave);
+    assert_eq!(editor.right_on(user(2)), RowRight::Read);
+    assert!(editor.leaves(user(2)) && !editor.leaves(user(1)));
+    assert!(of(document, 1, &[Owner]).leaves(user(1)), "an owner too");
+    assert!(
+        !of(space(), 1, &[Owner]).leaves(user(1)),
+        "from its own menu"
+    );
     assert_eq!(editor.grants(), [Editor, Viewer]);
     assert!(of(document, 2, &[Owner, Viewer]).grants().is_empty());
 }
@@ -323,7 +329,6 @@ fn msg() -> impl Strategy<Value = Msg> {
             request
         }),
         who().prop_map(Msg::RemovePressed),
-        Just(Msg::LeavePressed),
         at().prop_map(|request| Msg::Confirmed { request }),
         Just(Msg::Cancelled),
         at().prop_map(|request| Msg::Done { request }),
@@ -358,7 +363,6 @@ proptest! {
                     prop_assert!(matches!(right, RowRight::Manage | RowRight::ChangeOwnRole));
                 }
                 Some(Ask::Remove { user: gone, .. }) => prop_assert!(gone != user(1)),
-                Some(Ask::Leave { .. }) => prop_assert!(false, "a space is left elsewhere"),
                 _ => {}
             }
         }

@@ -1319,6 +1319,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A user creates a private channel | MVP | the form creates a public channel alone, although the engine seals a private one. The form asks which of the two, and says who will read it. Done when a row binding each reads `verified` |
 | `[x]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
 | `[x]` An owner manages the members of a space | MVP | every guest arrives as an editor, and nobody can remove one or change a role. An owner invites with a role, changes it, and removes a member, which rotates the keys. Done when a row binding each reads `verified` |
+| `[x]` A user leaves or deletes a space and a channel | MVP | no control of the page leaves a space, or deletes a space or a channel. Each gets its entry, with the confirmation of a final act, and an owner names the next one before leaving. Done when a row binding each reads `verified` |
 
 ### Import and export
 

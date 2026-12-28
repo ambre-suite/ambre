@@ -22,6 +22,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-252` | `INV` | A direct message MUST have no owner. | this spec section 3; `SRV-015` | `ambre_server::routes::channels::tests::a_direct_message_has_no_space_and_no_owner` -- every member row is an editor; `ambre_server::routes::channels::tests::a_direct_message_with_an_owner_is_refused` -- a log that keeps an owner is refused | none | verified |
 | `MURMURE-967` | `INV` | The topic and the category of a private channel MUST live in its `meta` alone. | this spec section 3; `MURMURE-050`; `ZK-001` | `ambre_murmure::logic::channel_tests::a_private_channel_holds_its_topic_and_its_category_for_its_members` -- another member reads both, a clear removes both, and a public channel or a direct message takes neither; `ambre_murmure::logic::delta::binary::tests::the_writes_of_an_honest_member_pass` -- a member writes both | none | verified |
 | `MURMURE-264` | `INV` | The relay MUST keep the key links of a channel under its `meta` document, where they serve every document of the channel. | this spec section 3; `SYNC-117` | `ambre_server::routes::channels::tests::a_channel_link_is_kept_under_meta_and_served_for_a_segment` -- database tier | none | verified |
+| `MURMURE-981` | `OBS` | A member whose page shows a channel another member puts in the trash MUST read that an owner can restore it. | this spec section 3; `MURMURE-465` | `ambre_app::shell::murmure_regions::the_page_of_a_deleted_channel_says_who_brings_it_back` -- wasm tier: the page goes with the next channel, and a departure shows none | none | verified |
 | `MURMURE-333` | `OBS` | An archived channel MUST show as archived, with no composer. | this spec section 3 | not built | unbuilt -- lands with the `Archived channels` Story (`ambre-roadmap.md` E5) | unimplemented |
 
 ### 1.2 Create a private channel
@@ -145,7 +146,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotation costs one close and one wrap per remaining member.
 * **Boundary.** the relay learns the members of each channel, which `ambre-spec-zero-knowledge.md`
   accepts as the membership graph. The name of a direct message is sealed in `meta`.
-* **Verification.** 52 `verified`, 15 `unimplemented`. The relay holds a private channel, its leave,
+* **Verification.** 53 `verified`, 15 `unimplemented`. The relay holds a private channel, its leave,
   its delete and its key links. A client creates, deletes and leaves one, and learns its user's
   channels. A direct message opens, is reused and takes a name; an invite opens a channel, and
   announces a third member. A rotation closes the active segment and locks the ones it leaves;
@@ -282,8 +283,8 @@ it could do by refusing it outright.
 
 **A deleted channel waits in the trash.** It waits as a document does, and an owner restores it
 (`ambre-spec-server.md` section 3, the trash). Its erasure takes every document, file, member row
-and cursor (`MURMURE-243`). The last owner of a private channel hands the role on before leaving
-while other members stay (`MURMURE-257`). The last member of a private
+and cursor (`MURMURE-243`). The last owner of a private channel names the next one before leaving
+while other members stay (`MURMURE-257`, `SYNC-418`). The last member of a private
 channel leaves in the same transaction that deletes it, so no channel is left without a member.
 
 **Each client drops a deleted channel.** The owner's client drops the channel, its documents and
@@ -346,7 +347,8 @@ who writes its key into the catalogue.
 | message on a member's name | the existing direct message, or a new one |
 | rename on a direct message | a name for every member, or none |
 | invite into a channel | the invitee joins, with the history since the latest boundary |
-| leave a channel | the channel leaves the sidebar, and a private one rotates its key |
+| leave a channel, from its menu | the channel leaves the sidebar, and a private one asks first and rotates its key (`MURMURE-979`, `SYNC-418`) |
+| delete a channel, from its menu | for an owner: the channel goes to the trash, and a toast takes it back (`SYNC-421`) |
 | Accept on a request row | the row goes, and the direct message joins the sidebar |
 | Decline on a request row | the row goes, and the direct message never lists |
 

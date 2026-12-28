@@ -465,7 +465,7 @@ impl Conversations {
                 }
                 changed
             }
-            MurmureEvent::Left => {
+            MurmureEvent::Left | MurmureEvent::Trashed => {
                 self.channels.remove(&channel_id);
                 self.first_unread
                     .retain(|list, _| list.channel() != channel_id);

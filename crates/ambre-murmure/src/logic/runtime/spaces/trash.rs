@@ -198,9 +198,9 @@ impl<D> Runtime<D> {
         let meta = Id::<Meta>::from_document(document_id);
         if let Some(channel_id) = self.channel_held_by(meta) {
             self.leaving.remove(&channel_id);
-            self.channel_revoked(document_id);
+            self.lose_channel(document_id, crate::message::MurmureEvent::Trashed);
         }
-        self.space_revoked(document_id);
+        self.lose_space(document_id, crate::message::SpaceEvent::Trashed);
     }
 
     /// An owner restored a document. When it is a channel or a space, only a

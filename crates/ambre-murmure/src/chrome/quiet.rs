@@ -3,7 +3,7 @@
 //! settings, and none touches the membership of the channel.
 
 use super::MurmureRelay;
-use crate::message::{LogicCommand, SpaceCommand};
+use crate::message::LogicCommand;
 use ambre_bus::ChannelPlace;
 use ambre_chrome::Show;
 use ambre_client_core::{ChannelVisibility, Muting, NotifyLevel, SettingChange};
@@ -37,7 +37,7 @@ pub fn ChannelQuiet(
             .map(|channel| relay.sidebar.with(|s| s.prefs().visibility(channel)))
             .unwrap_or_default()
     });
-    let asking = RwSignal::new(None::<Id<Channel>>);
+    let asking = relay.hiding;
     let mute = move |()| {
         let Some(channel) = shown.get_untracked() else {
             return;
@@ -147,16 +147,13 @@ fn HideConfirm(
         }
     };
     let leave = move |_| {
-        let (Some(channel), Some(space_id)) = (asking.get_untracked(), space()) else {
+        let Some(channel) = asking.get_untracked() else {
             return;
         };
         asking.set(None);
-        send.run(LogicCommand::Space {
-            space_id,
-            command: SpaceCommand::LeaveChannel {
-                channel_id: channel,
-            },
-        });
+        if let Some(command) = relay.ask_to_leave(channel) {
+            send.run(command);
+        }
     };
     view! {
         <ambre_chrome::Dialog

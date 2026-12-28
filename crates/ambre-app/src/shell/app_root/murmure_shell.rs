@@ -69,7 +69,7 @@ pub(crate) fn MurmureShell(
     let call_phase = Signal::from(crate::call::phase());
     view! {
         <AppShell
-            focus=Signal::derive(move || ambre_murmure::chrome::focus_of(pane.get()))
+            focus=Signal::derive(move || relay.focus())
             panel_open=Signal::derive(move || ambre_murmure::chrome::panel_open(pane.get()))
             sidebar_open=sidebar_open
         >
@@ -104,6 +104,7 @@ pub(crate) fn MurmureShell(
                 <super::super::composer_bar::CapLine relay=relay />
                 <SpaceReady relay=relay />
                 <ChannelReady relay=relay />
+                <GonePage relay=relay />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
                 <Show
@@ -124,6 +125,10 @@ pub(crate) fn MurmureShell(
                 </Show>
             </Panel>
         </AppShell>
+        // Outside the header and the sidebar, which a phone hides in turn.
+        {on_setting.map(|on_setting| view! {
+            <ChannelMenu relay=relay send=send on_setting=on_setting />
+        })}
         // The screen that creates or joins a space, outside the sidebar a phone hides.
         <SpaceScreen
             relay=relay

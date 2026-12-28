@@ -5,6 +5,18 @@ key	category	note
 ambre-app | src/account.rs | crate::account | KeysSignals::has_form() | ret | bool	generic	predicate result
 ambre-app | src/account.rs | crate::account | ReclaimLine::text() | ret | &'static str	free-text	the words of one line of the reclaim notice, which a person reads and no code matches back
 ambre-app | src/chrome_status.rs | crate::chrome_status | ChromeStatus::loads() | ret | bool	generic	predicate result
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | Ask::DeleteDocument.name | field | String	free-text	the name of the place in the trash request, which the toast shows
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | Ask::TellDeleted.name | field | String	free-text	the name of the deleted channel, which the toast shows
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | Departure.name | field | String	free-text	the name of the place, which the question shows
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | Msg::DeletePressed.name | field | String	free-text	the name of the channel, for the toast
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | Msg::LeavePressed.name | field | String	free-text	the name of the place, for the question
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | State.deletes | field | Vec<(Id<Channel>,String)>	free-text	the name of each channel whose delete is awaited, for its toast
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | State::confirmable() | ret | bool	generic	predicate result: whether the button of the question can act
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | State::leaves() | ret | bool	generic	predicate result: whether the departure from a channel waits for its answer
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | State::name() | ret | &str	free-text	the name of the place, which the question shows
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | State::take_delete() | ret | Option<String>	free-text	the name of the channel whose delete ended, for its toast
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | State::tells() | ret | bool	generic	predicate result: whether the dialog tells the failure itself
+ambre-app | src/departure_form_state.rs | crate::departure_form_state | is_public() | ret | bool	generic	predicate result: whether a channel is left with no question
 ambre-app | src/doc_list.rs | crate::doc_list | ListView::keeps() | ret | bool	generic	predicate result: whether a document shows in a view
 ambre-app | src/doc_list.rs | crate::doc_list | Marked.after | field | &'a str	free-text	the part of a decrypted name after the match a person reads, sliced from the name
 ambre-app | src/doc_list.rs | crate::doc_list | Marked.before | field | &'a str	free-text	the part of a decrypted name before the match a person reads, sliced from the name
@@ -25,6 +37,7 @@ ambre-app | src/home/screen.rs | crate::home::screen | purpose() | ret | &'stati
 ambre-app | src/home/trash.rs | crate::home::trash | Told::AtOnce.0 | field | &'static str	foreign-api	the ARIA role the DOM takes, a literal at each call
 ambre-app | src/home/trash.rs | crate::home::trash | button(class) | param | &'static str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
 ambre-app | src/home/trash.rs | crate::home::trash | button(words) | param | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/home/trash.rs | crate::home::trash | offer_undo(text) | param | String	free-text	the words of a toast
 ambre-app | src/home/trash.rs | crate::home::trash | plain(class) | param | &'static str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
 ambre-app | src/home/trash.rs | crate::home::trash | plain(tag) | param | &'static str	foreign-api	the HTML tag the DOM creates, a literal at each call
 ambre-app | src/home/trash.rs | crate::home::trash | restore_words() | ret | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
@@ -89,6 +102,7 @@ ambre-app | src/people_form_state.rs | crate::people_form_state | Msg::Typed.0 |
 ambre-app | src/people_form_state.rs | crate::people_form_state | State.address | field | String	free-text	the text of the address field while a person types it; the Email is built from it at the submit
 ambre-app | src/people_form_state.rs | crate::people_form_state | State::address() | ret | &str	free-text	the text of the address field, which the input shows
 ambre-app | src/people_form_state.rs | crate::people_form_state | State::inviting() | ret | bool	generic	predicate result: whether the key of an invitee is awaited
+ambre-app | src/people_form_state.rs | crate::people_form_state | State::leaves() | ret | bool	generic	predicate result: whether a row offers its departure
 ambre-app | src/people_form_state.rs | crate::people_form_state | State::tells() | ret | bool	generic	predicate result: whether the dialog tells the failure itself
 ambre-app | src/people_form_state.rs | crate::people_form_state | State::waits_for() | ret | bool	generic	predicate result: whether a change of the member is awaited
 ambre-app | src/push.rs | crate::push | WORKER_PATH | const | &str	foreign-api	the address of the service worker script, which one register call alone reads
@@ -122,8 +136,16 @@ ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuse
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses_gone() | ret | bool	generic	predicate result: whether the page of a deleted document stops the command
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses_read_only() | ret | bool	generic	predicate result: whether the page of a reader stops the command
 ambre-app | src/shell/commands.rs | crate::shell::commands | read_only_words() | ret | &'static str	free-text	the words of a notice, which a person reads
-ambre-app | src/shell/people.rs | crate::shell::people | DepartureConfirm(space_name) | param | Callback<Id<Space>,String>	free-text	the callable that answers the name of a space, which a person reads
+ambre-app | src/shell/departure.rs | crate::shell::departure | Departures::hear() | ret | bool	generic	predicate result: whether the dialog tells the event itself
+ambre-app | src/shell/departure.rs | crate::shell::departure | Departures::leave_document(name) | param | String	free-text	the name of the document, for the question
+ambre-app | src/shell/departure.rs | crate::shell::departure | Departures::trash(name) | param | &str	free-text	the name of the place, for the toast
+ambre-app | src/shell/departure.rs | crate::shell::departure | Words.act | field | String	free-text	the words of the button of a question
+ambre-app | src/shell/departure.rs | crate::shell::departure | Words.first | field | String	free-text	the first words of a question
+ambre-app | src/shell/departure.rs | crate::shell::departure | Words.last | field | &'static str	free-text	the last words of a question
+ambre-app | src/shell/departure.rs | crate::shell::departure | title_of() | ret | String	free-text	the title of a question
+ambre-app | src/shell/departure.rs | crate::shell::departure | trouble_words() | ret | String	free-text	the words of a failure
 ambre-app | src/shell/people.rs | crate::shell::people | PeopleDialog(space_name) | param | Callback<Id<Space>,String>	free-text	the callable that answers the name of a space, which a person reads
+ambre-app | src/shell/people.rs | crate::shell::people | RemovalConfirm(space_name) | param | Callback<Id<Space>,String>	free-text	the name of a space, which the question shows
 ambre-app | src/shell/people.rs | crate::shell::people | invite_trouble() | ret | Option<String>	free-text	the words under the address field, which a person reads
 ambre-app | src/shell/people.rs | crate::shell::people | role_word() | ret | &'static str	free-text	the word of a role, which a person reads
 ambre-app | src/shell/people.rs | crate::shell::people | trouble_words() | ret | Option<String>	free-text	the words under the list, which a person reads
@@ -480,6 +502,8 @@ ambre-docx | src/write/styles.rs | crate::write::styles | role_style(written) | 
 ambre-docx | src/write/styles.rs | crate::write::styles | taken_ids() | ret | BTreeSet<String>	foreign-api	a style id as the file spells it, which the writer names back
 ambre-docx | src/write/styles.rs | crate::write::styles | alignment_value() | ret | &'static str	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/bands.rs | crate::bands | chain(id) | param | Option<&str>	foreign-api	the style id a paragraph names, as the file spells it, matched against WordStyle.id
+ambre-murmure | src/chrome/channel_menu.rs | crate::chrome::channel_menu | MurmureRelay::has_menu() | ret | bool	generic	predicate result: whether a channel opens a menu
+ambre-murmure | src/chrome/channel_menu.rs | crate::chrome::channel_menu | MurmureRelay::words_of() | ret | String	free-text	the name of a channel with its mark, for a question
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | MemberRow.choose | field | Option<(Callback<()>,&'static str)>	free-text	the verb of the row, titled on its button
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | Watching::of(here) | param | bool	generic	predicate result, whether the set of the watchers holds the member
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | claim_words() | ret | (String,String)	free-text	the sentence a person reads: its first words, then the rest
@@ -519,6 +543,13 @@ ambre-murmure | src/ui/channel_form_state.rs | crate::ui::channel_form_state | S
 ambre-murmure | src/ui/channel_members_form_state.rs | crate::ui::channel_members_form_state | Msg::QueryTyped.0 | field | String	free-text	the text of the filter as the DOM hands it
 ambre-murmure | src/ui/channel_members_form_state.rs | crate::ui::channel_members_form_state | State.query | field | String	free-text	the words of the filter, which never leave the page
 ambre-murmure | src/ui/channel_members_form_state.rs | crate::ui::channel_members_form_state | State::query() | ret | &str	free-text	the words of the filter, drawn back in its field
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Gone::Channel.name | field | String	free-text	the name of the deleted channel, which the page shows
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Gone::Channel.space | field | String	free-text	the name of its space, which the page shows
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Gone::Space.name | field | String	free-text	the name of the deleted space, which the page shows
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::DeleteChannel.name | field | String	free-text	the name of the channel, for the toast
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::DeleteSpace.name | field | String	free-text	the name of the space, for the toast
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveChannel.name | field | String	free-text	the name of the channel, for the question
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveSpace.name | field | String	free-text	the name of the space, for the question
 ambre-odt | src/package.rs | crate::package | <PackagePictures<'_,'_> as read::Pictures>::picture(path) | param | &str	foreign-api	a part path of the OpenDocument package, as the file spells it
 ambre-odt | src/error.rs | crate::error | OdtError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
 ambre-odt | src/package.rs | crate::package | part_name(name) | param | &str	foreign-api	a part path of the OpenDocument package, as the file spells it
@@ -1598,8 +1629,6 @@ ambre-crdt | src/operations.rs | crate::operations | Piece.deps | field | Vec<St
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | registry_entry() | ret | Option<Vec<u8>>	generic	generic byte/text API or codec
 ambre-crdt | src/operations.rs | crate::operations | same_operations() | ret | Option<bool>	generic	generic byte/text API or codec
 ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::apply_space_remote() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::hand_off_before_leave() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::handed_off() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_document_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::space_document_ready() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::space_members_changed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode

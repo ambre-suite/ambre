@@ -42,15 +42,6 @@ pub(crate) enum Listing {
     Failed,
 }
 
-/// A departure the user must confirm.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Departure {
-    /// This member is removed.
-    Remove(Id<User>),
-    /// The user leaves the document.
-    Leave,
-}
-
 /// What did not happen, told in the dialog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Trouble {
@@ -75,8 +66,6 @@ pub(crate) enum RowRight {
     ChangeOwnRole,
     /// Nothing: a place keeps one owner, and the user is the only one.
     OnlyOwner,
-    /// Leave the document.
-    Leave,
 }
 
 /// How an address with no `@` reads.
@@ -106,7 +95,8 @@ pub(crate) struct State {
     latest: Option<Seq<Request>>,
     rows: Vec<MemberInfo>,
     changes: Vec<(Seq<Request>, Change)>,
-    departure: Option<Departure>,
+    /// The member whose removal waits for its confirmation.
+    removal: Option<Id<User>>,
     trouble: Option<Trouble>,
     /// The address typed.
     address: String,
@@ -128,7 +118,7 @@ impl Default for State {
             latest: None,
             rows: Vec::new(),
             changes: Vec::new(),
-            departure: None,
+            removal: None,
             trouble: None,
             address: String::new(),
             grant: Role::Editor,
@@ -183,8 +173,6 @@ pub(crate) enum Msg {
     },
     /// The removal of `user` was pressed on their row.
     RemovePressed(Id<User>),
-    /// Leave was pressed on the user's own row.
-    LeavePressed,
     /// The departure was confirmed.
     Confirmed { request: Seq<Request> },
     /// The departure was cancelled.
@@ -250,11 +238,6 @@ pub(crate) enum Ask {
     Remove {
         document_id: Id<Document>,
         user: Id<User>,
-        request: Seq<Request>,
-    },
-    /// Leave the document.
-    Leave {
-        document_id: Id<Document>,
         request: Seq<Request>,
     },
 }
@@ -337,40 +320,24 @@ impl State {
             }
             Msg::RemovePressed(user) => {
                 if self.right_on(user) == RowRight::Manage && !self.waits_for(user) {
-                    self.departure = Some(Departure::Remove(user));
-                }
-            }
-            Msg::LeavePressed => {
-                if self
-                    .me
-                    .is_some_and(|me| self.right_on(me) == RowRight::Leave)
-                {
-                    self.departure = Some(Departure::Leave);
+                    self.removal = Some(user);
                 }
             }
             Msg::Confirmed { request } => {
                 let document_id = self.place?.document_id();
                 self.trouble = None;
                 // The rows may have changed under the question.
-                match self.departure.take()? {
-                    Departure::Leave if self.right_on(self.me?) == RowRight::Leave => {
-                        return Some(Ask::Leave {
-                            document_id,
-                            request,
-                        });
-                    }
-                    Departure::Remove(user) if self.right_on(user) == RowRight::Manage => {
-                        self.changes.push((request, Change::Removal(user)));
-                        return Some(Ask::Remove {
-                            document_id,
-                            user,
-                            request,
-                        });
-                    }
-                    Departure::Leave | Departure::Remove(_) => {}
+                let user = self.removal.take()?;
+                if self.right_on(user) == RowRight::Manage {
+                    self.changes.push((request, Change::Removal(user)));
+                    return Some(Ask::Remove {
+                        document_id,
+                        user,
+                        request,
+                    });
                 }
             }
-            Msg::Cancelled => self.departure = None,
+            Msg::Cancelled => self.removal = None,
         }
         None
     }
@@ -469,8 +436,9 @@ impl State {
         self.rows.iter().find(|m| m.user_id == user)
     }
 
-    pub(crate) fn departure(&self) -> Option<Departure> {
-        self.departure
+    /// The member whose removal waits for its confirmation.
+    pub(crate) fn removal(&self) -> Option<Id<User>> {
+        self.removal
     }
 
     pub(crate) fn trouble(&self) -> Option<Trouble> {
@@ -533,10 +501,16 @@ impl State {
                     RowRight::OnlyOwner
                 }
             }
-            // A space is left from its own menu, with its channels.
-            (Some(_), true) if matches!(self.place, Some(Place::Document(_))) => RowRight::Leave,
             _ => RowRight::Read,
         }
+    }
+
+    /// Whether the row of `user` offers to leave: the user's own, on a
+    /// document. A space is left from its own menu, with its channels.
+    pub(crate) fn leaves(&self, user: Id<User>) -> bool {
+        self.me == Some(user)
+            && self.my_role().is_some()
+            && matches!(self.place, Some(Place::Document(_)))
     }
 
     /// The roles an invite of this user can grant, none for one who invites
@@ -553,6 +527,7 @@ impl State {
     }
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "people_form_state_tests.rs"]
 mod tests;

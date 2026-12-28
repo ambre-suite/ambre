@@ -8,6 +8,7 @@
 
 use ambre_bus::{SpaceColour, SpaceMark};
 use ambre_chrome::Show;
+use ambre_core::id::{Id, Space};
 use ambre_core::index::Pos;
 use ambre_core::{Authored, Instant, StaticKey};
 use leptos::prelude::*;
@@ -16,6 +17,7 @@ use super::MurmureRelay;
 use super::new_channel::open_label;
 use crate::message::LogicCommand;
 use crate::ui::channel_form_state::Reach;
+use crate::ui::channel_menu::Parting;
 use crate::ui::commands::SHOW_SPACE;
 use crate::ui::space_screen::{
     JoinOutcome, JoinRefusal, LinkReading, PendingJoin, SpaceDraft, held_in, join_fragment,
@@ -85,6 +87,11 @@ pub fn SpaceList(relay: MurmureRelay) -> impl IntoView {
         relay
             .people
             .set(head_shown.with_untracked(|h| h.as_ref().map(|h| h.space)));
+    };
+    let part = move |ask: fn(Id<Space>, String) -> Parting| {
+        if let Some(head) = head_shown.get_untracked() {
+            relay.parting.set(Some(ask(head.space, head_name(&head))));
+        }
     };
     let button = move || {
         let (mark, name) = head_shown.get().map_or_else(
@@ -220,6 +227,29 @@ pub fn SpaceList(relay: MurmureRelay) -> impl IntoView {
                             >
                                 <span class="murmure-i-plus" aria-hidden="true"></span>
                                 {ambre_commands::tr!("Invite people")}
+                            </button>
+                        </Show>
+                        <Show when=move || head_shown.with(|h| h.as_ref().is_some_and(|h| h.role.is_some()))>
+                            <button
+                                r#type="button"
+                                role="menuitem"
+                                class="murmure-space-leave-item"
+                                aria-haspopup="dialog"
+                                on:click=move |_| part(|space, name| Parting::LeaveSpace { space, name })
+                            >
+                                <span class="murmure-i-leave" aria-hidden="true"></span>
+                                {ambre_commands::tr!("Leave the space...")}
+                            </button>
+                        </Show>
+                        <Show when=owns>
+                            <button
+                                r#type="button"
+                                role="menuitem"
+                                class="murmure-space-delete-item"
+                                on:click=move |_| part(|space, name| Parting::DeleteSpace { space, name })
+                            >
+                                <span class="murmure-i-trash" aria-hidden="true"></span>
+                                {ambre_commands::tr!("Delete the space")}
                             </button>
                         </Show>
                         <button

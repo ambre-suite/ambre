@@ -102,6 +102,17 @@ pub enum ChannelPlace {
     Direct,
 }
 
+impl ChannelPlace {
+    /// The space that holds the channel, none for a direct message.
+    #[must_use]
+    pub const fn space(self) -> Option<Id<Space>> {
+        match self {
+            Self::Public(space) | Self::Private(space) => Some(space),
+            Self::Direct => None,
+        }
+    }
+}
+
 /// One channel the user is a member of, answering
 /// [`LogicCommand::ListMemberChannels`](crate::LogicCommand::ListMemberChannels).
 /// Learning of it opens nothing (`MURMURE-475`).

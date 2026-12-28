@@ -54,23 +54,7 @@ fn follow(state: HomeState, toasts: Toasts, to_logic: &ShellOutbox, next: Follow
             let _ = send(state.trash, to_logic, Ask::Trash(TrashAct::List));
         }
         Follow::Deleted { document_id, text } => {
-            let to_logic = StoredValue::new_local(to_logic.clone());
-            let toast = toasts.raise_with_action(
-                ToastKind::Info,
-                text,
-                ToastAction {
-                    label: ambre_chrome::commands::tr!("Undo").to_owned(),
-                    run: Callback::new(move |()| {
-                        to_logic.with_value(|outbox| {
-                            let back = TrashAct::Restore(document_id);
-                            let _ = send(state.trash, outbox, Ask::Trash(back));
-                        });
-                    }),
-                },
-            );
-            state
-                .trash
-                .update_untracked(|t| t.offers(document_id, toast));
+            offer_undo(state, toasts, to_logic, document_id, text);
         }
         Follow::Copied {
             document_id,
@@ -90,6 +74,34 @@ fn follow(state: HomeState, toasts: Toasts, to_logic: &ShellOutbox, next: Follow
         )),
         Follow::NotCopied(text) => toasts.warning(text),
     }
+}
+
+/// Say `text` of `document_id`, which went to the trash, beside the one press
+/// that takes it back.
+pub(crate) fn offer_undo(
+    state: HomeState,
+    toasts: Toasts,
+    to_logic: &ShellOutbox,
+    document_id: Id<Document>,
+    text: String,
+) {
+    let to_logic = StoredValue::new_local(to_logic.clone());
+    let toast = toasts.raise_with_action(
+        ToastKind::Info,
+        text,
+        ToastAction {
+            label: ambre_chrome::commands::tr!("Undo").to_owned(),
+            run: Callback::new(move |()| {
+                to_logic.with_value(|outbox| {
+                    let back = TrashAct::Restore(document_id);
+                    let _ = send(state.trash, outbox, Ask::Trash(back));
+                });
+            }),
+        },
+    );
+    state
+        .trash
+        .update_untracked(|t| t.offers(document_id, toast));
 }
 
 impl Rows {

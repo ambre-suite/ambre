@@ -12,9 +12,9 @@ use crate::{
 use ambre_bus::{Authored, DirectAnswer, Instant};
 use ambre_chrome::Show;
 use ambre_core::StaticKey;
-use ambre_core::Validated;
 use ambre_core::id::{Channel, Id, Space, User};
 use ambre_core::index::Pos;
+use ambre_core::{Css, Px, Validated};
 use leptos::prelude::*;
 
 /// The channel list of the sidebar, one section per group (`MURMURE-163`,
@@ -494,6 +494,16 @@ fn entry_view(
                 on:click=move |_| {
                     if let Some(command) = relay.select(channel) {
                         send.run(command);
+                    }
+                }
+                on:contextmenu=move |ev| {
+                    if untrack(|| relay.has_menu(channel)) {
+                        ev.prevent_default();
+                        relay.channel_menu.set(Some(super::ChannelMenuAt {
+                            channel,
+                            top: Px::<Css>::new(ev.client_y() as f32),
+                            left: Px::<Css>::new(ev.client_x() as f32),
+                        }));
                     }
                 }
             >

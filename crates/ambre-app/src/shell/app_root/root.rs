@@ -237,6 +237,30 @@ pub(crate) fn AppRoot() -> impl IntoView {
         }
     });
 
+    // A departure asks its question in one dialog, whatever the page. The share
+    // dialog of a document sends it here, and so do the menus of Murmure.
+    let departures = super::super::Departures::new(home, toasts, to_logic.clone());
+    let leave_document = Callback::new(move |()| {
+        let Some(Place::Document(here)) = place.get_untracked() else {
+            return;
+        };
+        let name = docs.with_untracked(|docs| {
+            let held = docs.iter().find(|d| d.document_id == here);
+            held.and_then(|d| d.name.as_ref())
+                .map(|name| name.as_str().trim().to_owned())
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| ambre_chrome::commands::tr!("this document").to_owned())
+        });
+        share_open.set(ambre_chrome::Openness::Closed);
+        departures.leave_document(here, name, me.get_untracked());
+    });
+    Effect::new(move |_| {
+        if let Some(parting) = murmure_relay.parting.get() {
+            murmure_relay.parting.set(None);
+            departures.part(parting, me.get_untracked());
+        }
+    });
+
     // Follow the outbound half of a link the board handed back (`toile-links`).
     // The board decided; this only performs, which is why nothing here reads a
     // target or writes one.
@@ -1077,10 +1101,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
             place=place
             space_name=Callback::new(move |space| murmure_relay.space_name(space))
             me=me
+            on_leave=leave_document
             bare=bare_name
             link=invite_link
             on_close=Callback::new(move |()| murmure_relay.people.set(None))
             send=people_send
+        />
+
+        <super::super::departure::DepartureDialog
+            state=home.departure
+            tell=Callback::new(move |msg| departures.tell(msg))
         />
 
         // Toile's choosers: a web embed, a document embed and a link. The

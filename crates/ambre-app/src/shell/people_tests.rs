@@ -32,6 +32,8 @@ struct Shown {
     people: RwSignal<State>,
     open: RwSignal<Openness>,
     sent: RwSignal<Vec<LogicCommand>>,
+    /// How many times the row asked to leave.
+    leaves: RwSignal<u32>,
 }
 
 impl Shown {
@@ -46,6 +48,7 @@ impl Shown {
             RwSignal::new(Openness::Closed),
             RwSignal::new(Vec::new()),
         );
+        let leaves = RwSignal::new(0);
         StoredValue::new_local(mount_to(target, move || {
             view! {
                 <PeopleDialog
@@ -57,6 +60,7 @@ impl Shown {
                     bare=Signal::stored(BareName::Address)
                     link=RwSignal::new(None)
                     on_close=Callback::new(|()| {})
+                    on_leave=Callback::new(move |()| leaves.update(|n| *n += 1))
                     send=Callback::new(move |command| {
                         sent.update(|all| all.push(command));
                         SendOutcome::Sent
@@ -71,6 +75,7 @@ impl Shown {
             people,
             open,
             sent,
+            leaves,
         }
     }
 
@@ -190,41 +195,22 @@ fn shared() -> Place {
     Place::Document(Id::<Document>::from_bytes([8; 16]))
 }
 
-/// `SYNC-141`: an editor leaves from their own row, after a confirmation,
-/// and the one command sent is the departure from this document.
+/// `SYNC-141`: an editor and an owner leave a document from
+/// their own row alone. The press sends nothing: the question of the
+/// departure has its own dialog.
 #[wasm_bindgen_test]
-async fn a_member_who_does_not_own_the_document_leaves_it_from_their_row() {
-    let shown = Shown::with(
-        shared(),
-        2,
-        vec![member(1, Role::Owner), member(2, Role::Editor)],
-    )
-    .await;
-    assert_eq!(shown.count(".ambre-share-revoke"), 0, "no owner");
-    shown.click(".ambre-share-leave").await;
-    assert!(shown.take().is_empty(), "one press sends nothing");
-    shown.click(".ambre-share-confirm").await;
-    let (_, asked) = shown.asked();
-    assert!(
-        matches!(asked, RestCommand::LeaveDocument { document_id } if document_id == shared().document_id()),
-        "{asked:?}"
-    );
-    shown.end().await;
-}
-
-/// `SYNC-142`: an owner's own row offers no departure and no removal.
-#[wasm_bindgen_test]
-async fn an_owner_is_offered_no_departure() {
-    let shown = Shown::with(
-        shared(),
-        1,
-        vec![member(1, Role::Owner), member(2, Role::Editor)],
-    )
-    .await;
-    assert_eq!(shown.count(".ambre-share-leave"), 0);
-    assert_eq!(shown.count("li:nth-child(1) button"), 0);
-    assert_eq!(shown.count(".ambre-share-revoke"), 1);
-    shown.end().await;
+async fn a_member_leaves_the_document_from_their_own_row() {
+    for me in [1, 2] {
+        let members = vec![member(1, Role::Owner), member(2, Role::Editor)];
+        let shown = Shown::with(shared(), me, members).await;
+        assert_eq!(shown.count(".ambre-share-leave"), 1);
+        shown
+            .click(&format!("li:nth-child({me}) .ambre-share-leave"))
+            .await;
+        assert_eq!(shown.leaves.get_untracked(), 1);
+        assert!(shown.take().is_empty());
+        shown.end().await;
+    }
 }
 
 /// `SYNC-392`, `SYNC-410`: a role picked on the row of a member asks for

@@ -8,13 +8,15 @@ use ambre_bus::{
     Authored, ChannelActivity, ChannelName, ChannelPlace, DirectPeers, Instant, MemberChannel,
     Mentions, Unread,
 };
+use ambre_core::Visibility;
 use ambre_core::id::{Category, Channel, Id, Message, Segment, Space, User};
 use ambre_murmure::chrome::MurmureRelay;
 use ambre_murmure::message::{
     CatalogueEntry, CategoryView, ChannelMatches, MemberView, MessageView, Presence, SearchMatch,
     SpaceCommand, SpaceEvent,
 };
-use ambre_murmure::message::{LogicCommand, UiEvent};
+use ambre_murmure::message::{LogicCommand, MurmureEvent, UiEvent};
+use ambre_murmure::ui::channel_menu::Parting;
 use ambre_murmure::{MessageRef, MurmurePane};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
@@ -110,10 +112,14 @@ impl Frame {
         let invite_link = RwSignal::new(None);
         let window = frame.content_window().unwrap();
         let handle = mount_to(inner.body().unwrap(), move || {
+            // Leptos mounts under an element of its own realm alone, and the body
+            // of a frame is not one.
             view! {
-                <MurmureShell relay=relay send=send on_command=Callback::new(|_| {}) invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone() channel_prefs=Signal::from(prefs) on_setting=on_setting>
-                    <span class="title">"Ambre"</span>
-                </MurmureShell>
+                <div style="display:contents">
+                    <MurmureShell relay=relay send=send on_command=Callback::new(|_| {}) invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone() channel_prefs=Signal::from(prefs) on_setting=on_setting>
+                        <span class="title">"Ambre"</span>
+                    </MurmureShell>
+                </div>
             }
         });
         leptos::task::tick().await;
@@ -5530,15 +5536,217 @@ async fn the_hide_control_asks_first_and_offers_to_leave() {
 
     frame.click(".murmure-hide-toggle").await;
     frame.click(".murmure-hide-leave").await;
-    let sent = frame.sent.get_untracked();
+    assert_eq!(
+        frame.relay.parting.get_untracked(),
+        Some(acme.leaves_sales()),
+        "the shell leaves it"
+    );
+}
+
+fn name(text: &str) -> ambre_core::Validated<ambre_core::Name> {
+    ambre_core::Validated::<ambre_core::Name>::parse(text).unwrap()
+}
+
+impl Acme {
+    fn leaves_sales(&self) -> Parting {
+        Parting::LeaveChannel {
+            channel: self.sales,
+            space: self.space,
+            visibility: Visibility::Public,
+            name: "#sales".to_owned(),
+        }
+    }
+}
+
+impl Frame {
+    /// Opens the menu of `name` with a right click on its row.
+    async fn right_click(&self, name: &str) {
+        let init = web_sys::MouseEventInit::new();
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        init.set_client_x(40);
+        init.set_client_y(HEIGHT as i32 - 10);
+        let event =
+            web_sys::MouseEvent::new_with_mouse_event_init_dict("contextmenu", &init).unwrap();
+        let shown = self.entry(name).dispatch_event(&event).unwrap();
+        assert!(!shown, "the menu of the browser stays away");
+        leptos::task::tick().await;
+        leptos::task::tick().await;
+    }
+
+    fn acts(&self) -> Vec<String> {
+        self.texts(".murmure-channel-act")
+    }
+}
+
+/// `MURMURE-979`: the name in the header opens the menu of a channel, and so
+/// does a right click on a row. Each offers what the user may do there: an
+/// owner of the space deletes a public channel, and nobody leaves a direct
+/// message from it.
+#[wasm_bindgen_test]
+async fn the_menu_of_a_channel_opens_from_its_name_and_its_row() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.relay.pane.set(MurmurePane::channel(acme.sales));
+    leptos::task::tick().await;
+    frame.click(".murmure-channel-menu-toggle").await;
+    leptos::task::tick().await;
+    assert_eq!(
+        frame.acts(),
+        ["Members", "Mute", "Hide", "Leave channel"],
+        "a viewer deletes nothing"
+    );
+    leptos::task::tick().await;
+    assert_eq!(
+        frame
+            .inner
+            .active_element()
+            .unwrap()
+            .get_attribute("data-act"),
+        Some("members".to_owned()),
+        "the keys reach the menu"
+    );
+    frame.click("[data-act=\"leave\"]").await;
+    assert_eq!(
+        frame.relay.parting.get_untracked(),
+        Some(acme.leaves_sales())
+    );
+    assert!(frame.query(".murmure-channel-menu").is_none());
+    assert_eq!(
+        frame.relay.pane.get_untracked().shown_channel(),
+        Some(acme.sales)
+    );
+
+    frame
+        .absorb(acme.catalogue_as(ambre_bus::Role::Owner))
+        .await;
+    frame.right_click("general").await;
+    assert_eq!(
+        frame.acts(),
+        ["Members", "Mute", "Hide", "Leave channel", "Delete channel"]
+    );
+    let menu = frame.query(".murmure-channel-menu").unwrap();
+    assert!(
+        menu.get_bounding_client_rect().bottom() <= f64::from(HEIGHT),
+        "the menu of the last row stays in the window"
+    );
+    frame.click("[data-act=\"delete\"]").await;
+    assert_eq!(
+        frame.relay.parting.get_untracked(),
+        Some(Parting::DeleteChannel {
+            channel: acme.general,
+            space: acme.space,
+            name: "#general".to_owned(),
+        })
+    );
+}
+
+/// `MURMURE-979`: a private channel opens before the question of its
+/// departure, since only an open channel lists its members.
+#[wasm_bindgen_test]
+async fn a_private_channel_opens_before_the_user_leaves_it() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame
+        .relay
+        .sidebar
+        .update(|s| s.set_name(acme.board, Some(name("board"))));
+    leptos::task::tick().await;
+    frame.right_click("board").await;
+    assert_eq!(
+        frame.acts(),
+        ["Members", "Mute", "Hide", "Leave channel..."],
+        "the owner of the space owns no private channel"
+    );
+    frame.click("[data-act=\"leave\"]").await;
     assert!(
         matches!(
-            sent.last(),
-            Some(LogicCommand::Space {
-                space_id,
-                command: SpaceCommand::LeaveChannel { channel_id },
-            }) if *space_id == acme.space && *channel_id == acme.sales
+            frame.relay.parting.get_untracked(),
+            Some(Parting::LeaveChannel { channel, visibility: Visibility::Private, .. })
+                if channel == acme.board
         ),
-        "{sent:?}"
+        "{:?}",
+        frame.relay.parting.get_untracked()
     );
+    assert_eq!(
+        frame.relay.pane.get_untracked().shown_channel(),
+        Some(acme.board)
+    );
+}
+
+/// `MURMURE-980`: the menu of the switcher leaves the space, and an owner
+/// deletes it there.
+#[wasm_bindgen_test]
+async fn the_switcher_leaves_the_space_and_an_owner_deletes_it() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.relay.pane.set(MurmurePane::channel(acme.sales));
+    leptos::task::tick().await;
+    frame.click(".murmure-space-button").await;
+    assert!(frame.query(".murmure-space-delete-item").is_none());
+    frame.click(".murmure-space-leave-item").await;
+    let (space, name) = (acme.space, "Acme".to_owned());
+    assert_eq!(
+        frame.relay.parting.get_untracked(),
+        Some(Parting::LeaveSpace {
+            space,
+            name: name.clone()
+        })
+    );
+    frame
+        .absorb(acme.catalogue_as(ambre_bus::Role::Owner))
+        .await;
+    frame.click(".murmure-space-button").await;
+    frame.click(".murmure-space-delete-item").await;
+    assert_eq!(
+        frame.relay.parting.get_untracked(),
+        Some(Parting::DeleteSpace { space, name })
+    );
+}
+
+/// `MURMURE-981`: a member who had a channel open reads that an owner deleted
+/// it, until they open another one. A member who left it reads nothing.
+#[wasm_bindgen_test]
+async fn the_page_of_a_deleted_channel_says_who_brings_it_back() {
+    let acme = Acme::new();
+    let trash_sales = async |frame: &Frame| {
+        frame.relay.pane.set(MurmurePane::channel(acme.sales));
+        leptos::task::tick().await;
+        frame
+            .absorb(UiEvent::Channel {
+                channel_id: acme.sales,
+                event: MurmureEvent::Trashed,
+            })
+            .await;
+        assert_eq!(
+            frame.texts(".murmure-gone :is(h2, p)"),
+            [
+                "The owner deleted #sales",
+                "It can come back for 30 days. Ask an owner of Acme."
+            ]
+        );
+    };
+    let frame = acme.frame().await;
+    trash_sales(&frame).await;
+    assert!(frame.width_of(".murmure-gone") > 0.0);
+    assert_eq!(frame.width_of(".murmure-gone-back"), 0.0, "the list shows");
+    frame.select("general").await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-gone").is_none());
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.general,
+            event: MurmureEvent::Left,
+        })
+        .await;
+    assert!(frame.query(".murmure-gone").is_none(), "a departure");
+
+    // A phone shows the page before the list it falls back to.
+    let phone = acme.frame_at(390).await;
+    trash_sales(&phone).await;
+    assert_eq!(phone.regions().await.shown(), (false, true, false));
+    phone.click(".murmure-gone-back").await;
+    leptos::task::tick().await;
+    assert!(phone.query(".murmure-gone").is_none());
+    assert_eq!(phone.regions().await.shown(), (true, false, false));
 }

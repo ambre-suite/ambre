@@ -27,6 +27,43 @@ async fn tap(page: &Page, selector: &str) {
     page.browser.perform(json!([drag(at, at, 0)])).await;
 }
 
+/// Creates the private channel `name` from the `+` of its group, and opens it.
+async fn create_private(page: &Page, name: &str) {
+    tap(
+        page,
+        ".murmure-section[data-group=\"private\"] .murmure-section-add",
+    )
+    .await;
+    tap(page, ".murmure-new-channel-field").await;
+    let mut keys: Vec<String> = name.chars().map(String::from).collect();
+    keys.push(ENTER.to_owned());
+    press(page, &keys.iter().map(String::as_str).collect::<Vec<_>>()).await;
+    open(page, name).await;
+}
+
+/// Invites the one other member of the space into the private channel `name`,
+/// and opens it on their page.
+async fn invite_into(owner: &Page, invited: &Page, name: &str) {
+    open(owner, name).await;
+    tap(owner, ".murmure-invite-toggle").await;
+    tap(owner, ".murmure-invite-picker .murmure-member-open").await;
+    // Its name opens under a key the log vouches for (`SYNC-291`), and their page
+    // walks that log at the first open. The entry has no name until then.
+    let entry = entry_js("Private channel");
+    let click = format!("const e = {entry}; if (!e) return false; e.click(); return true;");
+    invited
+        .browser
+        .wait_for("the channel they were invited into", &click, STEP)
+        .await;
+    open(invited, name).await;
+}
+
+/// Presses the act `act` in the menu that the name of the channel opens.
+async fn channel_act(page: &Page, act: &str) {
+    tap(page, ".murmure-channel-menu-toggle").await;
+    tap(page, &format!(".murmure-channel-act[data-act=\"{act}\"]")).await;
+}
+
 /// `MURMURE-969`, `MURMURE-971`, `MURMURE-972`: Ada creates a private channel
 /// from the `+` of the private group, and writes in it. Bob is a member of the
 /// space, and sees nothing of it. She invites him, and he reads what she wrote
@@ -44,20 +81,7 @@ async fn a_private_channel_shows_to_the_member_invited_alone() {
     space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
     open(&bob_page, "general").await;
 
-    tap(
-        &ada_page,
-        ".murmure-section[data-group=\"private\"] .murmure-section-add",
-    )
-    .await;
-    tap(&ada_page, ".murmure-new-channel-field").await;
-    let mut keys: Vec<String> = "budget".chars().map(String::from).collect();
-    keys.push(ENTER.to_owned());
-    press(
-        &ada_page,
-        &keys.iter().map(String::as_str).collect::<Vec<_>>(),
-    )
-    .await;
-    open(&ada_page, "budget").await;
+    create_private(&ada_page, "budget").await;
     tap(&ada_page, ".murmure-channel-ready .murmure-ready-invite").await;
     tap(&ada_page, ".murmure-invite-toggle").await;
     send(&ada_page, CHANNEL, "Before the invite").await;
@@ -87,18 +111,7 @@ async fn a_private_channel_shows_to_the_member_invited_alone() {
         "{told}"
     );
 
-    open(&ada_page, "budget").await;
-    tap(&ada_page, ".murmure-invite-toggle").await;
-    tap(&ada_page, ".murmure-invite-picker .murmure-member-open").await;
-    // Its name opens under a key the log vouches for (`SYNC-291`), and his page
-    // walks that log at the first open. The entry has no name until then.
-    let entry = entry_js("Private channel");
-    let click = format!("const e = {entry}; if (!e) return false; e.click(); return true;");
-    bob_page
-        .browser
-        .wait_for("the channel he was invited into", &click, STEP)
-        .await;
-    open(&bob_page, "budget").await;
+    invite_into(&ada_page, &bob_page, "budget").await;
     read_latest(&bob_page, CHANNEL, "Before the invite").await;
     send(&bob_page, CHANNEL, "Now I read it").await;
     read_latest(&ada_page, CHANNEL, "Now I read it").await;
@@ -116,4 +129,45 @@ async fn a_private_channel_shows_to_the_member_invited_alone() {
             )
             .await;
     }
+}
+
+/// `SYNC-418`, `SYNC-421`: Ada alone owns a private channel, and leaves it from
+/// its menu. The dialog has her name Bob, who reads on and owns the channel
+/// from then on. He deletes it, and the undo of the toast brings it back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_only_owner_names_the_next_one_who_deletes_and_restores_the_channel() {
+    let relay = Arc::new(Relay::start().await);
+    let (ada, bob) = (user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    open(&bob_page, "general").await;
+    create_private(&ada_page, "budget").await;
+    send(&ada_page, CHANNEL, "Before the leave").await;
+    invite_into(&ada_page, &bob_page, "budget").await;
+    read_latest(&bob_page, CHANNEL, "Before the leave").await;
+
+    channel_act(&ada_page, "leave").await;
+    tap(&ada_page, ".ambre-heir").await;
+    tap(&ada_page, ".ambre-departure-confirm").await;
+    let gone = format!("return !{};", entry_js("budget"));
+    ada_page
+        .browser
+        .wait_for("the channel left the sidebar of Ada", &gone, STEP)
+        .await;
+    send(&bob_page, CHANNEL, "I read on").await;
+
+    // His menu offers the delete once his page knows that he owns the channel.
+    channel_act(&bob_page, "delete").await;
+    bob_page
+        .browser
+        .wait_for("the channel out of the sidebar of Bob", &gone, STEP)
+        .await;
+    tap(&bob_page, ".ambre-toast button").await;
+    open(&bob_page, "budget").await;
+    read_latest(&bob_page, CHANNEL, "I read on").await;
 }

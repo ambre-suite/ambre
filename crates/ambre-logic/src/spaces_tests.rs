@@ -1019,8 +1019,8 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
     let shown = drain(&ui);
     assert!(shown.iter().any(|e| matches!(
         e,
-        UiEvent::Space { event: SpaceEvent::ChannelDeleted { channel_id: id }, .. }
-            if *id == channel_id
+        UiEvent::Space { event: SpaceEvent::ChannelDeleted { channel_id: id, meta: Some(m) }, .. }
+            if *id == channel_id && m.document_id() == meta
     )));
     let (_, catalogue) = last_catalogue(&shown).expect("the catalogue");
     let listed: Vec<Id<Channel>> = catalogue.iter().map(|e| e.channel_id).collect();
@@ -1282,7 +1282,7 @@ fn a_member_loses_what_an_owner_put_in_the_trash_and_finds_it_again() {
     }
     assert!(drain(&ui).iter().any(|e| matches!(
         e,
-        UiEvent::Channel { channel_id: id, event: ambre_murmure::message::MurmureEvent::Left }
+        UiEvent::Channel { channel_id: id, event: ambre_murmure::message::MurmureEvent::Trashed }
             if *id == channel_id
     )));
     state.handle_logic_event(told(meta, Restored));
@@ -1293,7 +1293,7 @@ fn a_member_loses_what_an_owner_put_in_the_trash_and_finds_it_again() {
     assert!(state.rt().space(space_id).is_none());
     assert!(drain(&ui).iter().any(|e| matches!(
         e,
-        UiEvent::Space { event: SpaceEvent::Left, space_id: s } if *s == space_id
+        UiEvent::Space { event: SpaceEvent::Trashed, space_id: s } if *s == space_id
     )));
 }
 
@@ -1331,7 +1331,7 @@ fn a_delete_ends_on_the_relays_notice() {
     let shown = drain(&ui);
     assert!(shown.iter().any(|e| matches!(
         e,
-        UiEvent::Space { event: SpaceEvent::ChannelDeleted { channel_id: id }, .. }
+        UiEvent::Space { event: SpaceEvent::ChannelDeleted { channel_id: id, .. }, .. }
             if *id == channel_id
     )));
     state.handle_logic_event(LogicEvent::ChannelDeleted { channel_id });
@@ -2373,111 +2373,27 @@ fn at(user_id: Id<User>, role: Role) -> MemberInfo {
     }
 }
 
-/// The leave of the last owner waits while the owner role passes to the
-/// first editor by identifier, then goes under the view's id. A refused
-/// hand-off fails that leave, which never left (the Murmure spaces spec).
+/// The Logic thread names no successor by itself: the leave of an only owner
+/// goes as the view asked it, and the relay refuses it. The dialog of the
+/// departure asks who comes next (the Murmure spaces spec).
 #[test]
-fn the_last_owner_hands_the_role_on_before_leaving() {
-    let (mut state, ui, sync) = harness();
+fn the_leave_of_an_only_owner_names_nobody_in_their_place() {
     let me = Id::<User>::from_bytes([5; 16]);
+    let other = Id::<User>::from_bytes([6; 16]);
+    let (mut state, ui, sync) = harness();
     state.set_user(me);
-    let (low, high, viewer) = (
-        Id::<User>::from_bytes([1; 16]),
-        Id::<User>::from_bytes([2; 16]),
-        Id::<User>::from_bytes([0; 16]),
-    );
-    let rows = vec![
-        at(me, Role::Owner),
-        at(high, Role::Editor),
-        at(low, Role::Editor),
-        at(viewer, Role::Viewer),
-    ];
-    let space_id = space_with(&mut state, &ui, &sync, rows);
-    let document_id = space_id.document_id();
+    let rows = vec![at(me, Role::Owner), at(other, Role::Editor)];
+    let document_id = space_with(&mut state, &ui, &sync, rows).document_id();
     let leave = ambre_bus::next_request();
     state.handle_logic_command(LogicCommand::Rest {
         id: leave,
         cmd: RestCommand::LeaveDocument { document_id },
-    });
-    let sent = drain(&sync);
-    let [SyncCommand::Rest { id: change, cmd }] = sent.as_slice() else {
-        panic!("one role change, got {sent:?}");
-    };
-    assert!(matches!(
-        cmd,
-        RestCommand::UpdateDocumentMemberRole { document_id: d, user_id, role: Role::Owner }
-            if *d == document_id && *user_id == low
-    ));
-    state.handle_logic_event(LogicEvent::Rest {
-        id: Some(*change),
-        evt: RestEvent::MemberRoleUpdated {
-            document_id,
-            user_id: low,
-            role: Role::Owner,
-        },
     });
     assert!(matches!(
         drain(&sync).as_slice(),
         [SyncCommand::Rest { id, cmd: RestCommand::LeaveDocument { document_id: d } }]
             if *id == leave && *d == document_id
     ));
-    assert!(
-        drain(&ui)
-            .iter()
-            .all(|e| !matches!(e, UiEvent::Rest { .. }))
-    );
-
-    // A refusal answers the leave the view asked for.
-    state.handle_logic_command(LogicCommand::Rest {
-        id: leave,
-        cmd: RestCommand::LeaveDocument { document_id },
-    });
-    let Some(SyncCommand::Rest { id: change, .. }) = drain(&sync).pop() else {
-        panic!("a role change");
-    };
-    state.handle_logic_event(LogicEvent::ApiError {
-        id: Some(change),
-        request: ambre_bus::ApiRequest::UpdateDocumentMemberRole,
-        failure: ambre_bus::ApiFailure::Relay {
-            status: ambre_bus::HttpStatus::new(403),
-            code: None,
-        },
-    });
-    assert!(drain(&sync).is_empty(), "no leave");
-    assert!(drain(&ui).iter().any(|e| matches!(
-        e,
-        UiEvent::ApiError { id: Some(id), .. } if *id == leave
-    )));
-}
-
-/// A leave goes at once in three cases (the Murmure spaces spec). Another
-/// owner stays, no one else stays, or the document is no open space.
-#[test]
-fn a_leave_another_owner_covers_goes_at_once() {
-    let me = Id::<User>::from_bytes([5; 16]);
-    let other = Id::<User>::from_bytes([6; 16]);
-    for rows in [
-        vec![at(me, Role::Owner), at(other, Role::Owner)],
-        vec![at(me, Role::Owner)],
-        vec![at(me, Role::Editor), at(other, Role::Owner)],
-    ] {
-        let (mut state, ui, sync) = harness();
-        state.set_user(me);
-        let space_id = space_with(&mut state, &ui, &sync, rows);
-        for document_id in [space_id.document_id(), Id::<Document>::mint()] {
-            state.handle_logic_command(LogicCommand::Rest {
-                id: ambre_bus::next_request(),
-                cmd: RestCommand::LeaveDocument { document_id },
-            });
-            assert!(matches!(
-                drain(&sync).as_slice(),
-                [SyncCommand::Rest {
-                    cmd: RestCommand::LeaveDocument { .. },
-                    ..
-                }]
-            ));
-        }
-    }
 }
 
 /// The relay's notice that this user left a space, or lost it, closes the

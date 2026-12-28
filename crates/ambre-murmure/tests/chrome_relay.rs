@@ -140,6 +140,7 @@ fn a_lost_channel_and_a_sign_out_take_their_drafts() {
         space_id: Id::<Space>::mint(),
         event: SpaceEvent::ChannelDeleted {
             channel_id: deleted,
+            meta: None,
         },
     });
     assert_eq!(shelf.get(DraftOf::Channel(direct)), None);

@@ -2,7 +2,7 @@
 //! drafts of a channel or a direct message.
 
 use ambre_bus::{ChannelTopic, DirectMember};
-use ambre_core::id::{Category, Channel, Id, User};
+use ambre_core::id::{Category, Channel, Id, Meta, User};
 use ambre_core::{Authored, Instant};
 use ambre_core::{Rank, RankKind, Validated};
 
@@ -202,8 +202,12 @@ pub enum SpaceEvent {
     ChannelCreated { channel_id: Id<Channel> },
     /// The user is now a member of the channel, which the view may open.
     Joined { channel_id: Id<Channel> },
-    /// The relay deleted the channel, and this client holds nothing of it.
-    ChannelDeleted { channel_id: Id<Channel> },
+    /// The relay put the channel in the trash, and this client holds nothing of
+    /// it. A restore names `meta`, `None` for a channel never read here.
+    ChannelDeleted {
+        channel_id: Id<Channel>,
+        meta: Option<Id<Meta>>,
+    },
     /// The user left the channel, and this client holds nothing of it.
     ChannelLeft { channel_id: Id<Channel> },
     /// A creation, a join, a delete or a leave failed. Nothing changed on the
@@ -211,9 +215,12 @@ pub enum SpaceEvent {
     ChannelFailed { channel_id: Id<Channel> },
     /// The space could not open. Nothing of it is held.
     OpenFailed,
-    /// The user is no longer a member of the space: they left it, an owner
-    /// removed them, or it was deleted. Nothing of it is held.
+    /// The user is no longer a member of the space: they left it, or an owner
+    /// removed them. Nothing of it is held.
     Left,
+    /// An owner put the space in the trash. Nothing of it is held until a
+    /// restore.
+    Trashed,
 }
 
 /// The display name of `user` in `spaces`: in `first` when it lists them,

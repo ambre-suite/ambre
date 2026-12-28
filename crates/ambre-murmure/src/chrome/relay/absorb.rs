@@ -288,8 +288,11 @@ impl MurmureRelay {
             // A channel the user lost while it was open (`MURMURE-489`).
             UiEvent::Channel {
                 channel_id,
-                event: MurmureEvent::Left,
+                event: event @ (MurmureEvent::Left | MurmureEvent::Trashed),
             } => {
+                if matches!(event, MurmureEvent::Trashed) {
+                    self.note_trashed_channel(*channel_id);
+                }
                 self.sidebar.update(|s| s.forget(*channel_id));
                 self.drop_channels(&[*channel_id]);
                 self.forget_drafts(&[*channel_id]);
@@ -376,7 +379,8 @@ impl MurmureRelay {
                 commands.extend(self.show(*channel_id));
                 commands
             }
-            SpaceEvent::ChannelLeft { channel_id } | SpaceEvent::ChannelDeleted { channel_id } => {
+            SpaceEvent::ChannelLeft { channel_id }
+            | SpaceEvent::ChannelDeleted { channel_id, .. } => {
                 self.sidebar.update(|s| s.forget(*channel_id));
                 self.drop_channels(&[*channel_id]);
                 self.forget_drafts(&[*channel_id]);
@@ -390,7 +394,10 @@ impl MurmureRelay {
                 Vec::new()
             }
             // The space leaves with every channel of it (`MURMURE-488`).
-            SpaceEvent::Left => {
+            SpaceEvent::Left | SpaceEvent::Trashed => {
+                if matches!(event, SpaceEvent::Trashed) {
+                    self.note_trashed_space(space);
+                }
                 let dropped = self
                     .sidebar
                     .try_update(|s| s.forget_space(space))

@@ -2,7 +2,7 @@
 //! section of the settings, and its dialog. The dialog settles the
 //! documents, asks the passphrase and shows the run.
 
-use ambre_bus::{Holding, MemberInfo, MemberStanding};
+use ambre_bus::Holding;
 use ambre_chrome::commands::{failure, tr, trf, trn};
 use ambre_chrome::{ComposedName, Openness};
 use ambre_core::id::{Id, User};
@@ -77,20 +77,6 @@ const fn kind_icon(kind: DocType) -> icondata::Icon {
         DocType::Murmure => icondata::LuMessagesSquare,
         DocType::Prose | DocType::Settings => icondata::LuFileText,
     }
-}
-
-/// The members `me` can hand a document to. One who never answered the
-/// request is no member yet, and one the log removed is none any more.
-fn heirs(members: &[MemberInfo], me: Option<Id<User>>) -> Vec<MemberInfo> {
-    members
-        .iter()
-        .filter(|member| {
-            Some(member.user_id) != me
-                && member.consent == ambre_bus::Consent::Accepted
-                && member.standing != MemberStanding::Revoked
-        })
-        .cloned()
-        .collect()
 }
 
 /// The dialog of the deletion. It shows the stage [`Deletion`] holds.
@@ -438,7 +424,7 @@ fn owner_choice(run: Run, me: Option<Id<User>>, transfer: &Transfer) -> AnyView 
             Vec::new(),
         );
     };
-    let heirs: Vec<_> = heirs(members, me)
+    let heirs: Vec<_> = crate::departure_form_state::heirs(members, me)
         .into_iter()
         .map(|member| {
             let name = member.display_name.as_str().to_owned();
