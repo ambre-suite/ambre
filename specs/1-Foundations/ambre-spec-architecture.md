@@ -239,7 +239,7 @@ Logic thread. The two threads share one instance, so they share one subscriber.
   measures. Its own two rows, the queue hop and the worker hop of `section 1`, are not measured.
 * **Boundary.** none of its own: `ARCH-004` and `ARCH-005` are this document's side of `ZK-002` and
   `ZK-001`.
-* **Verification.** 145 `verified`, 9 `human-review`, 1 `unimplemented`. The build refuses a cycle,
+* **Verification.** 145 `verified`, 9 `human-review`, 7 `unimplemented`. The build refuses a cycle,
   a misplaced cryptographic dependency, a missing atomics flag and a lock on a client queue. It
   refuses application logic in the launcher, a failure path that waits on a queue, and a write on a
   failing thread's way out. Host tests hold the Logic pass, its unfinished work, the wake, the full
