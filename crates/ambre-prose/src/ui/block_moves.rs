@@ -49,7 +49,7 @@ impl ProseUiState {
     }
 
     /// Delete the block of the caret, the selected picture, or every block the
-    /// selection touches, with the blocks under them (`PROSE-UI-705`).
+    /// selection touches, with the blocks under them (`PROSE-UI-714`).
     pub(crate) fn delete_blocks(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) {
         if self.band.access == ReadsOnly::Reads {
             return;

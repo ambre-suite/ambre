@@ -33,8 +33,8 @@ enum Held {
     Drag,
 }
 
-/// The handle of the block under the pointer (`PROSE-UI-703`). A drag moves
-/// the block (`PROSE-UI-704`), and a press opens its menu (`PROSE-UI-705`).
+/// The handle of the block under the pointer (`PROSE-UI-687`). A drag moves
+/// the block (`PROSE-UI-688`), and a press opens its menu (`PROSE-UI-714`).
 ///
 /// The keyboard and a screen reader reach the same commands by their chords,
 /// the panel and the palette, so the Tab key passes the handle.

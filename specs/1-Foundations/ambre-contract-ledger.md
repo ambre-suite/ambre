@@ -289,7 +289,7 @@
 | `ambre-spec-presence.md` | PRESENCE-001..018 |
 | `ambre-spec-profile.md` | PROFILE-001..012 |
 | `ambre-spec-prose-accessibility.md` | PROSE-UI-066..069,077..081 |
-| `ambre-spec-prose-block-moves.md` | PROSE-192..197; PROSE-UI-700..707 |
+| `ambre-spec-prose-block-moves.md` | PROSE-192..195,198..199; PROSE-UI-687..688,700..702,714..716 |
 | `ambre-spec-prose-clipboard.md` | PROSE-157,163; PROSE-FEAT-460; PROSE-UI-013,040..044,105..112,219..227,234..235,237..240,249,511..516,518..519,521..532,541..545 |
 | `ambre-spec-prose-code-blocks.md` | PROSE-FEAT-503..505,515; PROSE-IO-194..195; PROSE-UI-652..656,676..679,681,683 |
 | `ambre-spec-prose-comments.md` | PROSE-FEAT-001,009,075..081,185..204,279,295..297,358,502,506,514; PROSE-UI-049..050,144,231..232,412,657..667,684 |

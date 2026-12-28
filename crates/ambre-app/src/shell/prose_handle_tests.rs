@@ -57,7 +57,7 @@ async fn four() -> Page {
     Page::with(&["one", "two", "three", "four"]).await
 }
 
-/// `PROSE-UI-703`: the handle follows the pointer from block to block, and
+/// `PROSE-UI-687`: the handle follows the pointer from block to block, and
 /// typing hides it until the pointer moves.
 #[wasm_bindgen_test]
 async fn the_handle_follows_the_pointer() {
@@ -76,7 +76,7 @@ async fn the_handle_follows_the_pointer() {
     assert!(!shown(&page));
 }
 
-/// `PROSE-UI-704`: a drag of the handle moves the block where the line
+/// `PROSE-UI-688`: a drag of the handle moves the block where the line
 /// stands, and one undo takes it back. The caret goes with the block.
 #[wasm_bindgen_test]
 async fn a_drag_moves_the_block() {
@@ -101,7 +101,7 @@ async fn a_drag_moves_the_block() {
     assert_eq!(typed, "one\n-three\ntwo\nfour");
 }
 
-/// `PROSE-UI-706`: Escape ends the drag, and the release writes nothing.
+/// `PROSE-UI-715`: Escape ends the drag, and the release writes nothing.
 #[wasm_bindgen_test]
 async fn escape_ends_a_drag() {
     let mut page = four().await;
@@ -118,7 +118,7 @@ async fn escape_ends_a_drag() {
     assert_eq!(page.text(), "one\ntwo\nthree\nfour");
 }
 
-/// `PROSE-UI-707`: a block held at the foot of the window scrolls the page,
+/// `PROSE-UI-716`: a block held at the foot of the window scrolls the page,
 /// frame after frame, with the pointer still.
 #[wasm_bindgen_test]
 async fn a_drag_at_the_edge_scrolls_the_page() {
@@ -141,7 +141,7 @@ async fn a_drag_at_the_edge_scrolls_the_page() {
     assert_eq!(moves(&page), 0);
 }
 
-/// `PROSE-UI-705`: a press opens the menu of the block, and each entry acts
+/// `PROSE-UI-714`: a press opens the menu of the block, and each entry acts
 /// on that block, wherever the caret was. One undo gives a deleted block back.
 #[wasm_bindgen_test]
 async fn a_press_opens_the_menu_of_the_block() {
@@ -165,7 +165,7 @@ async fn a_press_opens_the_menu_of_the_block() {
     assert_eq!(gone.lines().count(), 3);
 }
 
-/// `PROSE-UI-705`: the right button still opens the menu of the page.
+/// `PROSE-UI-714`: the right button still opens the menu of the page.
 #[wasm_bindgen_test]
 async fn the_page_keeps_its_own_menu() {
     let mut page = four().await;
@@ -182,7 +182,7 @@ async fn the_page_keeps_its_own_menu() {
     assert!(!page.menu().contains(&"Delete block".to_owned()));
 }
 
-/// `PROSE-UI-703`: a reader sees no handle.
+/// `PROSE-UI-687`: a reader sees no handle.
 #[wasm_bindgen_test]
 async fn a_reader_sees_no_handle() {
     let mut page = four().await;

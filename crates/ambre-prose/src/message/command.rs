@@ -560,7 +560,7 @@ pub enum ProseCommand {
         step: MoveStep,
     },
     /// Delete every block a selection touches, with the blocks under it, in
-    /// one commit (`PROSE-196`).
+    /// one commit (`PROSE-198`).
     DeleteBlocks {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),

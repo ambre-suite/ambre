@@ -62,7 +62,7 @@ impl ProseState {
 
 impl ProseState {
     /// Delete the blocks a selection touches, each with the blocks under it,
-    /// in one commit (`PROSE-196`). A document left with no block takes an
+    /// in one commit (`PROSE-198`). A document left with no block takes an
     /// empty paragraph, so the caret always has a place.
     pub(super) fn delete_blocks(
         &mut self,

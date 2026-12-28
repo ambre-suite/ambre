@@ -37,18 +37,18 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-703` | `POST` | A pointer at rest on a block of the page MUST show the handle of that block in the left margin, to a user who can write. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_handle_stands_beside_the_block_under_the_pointer`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_prose::ui::block_handle::tests::a_tall_block_keeps_its_handle_in_view`; `ambre_app::shell::prose_handle::the_handle_follows_the_pointer` -- wasm tier; `ambre_app::shell::prose_handle::a_reader_sees_no_handle` -- wasm tier | none | verified |
-| `PROSE-UI-704` | `POST` | A drag of the handle MUST move its block to the gap the line shows, at the release. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_dropped_block_goes_to_the_nearest_gap`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_app::shell::prose_handle::a_drag_moves_the_block` -- wasm tier | none | verified |
-| `PROSE-UI-707` | `POST` | A block held near an edge of the window MUST scroll the page. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_block_held_at_an_edge_scrolls_the_page`; `ambre_app::shell::prose_handle::a_drag_at_the_edge_scrolls_the_page` -- wasm tier | none | verified |
-| `PROSE-UI-706` | `FRAME` | A drag ended by Escape, or by the browser, MUST NOT write anything. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_drag_given_up_writes_nothing`; `ambre_app::shell::prose_handle::escape_ends_a_drag` -- wasm tier | none | verified |
+| `PROSE-UI-687` | `POST` | A pointer at rest on a block of the page MUST show the handle of that block in the left margin, to a user who can write. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_handle_stands_beside_the_block_under_the_pointer`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_prose::ui::block_handle::tests::a_tall_block_keeps_its_handle_in_view`; `ambre_app::shell::prose_handle::the_handle_follows_the_pointer` -- wasm tier; `ambre_app::shell::prose_handle::a_reader_sees_no_handle` -- wasm tier | none | verified |
+| `PROSE-UI-688` | `POST` | A drag of the handle MUST move its block to the gap the line shows, at the release. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_dropped_block_goes_to_the_nearest_gap`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_app::shell::prose_handle::a_drag_moves_the_block` -- wasm tier | none | verified |
+| `PROSE-UI-716` | `POST` | A block held near an edge of the window MUST scroll the page. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_block_held_at_an_edge_scrolls_the_page`; `ambre_app::shell::prose_handle::a_drag_at_the_edge_scrolls_the_page` -- wasm tier | none | verified |
+| `PROSE-UI-715` | `FRAME` | A drag ended by Escape, or by the browser, MUST NOT write anything. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_drag_given_up_writes_nothing`; `ambre_app::shell::prose_handle::escape_ends_a_drag` -- wasm tier | none | verified |
 
 ### 1.4 Act on a block from its menu
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-705` | `POST` | A press on the handle MUST open a menu whose commands act on its whole block. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_menu_acts_on_the_whole_block`; `ambre_app::shell::prose_handle::a_press_opens_the_menu_of_the_block` -- wasm tier; `ambre_app::shell::prose_handle::the_page_keeps_its_own_menu` -- wasm tier | none | verified |
-| `PROSE-196` | `POST` | A deletion of blocks MUST take every block of the selection, with the items nested in them, as one undo step. | this spec section 3 | `ambre_prose::logic::block_moves::tests::the_blocks_of_a_selection_are_deleted_as_one` | none | verified |
-| `PROSE-197` | `FRAME` | In a header, or while the user suggests changes, a deletion of blocks MUST NOT write anything. | this spec section 3 | `ambre_prose::logic::block_moves::tests::a_header_and_a_suggestion_delete_nothing` | none | verified |
+| `PROSE-UI-714` | `POST` | A press on the handle MUST open a menu whose commands act on its whole block. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_menu_acts_on_the_whole_block`; `ambre_app::shell::prose_handle::a_press_opens_the_menu_of_the_block` -- wasm tier; `ambre_app::shell::prose_handle::the_page_keeps_its_own_menu` -- wasm tier | none | verified |
+| `PROSE-198` | `POST` | A deletion of blocks MUST take every block of the selection, with the items nested in them, as one undo step. | this spec section 3 | `ambre_prose::logic::block_moves::tests::the_blocks_of_a_selection_are_deleted_as_one` | none | verified |
+| `PROSE-199` | `FRAME` | In a header, or while the user suggests changes, a deletion of blocks MUST NOT write anything. | this spec section 3 | `ambre_prose::logic::block_moves::tests::a_header_and_a_suggestion_delete_nothing` | none | verified |
 
 * **Budget.** none of its own. Each command is one edit of the document, and the place of the handle
   is read once a frame, inside the budgets of `ambre-spec-budgets.md section 1`.
@@ -98,11 +98,11 @@ pub enum MoveStep {
 ---
 
 **The deletion.** `DeleteBlocks` hides each block of the selection, as `DeleteBlock` hides one, in
-one commit (`PROSE-196`). A document left with no block takes an empty paragraph, so the caret has a
+one commit (`PROSE-198`). A document left with no block takes an empty paragraph, so the caret has a
 place.
 
 **The drag.** The view alone holds the dragged block. The release sends one `MoveBlock`, which
-names the block to go after. A drag given up has nothing to take back (`PROSE-UI-706`).
+names the block to go after. A drag given up has nothing to take back (`PROSE-UI-715`).
 
 ---
 
@@ -113,11 +113,11 @@ names the block to go after. A drag given up has nothing to take back (`PROSE-UI
 | Alt+Shift+Up, Alt+Shift+Down | the block goes up or down one place, and the caret goes with it (`PROSE-UI-700`) |
 | Move up, Move down, in the Actions section of the panel | the same (`PROSE-UI-700`) |
 | Move up, Move down, in the palette | the same (`PROSE-UI-700`) |
-| the pointer over a block | the handle stands in the margin, beside the first line in view (`PROSE-UI-703`) |
-| a drag of the handle | the block fades, a line shows its place, and the release moves it there (`PROSE-UI-704`) |
-| a drag held near an edge of the window | the page scrolls (`PROSE-UI-707`) |
-| Escape, during a drag | the block stays where it was (`PROSE-UI-706`) |
-| a press on the handle | the block is selected, and its menu opens: Move up, Move down, Copy, Delete block (`PROSE-UI-705`) |
+| the pointer over a block | the handle stands in the margin, beside the first line in view (`PROSE-UI-687`) |
+| a drag of the handle | the block fades, a line shows its place, and the release moves it there (`PROSE-UI-688`) |
+| a drag held near an edge of the window | the page scrolls (`PROSE-UI-716`) |
+| Escape, during a drag | the block stays where it was (`PROSE-UI-715`) |
+| a press on the handle | the block is selected, and its menu opens: Move up, Move down, Copy, Delete block (`PROSE-UI-714`) |
 
 A nested item has no handle of its own: the one of its top item stands beside it, and takes the whole
 item. The place that leaves a block where it is shows no line. Typing hides the handle until the

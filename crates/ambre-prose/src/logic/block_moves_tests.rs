@@ -232,7 +232,7 @@ fn delete(state: &mut ProseState, from: Spot, to: Spot) -> ProseOutcome {
     })
 }
 
-/// `PROSE-196`: the blocks of a selection leave in one undo step, and a
+/// `PROSE-198`: the blocks of a selection leave in one undo step, and a
 /// document left empty takes an empty paragraph.
 #[test]
 fn the_blocks_of_a_selection_are_deleted_as_one() {
@@ -250,7 +250,7 @@ fn the_blocks_of_a_selection_are_deleted_as_one() {
     assert_eq!(texts(&state), ["one", "two", "three", "four"]);
 }
 
-/// `PROSE-197`: a deletion in a header, or while the user suggests changes,
+/// `PROSE-199`: a deletion in a header, or while the user suggests changes,
 /// writes nothing.
 #[test]
 fn a_header_and_a_suggestion_delete_nothing() {

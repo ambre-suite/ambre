@@ -1633,7 +1633,7 @@ button.ambre-code-name:focus-visible {
     height: 1em;
 }
 
-/* The handle beside the block under the pointer (`PROSE-UI-703`). It lies on
+/* The handle beside the block under the pointer (`PROSE-UI-687`). It lies on
    the paper, which no theme changes. A finger has no pointer to rest, so a
    touch screen shows none: its panel holds the same moves. */
 .ambre-block-handle {

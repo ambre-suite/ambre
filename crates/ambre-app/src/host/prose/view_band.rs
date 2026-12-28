@@ -31,7 +31,7 @@ pub(super) struct Session {
     named: Option<Option<Validated<Name>>>,
     wrote: Wrote,
     /// Where the pointer is over the page, until a key hides the handle of
-    /// the block there (`PROSE-UI-703`).
+    /// the block there (`PROSE-UI-687`).
     pub(super) pointed: Option<Point<Px<View>>>,
 }
 

@@ -32,7 +32,7 @@ pub const MOVE_DOWN: StaticKey<Commands> = StaticKey::<Commands>::new("prose.blo
 pub const DELETE_BLOCK: StaticKey<Commands> = StaticKey::<Commands>::new("prose.block.delete");
 
 /// The entries of the menu of a block, which its handle opens
-/// (`PROSE-UI-705`).
+/// (`PROSE-UI-714`).
 pub const BLOCK_MENU: [StaticKey<Commands>; 4] = [MOVE_UP, MOVE_DOWN, super::COPY, DELETE_BLOCK];
 
 /// The way `id` moves the blocks, if it moves any (`PROSE-UI-700`).
