@@ -30,6 +30,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `UI-THREA
 | `UI-THREAD-070` | `INV` | Each chrome colour and the canvas selection MUST hold the value of the shared chrome mockup in both themes, but the light strong border. The light strong border is a shade darker, so the border of a control reads on the sunken ground. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::the_chrome_colours_are_the_mockup_values_but_the_light_strong_border` -- reads the light and dark blocks of the mockup and of the generated sheet, twelve colours each, the canvas selection against the accent, and fails when the kept difference disappears | none | verified |
 | `UI-THREAD-071` | `INV` | The chrome text MUST take the body size, which is the body size of the shared chrome mockup. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::the_chrome_text_takes_the_body_size_of_the_mockup` -- the body and the shell rules read the body size, and the mockup body sets that size | none | verified |
 | `UI-THREAD-072` | `INV` | The Ambre menu, the avatar menu, the context menu and the palette MUST lie on the surface, as each popover of the shared chrome mockup does. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::every_popover_lies_on_the_surface` -- reads the background of the mockup popover and palette, and of the three shell rules | none | verified |
+| `UI-THREAD-073` | `INV` | The design-token source, generated Rust constants and generated stylesheet MUST be owned by a graphics-independent theme crate, not by the GPU renderer crate. | this spec section 2; `ambre-spec-architecture.md` (`ARCH-165`) | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Switch the theme
 
@@ -55,7 +56,7 @@ A page opens. It takes the theme the system asks for, before the first frame.
 * **Boundary.** none: a token is a colour and a number, generated into the binary. Nothing here
   reaches the relay, holds a key or opens a socket. The chosen theme leaves sealed, in the user
   settings (`ZK-054`).
-* **Verification.** 13 `verified`. A drift check keeps the two committed sides on one source; host
+* **Verification.** 13 `verified`, 1 `unimplemented`. A drift check keeps the two committed sides on one source; host
   tests read the generated sheets, and a browser test drives a switch.
 
 ---
@@ -72,7 +73,8 @@ theme is a setting of the account, kept in the user settings (`ambre-spec-user-s
 2. `just tokens-write` reads it and writes a stylesheet of custom properties and a Rust module of
    constants, both committed;
 3. `just tokens-check` fails when either file is not what the source generates (`UI-THREAD-030`).
-   The drawing crate declares the module and embeds the sheet as text;
+   The graphics-independent theme crate (`ambre-theme`) owns the generated Rust module and embeds
+   the sheet as text; the renderer and the views consume its palette and theme values (`UI-THREAD-073`);
 4. the launcher injects the stylesheet into the page at startup and sets the document's theme
    attribute. It takes the theme of the boot hint, or the theme the system asks for without one
    (`UI-THREAD-065`, `ambre-spec-user-settings.md`);

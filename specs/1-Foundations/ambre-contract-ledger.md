@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7875 rows: 7488 shipped, of which 19 loose. 387 unbuilt.**
+**7917 rows: 7485 shipped, of which 19 loose. 432 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2799 | 932 | 1290 | 1648 | 800 | 7469 |
+| `verified` | 2796 | 932 | 1290 | 1648 | 800 | 7466 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
-| `unimplemented` | 151 | 42 | 29 | 15 | 150 | 387 |
+| `unimplemented` | 196 | 42 | 29 | 15 | 150 | 432 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -38,7 +38,7 @@
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | `ambre-spec-accessibility.md` | 18 | 16 | 16 |  | 2 |
 | `ambre-spec-adaptive-layout.md` | 9 | 7 | 7 |  | 2 |
-| `ambre-spec-architecture.md` | 155 | 154 | 145 | 9 | 1 |
+| `ambre-spec-architecture.md` | 165 | 154 | 145 | 9 | 11 |
 | `ambre-spec-broadcast.md` | 33 | 33 | 33 |  |  |
 | `ambre-spec-call-media.md` | 188 | 187 | 187 |  | 1 |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
@@ -48,7 +48,7 @@
 | `ambre-spec-clipboard.md` | 33 | 32 | 32 |  | 1 |
 | `ambre-spec-commands.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-delta-order.md` | 25 | 25 | 25 |  |  |
-| `ambre-spec-design-tokens.md` | 13 | 13 | 13 |  |  |
+| `ambre-spec-design-tokens.md` | 14 | 13 | 13 |  | 1 |
 | `ambre-spec-docfile.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-drawing-surface.md` | 20 | 15 | 15 |  | 5 |
 | `ambre-spec-duplicate.md` | 12 | 12 | 12 |  |  |
@@ -64,7 +64,7 @@
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-media.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-membership.md` | 168 | 167 | 167 |  | 1 |
-| `ambre-spec-message-bus.md` | 53 | 52 | 52 |  | 1 |
+| `ambre-spec-message-bus.md` | 62 | 49 | 49 |  | 13 |
 | `ambre-spec-newtypes.md` | 1 | 1 | 1 |  |  |
 | `ambre-spec-object-store.md` | 28 | 27 | 27 |  | 1 |
 | `ambre-spec-op-authorship.md` | 51 | 51 | 51 |  |  |
@@ -222,7 +222,7 @@
 | :--- | :--- |
 | `ambre-spec-accessibility.md` | CHROME-006,022..029,065..070,652..653,725 |
 | `ambre-spec-adaptive-layout.md` | CHROME-030..034,056..058,117 |
-| `ambre-spec-architecture.md` | ARCH-001..155 |
+| `ambre-spec-architecture.md` | ARCH-001..165 |
 | `ambre-spec-broadcast.md` | SRV-010,042..051,072..073,087..089,097..099,102,161..162,164,166,183,185..186,237,258,269,301,350,488 |
 | `ambre-spec-call-media.md` | CALL-001..188 |
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |
@@ -230,9 +230,9 @@
 | `ambre-spec-charts.md` | CHART-001..054 |
 | `ambre-spec-chrome.md` | CHROME-001..005,008..015,085..094,105..106,109..115,199..206,270..284,347..352,367,376,387..388,392..396,465..469,502,581,601,619..620,625,630,689,693,695,705,727..728 |
 | `ambre-spec-clipboard.md` | UI-THREAD-006..010,022..025,043..047,053..057,061,080..092 |
-| `ambre-spec-commands.md` | UI-THREAD-011,019,026..028,035..042,073..079,093 |
+| `ambre-spec-commands.md` | UI-THREAD-011,019,026..028,035..042,074..079,093 |
 | `ambre-spec-delta-order.md` | SYNC-006..007,024..033,082..087,101,131,147..148,276,361,408 |
-| `ambre-spec-design-tokens.md` | UI-THREAD-029..034,065..066,068..072 |
+| `ambre-spec-design-tokens.md` | UI-THREAD-029..034,065..066,068..073 |
 | `ambre-spec-docfile.md` | DOCFILE-001..024 |
 | `ambre-spec-drawing-surface.md` | CANVAS-002,025..030,055..056,061..066,074,091..092,114..115 |
 | `ambre-spec-duplicate.md` | DUP-001..012 |
@@ -250,7 +250,7 @@
 | `ambre-spec-macros.md` | MACRO-001..054 |
 | `ambre-spec-media.md` | SYNC-049..055,074..077,139..140,145..146,174..176,228,288,365 |
 | `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200,202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282,284,289..291,298..304,306..317,319..336,345..351,354..355,357..359,366..369,371..378,381,390..394,398..404,406..407 |
-| `ambre-spec-message-bus.md` | BUS-001..053 |
+| `ambre-spec-message-bus.md` | BUS-001..062 |
 | `ambre-spec-murmure-attachments.md` | MURMURE-128..136,240..242,577..578,626..628,636..637,857,859..861,880,926..933,944..945 |
 | `ambre-spec-murmure-bots.md` | MURMURE-387..398 |
 | `ambre-spec-murmure-calls.md` | MURMURE-407..413,591..599,601..625,629..634,641..659,667..670,684..710,726..728,730..731,745..746,796..799,808..817,829..837,843,845..846,849..852,865..866,871..872,875,910..913,921..924 |
@@ -288,6 +288,7 @@
 | `ambre-spec-pdf-export.md` | PDF-001..021 |
 | `ambre-spec-presence.md` | PRESENCE-001..018 |
 | `ambre-spec-profile.md` | PROFILE-001..012 |
+| `ambre-spec-programmatic-api.md` | PAPI-001..022 |
 | `ambre-spec-prose-accessibility.md` | PROSE-UI-066..069,077..081 |
 | `ambre-spec-prose-block-moves.md` | PROSE-192..195; PROSE-UI-700..702 |
 | `ambre-spec-prose-clipboard.md` | PROSE-157,163; PROSE-FEAT-460; PROSE-UI-013,040..044,105..112,219..227,234..235,237..240,249,511..516,518..519,521..532,541..545 |

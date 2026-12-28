@@ -187,6 +187,35 @@ exposes no path that skips the seal (`MACH-002`). One feature per class keeps ea
 An inbox writer and an addressed machine never open the document, so neither links Loro. Python and
 TypeScript reach the same core through bindings; no other language implements the cryptography.
 
+**Where it runs.** The same client core can be hosted in three places:
+
+| Host | Typical use | Key custody |
+| :--- | :--- | :--- |
+| An interactive client (browser or desktop) | A person uses Ambre, or invokes a local assistant | The signed-in user's client holds the keys it has unlocked |
+| A local machine process | A CLI, MCP server or agent acting while the user's machine is available | The process receives only the keys and permissions explicitly granted to it; it is a machine endpoint, not a privileged server feature |
+| An autonomous machine | An organization-run worker, scheduled job or agent that must run without a person online | It has its own machine identity and receives its own explicit access grant and key material |
+
+A process that reads document content is a **machine member**: it holds the document key and can
+read the history covered by that key, subject to its role. Running an agent on the user's computer
+does not make it harmless or implicitly trusted. Its access must be visible and revocable like any
+other machine member (MACH-001, MACH-003, MACH-015). Revocation prevents access to content
+sealed after key rotation; it cannot erase plaintext or copies the machine already obtained.
+
+The relay remains a ciphertext relay. It may deliver transport and metadata events, but it cannot
+run content-dependent triggers, inspect a document to decide what an agent should do, or execute a
+script against plaintext. Such work runs on an endpoint that has been granted the relevant keys.
+Sending plaintext from that endpoint to a hosted LLM or another external service is a separate
+disclosure to that service; local execution does not make that onward transfer end-to-end encrypted.
+
+**Interfaces over the client.** A CLI, MCP server, or language binding is an adapter over the same
+client capabilities, not a second implementation of document semantics or cryptography. They must
+not bypass sealing, role checks, document identity, or the collaboration session. The stable
+programmatic interface and its exact operations are specified separately; LogicCommand and
+AppCommand are internal application protocols, not public API contracts. In particular,
+DocState alone is not a collaborative session: a hosted client must preserve the session and
+consistency work represented by LiveDoc and the Logic dispatch path. This section sets the
+architectural boundary, not the public API shape.
+
 **A post, in steps.**
 
 1. the writer holds the inbox public key the owner gave it at registration (`MACH-034`);
@@ -268,6 +297,9 @@ document never holds it. The oplog is sealed under the document key, which the m
   calls go through the browser. A transport seam, with one browser and one native side, comes first.
 * **The bindings and the publication are not ruled.** Publishing `ambre-client` publishes the crates it
   depends on. Their wire format then becomes a public contract, and no rule versions it yet.
+* **The programmatic API is not specified here.** Its métier operations, authentication and machine
+  identity lifecycle, CLI/MCP surface, SDK compatibility and error model need a dedicated contract.
+  This document only fixes the E2EE and client-execution constraints that such an API must preserve.
 * **The licence of the client is not ruled.** The workspace is `AGPL-3.0-only`, and few integrators
   link a copyleft library into a private program. A permissive licence for the client crates is open.
 
