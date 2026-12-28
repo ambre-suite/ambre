@@ -3979,8 +3979,8 @@ async fn the_shape_sections_follow_the_mockup() {
     let corners = place_of(&shape, Reach::Property(panel::CORNERS)).expect("the corners");
     assert!(width < stroke && stroke < corners, "{shape:?}");
     assert!(place_of(&shape, Reach::Property(panel::OPACITY)).is_some());
-    // The text: the family and the size, the colour, the style, the place of
-    // the paragraphs and their lists, then the row that opens the text.
+    // The text: the family and the size, the colour and the style. Then the
+    // place of the paragraphs, their lists and the row that opens the text.
     let text = markers_in(&root, &section(panel::TEXT));
     for id in [
         panel::FONT,
