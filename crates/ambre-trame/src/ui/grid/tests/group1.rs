@@ -777,7 +777,7 @@ fn hiding_the_headers_starts_the_cells_at_the_corner() {
     );
 }
 
-/// `TRAME-UI-346`: a whole column has no far corner, so nothing to drag.
+/// `TRAME-UI-340`: a whole column has no far corner, so nothing to drag.
 #[test]
 fn whole_lines_show_no_fill_handle() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));

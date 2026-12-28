@@ -535,7 +535,7 @@ pub enum Expr {
 pub enum NameTarget {
     Cell(CellRef),
     Range(RangeDep),
-    /// Whole lines, the ones added later included (`TRAME-435`).
+    /// Whole lines, the ones added later included (`TRAME-430`).
     Lines(AxisSpan),
     /// The paste of a cut wrote over the cells it named (`TRAME-384`). A
     /// formula that reads the name shows `#REF!`.

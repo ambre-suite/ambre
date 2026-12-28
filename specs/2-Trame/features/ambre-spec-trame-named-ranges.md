@@ -26,7 +26,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-067` | `INV` | A name reaching another sheet MUST survive that sheet being renamed. | this spec section 5 | `ambre_trame::logic::tests::group1::name_on_another_sheet_survives_its_rename` | none | verified |
 | `TRAME-373` | `INV` | A name MUST cover the same cells whether its definition was typed with `$` or without, and wherever a formula that reads it is copied. | this spec section 3; `features/ambre-spec-trame-formula-engine.md` (`TRAME-219`, `TRAME-367`) | `ambre_trame::logic::tests::group25::a_name_reads_as_absolute` -- two anchored definitions stored as the bare one, and a formula pasted elsewhere | none | verified |
 | `TRAME-403` | `INV` | A name MUST follow the cells it covers through each edit of the lines, as a range of a formula does. | this spec section 3; `TRAME-228`; `TRAME-227` | `ambre_trame::logic::named::tests::a_name_follows_the_rows_inserted_above_and_inside`; `::a_name_shrinks_with_its_rows_and_breaks_with_the_last`; `::a_name_keeps_its_rectangle_through_a_sort` -- each on the peer that edits and on one that opens the document | none | verified |
-| `TRAME-435` | `INV` | A name MUST hold whole columns or whole rows, and count the lines added later. | this spec section 3; `TRAME-048` | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_name_of_a_column_holds_the_column` -- a sum over the name reads a row written after it | none | verified |
+| `TRAME-430` | `INV` | A name MUST hold whole columns or whole rows, and count the lines added later. | this spec section 3; `TRAME-048` | `ambre_trame::ui::view::view_tests::moved_lines::bands::a_name_of_a_column_holds_the_column` -- a sum over the name reads a row written after it | none | verified |
 | `TRAME-063` | `IO` | A name MUST survive closing and reopening the document. | this spec section 3 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes` -- it runs over a snapshot export and import | none | verified |
 | `TRAME-065` | `OBS` | A formula reading a name that no longer exists MUST show an error. | this spec section 5 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes`; `ambre_trame::logic::formula::parser::tests::undefined_name_is_error` | none | verified |
 | `TRAME-068` | `CONC` | Two users defining the same name at once MUST converge on one definition. | this spec section 2, row 1 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- proptest: concurrent defines and removals of one name, the named-range map compared on both peers | none | verified |
@@ -131,7 +131,7 @@ writers race for.
    command carries a `Validated<DefinedName>`, which only a text with a name's shape makes. The grammar reads
    some such words as something else first, `A1` or `TRUE`, and those are refused here. Refuse a
    text that is not a reference to a live sheet (`TRAME-069`). Whole lines, such as `C:C`, are a
-   reference (`TRAME-435`). A refusal answers with an error and
+   reference (`TRAME-430`). A refusal answers with an error and
    writes nothing.
 2. Store the reference qualified by a sheet id: the active sheet's for an unqualified one, the
    named sheet's id for a display name (`TRAME-062`, `TRAME-067`).

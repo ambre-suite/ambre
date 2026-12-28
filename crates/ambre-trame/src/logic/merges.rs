@@ -40,7 +40,7 @@ impl TrameState {
 
     /// Merge the live selection into one block, or each of its `lines` into a
     /// block. Whole lines join their used cells, and say so when they hold no
-    /// two (`TRAME-UI-345`).
+    /// two (`TRAME-UI-339`).
     pub(super) fn merge_selection(&mut self, lines: Option<MergeLines>) -> TrameOutcome {
         let rect = self.selected_in_use();
         if self.selected().is_endless() && rect.is_single_cell() {

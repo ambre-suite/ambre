@@ -518,7 +518,7 @@ impl Default for TrameState {
 }
 
 impl TrameState {
-    /// What the live selection takes: cells, or whole lines (`TRAME-UI-342`).
+    /// What the live selection takes: cells, or whole lines (`TRAME-UI-336`).
     pub(super) fn selected(&self) -> Selected {
         let live = CellRect::spanning(self.active, self.selection.corner);
         Selected::new(live, self.selection.kind)

@@ -591,7 +591,7 @@ impl TrameUiState {
     /// block's extent corner so it hugs the whole block. `None` when that corner
     /// cell is scrolled out of view.
     pub fn fill_handle_rect(&self) -> Option<ambre_draw::Rect> {
-        // Whole lines have no far corner to drag (`TRAME-UI-346`).
+        // Whole lines have no far corner to drag (`TRAME-UI-340`).
         let Selected::Cells(live) = self.selection.selected() else {
             return None;
         };
