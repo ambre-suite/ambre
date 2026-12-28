@@ -4077,6 +4077,71 @@ async fn a_merge_option_of_the_panel_runs_the_one_command_of_its_gesture() {
     container.remove();
 }
 
+/// `TRAME-UI-233`: a row that grows leaves the section the user opened, with
+/// the words of its field. A move of the selection closes it.
+#[wasm_bindgen_test]
+async fn an_opened_section_outlives_the_size_of_a_row() {
+    use ambre_bus::CellPos;
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    use ambre_trame::ui::panel;
+    let data = chrome::DataSignals::new();
+    let selection = RwSignal::new(panel::PanelSelection::default());
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
+            on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
+            data,
+            on_data: Callback::new(|_| {}),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    leptos::task::tick().await;
+    let field = || {
+        container
+            .query_selector(".ambre-trame-comment-field")
+            .unwrap()
+            .map(|f| f.unchecked_into::<web_sys::HtmlTextAreaElement>())
+    };
+    container
+        .query_selector(&format!(
+            "[data-reach=\"{}\"]",
+            ambre_commands::Reach::Command(ambre_trame::ui::commands::COMMENT).marker()
+        ))
+        .unwrap()
+        .expect("the comments of the \"+\" row")
+        .unchecked_into::<web_sys::HtmlElement>()
+        .click();
+    leptos::task::tick().await;
+    let typed = field().expect("the opened section");
+    typed.set_value("Chek");
+    typed
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    leptos::task::tick().await;
+    selection.update(|s| s.height = ambre_commands::Reading::Uniform(ambre_core::Px::new(40.0)));
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(field().expect("the section stays").value(), "Chek");
+    selection.update(|s| s.active = CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(1)));
+    // The effect closes the section, then the list drops it.
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert!(field().is_none(), "a move closes it");
+    container.remove();
+}
+
 /// `TRAME-UI-233`, `TRAME-UI-234`, `TRAME-UI-239`, `CHROME-436`: over a
 /// selection that holds a rule, the validation section shows the rule and
 /// its save writes the form. The "+" row opens the comments the selection

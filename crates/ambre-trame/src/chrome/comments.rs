@@ -40,6 +40,10 @@ pub fn focus_new_comment() {
             && let Ok(field) = leptos::wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlElement>(field)
         {
             let _ = field.focus();
+            // The focus shows the field alone: its button follows it.
+            if let Some(form) = field.parent_element() {
+                form.scroll_into_view_with_bool(false);
+            }
         }
     });
 }

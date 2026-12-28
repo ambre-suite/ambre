@@ -5189,6 +5189,64 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
+/* A text button of the comments of a cell. The one that sends is filled. */
+.ambre-kit-button {
+    box-sizing: border-box;
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    cursor: pointer;
+}
+
+.ambre-kit-button:hover {
+    border-color: var(--border-strong);
+}
+
+.ambre-kit-button:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: 0;
+}
+
+.ambre-kit-button.ambre-trame-comment-save,
+.ambre-kit-button.ambre-trame-comment-post {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.ambre-kit-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.ambre-trame-comment-new > .ambre-kit-button {
+    justify-self: start;
+}
+
+.ambre-trame-comments {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-comments textarea.ambre-kit-text {
+    height: auto;
+    min-height: 60px;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-ui);
+    resize: vertical;
+}
+
+@media (hover: none) {
+    .ambre-kit-button {
+        min-height: 44px;
+    }
+}
+
 /* The replies of a cell: the name, the day, the word that says a reply was
    corrected, and the button of its author (`TRAME-UI-341`, `TRAME-UI-343`). */
 .ambre-trame-comments,
