@@ -5969,6 +5969,7 @@ ambre-toile | src/ui/view/editor.rs | crate::ui::view::editor | ToileView::edit_
 ambre-toile | src/ui/panel.rs | crate::ui::panel | kind_name() | ret | &'static str	free-text	the name of a kind a person reads in the header
 ambre-toile | src/ui/panel.rs | crate::ui::panel | elements() | ret | String	free-text	the count of a selection a person reads in the header
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::bar_style() | ret | usize	generic	the count of style entries of a constant bar list, before its separator
+ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::edits_text() | ret | bool	generic	predicate: whether the selection offers to open its text
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::opens() | ret | bool	generic	predicate: whether the selection opens its text and its link
 ambre-toile | src/ui/panel.rs | crate::ui::panel | shown_on_its_own() | ret | bool	generic	a predicate: whether the panel shows the command in a row of its own
 ambre-toile | src/ui/sharp.rs | crate::ui::sharp | DENSITY_ALLOWANCE | const | f64	math	a ratio: the physical pixels a logical pixel may fill on a dense screen

@@ -578,9 +578,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
         toile_chrome::live_title(id, live_start_toile)
             .or_else(|| selection_ref.with(|now| now.counted_title(id)))
     });
+    let access = commands.access;
     let ctx_entries = Memo::new(move |_| {
         if boot_is_toile {
-            toile_chrome::context_entries_for(&toile_ctx_scope.get())
+            toile_chrome::context_entries_for(&toile_ctx_scope.get(), access.writing())
         } else if boot_is_prose {
             ambre_prose::chrome::page_entries(prose_signals)
         } else if boot_is_murmure {
@@ -1226,6 +1227,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             table=palette_table(booted)
             untagged=palette_untagged(booted)
             counted=Some(counted_title)
+            checked=boot_is_toile.then(|| toile_chrome::pointer_checked(toile_board))
             icon=palette_icon(booted)
             on_command=on_command
             entries=palette_entries

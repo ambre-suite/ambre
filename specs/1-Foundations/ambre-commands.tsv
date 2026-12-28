@@ -46,7 +46,6 @@ prose StyleEdit::ResetParagraph	story	Every choice of a command has a control
 prose TabLeader::Dashed	story	Every choice of a command has a control
 prose TabLeader::Dotted	story	Every choice of a command has a control
 prose TabLeader::Line	story	Every choice of a command has a control
-toile BoolOp::Exclude	story	Every choice of a command has a control
 toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ConnectorKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole

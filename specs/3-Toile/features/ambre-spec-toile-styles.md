@@ -69,6 +69,7 @@ format's rule (`TOILE-018`), and why the whole style is not one is in
 | `TOILE-UI-180` | `FAIL` | A size the control cannot mean MUST be refused, not turned into the automatic size. | this spec section 6 | `ambre_toile::ui::floatbar::tests::style_edit_field_mappings` -- a negative size does not decode and changes nothing, and Auto lands as the automatic size | none | verified |
 | `TOILE-UI-181` | `FRAME` | A bar edit MUST NOT change what is selected. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::two_look_edits_written_before_an_answer_compose` | none | verified |
 | `TOILE-UI-419` | `POST` | The floating bar's Delete button MUST report the command id the context menu's Delete entry carries. | this spec section 3 | `ambre_toile::tests::chrome_ui::selection_toolbar_delete_fires_command` -- wasm tier: a click on the mounted bar's Delete button reports `menu::DELETE` | none | verified |
+| `TOILE-UI-591` | `POST` | Over a selection a lock holds, each control that writes it MUST be off in the panel and left out of the bar, all but Unlock. | this spec section 4; `TOILE-UI-126`; `TOILE-033` | `ambre_toile::tests::chrome_off::the_panel_of_a_locked_shape_is_off` -- wasm tier: each button and field of the shape, of the text and of the order, then the unlock that gives them back; `ambre_toile::tests::chrome_off::the_bar_of_a_locked_shape_offers_no_write` -- wasm tier; `ambre_toile::ui::panel::tests::a_locked_element_offers_neither_its_text_nor_its_link` | none | verified |
 
 * **Budget.** the view-state update under 0.5 ms, one row of `ambre-spec-budgets.md section 2`. Both models
   are a fold over the selection, and the bar's screen position is recomputed every frame inside that figure.
@@ -76,7 +77,7 @@ format's rule (`TOILE-018`), and why the whole style is not one is in
 * **Boundary.** none: both surfaces are chrome on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The value they emit enters the document and leaves as bytes the Sync
   worker seals (`ZK-001`).
-* **Verification.** 36 `verified`, 1 `unimplemented`. What holds is the read: the base value, the
+* **Verification.** 37 `verified`, 1 `unimplemented`. What holds is the read: the base value, the
   flags, the anchor, the one-field mapping, and a selection read whole (`TOILE-UI-070`). The write
   holds: each surface writes one field, a restyle undoes as one step, and two bar edits compose. A
   style of an older board stays readable (`TOILE-UI-071`). The lock itself is `TOILE-033`.
@@ -194,7 +195,7 @@ current entry (`TOILE-UI-397`).
 | Surface | Holds |
 |---|---|
 | the side panel, shown on a non-empty selection (`CHROME-164`) | fill, border, thickness, opacity; a text block with colour, family, size, the four decorations, the alignment, the place and the lists; the four stacking actions and lock (`features/ambre-spec-toile-z-order.md`) |
-| the floating bar, above the selection | fill and border, the entry of the text, the combinations over several elements (`TOILE-FEAT-018`), then duplicate, the stacking, lock and delete (`CHROME-338`), after the split of a note right after its paste (`TOILE-UI-532`); over a text under edit, the controls of the text (`TOILE-UI-516`) |
+| the floating bar, above the selection | fill and border, the entry of the text, the combinations over several elements (`TOILE-FEAT-018`), then duplicate, the stacking, lock and delete (`CHROME-338`), after the split of a note right after its paste (`TOILE-UI-532`); over a text under edit, the controls of the text (`TOILE-UI-516`). A lock leaves Unlock and the reactions alone (`TOILE-UI-591`) |
 | the colour chooser, used by both (`CHROME-252`) | a swatch grid on the application palette, plus a custom hue and alpha picker |
 
 **Where the bar sits.** Anchored to the midpoint of the selection's top edge, in screen space, and recomputed

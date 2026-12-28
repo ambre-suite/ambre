@@ -915,7 +915,10 @@ async fn a_plain_field_sets_its_unit_apart_from_its_number() {
 /// renders. Returns the container and the signal the menu's `on_command` writes
 /// (so a test can click a row and read back the fired `StaticKey<Commands>`).
 fn mount_ctx_menu(scope: CtxScope) -> (web_sys::Element, RwSignal<Option<StaticKey<Commands>>>) {
-    let entries = RwSignal::new(ambre_toile::chrome::context_entries_for(&scope));
+    let entries = RwSignal::new(ambre_toile::chrome::context_entries_for(
+        &scope,
+        ambre_chrome::Writing::Allowed,
+    ));
     let pos = RwSignal::new(Some(css_point(10.0, 10.0)));
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
     let on_command = Callback::new(move |id: StaticKey<Commands>| fired.set(Some(id)));
@@ -3025,7 +3028,7 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
 
 // -- The context panel (`ambre-spec-shell.md` section 2) ---------------------
 
-/// A style model of what `on` names, nothing mixed.
+/// A style model of what `on` names, with a text and nothing mixed.
 fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
     StyleModel {
         wire: None,
@@ -3036,7 +3039,12 @@ fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
-        text: None,
+        text: Some(ambre_toile::ui::text_shown::TextShown {
+            align: ambre_commands::Reading::Uniform(ambre_core::TextAlign::Center),
+            place: ambre_commands::Reading::Uniform(ambre_core::cell::CellVAlign::Middle),
+            list: ambre_commands::Reading::Uniform(None),
+            letters: None,
+        }),
         marks: Default::default(),
         layout: None,
         combines: Default::default(),
@@ -3874,7 +3882,7 @@ async fn a_board_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
             .map(|svg| svg.inner_html())
     };
     let mut shared = 0;
-    for entry in context_entries_for(&scope) {
+    for entry in context_entries_for(&scope, ambre_chrome::Writing::Allowed) {
         let ambre_chrome::MenuEntry::Item(item) = entry else {
             continue;
         };
@@ -3971,8 +3979,8 @@ async fn the_shape_sections_follow_the_mockup() {
     let corners = place_of(&shape, Reach::Property(panel::CORNERS)).expect("the corners");
     assert!(width < stroke && stroke < corners, "{shape:?}");
     assert!(place_of(&shape, Reach::Property(panel::OPACITY)).is_some());
-    // The text: the family and the size, the colour, the style, then the
-    // row that opens the text. No control aligns.
+    // The text: the family and the size, the colour, the style, the place of
+    // the paragraphs and their lists, then the row that opens the text.
     let text = markers_in(&root, &section(panel::TEXT));
     for id in [
         panel::FONT,
@@ -3990,7 +3998,8 @@ async fn the_shape_sections_follow_the_mockup() {
             .is_some_and(|m| Reach::Command(menu::EDIT_TEXT).matches_marker(m)),
         "{text:?}"
     );
-    assert_eq!(labels(panel::TEXT), ["Font", "Colour", "Style"]);
+    let rows = ["Font", "Colour", "Style", "Alignment", "Vertical", "Lists"];
+    assert_eq!(labels(panel::TEXT), rows);
     // `CHROME-499`: the row that opens the text reads `Edit the text`.
     let edit = Reach::Command(menu::EDIT_TEXT).marker();
     assert_eq!(

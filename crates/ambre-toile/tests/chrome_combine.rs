@@ -128,7 +128,7 @@ async fn the_bar_opens_the_combinations() {
     root.remove();
 }
 
-/// `TOILE-FEAT-018`, `TOILE-UI-573`: the panel of two shapes holds the three
+/// `TOILE-FEAT-018`, `TOILE-UI-573`: the panel of two shapes holds the four
 /// combinations, and says what they need when they are out of reach.
 #[wasm_bindgen_test]
 async fn the_panel_combines_the_shapes() {
@@ -150,7 +150,7 @@ async fn the_panel_combines_the_shapes() {
     root.remove();
 }
 
-/// `TOILE-FEAT-018`, `TOILE-UI-573`: the menu lists the three combinations
+/// `TOILE-FEAT-018`, `TOILE-UI-573`: the menu lists the four combinations
 /// over two elements, and they take a press where the two combine.
 #[wasm_bindgen_test]
 async fn the_menu_combines_the_shapes() {
@@ -169,7 +169,7 @@ async fn the_menu_combines_the_shapes() {
             view! {
                 <ambre_chrome::ContextMenu
                     pos=pos
-                    entries=RwSignal::new(context_entries_for(&scope))
+                    entries=RwSignal::new(context_entries_for(&scope, ambre_chrome::Writing::Allowed))
                     on_command=Callback::new(move |id| fired.set(Some(id)))
                 />
             }
@@ -184,7 +184,7 @@ async fn the_menu_combines_the_shapes() {
                 .dyn_into::<web_sys::HtmlElement>()
                 .unwrap()
         };
-        let _ = (row("Unite"), row("Intersect"));
+        let _ = (row("Unite"), row("Intersect"), row("Exclude"));
         row("Subtract the top shapes").click();
         let ran = (combines == Combinable::Yes).then_some(SUBTRACT);
         assert_eq!(fired.get_untracked(), ran);

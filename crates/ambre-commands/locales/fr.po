@@ -196,6 +196,14 @@ msgid "Cuts the bottom shape by the shapes above it"
 msgstr "Découpe la forme du dessous avec les formes au-dessus"
 
 #: crates/ambre-toile/src/ui/combine.rs
+msgid "Exclude"
+msgstr "Exclure"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Drops the parts that the selected shapes share"
+msgstr "Retire les parties que les formes sélectionnées partagent"
+
+#: crates/ambre-toile/src/ui/combine.rs
 msgid "Combine the shapes"
 msgstr "Combiner les formes"
 

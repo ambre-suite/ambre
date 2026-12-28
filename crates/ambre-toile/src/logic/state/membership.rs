@@ -41,6 +41,29 @@ impl ToileState {
         members
     }
 
+    /// The elements with a text that the groups of `ids` hold, at any depth,
+    /// each once (`TOILE-UI-589`). A peer can write a group into itself, so the
+    /// walk enters each group once.
+    pub(super) fn grouped_texts(&self, ids: &[Id<Element>]) -> Vec<Id<Element>> {
+        let kind = |id: &Id<Element>| self.element_map(id).map(|em| kind_of(&em));
+        let mut texts = Vec::new();
+        let mut met = HashSet::default();
+        let mut groups: Vec<_> = ids.to_vec();
+        groups.retain(|id| kind(id) == Some(ElementKind::Group));
+        while let Some(group) = groups.pop() {
+            for member in self.carried_members(&group) {
+                match kind(&member) {
+                    Some(ElementKind::Group) if met.insert(member.clone()) => groups.push(member),
+                    Some(kind) if kind.carries_body() && met.insert(member.clone()) => {
+                        texts.push(member);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        texts
+    }
+
     /// The elements of `ids` a gesture moves by themselves: each once, none
     /// locked, and none that another of them carries.
     pub(super) fn moving_roots(&self, ids: &[Id<Element>]) -> Vec<Id<Element>> {

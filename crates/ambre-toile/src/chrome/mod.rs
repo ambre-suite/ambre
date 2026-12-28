@@ -14,7 +14,7 @@
 /// The three choosers: a web embed, a document embed and a link.
 mod choosers;
 pub use choosers::{DocChoice, ToileChoosers};
-/// The three combinations of shapes.
+/// The four combinations of shapes.
 mod combine;
 /// The inbound event mirror that keeps the Undo and Redo affordances current.
 mod commands;
@@ -97,7 +97,7 @@ pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label, page_access};
 pub use palette::{ToolPalette, creation_run};
 pub use presenter::{FollowAgain, FollowChip, PresentSplit, PresenterPanel, live_title};
 pub use presenter_view::{PresenterRemote, PresenterScreen, PresenterView};
-pub use status::StatusBar;
+pub use status::{StatusBar, pointer_checked};
 
 // The presenter panel's pure model (counter + notes diff) is host-tested in
 // `ui::presenter`, like `ui::find`. Re-export it so the launcher and tests

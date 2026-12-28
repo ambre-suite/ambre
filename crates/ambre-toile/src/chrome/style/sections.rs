@@ -3,6 +3,7 @@
 use super::super::text_controls::{MARKS, TextControls};
 use super::super::{arrow, combine, icon_of, layout, marks};
 use super::board::{css_of, grid_select, grounds};
+use super::lock::{held_section, unless_held};
 use crate::message::{ElementStyle, FontFamily, LookEdit, PlaceField, TextEdit};
 use crate::ui::burst_form_state::{self, Ask, Held};
 use crate::ui::commands as registry;
@@ -13,8 +14,8 @@ use crate::ui::panel::{self, PanelEdit, PanelKind};
 use crate::ui::style::{Mix, StyleModel};
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    ActionButton, ActionFace, ActionFlow, ColourField, Debouncer, Field, FontField, FontSizeSelect,
-    JoinedGroup, LengthField, PanelContent, PanelSection, Pressed,
+    ActionButton, ActionFace, ActionFlow, Availability, ColourField, Debouncer, Field, FontField,
+    FontSizeSelect, JoinedGroup, LengthField, PanelContent, PanelSection, Pressed,
 };
 use ambre_core::{Board, Bounded, Commands, FontSize, Px, Radians, Rgba, StaticKey, StoredBoard};
 use leptos::prelude::*;
@@ -77,8 +78,10 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     let kind = Memo::new(move |_| model.with(|m| PanelKind::of(m.as_ref())));
 
     // A locked element opens no text (`TOILE-UI-564`).
-    let opens = Memo::new(move |_| model.with(|m| PanelKind::opens(m.as_ref())));
+    let opens = Memo::new(move |_| model.with(|m| PanelKind::edits_text(m.as_ref())));
 
+    let unless_held = unless_held(model);
+    let free = move |section: AnyView| held_section(unless_held, section);
     let send = move |edit: PanelEdit| edits.update(|e| e.push(edit));
 
     // The fields a drag or a burst of presses changed. Nothing on the page
@@ -141,7 +144,18 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     // button system of the panel (`CHROME-405`, `CHROME-406`).
     let labelled = move |id: StaticKey<Commands>| {
         ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-            view! { <ActionButton command=c icon_of=icon_of on_command=on_command /> }
+            view! {
+                <ActionButton
+                    command=c
+                    icon_of=icon_of
+                    on_command=on_command
+                    availability=if [menu::DUPLICATE, menu::GROUP].contains(&id) {
+                        unless_held
+                    } else {
+                        Signal::stored(Availability::Enabled)
+                    }
+                />
+            }
         })
     };
 
@@ -150,7 +164,17 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     let icon = move |id: StaticKey<Commands>| {
         ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
             view! {
-                <ActionButton command=c icon_of=icon_of on_command=on_command face=ActionFace::Icon />
+                <ActionButton
+                    command=c
+                    icon_of=icon_of
+                    on_command=on_command
+                    face=ActionFace::Icon
+                    availability=if id == menu::UNLOCK {
+                        Signal::stored(Availability::Enabled)
+                    } else {
+                        unless_held
+                    }
+                />
             }
         })
     };
@@ -571,7 +595,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         k,
                         ambre_commands::tr!("Appearance"),
                         icondata::LuShapes,
-                        shape,
+                        move || free(shape()),
                     ),
                     k if k == panel::LINK => PanelSection::new(
                         k,
@@ -585,9 +609,12 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         icondata::LuSmile,
                         move || marks::reactions(model, on_command),
                     ),
-                    k if k == panel::TEXT => {
-                        PanelSection::new(k, ambre_commands::tr!("Text"), icondata::LuType, text)
-                    }
+                    k if k == panel::TEXT => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Text"),
+                        icondata::LuType,
+                        move || free(text()),
+                    ),
                     k if k == panel::ARRANGE => PanelSection::new(
                         k,
                         ambre_commands::tr!("Arrange"),

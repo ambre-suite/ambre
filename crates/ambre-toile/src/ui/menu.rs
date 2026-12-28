@@ -145,6 +145,14 @@ pub const REACTION_EMOJI: &[(StaticKey<Commands>, ambre_bus::Emoji)] = &[
     (REACT_PARTY, ambre_bus::Emoji::from_static("\u{1F389}")),    // party popper
 ];
 
+/// The rows of a user who cannot write, with nothing selected or an arrow
+/// (`TOILE-UI-592`).
+pub const READER: [StaticKey<Commands>; 3] = [
+    SELECT_ALL,
+    super::menu_bar::ZOOM_FIT,
+    super::menu_bar::COMMENTS,
+];
+
 /// Every command the Toile context menu contributes to the registry.
 pub const COMMANDS: &[StaticKey<Commands>] = &[
     CUT,
@@ -177,6 +185,7 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     super::combine::UNITE,
     super::combine::INTERSECT,
     super::combine::SUBTRACT,
+    super::combine::EXCLUDE,
     REACT_THUMBSUP,
     REACT_HEART,
     REACT_CHECK,
@@ -508,7 +517,7 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
         }
     }
 
-    // The three combinations, which the entry builder disables below two shapes
+    // The four combinations, which the entry builder disables below two shapes
     // (`TOILE-UI-573`).
     if multi {
         ids.push(None);

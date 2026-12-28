@@ -194,6 +194,7 @@ impl ToileView {
                 framed,
                 missing,
                 own,
+                texts,
             } => {
                 // An element a peer deleted leaves the selection, so no later
                 // command names it (`TOILE-UI-385`).
@@ -219,6 +220,7 @@ impl ToileView {
                 self.selection_data = elements;
                 self.selection_framed = framed;
                 self.selection_own = own;
+                self.selection_texts = texts;
                 self.needs_full = true;
                 if std::mem::take(&mut self.announce_next_data) || relocked {
                     self.announce_selection();
