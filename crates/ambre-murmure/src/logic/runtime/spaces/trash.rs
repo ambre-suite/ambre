@@ -15,10 +15,6 @@ use std::collections::HashSet;
 /// may belong to a request on its way (`ambre-spec-budgets.md` section 8).
 const HEAL_DELAY: TimeSpan<Ms> = TimeSpan::<Ms>::new(24 * 3_600_000);
 
-/// How long an entry outlives its delete. The relay erases no channel sooner,
-/// unless an owner asks for it.
-const UNLIST_DELAY: TimeSpan<Ms> = ambre_core::trash::TRASH_DELAY.to_floor::<Ms>();
-
 /// A delete the catalogue holds: the channel, and its date.
 type Deleted = (Id<Channel>, Instant<Authored>);
 
@@ -27,24 +23,13 @@ type Deleted = (Id<Channel>, Instant<Authored>);
 pub(crate) struct TrashWatch {
     /// The deletes the catalogue held when this client last asked the relay.
     asked: Vec<Deleted>,
-    /// The channels the relay holds as public, then those in the trash, as it
-    /// last answered.
+    /// The channels the relay holds as public, as it last answered.
     live: HashSet<Id<Channel>>,
-    trashed: HashSet<Id<Channel>>,
     /// Whether the next presence of the view asks once more. The first answer
     /// may precede the delete itself, or the clock of the view.
     again: bool,
     /// The clock of the view, as its last presence gave it.
     now: Option<Instant<Authored>>,
-}
-
-/// What an admin's client writes for a deleted channel.
-#[derive(Debug, PartialEq, Eq)]
-enum Settling {
-    /// The channel is live: its entry drops the delete.
-    Heal,
-    /// The relay holds the channel no more: the entry goes.
-    Unlist,
 }
 
 impl TrashWatch {
@@ -53,21 +38,18 @@ impl TrashWatch {
         entry.deleted_at.is_none() || self.live.contains(&entry.channel_id)
     }
 
-    /// What to write for each delete asked about, once it is old enough.
-    fn settling(&self) -> Vec<(Id<Channel>, Settling)> {
+    /// The live channels whose delete is old enough to clear. The entry of
+    /// any other deleted channel stays with its date (`MURMURE-963`): the
+    /// relay alone says that a channel is gone, and it can lie.
+    fn to_heal(&self) -> Vec<Id<Channel>> {
         let Some(now) = self.now else {
             return Vec::new();
         };
-        let settle = |&(channel, at): &Deleted| {
-            let age = now.since(at);
-            if self.live.contains(&channel) {
-                (age > HEAL_DELAY).then_some((channel, Settling::Heal))
-            } else {
-                (!self.trashed.contains(&channel) && age > UNLIST_DELAY)
-                    .then_some((channel, Settling::Unlist))
-            }
-        };
-        self.asked.iter().filter_map(settle).collect()
+        self.asked
+            .iter()
+            .filter(|(channel, at)| self.live.contains(channel) && now.since(*at) > HEAL_DELAY)
+            .map(|(channel, _)| *channel)
+            .collect()
     }
 }
 
@@ -130,16 +112,11 @@ impl<D> Runtime<D> {
         }
     }
 
-    /// The channels of the space the relay holds as public, live then in the
-    /// trash. The view shows the catalogue again. An admin's client also
-    /// settles each old delete (`MURMURE-963`, `MURMURE-964`). An entry with no
-    /// delete stays, whatever the relay says of it (`MURMURE-892`).
-    pub fn space_channels(
-        &mut self,
-        space_id: Id<Space>,
-        channels: &[Id<Channel>],
-        trashed: &[Id<Channel>],
-    ) {
+    /// The live channels of the space the relay holds as public. The view shows
+    /// the catalogue again. An admin's client also clears the old delete of a
+    /// live channel (`MURMURE-964`). No entry leaves the catalogue, whatever
+    /// the relay leaves out (`MURMURE-892`, `MURMURE-963`).
+    pub fn space_channels(&mut self, space_id: Id<Space>, channels: &[Id<Channel>]) {
         let Some(space) = self.spaces.get_mut(&space_id) else {
             return;
         };
@@ -147,15 +124,10 @@ impl<D> Runtime<D> {
             return;
         }
         space.trash.live = channels.iter().copied().collect();
-        space.trash.trashed = trashed.iter().copied().collect();
         let mut written = Vec::new();
         if space.role != Role::Viewer {
-            for (channel_id, settling) in space.trash.settling() {
-                let delta = match settling {
-                    Settling::Heal => space.state.clear_deleted(channel_id),
-                    Settling::Unlist => space.state.unlist_channel(channel_id),
-                };
-                written.push((channel_id, delta));
+            for channel_id in space.trash.to_heal() {
+                written.push((channel_id, space.state.clear_deleted(channel_id)));
             }
         }
         for (channel_id, delta) in written {
@@ -205,7 +177,6 @@ impl<D> Runtime<D> {
     pub(super) fn note_trashed(&mut self, space_id: Id<Space>, channel_id: Id<Channel>) {
         if let Some(space) = self.spaces.get_mut(&space_id) {
             space.trash.live.remove(&channel_id);
-            space.trash.trashed.insert(channel_id);
         }
     }
 

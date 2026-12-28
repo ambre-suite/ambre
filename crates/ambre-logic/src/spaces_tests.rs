@@ -1132,9 +1132,9 @@ fn a_deleted_channel_shows_only_while_the_relay_lists_it() {
     assert_eq!(listings(&drain(&sync)), 0);
 }
 
-/// An admin's client removes the entry of a deleted channel past the delay of
-/// the trash, once the relay holds the channel nowhere. It clears the delete of
-/// a live channel after a day. A viewer writes nothing.
+/// The entry of a deleted channel stays with its date, at any age and whatever
+/// the relay says of the channel. An admin's client clears the delete of a
+/// live channel after a day. A viewer writes nothing.
 #[test]
 fn an_admin_settles_an_old_delete_on_the_word_of_the_relay() {
     let (mut state, ui, sync) = harness();
@@ -1170,8 +1170,7 @@ fn an_admin_settles_an_old_delete_on_the_word_of_the_relay() {
     };
     let past = later(month);
     let next_day = later(DAY);
-    assert_eq!(settled(Role::Editor, past, false, false), (1, None));
-    assert_eq!(settled(Role::Editor, month, false, false), dated);
+    assert_eq!(settled(Role::Editor, past, false, false), dated);
     assert_eq!(settled(Role::Editor, past, false, true), dated);
     assert_eq!(settled(Role::Viewer, past, false, false), dated);
     assert_eq!(
@@ -1209,7 +1208,7 @@ fn an_entry_the_relay_leaves_out_with_no_delete_stays() {
         trashed: Vec::new(),
     });
     let dates = delete_dates(&admin, space_id);
-    assert_eq!(dates.into_iter().collect::<Vec<_>>(), [(hidden, None)]);
+    assert_eq!((dates[&hidden], dates[&gone]), (None, Some(NOW)));
     assert_eq!(shown_channels(&ui), [hidden]);
 }
 

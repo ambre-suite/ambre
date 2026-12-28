@@ -1100,11 +1100,9 @@ impl LogicState {
                 failure,
             } => self.route(|m| m.channel_request_failed(channel_id, failure)),
             LogicEvent::SpaceChannels {
-                space_id,
-                channels,
-                trashed,
+                space_id, channels, ..
             } => {
-                self.route(|m| m.space_channels(space_id, &channels, &trashed));
+                self.route(|m| m.space_channels(space_id, &channels));
             }
             // The sidebar learns of the channels, and none of them opens
             // (the Murmure channels spec). Each is watched unopened.

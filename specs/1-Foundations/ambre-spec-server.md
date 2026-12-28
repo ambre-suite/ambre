@@ -845,7 +845,7 @@ stack under test (`SRV-401`, audit `W625`).
 **A deleted channel in the catalogue** (audit W450). A client once removed each catalogue entry the
 relay no longer listed, so a relay that hid a channel made an admin sign its loss. The catalogue now
 holds the date of the delete, which the relay cannot write. The relay says which channels it holds,
-live or in the trash (`SRV-502`). An entry goes on both words alone
+live or in the trash (`SRV-502`). An entry hides on both words alone, and never leaves the catalogue
 (`5-Murmure/features/ambre-spec-murmure-spaces.md`, `MURMURE-963`).
 
 **The front negotiates a hybrid key exchange** (`SRV-402`). TLS carries the access tokens and the

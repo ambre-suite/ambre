@@ -90,6 +90,14 @@ async fn a_private_channel_shows_to_the_member_invited_alone() {
     open(&ada_page, "budget").await;
     tap(&ada_page, ".murmure-invite-toggle").await;
     tap(&ada_page, ".murmure-invite-picker .murmure-member-open").await;
+    // Its name opens under a key the log vouches for (`SYNC-291`), and his page
+    // walks that log at the first open. The entry has no name until then.
+    let entry = entry_js("Private channel");
+    let click = format!("const e = {entry}; if (!e) return false; e.click(); return true;");
+    bob_page
+        .browser
+        .wait_for("the channel he was invited into", &click, STEP)
+        .await;
     open(&bob_page, "budget").await;
     read_latest(&bob_page, CHANNEL, "Before the invite").await;
     send(&bob_page, CHANNEL, "Now I read it").await;

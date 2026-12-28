@@ -94,7 +94,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-247` | `POST` | A client MUST hide a deleted channel of the catalogue from every member, a viewer included, unless the relay lists it live. | this spec section 3; `MURMURE-961`, `SRV-502` | `ambre_logic::spaces::tests::a_deleted_channel_shows_only_while_the_relay_lists_it` -- a date alone hides nothing, and a catalogue with no delete asks nothing; `::a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers` -- the owner's view drops it at the answer | none | verified |
 | `MURMURE-962` | `POST` | A delete marked in a catalogue entry MUST keep its first date until a restore clears it. | this spec section 3; `MURMURE-961` | `ambre_murmure::logic::space_tests::the_delete_of_a_listed_channel_stays_in_its_entry_until_a_restore` -- the other fields and the other entry stay, and a peer that takes the clear before the delete ends alike | none | verified |
 | `MURMURE-892` | `FAIL` | Given a catalogue entry that holds no delete and that the relay leaves out, the client MUST keep the entry. | this spec section 3; `SRV-189` | `ambre_logic::spaces::tests::an_entry_the_relay_leaves_out_with_no_delete_stays` -- an admin's client keeps it, while a delete beside it is settled | none | verified |
-| `MURMURE-963` | `POST` | An admin's client MUST remove a deleted entry once its date is older than the delay of the trash and the relay holds the channel nowhere. | this spec section 3; `MURMURE-892`, `SRV-459` | `ambre_logic::spaces::tests::an_admin_settles_an_old_delete_on_the_word_of_the_relay` -- not at the delay itself, not for a channel in the trash, and never from a viewer; `ambre_murmure::logic::space_tests::unlisting_a_channel_removes_its_entry_and_leaves_the_others` | none | verified |
+| `MURMURE-963` | `FRAME` | Settling an old delete MUST NOT remove an entry from the catalogue, whatever the relay says of its channel. | this spec section 3; `MURMURE-892` | `ambre_logic::spaces::tests::an_admin_settles_an_old_delete_on_the_word_of_the_relay` -- a channel the relay holds nowhere keeps its entry and its date past the delay of the trash | none | verified |
 | `MURMURE-964` | `POST` | An admin's client MUST clear the delete of a live channel once it is older than one day. | this spec section 3; `MURMURE-962` | `ambre_logic::spaces::tests::an_admin_settles_an_old_delete_on_the_word_of_the_relay` -- a younger delete stays, for its request can be on its way | none | verified |
 | `MURMURE-965` | `POST` | The delete of a public channel MUST write its date in the catalogue before the request, and again after the answer when the date is gone. | this spec section 3; `MURMURE-962` | `ambre_logic::spaces::tests::a_delete_writes_its_date_before_and_after_the_relay` -- the date stays when no answer comes; `::a_refused_delete_keeps_the_channel_whole` -- a refusal clears it | none | verified |
 | `MURMURE-966` | `POST` | A client MUST close a channel or a space the relay put in the trash, and list the channels of the user again on a restore. | this spec section 3; `SYNC-387` | `ambre_logic::spaces::tests::a_member_loses_what_an_owner_put_in_the_trash_and_finds_it_again` | none | verified |
@@ -188,14 +188,14 @@ when its catalogue holds a delete.
 | no delete | anything | the channel | nothing |
 | a delete | live | the channel | the clear, after one day (`MURMURE-964`) |
 | a delete | in the trash | nothing (`MURMURE-247`) | nothing |
-| a delete | neither | nothing | the removal, after the delay of the trash (`MURMURE-963`) |
+| a delete | neither | nothing | nothing (`MURMURE-963`) |
 
 The delete writes the date first (`MURMURE-965`). A client that stops halfway thus leaves the second
 row, which hides nothing. A hidden entry takes no new key of the space until its restore.
 
-**What a relay that lies can still do.** It can hide the clear of a date from an admin for
-the whole delay of the trash, then say that the channel is gone. That admin's client removes the
-entry of a restored channel. Its members keep it, and nobody new joins it.
+**The entry of an erased channel stays.** It costs a few bytes, and one listing at each open of the
+space. A removal would rest on the word of the relay alone. A relay that hides a restore could then
+take a live channel out of the catalogue.
 
 **A self-join, in steps.**
 

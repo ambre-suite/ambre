@@ -345,26 +345,6 @@ impl SpaceState {
         self.export()
     }
 
-    /// Remove the entry of a deleted channel from the catalogue, and return
-    /// the delta (`MURMURE-247`). `None` when the catalogue does not list it,
-    /// so nothing is written.
-    ///
-    /// # Errors
-    /// [`MurmureError::Crdt`] when Loro refuses the delete or the export.
-    pub fn unlist_channel(
-        &mut self,
-        channel_id: Id<Channel>,
-    ) -> Result<Option<Payload<DeltaBytes>>, MurmureError> {
-        let catalogue = crate::logic::document::schema::root_map(&self.doc, Root::Catalogue);
-        let key = channel_id.to_string();
-        if catalogue.get(&key).is_none() {
-            return Ok(None);
-        }
-        self.writable()?;
-        catalogue.delete(&key)?;
-        self.export().map(Some)
-    }
-
     /// Write in its entry that a channel went to the trash at `now`, and return
     /// the delta (`MURMURE-962`). `None` when the catalogue does not list it, or
     /// holds a delete already: the first one keeps its date.
