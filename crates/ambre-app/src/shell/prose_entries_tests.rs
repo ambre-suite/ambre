@@ -399,6 +399,44 @@ async fn the_panel_counts_a_selection_past_the_pages_in_view() {
     assert_eq!(asked.count(), 1);
 }
 
+/// `PROSE-FEAT-518`, `PROSE-FEAT-519`, `PROSE-FEAT-520`, `PROSE-FEAT-521`.
+/// Ctrl with A counts the selection in the status bar and in the live region.
+/// The head of the menu a phone shows as a sheet has it too. A reader gets
+/// them all.
+#[wasm_bindgen_test]
+async fn a_selection_shows_its_count_in_every_place_to_a_reader_too() {
+    let mut page = Page::with(&["Hello wide world"]).await;
+    wait(600).await;
+    page.settle().await;
+    page.give_role(ambre_bus::Role::Viewer).await;
+    let head = |page: &Page| {
+        let of = |part: &str| page.texts(part).join(" ");
+        (of(".ambre-ctx-title"), of(".ambre-ctx-subtitle"))
+    };
+    let read = ("Document".to_owned(), "read only".to_owned());
+    assert_eq!(head(&page), read);
+    page.press_key("a", PRIMARY).await;
+    wait(300).await;
+    page.settle().await;
+    let bar = page.texts(".ambre-statusbar").join(" ");
+    assert!(bar.contains("3 of 3 words"), "{bar}");
+    assert!(bar.contains("16 of 16 characters"), "{bar}");
+    let counted = ("Selection".to_owned(), "3 words".to_owned());
+    assert_eq!(head(&page), counted);
+    let said = page.texts(".ambre-a11y-live").join(" ");
+    assert!(said.contains("Selection: 3 words, 16 characters"), "{said}");
+    let block = *page.state.root_blocks().last().expect("the text");
+    page.right_press(page.point_of(block, 3)).await;
+    let sheet = page.texts(".ambre-ctx-sheet-count").join(" ");
+    assert_eq!(sheet, "3 words, 16 characters");
+    page.press_key("Escape", NONE).await;
+    page.press_key("ArrowRight", NONE).await;
+    page.settle().await;
+    let bar = page.texts(".ambre-statusbar").join(" ");
+    assert!(bar.contains("3 words") && !bar.contains(" of 3 "), "{bar}");
+    assert_eq!(head(&page), read);
+}
+
 /// `PROSE-082`: a new orientation picked in the panel lays the whole document
 /// out again on the new page.
 #[wasm_bindgen_test]

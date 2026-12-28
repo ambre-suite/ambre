@@ -18,10 +18,14 @@ use crate::ui::state::ProseUiState;
 const TEXT_LIMIT: usize = 200;
 
 impl ProseUiState {
-    /// The block that holds the caret, and what a screen reader hears of it.
+    /// The object selected, else the block that holds the caret, and what a
+    /// screen reader hears of it.
     /// `None` without a caret, or while no layout carries its block yet.
     #[must_use]
     pub fn caret_announcement(&self) -> Option<(BlockId, String)> {
+        if let Some(object) = self.object_announcement() {
+            return Some(object);
+        }
         let block = self.cursor?.block_id;
         let laid = self.block_layout(block).map(|b| b.block_type);
         let in_cell = laid.is_none() && self.cell_run(block).is_some();
@@ -83,6 +87,19 @@ impl ProseUiState {
             .collect();
         let said = ambre_commands::trf!("{word}, misspelled", word = word);
         Some(((block, range), said))
+    }
+}
+
+impl ProseUiState {
+    /// The selection that rests, and what a screen reader hears of it: its
+    /// words and its characters (`PROSE-FEAT-520`). `None` until its count
+    /// arrives.
+    #[must_use]
+    pub fn selection_announcement(&self) -> Option<(crate::message::CountedSelection, String)> {
+        let (selection, count) = self.selection_count()?;
+        let count = crate::ui::status::selection_label(count);
+        let said = ambre_commands::trf!("Selection: {count}", count = count);
+        Some((selection, said))
     }
 }
 

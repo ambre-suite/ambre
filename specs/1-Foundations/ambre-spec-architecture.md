@@ -37,7 +37,20 @@ prefix is `ARCH`.
 | `ARCH-146` | `INV` | The service worker MUST NOT answer a fetch, load a script or a wasm, open a connection, open a store, reach a key, message a tab or read a pushed payload. It MUST stay under 60 lines. | this spec section 2; `ambre-spec-zero-knowledge.md`; README pillar "Rust-first" | ci-gate -- `scripts/crate_boundaries.py`, run by `just crate-boundaries` in the CI `lint` job, reads each line of code of `crates/ambre-app/sw.js` against the bans (`scripts/test_crate_boundaries.py`, run by `just test-scripts` in the CI `lint` job: its `ServiceWorker` tests plant each ban); ci-gate -- `scripts/trunk_post_build.py` serves the worker under `connect-src 'none'` with no `wasm-unsafe-eval`, and refuses a build without it (`scripts/test_trunk_post_build.py`, run by `just test-scripts` in the CI `lint` job: its `Headers` tests hold the policy of the worker) | none | verified |
 | `ARCH-014` | `INV` | The client MUST NOT rely on a queue disconnection to detect a thread failure. | this spec section 2 | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses a panic hook of `ambre-app` and an error handler of the Sync worker whose closure, read through the binding it comes from, does not call `ambre_canvas::signal_fatal` (`ambre_primitives::driver::wiring::every_start_and_every_failure_path_of_the_launcher_is_recorded`). The judge refuses a launcher with no such hook or handler (`ambre_primitives::boundaries::tests::a_second_start_or_a_missing_fact_of_the_wiring_is_refused`) | none | verified |
 | `ARCH-018` | `INV` | The launcher MUST hold integration and the shell alone: the logic of an application, what one of its commands does included, MUST live in that application's crate. | this spec section 2 | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses a path of `ambre-app` above its tests that reaches a variant of an application's command or event, or one of its command ids (`ambre_primitives::driver::bounds::an_application_variant_or_command_id_under_an_alias_is_refused_in_the_launcher`) | none | verified |
-| `ARCH-121` | `INV` | The Logic runtime MUST name Murmure in its content sums and its dispatch alone: the state and the handlers of Murmure's channels, spaces and direct messages MUST live in Murmure's crate. | this spec section 2; `ARCH-018`; `1-Foundations/ambre-spec-message-bus.md` (`BUS-010`) | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path, method call and type-relative path once it resolves, so an alias, a glob and a method name what they reach. It refuses a path of `ambre-logic` above its tests that reaches `ambre-murmure`, outside `app.rs` and `dispatch.rs` (`ambre_primitives::driver::bounds::murmure_named_by_the_logic_runtime_outside_its_sums_and_its_dispatch_is_refused`) | none | verified |
+| `ARCH-121` | `INV` | The Logic runtime MUST name Murmure in its content sums and its dispatch alone: the state and the handlers of Murmure's channels, spaces and direct messages MUST live in Murmure's crate. | this spec section 2; `ARCH-018`; `1-Foundations/ambre-spec-message-bus.md` (`BUS-010`, `BUS-064`, `BUS-056`) | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path, method call and type-relative path once it resolves, so an alias, a glob and a method name what they reach. It refuses a path of `ambre-logic` above its tests that reaches `ambre-murmure`, outside `app.rs` and `dispatch.rs` (`ambre_primitives::driver::bounds::murmure_named_by_the_logic_runtime_outside_its_sums_and_its_dispatch_is_refused`) | none | verified |
+| `ARCH-156` | `INV` | The Logic runtime MUST route every application's content resources through one application dispatch boundary. Resource-specific state and handlers MUST remain in their owning application crate; a shared dispatch boundary MUST NOT require every resource to use the same state or session implementation. | this spec section 2; `ARCH-018`; `ARCH-121`; `1-Foundations/ambre-spec-message-bus.md` (`BUS-054`--`BUS-068`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-157` | `INV` | Every application handler MUST return effects through one Logic-owned outcome boundary. Logic MUST interpret shared effects for UI delivery, Sync, local persistence and service work; application-specific effects MAY remain typed extensions handled at that same boundary. An application handler MUST NOT independently fan out effects to worker queues or views. | this spec section 2; `ARCH-156`; `1-Foundations/ambre-spec-message-bus.md` (`BUS-056`, `BUS-057`, `BUS-062`, `BUS-068`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-158` | `INV` | Logic MUST route every application event by its typed resource identity through the common view-delivery mechanism. Delivery MUST preserve per-view ordering, bounded backlogs and the existing no-duplicate guarantee. | this spec section 2; `ambre-spec-message-bus.md` (`BUS-055`, `BUS-058`, `BUS-065`--`BUS-067`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-166` | `INV` | Resource-specific event scope MAY differ, but MUST be explicit. | this spec section 2; `ARCH-158`; `ambre-spec-message-bus.md` (`BUS-058`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-167` | `INV` | Resource-specific event scope MUST NOT assume every resource is a document. | this spec section 2; `ARCH-158`; `ambre-spec-message-bus.md` (`BUS-058`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-159` | `INV` | Every application command MUST expose its traffic and mutation classification to the common Logic and view gates. The classifications MUST remain distinct: mutation describes whether the command changes application state; traffic describes whether it can be dropped under queue pressure. | this spec section 2; `ambre-spec-message-bus.md` (`BUS-059`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-160` | `INV` | Every application resource MUST participate in a common Logic-owned lifecycle contract for opening, readiness, closing and release. | this spec section 2; `ARCH-156`; `ambre-spec-message-bus.md` (`BUS-060`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-168` | `INV` | Resource-specific loading, restoration, session establishment and teardown MAY differ, but MUST remain in the owning application. | this spec section 2; `ARCH-160`; `ambre-spec-message-bus.md` (`BUS-060`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-161` | `INV` | Cross-cutting authorization and session-readiness gates MUST be coordinated at the common Logic boundary. Each application MUST provide the resource-specific facts and policy decisions required by those gates; Logic MUST NOT infer channel or space permissions from document roles, or vice versa. | this spec section 2; `ARCH-156`; `ambre-spec-message-bus.md` (`BUS-061`) | not built | unbuilt -- lands with the `One application runtime for every Ambre app` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-162` | `INV` | `ambre-canvas` MUST contain the GPU renderer and the UI frame runtime only. Reusable view contracts, text services and theme tokens MUST live outside it. | this spec section 2; `ambre-spec-drawing-surface.md`; `ambre-spec-design-tokens.md` | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP). `ambre-canvas` currently also owns input/repaint contracts, text cache/editor APIs and theme values | unimplemented |
+| `ARCH-163` | `INV` | Reusable view contracts for input, repaint planning, busy state and text input MUST be available from graphics-independent crate(s). Those crates MUST NOT depend on `ambre-canvas`, `wgpu` or another GPU backend. | this spec section 2; `ambre-spec-frame.md`; `ambre-spec-text-input.md` | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-164` | `INV` | Shared text shaping, measurement, caching and editing services MUST be available without depending on `ambre-canvas` or a GPU backend. GPU rendering MAY consume those services; non-rendering consumers MUST NOT need the renderer to use them. | this spec section 2; `ambre-spec-drawing-surface.md`; `ambre-spec-prose-engine.md` | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `ARCH-165` | `INV` | Theme values, palettes and generated design-token artefacts MUST be owned by a graphics-independent theme crate. That crate MUST NOT depend on `ambre-canvas` or a GPU backend. | this spec section 2; `ambre-spec-design-tokens.md` | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `ARCH-017` | `INV` | The Logic thread MUST answer a view once per pass over the commands waiting on its inbound queues, not once per command. | this spec section 2 | `ambre_logic::pass_tests::a_burst_of_keystrokes_is_answered_once` | none | verified |
 | `ARCH-151` | `INV` | A change of the text of a Prose document MUST reach the view together with the layout made with it, so that no key acts between the two. The slices of an import before its last are exempt. | this spec section 2; `ARCH-017` | `ambre_logic::pass_tests::a_change_of_the_text_leaves_with_its_layout`; `ambre_prose::ui::input_tests::race::the_view_the_document_and_the_peer_end_on_one_text` -- the view reads whole passes, as the worker sends them | none | verified |
 | `ARCH-027` | `INV` | The Logic thread MUST hand local persistence the delta an edit wrote, and a whole snapshot only when no snapshot of this session holds the log, the log grew past its bound, or the document closes. | this spec section 2 | `ambre_logic::pass_tests::a_burst_of_keystrokes_is_answered_once`; `ambre_logic::pass_tests::the_first_save_is_a_snapshot`; `ambre_logic::pass_tests::a_long_log_is_folded_into_a_snapshot`; `ambre_logic::pass_tests::a_document_closed_in_the_pass_keeps_its_last_edit` -- the close | none | verified |
@@ -233,7 +246,7 @@ Logic thread. The two threads share one instance, so they share one subscriber.
   measures. Its own two rows, the queue hop and the worker hop of `section 1`, are not measured.
 * **Boundary.** none of its own: `ARCH-004` and `ARCH-005` are this document's side of `ZK-002` and
   `ZK-001`.
-* **Verification.** 145 `verified`, 9 `human-review`, 1 `unimplemented`. The build refuses a cycle,
+* **Verification.** 145 `verified`, 9 `human-review`, 14 `unimplemented`. The build refuses a cycle,
   a misplaced cryptographic dependency, a missing atomics flag and a lock on a client queue. It
   refuses application logic in the launcher, a failure path that waits on a queue, and a write on a
   failing thread's way out. Host tests hold the Logic pass, its unfinished work, the wake, the full
@@ -256,6 +269,36 @@ Logic thread. The two threads share one instance, so they share one subscriber.
 | Call worker | a third instance during a call, with its own memory | the sender keys and the chunk seal of one call (`ambre-spec-call-media.md`) |
 | Converter thread | a worker sharing the Main instance's heap, from the first job (`ARCH-112`) | the conversions the Logic thread hands it and never waits on: today a picture decode, the raster of a Toile PNG export, the module call of a Prose, Trame or Toile file import or export, and the write of every PDF export (this section, the converter thread) |
 | Converter module | an instance inside the Logic worker per format family, from the first conversion of that family, each with its own memory. The converter thread holds an instance of its own of each module it runs | the file formats of its family: no key, no document, no import (this section, the converter modules) |
+
+**One application runtime boundary.** Logic owns the routing and dispatch boundary for every
+application content resource. A command names a typed resource and reaches the owning application
+handler. Logic consumes its outcome and coordinates all effects that cross to the UI, local
+persistence, Sync or service work. Handlers return effects; they do not send to queues or views
+independently.
+
+The common effect contract carries shared operations. It also permits typed application-specific
+effects, which Logic interprets at the same boundary.
+
+Application events use the same typed resource identity and the common view-delivery mechanism.
+Per-view ordering, bounded backlogs and no-duplicate delivery remain invariants. Event scope is
+still explicit: a document event, a channel event and a space event need not reach the same set of
+views.
+
+Every application command exposes two separate classifications. Mutation says whether it changes
+application state; traffic says whether it may be dropped under queue pressure. The shared gates use
+those classifications without treating every non-mutating command as lossy or every lossless command
+as a mutation.
+
+Every resource also participates in one Logic-owned lifecycle contract: opening, readiness, closing
+and release. The application still owns how it loads, restores and establishes its sessions. Logic
+coordinates the lifecycle and common authorization/session-readiness gates, but never substitutes a
+document role for a channel or space policy.
+
+Trame, Toile and Prose use document state and sessions. Murmure owns channel and space aggregates
+whose state may span several CRDT documents. Local persistence uses a common effect vocabulary, but
+the application retains its own snapshot, replay, compaction and restoration policy. The common
+boundary unifies orchestration, not internal state shape: Murmure does not become a `DocState`, and
+its aggregate does not have to imitate `LiveDoc`.
 
 A document with macros adds a fourth context: a sandboxed frame on a domain of its own, outside both
 instances. It speaks to Logic by message only (`ambre-spec-macros.md section 3`). It holds no key,
@@ -553,6 +596,29 @@ members.
 | `ambre-sfu` | `ambre-core`, `ambre-protocol`, `ambre-metrics` | the selective forwarding unit of a call. It forwards sealed chunks and opens none |
 | `ambre-belt` | nothing of ours | the browser tier, test-only: it drives the served build, and its tests alone link the workspace |
 | `ambre-primitives` | nothing of ours | the host-only gate of the primitives and the crate boundaries. It reads the workspace through rustc and `cargo metadata`, and links none of it |
+
+**The UI foundation split (MVP target).** The table above records the current manifests; it
+is not a description of the target graph. The MVP establishes four distinct ownership boundaries:
+
+| Crate | Owns | Must not own |
+|---|---|---|
+| `ambre-draw` | renderer-neutral geometry, paint and drawing-surface contracts | GPU resources, browser frame runtime |
+| `ambre-view` | reusable input and pointer events, repaint plans, busy-state publication and text-input plumbing | GPU types or renderer lifecycle |
+| `ambre-text` | shared text shaping/layout services, measurement/cache and reusable text editing primitives | GPU resources or the canvas runtime |
+| `ambre-theme` | theme values, palettes, design tokens, generated Rust constants and stylesheet | GPU resources or renderer lifecycle |
+| `ambre-canvas` | GPU bootstrap, `WgpuSurface`, quad/glyph rendering, GPU atlases and the UI frame runtime | generic view contracts, shared text services and theme ownership |
+
+The dependency direction is from the renderer toward the foundations it consumes, never the
+reverse. Application crates depend only on the foundations they actually use. Trame and Toile may
+depend on `ambre-canvas` because they use its GPU renderer. Murmure must not depend on it merely
+to obtain input/repaint, text or theme APIs. That dependency is removed unless a concrete GPU
+rendering use is demonstrated. Prose's existing renderer-neutral path remains valid: this story
+does not force its application-specific pagination/layout engine into `ambre-text`.
+
+The physical crate names above are the intended MVP boundary, not a requirement to split every
+module mechanically. A crate may group closely related APIs only when doing so does not pull a
+GPU/runtime dependency into a consumer that needs none. The manifest table above and the crate map
+must be updated to the actual resulting graph when the story ships.
 
 **What an application hands the shell.** A `CommandHandler` of `ambre-chrome`, its panels and
 dialogs, and a relay (`ARCH-018`). The handler says what a command id does. The relay fills the

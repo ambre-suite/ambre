@@ -1,8 +1,8 @@
 # A key an input method took is no key of the page. `ambre_chrome::typed_key`
-# checks it, so nothing else reads the raw name (`CHROME-729`). The path is
+# checks it, so nothing else reads the raw name (`CHROME-711`). The path is
 # unknown to a crate with no browser.
 disallowed-methods = [
-    { path = "web_sys::KeyboardEvent::key", reason = "use ambre_chrome::typed_key: an input method may own the key (CHROME-729)", allow-invalid = true },
+    { path = "web_sys::KeyboardEvent::key", reason = "use ambre_chrome::typed_key: an input method may own the key (CHROME-711)", allow-invalid = true },
 ]
 
 # A test asserts by panicking, so the panic lints of the workspace table

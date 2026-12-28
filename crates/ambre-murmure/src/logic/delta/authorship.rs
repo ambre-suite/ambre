@@ -1,8 +1,9 @@
 //! The check itself: each operation of a delta against the rules of its
-//! signer (`ambre-spec-op-authorship.md`). The reads of the peer registry and
-//! of the thread fields those rules rest on sit here too.
+//! signer (`ambre-spec-op-authorship.md`). The reads of the peer registry
+//! those rules rest on sit here too.
 
 use super::placing::{appended, lands_whole};
+use super::thread_field::{ThreadField, receipt_set, thread_set};
 use crate::logic::document::schema::{self, AmendmentKey, DeletedBy, Fields, MessageKey, Root};
 use crate::logic::reaction;
 use crate::{Refusal, Signer};
@@ -12,10 +13,7 @@ use ambre_core::crdt::{ContainerName, FoundationRoot};
 use ambre_core::hash::HashSet;
 use ambre_core::id::{Document, Id, Message, User};
 use loro::json::{JsonOpContent, JsonSchema, ListOp, MapOp};
-use loro::{
-    Container, ContainerID, ContainerType, ID, Index, LoroDoc, LoroValue, ValueOrContainer,
-    VersionVector,
-};
+use loro::{ContainerID, ContainerType, ID, LoroDoc, LoroValue, ValueOrContainer, VersionVector};
 
 /// The thread names one delta writes at most: a link writes one
 /// (`MURMURE-894`, `ambre-spec-budgets.md section 6`).
@@ -524,7 +522,7 @@ pub(super) fn founding_allowed(
 /// The one message map of `segment` that holds the identifier `key`. `None`
 /// when no map holds it, or when two do: a check then names no author, and
 /// refuses rather than pick one (`MURMURE-678`).
-fn sole_message(segment: &LoroDoc, key: Id<Message>) -> Option<Fields<MessageKey>> {
+pub(super) fn sole_message(segment: &LoroDoc, key: Id<Message>) -> Option<Fields<MessageKey>> {
     let key = key.to_string();
     let key = key.as_str();
     let list = schema::held_root_list(segment, Root::Messages)?;
@@ -540,120 +538,6 @@ fn sole_message(segment: &LoroDoc, key: Id<Message>) -> Option<Fields<MessageKey
 pub(crate) fn author_in(segment: &LoroDoc, key: Id<Message>) -> Option<Id<User>> {
     let map = sole_message(segment, key)?;
     Id::<User>::parse_str(&schema::string(&map, MessageKey::Author)?).ok()
-}
-
-/// What a message's `thread` field holds, as the check reads it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ThreadField {
-    /// No thread is named yet.
-    Unset,
-    /// The thread document the field names.
-    Names(Id<Document>),
-    /// A value no reader takes for a document. It is set, so it takes no
-    /// other.
-    Unreadable,
-}
-
-impl ThreadField {
-    /// The field as `stored` holds it, `None` for an absent one.
-    pub(super) fn read(stored: Option<String>) -> Self {
-        stored.map_or(Self::Unset, |stored| {
-            Id::<Document>::parse_str(&stored).map_or(Self::Unreadable, Self::Names)
-        })
-    }
-
-    /// Whether the field takes `thread`: an absent field takes any, and a
-    /// set one the same again (`MURMURE-108`).
-    pub(super) fn takes(self, thread: Id<Document>) -> bool {
-        match self {
-            Self::Unset => true,
-            Self::Names(set) => set == thread,
-            Self::Unreadable => false,
-        }
-    }
-}
-
-/// The `thread` field `segment` holds for the message `key` names, unset
-/// when it holds no such message or no thread. The check of a thread asks
-/// [`author_in`] first, so an identifier held twice never reaches here.
-pub(super) fn thread_in(segment: &LoroDoc, key: Id<Message>) -> ThreadField {
-    ThreadField::read(
-        sole_message(segment, key).and_then(|map| schema::string(&map, MessageKey::Thread)),
-    )
-}
-
-/// Whether a message of the segment `doc` names `thread` in its `thread`
-/// field.
-pub(super) fn names_thread(doc: &LoroDoc, thread: Id<Document>) -> bool {
-    let Some(list) = schema::held_root_list(doc, Root::Messages) else {
-        return false;
-    };
-    let wanted = thread.to_string();
-    (0..list.len()).any(|index| match list.get(index) {
-        Some(ValueOrContainer::Container(Container::Map(map))) => {
-            schema::string(&Fields::<MessageKey>::new(map), MessageKey::Thread).as_deref()
-                == Some(wanted.as_str())
-        }
-        _ => false,
-    })
-}
-
-/// Whether a write to another author's message sets its `thread` field to a
-/// thread document, where `current` is what the field holds. An absent field
-/// takes one, and a set one takes the same again (`MURMURE-108`).
-///
-/// The verdict reads the field as the receiver holds it. A member who sets a
-/// first value thus refuses every other one, the relay's included. The relay
-/// links one document per root (`SRV-214`), so only one value is due.
-fn thread_set(content: &JsonOpContent, current: Option<ThreadField>) -> bool {
-    let JsonOpContent::Map(MapOp::Insert {
-        key,
-        value: LoroValue::String(value),
-    }) = content
-    else {
-        return false;
-    };
-    let Some(current) = current else {
-        return false;
-    };
-    MessageKey::parse(key) == Some(MessageKey::Thread)
-        && Id::<Document>::parse_str(value).is_ok_and(|thread| current.takes(thread))
-}
-
-/// Whether a write to another author's message sets its link receipt while
-/// its `thread` field is absent, as the receiver holds it (`MURMURE-733`).
-/// The delta that sets the field thus carries the receipt, and no later
-/// delta of another member replaces it.
-fn receipt_set(content: &JsonOpContent, current: Option<ThreadField>) -> bool {
-    let JsonOpContent::Map(MapOp::Insert {
-        key,
-        value: LoroValue::String(value),
-    }) = content
-    else {
-        return false;
-    };
-    current == Some(ThreadField::Unset)
-        && MessageKey::parse(key) == Some(MessageKey::Receipt)
-        && ambre_core::FixedBytes::<ambre_core::Signature>::from_hex(value).is_ok()
-}
-
-/// The `thread` field of `id` when it is a message map of `doc`, `None` for
-/// any other container.
-pub(crate) fn thread_field(doc: &LoroDoc, id: &ContainerID) -> Option<ThreadField> {
-    let path = doc.get_path_to_container(id)?;
-    let [(list, _), (_, Index::Seq(_))] = path.as_slice() else {
-        return None;
-    };
-    if !is_root(list, Root::Messages, ContainerType::List) {
-        return None;
-    }
-    let Some(Container::Map(map)) = doc.get_container(id.clone()) else {
-        return None;
-    };
-    Some(ThreadField::read(schema::string(
-        &Fields::new(map),
-        MessageKey::Thread,
-    )))
 }
 
 /// Whether a registry write is the signer's own: its PeerID's key alone. An

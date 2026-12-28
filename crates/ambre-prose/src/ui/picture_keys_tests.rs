@@ -110,12 +110,12 @@ fn escape_cancels_a_handle_drag_and_nothing_is_sent() {
     rig.input(ProseInput::Release);
     assert_eq!(rig.sent, vec![]);
     assert_eq!(rig.ui.cursor, caret);
-    assert_eq!(rig.ui.picture_selected, Some(picture));
+    assert_eq!(rig.ui.picture_selected(), Some(picture));
     let (squares, outlines) = handles_drawn(&mut rig);
     assert_eq!(squares.len(), 8);
     assert!(outlines.iter().any(|rect| same_rect(*rect, frame)));
     rig.key(ProseKey::Escape, false, false);
-    assert_eq!(rig.ui.picture_selected, None);
+    assert_eq!(rig.ui.picture_selected(), None);
     assert!(stored(&rig, picture).is_some());
 }
 
@@ -153,7 +153,7 @@ fn a_picture_a_peer_removes_ends_its_selection_and_its_drag() {
         rig.logic.handle_command(ProseCommand::Undo);
         rig.lay();
         assert!(stored(&rig, picture).is_some());
-        assert_eq!(rig.ui.picture_selected, None);
+        assert_eq!(rig.ui.picture_selected(), None);
     }
 }
 
@@ -176,7 +176,7 @@ fn delete_leaves_the_picture_while_suggesting() {
         rig.deliver();
         rig.lay();
         assert!(stored(&rig, picture).is_some());
-        assert_eq!(rig.ui.picture_selected, Some(picture));
+        assert_eq!(rig.ui.picture_selected(), Some(picture));
     }
     assert!(rig.logic.suggestions().is_empty());
 }
@@ -221,7 +221,7 @@ fn text_that_enters_any_way_leaves_the_picture() {
     let (mut rig, _, frame) = picture_rig();
     select_picture(&mut rig, frame, 10_000.0);
     rig.input(ProseInput::Compose("e".to_owned()));
-    assert_eq!(rig.ui.picture_selected, None);
+    assert_eq!(rig.ui.picture_selected(), None);
 }
 
 /// `PROSE-UI-509`: a range of text a Shift press or a drag off the picture
@@ -235,15 +235,15 @@ fn a_range_of_text_leaves_the_picture() {
     rig.input(ProseInput::Release);
     let at = middle(&rig, frame);
     rig.press(at, true, Instant::<PageLoad>::new(10_000.0));
-    assert_eq!(rig.ui.picture_selected, None);
+    assert_eq!(rig.ui.picture_selected(), None);
     assert!(rig.ui.selection().is_some());
     rig.input(ProseInput::Release);
 
     rig.press(at, false, Instant::<PageLoad>::new(20_000.0));
     drag(&mut rig, (at.0 + 60.0, at.1 + 30.0));
-    assert_eq!(rig.ui.picture_selected, Some(picture), "still on it");
+    assert_eq!(rig.ui.picture_selected(), Some(picture), "still on it");
     drag(&mut rig, start);
-    assert_eq!(rig.ui.picture_selected, None);
+    assert_eq!(rig.ui.picture_selected(), None);
     assert!(rig.ui.selection().is_some());
     rig.input(ProseInput::Release);
     rig.sent.clear();
@@ -269,7 +269,7 @@ fn a_failed_picture_is_selected_and_delete_removes_it() {
         rig.sent,
         [ProseCommand::RetryImageLoad { block_id: picture }]
     );
-    assert_eq!(rig.ui.picture_selected, Some(picture));
+    assert_eq!(rig.ui.picture_selected(), Some(picture));
     rig.sent.clear();
     rig.key(ProseKey::Delete, false, false);
     assert!(removes(&rig, picture), "{:?}", rig.sent);
@@ -292,7 +292,7 @@ fn a_copy_takes_the_selected_picture_and_keeps_it_selected() {
             "{:?}",
             rig.sent
         );
-        assert_eq!(rig.ui.picture_selected, Some(picture));
+        assert_eq!(rig.ui.picture_selected(), Some(picture));
     }
 }
 
@@ -342,7 +342,7 @@ fn a_cut_whose_copy_was_refused_removes_no_picture() {
             SendResult::Dropped
         });
     assert!(matches!(sent[..], [ProseCommand::CopyPicture(..)]));
-    assert_eq!(rig.ui.picture_selected, Some(picture));
+    assert_eq!(rig.ui.picture_selected(), Some(picture));
 }
 
 /// `PROSE-UI-521`: while the picture is being stored, the keys still type.

@@ -117,12 +117,12 @@ enum GridNoun {
 fn counted(count: Count<GridCount>, noun: GridNoun) -> String {
     let n = count.get();
     let word = match (noun, n == 1) {
-        (GridNoun::Cell, true) => "cell",
-        (GridNoun::Cell, false) => "cells",
-        (GridNoun::Row, true) => "row",
-        (GridNoun::Row, false) => "rows",
-        (GridNoun::Column, true) => "column",
-        (GridNoun::Column, false) => "columns",
+        (GridNoun::Cell, true) => ambre_commands::tr!("cell"),
+        (GridNoun::Cell, false) => ambre_commands::tr!("cells"),
+        (GridNoun::Row, true) => ambre_commands::tr!("row"),
+        (GridNoun::Row, false) => ambre_commands::tr!("rows"),
+        (GridNoun::Column, true) => ambre_commands::tr!("column"),
+        (GridNoun::Column, false) => ambre_commands::tr!("columns"),
     };
     format!("{n} {word}")
 }

@@ -61,7 +61,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-037` | `POST` | What survives of the last paragraph MUST be appended to the first, unless the edge of a cell parts the two (`PROSE-FEAT-490`). | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_across_a_boundary_joins_the_two_paragraphs`; `::the_endpoints_arrive_in_either_order`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Backspace` at the start of the second paragraph, then the count reads one paragraph and the export the joined text | none | verified |
 | `PROSE-101` | `POST` | Every paragraph the deletion emptied MUST be removed, except the first of the range, which `PROSE-041` keeps. A block that carries no body was emptied by nothing and MUST stay, a picture aside (`PROSE-UI-530`). | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_removes_every_paragraph_it_emptied`; `::a_deletion_that_empties_the_first_paragraph_keeps_it`; `::a_deletion_crossing_a_table_leaves_the_table_standing` | none | verified |
 | `PROSE-041` | `FRAME` | The deletion MUST NOT change the identity of the first paragraph or its paragraph style, whichever of the two the caret started in. | this spec section 3 | `ambre_prose::logic::text::tests::the_join_keeps_the_first_paragraphs_identity_and_style`; `::a_deletion_that_empties_the_first_paragraph_keeps_it` | none | verified |
-| `PROSE-190` | `FRAME` | With no selection, Backspace and Delete at the edge of a paragraph MUST NOT delete any text, table, picture or break. The Logic thread joins the paragraph with the text that touches it, whatever the view asks. | this spec section 3; `PROSE-039` | `ambre_prose::logic::text::tests::a_join_takes_the_block_that_touches_the_one_named`; `::a_join_away_from_an_edge_writes_nothing`; `ambre_prose::ui::input_tests::far::a_key_beside_a_table_or_a_picture_deletes_neither` | none | verified |
+| `PROSE-190` | `FRAME` | With no selection, Backspace and Delete at the edge of a paragraph MUST NOT delete any text, table, picture, rule or break. The Logic thread joins the paragraph with the text that touches it, whatever the view asks. | this spec section 3; `PROSE-039` | `ambre_prose::logic::text::tests::a_join_takes_the_block_that_touches_the_one_named`; `::a_join_away_from_an_edge_writes_nothing`; `ambre_prose::ui::input_tests::object::a_first_key_selects_the_object_and_a_second_removes_it`; `::a_key_beside_a_table_enters_the_nearest_cell` | none | verified |
+| `PROSE-UI-704` | `POST` | At the edge of a paragraph, Backspace after a picture, a rule or a page break MUST select it, and Delete before one too. The same key again removes it alone. | this spec section 3; `PROSE-190`; `PROSE-UI-510` | `ambre_prose::ui::input_tests::object::a_first_key_selects_the_object_and_a_second_removes_it`; `::another_key_or_a_letter_leaves_the_object`; `::a_press_leaves_the_object`; `::a_suggested_removal_leaves_the_object_selected`; `::a_rule_is_drawn_and_a_selected_object_shows` | none | verified |
+| `PROSE-UI-705` | `POST` | At the edge of a paragraph, Backspace after a table and Delete before it MUST put the caret in the nearest cell. | this spec section 3; `PROSE-190` | `ambre_prose::ui::input_tests::object::a_key_beside_a_table_enters_the_nearest_cell`; `::an_empty_paragraph_beside_a_table_goes_unless_it_ends_the_document` | none | verified |
+| `PROSE-196` | `POST` | That key MUST also remove an empty paragraph that stands between the table and a text. Any other one stays, so a place to write stays beside the table. | this spec section 3; `PROSE-UI-705` | `ambre_prose::ui::input_tests::object::an_empty_paragraph_beside_a_table_goes_unless_it_ends_the_document` | none | verified |
 
 ### 1.5 Split a paragraph
 
@@ -111,7 +114,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the draft is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. Every mutation leaves as a command (`PROSE-UI-002`,
   `features/ambre-spec-prose-engine.md section 1`).
-* **Verification.** 58 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
+* **Verification.** 61 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
   started in is the one a deletion does not remove.
 
 ---
@@ -301,7 +304,8 @@ the insertion that replaced it. Whether the two are one undo item is undecided
 new paragraph (`PROSE-UI-141`).
 
 **A key at the edge of a paragraph.** The view names the paragraph the caret leaves. The Logic
-thread joins it with the block that touches it, or with none (`PROSE-190`).
+thread joins it with the block that touches it, or with none (`PROSE-190`). An object is selected
+first, as in Word (`PROSE-UI-704`).
 
 **The page of the caret.** A letter, a paste and Enter leave at once. Any other key waits for the page
 (`PROSE-UI-696`). A press ends the wait, and held text goes where it was typed.
@@ -314,7 +318,8 @@ The owner ruled the style of that paragraph on 2026-12-10.
 
 **Code:** `crates/ambre-prose/src/logic/text.rs` holds the four commands,
 `crates/ambre-prose/src/ui/draft.rs` the draft, and `crates/ambre-prose/src/ui/state.rs` the one send
-path. `crates/ambre-prose/src/ui/input/dispatch.rs` turns a key or typed text into a command.
+path. `crates/ambre-prose/src/ui/input/dispatch.rs` turns a key or typed text into a command, and
+`crates/ambre-prose/src/ui/object.rs` holds the object a key selects.
 
 ---
 
@@ -323,8 +328,8 @@ path. `crates/ambre-prose/src/ui/input/dispatch.rs` turns a key or typed text in
 | Trigger | Behaviour |
 |---|---|
 | a printable key, a dictation, a drag of text into the page | inserts at the caret, drawn from the draft first (`PROSE-UI-136`, `PROSE-UI-176`, `PROSE-UI-204`) |
-| Backspace | deletes the selection, else the grapheme before the caret, else joins with the previous paragraph (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-190`) |
-| Delete | deletes the selection, else the grapheme after the caret, else pulls the next paragraph up (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-037`) |
+| Backspace | deletes the selection, else the grapheme before the caret, else joins with the previous paragraph, selects an object, or enters a table (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-190`, `PROSE-UI-704`, `PROSE-UI-705`) |
+| Delete | deletes the selection, else the grapheme after the caret, else pulls the next paragraph up, selects an object, or enters a table (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-037`, `PROSE-UI-704`, `PROSE-UI-705`) |
 | Enter | deletes the selection, then splits the paragraph at the caret (`PROSE-UI-030`, `PROSE-UI-141`) |
 | an input method: start, update, end | a preview at the caret, apart from the draft; one insertion at the end (`PROSE-UI-029`, `PROSE-UI-142`) |
 | a key the view does not consume | left to the host, which does not swallow it (`PROSE-UI-579`) |

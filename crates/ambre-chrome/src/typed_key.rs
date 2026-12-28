@@ -18,7 +18,7 @@ const INPUT_METHOD_CODE: u32 = 229;
 const ENTER_CODE: u32 = 13;
 
 /// The name of the key `ev` reports, or `Process` for a key an input method
-/// took (`CHROME-729`). `Process` is the name the DOM gives such a key, and no
+/// took (`CHROME-711`). `Process` is the name the DOM gives such a key, and no
 /// field and no chord acts on it.
 #[expect(
     clippy::disallowed_methods,

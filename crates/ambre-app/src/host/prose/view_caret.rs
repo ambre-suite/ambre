@@ -18,14 +18,15 @@ impl ProseView {
             .tell_caret(&mut |command| send_request(outbox, document_id, command));
     }
 
-    /// Announce the block the caret entered (`CHROME-023`). A move inside the
+    /// Announce the block the caret entered, or the object it selected
+    /// (`CHROME-023`, `PROSE-UI-704`). A move inside the
     /// block says nothing. A block no layout carries yet is announced once one
     /// does, on a later frame.
     pub(super) fn announce_caret_block(&mut self) {
         // One live region takes one text, so a caret that enters a new block
         // on a misspelled word hears both in one announcement.
         let mut said: Vec<String> = Vec::new();
-        let at = self.state.cursor.map(|c| c.block_id);
+        let at = self.state.announced_block();
         if at != self.announced {
             match self.state.caret_announcement() {
                 Some((block, text)) => {
@@ -45,6 +46,13 @@ impl ProseView {
             if let Some((_, text)) = misspelled {
                 said.push(text);
             }
+        }
+        // A selection that rests says its count once (`PROSE-FEAT-520`).
+        let counted = self.state.selection_announcement();
+        let selection = counted.as_ref().map(|(selection, _)| *selection);
+        if selection != self.announced_selection {
+            self.announced_selection = selection;
+            said.extend(counted.map(|(_, text)| text));
         }
         if !said.is_empty() {
             self.text_input.announce(&said.join(". "));

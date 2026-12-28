@@ -1455,6 +1455,10 @@ msgstr "Cellule {}"
 msgid "Cells"
 msgstr "Cellules"
 
+#: crates/ambre-prose/src/ui/panel_table.rs
+msgid "cells"
+msgstr "cellules"
+
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "cells past the grid"
 msgstr "cellules hors de la grille"
@@ -3536,6 +3540,10 @@ msgstr "image à une adresse hors du fichier, non résolue"
 msgid "Image of"
 msgstr "Image de"
 
+#: crates/ambre-prose/src/ui/object.rs
+msgid "Image selected"
+msgstr "Image sélectionnée"
+
 #: crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Import a file..."
 msgstr "Importer un fichier..."
@@ -5132,6 +5140,10 @@ msgstr "Saut de page"
 msgid "page break"
 msgstr "saut de page"
 
+#: crates/ambre-prose/src/ui/object.rs
+msgid "Page break selected"
+msgstr "Saut de page sélectionné"
+
 #: crates/ambre-app/src/shell/prose_status.rs
 msgid "Page breaks"
 msgstr "Sauts de page"
@@ -6227,6 +6239,10 @@ msgstr "Actions sur la sélection"
 msgid "Selection as PDF (.pdf)"
 msgstr "Sélection en PDF (.pdf)"
 
+#: crates/ambre-prose/src/ui/a11y.rs
+msgid "Selection: {count}"
+msgstr "Sélection : {count}"
+
 #: crates/ambre-app/src/shell/composer_bar.rs crates/ambre-murmure/src/chrome/dialogs.rs crates/ambre-murmure/src/ui/commands/registry.rs crates/ambre-prose/src/chrome/annotations.rs crates/ambre-toile/src/chrome/comments.rs crates/ambre-trame/src/chrome/comments.rs
 msgid "Send"
 msgstr "Envoyer"
@@ -6254,6 +6270,10 @@ msgstr "sept."
 #: crates/ambre-prose/src/ui/a11y.rs crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Separator"
 msgstr "Séparateur"
+
+#: crates/ambre-prose/src/ui/object.rs
+msgid "Separator selected"
+msgstr "Séparateur sélectionné"
 
 #: crates/ambre-prose/src/ui/panel_drop_cap.rs
 msgid "Serif"
@@ -8668,6 +8688,10 @@ msgstr "{text}, sélectionné"
 msgid "{verb}: {list}"
 msgstr "{verb} : {list}"
 
+#: crates/ambre-prose/src/ui/panel.rs
+msgid "{words} in {cells}"
+msgstr "{words} dans {cells}"
+
 #: crates/ambre-prose/src/ui/a11y.rs
 msgid "{word}, misspelled"
 msgstr "{word}, faute d'orthographe"
@@ -8711,6 +8735,10 @@ msgstr "il y a {} min"
 #: crates/ambre-app/src/home/row.rs
 msgid "{} mo ago"
 msgstr "il y a {} mois"
+
+#: crates/ambre-prose/src/ui/status.rs
+msgid "{} of {}"
+msgstr "{} sur {}"
 
 #: crates/ambre-murmure/src/ui/sidebar/requests.rs
 msgid "{} wants to message you"

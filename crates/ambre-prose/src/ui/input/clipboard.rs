@@ -150,7 +150,7 @@ impl ProseUiState {
         self.copies.asked(ticket);
         match (write, picture) {
             (ClipboardWrite::Copy, _) => {}
-            (ClipboardWrite::Cut, Some(picture)) => self.remove_picture(picture, send),
+            (ClipboardWrite::Cut, Some(picture)) => self.remove_object(picture.block, send),
             (ClipboardWrite::Cut, None) => {
                 self.take_selection(send);
             }

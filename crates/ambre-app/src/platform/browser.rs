@@ -623,7 +623,7 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
     // A content pipe types no chord that holds the platform modifier, so such
     // a chord is the page's. A page is typed text whenever it has a caret,
     // and a chrome field, which carries no such attribute, keeps its chords.
-    // An arrow held with Alt types nothing either (`CHROME-730`).
+    // An arrow held with Alt types nothing either (`CHROME-712`).
     let alt_arrow = event.alt_key() && ambre_chrome::typed_key(event).starts_with("Arrow");
     if typing.is_some() && (event.ctrl_key() || event.meta_key() || alt_arrow) {
         return false;
