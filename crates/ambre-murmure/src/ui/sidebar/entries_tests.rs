@@ -11,6 +11,7 @@ use super::super::folds::UnreadChannels;
 use super::super::folds::fold;
 use super::super::folds::unread_channels;
 use super::*;
+use crate::ShownMark;
 use crate::message::{CatalogueEntry, CategoryView};
 use ambre_bus::{
     ChannelActivity, ChannelName, ChannelPlace, DirectPeers, MemberChannel, Mentions, Unread,

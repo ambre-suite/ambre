@@ -22,8 +22,10 @@ mod folds;
 pub(crate) mod quiet;
 /// The direct messages that wait for this user's answer.
 mod requests;
+/// One space as the switcher heads it.
+mod space_head;
 
 pub use entries::{
-    Activity, PhoneTab, ShownMark, Sidebar, SidebarEntry, SidebarGroup, SidebarSection,
-    SpaceActivity, SpaceHead, SpaceRanks,
+    Activity, PhoneTab, Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceRanks,
 };
+pub use space_head::{ShownMark, SpaceActivity, SpaceHead};

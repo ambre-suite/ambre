@@ -1836,10 +1836,10 @@ ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | Range::holds() 
 ambre-murmure | src/logic/sequence.rs | crate::logic::sequence | RowTable.0 | field | &'a[u8]	newtype-inner	the raw sequence table of a framed snapshot, cut into fixed rows only by table
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::is_direct() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::is_member() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | SpaceHead::is_admin() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/sidebar/space_head.rs | crate::ui::sidebar::space_head | SpaceHead::is_admin() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/sidebar/requests.rs | crate::ui::sidebar::requests | awaiting_title() | ret | Option<String>	free-text	the words a direct message shows for the members it waits for, which a person reads
 ambre-murmure | src/ui/sidebar/requests.rs | crate::ui::sidebar::requests | request_title() | ret | String	free-text	the words of a request row, made of a display name, which a person reads
-ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | SpaceHead::is_owner() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/sidebar/space_head.rs | crate::ui::sidebar::space_head | SpaceHead::is_owner() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/space.rs | crate::logic::space | SpaceState::identified() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/space.rs | crate::logic::space | SpaceState::peer_unclaimed() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/style.rs | crate::logic::style | fits() | ret | bool	generic	state flag/predicate
