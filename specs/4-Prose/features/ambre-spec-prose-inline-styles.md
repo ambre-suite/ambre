@@ -300,9 +300,10 @@ travels, since it is no formatting key of the registry.
 
 **The marks held.** A mark pressed at a caret has no letter to cover, so the view holds it. The
 command that carries the next text carries the marks too, and the engine writes both in one commit.
-The letters after that one follow the registry (`PROSE-FEAT-007`). A second press before any letter
-lets the mark go. Backspace, Delete and Enter keep it, as Word does. The hold stays in the view: no
-peer sees it, and the document stores nothing new.
+The letters after that one follow the registry (`PROSE-FEAT-007`).
+
+A second press before any letter lets the mark go. Backspace, Delete and Enter keep it, as Word
+does. The hold stays in the view: no peer sees it, and the document stores nothing new.
 
 **The marks held, in code:** `crates/ambre-prose/src/ui/held.rs`.
 

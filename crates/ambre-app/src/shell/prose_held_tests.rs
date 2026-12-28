@@ -25,9 +25,9 @@ fn marks(page: &mut Page, block: BlockId, at: u32) -> [TriState; 3] {
     [marks.bold, marks.italic, marks.superscript]
 }
 
-/// `PROSE-FEAT-523`, `PROSE-UI-707`: Ctrl+B, the Italic button and the
-/// Superscript entry of the palette, each at a caret, show on the bar and
-/// mark what is typed.
+/// `PROSE-FEAT-523`, `PROSE-UI-707`: a mark pressed at a caret shows on the
+/// bar and marks what is typed. The three come from Ctrl+B, the Italic button
+/// and the Superscript entry of the palette.
 #[wasm_bindgen_test]
 async fn a_mark_pressed_at_a_caret_marks_what_is_typed() {
     let mut page = Page::with(&["Hello"]).await;
