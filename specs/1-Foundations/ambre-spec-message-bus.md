@@ -160,11 +160,11 @@ pub enum Request {} // a family of `ambre_core::Seq`; `None` answers no request
 // in `ambre-logic`, downstream of every application:
 pub enum AppCommand {
     Trame(TrameCommand), Toile(ToileCommand), Prose(ProseCommand),
-    Murmure(MurmureCommand),
+    Murmure(MurmureContentCommand),
 }
 pub enum AppEvent {
     Trame(TrameEvent), Toile(ToileEvent), Prose(ProseEvent),
-    Murmure(MurmureEvent),
+    Murmure(MurmureContentEvent),
 }
 pub type LogicCommand = ambre_bus::LogicCommand<AppCommand>;
 ```
@@ -179,7 +179,7 @@ here, because a second copy of two hundred variants is a copy that drifts. They 
 |---|---|
 | a correlated request with a success answer: session, document and channel management, sharing, media, a local seal or open | `RestCommand` and `RestEvent`, one variant each |
 | a control operation with no answer: open, close | an explicit envelope variant |
-| a Murmure message, reaction or edit | a content-plane command addressed to its channel (`BUS-027`) |
+| a Murmure message, reaction, edit or space-content operation | the Murmure variant of the application content sum, addressed to its channel or space (`BUS-027`, `BUS-054`) |
 | a server push: a remote change, a connection status, a revocation, a document put in the trash | an explicit envelope variant |
 | a failure: an authentication error, an interface error | an explicit envelope variant, correlated by identity only where a route recorded one |
 
@@ -373,8 +373,8 @@ The bus has no control of its own. What a user meets is what it does under load.
 | The registry is flat and nesting is a view concern | a tree of documents, with a child reached through its parent | it needs a depth bound, an unwrapping path and a rule for a cycle. A flat map needs one lookup, and the nesting the user sees is the view owning a child view |
 | The role gate is comfort, and the relay stays the authority | trusting the client gate | the client is the attacker's own machine, so a gate there proves nothing |
 | The role gate is comfort, and the relay stays the authority | offering every edit and letting the relay refuse | the interface would offer an edit the relay rejects, and the user learns it after the act rather than before |
-| Murmure's content rides a second parameter, a channel plane | folding the channel and space variants into the document parameter `A` | `App` is addressed to a document, and a channel is several (`BUS-027`). The role gate and the lossy class reason per document, so every channel site and both gates would be rewritten |
-| Murmure's content rides a second parameter, a channel plane | a Murmure sum in the Logic runtime, carried by the existing variants | the envelope would still need a parameter to name it, and every channel site would wrap and unwrap a sum of one application |
+| Murmure is a first-class variant in the application content sum, addressed by a typed resource target | a separate channel plane and a parallel top-level dispatcher | a second content plane preserves two application dispatch paths and makes Murmure exceptional. The resource kind belongs in the target; the application identity belongs in the command sum |
+| Resource kinds share the Logic dispatch boundary, while applications own their state and sessions | forcing channel and space aggregates into `DocState` and `LiveDoc` | a Murmure channel may aggregate several CRDT documents and has its own lifecycle. Treating it as one document would erase that aggregate boundary rather than unify dispatch |
 | A view's own command is embedded into the sum on the one UI to Logic queue | one queue per application into the Logic thread, each typed by that application's command | the launcher's own commands and a view's commands would travel on two queues, and nothing would order them. A close sent after an edit could overtake it, which is the loss `ARCH-019` forbids |
 | The launcher's senders share one outbox, flushed by the switchboard | one outbox per launcher sender | two hold queues on one queue reorder it: a route change held in one would leave after an edit held in the other, and the close could overtake its edit |
 | The launcher's senders share one outbox, flushed by the switchboard | an outbox shared through a mutex, so that it crosses the router's boundary | the Main thread takes no lock on a queue it shares with the Logic thread (`ARCH-020`). Every call runs on that one thread, so thread-local storage costs nothing and waits on nothing |
