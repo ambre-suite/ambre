@@ -29,6 +29,7 @@ The prefix is `PAPI`.
 | `PAPI-006` | `INV` | A programmatic client MUST send only sealed document envelopes and ciphertext to the relay. | `ZK-004`; `MACH-002` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `PAPI-007` | `INV` | The CLI, MCP server and language bindings MUST use the same client operations and authorization rules. | derived; this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `PAPI-008` | `INV` | A machine process MUST act under an explicit machine identity and grant, never an implicit copy of a human session's authority. | `MACH-001`; `MACH-008` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `PAPI-022` | `INV` | The public client MUST provide a coherent resource lifecycle across document, channel and space sessions without requiring them to share one internal session implementation. | derived; this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
 ### 1.2 Open a document
 
@@ -44,7 +45,6 @@ The prefix is `PAPI`.
 | `PAPI-019` | `POST` | Opening a Murmure channel MUST return a channel session handle whose readiness can be observed separately from the request to open it. | this spec section 3; `ARCH-121`; `BUS-027` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `PAPI-020` | `FRAME` | A channel session MUST encapsulate the channel aggregate and its constituent documents; callers MUST NOT address those documents as independent channel internals. | this spec section 3; `BUS-027` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `PAPI-021` | `POST` | Opening a Murmure space MUST return a space session handle, distinct from a document session and a channel session. | this spec section 3; `ARCH-121` | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `PAPI-022` | `INV` | The public client MUST provide a coherent resource lifecycle across document, channel and space sessions without requiring them to share one internal session implementation. | derived; this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
 ### 1.4 Read resource content
 
@@ -64,8 +64,8 @@ The prefix is `PAPI`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PAPI-015` | `POST` | Closing a session MUST resolve or report every pending durable write before the session is discarded. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `PAPI-016` | `FRAME` | Closing a session MUST NOT silently discard an edit accepted by the client. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `PAPI-015` | `POST` | Closing a session MUST resolve or report every pending durable write before the session is dropped. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `PAPI-016` | `FRAME` | Closing a session MUST NOT silently drop an edit accepted by the client. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
 ### 1.7 Observe a resource session
 
@@ -74,8 +74,10 @@ The prefix is `PAPI`.
 | `PAPI-017` | `POST` | A subscription MUST deliver typed lifecycle, content and collaboration events with a documented ordering and overflow policy. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `PAPI-018` | `FRAME` | A subscription MUST NOT permit an unbounded event queue when its consumer is slow or disconnected. | this spec section 3 | not built | unbuilt -- lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
-* **Budget.** None: no performance figure is fixed by this contract. A measured limit belongs in `ambre-spec-budgets.md`.
-* **Boundary.** `PAPI-006` keeps plaintext and keys on the client endpoint; `ZK-004` keeps the relay unable to decrypt.
+* **Budget.** None: no performance figure is fixed by this contract. A measured limit belongs in
+  `ambre-spec-budgets.md`.
+* **Boundary.** `PAPI-006` keeps plaintext and keys on the client endpoint; `ZK-004` keeps the relay
+  unable to decrypt.
 * **Verification.** 22 `unimplemented`. 0 verified, 0 failing, 0 human-review and 22 unimplemented.
   Every gap lands with the `A programmatic client` Story (`ambre-roadmap.md` post-V1).
 
@@ -108,9 +110,9 @@ The current concepts have distinct duties:
   operations. It is not a product API.
 - `DocState` owns one application's document model. It does not own the identity, replay and
   delivery state of a live collaboration.
-- `LiveDoc` holds a Trame, Toile or Prose document model with the role, peer identity,
-  replay/version state, pending dependencies and send-window state needed by that document's
-  collaborative session.
+- `LiveDoc` holds a Trame, Toile or Prose document model with the state its collaborative session
+  needs. That state is the role, peer identity, replay/version state, pending dependencies and
+  send-window state.
 - Murmure does not use `DocState` or `LiveDoc` for its channel runtime. Its `Runtime` owns channel
   aggregates, their constituent documents, opening state, per-document ledgers, read cursors,
   thread and call state, and its own pending work. A channel is addressed as a channel because its
@@ -176,7 +178,7 @@ pub enum ClientError;
   key or credential.
 
 * Operations are resource-specific, never a generic command executor. Trame addresses workbook
-  ranges, cells, rows and columns; Toile addresses board objects and order; Prose addresses blocks
+  ranges, cells, rows and columns; Toile addresses board objects and order. Prose addresses blocks
   and formatting; Murmure addresses channel messages, threads, calls and space catalogues. A
   Murmure channel is an aggregate over several documents, not a `DocState` variant. A Murmure space
   is one document internally, but its session lifecycle is owned by the Murmure runtime rather than
@@ -270,7 +272,8 @@ pub enum ClientError;
 - No public error taxonomy, operation receipt, event ordering or cancellation contract exists.
 - No CLI, MCP server or language binding is specified at command/schema level.
 - The publication boundary and licence of a distributable client library are not settled.
-- The API does not yet define idempotency keys and retry behaviour for writes whose relay result is ambiguous.
+- The API does not yet define idempotency keys and retry behaviour for writes whose relay result is
+  ambiguous.
 
 ---
 
