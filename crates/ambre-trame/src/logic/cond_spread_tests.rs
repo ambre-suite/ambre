@@ -77,7 +77,7 @@ fn a_scale_colours_each_number_by_its_place() {
     assert_eq!(fills(&none, 1), [None]);
 }
 
-/// `TRAME-UI-335`: a text over a scale takes the ink that reads on its fill,
+/// `TRAME-UI-350`: a text over a scale takes the ink that reads on its fill,
 /// unless its cell names a colour.
 #[test]
 fn a_text_over_a_scale_reads() {

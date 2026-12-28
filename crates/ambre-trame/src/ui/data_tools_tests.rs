@@ -257,7 +257,7 @@ fn the_list_of_kinds_covers_every_stored_rule() {
 }
 
 /// `TRAME-UI-236`: each condition the list offers builds the rule it shows,
-/// from as many values as it reads, and refuses a missing one. `TRAME-UI-332`:
+/// from as many values as it reads, and refuses a missing one. `TRAME-UI-347`:
 /// a scale and a bar take the colours of the form.
 #[test]
 fn each_condition_builds_the_rule_it_shows() {

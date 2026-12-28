@@ -243,7 +243,7 @@ fn refusal(why: Refused) -> Option<&'static str> {
 }
 
 /// The form of the format being written: its cells, a condition with its
-/// values (`TRAME-UI-236`), then its colours (`TRAME-UI-332`) or a style. The style is a preset, or Custom with
+/// values (`TRAME-UI-236`), then its colours (`TRAME-UI-347`) or a style. The style is a preset, or Custom with
 /// a fill, a text colour and a bold (`TRAME-UI-242`).
 fn fields(
     form: RwSignal<State>,
@@ -385,7 +385,7 @@ fn typed(
     }
 }
 
-/// The field of one colour of a scale or of a bar (`TRAME-UI-332`).
+/// The field of one colour of a scale or of a bar (`TRAME-UI-347`).
 fn stop_colour(stop: Stop, form: RwSignal<State>, send: Callback<Msg>) -> impl IntoView {
     let label = ambre_commands::shown(&stop.label());
     let current = Signal::derive(move || form.with(|s| s.draft().map(|d| d.colours.at(stop))));

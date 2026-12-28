@@ -892,7 +892,7 @@ fn glyphs_scale_with_the_zoom() {
     assert!((3.5..4.5).contains(&ratio), "zoom 1: {one}, zoom 4: {four}");
 }
 
-/// `TRAME-UI-334`: a bar lies between its two fractions of the cell, over the
+/// `TRAME-UI-349`: a bar lies between its two fractions of the cell, over the
 /// fill and under the text. One of no width draws nothing.
 #[test]
 fn a_bar_lies_over_the_fill_and_under_the_text() {

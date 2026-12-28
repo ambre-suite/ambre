@@ -85,7 +85,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-240` | `OBS` | Each conditional format MUST show on one line its condition, its values and its range, after a swatch of its fill, of its scale or of its bar. | this spec section 3 | `ambre_trame::ui::data_forms::tests::a_format_reads_on_one_line` | none | verified |
 | `TRAME-UI-316` | `OBS` | A press on a conditional format MUST open it in its place, in the form that adds one. | this spec section 3; `TRAME-UI-240` | `ambre_trame::ui::cond_format_form_state::tests::a_press_opens_a_format_in_its_place`; `::a_new_format_starts_from_the_selection`; `::a_peer_takes_nothing_the_user_typed` | none | verified |
 | `TRAME-UI-318` | `OBS` | Two arrows MUST move a conditional format past its neighbour of the list. | this spec section 3; `TRAME-423` | `ambre_trame::ui::cond_format_form_state::tests::an_arrow_moves_a_format_past_its_neighbour` -- an end of the list goes no further | none | verified |
-| `TRAME-UI-332` | `OBS` | The form MUST show one colour per end or middle of a scale, or the one of a bar, in the place of a style. | this spec section 3; `TRAME-UI-236` | `ambre_trame::ui::cond_format_form_state::tests::a_scale_and_a_bar_take_their_colours`; `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows`; `ambre_app::shell::trame_entries::each_data_rule_leaves_by_the_button_of_its_section` | none | verified |
+| `TRAME-UI-347` | `OBS` | The form MUST show one colour per end or middle of a scale, or the one of a bar, in the place of a style. | this spec section 3; `TRAME-UI-236` | `ambre_trame::ui::cond_format_form_state::tests::a_scale_and_a_bar_take_their_colours`; `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows`; `ambre_app::shell::trame_entries::each_data_rule_leaves_by_the_button_of_its_section` | none | verified |
 
 ### 1.5 Refuse a form that does not read
 
@@ -93,14 +93,14 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-243` | `FAIL` | A Custom style with no fill, no text colour and no bold MUST write no rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::an_empty_custom_style_writes_no_rule` | none | verified |
 | `TRAME-UI-317` | `FAIL` | A save of a form that does not read MUST keep it open and say which part is wrong. | this spec section 3; `TRAME-UI-316` | `ambre_trame::ui::cond_format_form_state::tests::a_form_that_does_not_read_says_why` -- the cells, a value, the style | none | verified |
-| `TRAME-UI-333` | `FAIL` | A ranking whose number is not a whole number above zero, or a percentage above zero and at most a hundred, MUST write no rule. | this spec section 3; `TRAME-UI-317` | `ambre_trame::ui::cond_format_form_state::tests::a_ranking_refuses_a_number_it_cannot_mark` | none | verified |
+| `TRAME-UI-348` | `FAIL` | A ranking whose number is not a whole number above zero, or a percentage above zero and at most a hundred, MUST write no rule. | this spec section 3; `TRAME-UI-317` | `ambre_trame::ui::cond_format_form_state::tests::a_ranking_refuses_a_number_it_cannot_mark` | none | verified |
 
 ### 1.6 Show a scale and a bar
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-334` | `OBS` | The bar of a cell MUST be drawn over its fill and under its text, two pixels from its edges at zoom 1. | this spec section 3; `TRAME-429` | `ambre_trame::render::tests::a_bar_lies_over_the_fill_and_under_the_text` | none | verified |
-| `TRAME-UI-335` | `OBS` | A text that names no colour, over the fill of a scale, MUST take black or white, the one that contrasts more. | this spec section 3; `TRAME-428` | `ambre_trame::logic::cond_spread::tests::a_text_over_a_scale_reads` | none | verified |
+| `TRAME-UI-349` | `OBS` | The bar of a cell MUST be drawn over its fill and under its text, two pixels from its edges at zoom 1. | this spec section 3; `TRAME-429` | `ambre_trame::render::tests::a_bar_lies_over_the_fill_and_under_the_text` | none | verified |
+| `TRAME-UI-350` | `OBS` | A text that names no colour, over the fill of a scale, MUST take black or white, the one that contrasts more. | this spec section 3; `TRAME-428` | `ambre_trame::logic::cond_spread::tests::a_text_over_a_scale_reads` | none | verified |
 
 * **Budget.** The pass of a conditional format over its range, in `ambre-spec-budgets.md`. A restyle
   has none: it is one LWW register write. What the styles add to memory sits inside the `LoroDoc` holder of
@@ -255,9 +255,9 @@ way (`TRAME-429`).
 The state keeps the result until a value or a line moves, so a scroll reads no range again
 (`TRAME-431`).
 
-The text over a scale takes black or white when its cell names no colour (`TRAME-UI-335`). Nobody picked
+The text over a scale takes black or white when its cell names no colour (`TRAME-UI-350`). Nobody picked
 that fill for the text, and the dark theme draws a text light. The renderer draws a bar over the fill of
-the cell (`TRAME-UI-334`), so a page printed holds it too.
+the cell (`TRAME-UI-349`), so a page printed holds it too.
 
 **When a rule runs.** A rule runs when the window is packed, over the cells it covers there. Each
 formula is parsed once per pack.
@@ -278,7 +278,7 @@ wins. A press opens a rule in its place (`TRAME-UI-316`). Two arrows move it pas
 list, which the scope may narrow (`TRAME-UI-318`). A reader sees the list alone.
 
 One list names every condition, the scales, the bars and the rankings last. A scale and a bar show their
-colours where the others show a style (`TRAME-UI-332`). A ranking reads one number (`TRAME-UI-333`).
+colours where the others show a style (`TRAME-UI-347`). A ranking reads one number (`TRAME-UI-348`).
 
 **The style a new rule takes.** The panel lists Excel's five presets, then Custom (`TRAME-UI-237`).
 A label names no shade, because a dark theme draws the text of a preset light.

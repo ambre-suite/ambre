@@ -265,7 +265,7 @@ impl Condition {
     }
 
     /// The colours the condition draws with, in the order the form lays them.
-    /// None for a condition that draws a style (`TRAME-UI-332`).
+    /// None for a condition that draws a style (`TRAME-UI-347`).
     #[must_use]
     pub const fn stops(self) -> &'static [Stop] {
         match self {

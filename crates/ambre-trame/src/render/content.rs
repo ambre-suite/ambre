@@ -132,7 +132,7 @@ pub(super) fn rgb(packed: Rgb) -> Color {
 }
 
 /// Draw the bar of a cell over its fill, inset so two rows of bars stay apart
-/// (`TRAME-UI-334`).
+/// (`TRAME-UI-349`).
 pub(super) fn draw_bar<S: DrawSurface>(
     surface: &mut S,
     layout: &super::GridLayout<'_>,

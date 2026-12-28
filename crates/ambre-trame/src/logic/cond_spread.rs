@@ -22,7 +22,7 @@ pub(super) struct Painted {
     pub(super) bar: Option<CellBar>,
     /// The colour of a text that names none, over the fill of a scale. Nobody
     /// picked that fill for the text, and a theme may draw the text light
-    /// (`TRAME-UI-335`).
+    /// (`TRAME-UI-350`).
     pub(super) ink: Option<Rgb>,
 }
 
