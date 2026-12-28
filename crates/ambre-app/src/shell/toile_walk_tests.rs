@@ -5,7 +5,7 @@ use super::toile_page::{Page, middle};
 use super::walk::{Gap, Styled, Visit, Walked, Width, chords, settle, walk};
 use ambre_bus::Role;
 use ambre_chrome::commands::ModifierKeys;
-use ambre_toile::message::ToileCommand;
+use ambre_toile::message::{ElementKind, InitContent, MediaRef, ToileCommand};
 use ambre_toile::ui::commands::COMMANDS;
 use ambre_toile::ui::panel::PanelKind;
 use leptos::prelude::*;
@@ -68,6 +68,8 @@ enum Kind {
     Locked,
     Arrow,
     Frame,
+    Note,
+    Picture,
     /// The text of a shape, open under the caret.
     Edit,
 }
@@ -79,6 +81,11 @@ enum State {
     Reader,
     Phone,
 }
+
+/// The corner of an element put on the board below the rectangles.
+const LONE: (f64, f64) = (-100.0, 100.0);
+/// The size of that element.
+const SIDE: (f64, f64) = (100.0, 100.0);
 
 /// A page of three rectangles, with `kind` selected.
 async fn open(kind: Kind, state: State) -> Page {
@@ -112,6 +119,20 @@ async fn open(kind: Kind, state: State) -> Page {
         Kind::Frame => {
             page.put_frame((-100.0, 100.0), (200.0, 120.0)).await;
             page.press_board((-100.0, 160.0)).await;
+            PanelKind::Placed
+        }
+        Kind::Note => {
+            page.put(ElementKind::Sticky, InitContent::None, LONE, SIDE)
+                .await;
+            page.press_board((-50.0, 150.0)).await;
+            PanelKind::Placed
+        }
+        Kind::Picture => {
+            let stored = ambre_core::Validated::<ambre_core::ContentHash>::parse("a".repeat(64))
+                .expect("a content address");
+            let content = InitContent::Image(MediaRef::Stored(stored));
+            page.put(ElementKind::Image, content, LONE, SIDE).await;
+            page.press_board((-50.0, 150.0)).await;
             PanelKind::Placed
         }
     };
@@ -180,6 +201,8 @@ mod each_night {
         editor_with_a_locked_shape: Editor, Locked;
         editor_with_an_arrow: Editor, Arrow;
         editor_with_a_frame: Editor, Frame;
+        editor_with_a_note: Editor, Note;
+        editor_with_a_picture: Editor, Picture;
         editor_with_an_open_text: Editor, Edit;
         reader_with_an_empty_selection: Reader, Board;
         reader_with_a_shape: Reader, Shape;
@@ -188,6 +211,8 @@ mod each_night {
         reader_with_a_locked_shape: Reader, Locked;
         reader_with_an_arrow: Reader, Arrow;
         reader_with_a_frame: Reader, Frame;
+        reader_with_a_note: Reader, Note;
+        reader_with_a_picture: Reader, Picture;
         phone_with_an_empty_selection: Phone, Board;
         phone_with_a_shape: Phone, Shape;
         phone_with_two_shapes: Phone, Several;
@@ -195,6 +220,8 @@ mod each_night {
         phone_with_a_locked_shape: Phone, Locked;
         phone_with_an_arrow: Phone, Arrow;
         phone_with_a_frame: Phone, Frame;
+        phone_with_a_note: Phone, Note;
+        phone_with_a_picture: Phone, Picture;
         phone_with_an_open_text: Phone, Edit;
     }
 }

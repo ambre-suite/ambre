@@ -461,11 +461,23 @@ impl Page {
     /// Put a frame on the board, its corner at `at`, as an import does. The
     /// letters of [`Page::board`] do not name it.
     pub(super) async fn put_frame(&mut self, at: (f64, f64), size: (f64, f64)) {
+        self.put(ElementKind::Frame, InitContent::None, at, size)
+            .await;
+    }
+
+    /// Put an element of `kind` on the board, as another member would.
+    pub(super) async fn put(
+        &mut self,
+        kind: ElementKind,
+        content: InitContent,
+        at: (f64, f64),
+        size: (f64, f64),
+    ) {
         let outcome = self.state.handle_command(ToileCommand::CreateElement {
-            kind: ElementKind::Frame,
+            kind,
             at: ambre_draw::Point::new(at.0, at.1),
             size: ambre_draw::Size::new(size.0, size.1),
-            content: InitContent::None,
+            content,
             fill: None,
             correlate: None,
         });
