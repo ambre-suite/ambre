@@ -757,6 +757,7 @@ fn a_saved_file_opens_back_as_the_document_that_was_saved() {
         snapshot: Some(header.payload),
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     reopened.grant_identity(document_id);
     reopened.handle_logic_command(LogicCommand::App {
@@ -1266,6 +1267,7 @@ fn restore_local_snapshot_materialises_doc_when_open_lost_the_race() {
         snapshot: Some(snapshot),
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     assert!(state.docs.contains_key(&doc_id));
 }
@@ -1575,6 +1577,7 @@ fn a_created_board_takes_the_grid_unit_and_an_opened_one_does_not() {
         snapshot,
         deltas,
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     reopened.grant_identity(created);
     assert_eq!(unit(&reopened, created), 20.0);
@@ -1667,6 +1670,7 @@ fn a_created_prose_document_holds_the_defaults_in_its_first_stored_state() {
         snapshot,
         deltas,
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     reopened.grant_identity(created);
     assert_eq!(
@@ -1699,6 +1703,7 @@ fn a_document_the_launcher_creates_takes_its_creators_locale() {
         snapshot,
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     reopened.grant_identity(created);
     assert_eq!(
