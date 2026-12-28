@@ -387,7 +387,8 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        if let Some(state) = rebuilt {
+        if let Some(mut state) = rebuilt {
+            state.follow_view(&doc.state);
             doc.state = state;
         }
         if !doc.state.adopt_session(peer, entry) {

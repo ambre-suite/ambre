@@ -102,6 +102,8 @@ derive from no key. No delta ever carries them, so every client must write them 
 | `AUTHOR-028` | `POST` | The edits a closed session left unsent MUST travel at the next open restored from the local store, under the PeerID that wrote them. | this spec section 3; `AUTHOR-002` | `ambre_logic::authorship_tests::an_earlier_sessions_unsent_edits_travel_with_its_nonce` -- after the replay, the span past the relay's copy travels with that session's nonce and its operations alone, and the new session is saved at its identity; `ambre_logic::authorship_tests::an_earlier_session_the_relay_holds_whole_is_forgotten` -- a session the relay holds whole sends nothing and is dropped from the store; `ambre_sync::updates::tests::an_unsent_delta_is_sealed_with_its_sessions_nonce` -- Sync seals it with the nonce it was given, and a resend keeps it; `ambre_logic::persistence::store::wasm_tests::sessions_are_kept_until_forgotten` -- wasm tier, the store keeps each session per document until it is forgotten | none | verified |
 | `AUTHOR-042` | `FRAME` | A document whose role gives no right to write MUST NOT send what an earlier session left unsent. | this spec section 3; `AUTHOR-028`; `ambre-spec-membership.md` (`SYNC-368`) | `ambre_logic::authorship::tests::a_role_that_may_not_write_sends_no_unsent_edit` | none | verified |
 | `AUTHOR-029` | `FRAME` | An edit held until the session identity arrives MUST NOT reach the document under any other PeerID. | this spec section 3; `AUTHOR-008` | `ambre_logic::authorship_tests::an_edit_before_the_identity_is_applied_under_it` -- before the identity, the document and Sync see nothing of the edit; `ambre_logic::channels::tests::a_message_before_the_identity_waits_then_leaves_under_it` -- before the identity, nothing of a Murmure message is written or sent | none | verified |
+| `AUTHOR-054` | `POST` | An edit held until the session identity arrives MUST land on the sheet and the cell the user made it on. | this spec section 3; `AUTHOR-026` | `ambre_logic::authorship_tests::a_workbook_rebuilt_under_the_identity_goes_on_from_its_view` -- one edit before a sheet switch and one after it each land on their own sheet, and the view still hears of a line a peer moves | none | verified |
+| `AUTHOR-055` | `POST` | A board or a workbook rebuilt under the session identity MUST go on from the last window its view asked for. | this spec section 3; `AUTHOR-027`; `BUS-017` | `ambre_logic::authorship_tests::a_board_rebuilt_under_the_identity_goes_on_from_its_view` -- no picture after the rebuild is older than the last before it, and the first shows the same place; `ambre_logic::authorship_tests::a_workbook_rebuilt_under_the_identity_goes_on_from_its_view` -- a change after the rebuild names the last window | none | verified |
 
 ### 1.8 Read an authored field
 
@@ -122,7 +124,7 @@ writer fills. The delta check above holds the PeerID of each operation, and neve
   comparison.
 * **Boundary.** the session nonce rides inside the sealed payload (`AUTHOR-010`), so the relay
   learns nothing beyond the `ZK-007` set. The registry is document content, sealed like the rest.
-* **Verification.** 51 `verified`. Every delta is checked, and every row on it holds by a test.
+* **Verification.** 53 `verified`. Every delta is checked, and every row on it holds by a test.
 
 ---
 
@@ -179,11 +181,14 @@ other's state.
 2. It derives the PeerID, signs the registry entry, and sends both to the Logic thread.
 3. The Logic thread sets the PeerID on the document and writes the entry at once.
 4. Until the PeerID arrives, the Logic thread holds each edit, applied under the PeerID once it lands
-   (`AUTHOR-026`).
+   (`AUTHOR-026`). A switch of sheet or a move of the active cell is applied at once, and held among
+   the edits too. Each edit then lands where the user made it (`AUTHOR-054`).
 5. A local restore in that wait is shown at once and kept. A restore may write, and a write under
    the provisional PeerID never travels. So the PeerID rebuilds the document from a fresh state and
    runs the restore again (`AUTHOR-027`). The Sync worker sends the PeerID before it fetches, so
    the rebuild drops nothing from the relay.
+   The view stays the same one across the rebuild. The fresh state takes the last window that view
+   asked for, and counts its answers on from there (`AUTHOR-055`).
 
    The document a page opens at boot reads its copy back only once its session identity landed.
    Its open waits for the kept pins of the signed-in user (`ambre-spec-membership.md`,
