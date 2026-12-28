@@ -9,6 +9,8 @@
 mod carry;
 /// What a user does to an object.
 mod commands;
+/// The charts of a file, both ways.
+mod files;
 /// The lines of a range as the series and the places of a chart.
 mod lines;
 /// The place of an object among the lines of now.
@@ -22,6 +24,7 @@ mod views;
 /// The writes of a record, uncommitted.
 mod write;
 
+pub(in crate::logic) use files::ImportedChart;
 #[cfg(test)]
 pub(in crate::logic) use record::Corner;
 pub(in crate::logic) use views::ToldFloating;

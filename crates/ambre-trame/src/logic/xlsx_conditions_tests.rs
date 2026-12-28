@@ -90,7 +90,7 @@ fn a_trame_rule_leaves_as_excel_states_it() {
     assert_eq!(rule.highlight.weight, Weight::Bold);
 }
 
-/// `TRAME-IO-132`, `TRAME-IO-133`: a scale, a bar and a ranking leave as Excel
+/// `TRAME-IO-134`, `TRAME-IO-133`: a scale, a bar and a ranking leave as Excel
 /// states them and come back the same. A share Excel cannot state is rounded
 /// and says so.
 #[test]

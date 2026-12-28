@@ -186,7 +186,7 @@ fn a_rule_is_drawn_and_a_selected_object_shows() {
     }
 }
 
-/// `PROSE-UI-706`: with an object selected beside the caret, a move takes the
+/// `PROSE-UI-688`: with an object selected beside the caret, a move takes the
 /// object and not the paragraph. It stays selected, the page is the one a
 /// whole layout gives, and a rule is drawn once.
 #[test]
@@ -250,7 +250,7 @@ fn beside_a_table(texts: &[&str], after: usize) -> (Rig, Vec<BlockId>, [BlockId;
     (rig, blocks, cells)
 }
 
-/// `PROSE-UI-705`, `PROSE-190`: beside a table the caret goes to the nearest
+/// `PROSE-UI-687`, `PROSE-190`: beside a table the caret goes to the nearest
 /// cell. The text it leaves and the text of the table both stay.
 #[test]
 fn a_key_beside_a_table_enters_the_nearest_cell() {
@@ -272,7 +272,7 @@ fn a_key_beside_a_table_enters_the_nearest_cell() {
     }
 }
 
-/// `PROSE-196`, `PROSE-UI-705`: an empty paragraph between the table and a
+/// `PROSE-196`, `PROSE-UI-687`: an empty paragraph between the table and a
 /// text goes. One that opens or ends the document stays, for a text to go there.
 #[test]
 fn an_empty_paragraph_beside_a_table_goes_unless_it_ends_the_document() {

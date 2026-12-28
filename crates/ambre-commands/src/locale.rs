@@ -20,8 +20,9 @@ impl Locale {
 }
 
 thread_local! {
-    // The interface language the page shows. The UI thread alone draws
-    // labels, so the cell is the thread's own. `ambre_chrome` wakes the
+    // The interface language the page shows. The UI thread draws the
+    // labels, so the cell is the thread's own. A file that holds words brings
+    // the language to the thread that writes it. `ambre_chrome` wakes the
     // reactive views on a change (`SETTINGS-042`).
     static SHOWN: std::cell::Cell<Locale> = std::cell::Cell::new(Locale::default());
 }

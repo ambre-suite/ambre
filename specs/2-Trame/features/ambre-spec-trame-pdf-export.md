@@ -52,6 +52,7 @@ format the export prints on (`TRAME-IO-022`).
 | `TRAME-IO-074` | `POST` | With the first row repeated, each page whose rows start below the first row of the range MUST print that row above its own rows. | this spec section 3 | `ambre_trame::logic::print::tests::the_title_row_heads_every_page_below_the_first`; `::the_repeated_row_heads_each_printed_page` -- read back from the written file | none | verified |
 | `TRAME-IO-075` | `POST` | An export MUST print the used range of the active sheet, or the selection cut to that range when the gesture asks for it. A range with no cell to print MUST stop with its reason and write no file. | this spec section 3 | `ambre_trame::logic::print::tests::the_selection_prints_alone_and_an_empty_sheet_stops` | none | verified |
 | `TRAME-IO-129` | `POST` | An export MUST cut its pages on the height each row takes from its text, a row no window showed included. | this spec section 3; `TRAME-UI-272` | `ambre_trame::logic::auto_height::tests::an_export_cuts_its_pages_on_the_heights_of_the_text` -- sixty wrapped rows, and a range measured in three slices | none | verified |
+| `TRAME-IO-132` | `POST` | The used range MUST reach the last row and the last column a chart covers. | this spec section 3; `CHART-025` | `ambre_trame::logic::print::tests::a_chart_past_the_cells_opens_the_pages_it_needs` | none | verified |
 | `TRAME-IO-108` | `FAIL` | Given a range that would cut into more pages than the page bound, an export MUST stop with its reason before it builds a page. | this spec section 3; `ambre-spec-budgets.md section 6`; `TRAME-IO-075` | `ambre_trame::logic::print::tests::an_export_past_the_page_bound_stops_and_builds_no_page` -- one far cell of a sheet past the bound, and a range of sixteen pages under it | none | verified |
 | `TRAME-IO-076` | `POST` | An export MUST draw one page per slice of the Logic thread. It MUST land whole before a command other than a scroll or a selection, before a remote delta and before a close. | this spec section 3; `ambre-spec-architecture.md` | `ambre_trame::logic::print::tests::the_repeated_row_heads_each_printed_page` -- three pages in three slices; `ambre_logic::dispatch::tests::a_sheet_pdf_export_answers_with_the_file_and_sends_no_delta` -- one pass of the loop per page; `::an_edit_lands_a_running_sheet_export_first` -- a scroll leaves it running, and an edit lands the file first; structural -- `LogicState::settle_board_import`, which a remote delta and a close run first (`ARCH-031`), lands the export through `settle_trame_print` | none | verified |
 | `TRAME-IO-077` | `POST` | The pages MUST run down the rows of a band of columns first, then across to the next band. | this spec section 3 | `ambre_trame::logic::print::tests::breaks_fall_on_row_and_column_edges`; `::a_wide_row_breaks_at_a_column_edge` | none | verified |
@@ -62,7 +63,7 @@ format the export prints on (`TRAME-IO-022`).
   writer's weight is `ambre-spec-pdf-export.md`.
 * **Boundary.** the finished file reaches the browser and nothing else, on the shared export path
   (`ambre-spec-pdf-export.md`, `PDF-002`, `PDF-003`).
-* **Verification.** 22 `verified`. The pagination holds whole: a page and its merged blocks, the
+* **Verification.** 23 `verified`. The pagination holds whole: a page and its merged blocks, the
   fit, the repeated row, the range, the slices and the view. The stored page format reads its paper
   size back from the written file, and converges over two crossed deltas. `PDF-001` binds the walk
   that draws a page, and `TRAME-IO-021` binds that walk's primitives, which carry no screen state.
@@ -92,7 +93,7 @@ sheet, one key per field (`ambre-spec-trame-schema.md section 3`). The export ow
 
 | Shape | Direction | Carries |
 |---|---|---|
-| `TrameCommand::Interop(Export(TrameExport::Pdf(PdfExport { range, fit, title_row, page })))` | UI to Logic | the range, the fit, the repeated row, and the fields of the page format this export alone overrides |
+| `TrameCommand::Interop(Export(TrameExport::Pdf(PdfExport { range, fit, title_row, page, language })))` | UI to Logic | the range, the fit, the repeated row, and the fields of the page format this export alone overrides, and the language of the words a chart adds (`CHART-056`) |
 | `TrameCommand::SetPageSetup { sheet_id, patch }` | UI to Logic | the sheet, the active one when absent, and the fields that change |
 | `TrameEvent::Error { refusal: NoPrintableArea }` | Logic to UI | a change refused by `TRAME-IO-085` |
 | `TrameEvent::Interop(Progress(..))` | Logic to UI | the pages drawn and the pages in all, after each slice short of the end |
@@ -149,7 +150,7 @@ page format and the pagination, steps 0 to 3):
    (`TRAME-IO-022`, `TRAME-IO-100`). Neither is written (`TRAME-IO-031`);
 1. resolve the range (`TRAME-IO-075`). It is the used range of the active sheet, or the
    selection cut to it. The used range runs from A1 to the last cell with a value, a style or a
-   merged block;
+   merged block, or that a chart covers (`TRAME-IO-132`);
 2. compute the zoom (`TRAME-IO-073`, `TRAME-IO-078`). It is 1, unless the gesture fits to width
    and the range is wider than the printable area;
 3. measure the rows of the range by slices of 512 (`TRAME-IO-129`), then cut it. A range past the
@@ -161,7 +162,8 @@ page format and the pagination, steps 0 to 3):
    adds the master of each merged block that reaches into the page;
 5. the page draws the screen's sheet walk over the region of the repeated row, then over its own
    region (`PDF-001`). A camera places each region on the paper, inside a clip to the printable
-   area;
+   area. The charts the region meets are drawn over its cells, at their place in the whole sheet, and
+   are clipped with it. A chart above the break is not drawn over the repeated row;
 6. the slice that draws the last page hands the recorded file to the PDF module, on the converter
    thread (`ARCH-124`). The answer hands the file over (`PDF-003`).
 
@@ -173,6 +175,7 @@ Its text is laid out over the whole block, so a label on a break prints cut on b
 
 * `crates/ambre-trame/src/render/` -- the surface-generic primitives and the sheet walk;
 * `crates/ambre-trame/src/logic/print.rs` -- the pagination, the slices and the page assembly;
+* `crates/ambre-trame/src/logic/print_objects.rs` -- the charts of a page;
 * `crates/ambre-trame/src/logic/page_setup.rs` -- the stored format, its read and its write;
 * `crates/ambre-logic/src/data/` -- the slices of the loop, the export context and the landing
   before a command.

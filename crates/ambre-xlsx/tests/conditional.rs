@@ -127,7 +127,7 @@ fn workbook() -> Workbook {
     }
 }
 
-/// `TRAME-IO-123`, `TRAME-IO-132`: each conditional format reads back as the
+/// `TRAME-IO-123`, `TRAME-IO-134`: each conditional format reads back as the
 /// xlsx writer wrote it, its style shared through one `dxf`. Both halves count
 /// it as carried.
 #[test]

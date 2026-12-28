@@ -722,3 +722,8 @@ fn a_record_reads_back_as_it_was_written() {
     assert_eq!(chart.order.len(), 1);
     assert_eq!(chart.choices.look.stacking, Stacking::Full);
 }
+
+/// The charts of a sheet through a file.
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "files_tests.rs"]
+mod files;
