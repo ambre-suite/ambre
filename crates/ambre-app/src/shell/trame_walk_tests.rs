@@ -83,15 +83,15 @@ async fn open(kind: Kind, state: State) -> Page {
         }
         Kind::Column => {
             page.press_point(col_header(1)).await;
-            "B1"
+            "B:B"
         }
         Kind::Row => {
             page.press_point(row_header(1)).await;
-            "A2"
+            "2:2"
         }
         Kind::Sheet => {
             page.press_point(corner()).await;
-            "A1:ALL1"
+            "A:ALL"
         }
         Kind::Merged => {
             page.select_range((5, 0), (6, 1)).await;
