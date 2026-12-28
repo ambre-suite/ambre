@@ -2,7 +2,7 @@
 //! move.
 
 use super::follow::LinesMoved;
-use crate::message::{LineMoves, SpanNow};
+use crate::message::{LineMoves, Selected, SpanNow};
 use crate::{CellPos, CellRect, Col, LAST_COL, LAST_ROW, Row, SelectionKind, TrameCommand};
 use ambre_commands::SelectionMode;
 use ambre_core::index::{Axis, Pos};
@@ -169,9 +169,10 @@ impl Selection {
     /// Commit the live rectangle and start a fresh single-cell one at `at`
     /// (Ctrl+click: disjoint selection).
     pub fn add_disjoint(&mut self, at: CellPos) {
-        self.extra.push(self.live_rect());
+        self.extra.push(self.selected().every_cell());
         self.anchor = at;
         self.corner = at;
+        self.kind = SelKind::Cells;
     }
 
     /// The active cell: the anchor of the live rectangle (`TRAME-UI-030`).
@@ -250,15 +251,21 @@ impl Selection {
         }
     }
 
-    /// The live rectangle, its corners ordered.
-    pub fn live_rect(&self) -> CellRect {
+    /// The two corners of the live rectangle, ordered. A band has no place on
+    /// its other axis, so no reader outside this type takes it for a range.
+    fn live_rect(&self) -> CellRect {
         CellRect::spanning(self.anchor, self.corner)
     }
 
-    /// Bounds of the live rectangle (the target of range ops: merge, sort,
-    /// style, fill...). Mirrors the spec's `sel.bounds()`.
-    pub fn bounds(&self) -> CellRect {
-        self.live_rect()
+    /// What the live selection takes: cells, or whole lines (`TRAME-UI-342`).
+    pub fn selected(&self) -> Selected {
+        Selected::new(self.live_rect(), self.kind.into())
+    }
+
+    /// Whether a part of the selection takes whole lines.
+    pub fn is_endless(&self) -> bool {
+        let of = |rect: &CellRect| Selected::new(*rect, SelectionKind::Cells);
+        self.selected().is_endless() || self.extra.iter().any(|rect| of(rect).is_endless())
     }
 
     /// The whole selection as a [`TrameCommand::SetActiveCell`] report
@@ -279,29 +286,33 @@ impl Selection {
     }
 
     /// Iterator over every selected rectangle: the committed disjoint ones
-    /// followed by the live rectangle.
+    /// followed by the live one, a band over every cell of its lines.
     pub fn rects(&self) -> impl Iterator<Item = CellRect> + '_ {
         self.extra
             .iter()
             .copied()
-            .chain(std::iter::once(self.live_rect()))
+            .chain(std::iter::once(self.selected().every_cell()))
     }
 
     /// True when the selection covers more than a single cell -- either a
-    /// multi-cell live rectangle or any committed disjoint range. Drives the
+    /// multi-cell live rectangle, a band, or any committed disjoint range. Drives the
     /// range-fill rendering (a lone single cell shows only the active border).
     pub fn is_multi(&self) -> bool {
-        !self.extra.is_empty() || self.anchor != self.corner
+        !self.extra.is_empty() || self.kind != SelKind::Cells || self.anchor != self.corner
     }
 
     /// Every distinct cell covered by the selection, across all rectangles,
     /// deduplicated (disjoint rectangles may overlap). Backs Ctrl+Enter "fill
-    /// the selection with the entered value".
-    pub fn selected_cells(&self) -> Vec<CellPos> {
+    /// the selection with the entered value". `None` over whole lines: the
+    /// Logic thread alone knows how far they are used (`TRAME-UI-033`).
+    pub fn selected_cells(&self) -> Option<Vec<CellPos>> {
+        if self.is_endless() {
+            return None;
+        }
         let mut cells: Vec<CellPos> = self.rects().flat_map(CellRect::cells).collect();
         cells.sort_unstable();
         cells.dedup();
-        cells
+        Some(cells)
     }
 
     /// True if `at` falls inside any selected rectangle.

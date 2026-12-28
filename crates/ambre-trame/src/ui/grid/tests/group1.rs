@@ -228,7 +228,7 @@ fn axis_selection_spans_the_band() {
         AxisPos::Col(Pos::<Col>::new(4)),
     );
     assert_eq!(cols.kind, SelKind::Cols);
-    let band = cols.bounds();
+    let band = cols.selected().every_cell();
     assert_eq!(
         (band.top_left.col, band.bottom_right.col),
         (Pos::<Col>::new(2), Pos::<Col>::new(4))
@@ -239,7 +239,7 @@ fn axis_selection_spans_the_band() {
         AxisPos::Row(Pos::<Row>::new(3)),
     );
     assert_eq!(rows.kind, SelKind::Rows);
-    let band = rows.bounds();
+    let band = rows.selected().every_cell();
     assert_eq!(
         (band.top_left.row, band.bottom_right.row),
         (Pos::<Row>::new(3), Pos::<Row>::new(5))
@@ -316,12 +316,12 @@ fn extending_a_header_band_makes_the_selection_multi() {
         AxisPos::Col(Pos::<Col>::new(0)),
         AxisPos::Col(Pos::<Col>::new(0)),
     );
-    assert!(
-        !cols.is_multi(),
-        "a single column is not a multi-cell selection"
-    );
+    assert!(cols.is_multi(), "a column holds many cells");
     cols.extend_axis(AxisPos::Col(Pos::<Col>::new(3)));
-    assert_eq!(cols.live_rect(), rect(0, 0, 0, 3));
+    assert_eq!(
+        cols.selected().every_cell(),
+        rect(0, 0, crate::LAST_ROW.get(), 3)
+    );
     assert!(
         cols.is_multi(),
         "sweeping columns A to D is a multi-cell band"
@@ -331,12 +331,12 @@ fn extending_a_header_band_makes_the_selection_multi() {
         AxisPos::Row(Pos::<Row>::new(5)),
         AxisPos::Row(Pos::<Row>::new(5)),
     );
-    assert!(
-        !rows.is_multi(),
-        "a single row is not a multi-cell selection"
-    );
+    assert!(rows.is_multi(), "a row holds many cells");
     rows.extend_axis(AxisPos::Row(Pos::<Row>::new(2)));
-    assert_eq!(rows.live_rect(), rect(2, 0, 5, 0));
+    assert_eq!(
+        rows.selected().every_cell(),
+        rect(2, 0, 5, crate::LAST_COL.get())
+    );
     assert!(rows.is_multi(), "sweeping rows is a multi-cell band");
 }
 
@@ -508,12 +508,12 @@ fn selection_extend_disjoint_and_membership() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
     state.select(CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)));
     assert!(!state.selection.is_multi(), "lone single cell is not multi");
-    assert_eq!(state.selection.bounds(), rect(2, 2, 2, 2));
+    assert_eq!(state.selection.selected().every_cell(), rect(2, 2, 2, 2));
 
     // Extend to (4, 5): the live rectangle spans (2,2)..=(4,5).
     state.select_extend(CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(5)));
     assert!(state.selection.is_multi());
-    assert_eq!(state.selection.bounds(), rect(2, 2, 4, 5));
+    assert_eq!(state.selection.selected().every_cell(), rect(2, 2, 4, 5));
     assert!(
         state
             .selection
@@ -527,7 +527,7 @@ fn selection_extend_disjoint_and_membership() {
 
     // Extending backwards past the anchor renormalizes the bounds.
     state.select_extend(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)));
-    assert_eq!(state.selection.bounds(), rect(0, 0, 2, 2));
+    assert_eq!(state.selection.selected().every_cell(), rect(0, 0, 2, 2));
 
     // Ctrl+click starts a disjoint single-cell range; the old rect persists.
     state.select_disjoint(CellPos::new(Pos::<Row>::new(10), Pos::<Col>::new(10)));
@@ -575,7 +575,10 @@ fn selected_cells_enumerates_and_dedups() {
     state.select_disjoint(CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)));
     state.select_extend(CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(2)));
 
-    let cells = state.selection.selected_cells();
+    let cells = state
+        .selection
+        .selected_cells()
+        .expect("no whole line is selected");
     assert_eq!(
         cells,
         vec![at(0, 0), at(0, 1), at(1, 0), at(1, 1), at(1, 2)]
@@ -616,7 +619,7 @@ fn move_with_extend_keeps_anchor() {
         state.selection.corner,
         CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(3))
     );
-    assert_eq!(state.selection.bounds(), rect(0, 0, 2, 3));
+    assert_eq!(state.selection.selected().every_cell(), rect(0, 0, 2, 3));
     // A further extension steps on from the far corner, not the anchor.
     state
         .move_cursor(
@@ -625,7 +628,7 @@ fn move_with_extend_keeps_anchor() {
             SelectionMode::Extend,
         )
         .expect("moved");
-    assert_eq!(state.selection.bounds(), rect(0, 0, 3, 3));
+    assert_eq!(state.selection.selected().every_cell(), rect(0, 0, 3, 3));
     assert_eq!(state.active_cell(), CellPos::ORIGIN);
     // A plain move then leaves the active cell and drops the range.
     state
@@ -719,7 +722,7 @@ fn fill_handle_sits_on_merge_extent_corner() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
     seed_merge_2x2(&mut state);
     state.select(CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2))); // snaps to master (1,1)
-    assert_eq!(state.selection.bounds(), rect(1, 1, 1, 1));
+    assert_eq!(state.selection.selected().every_cell(), rect(1, 1, 1, 1));
 
     let handle = state.fill_handle_rect().expect("handle visible");
     let extent = state
@@ -772,4 +775,14 @@ fn hiding_the_headers_starts_the_cells_at_the_corner() {
         None,
         "the corner is a header again"
     );
+}
+
+/// `TRAME-UI-346`: a whole column has no far corner, so nothing to drag.
+#[test]
+fn whole_lines_show_no_fill_handle() {
+    let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
+    assert!(state.fill_handle_rect().is_some());
+    let line = AxisPos::Col(Pos::<Col>::new(1));
+    state.selection = Selection::axis(line, line);
+    assert!(state.fill_handle_rect().is_none());
 }

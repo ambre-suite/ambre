@@ -8,24 +8,28 @@
 // chrome builds no command of its own (`TRAME-UI-239`).
 // ============================================================================
 
-use ambre_bus::CellRect;
+use ambre_bus::{CellRect, Row};
 use ambre_core::id::{FilterView, Id, Sheet};
 
 use super::data_tools::{CONDITIONS, SelectionRules, ViewOpen};
 use crate::logic::document::columns::col_to_alpha;
 use crate::message::{
-    CondFormatEntry, CondFormatKind, FilterViewEntry, TrameCommand, TrameEvent, ValidationKind,
-    ViewCriterion,
+    CondFormatEntry, CondFormatKind, FilterViewEntry, Selected, SelectionKind, TrameCommand,
+    TrameEvent, ValidationKind, ViewCriterion,
 };
 
 /// The reference of `rect` as a person reads it: `B2`, or `B2:D5`.
 pub fn a1(rect: CellRect) -> String {
-    let cell = |at: ambre_bus::CellPos| format!("{}{}", col_to_alpha(at.col), at.row.get() + 1);
+    let row = |row: ambre_core::index::Pos<Row>| row.get() + 1;
+    let cell = |at: ambre_bus::CellPos| format!("{}{}", col_to_alpha(at.col), row(at.row));
     let (from, to) = (rect.top_left, rect.bottom_right);
-    if from == to {
-        cell(from)
-    } else {
-        format!("{}:{}", cell(from), cell(to))
+    match Selected::new(rect, SelectionKind::Cells) {
+        Selected::Cells(_) if from == to => cell(from),
+        Selected::Cells(_) => format!("{}:{}", cell(from), cell(to)),
+        Selected::Cols(_) | Selected::Sheet => {
+            format!("{}:{}", col_to_alpha(from.col), col_to_alpha(to.col))
+        }
+        Selected::Rows(_) => format!("{}:{}", row(from.row), row(to.row)),
     }
 }
 

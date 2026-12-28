@@ -9764,3 +9764,7 @@ msgstr "Écrivez un pourcentage au-dessus de 0, et de 100 au plus."
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move: off while you suggest changes"
 msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "these rows or columns hold no two cells in use: nothing was merged"
+msgstr "ces lignes ou ces colonnes n’ont pas deux cellules utilisées : rien n’a été fusionné"

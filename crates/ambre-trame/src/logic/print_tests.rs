@@ -393,6 +393,17 @@ fn the_selection_prints_alone_and_an_empty_sheet_stops() {
         page_words(&file),
         [["v11", "v12", "v21", "v22", "v31", "v32"]]
     );
+    // Whole columns print their used rows.
+    state.handle_command(TrameCommand::SetActiveCell {
+        row: row(0),
+        col: col(3),
+        corner_row: row(0),
+        corner_col: col(3),
+        extra: vec![],
+        kind: crate::SelectionKind::Cols,
+    });
+    let (_, file) = export(&mut state, &mut font_cx, selection);
+    assert_eq!(page_words(&file), [["v03", "v13", "v23", "v33"]]);
     let mut empty = TrameState::new();
     assert_eq!(
         empty.print_start(PdfExport::default()),
@@ -455,7 +466,7 @@ fn a_print_leaves_the_selection_and_the_sheet_shown() {
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
-    let view = |s: &TrameState| (s.active, s.live_selection_rect(), s.active_sheet.clone());
+    let view = |s: &TrameState| (s.active, s.selected(), s.active_sheet.clone());
     let before = view(&state);
     let _ = export(
         &mut state,

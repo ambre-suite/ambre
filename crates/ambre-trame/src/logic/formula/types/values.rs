@@ -528,12 +528,15 @@ pub enum Expr {
 // Name resolution context
 // -----------------------------------------------------------------------------
 
-/// What a named range resolves to: a single cell or a rectangular range. Both
-/// carry their own sheet index (a name is defined against a specific sheet).
+/// What a named range resolves to: a single cell, a rectangular range or whole
+/// lines. Each carries its own sheet index (a name is defined against a
+/// specific sheet).
 #[derive(Debug, Clone)]
 pub enum NameTarget {
     Cell(CellRef),
     Range(RangeDep),
+    /// Whole lines, the ones added later included (`TRAME-435`).
+    Lines(AxisSpan),
     /// The paste of a cut wrote over the cells it named (`TRAME-384`). A
     /// formula that reads the name shows `#REF!`.
     Broken,

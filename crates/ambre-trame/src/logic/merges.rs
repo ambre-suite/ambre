@@ -38,6 +38,22 @@ impl TrameState {
         self.after_merge_change()
     }
 
+    /// Merge the live selection into one block, or each of its `lines` into a
+    /// block. Whole lines join their used cells, and say so when they hold no
+    /// two (`TRAME-UI-345`).
+    pub(super) fn merge_selection(&mut self, lines: Option<MergeLines>) -> TrameOutcome {
+        let rect = self.selected_in_use();
+        if self.selected().is_endless() && rect.is_single_cell() {
+            return TrameOutcome::display_only(vec![TrameEvent::Error {
+                refusal: crate::message::TrameRefusal::NothingToMerge,
+            }]);
+        }
+        match lines {
+            None => self.merge_cells(rect),
+            Some(lines) => self.merge_lines(rect, lines),
+        }
+    }
+
     /// Merge each row, or each column, of `rect` into a block of its own
     /// (`TRAME-318`). The blocks share one commit, so they are one undo item
     /// and reach a peer as one delta (`TRAME-319`, `TRAME-322`). Each block is an ordinary

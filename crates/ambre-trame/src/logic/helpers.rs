@@ -13,6 +13,7 @@ pub(crate) fn expr_to_name_target(expr: Expr) -> Option<NameTarget> {
     match expr {
         Expr::CellRef(r) => Some(NameTarget::Cell(r)),
         Expr::Range(r) => Some(NameTarget::Range(r)),
+        Expr::AxisSpan(s) => Some(NameTarget::Lines(s)),
         Expr::Literal(CellValue::Error(FormulaError::BrokenRef)) => Some(NameTarget::Broken),
         _ => None,
     }

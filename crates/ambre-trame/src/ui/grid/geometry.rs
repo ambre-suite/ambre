@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::logic::formula::text::CellText;
+use crate::message::Selected;
 use crate::{COL_WIDTH, ROW_HEIGHT};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px, Surface, View};
@@ -590,7 +591,11 @@ impl TrameUiState {
     /// block's extent corner so it hugs the whole block. `None` when that corner
     /// cell is scrolled out of view.
     pub fn fill_handle_rect(&self) -> Option<ambre_draw::Rect> {
-        let corner = self.expand_to_merges(self.selection.bounds()).bottom_right;
+        // Whole lines have no far corner to drag (`TRAME-UI-346`).
+        let Selected::Cells(live) = self.selection.selected() else {
+            return None;
+        };
+        let corner = self.expand_to_merges(live).bottom_right;
         let cell = self.cell_pixel_rect(corner)?;
         let s = FILL_HANDLE_SIZE.get();
         let (x0, y0) = (cell.x1 - s / 2.0, cell.y1 - s / 2.0);
