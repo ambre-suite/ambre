@@ -2450,10 +2450,6 @@ msgstr "éléments"
 msgid "Ellipse"
 msgstr "Ellipse"
 
-#: crates/ambre-murmure/src/chrome/prompts.rs
-msgid "Email of the user to invite"
-msgstr "Adresse e-mail de la personne à inviter"
-
 #: crates/ambre-toile/src/chrome/choosers.rs
 msgid "Embed"
 msgstr "Intégrer"
@@ -3756,10 +3752,6 @@ msgstr "Invité par la clé"
 msgid "Invited {name}. Send them the invite link {shown_in} shows."
 msgstr "{name} est invité. Envoyez-lui le lien d’invitation que {shown_in} affiche."
 
-#: crates/ambre-app/src/shell/app_root/root.rs
-msgid "Invitee"
-msgstr "Invité"
-
 #: crates/ambre-trame/src/ui/data_tools.rs
 msgid "Is an error"
 msgstr "Est une erreur"
@@ -3950,10 +3942,6 @@ msgstr "Quitter le document"
 #: crates/ambre-murmure/src/chrome/quiet.rs
 msgid "Leave instead"
 msgstr "Quitter plutôt"
-
-#: crates/ambre-app/src/shell/share.rs
-msgid "Leave this document"
-msgstr "Quitter ce document"
 
 #: crates/ambre-app/src/home/row.rs
 msgid "Leave..."
@@ -5911,14 +5899,6 @@ msgid "Review: {count} open thread"
 msgid_plural "Review: {count} open threads"
 msgstr[0] "Révision : {count} fil ouvert"
 msgstr[1] "Révision : {count} fils ouverts"
-
-#: crates/ambre-app/src/shell/share.rs
-msgid "Revoke"
-msgstr "Révoquer"
-
-#: crates/ambre-app/src/shell/share.rs
-msgid "Revoke access"
-msgstr "Révoquer l'accès"
 
 #: crates/ambre-app/src/shell/share.rs
 msgid "Revoked"
@@ -9815,3 +9795,60 @@ msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move: off while you suggest changes"
 msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
+
+msgid "People of {space}"
+msgstr "Les personnes de {space}"
+
+msgid "Invite by email"
+msgstr "Inviter par adresse e-mail"
+
+msgid "Only an owner of the space changes this list."
+msgstr "Seul un propriétaire de l'espace modifie cette liste."
+
+msgid "Nobody else is in this space yet."
+msgstr "Personne d'autre n'est encore dans cet espace."
+
+msgid "Role of {name}"
+msgstr "Rôle de {name}"
+
+msgid "Remove {name}"
+msgstr "Retirer {name}"
+
+msgid "The only owner: name another before you change your role"
+msgstr "Seul propriétaire : nommez-en un autre avant de changer votre rôle"
+
+msgid "Remove {name} from {space}?"
+msgstr "Retirer {name} de {space} ?"
+
+msgid "They leave every channel of the space, the private ones included. The keys change, so they read nothing written from now on. They keep what their device already received."
+msgstr "Cette personne quitte tous les canaux de l'espace, y compris les canaux privés. Les clés changent : elle ne lira rien de ce qui sera écrit ensuite. Elle garde ce que son appareil a déjà reçu."
+
+msgid "Remove {name} from this document?"
+msgstr "Retirer {name} de ce document ?"
+
+msgid "The key changes, so they read nothing written from now on. They keep what their device already received."
+msgstr "La clé change : cette personne ne lira rien de ce qui sera écrit ensuite. Elle garde ce que son appareil a déjà reçu."
+
+msgid "Leave this document?"
+msgstr "Quitter ce document ?"
+
+msgid "No Ambre account uses this address. Ask them to sign up first."
+msgstr "Aucun compte Ambre n'utilise cette adresse. Demandez d'abord à cette personne de s'inscrire."
+
+msgid "The role of {name} did not change: the server refused it. They are still an owner."
+msgstr "Le rôle de {name} n'a pas changé : le serveur l'a refusé. Cette personne est toujours propriétaire."
+
+msgid "The role of {name} did not change: the server refused it. They are still an editor."
+msgstr "Le rôle de {name} n'a pas changé : le serveur l'a refusé. Cette personne peut toujours modifier."
+
+msgid "The role of {name} did not change: the server refused it. They are still a viewer."
+msgstr "Le rôle de {name} n'a pas changé : le serveur l'a refusé. Cette personne peut toujours seulement lire."
+
+msgid "{name} is still here: the server refused to remove them."
+msgstr "{name} est toujours là : le serveur a refusé de retirer cette personne."
+
+msgid "People and roles..."
+msgstr "Personnes et rôles..."
+
+msgid "People..."
+msgstr "Personnes..."

@@ -14,7 +14,6 @@ use leptos::prelude::*;
 
 use super::MurmureRelay;
 use super::new_channel::open_label;
-use super::prompts::{INVITE_TO_SPACE, PromptControl, PromptForm, SWITCHER_INVITE, UNNAMED_SPACE};
 use crate::message::LogicCommand;
 use crate::ui::channel_form_state::Reach;
 use crate::ui::commands::SHOW_SPACE;
@@ -58,9 +57,9 @@ pub fn head_name(head: &SpaceHead) -> String {
 /// The top of the sidebar (the Murmure spaces spec, the Murmure layout spec). The switcher names the space shown with its mark (`MURMURE-711`,
 /// `MURMURE-754`). Its list shows each space with its mark, a tick, a dot and a chord
 /// (`MURMURE-755`); a choice shows that space and opens nothing (`MURMURE-712`). Its last row
-/// opens the screen (`MURMURE-756`). `send` carries what the relay answers.
+/// opens the screen (`MURMURE-756`).
 #[component]
-pub fn SpaceList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
+pub fn SpaceList(relay: MurmureRelay) -> impl IntoView {
     relay.take_pending_join();
     let heads = relay.space_heads();
     let shown = relay.shown_space();
@@ -81,14 +80,12 @@ pub fn SpaceList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl Into
         let shown = shown.get();
         heads.get().into_iter().find(|h| Some(h.space) == shown)
     });
-    // `Invite people` of the menu opens its form under the switcher, for the owner of the space
-    // shown (`MURMURE-848`).
-    let inviting = RwSignal::new(ambre_chrome::Openness::Closed);
     let owns = move || head_shown.with(|h| h.as_ref().is_some_and(SpaceHead::is_owner));
-    let invite = Callback::new(move |email: String| {
-        let space = head_shown.with_untracked(|h| h.as_ref().map(|h| h.space))?;
-        relay.invite_to_space(space, email)
-    });
+    let show_people = move |_| {
+        relay
+            .people
+            .set(head_shown.with_untracked(|h| h.as_ref().map(|h| h.space)));
+    };
     let button = move || {
         let (mark, name) = head_shown.get().map_or_else(
             || (None, ambre_commands::tr!("No space yet").to_owned()),
@@ -197,16 +194,32 @@ pub fn SpaceList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl Into
                         <h4 class="murmure-space-menu-title">{ambre_commands::tr!("Spaces")}</h4>
                         {rows}
                         <hr />
+                        <Show when=move || head_shown.with(|h| h.as_ref().is_some_and(|h| h.role.is_some()))>
+                            <button
+                                r#type="button"
+                                role="menuitem"
+                                class="murmure-space-people-item"
+                                aria-haspopup="dialog"
+                                on:click=show_people
+                            >
+                                <span class="murmure-i-users" aria-hidden="true"></span>
+                                {move || if owns() {
+                                    ambre_commands::tr!("People and roles...")
+                                } else {
+                                    ambre_commands::tr!("People...")
+                                }}
+                            </button>
+                        </Show>
                         <Show when=owns>
                             <button
                                 r#type="button"
                                 role="menuitem"
                                 class="murmure-space-invite-item"
                                 aria-haspopup="dialog"
-                                on:click=move |_| inviting.set(ambre_chrome::Openness::Open)
+                                on:click=show_people
                             >
-                                <span class="murmure-i-users" aria-hidden="true"></span>
-                                {ambre_commands::shown(&INVITE_TO_SPACE.toggle)}
+                                <span class="murmure-i-plus" aria-hidden="true"></span>
+                                {ambre_commands::tr!("Invite people")}
                             </button>
                         </Show>
                         <button
@@ -221,20 +234,18 @@ pub fn SpaceList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl Into
                         </button>
                     </div>
                 </Show>
-                <PromptForm words=SWITCHER_INVITE send=send on_submit=invite open=inviting />
             </div>
             <super::Shortcuts relay=relay />
-            <EmptySpace relay=relay send=send head=head_shown />
+            <EmptySpace relay=relay head=head_shown />
         </section>
     }
 }
 
+/// The heading of a space whose catalogue names none yet.
+const UNNAMED_SPACE: ambre_commands::TitleWords = ambre_commands::words!("Unnamed space");
+
 /// The two controls of `head`, as its role allows.
-fn controls(
-    relay: MurmureRelay,
-    send: Callback<LogicCommand>,
-    head: &SpaceHead,
-) -> impl IntoView + use<> {
+fn controls(relay: MurmureRelay, head: &SpaceHead) -> impl IntoView + use<> {
     let space = head.space;
     let new_channel = head.is_admin().then(|| {
         view! {
@@ -250,8 +261,17 @@ fn controls(
         }
     });
     let invite = head.is_owner().then(|| {
-        let on_submit = Callback::new(move |email: String| relay.invite_to_space(space, email));
-        view! { <PromptControl words=INVITE_TO_SPACE send=send on_submit=on_submit /> }
+        view! {
+            <button
+                r#type="button"
+                class="murmure-space-invite-toggle"
+                aria-haspopup="dialog"
+                on:click=move |_| relay.people.set(Some(space))
+            >
+                <span class="murmure-toggle-icon" aria-hidden="true"></span>
+                {ambre_commands::tr!("Invite people")}
+            </button>
+        }
     });
     view! { {new_channel} {invite} }
 }
@@ -259,11 +279,7 @@ fn controls(
 /// The box of a space with no channel: it says so, and holds the two controls
 /// (`MURMURE-773`).
 #[component]
-fn EmptySpace(
-    relay: MurmureRelay,
-    send: Callback<LogicCommand>,
-    head: Memo<Option<SpaceHead>>,
-) -> impl IntoView {
+fn EmptySpace(relay: MurmureRelay, head: Memo<Option<SpaceHead>>) -> impl IntoView {
     let empty = relay.shown_space_is_empty();
     move || {
         let head = head.get()?;
@@ -298,7 +314,7 @@ fn EmptySpace(
                 </h3>
                 <div class="murmure-space murmure-empty-space">
                     <p>{alone}</p>
-                    {controls(relay, send, &head)}
+                    {controls(relay, &head)}
                 </div>
             }
         })
@@ -310,7 +326,7 @@ fn EmptySpace(
 /// alone. It holds the two controls of the space (`MURMURE-825`), and sends nothing by itself
 /// (`MURMURE-828`). The shell lays it over the canvas of the channel.
 #[component]
-pub fn SpaceReady(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
+pub fn SpaceReady(relay: MurmureRelay) -> impl IntoView {
     let ready = relay.ready_space();
     move || {
         ready.get().map(|head| {
@@ -323,7 +339,7 @@ pub fn SpaceReady(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl Int
                         <p>{ambre_commands::tr!(
                             "You are its owner, and its only member. Add a first channel, then invite the people who belong here."
                         )}</p>
-                        <div class="murmure-space murmure-ready-acts">{controls(relay, send, &head)}</div>
+                        <div class="murmure-space murmure-ready-acts">{controls(relay, &head)}</div>
                     </div>
                 </section>
             }

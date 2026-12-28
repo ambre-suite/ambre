@@ -5,7 +5,6 @@
 
 use super::super::super::*;
 use super::super::prose_status::ProseFigures;
-use super::super::share::{ShareInviteLink, ShareMembers};
 use super::gone::{gone_card, trash_card};
 use super::murmure_shell::MurmureShell;
 use super::phone::{PhoneSurfaces, phone_surfaces};
@@ -20,6 +19,7 @@ use super::tables::{
     creation_bar, creation_bar_with, history_reach, palette_command, palette_icon, palette_shell,
     palette_table, palette_untagged,
 };
+use crate::people_form_state::{BareName, Place};
 use ambre_bus::DocType;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
 use ambre_chrome::{Show, WriterOnly};
@@ -94,7 +94,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         tofu_confirm,
         opened_file,
         keys,
-        invite_role,
+        people,
         invite_link,
         me,
         peers,
@@ -221,18 +221,19 @@ pub(crate) fn AppRoot() -> impl IntoView {
     let about_open = RwSignal::new(ambre_chrome::Openness::Closed);
     let settings_open = RwSignal::new(ambre_chrome::Openness::Closed);
 
-    // Share modal. Opening it requests the current member list so the dialog
-    // renders it; the relay fills `members` on the `DocumentMembers` response.
+    // The dialog of the members. A document opens it from Share, a space of
+    // Murmure from its switcher.
     let share_open = RwSignal::new(ambre_chrome::Openness::Closed);
-    let share_on_open = Callback::new({
-        let to_logic = to_logic.clone();
-        move |()| {
-            if let Some(document_id) = current_doc.get_untracked() {
-                to_logic.send(LogicCommand::Rest {
-                    id: ambre_bus::next_request(),
-                    cmd: RestCommand::ListDocumentMembers { document_id },
-                });
-            }
+    let place = Signal::derive(move || {
+        if boot_is_murmure {
+            murmure_relay.people.get().map(Place::Space)
+        } else {
+            current_doc.get().map(Place::Document)
+        }
+    });
+    Effect::new(move |_| {
+        if murmure_relay.people.with(Option::is_some) {
+            share_open.set(ambre_chrome::Openness::Open);
         }
     });
 
@@ -280,11 +281,6 @@ pub(crate) fn AppRoot() -> impl IntoView {
             }
         });
     }
-
-    // Invite form state: the typed invitee (email, or a bare username in dev
-    // mode). The role to grant lives in `invite_role` (shared via `Wiring`, since
-    // the two-phase TOFU invite dispatches phase 2 outside this component).
-    let invitee_input = RwSignal::new(String::new());
 
     // Canvas right-click -> context menu (the launcher owns the listener since
     // the canvas is created by the AppShell).
@@ -600,16 +596,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // Per-slot sender clones. Each slot's children is a `Fn`, so it captures its
     // own clone and re-clones inside the handler rather than moving the sender
     // out. Moving it out would make the children `FnOnce`.
-    let tx_invite = to_logic.clone();
-    // Every command a member row issues, stamped with a request id on its way
-    // to the worker. A `Callback` is `Copy`, so each row of the `<For>` holds it.
-    let member_send = Callback::new({
+    let people_send = Callback::new({
         let tx = to_logic.clone();
-        move |cmd| {
-            tx.send(LogicCommand::Rest {
-                id: ambre_bus::next_request(),
-                cmd,
-            });
+        move |command| tx.send(command)
+    });
+    // In dev mode a bare username names the account the dev login makes.
+    let bare_name = Signal::derive(move || {
+        if dev_mode.get().is_some_and(landing::SignInMode::is_dev) {
+            BareName::DevAccount
+        } else {
+            BareName::Address
         }
     });
     // The theme entry of the avatar menu of the home, as the header's.
@@ -1075,105 +1071,17 @@ pub(crate) fn AppRoot() -> impl IntoView {
             </div>
         </Dialog>
 
-        <Dialog
+        <super::super::people::PeopleDialog
             open=share_open
-            on_open=share_on_open
-            class={StaticKey::<ambre_core::CssClasses>::new("ambre-share")}
-        >
-            <div class="ambre-share-panel">
-                <h2>{ambre_chrome::commands::tr!("Share document")}</h2>
-
-                // Current members.
-                <ShareMembers
-                    members=members
-                    me=me
-                    current_doc=current_doc
-                    send=member_send
-                />
-
-                // The link of the last invite, to send to the invitee.
-                <ShareInviteLink link=invite_link current_doc=current_doc />
-
-                // Invite a new collaborator.
-                <form
-                    class="ambre-share-invite"
-                    on:submit={
-                        let tx = tx_invite.clone();
-                        move |ev| {
-                            ev.prevent_default();
-                            let Some(document_id) = current_doc.get_untracked() else {
-                                return;
-                            };
-                            let raw = invitee_input.get_untracked();
-                            let raw = raw.trim();
-                            if raw.is_empty() {
-                                return;
-                            }
-                            // Dev convention: a bare username maps to the
-                            // deterministic `<username>@dev.local` email the dev
-                            // login assigns (server resolves invitees by email).
-                            let invitee_email = if dev_mode
-                                .get_untracked()
-                                .is_some_and(landing::SignInMode::is_dev)
-                                && !raw.contains('@')
-                            {
-                                ambre_bus::Email::new(format!("{raw}@dev.local"))
-                            } else {
-                                ambre_bus::Email::from(raw)
-                            };
-                            // TOFU phase 1 (`ambre-spec-key-verification.md`): fetch the
-                            // invitee's key + fingerprint without wrapping. The role
-                            // is kept in `invite_role`; the relay dispatches phase 2
-                            // (the actual share) once the trust decision is made.
-                            let sent = tx.send(LogicCommand::Rest {
-                                id: ambre_bus::next_request(),
-                                cmd: RestCommand::FetchInviteeKey {
-                                    document_id,
-                                    invitee_email,
-                                },
-                            });
-                            // A refused invite keeps the address typed, so the
-                            // user can send it again (`BUS-018`).
-                            if sent.accepted() {
-                                invitee_input.set(String::new());
-                            }
-                        }
-                    }
-                >
-                    <input
-                        r#type="text"
-                        class="ambre-share-input"
-                        aria-label=ambre_chrome::commands::tr!("Invitee")
-                        placeholder=move || {
-                            if dev_mode.get().is_some_and(landing::SignInMode::is_dev) {
-                                "username or email"
-                            } else {
-                                "user@example.com"
-                            }
-                        }
-                        prop:value=move || invitee_input.get()
-                        on:input=move |ev| invitee_input.set(event_target_value(&ev))
-                    />
-                    <select
-                        aria-label=ambre_chrome::commands::tr!("Role")
-                        on:change=move |ev| {
-                            if let Ok(role) = event_target_value(&ev).parse::<Role>() {
-                                invite_role.set(role);
-                            }
-                        }
-                    >
-                        <option value="editor" selected=true>{ambre_chrome::commands::tr!("Editor")}</option>
-                        <option value="viewer">{ambre_chrome::commands::tr!("Viewer")}</option>
-                        <option value="owner">{ambre_chrome::commands::tr!("Owner")}</option>
-                    </select>
-                    <button r#type="submit">{ambre_chrome::commands::tr!("Invite")}</button>
-                </form>
-
-                <div class="ambre-dialog-actions">
-                    <button on:click=move |_| share_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
-                </div>
-            </div>
-        </Dialog>
+            people=people
+            place=place
+            space_name=Callback::new(move |space| murmure_relay.space_name(space))
+            me=me
+            bare=bare_name
+            link=invite_link
+            on_close=Callback::new(move |()| murmure_relay.people.set(None))
+            send=people_send
+        />
 
         // Toile's choosers: a web embed, a document embed and a link. The
         // launcher lends the document list it alone holds (`ARCH-018`).

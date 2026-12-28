@@ -7,7 +7,7 @@ use super::*;
 async fn leave_document(page: &Page) {
     for (what, class) in [
         ("the leave of the row", "ambre-share-leave"),
-        ("the confirmation of the leave", "ambre-share-leave-confirm"),
+        ("the confirmation of the leave", "ambre-share-confirm"),
     ] {
         page.browser
             .wait_for(
@@ -162,6 +162,7 @@ async fn the_words_of_a_removed_member_outlive_a_reload_of_the_remover() {
 
     click_shown(&alice, ".ambre-header-end .ambre-primary-button").await;
     click_shown(&alice, ".ambre-share-revoke").await;
+    click_shown(&alice, ".ambre-share-confirm").await;
     alice
         .browser
         .wait_for(
@@ -205,6 +206,7 @@ async fn a_newcomer_reads_what_a_readmitted_member_wrote_alone() {
 
     click_shown(&alice, ".ambre-header-end .ambre-primary-button").await;
     click_shown(&alice, ".ambre-share-revoke").await;
+    click_shown(&alice, ".ambre-share-confirm").await;
     alice
         .browser
         .wait_for(

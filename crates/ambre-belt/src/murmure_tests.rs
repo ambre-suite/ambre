@@ -75,13 +75,13 @@ pub(crate) async fn open_murmure(page: &Page) {
 /// under `scope` with `text`, and submits it.
 pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
     // One dialog creates a channel. The box of a space with none opens it, and
-    // the `+` of a category head too. The switcher menu invites, beside a
-    // space with channels (`MURMURE-847`, `MURMURE-848`).
+    // the `+` of a category head too. The switcher menu opens the people of
+    // the space, who are invited there (`MURMURE-847`, `MURMURE-848`).
     if class == "murmure-new-channel" {
         return create_public_channel(page, text).await;
     }
     if scope == ".murmure-space" && class == "murmure-space-invite" {
-        return beside_a_box(page, class, "murmure-switch-invite", INVITE_FROM_MENU, text).await;
+        return invite_address(page, text).await;
     }
     let (scope, text) = (
         Value::String(scope.to_owned()),
@@ -128,31 +128,35 @@ async fn create_public_channel(page: &Page, text: &str) {
         .await;
 }
 
-/// The script that opens the invite form from the menu of the space switcher.
-const INVITE_FROM_MENU: &str = "const b = document.querySelector('.murmure-space-button'); \
-     if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
-     document.querySelector('.murmure-space-invite-item')?.click();";
-
-/// Submits `text` in the form `class` of the box of a space with no channel when the box
-/// shows. Else `open` opens the form `other`, which takes the text.
-async fn beside_a_box(page: &Page, class: &str, other: &str, open: &str, text: &str) {
-    let text = Value::String(text.to_owned());
+/// Opens the people of the open space from the menu of the switcher, and
+/// invites the address `email` there (`MURMURE-848`, `SYNC-409`).
+async fn invite_address(page: &Page, email: &str) {
     page.browser
         .wait_for(
-            &format!("the control {class} or {other}"),
+            "the invite form of the people of the space",
             &format!(
-                "const s = document.querySelector('.murmure-space'); \
-                 const boxed = s && s.querySelector('.{class}-toggle, .{class}-field'); \
-                 const c = boxed ? '{class}' : '{other}'; \
-                 const f = document.querySelector('.' + c + '-field'); \
-                 if (!f) {{ if (boxed) {{ const t = s.querySelector('.{class}-toggle'); \
-                   if (t) t.click(); }} else {{ {open} }} return false; }} \
-                 f.value = {text}; \
+                "const f = document.querySelector('.ambre-share[open] .ambre-share-input'); \
+                 if (!f) {{ if (document.querySelector('.ambre-share[open]')) return false; \
+                   const b = document.querySelector('.murmure-space-button'); \
+                   if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
+                   document.querySelector('.murmure-space-invite-item')?.click(); return false; }} \
+                 f.value = {}; \
                  f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
-                 f.closest('form').requestSubmit(); \
-                 return true;"
+                 f.closest('form').requestSubmit(); return true;",
+                Value::String(email.to_owned())
             ),
             STEP,
+        )
+        .await;
+}
+
+/// Closes the people of the space, when the dialog shows.
+pub(crate) async fn close_people(page: &Page) {
+    page.browser
+        .script(
+            "document.querySelector('.ambre-share[open] .ambre-dialog-actions button')?.click(); \
+             return true;",
+            json!([]),
         )
         .await;
 }
@@ -231,6 +235,7 @@ async fn put_link_away(page: &Page) {
 /// Waits for the end of the invite of `invitee`, and answers its link.
 async fn invited(page: &Page, invitee: &str) -> String {
     page.wait_toast(&format!("Invited {invitee}")).await;
+    close_people(page).await;
     page.browser
         .wait_for(
             "the invite link in the toolbar",

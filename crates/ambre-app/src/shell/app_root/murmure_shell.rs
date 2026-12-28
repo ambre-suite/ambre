@@ -87,7 +87,7 @@ pub(crate) fn MurmureShell(
                 <MessageSearch relay=relay send=send />
             </Toolbar>
             <Sidebar slot label=ambre_chrome::commands::tr!("Channels")>
-                <SpaceList relay=relay send=send />
+                <SpaceList relay=relay />
                 <ChannelList
                     relay=relay
                     send=send
@@ -102,7 +102,7 @@ pub(crate) fn MurmureShell(
                 <super::super::call_bar::PhoneCallControls pane=pane phase=call_phase relay=relay />
                 <super::super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Channel />
                 <super::super::composer_bar::CapLine relay=relay />
-                <SpaceReady relay=relay send=send />
+                <SpaceReady relay=relay />
                 <ChannelReady relay=relay />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>

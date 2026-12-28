@@ -118,6 +118,10 @@ makes (`SYNC-150`), even while it opens.
 the device (`SYNC-103`). A row the log vouches for holds the key. The panel asks for a fresh list
 each time it opens. A public channel names those who joined it, then the space, which reads it too.
 
+**The people of a space.** The space switcher opens them (`MURMURE-848`) in the share dialog
+(`ambre-spec-membership.md`, `SYNC-409`). A removal there takes the member out of every channel of
+the space, the private ones included (`MURMURE-234`).
+
 **Presence in a space.** Each client that holds a space open sends one presence sample on the space
 document, once per refresh period of `ambre-spec-budgets.md section 8`. The sample is an ephemeral
 that holds the state alone, sealed like every ephemeral (`ZK-005`). A member whose sample expires

@@ -6,13 +6,13 @@ use serde_json::{Value, json};
 
 use crate::call::Sfu;
 use crate::driver::Browser;
-use crate::murmure::tests::enter;
 use crate::murmure::tests::{
     CHANNEL, DOWN, F10, LIVE, ROSTER_WAIT, SHIFT, THREAD, UP, camera_pressed, click_header,
     confirm_key, entry_js, follow, in_call, invite_into_space, message_member, murmure, open,
     open_thread, press, press_header, prompt, reachable, send, set_mute, share_pressed, take_keys,
     typed_and_sent, wait_unread,
 };
+use crate::murmure::tests::{close_people, enter};
 use crate::page::{BOOT, Page, STEP, drag};
 use crate::relay::Relay;
 use crate::serve;
@@ -809,6 +809,7 @@ async fn invite_known(page: &Page, invitee: &str) -> String {
     .await;
     confirm_key_if_asked(page).await;
     page.wait_toast(&format!("Invited {invitee}")).await;
+    close_people(page).await;
     page.browser
         .wait_for(
             "the invite link in the toolbar",

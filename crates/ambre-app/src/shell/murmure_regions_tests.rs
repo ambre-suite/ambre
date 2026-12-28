@@ -5240,13 +5240,13 @@ async fn a_new_private_channel_offers_to_invite_until_someone_writes() {
     assert!(frame.query(".murmure-channel-ready").is_none());
 }
 
-/// `MURMURE-848`: the menu of the space switcher offers its owner `Invite people`, after the
-/// spaces. A press opens the invite form under the switcher, which fetches the key of the
-/// address typed. An editor is offered none.
+/// `MURMURE-848`: the menu of the space switcher opens the people of the space shown, after the
+/// spaces. Its words name the roles, and `Invite people` follows, for an owner alone.
 #[wasm_bindgen_test]
-async fn the_space_switcher_offers_its_owner_to_invite_people() {
+async fn the_space_switcher_opens_the_people_of_the_space() {
     let acme = Acme::new();
     let frame = acme.frame().await;
+    let words = |frame: &Frame, class: &str| frame.texts(class).concat().trim().to_owned();
     frame
         .absorb(acme.catalogue_as(ambre_bus::Role::Editor))
         .await;
@@ -5255,51 +5255,48 @@ async fn the_space_switcher_offers_its_owner_to_invite_people() {
         frame.query(".murmure-space-invite-item").is_none(),
         "an editor"
     );
+    assert_eq!(words(&frame, ".murmure-space-people-item"), "People...");
     frame.click(".murmure-space-button").await;
     frame
         .absorb(acme.catalogue_as(ambre_bus::Role::Owner))
         .await;
-    frame.click(".murmure-space-button").await;
-    let items: Vec<String> = frame
-        .inner
-        .query_selector_all(".murmure-space-menu button")
-        .unwrap()
-        .values()
-        .into_iter()
-        .filter_map(|n| n.ok()?.dyn_into::<web_sys::Element>().ok())
-        .map(|el| el.class_name())
-        .collect();
-    let at = |class: &str| items.iter().position(|c| c.contains(class));
-    assert!(
-        at("murmure-space-row") < at("murmure-space-invite-item")
-            && at("murmure-space-invite-item") < at("murmure-new-space-toggle"),
-        "{items:?}"
-    );
-    assert_eq!(
-        frame
-            .query(".murmure-space-invite-item")
-            .and_then(|b| b.get_attribute("role"))
-            .as_deref(),
-        Some("menuitem")
-    );
-    frame.click(".murmure-space-invite-item").await;
-    assert!(
-        frame.query(".murmure-space-menu").is_none(),
-        "the menu closes"
-    );
-    frame.sent.set(Vec::new());
-    submit_form(&frame, "murmure-switch-invite", "bob@dev.local").await;
-    let sent = frame.sent.get_untracked();
-    assert!(
-        matches!(
-            sent.as_slice(),
-            [LogicCommand::Rest {
-                cmd: ambre_bus::RestCommand::FetchInviteeKey { document_id, .. },
-                ..
-            }] if *document_id == acme.space.document_id()
-        ),
-        "{sent:?}"
-    );
+    for item in [".murmure-space-people-item", ".murmure-space-invite-item"] {
+        frame.click(".murmure-space-button").await;
+        assert_eq!(
+            words(&frame, ".murmure-space-people-item"),
+            "People and roles..."
+        );
+        let items: Vec<String> = frame
+            .inner
+            .query_selector_all(".murmure-space-menu button")
+            .unwrap()
+            .values()
+            .into_iter()
+            .filter_map(|n| n.ok()?.dyn_into::<web_sys::Element>().ok())
+            .map(|el| el.class_name())
+            .collect();
+        let at = |class: &str| items.iter().position(|c| c.contains(class));
+        assert!(
+            at("murmure-space-row") < at("murmure-space-people-item")
+                && at("murmure-space-people-item") < at("murmure-space-invite-item")
+                && at("murmure-space-invite-item") < at("murmure-new-space-toggle"),
+            "{items:?}"
+        );
+        assert_eq!(
+            frame
+                .query(item)
+                .and_then(|b| b.get_attribute("role"))
+                .as_deref(),
+            Some("menuitem")
+        );
+        frame.click(item).await;
+        assert!(
+            frame.query(".murmure-space-menu").is_none(),
+            "the menu closes"
+        );
+        assert_eq!(frame.relay.people.get_untracked(), Some(acme.space));
+        frame.relay.people.set(None);
+    }
 }
 
 /// A shell in a frame of `width` by 800 pixels, on the one space `Climbing Club`, which holds no

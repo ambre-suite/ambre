@@ -128,6 +128,7 @@ dependencies = [
  "leptos_router",
  "parley",
  "postcard",
+ "proptest",
  "serde_json",
  "tracing",
  "tracing-subscriber",

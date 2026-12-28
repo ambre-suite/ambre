@@ -41,9 +41,16 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-351` | `INV` | Against a hostile relay, a recipient MUST take from a wrap of version 2 only a key that the signer of its entry wrapped for that recipient. | this spec section 3, the wrap of version 2; `SYNC-348`, `SYNC-349` | ci-gate -- `just proverif`, run by the CI `proverif` job, proves the query on `Accepted` of `crates/ambre-crypto/proofs/doc_key_wrap.pv` and reaches its sanity witness. A recipient that skips the digest check reads that query false; `ambre_crypto::doc_key_wrap_model_labels::a_wrap_of_the_code_opens_under_the_labels_of_the_model`; `::the_model_names_each_label_of_the_code` | none | verified |
 | `SYNC-350` | `OBS` | A space leave MUST wrap its keys under version 2 within the space-leave row of `ambre-spec-budgets.md` section 1. | this spec section 3, the wrap of version 2; `SYNC-346` | not built | unbuilt -- lands with the `The MVP phone measures in one Pixel 9a session` Story (`ambre-roadmap.md` MVP). The `crypto` page of `phone_bench` times the leave under version 2, and no phone has run it yet | unimplemented |
 | `SYNC-038` | `INV` | The member list shown to the user MUST NOT carry an invented identity. | this spec section 3 | `ambre_sync::sharing::tests::map_members_parses_roles_and_refuses_malformed_ids` -- a row whose identifier does not parse is refused when the answer is read, so no row is left to give a fresh one | none | verified |
-| `SYNC-392` | `OBS` | A role picked on the row of a member in the share dialog MUST ask the relay for that role of that member. | this spec section 3; `SYNC-132` | `ambre_app::shell::share::tests::a_role_picked_on_a_row_asks_for_that_role` -- wasm tier, the owner picks another role on the row of an editor | none | verified |
-| `SYNC-393` | `OBS` | The share dialog MUST ask the relay for the members of its document each time it opens. | this spec section 3; `SYNC-037` | `ambre_app::shell::share::tests::the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee` -- wasm tier, a press on Share asks for the members of the document of the page | none | verified |
-| `SYNC-406` | `OBS` | Of two listings of the members of one document that cross, the share dialog MUST show the later one asked. | this spec section 3; `SYNC-393` | `ambre_app::switchboard::tests::a_late_listing_brings_no_revoked_member_back` -- a listing asked before a revoke shows nothing, before the listing that follows it and after it | none | verified |
+| `SYNC-392` | `OBS` | A role picked on the row of a member in the share dialog MUST ask the relay for that role of that member. | this spec section 3; `SYNC-132` | `ambre_app::shell::people::tests::a_refused_role_goes_back_and_the_dialog_says_so` -- wasm tier, the owner picks another role on the row of an editor | none | verified |
+| `SYNC-393` | `OBS` | The share dialog MUST ask the relay for the members of its document each time it opens. | this spec section 3; `SYNC-037` | `ambre_app::shell::people::tests::the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee` -- wasm tier, a press on Share asks for the members of the document of the page | none | verified |
+| `SYNC-406` | `OBS` | Of two listings of the members of one document that cross, the share dialog MUST show the later one asked. | this spec section 3; `SYNC-393` | `ambre_app::switchboard::tests::a_late_listing_brings_no_revoked_member_back` -- a listing asked before a revoke shows nothing, before the listing that follows it and after it; `ambre_app::people_form_state::tests::a_listing_that_failed_or_came_late_shows_no_older_row` | none | verified |
+| `SYNC-409` | `INV` | The share dialog MUST offer an invite, a change of role and a removal to an owner of its document alone. | this spec section 3; `SRV-008` | `ambre_app::people_form_state::tests::each_row_offers_what_the_relay_lets_the_user_do`; `ambre_app::people_form_state::tests::no_order_of_events_asks_what_the_relay_refuses` -- drawn orders of events; `ambre_app::shell::people::tests::a_row_offers_a_control_to_an_owner_alone` -- wasm tier | none | verified |
+| `SYNC-410` | `OBS` | Given a change of role the relay refused, the row MUST show the role the member still holds, under a line that says so. | this spec section 3; `SYNC-392` | `ambre_app::people_form_state::tests::a_refused_role_leaves_the_row_at_the_role_the_member_holds`; `ambre_app::shell::people::tests::a_refused_role_goes_back_and_the_dialog_says_so` -- wasm tier, from the pick of the role | none | verified |
+| `SYNC-411` | `OBS` | The removal of a member MUST ask for a confirmation before it leaves. | this spec section 3; `SYNC-126` | `ambre_app::people_form_state::tests::a_removal_leaves_once_it_is_confirmed`; `ambre_app::shell::people::tests::a_removal_asks_before_it_leaves` -- wasm tier, the focus opens on the cancel | none | verified |
+| `SYNC-412` | `OBS` | The only owner of a document MUST see on their own row why it offers no change. | this spec section 3 | `ambre_app::shell::people::tests::a_row_offers_a_control_to_an_owner_alone` -- wasm tier; `ambre_app::people_form_state::tests::each_row_offers_what_the_relay_lets_the_user_do` -- an owner who never answered counts as none; `ambre_app::people_form_state::tests::no_order_of_events_asks_what_the_relay_refuses` | none | verified |
+| `SYNC-413` | `OBS` | A list of members that did not load MUST show a retry in place of an older answer. | this spec section 3 | `ambre_app::people_form_state::tests::a_listing_that_failed_or_came_late_shows_no_older_row`; `ambre_app::shell::people::tests::a_list_that_did_not_load_offers_a_retry` -- wasm tier | none | verified |
+| `SYNC-414` | `OBS` | An invite MUST grant the role the owner picked, editor or viewer, when it was sent. | this spec section 3; `CHROME-073` | `ambre_app::people_form_state::tests::an_invite_grants_the_role_picked_and_keeps_a_refused_address`; `ambre_app::people_form_state::tests::a_role_outlives_the_dialog_that_sent_it` | none | verified |
+| `SYNC-415` | `OBS` | Given an invited address no account uses, the form MUST keep the address, under a line that says so. | this spec section 3; `SYNC-414` | `ambre_app::shell::people::tests::an_invite_no_account_answers_keeps_the_address` -- wasm tier, from the address typed | none | verified |
 | `SYNC-394` | `OBS` | A notice that a document was shared with the user MUST ask for the document list again and say so in a toast. | this spec section 3 | `ambre_app::switchboard::tests::the_landing_takes_each_list_and_a_change_asks_it_again` -- the notice answers the toast and a request for the list | none | verified |
 
 ### 1.2 A document is shared with someone
@@ -226,7 +233,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** the wrapped key crosses the relay and the relay can open none of them: `SYNC-010`
   seals each copy for one exchange key. What it learns is who is a member of what, which is the
   membership metadata `ambre-spec-zero-knowledge.md` accepts.
-* **Verification.** 166 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
+* **Verification.** 173 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
   browser: the wrap, the weak key, the pin, the invitee, the role and the log walk. What is loose is
   the branches that only run against a live relay.
 ---
@@ -265,6 +272,15 @@ rule.
 | the wrapper's exchange key | whose key to run the exchange against | `SYNC-034` |
 | the signing key | which member authored an ephemeral | `SYNC-014`, `SYNC-015` |
 | the role | what this client may do, and what to show for each member | `SYNC-016`, `SYNC-017` |
+
+**The share dialog.** One dialog lists the members of a document, a sheet, a board and a space. An
+owner changes them there, and every other member reads the list (`SYNC-409`). A row shows the role
+asked while the answer is awaited, then the role the member holds (`SYNC-410`). An invite names no
+owner: an owner is named afterwards, from the list (`SYNC-414`).
+
+The only owner names another before
+they change their own role (`SYNC-412`). The question of a removal says that the member keeps what
+their device already received (`SYNC-411`). No new key takes that back.
 
 **The wrap.** The document key is sealed under a key derived from an X25519 exchange between the
 wrapper's private key and the recipient's public one. The shared secret is symmetric, so the

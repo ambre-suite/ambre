@@ -154,6 +154,9 @@ pub struct MurmureRelay {
     pub call_starts: RwSignal<HashMap<Id<Channel>, Instant<Authored>>>,
     /// The screen that creates or joins a space shows (`MURMURE-756`).
     pub space_screen: RwSignal<ambre_chrome::Openness>,
+    /// The space whose people the dialog of the shell shows (`SYNC-409`).
+    /// The shell clears it once the dialog closed.
+    pub people: RwSignal<Option<Id<ambre_core::id::Space>>>,
     /// What that screen holds while it is open (`MURMURE-764`).
     pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
     /// The dialog that creates a channel (`MURMURE-969`).
@@ -216,6 +219,7 @@ impl MurmureRelay {
             narrowing: RwSignal::new(Narrowing::Whole),
             call_starts: RwSignal::new(HashMap::new()),
             space_screen: RwSignal::new(ambre_chrome::Openness::Closed),
+            people: RwSignal::new(None),
             space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
             new_channel: RwSignal::new(crate::ui::channel_form_state::State::default()),
             fresh: RwSignal::new(None),

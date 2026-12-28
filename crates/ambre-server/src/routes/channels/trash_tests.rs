@@ -321,6 +321,32 @@ async fn the_pass_erases_a_channel_and_a_space_whole(pool: sqlx::PgPool) {
     assert_eq!((channels, trashed), (vec![live.id], vec![recent.id]));
 }
 
+/// `SRV-459`: emptying the trash takes a space before its channels. The one
+/// deleted before its space goes with it, and is erased and told once.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn emptying_the_trash_erases_a_channel_once(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let gone = space(&state, alice, &[]).await;
+    let early = public_channel(&state, alice, gone).await;
+    assert_eq!(
+        delete(&state, alice, early.id).await,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(delete_space(&state, alice, gone).await, StatusCode::OK);
+
+    let sweep_due = crate::deletion::sweep_due(&state);
+    let taken = db::begin_erasure(&state.db, db::Erasure::All(alice), sweep_due)
+        .await
+        .expect("erased");
+    let mut told: Vec<_> = taken.iter().map(|erased| erased.told).collect();
+    told.sort_unstable_by_key(|id| *id.as_bytes());
+    let mut each_once = vec![early.meta.document_id(), gone.document_id()];
+    each_once.sort_unstable_by_key(|id| *id.as_bytes());
+    assert_eq!(told, each_once);
+}
+
 /// `SRV-503`: Bob leaves the space while two channels of it wait. He holds a
 /// signs his departure of each, and a departure that leaves one out is refused.
 /// Their restore gives him nothing back. The private one

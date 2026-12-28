@@ -44,7 +44,7 @@ use std::rc::Rc;
 #[cfg(target_arch = "wasm32")]
 use ambre_bus::conduit;
 #[cfg(target_arch = "wasm32")]
-use ambre_bus::{Embed, LogicEvent, MemberInfo, RestCommand, Role, SyncCommand};
+use ambre_bus::{Embed, LogicEvent, MemberInfo, RestCommand, SyncCommand};
 #[cfg(target_arch = "wasm32")]
 use ambre_chrome::{
     AppShell, CanvasCell, CanvasOverlay, CommandStates, ContextMenu, ContextRegion, Dialog,
@@ -170,6 +170,9 @@ mod notify;
 /// The launcher's one writer on the UI to Logic queue (`BUS-035`).
 #[cfg(target_arch = "wasm32")]
 mod outbox;
+/// The dialog of the members of a document or of a space, as a state.
+#[cfg(any(target_arch = "wasm32", test))]
+mod people_form_state;
 /// The link from the Logic thread to the local store.
 #[cfg(target_arch = "wasm32")]
 mod persist;

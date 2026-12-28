@@ -200,3 +200,41 @@ pub fn Dialog(
         </dialog>
     }
 }
+
+/// A question asked before an act that cannot be taken back.
+///
+/// `asked` opens and closes it. Its first child to take the focus must be the
+/// one that cancels, so a stray Enter never confirms. Escape and the backdrop
+/// run `on_cancel`. The focus then returns where it was, as for any modal.
+#[component]
+pub fn ConfirmDialog(
+    /// Whether the question stands.
+    #[prop(into)]
+    asked: Signal<bool>,
+    /// The question.
+    #[prop(into)]
+    title: Signal<String>,
+    /// Fired when the modal closes, a confirmed one too: a caller that took
+    /// the question away has nothing left to cancel.
+    on_cancel: Callback<()>,
+    children: ChildrenFn,
+) -> impl IntoView {
+    let open = RwSignal::new(crate::Openness::Closed);
+    Effect::new(move |_| {
+        open.set(if asked.get() {
+            crate::Openness::Open
+        } else {
+            crate::Openness::Closed
+        });
+    });
+    view! {
+        <Dialog
+            open=open
+            on_close=on_cancel
+            class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-confirm-dialog")}
+        >
+            <h3>{move || title.get()}</h3>
+            {children()}
+        </Dialog>
+    }
+}

@@ -85,6 +85,12 @@ ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &
 ambre-app | src/input_gate.rs | crate::input_gate | HELD | const | usize	generic	bound of a list, compared with its length
 ambre-app | src/input_gate.rs | crate::input_gate | InputGate::give_up() | ret | bool	generic	whether anything waited
 ambre-app | src/input_gate.rs | crate::input_gate | InputGate::is_closed() | ret | bool	generic	predicate result
+ambre-app | src/people_form_state.rs | crate::people_form_state | Msg::Typed.0 | field | String	free-text	the text of the address field as the DOM hands it, while a person types it
+ambre-app | src/people_form_state.rs | crate::people_form_state | State.address | field | String	free-text	the text of the address field while a person types it; the Email is built from it at the submit
+ambre-app | src/people_form_state.rs | crate::people_form_state | State::address() | ret | &str	free-text	the text of the address field, which the input shows
+ambre-app | src/people_form_state.rs | crate::people_form_state | State::inviting() | ret | bool	generic	predicate result: whether the key of an invitee is awaited
+ambre-app | src/people_form_state.rs | crate::people_form_state | State::tells() | ret | bool	generic	predicate result: whether the dialog tells the failure itself
+ambre-app | src/people_form_state.rs | crate::people_form_state | State::waits_for() | ret | bool	generic	predicate result: whether a change of the member is awaited
 ambre-app | src/push.rs | crate::push | WORKER_PATH | const | &str	foreign-api	the address of the service worker script, which one register call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the key of the browser storage a choice is kept under, which localStorage takes as a string
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
@@ -116,6 +122,11 @@ ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuse
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses_gone() | ret | bool	generic	predicate result: whether the page of a deleted document stops the command
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses_read_only() | ret | bool	generic	predicate result: whether the page of a reader stops the command
 ambre-app | src/shell/commands.rs | crate::shell::commands | read_only_words() | ret | &'static str	free-text	the words of a notice, which a person reads
+ambre-app | src/shell/people.rs | crate::shell::people | DepartureConfirm(space_name) | param | Callback<Id<Space>,String>	free-text	the callable that answers the name of a space, which a person reads
+ambre-app | src/shell/people.rs | crate::shell::people | PeopleDialog(space_name) | param | Callback<Id<Space>,String>	free-text	the callable that answers the name of a space, which a person reads
+ambre-app | src/shell/people.rs | crate::shell::people | invite_trouble() | ret | Option<String>	free-text	the words under the address field, which a person reads
+ambre-app | src/shell/people.rs | crate::shell::people | role_word() | ret | &'static str	free-text	the word of a role, which a person reads
+ambre-app | src/shell/people.rs | crate::shell::people | trouble_words() | ret | Option<String>	free-text	the words under the list, which a person reads
 ambre-app | src/switchboard.rs | crate::switchboard | Switchboard::follows_members() | ret | bool	generic	predicate result: whether a member listing is the last one asked for its document
 ambre-app | src/trash.rs | crate::trash | Ask::changes_rows() | ret | bool	generic	predicate result: whether a press takes a row off the trash
 ambre-app | src/trash.rs | crate::trash | Trash::overtaken() | ret | bool	generic	predicate result: whether a listing of the trash may miss a press on a row
@@ -158,6 +169,8 @@ ambre-app | src/signin.rs | crate::signin | parse_return(path) | param | &str	ge
 ambre-app | src/signin.rs | crate::signin | parse_return(query) | param | &str	generic	query parser
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of Emoji copies into its text
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<String>>::from(text) | param | String	newtype-inner	the String the constructor of Emoji wraps
+ambre-chrome | src/dialog.rs | crate::dialog | ConfirmDialog(asked) | param | Signal<bool>	foreign-api	the signal of the open state, as Dialog takes it
+ambre-chrome | src/dialog.rs | crate::dialog | ConfirmDialog(title) | param | Signal<String>	free-text	the question of the dialog, which a person reads
 ambre-chrome | src/language.rs | crate::language | LanguageChoice::label() | ret | String	free-text	the label of a choice of the language picker, which a person reads and no code matches back
 ambre-chrome | src/composed.rs | crate::composed | ComposedName::accessible_name(details) | param | &str	free-text	the words an accessible name reads after the name, which a screen reader speaks
 ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSetting<V>::channel_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a channel
@@ -1644,9 +1657,6 @@ ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | cove
 ambre-murmure | src/chrome/channel_list.rs | crate::chrome::channel_list | entry_view(unnamed) | param | &'static str	free-text	text, label or user content
 ambre-murmure | src/chrome/shell.rs | crate::chrome::shell | panel_label() | ret | &'static str	free-text	text, label or user content
 ambre-murmure | src/chrome/relay/search.rs | crate::chrome::relay::search | segments() | ret | String	free-text	text, label or user content
-ambre-murmure | src/chrome/relay/members.rs | crate::chrome::relay::members | MurmureRelay::invite_to_space(email) | param | String	free-text	the text of the invite field as the DOM hands it, blank included; the Email is built from it inside, trimmed
-ambre-murmure | src/chrome/prompts.rs | crate::chrome::prompts | PromptControl(on_submit) | param | Callback<String,Option<LogicCommand>>	free-text	the callable a submit hands the text of its field to, as the DOM hands it
-ambre-murmure | src/chrome/prompts.rs | crate::chrome::prompts | PromptForm(on_submit) | param | Callback<String,Option<LogicCommand>>	free-text	the callable a submit hands the text of its field to, as the DOM hands it
 ambre-murmure | src/ui/commands/registry.rs | crate::ui::commands::registry | KeyPlace::words() | ret | &'static str	free-text	the closed set's display label: the words the shortcut list shows for the place
 ambre-murmure | src/ui/commands/registry.rs | crate::ui::commands::registry | KeyRow.action | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/commands/message.rs | crate::ui::commands::message | MessageAction::Copy.0 | field | String	free-text	the text of a message a member wrote, as the clipboard takes it

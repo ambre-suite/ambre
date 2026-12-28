@@ -1,171 +1,12 @@
 // ambre-app/src/shell/share.rs
-// The member list of the share dialog. Each row carries the member's role and
-// what the signed-in user may do there. They revoke another member, or leave
-// the document from their own row (`SYNC-141`). Every action leaves as a
-// `RestCommand` through `send`, so a test reads the command without a worker.
-// Under the list, the dialog shows the link of the last invite (`SYNC-245`).
+// The link of the last invite (`SYNC-245`), in the share dialog and in the
+// toolbar of a Murmure page.
 
-use ambre_bus::{MemberInfo, MemberStanding, RestCommand, Role};
-use ambre_chrome::{For, Show};
-use ambre_core::id::{Document, Id, User};
+use ambre_chrome::Show;
+use ambre_core::id::{Document, Id};
 use ambre_core::{FixedBytes, InviterPin};
 use leptos::prelude::*;
 use wasm_bindgen_futures::JsFuture;
-
-/// What the signed-in user may do on one row of the member list.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum RowAction {
-    /// Another member's row: revoke their access.
-    Revoke,
-    /// The user's own row, when they do not own the document: leave it.
-    Leave,
-    /// The user's own row as an owner. An owner cannot leave what they own, and
-    /// revoking themselves would be a departure that chooses the next key.
-    None,
-}
-
-/// The action a row offers, from whose row it is and the role it holds. A row
-/// read before the session is known is treated as another member's.
-pub(crate) fn row_action(member: Id<User>, role: Role, me: Option<Id<User>>) -> RowAction {
-    match me {
-        Some(me) if me == member && role == Role::Owner => RowAction::None,
-        Some(me) if me == member => RowAction::Leave,
-        _ => RowAction::Revoke,
-    }
-}
-
-/// The mark a row carries when the signed membership log does not vouch for
-/// it (`SYNC-108`). A verified row carries none.
-fn standing_badge(standing: MemberStanding) -> Option<impl IntoView> {
-    let (label, title) = match standing {
-        MemberStanding::Verified => return None,
-        MemberStanding::Unverified => (
-            ambre_chrome::commands::tr!("Unverified"),
-            ambre_chrome::commands::tr!(
-                "No signed entry links this member to the document's creator"
-            ),
-        ),
-        MemberStanding::Revoked => (
-            ambre_chrome::commands::tr!("Revoked"),
-            ambre_chrome::commands::tr!("A signed entry removed this member"),
-        ),
-    };
-    Some(view! { <span class="ambre-share-member-standing" title=title>{label}</span> })
-}
-
-/// The members of the current document, one row each. `send` takes every
-/// command a row issues; the caller stamps it with a request id.
-#[component]
-pub(crate) fn ShareMembers(
-    members: RwSignal<Vec<MemberInfo>>,
-    me: RwSignal<Option<Id<User>>>,
-    current_doc: RwSignal<Option<Id<Document>>>,
-    send: Callback<RestCommand>,
-) -> impl IntoView {
-    // A departure takes a second click: it cannot be undone from this side,
-    // since only an owner can invite the user back.
-    let confirm_leave = RwSignal::new(false);
-    view! {
-        <ul class="ambre-share-members">
-            <For each=move || members.get() key=|m| m.user_id let:member>
-                {
-                    let uid = member.user_id;
-                    // The row outlives a change of the list, so that its role
-                    // list keeps the focus. It reads what can change from it.
-                    let held = Memo::new(move |_| {
-                        members.with(|all| {
-                            all.iter()
-                                .find(|m| m.user_id == uid)
-                                .map_or((member.role, member.standing), |m| (m.role, m.standing))
-                        })
-                    });
-                    let role = move || held.get().0;
-                    let on_role = move |ev| {
-                        let Some(document_id) = current_doc.get_untracked() else {
-                            return;
-                        };
-                        if let Ok(role) = event_target_value(&ev).parse::<Role>() {
-                            send.run(RestCommand::UpdateDocumentMemberRole {
-                                document_id,
-                                user_id: uid,
-                                role,
-                            });
-                        }
-                    };
-                    let action = move || row_action(uid, role(), me.get());
-                    view! {
-                        <li>
-                            <span class="ambre-share-member-name">
-                                {member.display_name.as_str().to_owned()}
-                                {move || standing_badge(held.get().1)}
-                            </span>
-                            <span class="ambre-share-member-email">{member.email.as_str().to_owned()}</span>
-                            <select prop:value=move || role().as_str() on:change=on_role>
-                                <option value="owner" selected=move || role() == Role::Owner>{ambre_chrome::commands::tr!("Owner")}</option>
-                                <option value="editor" selected=move || role() == Role::Editor>{ambre_chrome::commands::tr!("Editor")}</option>
-                                <option value="viewer" selected=move || role() == Role::Viewer>{ambre_chrome::commands::tr!("Viewer")}</option>
-                            </select>
-                            {move || match action() {
-                                RowAction::Revoke => view! {
-                                    <button
-                                        class="ambre-share-revoke"
-                                        title=ambre_chrome::commands::tr!("Revoke access")
-                                        aria-label=ambre_chrome::commands::tr!("Revoke access")
-                                        on:click=move |_| {
-                                            if let Some(document_id) = current_doc.get_untracked() {
-                                                send.run(RestCommand::RevokeFromDocument {
-                                                    document_id,
-                                                    user_id: uid,
-                                                });
-                                            }
-                                        }
-                                    >
-                                        {ambre_chrome::commands::tr!("Revoke")}
-                                    </button>
-                                }
-                                .into_any(),
-                                RowAction::Leave => view! {
-                                    <Show
-                                        when=move || confirm_leave.get()
-                                        fallback=move || view! {
-                                            <button
-                                                class="ambre-share-leave"
-                                                title=ambre_chrome::commands::tr!("Leave this document")
-                                                on:click=move |_| confirm_leave.set(true)
-                                            >
-                                                {ambre_chrome::commands::tr!("Leave")}
-                                            </button>
-                                        }
-                                    >
-                                        <span class="ambre-share-leave-ask">
-                                            {ambre_chrome::commands::tr!("Only an owner can invite you back.")}
-                                        </span>
-                                        <button
-                                            class="ambre-share-leave-confirm"
-                                            on:click=move |_| {
-                                                confirm_leave.set(false);
-                                                if let Some(document_id) = current_doc.get_untracked() {
-                                                    send.run(RestCommand::LeaveDocument { document_id });
-                                                }
-                                            }
-                                        >
-                                            {ambre_chrome::commands::tr!("Leave document")}
-                                        </button>
-                                        <button on:click=move |_| confirm_leave.set(false)>
-                                            {ambre_chrome::commands::tr!("Cancel")}
-                                        </button>
-                                    </Show>
-                                }
-                                .into_any(),
-                                RowAction::None => ().into_any(),
-                            }}
-                        </li>
-                    }
-                }
-            </For>
-        </ul>
-    }
-}
 
 /// The last invite this page sent: the document it shares, and the pin of
 /// the inviter's signing key its link carries (`SYNC-208`).
@@ -189,7 +30,7 @@ enum CopyOutcome {
 #[component]
 pub(crate) fn ShareInviteLink(
     link: RwSignal<Option<InviteLink>>,
-    current_doc: RwSignal<Option<Id<Document>>>,
+    #[prop(into)] current_doc: Signal<Option<Id<Document>>>,
 ) -> impl IntoView {
     let shown = Signal::derive(move || {
         link.get()

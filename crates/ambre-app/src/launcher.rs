@@ -174,7 +174,7 @@ pub fn main() {
     let tofu_confirm = RwSignal::new(None::<TofuPrompt>);
     let opened_file = RwSignal::new(None::<platform::OpenedFile>);
     let keys = account::KeysSignals::new();
-    let invite_role = RwSignal::new(Role::Editor);
+    let people = RwSignal::new(people_form_state::State::default());
     let invite_link = RwSignal::new(None::<shell::InviteLink>);
     let me = RwSignal::new(None::<Id<User>>);
     // The avatar pictures of the page, which the painter fills from the
@@ -558,7 +558,7 @@ pub fn main() {
         tofu_confirm,
         opened_file,
         keys,
-        invite_role,
+        people,
         invite_link,
         me,
         avatars: avatar_book,
@@ -775,7 +775,7 @@ pub fn main() {
         // owned (this relay). Writing the pin before dispatch is normative.
         if let Some(p) = tofu_confirm.get_untracked() {
             tofu_confirm.set(None);
-            let role = invite_role.get_untracked();
+            let role = people.with_untracked(people_form_state::State::granted);
             let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
             let local = persist_store_frame.borrow().clone();
             let relay_tx = relay_tx.clone();
@@ -832,7 +832,6 @@ pub fn main() {
         let classify_against_pin = |prompt: TofuPrompt| {
             let local = persist_store_frame.borrow().clone();
             let relay = relay_tx.clone();
-            let role_sig = invite_role;
             let prompt_sig = tofu_prompt;
             wasm_bindgen_futures::spawn_local(async move {
                 let pinned = match local {
@@ -840,7 +839,8 @@ pub fn main() {
                     None => None,
                 };
                 let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
-                match switchboard::pin_read(prompt, pinned, role_sig.get_untracked(), now) {
+                let role = people.with_untracked(people_form_state::State::granted);
+                match switchboard::pin_read(prompt, pinned, role, now) {
                     tofu::Next::Proceed(cmd) => {
                         relay.send(cmd);
                     }
@@ -888,6 +888,21 @@ pub fn main() {
             }
             if home_state.deletion.hear(&ev, &relay_tx) {
                 continue;
+            }
+            // The members dialog tells the failure of its own requests.
+            if let Some(msg) = people_form_state::Msg::of(&ev) {
+                let told = match (&ev, &msg) {
+                    (UiEvent::ApiError { .. }, people_form_state::Msg::Refused { request, .. }) => {
+                        people.with_untracked(|s| s.tells(*request))
+                    }
+                    _ => false,
+                };
+                people.update(|s| {
+                    s.update(msg);
+                });
+                if told {
+                    continue;
+                }
             }
             // Each application's chrome, then Murmure's, from this event.
             chrome_mirror.mirror(&ev);

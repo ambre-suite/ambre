@@ -17,8 +17,6 @@ mod member_list;
 mod new_channel;
 /// The panels that float over the canvas.
 mod panels;
-/// The prompts that name a channel or invite a member.
-mod prompts;
 /// The mute, the hide and the show of the channel shown.
 mod quiet;
 /// The view state of the page, fed by the events of the Logic thread.

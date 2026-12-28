@@ -138,7 +138,7 @@ pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use creation_menu::CreationMenu;
 pub use day::day_of;
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
-pub use dialog::{Dialog, Dismissal, ModalHold};
+pub use dialog::{ConfirmDialog, Dialog, Dismissal, ModalHold};
 pub use find::{
     FindAsk, FindMode, FindMsg, FindPanel, FindPort, FindPosition, FindRules, FindState, FindTerms,
     FindToggle, FindWalk, ReplaceReach, SearchOn,

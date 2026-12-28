@@ -59,6 +59,8 @@ pub(super) struct Page {
     /// What the page asked of the relay, in order. Nothing answers.
     pub(super) asked: Vec<ambre_bus::RestCommand>,
     pub(super) trame: ambre_trame::ui::TrameSignals,
+    /// The state of the dialog of the members.
+    pub(super) people: RwSignal<crate::people_form_state::State>,
 }
 
 impl Drop for Page {
@@ -174,6 +176,7 @@ impl Page {
             sent: Vec::new(),
             asked: Vec::new(),
             trame,
+            people: shell.people(),
         };
         let whole = page.state.whole_state();
         page.answer(whole);

@@ -44,7 +44,7 @@ pub(super) struct Wiring {
     /// Role selected in the invite form, carried across the two-phase invite. The
     /// phase-1 `FetchInviteeKey` does not carry it, so both the confirm path and
     /// the auto-proceed (Trusted) path grant the intended role.
-    pub(super) invite_role: RwSignal<Role>,
+    pub(super) people: RwSignal<crate::people_form_state::State>,
     /// The last invite this page sent, whose link the share dialog shows
     /// (`SYNC-245`). Set by the switchboard when the invite lands.
     pub(super) invite_link: RwSignal<Option<shell::InviteLink>>,

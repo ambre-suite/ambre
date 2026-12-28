@@ -54,6 +54,8 @@ mod page;
 mod panel;
 /// The row, the button and the line the account settings share.
 mod parts;
+/// The dialog that shares a document and names the people of a space.
+mod people;
 /// The browser-tier tests of the phone sheets of Prose, Trame and Toile.
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]

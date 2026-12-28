@@ -2131,7 +2131,7 @@ impl Spaces {
         let mount: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
         let handle = leptos::mount::mount_to(mount, move || {
             view! {
-                <SpaceList relay=relay send=send />
+                <SpaceList relay=relay />
                 <NewChannelDialog relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
                 <SpaceScreen relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
             }
@@ -2336,11 +2336,10 @@ async fn an_admin_creates_a_public_channel_that_opens_once_created() {
     );
 }
 
-/// A space offers its owner a control that invites another user into it. The
-/// invite fetches the key of the address typed, against the space document,
-/// for the check of the pin (`MURMURE-585`). An editor is offered none.
+/// A space offers its owner a control that opens its people, where the owner
+/// invites another user (`MURMURE-585`). An editor is offered none.
 #[wasm_bindgen_test]
-async fn the_owner_of_a_space_invites_another_user_into_it() {
+async fn the_owner_of_a_space_opens_its_people_to_invite_another_user() {
     let owner = Owner::new();
     let spaces = Spaces::mount(&owner);
     let (acme, shared) = (Id::<Space>::mint(), Id::<Space>::mint());
@@ -2351,34 +2350,10 @@ async fn the_owner_of_a_space_invites_another_user_into_it() {
         .query_selector_all(".murmure-space-invite-toggle")
         .unwrap();
     assert_eq!(toggles.length(), 1, "the editor's space offers none");
-
-    spaces
-        .submit("murmure-space-invite", " bob@dev.local ")
-        .await;
-    let sent = spaces.take();
-    let (document_id, invitee_email) = match sent.as_slice() {
-        [
-            LogicCommand::Rest {
-                cmd:
-                    RestCommand::FetchInviteeKey {
-                        document_id,
-                        invitee_email,
-                    },
-                ..
-            },
-        ] => Some((*document_id, invitee_email.clone())),
-        _ => None,
-    }
-    .expect("one key fetched");
-    assert_eq!(document_id, acme.document_id());
-    assert_eq!(invitee_email, ambre_core::Email::from("bob@dev.local"));
-    assert!(
-        spaces
-            .relay
-            .invite_to_space(shared, "bob@dev.local".to_owned())
-            .is_none(),
-        "an editor invites nobody"
-    );
+    let toggle: web_sys::HtmlElement = toggles.item(0).unwrap().dyn_into().unwrap();
+    toggle.click();
+    assert_eq!(spaces.relay.people.get_untracked(), Some(acme));
+    assert!(spaces.take().is_empty(), "the dialog asks for itself");
 }
 
 /// Each listing of the channels asks for the requests, and each listed

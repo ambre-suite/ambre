@@ -442,8 +442,6 @@ in a cell of its own (`MURMURE-421`).
   `A hidden channel and a thread are one press away` Story (`ambre-roadmap.md`).
 * **No control deletes a channel or a space.** It lands with the
   `A user leaves or deletes a space and a channel` Story (`ambre-roadmap.md`).
-* **No control removes an invited member.** It lands with the
-  `An owner manages the members of a space` Story (`ambre-roadmap.md`).
 * **The messages of a member who left disappear for whoever loads the page again.** The replay names
   its signers from the present members alone, so it refuses what the leaver signed. No row states
   what a channel keeps of a member who left.

@@ -5,7 +5,7 @@ use crate::chrome::MurmureRelay;
 use crate::message::LogicCommand;
 use crate::message::{MemberView, MurmureCommand, SpaceCommand};
 use ambre_bus::{Authored, ChannelPlace, Instant, RestCommand};
-use ambre_core::id::{Channel, Id, Space, User};
+use ambre_core::id::{Channel, Id, User};
 use ambre_core::{Name, Validated};
 use leptos::prelude::*;
 use std::collections::HashSet;
@@ -254,25 +254,5 @@ impl MurmureRelay {
                 _ => None,
             })
             .flatten()
-    }
-
-    /// Invite the user at `email` into `space`. Only its owner may. Their
-    /// key is fetched first, for the check of the pin, and the invite to the
-    /// space document leaves once it passes (`MURMURE-585`). A blank address
-    /// fetches nothing.
-    pub fn invite_to_space(&self, space: Id<Space>, email: String) -> Option<LogicCommand> {
-        let email = email.trim();
-        let owner = self.sidebar.with_untracked(|s| {
-            s.space_heads()
-                .iter()
-                .any(|head| head.space == space && head.is_owner())
-        });
-        (owner && !email.is_empty()).then(|| LogicCommand::Rest {
-            id: ambre_bus::next_request(),
-            cmd: RestCommand::FetchInviteeKey {
-                document_id: space.document_id(),
-                invitee_email: ambre_core::Email::from(email),
-            },
-        })
     }
 }

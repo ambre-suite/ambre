@@ -2728,6 +2728,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .murmure-space-row,
+.murmure-space-people-item,
 .murmure-space-invite-item,
 .murmure-new-space-toggle {
     display: flex;
@@ -2748,9 +2749,11 @@ button.ambre-code-name:focus-visible {
 }
 
 .murmure-space-row:hover,
+.murmure-space-people-item:hover,
 .murmure-space-invite-item:hover,
 .murmure-new-space-toggle:hover,
 .murmure-space-row:focus-visible,
+.murmure-space-people-item:focus-visible,
 .murmure-space-invite-item:focus-visible,
 .murmure-new-space-toggle:focus-visible {
     background: var(--surface-2);
@@ -3425,39 +3428,6 @@ button.ambre-code-name:focus-visible {
     .murmure-section-add {
         opacity: 1;
     }
-}
-
-/* The invite form under the switcher (MURMURE-848). */
-.murmure-switch-invite {
-    display: flex;
-    gap: var(--space-2);
-    margin: var(--space-2) var(--space-4);
-}
-
-.murmure-switch-invite input {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-}
-
-.murmure-switch-invite input:focus {
-    outline: none;
-    border-color: var(--accent);
-}
-
-.murmure-switch-invite button[type="submit"] {
-    padding: var(--space-2) var(--space-6);
-    border: 0;
-    border-radius: var(--radius);
-    background: var(--accent);
-    color: var(--on-accent);
-    font: inherit;
-    cursor: pointer;
 }
 
 .murmure-section-title {
@@ -7702,35 +7672,60 @@ button.ambre-code-name:focus-visible {
     backdrop-filter: blur(2px);
 }
 
-/* Share dialog: a member list above an invite form. */
+/* The dialog that shares a document and names the people of a space: the
+   invite form, its link, then one row per member (`SYNC-409`). */
 .ambre-dialog.ambre-share {
-    width: min(92vw, 520px);
-    max-width: min(92vw, 520px);
+    width: min(92vw, 600px);
+    max-width: min(92vw, 600px);
+}
+
+.ambre-share-panel {
+    display: grid;
+    gap: var(--space-6);
+}
+
+.ambre-share-panel h2,
+.ambre-share-panel p {
+    margin: 0;
+}
+
+.ambre-share-panel h2 {
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .ambre-share-members {
     list-style: none;
-    margin: 0 0 var(--space-8);
+    margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    display: grid;
     max-height: 320px;
     overflow-y: auto;
 }
 
 .ambre-share-members li {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
+    display: flex;
     align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    gap: var(--space-5);
+    min-height: 40px;
+    padding: var(--space-3) 0;
+}
+
+.ambre-share-members .ambre-avatar {
+    flex: none;
+}
+
+.ambre-share-member-who {
+    display: grid;
+    flex: 1;
+    min-width: 0;
 }
 
 .ambre-share-member-name {
-    font-weight: 500;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .ambre-share-member-standing {
@@ -7741,7 +7736,13 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-share-member-email {
-    grid-column: 1;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    overflow-wrap: anywhere;
+}
+
+.ambre-share-member-role,
+.ambre-share-panel p.ambre-share-note {
     color: var(--text-dim);
     font-size: var(--font-small);
 }
@@ -7749,42 +7750,90 @@ button.ambre-code-name:focus-visible {
 .ambre-share-members select,
 .ambre-share-invite select,
 .ambre-share-input {
-    appearance: none;
+    min-height: var(--control-lg);
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
     font: inherit;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-md);
 }
 
-.ambre-share-revoke {
+.ambre-share-revoke,
+.ambre-share-leave,
+.ambre-share-retry {
     appearance: none;
+    min-height: var(--control-lg);
     border: 1px solid var(--border);
     background: transparent;
     color: var(--error);
     font: inherit;
-    padding: var(--space-3) var(--space-5);
-    border-radius: var(--radius);
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-md);
     cursor: pointer;
 }
 
+.ambre-share-retry {
+    color: var(--text);
+}
+
+.ambre-share-panel :disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
 .ambre-share-invite {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
     gap: var(--space-4);
-    margin-bottom: var(--space-8);
+}
+
+.ambre-share-field {
+    display: grid;
+    flex: 1 1 200px;
+    gap: var(--space-2);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-share-field .ambre-share-input {
+    width: 100%;
+    font-size: var(--font-body);
+}
+
+.ambre-share-field[data-refused="true"] .ambre-share-input {
+    border-color: var(--error);
 }
 
 .ambre-share-invite button {
     appearance: none;
-    border: 1px solid var(--border);
+    min-height: var(--control-lg);
+    border: 0;
     background: var(--accent);
     color: var(--on-accent);
     font: inherit;
-    padding: var(--space-3) var(--space-7);
+    font-weight: 600;
+    padding: 0 var(--space-7);
     border-radius: var(--radius-md);
     cursor: pointer;
+}
+
+.ambre-share-panel p.ambre-share-trouble {
+    color: var(--error);
+    font-size: var(--font-small);
+}
+
+.ambre-share-failed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+}
+
+.ambre-share-panel .ambre-dialog-actions button {
+    background: transparent;
+    color: var(--text);
 }
 
 /* Passphrase prompt of a sealed `.ambre` file (ambre-spec-docfile.md
@@ -9973,6 +10022,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-confirm-dialog h3 {
+    margin-top: 0;
     font-size: var(--font-heading);
     font-weight: 600;
     margin-bottom: var(--space-6);
@@ -9989,6 +10039,10 @@ button.ambre-code-name:focus-visible {
     display: flex;
     justify-content: flex-end;
     gap: var(--space-4);
+}
+
+.ambre-confirm-actions button {
+    font-family: inherit;
 }
 
 .ambre-btn-secondary {
