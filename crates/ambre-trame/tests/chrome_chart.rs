@@ -352,7 +352,7 @@ async fn the_cells_of_a_chart_are_typed_and_swapped() {
     assert_eq!(source.series_in, SeriesIn::Rows);
 }
 
-/// `TRAME-UI-337`: the lines of the series raise, take out and add one.
+/// `TRAME-UI-321`: the lines of the series raise, take out and add one.
 #[wasm_bindgen_test]
 async fn the_buttons_of_a_series_raise_it_take_it_out_and_add_one() {
     let page = Page::over(Some(shown())).await;
@@ -377,7 +377,7 @@ async fn the_buttons_of_a_series_raise_it_take_it_out_and_add_one() {
     );
 }
 
-/// `TRAME-UI-337`: a combined chart picks the shape of a series in a list.
+/// `TRAME-UI-321`: a combined chart picks the shape of a series in a list.
 #[wasm_bindgen_test]
 async fn a_combined_chart_picks_the_shape_of_a_series() {
     let mut chart = shown();
@@ -398,7 +398,7 @@ async fn a_combined_chart_picks_the_shape_of_a_series() {
     assert_eq!(page.taken(), series(1, shape));
 }
 
-/// `TRAME-UI-336`: the ends of an axis are typed, refused with their reason,
+/// `TRAME-UI-320`: the ends of an axis are typed, refused with their reason,
 /// and automatic again once emptied.
 #[wasm_bindgen_test]
 async fn the_ends_of_an_axis_are_typed_and_emptied() {

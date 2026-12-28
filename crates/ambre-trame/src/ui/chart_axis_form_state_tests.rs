@@ -34,7 +34,7 @@ fn listed(look: AxisLook) -> State {
     state
 }
 
-/// Proves: TRAME-UI-336
+/// Proves: TRAME-UI-320
 #[test]
 fn an_end_the_user_leaves_is_written_and_an_empty_one_is_automatic() {
     let mut state = listed(AxisLook {
@@ -50,7 +50,7 @@ fn an_end_the_user_leaves_is_written_and_an_empty_one_is_automatic() {
     assert_eq!(high, Some(ChartSetting::Axis(AxisRole::Main, wanted)));
 }
 
-/// Proves: TRAME-UI-336
+/// Proves: TRAME-UI-320
 #[test]
 fn a_field_that_reads_wrong_says_why_and_writes_nothing() {
     let mut state = listed(AxisLook {
@@ -70,7 +70,7 @@ fn a_field_that_reads_wrong_says_why_and_writes_nothing() {
     assert_eq!(state.refused(), Refused::No);
 }
 
-/// Proves: TRAME-UI-336
+/// Proves: TRAME-UI-320
 #[test]
 fn a_value_of_another_user_leaves_the_field_being_filled() {
     let mut state = listed(AxisLook::default());
@@ -87,7 +87,7 @@ fn a_value_of_another_user_leaves_the_field_being_filled() {
     assert_eq!(state.text(End::Lowest), "");
 }
 
-/// Proves: TRAME-UI-336
+/// Proves: TRAME-UI-320
 #[test]
 fn an_end_reads_and_shows_in_the_number_form_of_the_document() {
     let mut state = State::default();
@@ -131,7 +131,7 @@ fn message() -> impl Strategy<Value = Msg> {
 }
 
 proptest! {
-    /// Proves: TRAME-UI-336
+    /// Proves: TRAME-UI-320
     ///
     /// Whatever the order of the events, no written end crosses the other
     /// and no step is zero or less.

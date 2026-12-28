@@ -19,7 +19,7 @@ pub(crate) struct Followed {
 impl ProseUiState {
     /// Move the block of the caret, or every block the selection touches, by
     /// one place (`PROSE-UI-700`). A selected object goes alone
-    /// (`PROSE-UI-706`). A reader moves nothing.
+    /// (`PROSE-UI-688`). A reader moves nothing.
     pub(crate) fn move_blocks(
         &mut self,
         step: MoveStep,

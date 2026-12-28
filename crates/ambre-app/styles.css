@@ -6930,7 +6930,7 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The count of a long selection is cut before a control leaves the band
-   (`PROSE-FEAT-522`). */
+   (`PROSE-FEAT-511`). */
 .ambre-statusbar:has(> [data-reach="command:prose.view.headings"]) .statusbar-stats,
 .ambre-statusbar:has(> [data-reach="command:prose.view.headings"]) .statusbar-stats .stat {
     min-width: 0;
