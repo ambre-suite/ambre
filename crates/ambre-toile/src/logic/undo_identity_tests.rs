@@ -9,7 +9,6 @@
 //! the boards an undo returns to.
 
 use ambre_core::id::{Element, Id};
-use ambre_core::index::Pos;
 use kurbo::{Point, Rect, Size, Vec2};
 use proptest::prelude::*;
 

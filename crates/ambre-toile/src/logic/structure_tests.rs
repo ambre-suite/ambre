@@ -4,7 +4,6 @@
 
 use crate::message::LookEdit;
 use ambre_core::hash::HashSet;
-use ambre_core::index::Pos;
 use ambre_core::{Px, Rgba, StoredBoard};
 
 use kurbo::{Point, Rect, Size, Vec2};
