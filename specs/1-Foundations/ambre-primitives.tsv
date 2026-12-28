@@ -3868,8 +3868,6 @@ ambre-trame | src/logic/locale.rs | crate::logic::locale | semicolon_arguments()
 ambre-trame | src/logic/locale.rs | crate::logic::locale | translate() | ret | String	local	the formula text rewritten, read by the two translators alone
 ambre-trame | src/logic/locale.rs | crate::logic::locale | translate(formula) | param | &str	local	the formula text one translator rewrites
 ambre-trame | src/logic/locale.rs | crate::logic::locale | translate(swap) | param | impl Fn(char,Literal,bool)->(char,Literal)	local	the rewrite of one character the translator supplies
-ambre-trame | src/logic/number_format.rs | crate::logic::number_format | Marks.decimal | field | char	local	what a pattern's point prints as, read by place_fraction() alone
-ambre-trame | src/logic/number_format.rs | crate::logic::number_format | Marks.group | field | char	local	what a pattern's thousands comma prints as, read by group_thousands() alone
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | group_thousands(mark) | param | char	local	the group mark a pattern's comma prints as
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockHour as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockHour as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
@@ -7468,7 +7466,6 @@ ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_fo
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | READY | const | [&str;5]	free-text	the ready patterns, in the pattern language of the spreadsheets
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State.cell | field | String	free-text	a number pattern, as a user types it
 ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State.typed | field | Option<String>	free-text	a number pattern, as a user types it
-ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State::pattern() | ret | &str	free-text	a number pattern, as a user types it
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::number_at() | ret | Option<f64>	math	a number of a cell, or its place among those of the range: its unit is the user's
 ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Spread::AtLeast.0 | field | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
 ambre-trame | src/logic/cond_spread.rs | crate::logic::cond_spread | Spread::AtMost.0 | field | f64	math	a number of a cell, or its place among those of the range: its unit is the user's
@@ -7556,3 +7553,31 @@ ambre-chrome | src/palette.rs | crate::palette | Drawn.off | field | Option<&'st
 ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::edit_reply(text) | param | &str	free-text	the words of the user, the text of a comment
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | edited_reply_v20() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::EditReply.text | field | String	free-text	the words of the user, the text of a comment
+ambre-chrome | src/controls/place.rs | crate::controls::place | beside::GAP | const | f64	math	a length the browser measures in f64
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks.decimal | field | char	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks.group | field | char	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::is_typed_space() | ret | bool	local	whether one letter is a space the user typed for the group mark
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::is_typed_space(after) | param | &[char]	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::is_typed_space(before) | param | Option<char>	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::is_typed_space(c) | param | char	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::mark_at() | ret | Option<char>	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::mark_at(after) | param | &[char]	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::mark_at(before) | param | Option<char>	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::mark_at(c) | param | char	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::shown() | ret | String	free-text	a number pattern, as the document stores it or as its marks spell it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::shown(stored) | param | &str	free-text	a number pattern, as the document stores it or as its marks spell it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::stored() | ret | String	free-text	a number pattern, as the document stores it or as its marks spell it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | PatternMarks::stored(typed) | param | &str	free-text	a number pattern, as the document stores it or as its marks spell it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | is_beside() | ret | bool	local	whether a mark stands beside a place of the pattern
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | is_beside(after) | param | &[char]	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | is_beside(before) | param | Option<char>	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | is_place() | ret | bool	local	whether one letter holds the place of a digit
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | is_place(c) | param | char	local	one letter of a pattern, or those around it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | turned() | ret | String	free-text	a number pattern, as the document stores it or as its marks spell it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | turned(pattern) | param | &str	free-text	a number pattern, as the document stores it or as its marks spell it
+ambre-trame | src/message/pattern_marks.rs | crate::message::pattern_marks | turned(turn) | param | impl Fn(char,Option<char>,&[char],&mut String)	local	one letter of a pattern, or those around it
+ambre-trame | src/render/content.rs | crate::render::content | bar_ground::READS | const | f64	math	a contrast ratio of WCAG 2, which has no unit
+ambre-trame | src/render/content.rs | crate::render::content | bar_ground::SHARES | const | [u16;4]	math	a share in percent of an integer mix
+ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | Msg::ReadyPressed.0 | field | &'static str	free-text	one of the ready patterns of the form
+ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State::pattern() | ret | String	free-text	a number pattern, as the document stores it or as its marks spell it
+ambre-trame | src/ui/number_pattern_form_state.rs | crate::ui::number_pattern_form_state | State::stored() | ret | String	free-text	a number pattern, as the document stores it or as its marks spell it

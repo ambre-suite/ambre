@@ -380,7 +380,7 @@ fn a_column_sorts_filters_and_takes_borders_over_its_used_rows() {
         },
     });
     table.settle();
-    let drawn = |r: u32, c: u32| table.rig.view.state.cell_cache[&at(r, c)].borders.clone();
+    let drawn = |r: u32, c: u32| table.rig.view.state.cell_cache[&at(r, c)].borders;
     for r in 0..ROWS {
         let borders = drawn(r, 2);
         assert!(borders.left.is_some() && borders.right.is_some(), "row {r}");
