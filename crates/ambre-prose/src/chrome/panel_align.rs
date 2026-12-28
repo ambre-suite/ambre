@@ -82,7 +82,7 @@ pub(super) fn alignment_field(
                     />
                 </div>
                 {of_text.then(|| {
-                    set_line(signals, editing, Inheritable::Align, ambre_commands::tr!("Alignment"))
+                    set_line(signals, editing, Inheritable::Align, ambre_commands::words!("Alignment"))
                 })}
             </Field>
         }

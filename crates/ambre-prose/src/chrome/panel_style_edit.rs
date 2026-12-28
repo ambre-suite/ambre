@@ -161,7 +161,7 @@ pub(super) fn clear_button(
     signals: ProseSignals,
     editing: Memo<Option<StyleId>>,
     field: Inheritable,
-    label: &'static str,
+    label: ambre_commands::TitleWords,
 ) -> impl IntoView {
     let set = Memo::new(move |_| {
         let properties = field.properties();
@@ -191,7 +191,7 @@ pub(super) fn clear_button(
             view! {
                 <ambre_chrome::IconButton
                     icon=icondata::LuX
-                    label=format!("{}: {label}", ambre_commands::tr!("Clear"))
+                    label=format!("{}: {}", ambre_commands::tr!("Clear"), ambre_commands::shown(&label))
                     on_press=clear
                     size=ambre_chrome::ControlSize::Small
                     look=ambre_chrome::IconLook::Ghost
@@ -208,7 +208,7 @@ pub(super) fn set_line(
     signals: ProseSignals,
     editing: Memo<Option<StyleId>>,
     field: Inheritable,
-    label: &'static str,
+    label: ambre_commands::TitleWords,
 ) -> impl IntoView {
     let words = move || match editing.get() {
         Some(_) => ambre_commands::tr!("Set in this style"),

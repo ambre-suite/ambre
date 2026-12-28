@@ -39,9 +39,6 @@ pub const SPACINGS: [(Spacing, TitleWords); 7] = [
     (Spacing::AtLeast, words!("At least")),
 ];
 
-/// The height of a line of text set solid, over the size of its font.
-const SOLID: f32 = 1.2;
-
 impl Spacing {
     /// The choice `height` reads as.
     #[must_use]
@@ -61,7 +58,8 @@ impl Spacing {
         let points = match shown {
             LineHeight::Exact(points) | LineHeight::AtLeast(points) => points,
             LineHeight::Multiple(times) => {
-                PrintLength::<Pt>::new((size.points() * times.get() * SOLID).round())
+                // A line of text set solid stands 1.2 times the size of its font.
+                PrintLength::<Pt>::new((size.points() * times.get() * 1.2).round())
             }
         };
         match self {

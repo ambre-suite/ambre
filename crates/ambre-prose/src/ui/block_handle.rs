@@ -29,17 +29,24 @@ pub const HANDLE: (Px<View>, Px<View>) = (Px::<View>::new(22.0), Px::<View>::new
 /// The room between the handle and the text, in screen pixels.
 const HANDLE_GAP: Px<View> = Px::<View>::new(12.0);
 
-/// How much of its text the picture of a dragged block holds.
-const GHOST_TEXT: usize = 80;
-
 /// The picture of the dragged block that goes with the pointer
 /// (`PROSE-UI-726`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct BlockGhost {
     /// The first words of the block, or the name of what holds no text.
     pub words: String,
     /// The pointer, on the canvas.
     pub at: Point<Px<View>>,
+}
+
+/// The words are the user's, so a log reads their length alone.
+impl std::fmt::Debug for BlockGhost {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BlockGhost")
+            .field("words_len", &self.words.len())
+            .field("at", &self.at)
+            .finish()
+    }
 }
 
 /// The handle on the page.
@@ -100,7 +107,7 @@ impl ProseUiState {
     pub fn block_ghost(&self) -> Option<BlockGhost> {
         let drag = self.pulled.block?;
         let text = self.shown_text(drag.block).unwrap_or_default();
-        let start: String = text.trim().chars().take(GHOST_TEXT).collect();
+        let start: String = text.trim().chars().take(80).collect();
         let kind = self.block_layout(drag.block).map(|laid| laid.block_type);
         let words = match kind {
             Some(BlockType::Image) => ambre_commands::tr!("Picture").to_owned(),

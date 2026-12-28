@@ -7514,3 +7514,6 @@ ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_s
 ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | State::draft() | ret | &str	free-text	the text of a reply its author corrects, as typed
 ambre-trame | src/message/command/selection.rs | crate::message::command::selection | Selected::is_endless() | ret | bool	generic	predicate
 ambre-trame | src/ui/grid/selection.rs | crate::ui::grid::selection | Selection::is_endless() | ret | bool	generic	predicate
+ambre-prose | src/ui/block_handle.rs | crate::ui::block_handle | BlockGhost.words | field | String	free-text	the first words of the block the user drags; Debug prints their length alone
+ambre-prose | src/ui/panel_more.rs | crate::ui::panel_more | hidden_words() | ret | String	free-text	the words the head of the fold More shows
+ambre-prose | src/ui/panel_more.rs | crate::ui::panel_more | spacing_choices() | ret | Vec<(Spacing,String)>	free-text	the words of each choice of the spacing list

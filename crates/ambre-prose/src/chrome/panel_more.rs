@@ -96,7 +96,7 @@ pub(super) fn spacing_field(
         >
             {list}
             {points}
-            {set_line(signals, editing, Inheritable::LineSpacing, tr!("Line spacing"))}
+            {set_line(signals, editing, Inheritable::LineSpacing, ambre_commands::words!("Line spacing"))}
         </Field>
     }
 }
@@ -160,11 +160,11 @@ fn page_breaks(
 ) -> impl IntoView {
     let check = move |id: StaticKey<Properties>,
                       field: Inheritable,
-                      label: &'static str,
+                      label: ambre_commands::TitleWords,
                       read: fn(&SelectionValues) -> Reading<ambre_chrome::Checked>,
                       set: fn(ambre_chrome::Checked) -> ParagraphStyle| {
         let state = Memo::new(move |_| values.with(read));
-        let on = Reading::Uniform(ambre_chrome::Checked::from_bool(true));
+        let on = Reading::Uniform(ambre_chrome::Checked::On);
         view! {
             <div class="ambre-prose-check">
                 <label>
@@ -178,7 +178,7 @@ fn page_breaks(
                             on_write.run(TextValue::Paragraph(set(checked)));
                         }
                     />
-                    {label}
+                    {ambre_commands::shown(&label)}
                 </label>
                 {clear_button(signals, editing, field, label)}
             </div>
@@ -188,7 +188,7 @@ fn page_breaks(
         {check(
             panel::KEEP_NEXT,
             Inheritable::KeepNext,
-            tr!("Keep with the next paragraph"),
+            ambre_commands::words!("Keep with the next paragraph"),
             |v| read_flag(v.keep_with_next, KeepWithNext::WithNext),
             |on| ParagraphStyle {
                 keep_with_next: Some(KeepWithNext::from_bool(on.as_bool())),
@@ -198,7 +198,7 @@ fn page_breaks(
         {check(
             panel::KEEP_LINES,
             Inheritable::KeepLines,
-            tr!("Keep the lines together"),
+            ambre_commands::words!("Keep the lines together"),
             |v| read_flag(v.keep_together, KeepTogether::Together),
             |on| ParagraphStyle {
                 keep_together: Some(KeepTogether::from_bool(on.as_bool())),
@@ -208,7 +208,7 @@ fn page_breaks(
         {check(
             panel::LONE_LINES,
             Inheritable::LoneLines,
-            tr!("Avoid lone lines"),
+            ambre_commands::words!("Avoid lone lines"),
             |v| read_flag(v.lone_lines, LoneLines::Guarded),
             |on| ParagraphStyle {
                 lone_lines: Some(if on.as_bool() {

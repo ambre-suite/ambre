@@ -215,7 +215,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     })
                     on_write=Callback::new(move |f| text_write(TextValue::Font(f)))
                 />
-                {own_text(Inheritable::Font, ambre_commands::tr!("Font"))}
+                {own_text(Inheritable::Font, ambre_commands::words!("Font"))}
             </Field>
             <Field label=ambre_commands::tr!("Size") from=from(Inheritable::Size)>
                 <div class="ambre-prose-pair">
@@ -237,11 +237,11 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         </JoinedGroup>
                     </div>
                 </div>
-                {own_text(Inheritable::Size, ambre_commands::tr!("Size"))}
+                {own_text(Inheritable::Size, ambre_commands::words!("Size"))}
             </Field>
             <Field label=ambre_commands::tr!("Style") from=from(Inheritable::Marks)>
                 {command_buttons(marks, Labelled::Icon)}
-                {own_text(Inheritable::Marks, ambre_commands::tr!("Style"))}
+                {own_text(Inheritable::Marks, ambre_commands::words!("Style"))}
             </Field>
             // The swatches of the text colour, then the highlight as an icon
             // (`PROSE-UI-301`, `PROSE-UI-316`).
@@ -271,7 +271,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         swatches=ambre_chrome::SwatchSet::Highlight
                     />
                 </div>
-                {own_text(Inheritable::Colour, ambre_commands::tr!("Colour"))}
+                {own_text(Inheritable::Colour, ambre_commands::words!("Colour"))}
             </Field>
         }
         .into_any()
@@ -317,14 +317,14 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     {space(SPACE_BEFORE, ambre_commands::tr!("Before"), |v| v.space_before, |pt| ParagraphStyle { space_before: Some(pt), ..ParagraphStyle::default() })}
                     {space(SPACE_AFTER, ambre_commands::tr!("After"), |v| v.space_after, |pt| ParagraphStyle { space_after: Some(pt), ..ParagraphStyle::default() })}
                 </div>
-                {set_line(signals, editing, Inheritable::Space, ambre_commands::tr!("Space"))}
+                {set_line(signals, editing, Inheritable::Space, ambre_commands::words!("Space"))}
             </Field>
             <Field label=ambre_commands::tr!("Indents") from=from(Inheritable::Indents)>
                 <div class="ambre-prose-minis ambre-prose-minis-2">
                     {indent(panel::INDENT_LEFT, ambre_commands::tr!("Left"), |v| v.indent_left, |pt| ParagraphStyle { indent_left: Some(pt), ..ParagraphStyle::default() })}
                     {indent(panel::INDENT_FIRST, ambre_commands::tr!("First line"), |v| v.indent_first, |pt| ParagraphStyle { indent_first: Some(pt), ..ParagraphStyle::default() })}
                 </div>
-                {set_line(signals, editing, Inheritable::Indents, ambre_commands::tr!("Indents"))}
+                {set_line(signals, editing, Inheritable::Indents, ambre_commands::words!("Indents"))}
             </Field>
             {more}
         }
