@@ -168,6 +168,13 @@ impl ProseUiState {
             self.syncs.push_back(SyncHold::Passes);
         }
         let (mut barrier, mut kind) = (false, false);
+        let backspace = matches!(
+            input,
+            ProseInput::Key {
+                key: ProseKey::Backspace,
+                ..
+            }
+        );
         for note in sent {
             match note {
                 Sent::Form(typeset) => {
@@ -175,7 +182,13 @@ impl ProseUiState {
                     self.draw_ahead(put, Some(typeset.form));
                     self.draw_ahead(taken, None);
                 }
-                Sent::Text(edit, text) => self.draw_ahead(edit, text.as_deref()),
+                Sent::Text(edit, text) => {
+                    let erased = text.is_none();
+                    self.draw_ahead(edit, text.as_deref());
+                    if erased && backspace {
+                        self.backed.push(self.last_sent());
+                    }
+                }
                 Sent::Barrier => {
                     barrier = true;
                     // It moves text or the caret in a way the edits do not
@@ -516,7 +529,6 @@ impl ProseUiState {
         if text.is_empty() || self.cursor.is_none() {
             return Consumed::No;
         }
-        self.erased = StepDirection::Forward;
         if !self.take_selection(send) {
             return Consumed::Yes;
         }
@@ -643,7 +655,6 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         let forward = direction == StepDirection::Forward;
-        self.erased = direction;
         if let Some(command) = self.delete_over_cells() {
             let _ = send(command);
             return Consumed::Yes;

@@ -183,10 +183,10 @@ pub struct ProseUiState {
     /// Where the caret stood after a colon this user typed, which waits for a
     /// space or Enter to take its form (`PROSE-FEAT-475`).
     pub(crate) typed_colon: Option<crate::ui::caret::Spot>,
-    /// Which way the last key that deletes went. While the user suggests, the
-    /// document puts the text back, and the caret stays on the side the next
-    /// press goes on from (`PROSE-UI-730`).
-    pub(crate) erased: ambre_core::StepDirection,
+    /// The deletions Backspace sent that wait for their answer. When the
+    /// document marks the text and keeps it, the caret stays before it
+    /// (`PROSE-UI-730`).
+    pub(crate) backed: Vec<ambre_core::Seq<crate::message::TextAck>>,
     /// The label of a page break, shaped in the interface language while the
     /// marks show (`PROSE-UI-434`).
     pub(crate) break_label: Option<(String, crate::logic::layout::run::ShapedRun)>,
@@ -532,14 +532,13 @@ impl ProseUiState {
                 removed,
             } => {
                 let origin = *origin;
-                let answers = self.popped < *acked;
+                let back = self.backed.contains(acked);
                 self.take_acked(*acked, origin);
-                if origin == ChangeOrigin::Remote {
+                if origin != ChangeOrigin::Local {
                     self.seen = *seq;
                 }
-                let put_back = answers && self.edit_mode == crate::message::EditMode::Suggesting;
-                let carry = match self.erased {
-                    ambre_core::StepDirection::Backward if put_back => rebase::end_through_all,
+                let carry = match origin {
+                    ChangeOrigin::Marked if back => rebase::end_through_all,
                     _ => rebase::through_all,
                 };
                 self.take_text_change(origin, edits, removed, carry);
@@ -715,6 +714,7 @@ impl ProseUiState {
         acked: ambre_core::Seq<crate::message::TextAck>,
         origin: ChangeOrigin,
     ) {
+        self.backed.retain(|seq| *seq > acked);
         while self.popped < acked {
             self.popped = self.popped.next();
             self.inflight.pop_front();
@@ -748,7 +748,7 @@ impl ProseUiState {
         carry: fn(rebase::Place, &[TextStep]) -> rebase::Place,
     ) {
         let start = self.at_start();
-        if origin == ChangeOrigin::Remote {
+        if origin != ChangeOrigin::Local {
             let (inflight, edits) = rebase::transform_all(self.inflight.make_contiguous(), edits);
             self.inflight = inflight.into();
             let first = self.popped.next();
