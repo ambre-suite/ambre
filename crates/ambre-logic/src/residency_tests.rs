@@ -193,14 +193,14 @@ fn a_reopened_board_with_no_usable_copy_goes_on_from_its_view() {
                 },
             )),
         });
-        let pictures = drain(&ui).into_iter().filter_map(|event| match event {
+        let mut pictures = drain(&ui).into_iter().filter_map(|event| match event {
             UiEvent::Viewport {
                 event: AppEvent::Toile(ambre_toile::ToileEvent::ViewportData(shown)),
                 ..
             } => Some(shown.version),
             _ => None,
         });
-        pictures.last().expect("a picture")
+        pictures.next_back().expect("a picture")
     };
     look(&mut state, 0.0);
     look(&mut state, 100.0);
