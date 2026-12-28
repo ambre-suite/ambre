@@ -94,6 +94,8 @@ pub(crate) struct Pulled {
     pub(crate) picture: Option<PictureResize>,
     /// The edge of a column.
     pub(crate) column: Option<ColumnDrag>,
+    /// The caret of a block a key moved, until a layout shows it.
+    pub(crate) followed: Option<crate::ui::block_moves::Followed>,
 }
 
 /// The width of the column a drag moves, over its edge (`PROSE-UI-670`).

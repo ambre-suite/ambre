@@ -77,8 +77,16 @@ impl Drop for Page {
     }
 }
 
+/// Send `target` the pointer of a press.
+pub(super) fn pointer_down(target: &web_sys::HtmlElement) {
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    let press = web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap();
+    let _ = target.dispatch_event(&press).unwrap();
+}
+
 /// A bubbling event the page may cancel, as the browser raises one.
-fn mouse(kind: &str) -> web_sys::MouseEvent {
+pub(super) fn mouse(kind: &str) -> web_sys::MouseEvent {
     let init = web_sys::MouseEventInit::new();
     init.set_bubbles(true);
     init.set_cancelable(true);
@@ -382,8 +390,10 @@ impl Page {
         self.settle().await;
     }
 
-    /// Press the element `selector` names.
+    /// Press the element `selector` names. The browser sends the pointer
+    /// first, then the click, with no frame between them on a slow page.
     pub(super) async fn press_on(&mut self, selector: &str) {
+        pointer_down(&self.el(selector));
         self.el(selector).click();
         self.settle().await;
     }

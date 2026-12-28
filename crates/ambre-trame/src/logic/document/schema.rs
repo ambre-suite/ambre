@@ -32,9 +32,10 @@ use crate::logic::formula::identity::{AxisEdit, LineEdit};
 use ambre_core::crdt::CrdtName as _;
 
 pub(crate) use super::comment_keys::{ReplyKey, ThreadKey};
+pub(crate) use super::floating_keys::{FloatingKey, FloatingWord, HIDDEN_SERIES};
 use super::schema_steps::{
     absolute_references_v17, clip_v8, comments_v13, currency_v11, data_tools_v15,
-    document_locale_v3, filter_views_v16, frozen_v7, grouping_v10, hidden_lines_v5,
+    document_locale_v3, filter_views_v16, floating_v19, frozen_v7, grouping_v10, hidden_lines_v5,
     hidden_sheets_v4, line_elements_v2, links_v14, middle_base_v9, page_setup_v6,
     protected_ranges_v18, quote_prefix_v12,
 };
@@ -218,6 +219,10 @@ ambre_core::crdt_names! {
         /// the reason. It is postcard-encoded whole, so a protection
         /// converges as one unit.
         Protections = "protections",
+        /// The objects that float over the cells, charts and pictures: one
+        /// map per object under its minted id, keyed by [`FloatingKey`].
+        /// Absence is no object.
+        Floating = "floating",
     }
 }
 
@@ -455,7 +460,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(18);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(19);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -594,6 +599,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(17),
         to: Version::new(18),
         apply: protected_ranges_v18,
+    },
+    SchemaMigration {
+        from: Version::new(18),
+        to: Version::new(19),
+        apply: floating_v19,
     },
 ];
 

@@ -245,3 +245,20 @@ fn suggestions_turn_off_what_they_cannot_hold() {
     assert!(why(note, c::DELETE_FOOTNOTE).unwrap().ends_with(off));
     assert_eq!(why(note, c::FOOTNOTE_CALL), None);
 }
+
+/// `PROSE-UI-702`: the two moves run on a block of the page. They say why
+/// they are off in a header, in a note and while the user suggests changes.
+#[test]
+fn a_block_moves_in_the_page_alone() {
+    let page = Place::default();
+    for id in [c::MOVE_UP, c::MOVE_DOWN] {
+        assert_eq!(page.why_off(id), None);
+        for aside in [Aside::Band, Aside::Note] {
+            let place = Place { aside, ..page };
+            assert_eq!(place.why_off(id), Some(NO_BLOCK_IN_A_BAND));
+        }
+        let mode = EditMode::Suggesting;
+        let place = Place { mode, ..page };
+        assert_eq!(place.why_off(id), Some(NO_MOVE_SUGGESTED));
+    }
+}

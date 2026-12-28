@@ -1,6 +1,5 @@
-//! The command table: one `Command` per affordance the shell offers, the
-//! file entries of the Ambre menu, and the key bindings the shell holds
-//! (`UI-THREAD-019`).
+//! The command table: one `Command` per affordance the shell offers, and
+//! the file entries of the Ambre menu (`UI-THREAD-019`).
 
 use super::blocks::*;
 use super::cells::*;
@@ -9,7 +8,7 @@ use super::ids::*;
 use super::notes::*;
 use super::review::*;
 use super::titles::*;
-use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
+use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar};
 use ambre_core::{Commands, Icons, StaticKey};
 
 /// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
@@ -770,31 +769,6 @@ pub const COMMANDS: &[Command] = &[
     PICTURE_ALT_ENTRY,
     PICTURE_CAPTION_ENTRY,
     PICTURE_DELETE_ENTRY,
+    MOVE_UP_ENTRY,
+    MOVE_DOWN_ENTRY,
 ];
-
-/// Bind the chords the shell routes for Prose.
-pub fn bind_keys(keymap: &mut Keymap) {
-    for id in FORMAT_BAR
-        .map(|(id, _)| id)
-        .into_iter()
-        .chain(ALIGNMENTS.map(|(id, _)| id))
-        .chain(HEADING_LEVELS.map(|(id, _)| id))
-        .chain([
-            PALETTE,
-            SUGGEST_CHANGES,
-            FIND,
-            REPLACE,
-            FORMATTING_MARKS,
-            COPY_FORMAT,
-            PASTE_FORMAT,
-            FOOTNOTE,
-        ])
-    {
-        if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {
-            keymap.bind(chord, id);
-        }
-    }
-    // Link takes its second step after the chord of the palette
-    // (`CHROME-575`).
-    keymap.bind_two_step(LINK_CHORD, LINK);
-}

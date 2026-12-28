@@ -93,8 +93,8 @@ async fn unmerge_asks_for_a_merged_cell() {
     page.press_labelled("[data-cell-part=merge] button", "Merge options")
         .await;
     let items = off(&page, ".ambre-split-item");
-    let merge = "[data-cell-part=merge] button[aria-label='Select two cells or more first']";
-    assert!(page.el(merge).has_attribute("disabled"));
+    let merge = off(&page, "[data-cell-part=merge] > button").join(" ");
+    assert!(merge.contains("Select two cells or more first"), "{merge}");
     let merges = ["Merge horizontally", "Merge vertically", "Unmerge"];
     assert_eq!(items, merges);
     page.press_key("ContextMenu", NONE).await;

@@ -77,7 +77,7 @@ use axes::{Chars, Slot};
 use chunk::{Chunk, Motion, Replayable};
 pub use hide::Hide;
 use renames::Renames;
-use stack::{Below, History, Reach, Started, UNRECORDED};
+use stack::{Below, History, Started, UNRECORDED};
 use step::{Group, Step};
 pub use undo_history::{Replayed, UndoHistory};
 

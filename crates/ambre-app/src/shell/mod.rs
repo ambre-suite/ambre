@@ -84,6 +84,10 @@ mod prose_find;
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// The browser-tier tests of the blocks a user moves.
+#[cfg(test)]
+#[path = "prose_move_tests.rs"]
+mod prose_move;
 /// The browser-tier tests of the footnotes of a text document.
 #[cfg(test)]
 #[path = "prose_note_tests.rs"]

@@ -259,3 +259,66 @@ fn a_reflow_does_not_settle_the_table_of_contents() {
     let moved = crate::logic::document::toc::heading_pages(&tree, &paginator.layout().blocks);
     assert_ne!(&moved, paginator.toc_pages());
 }
+
+/// `PROSE-080`: the paragraphs of a document have one height, so the cursor
+/// is where it was after each of them. A reflow lays every block that moved
+/// out in its new place, and draws none twice.
+#[test]
+fn a_moved_block_is_laid_out_once_in_its_new_place() {
+    let (document, ids) = document_of(6);
+    let mut paginator = super::shipped_paginator();
+    let roots = crate::logic::Roots::watch(&document);
+    let _ = paginator.full(&document, &roots);
+    let tree = crate::logic::document::blocks(&document);
+    tree.mov_after(ids[1], ids[4]).expect("the block moves");
+    let moved = paginator.reflow(&document, &roots, &ids[1..2]).clone();
+    assert_eq!(moved.blocks, full_layout(&document).blocks);
+}
+
+/// `PROSE-080`: one change grows a block and shrinks the next by as much, so
+/// the cursor is back where it was. A block the change grew further down is
+/// still laid out again.
+#[test]
+fn a_block_changed_past_the_place_the_cursor_rejoins_is_laid_out_too() {
+    let (document, ids) = document_of(12);
+    grow(&document, &ids[3], 6);
+    let mut paginator = super::shipped_paginator();
+    let roots = crate::logic::Roots::watch(&document);
+    let _ = paginator.full(&document, &roots);
+    let short = crate::logic::document::get_block_text(&document, &ids[3]);
+    let long = crate::logic::document::get_block_text(&document, &ids[2]);
+    let (less, more) = (long.to_string(), short.to_string());
+    short
+        .update(&less, loro::UpdateOptions::default())
+        .expect("it shrinks");
+    long.update(&more, loro::UpdateOptions::default())
+        .expect("it grows");
+    grow(&document, &ids[8], 6);
+    let dirty = [ids[2], ids[3], ids[8]];
+    let laid = paginator.reflow(&document, &roots, &dirty).clone();
+    assert_eq!(laid.blocks, full_layout(&document).blocks);
+}
+
+/// `PROSE-080`, `PROSE-074`: a heading that ends a page follows the block
+/// after it to the next page, when that block alone changes.
+#[test]
+fn a_heading_follows_the_block_that_grows_after_it() {
+    for count in 20..60 {
+        let (document, _) = document_of(count);
+        let add = |kind| crate::logic::document::create_block(&document, None, kind);
+        let heading = add(BlockType::Heading).expect("a heading");
+        crate::logic::document::get_block_text(&document, &heading)
+            .insert(0, "A heading")
+            .expect("its text");
+        let last = add(BlockType::Paragraph).expect("a paragraph");
+        crate::logic::document::get_block_text(&document, &last)
+            .insert(0, "short")
+            .expect("its text");
+        let mut paginator = super::shipped_paginator();
+        let roots = crate::logic::Roots::watch(&document);
+        let _ = paginator.full(&document, &roots);
+        grow(&document, &last, 8);
+        let laid = paginator.reflow(&document, &roots, &[last]).clone();
+        assert_eq!(laid.blocks, full_layout(&document).blocks, "{count} blocks");
+    }
+}

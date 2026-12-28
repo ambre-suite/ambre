@@ -514,6 +514,7 @@ impl ProseUiState {
             ProseEvent::LayoutShaped { layout } => {
                 if let Some(shaped) = layout.shared::<ShapedLayout>() {
                     self.apply_layout(shaped);
+                    self.follow_moved();
                 }
             }
             ProseEvent::TextChanged {
