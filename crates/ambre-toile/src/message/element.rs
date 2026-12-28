@@ -57,18 +57,6 @@ pub enum BoolOp {
     Exclude,
 }
 
-/// What a [`ToileCommand::BooleanOp`] does to the elements it combines.
-///
-/// [`ToileCommand::BooleanOp`]: super::ToileCommand::BooleanOp
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
-pub enum Sources {
-    /// The inputs are deleted in the same commit as the result.
-    #[default]
-    Consume,
-    /// The inputs stay beside the result.
-    Keep,
-}
-
 impl ElementKind {
     /// Whether an element of this kind carries a text body. A note and a free
     /// text do, and so does a shape with an area: its body is its label

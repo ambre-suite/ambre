@@ -1,4 +1,4 @@
-use ambre_prose_form::{FormConstruct as ProseConstruct, MarkdownFlavor};
+use ambre_prose_form::FormConstruct as ProseConstruct;
 
 use super::*;
 use crate::engine::prose::md_write;
@@ -144,6 +144,6 @@ fn a_hostile_nesting_is_capped() {
 fn what_the_writer_writes_the_reader_reads_back() {
     let source = "## Plan\n\nA *b* **c** ~~d~~ `e` [f](https://g.org)\n\n1. one\n   - two\n\n- [ ] three\n\n| h | i |\n| --- | --- |\n| j | k |\n\n```\ncode\n```\n\n---\n";
     let (ir, _) = read_bytes(source.as_bytes()).expect("reads");
-    let (written, _) = md_write::write(&ir, MarkdownFlavor::Gfm);
+    let (written, _) = md_write::write(&ir);
     assert_eq!(written, source);
 }

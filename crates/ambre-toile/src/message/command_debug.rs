@@ -110,12 +110,7 @@ impl fmt::Debug for ToileCommand {
                 size,
                 theme,
             } => fields!("PictureSlides", frames, size, theme),
-            Self::BooleanOp {
-                op,
-                ids,
-                sources,
-                correlate,
-            } => fields!("BooleanOp", op, ids, sources, correlate),
+            Self::BooleanOp { op, ids, correlate } => fields!("BooleanOp", op, ids, correlate),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
             Self::CreateConnector {

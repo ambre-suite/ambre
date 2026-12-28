@@ -59,8 +59,7 @@ pub use locale::{
 };
 pub use mode::{ClipboardWrite, PasteForm, SelectionMode};
 pub use reach::{
-    MENU_CLIPBOARD, NOTHING_SELECTED, Property, Reach, ReachDefect, Reading, bar_defects,
-    find_property, menu_defects,
+    MENU_CLIPBOARD, Property, Reach, ReachDefect, Reading, bar_defects, find_property, menu_defects,
 };
 
 /// The unit tests of this module.

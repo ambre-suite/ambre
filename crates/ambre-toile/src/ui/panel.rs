@@ -382,8 +382,8 @@ impl PanelKind {
         count: Option<Count<Elements>>,
     ) -> String {
         match (self, lone) {
-            (Self::Board, _) => ambre_commands::NOTHING_SELECTED.to_owned(),
-            (Self::Connector, _) => "1 connector".to_owned(),
+            (Self::Board, _) => ambre_commands::tr!("nothing selected").to_owned(),
+            (Self::Connector, _) => ambre_commands::tr!("1 connector").to_owned(),
             (Self::Shape | Self::Placed | Self::Text, Some(lone)) => lone.context(),
             (Self::Several, _) if !kinds.is_empty() => kinds
                 .iter()

@@ -379,6 +379,6 @@ impl TrameState {
 }
 
 /// An outcome that answers `why` and changes nothing.
-fn refused(why: TrameRefusal) -> TrameOutcome {
+pub(super) fn refused(why: TrameRefusal) -> TrameOutcome {
     TrameOutcome::display_only(vec![TrameEvent::Error { refusal: why }])
 }

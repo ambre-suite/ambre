@@ -705,7 +705,7 @@ fn another_document_is_edited_between_two_prose_slices() {
 /// the thread holds.
 #[test]
 fn a_large_prose_export_walks_over_several_passes() {
-    use ambre_prose::message::{ExportFormat, MarkdownFlavor};
+    use ambre_prose::message::ExportFormat;
     let mut desk = desk(1);
     let document_id = desk.documents[0];
     desk.to_logic
@@ -718,7 +718,7 @@ fn a_large_prose_export_walks_over_several_passes() {
         .try_send(prose_command(
             document_id,
             ProseCommand::Interop(ambre_bus::interop::InteropRequest::Export(
-                ExportFormat::Markdown(MarkdownFlavor::Gfm),
+                ExportFormat::Markdown,
             )),
         ))
         .expect("queued");

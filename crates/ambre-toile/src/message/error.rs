@@ -28,8 +28,12 @@ pub enum ToileError {
     RemoteImportFailed,
     #[error("boolean op needs at least two eligible shape / path elements")]
     BooleanNeedsTwo,
+    /// The shapes on top cover the bottom one whole.
     #[error("boolean op produced an empty result")]
     BooleanEmpty,
+    /// The shapes to intersect share no area.
+    #[error("the shapes do not overlap")]
+    NoOverlap,
     #[error("the board engine could not write the change")]
     WriteFailed,
     /// The session has minted every id its counter holds. A fresh id would
@@ -85,6 +89,7 @@ impl fmt::Debug for ToileError {
             Self::RemoteImportFailed => f.write_str("RemoteImportFailed"),
             Self::BooleanNeedsTwo => f.write_str("BooleanNeedsTwo"),
             Self::BooleanEmpty => f.write_str("BooleanEmpty"),
+            Self::NoOverlap => f.write_str("NoOverlap"),
             Self::WriteFailed => f.write_str("WriteFailed"),
             Self::IdsExhausted => f.write_str("IdsExhausted"),
             Self::PasteTooLarge => f.write_str("PasteTooLarge"),

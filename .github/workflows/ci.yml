@@ -1195,13 +1195,18 @@ jobs:
   # ---------------------------------------------------------------------------
   # test-walk -- a press on every control of a page, for each state of the user
   # and each kind of selection (`CHROME-726`). The nightly lane alone: a branch
-  # runs two of the walks at the end of `test-wasm`.
+  # runs two of the walks at the end of `test-wasm`. One job per application,
+  # so a dead control of one hides none of another.
   # ---------------------------------------------------------------------------
   test-walk:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # The 24 walks of Prose took about 30 min on 2026-12-26.
+    # The 33 walks of Prose, the longest, took about 31 min on 2026-12-27.
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [prose, trame, toile]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1235,7 +1240,7 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: wasm-bindgen@${{ steps.wasm_bindgen.outputs.version }}
-      - run: just walk prose
+      - run: just walk ${{ matrix.app }}
 
   # ---------------------------------------------------------------------------
   # coverage -- host-tier lcov baseline. Non-blocking: informative threshold

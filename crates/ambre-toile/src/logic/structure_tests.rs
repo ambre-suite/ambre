@@ -4,14 +4,13 @@
 
 use crate::message::LookEdit;
 use ambre_core::hash::HashSet;
-use ambre_core::index::Pos;
 use ambre_core::{Px, Rgba, StoredBoard};
 
 use kurbo::{Point, Rect, Size, Vec2};
 use loro::LoroValue;
 
 use crate::logic::command::{
-    DisplayNode, InitContent, ToileCommand, ToileError, ToileEvent, ToileOutcome, ZOrder, ZTarget,
+    DisplayNode, InitContent, ToileCommand, ToileError, ToileEvent, ToileOutcome, ZTarget,
 };
 use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, NodeId, PathType, ShapeKind, StrokePoint,
@@ -732,8 +731,8 @@ fn a_node_listed_twice_paints_once_at_its_first_place() {
     assert_eq!(painted(&st), [a, b]);
 }
 
-/// `TOILE-125`, `TOILE-126`: front, forward, backward and an index past the
-/// end resolve against the list. The other nodes keep their relative order.
+/// `TOILE-125`, `TOILE-126`: front, back, forward and backward resolve
+/// against the list. The other nodes keep their relative order.
 #[test]
 fn each_target_resolves_and_the_others_keep_their_order() {
     let mut st = ToileState::new();
@@ -744,10 +743,8 @@ fn each_target_resolves_and_the_others_keep_their_order() {
     assert_eq!(order(&st), nodes(&[&c, &a, &d, &b]));
     reorder(&mut st, &d, ZTarget::Backward);
     assert_eq!(order(&st), nodes(&[&c, &d, &a, &b]));
-    reorder(&mut st, &c, ZTarget::Index(Pos::<ZOrder>::new(99)));
-    assert_eq!(order(&st), nodes(&[&d, &a, &b, &c]));
-    reorder(&mut st, &b, ZTarget::Index(Pos::<ZOrder>::new(1)));
-    assert_eq!(order(&st), nodes(&[&d, &b, &a, &c]));
+    reorder(&mut st, &a, ZTarget::Back);
+    assert_eq!(order(&st), nodes(&[&a, &c, &d, &b]));
 }
 
 /// `TOILE-127`: a reorder to the place the node holds writes nothing.
@@ -761,7 +758,6 @@ fn a_reorder_to_its_own_place_writes_nothing() {
         (&b, ZTarget::Forward),
         (&a, ZTarget::Back),
         (&a, ZTarget::Backward),
-        (&a, ZTarget::Index(Pos::<ZOrder>::new(0))),
     ] {
         let out = reorder(&mut st, id, to);
         assert!(out.update.is_none(), "{to:?}");

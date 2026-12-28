@@ -103,7 +103,7 @@ pub use data_panel::DataSignals;
 pub use find::find_port;
 pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;
-pub use icons::{icon_of, page_access};
+pub use icons::{Reads, icon_of, page_access};
 pub use name_box::NameBox;
 pub use names_panel::names_section;
 pub use panel::{TramePanelSignals, trame_panel};

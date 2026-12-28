@@ -173,6 +173,25 @@ async fn a_column_a_peer_moves_leaves_the_typed_condition_and_its_focus() {
     assert!(focused.is_same_node(Some(&field)));
 }
 
+/// `TRAME-UI-356`: the operators of a condition speak the language of the
+/// page.
+#[wasm_bindgen_test]
+async fn the_operators_of_a_condition_speak_the_language_of_the_page() {
+    use ambre_chrome::commands::Locale;
+    ambre_chrome::set_language(Locale::Fr);
+    let filter = Filter::mount();
+    filter.open(1, &["a"]).await;
+    filter.press(ambre_commands::tr!("By condition")).await;
+    let options = filter.root.query_selector_all("option").unwrap();
+    let read: Vec<String> = (0..options.length())
+        .filter_map(|i| options.item(i)?.text_content())
+        .collect();
+    ambre_chrome::set_language(Locale::En);
+    assert_eq!(read.len(), 11);
+    assert_eq!(read.first().map(String::as_str), Some("est égal à"));
+    assert_eq!(read.last().map(String::as_str), Some("n'est pas vide"));
+}
+
 /// `TRAME-UI-304`: a popover opened again shows an empty condition, and
 /// Apply sends the condition it shows, never the one of the last opening.
 #[wasm_bindgen_test]

@@ -183,6 +183,10 @@ pub struct ProseUiState {
     /// Where the caret stood after a colon this user typed, which waits for a
     /// space or Enter to take its form (`PROSE-FEAT-475`).
     pub(crate) typed_colon: Option<crate::ui::caret::Spot>,
+    /// The deletions Backspace sent that wait for their answer. When the
+    /// document marks the text and keeps it, the caret stays before it
+    /// (`PROSE-UI-730`).
+    pub(crate) backed: Vec<ambre_core::Seq<crate::message::TextAck>>,
     /// The label of a page break, shaped in the interface language while the
     /// marks show (`PROSE-UI-434`).
     pub(crate) break_label: Option<(String, crate::logic::layout::run::ShapedRun)>,
@@ -223,6 +227,8 @@ pub struct ProseUiState {
     /// Whether the next selection made with the pointer takes the format
     /// copied (`PROSE-UI-533`).
     pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
+    /// Whether the user copied a format since the document opened.
+    pub(crate) format_taken: crate::ui::why_off::FormatTaken,
     /// The cells Select row, column or table picked, while the caret stays.
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.
@@ -526,11 +532,16 @@ impl ProseUiState {
                 removed,
             } => {
                 let origin = *origin;
+                let back = self.backed.contains(acked);
                 self.take_acked(*acked, origin);
-                if origin == ChangeOrigin::Remote {
+                if origin != ChangeOrigin::Local {
                     self.seen = *seq;
                 }
-                self.take_text_change(origin, edits, removed);
+                let carry = match origin {
+                    ChangeOrigin::Marked if back => rebase::end_through_all,
+                    _ => rebase::through_all,
+                };
+                self.take_text_change(origin, edits, removed, carry);
             }
             ProseEvent::Synced { acked } => {
                 self.take_acked(*acked, ChangeOrigin::Local);
@@ -703,6 +714,7 @@ impl ProseUiState {
         acked: ambre_core::Seq<crate::message::TextAck>,
         origin: ChangeOrigin,
     ) {
+        self.backed.retain(|seq| *seq > acked);
         while self.popped < acked {
             self.popped = self.popped.next();
             self.inflight.pop_front();
@@ -725,9 +737,18 @@ impl ProseUiState {
     /// (`PROSE-UI-028`, `PROSE-UI-152`).
     /// A deleted block drops the draft anchored in it (`PROSE-UI-143`), and
     /// the caret collapses beside it (`PROSE-UI-178`).
-    fn take_text_change(&mut self, origin: ChangeOrigin, edits: &[TextStep], removed: &[BlockId]) {
+    ///
+    /// `carry` moves a caret with nothing selected. It says on which side of a
+    /// text put in at the caret the caret stays (`PROSE-UI-730`).
+    fn take_text_change(
+        &mut self,
+        origin: ChangeOrigin,
+        edits: &[TextStep],
+        removed: &[BlockId],
+        carry: fn(rebase::Place, &[TextStep]) -> rebase::Place,
+    ) {
         let start = self.at_start();
-        if origin == ChangeOrigin::Remote {
+        if origin != ChangeOrigin::Local {
             let (inflight, edits) = rebase::transform_all(self.inflight.make_contiguous(), edits);
             self.inflight = inflight.into();
             let first = self.popped.next();
@@ -746,7 +767,7 @@ impl ProseUiState {
             });
             let through = |place: rebase::Place| {
                 let end = ends.iter().flatten().find(|(from, _)| *from == place);
-                end.map_or_else(|| rebase::through_all(place, &edits), |(_, to)| *to)
+                end.map_or_else(|| carry(place, &edits), |(_, to)| *to)
             };
             if let Some(cursor) = &mut self.cursor {
                 (cursor.block_id, cursor.offset) = through((cursor.block_id, cursor.offset));

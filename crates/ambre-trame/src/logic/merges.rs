@@ -6,7 +6,7 @@
 // module through the `use super::*` glob.
 
 use super::*;
-use crate::message::MergeLines;
+use crate::message::{MergeLines, TrameRefusal};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::{Cells, Count};
 
@@ -160,7 +160,7 @@ impl TrameState {
             }
         }
         if !deleted {
-            return TrameOutcome::display_only(vec![]);
+            return super::filter_views::refused(TrameRefusal::NothingToSplit);
         }
         self.doc.commit();
         let mut outcome = self.after_merge_change();

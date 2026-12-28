@@ -36,7 +36,7 @@ impl Walked for Page {
                     | ProseCommand::FlowWidth { .. }
             )
         };
-        self.sent.iter().filter(follows).count() + self.others
+        self.sent.iter().filter(follows).count() + self.others - self.idle
     }
 
     fn writes(&self) -> usize {
@@ -246,12 +246,70 @@ const GAPS: &[Known] = &[
         at: |(state, kind)| state == State::Phone && on_text_bar(kind) && kind != Kind::Note,
         controls: &["ambre-action-icon \"Underline\""],
     },
+    Known {
+        cause: "empty cells hold no text to mark, and no code keeps a mark for it.",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Cells,
+        controls: &[
+            "chord Ctrl+B",
+            "chord Ctrl+I",
+            "chord Ctrl+U",
+            "chord Ctrl+Shift+X",
+            "chord Ctrl+E",
+            "ambre-palette-row \"Bold\"",
+            "ambre-palette-row \"Italic\"",
+            "ambre-palette-row \"Underline\"",
+            "ambre-palette-row \"Strikethrough\"",
+            "ambre-palette-row \"Inline code\"",
+            "ambre-palette-row \"Superscript\"",
+            "ambre-palette-row \"Subscript\"",
+            "ambre-icon-button \"Bold\"",
+            "ambre-icon-button \"Italic\"",
+            "ambre-icon-button \"Underline\"",
+            "ambre-icon-button \"Strikethrough\"",
+            "ambre-icon-button \"Inline code\"",
+            "ambre-icon-button \"Superscript\"",
+            "ambre-icon-button \"Subscript\"",
+        ],
+    },
+    Known {
+        cause: "the built-in style of a paragraph is not deleted, and a paragraph that sets \
+                nothing gives its style nothing. No word says so.",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Page,
+        controls: &[
+            "ambre-palette-row \"Delete style\"",
+            "ambre-palette-row \"Update style to match selection\"",
+        ],
+    },
 ];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so. A press in another walk proves each
 /// one, save the menu key of a reader.
 const STANDS: &[Known] = &[
+    Known {
+        cause: "a chord with nothing to redo stays silent, as in other editors. Over a picture \
+                it gives the text the caret back.",
+        at: |(state, kind)| state != State::Reader && kind != Kind::Picture,
+        controls: &["chord Ctrl+Shift+Z", "chord Ctrl+Y"],
+    },
+    Known {
+        cause: "a chord with nothing to undo stays silent, as in other editors.",
+        at: |(state, kind)| state != State::Reader && !has_written(kind) && kind != Kind::Picture,
+        controls: &["chord Ctrl+Z"],
+    },
+    Known {
+        cause: "the text selected carries no format to clear.",
+        at: |(state, kind)| state != State::Reader && matches!(kind, Kind::Text | Kind::Cells),
+        controls: &["ambre-palette-row \"Clear formatting\""],
+    },
+    Known {
+        cause: "the text selected carries no format to clear.",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Text,
+        controls: &[
+            "ambre-action-text \"Clear formatting\"",
+            "ambre-ctx-item \"Clear formatting\"",
+        ],
+    },
     Known {
         cause: "a menu left with no row does not open for a reader (`CHROME-697`).",
         at: |(state, kind)| {
@@ -304,6 +362,11 @@ const STANDS: &[Known] = &[
         ],
     },
 ];
+
+/// Whether the user wrote before the walk started, so an undo has a step.
+fn has_written(kind: Kind) -> bool {
+    matches!(kind, Kind::CaretInCell | Kind::Band | Kind::Note)
+}
 
 /// Whether the caret stands in a text with none of it selected.
 fn takes_no_mark(kind: Kind) -> bool {

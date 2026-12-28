@@ -12,18 +12,21 @@ use crate::ui::filter_form_state::{Ask, Audience, FilterMode, Msg, State};
 
 /// The condition operators offered by the popover, paired with their labels.
 /// The `<select>` index maps back to the [`FilterOp`] of a pick.
-const FILTER_OPS: &[(FilterOp, &str)] = &[
-    (FilterOp::Eq, "equals"),
-    (FilterOp::Ne, "not equals"),
-    (FilterOp::Gt, "greater than"),
-    (FilterOp::Lt, "less than"),
-    (FilterOp::Gte, "greater or equal"),
-    (FilterOp::Lte, "less or equal"),
-    (FilterOp::Contains, "contains"),
-    (FilterOp::NotContains, "does not contain"),
-    (FilterOp::StartsWith, "starts with"),
-    (FilterOp::IsEmpty, "is empty"),
-    (FilterOp::IsNotEmpty, "is not empty"),
+const FILTER_OPS: &[(FilterOp, ambre_commands::TitleWords)] = &[
+    (FilterOp::Eq, ambre_commands::words!("equals")),
+    (FilterOp::Ne, ambre_commands::words!("not equals")),
+    (FilterOp::Gt, ambre_commands::words!("greater than")),
+    (FilterOp::Lt, ambre_commands::words!("less than")),
+    (FilterOp::Gte, ambre_commands::words!("greater or equal")),
+    (FilterOp::Lte, ambre_commands::words!("less or equal")),
+    (FilterOp::Contains, ambre_commands::words!("contains")),
+    (
+        FilterOp::NotContains,
+        ambre_commands::words!("does not contain"),
+    ),
+    (FilterOp::StartsWith, ambre_commands::words!("starts with")),
+    (FilterOp::IsEmpty, ambre_commands::words!("is empty")),
+    (FilterOp::IsNotEmpty, ambre_commands::words!("is not empty")),
 ];
 
 /// The shared filter popover (`trame-shared-filter`), anchored under the active
@@ -105,7 +108,7 @@ pub fn FilterPopover(
                     when=move || mode_is(FilterMode::Values)
                     fallback=move || view! {
                         <div class="ambre-filter-cond">
-                            <select on:change=move |ev| {
+                            <select aria-label=ambre_commands::tr!("Condition") on:change=move |ev| {
                                 let picked = event_target_value(&ev).parse::<usize>().ok();
                                 if let Some(&(op, _)) = picked.and_then(|i| FILTER_OPS.get(i)) {
                                     send(Msg::OperatorPicked(op));
@@ -119,14 +122,15 @@ pub fn FilterPopover(
                                             value=i.to_string()
                                             prop:selected=move || form.with(|form| form.op() == op)
                                         >
-                                            {label}
+                                            {ambre_commands::shown(&label)}
                                         </option>
                                     })
                                     .collect_view()}
                             </select>
                             <input
                                 type="text"
-                                placeholder="value"
+                                aria-label=ambre_commands::tr!("Value")
+                                placeholder=ambre_commands::tr!("Value")
                                 prop:value=move || form.with(|form| form.operand().to_owned())
                                 on:input=move |ev| send(Msg::OperandTyped(event_target_value(&ev)))
                             />
