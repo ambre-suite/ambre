@@ -2767,7 +2767,6 @@ ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | wal
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | Elapsed::is_running() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | clock_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle::Named.0 | field | &'a str	free-text	the title a user typed on a frame, trimmed
-ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::PLACEHOLDER | const | &'static str	free-text	the words the band of an unnamed frame reads
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::label() | ret | &'a str	free-text	the text a frame's band draws: a user title or the placeholder
 ambre-toile | src/ui/render.rs | crate::ui::render | frame_title_label(title) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | frame_size_label() | ret | String	free-text	the size a drawn frame shows, as text to paint
@@ -2845,7 +2844,6 @@ ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label()
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(content) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/handler.rs | crate::chrome::handler | TrameHandler.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
-ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FILTER_OPS | const | &[(FilterOp,&str)]	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FilterPopover(values) | param | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::Listed.0 | field | Vec<String>	free-text	the text of a cell as the sheet shows it, the user's words with no rule
 ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::OperandTyped.0 | field | String	free-text	the operand of a condition as the user types it, as FilterKind::Condition holds it
@@ -5658,7 +5656,6 @@ ambre-chrome | src/kit.rs | crate::kit | property_label() | ret | String	free-te
 ambre-chrome | src/kit.rs | crate::kit | reach_markers() | ret | Vec<String>	foreign-api	the data-reach attributes the DOM holds, which a test reads back with Reach::matches_marker
 ambre-chrome | src/kit.rs | crate::kit | repeated_title() | ret | Option<String>	foreign-api	the text the DOM holds for a section label the header repeats, which a test prints
 ambre-chrome | src/kit.rs | crate::kit | native_controls() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for native controls a primitive replaces, which a test prints
-ambre-commands | src/reach.rs | crate::reach | NOTHING_SELECTED | const | &str	free-text	the subtitle a person reads over an empty selection
 ambre-commands | src/reach.rs | crate::reach | Reach::COMMAND | const | &'static str	generic	the prefix of the codec of an enum that carries data, on the data-reach attribute
 ambre-commands | src/reach.rs | crate::reach | Reach::PROPERTY | const | &'static str	generic	the prefix of the codec of an enum that carries data, on the data-reach attribute
 ambre-commands | src/reach.rs | crate::reach | Reach::marker() | ret | String	generic	the codec of an enum that carries data: its data-reach attribute, read back by matches_marker
