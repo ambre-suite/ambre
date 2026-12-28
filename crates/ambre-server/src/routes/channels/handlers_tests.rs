@@ -2474,6 +2474,49 @@ async fn a_meta_lists_the_standing_snapshots_of_each_document_of_its_channel(poo
     );
 }
 
+/// `SRV-494` in a channel: the members of its `meta` decide for each of its
+/// documents. A locked segment asks for no snapshot.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_locked_segment_asks_no_client_to_replace_its_snapshot(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let segment = public_channel(&state, alice, space)
+        .await
+        .segment
+        .document_id();
+    let key: Vec<u8> = sqlx::query_scalar("SELECT signing_pubkey FROM users WHERE id = $1")
+        .bind(uuid::Uuid::from_bytes(*alice.as_bytes()))
+        .fetch_one(&state.db)
+        .await
+        .expect("a key");
+    let asks = async || {
+        let held = ambre_core::Seq::<ambre_core::Relay>::new(4);
+        crate::db::outlives_its_member(&state.db, &segment, &alice, held)
+            .await
+            .expect("read")
+    };
+    for (author, expected) in [(key, false), (vec![1u8; 32], true)] {
+        sqlx::query(
+            "INSERT INTO snapshots (document_id, author_pubkey, s3_key, covered_seq, status) \
+             VALUES ($1, $2, 'k', 4, 'self')",
+        )
+        .bind(uuid_of_doc(segment))
+        .bind(author)
+        .execute(&state.db)
+        .await
+        .expect("snapshot");
+        assert_eq!(asks().await, expected);
+    }
+    sqlx::query("UPDATE channel_documents SET horizon = 4 WHERE document_id = $1")
+        .bind(uuid_of_doc(segment))
+        .execute(&state.db)
+        .await
+        .expect("locked");
+    assert!(!asks().await);
+}
+
 /// The next message on `stream`, decoded, or `None` after `millis`.
 async fn next_notice(
     stream: &mut rustis::client::PubSubStream,
@@ -5351,11 +5394,10 @@ async fn a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon(pool: sqlx:
     .await
     .expect("row");
     assert_eq!(meta_final, Some(false));
-    assert_eq!(
-        lease(&state, bob, &channel).await.err(),
-        Some(StatusCode::CONFLICT),
-        "a final segment takes no lease"
-    );
+    // `SRV-499`: a member whose `meta` still says closing learns the end.
+    let done = lease(&state, bob, &channel).await.expect("answered");
+    assert_eq!(done.finality, ambre_core::Finality::Final);
+    assert!(done.lease.is_none(), "a final segment takes no lease");
     forget_store(&state, &channel).await;
 }
 
@@ -5393,10 +5435,8 @@ async fn a_dropped_final_snapshot_is_finalized_again(pool: sqlx::PgPool) {
         ambre_core::AfterDrop::Keep,
         "another snapshot leaves the segment final"
     );
-    assert_eq!(
-        lease(&state, bob, &channel).await.err(),
-        Some(StatusCode::CONFLICT)
-    );
+    let done = lease(&state, bob, &channel).await.expect("answered");
+    assert_eq!(done.finality, ambre_core::Finality::Final);
 
     let dropped = db::drop_pending_snapshot(&state.db, &segment, &sealed)
         .await
@@ -5420,11 +5460,9 @@ async fn a_dropped_final_snapshot_is_finalized_again(pool: sqlx::PgPool) {
         finalize(&state, bob, &channel, again.lease_id, resealed).await,
         StatusCode::NO_CONTENT
     );
-    assert_eq!(
-        lease(&state, alice, &channel).await.err(),
-        Some(StatusCode::CONFLICT),
-        "finalized again, it takes no lease"
-    );
+    let done = lease(&state, alice, &channel).await.expect("answered");
+    assert_eq!(done.finality, ambre_core::Finality::Final);
+    assert!(done.lease.is_none(), "finalized again, it takes no lease");
     forget_store(&state, &channel).await;
 }
 

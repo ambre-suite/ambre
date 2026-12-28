@@ -47,6 +47,27 @@ wasm_bindgen_test_configure!(run_in_browser);
 const A: StaticKey<Commands> = StaticKey::<Commands>::new("test.a");
 const B: StaticKey<Commands> = StaticKey::<Commands>::new("test.b");
 
+/// `CHROME-729`: a key an input method took has no name a field acts on. Its
+/// code says so in every browser. An Enter with its own code is the page's,
+/// even while a keyboard of Android composes a plain word.
+#[wasm_bindgen_test]
+fn a_key_an_input_method_took_has_no_name() {
+    for (composing, code, wanted) in [
+        (false, 13, "Enter"),
+        (false, 229, "Process"),
+        (true, 229, "Process"),
+        (true, 0, "Process"),
+        (true, 13, "Enter"),
+    ] {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key("Enter");
+        init.set_key_code(code);
+        init.set_is_composing(composing);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
+        assert_eq!(ambre_chrome::typed_key(&ev.unwrap()), wanted, "{code}");
+    }
+}
+
 // -- Reactive belt: CommandStates (no DOM) -----------------------------------
 
 #[wasm_bindgen_test]
@@ -1101,14 +1122,19 @@ const SHOWN_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
 
 /// A table whose second command appears in no menu: exactly the case
 /// `CHROME-008` is about.
+const GO_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Go to",
+    fr: "Go to",
+};
+
 const PALETTE_TABLE: &[ambre_commands::Command] = &[
     ambre_commands::Command {
-        id: StaticKey::<Commands>::new("t.palette.open"),
-        title: PALETTE_TITLE,
+        id: StaticKey::<Commands>::new("t.go"),
+        title: GO_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[ambre_commands::KeyBinding::primary(
-            ambre_commands::KeyChar::K,
+            ambre_commands::KeyChar::J,
         )],
         category: StaticKey::<Categories>::new("general"),
         home: ambre_commands::Home::AmbreMenu,
@@ -1223,7 +1249,7 @@ fn palette_row_shows_home_region_and_chord() {
         .unwrap()
         .and_then(|n| n.text_content())
         .unwrap_or_default();
-    assert!(chip.contains('K'), "the chip reads the chord: {chip:?}");
+    assert!(chip.contains('J'), "the chip reads the chord: {chip:?}");
 
     root.remove();
 }
@@ -2054,7 +2080,7 @@ async fn the_palette_is_operable_by_keyboard_alone() {
             .unwrap()
             .and_then(|e| e.text_content())
     };
-    assert_eq!(highlighted().as_deref(), Some("Command palette"));
+    assert_eq!(highlighted().as_deref(), Some("Go to"));
 
     press(&query, "ArrowUp");
     leptos::task::tick().await;
@@ -2092,6 +2118,92 @@ async fn the_palette_is_operable_by_keyboard_alone() {
     assert_eq!(ran.get_untracked().len(), 1, "Escape ran nothing");
     // The native close lands on a later task: wait for it while the modal lives.
     sleep(10).await;
+    root.remove();
+}
+
+/// `CHROME-727`, `CHROME-728`: a command that cannot run now keeps its row in the palette
+/// and in a context menu, off, with its reason. Enter and a press run nothing,
+/// and the palette says the reason. It runs again once it can.
+#[wasm_bindgen_test]
+async fn a_command_that_cannot_run_shows_off_with_its_reason() {
+    const WHY: ambre_commands::TitleWords = ambre_commands::TitleWords {
+        en: "Select two cells first",
+        fr: "Select two cells first",
+    };
+    let owner = Owner::new();
+    owner.set();
+    let away = RwSignal::new(true);
+    let off = move |id: StaticKey<Commands>| {
+        (away.get() && id == StaticKey::<Commands>::new("t.merge")).then_some(WHY)
+    };
+    provide_context(ambre_chrome::PageAccess::new(&[]).with_off(Callback::new(off)));
+    let open = RwSignal::new(Openness::Open);
+    let pos = RwSignal::new(Some(css_point(20.0, 20.0)));
+    let ran = RwSignal::new(Vec::new());
+    let on_command = Callback::new(move |id| ran.update(|r: &mut Vec<_>| r.push(id)));
+    let entries = vec![MenuEntry::command(
+        &PALETTE_TABLE[2],
+        &ambre_commands::Locale::En,
+    )];
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette open=open table=PALETTE_TABLE on_command=on_command />
+            <ContextMenu pos=pos entries=entries on_command=on_command />
+        }
+    });
+    leptos::task::tick().await;
+    let find = |selector: &str| -> web_sys::HtmlElement {
+        root.query_selector(selector)
+            .unwrap()
+            .unwrap()
+            .dyn_into()
+            .unwrap()
+    };
+    let query = find(".ambre-palette-query");
+    press(&query, "ArrowUp");
+    leptos::task::tick().await;
+    let row = find(".ambre-palette-row.focused");
+    assert_eq!(row.get_attribute("aria-disabled").as_deref(), Some("true"));
+    assert!(row.text_content().unwrap().contains(WHY.en));
+    let said = || find(".ambre-palette-said").text_content().unwrap();
+    assert_eq!(said(), "");
+    press(&query, "Enter");
+    leptos::task::tick().await;
+    assert_eq!(said(), WHY.en);
+    assert_eq!(open.get_untracked(), Openness::Open);
+    let entry = find(".ambre-ctx-item");
+    assert_eq!(entry.get_attribute("title").as_deref(), Some(WHY.en));
+    entry.click();
+    row.click();
+    assert!(ran.get_untracked().is_empty());
+    away.set(false);
+    leptos::task::tick().await;
+    press(&query, "Enter");
+    find(".ambre-ctx-item").click();
+    assert_eq!(ran.get_untracked(), [PALETTE_TABLE[2].id; 2]);
+    // The native close lands on a later task: wait for it while the modal lives.
+    sleep(10).await;
+    root.remove();
+}
+
+/// `CHROME-008`: the palette does not list the command that opens it.
+#[wasm_bindgen_test]
+fn the_palette_does_not_list_itself() {
+    const CHORDS: &[ambre_commands::KeyBinding] = &[ambre_commands::shared::PALETTE_CHORD];
+    static TABLE: [ambre_commands::Command; 1] = [ambre_commands::Command {
+        id: StaticKey::<Commands>::new("t.palette.open"),
+        title: PALETTE_TITLE,
+        keybindings: CHORDS,
+        ..PALETTE_TABLE[0]
+    }];
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let on_command = Callback::new(|_| {});
+    let root = mount_in_container(move || {
+        view! { <ambre_chrome::CommandPalette open=open table=&TABLE on_command=on_command /> }
+    });
+    assert!(palette_labels(&root).is_empty());
     root.remove();
 }
 

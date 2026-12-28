@@ -251,6 +251,10 @@ pub async fn get_reference_snapshot(
 /// already stands past the reference. The trim past the reference then drops
 /// one author's deltas only, the ones that author's snapshot holds.
 ///
+/// A pending snapshot stays pending while an older one an open is served folds
+/// more deltas (`SRV-493`). An open is served the newest, and the relay may
+/// have dropped the deltas between the two.
+///
 /// A snapshot of a locked segment is the final one, and only another member
 /// confirms it (`SRV-118`). Its author's confirmation leaves it pending.
 ///
@@ -289,7 +293,12 @@ pub async fn confirm_snapshot(
              confirm_head_position = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $5 END,
              confirm_head_digest = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $6 END,
              confirm_blob = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $7 END
-         WHERE s.id = $1 AND s.document_id = $2 AND (
+         WHERE s.id = $1 AND s.document_id = $2 AND NOT (
+             s.status = 'pending' AND EXISTS (
+                 SELECT 1 FROM snapshots o
+                 WHERE o.document_id = s.document_id AND o.status <> 'pending'
+                   AND o.created_at < s.created_at AND o.covered_seq > s.covered_seq
+             )) AND (
              (s.author_pubkey <> $3 AND s.status <> 'confirmed')
              OR (s.author_pubkey = $3 AND s.status = 'pending' AND NOT EXISTS (
                  SELECT 1 FROM channel_documents c
@@ -397,6 +406,41 @@ pub async fn served_horizon(
     .fetch_one(pool)
     .await?;
     Ok(horizon.map(decode_seq).transpose()?.unwrap_or_default())
+}
+
+/// Whether the snapshot an open is served outlives its author or its
+/// confirmer, and `user` may seal the next one (`SRV-494`). They must write in
+/// the document, and hold it up to `held`, at or past what it folds in. A locked segment takes no new
+/// snapshot this way, for its author alone cannot make it served (`SRV-118`).
+pub async fn outlives_its_member(
+    pool: &PgPool,
+    document_id: &Id<Document>,
+    user: &Id<ambre_core::id::User>,
+    held: ambre_core::Seq<ambre_core::Relay>,
+) -> Result<bool, AppError> {
+    let outlives: bool = sqlx::query_scalar(concat!(
+        "WITH held AS ( \
+           SELECT m.user_id, m.role, u.signing_pubkey AS key \
+           FROM document_members m JOIN users u ON u.id = m.user_id \
+           WHERE m.document_id = ",
+        super::access_document!(),
+        " AND NOT m.pending), \
+         served AS ( \
+           SELECT author_pubkey, confirmer_pubkey, covered_seq FROM snapshots \
+           WHERE document_id = $1 AND status <> 'pending' ORDER BY created_at DESC LIMIT 1) \
+         SELECT EXISTS (SELECT 1 FROM served s WHERE s.covered_seq <= $3 \
+             AND (s.author_pubkey NOT IN (SELECT key FROM held WHERE key IS NOT NULL) \
+               OR s.confirmer_pubkey NOT IN (SELECT key FROM held WHERE key IS NOT NULL))) \
+           AND EXISTS (SELECT 1 FROM held WHERE user_id = $2 AND role IN ('owner', 'editor')) \
+           AND NOT EXISTS (SELECT 1 FROM channel_documents \
+             WHERE document_id = $1 AND horizon IS NOT NULL)"
+    ))
+    .bind(id_to_uuid(*document_id))
+    .bind(id_to_uuid(*user))
+    .bind(held.to_i64_saturating())
+    .fetch_one(pool)
+    .await?;
+    Ok(outlives)
 }
 
 /// Fetches a specific snapshot by id, scoped to its owning document.

@@ -311,6 +311,9 @@ impl ProseView {
     /// The host calls it before each input too, so a letter typed right
     /// after a press comes after the command (`PROSE-UI-502`).
     pub(super) fn take_asked(&mut self) {
+        // A press outside the open picker answers it, and what that press
+        // asked for comes after.
+        self.take_ref_pick();
         self.take_intent();
         self.take_format();
         self.take_band_pick();
@@ -355,6 +358,12 @@ impl ProseView {
             return;
         };
         self.annotations.format.set(None);
+        // The chrome drew the command from an older frame, and a chord asks
+        // nothing first. So the view says why, from the state it holds now.
+        if let Some(why) = self.state.place().why_off(id) {
+            self.notices.publish(ambre_chrome::commands::shown(&why));
+            return;
+        }
         if self.take_table_command(id) {
             return;
         }
@@ -533,16 +542,11 @@ impl ProseView {
             .with_untracked(|shown| *shown != bar)
         {
             self.annotations.toolbar.set(bar);
-            // The words the subtitle of the panel counts move with the
-            // selection, which moves the bar (`CHROME-241`).
-            let words = self.state.selected_words();
-            if self
-                .annotations
-                .selection_words
-                .with_untracked(|shown| *shown != words)
-            {
-                self.annotations.selection_words.set(words);
-            }
+        }
+        // The words the subtitle of the panel counts (`CHROME-241`).
+        let words = self.state.selected_words();
+        if self.annotations.selection_words.get_untracked() != words {
+            self.annotations.selection_words.set(words);
         }
         // The selection a pick of the panel copies into its write, so a
         // later caret move leaves the write where it was picked

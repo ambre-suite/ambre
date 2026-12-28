@@ -97,13 +97,12 @@ fn words_field(signals: ProseSignals, words: Words, on_write: Callback<TextValue
         ));
     };
     let shown = move || draft.get().unwrap_or_else(|| stored.get());
-    let on_key = move |ev: web_sys::KeyboardEvent| match ev.key().as_str() {
-        // Enter that ends a composition is the input method's own.
-        "Enter" if !ev.shift_key() && !ev.is_composing() => {
+    let on_key = move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
+        "Enter" if !ev.shift_key() => {
             ev.prevent_default();
             write();
         }
-        "Escape" if draft.with_untracked(Option::is_some) && !ev.is_composing() => {
+        "Escape" if draft.with_untracked(Option::is_some) => {
             // The key acts on the field alone, and closes no sheet.
             ev.stop_propagation();
             draft.set(None);

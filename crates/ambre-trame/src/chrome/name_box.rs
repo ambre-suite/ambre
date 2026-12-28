@@ -48,8 +48,8 @@ pub fn NameBox(
             s.update(Msg::Left);
         });
     };
-    let press = move |ev: web_sys::KeyboardEvent| match ev.key().as_str() {
-        "Enter" if !ev.is_composing() => {
+    let press = move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
+        "Enter" => {
             ev.prevent_default();
             enter();
         }

@@ -48,6 +48,8 @@ pub enum SlashCommand {
     Rule,
     PageBreak,
     Toc,
+    /// The picker of a cross reference, which the item opens.
+    Reference,
 }
 
 /// The item of the slash menu a command of the creation bar inserts, or
@@ -71,8 +73,8 @@ pub struct SlashItem {
     pub command: SlashCommand,
 }
 
-/// The twelve items, in the order the menu lists them.
-pub const ITEMS: [SlashItem; 12] = [
+/// The thirteen items, in the order the menu lists them.
+pub const ITEMS: [SlashItem; 13] = [
     SlashItem {
         label: ambre_commands::words!("Text"),
         command: SlashCommand::Paragraph,
@@ -121,6 +123,10 @@ pub const ITEMS: [SlashItem; 12] = [
         label: ambre_commands::words!("Table of contents"),
         command: SlashCommand::Toc,
     },
+    SlashItem {
+        label: crate::ui::commands::REFERENCE_ITEM,
+        command: SlashCommand::Reference,
+    },
 ];
 
 impl SlashCommand {
@@ -150,6 +156,7 @@ impl SlashCommand {
             },
             Self::Code => after(BlockInit::CodeBlock { lang: None }),
             Self::Rule => after(BlockInit::HRule),
+            Self::Reference => ProseCommand::ListRefTargets,
             Self::PageBreak => after(BlockInit::PageBreak),
             Self::Toc => ProseCommand::InsertToc {
                 parent_id: None,

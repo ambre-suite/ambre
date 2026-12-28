@@ -236,7 +236,7 @@ impl TrameState {
 
     /// `range`, which names its sheet, after the move `by`. `None` when the
     /// move leaves it as it is.
-    fn relocated_range(
+    pub(in crate::logic) fn relocated_range(
         &self,
         range: &FollowingRange,
         by: &Relocation<'_>,

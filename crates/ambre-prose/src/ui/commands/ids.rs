@@ -173,6 +173,10 @@ pub const FOOTNOTE_CALL: StaticKey<Commands> = StaticKey::<Commands>::new("prose
 /// Remove the note that holds the caret, and its number (`PROSE-UI-631`).
 pub const DELETE_FOOTNOTE: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.footnote.delete");
+/// Put a reference to a heading, a picture or a note at the caret, from its
+/// picker (`PROSE-UI-583`).
+pub const INSERT_REFERENCE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.insert.reference");
 /// The rows the page menu adds in a note.
 pub const NOTE_MENU: [StaticKey<Commands>; 2] = [FOOTNOTE_CALL, DELETE_FOOTNOTE];
 
@@ -379,6 +383,7 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
         || mark_key(id).is_some()
         || paragraph_align(id).is_some()
         || super::headings::heading_level(id).is_some()
+        || super::blocks::move_step(id).is_some()
 }
 
 /// The commands that change no document: the page of a reader keeps these

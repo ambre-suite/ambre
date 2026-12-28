@@ -62,7 +62,11 @@ impl ProseState {
         let defaults = document::read_defaults(&self.doc, &self.roots);
         let tree = document::blocks(&self.doc);
         let style = EffectiveStyle::resolve(&defaults, &tree, id, ambre_core::Weight::Regular);
-        let (text, marks) = marked_text(&document::get_block_text(&self.doc, id), &defaults.styles);
+        let (text, marks) = marked_text(
+            &document::get_block_text(&self.doc, id),
+            &defaults.styles,
+            &|_| None,
+        );
         let byte =
             |at: Pos<DocChar>| ambre_core::char_to_byte(&text, at.as_axis::<ambre_core::Char>());
         let span = typeset.span();

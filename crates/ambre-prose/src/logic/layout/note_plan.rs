@@ -4,6 +4,7 @@
 use crate::logic::Roots;
 use crate::logic::layout::measure::{BlockLine, EffectiveStyle, Measurer};
 use crate::logic::layout::place::{CallSpot, NoteCall};
+use crate::logic::layout::ref_texts::RefTexts;
 use crate::logic::layout::run::ShapedRun;
 use crate::message::{DocChar, FootnoteCall, ParagraphStyle};
 use crate::{logic::document, logic::document::note};
@@ -83,7 +84,11 @@ impl NotePlan {
     /// What the plan of `document` would be read from, without shaping a
     /// note, and the calls the same walk met. It is the half a reflow runs on
     /// every edit it takes (`PROSE-035`).
-    pub(crate) fn key_of(document: &LoroDoc, roots: &Roots) -> (Vec<NoteKey>, note::Calls) {
+    pub(crate) fn key_of(
+        document: &LoroDoc,
+        roots: &Roots,
+        refs: &RefTexts,
+    ) -> (Vec<NoteKey>, note::Calls) {
         // A document with no tree holds no call, and reading one would mint
         // the tree (`PROSE-079`).
         if document::blocks_read(document, roots).is_none() {
@@ -96,10 +101,12 @@ impl NotePlan {
         let key = ordinals
             .into_iter()
             .map(|(id, ordinal)| {
+                let block = note::block(document, roots, &id);
+                let shown = |value: &str| Some(refs.shown(document, roots, block?, value));
                 let (text, marks) = note::body(document, roots, &id)
-                    .map(|body| crate::logic::layout::measure::marked_text(&body, &sheet))
+                    .map(|body| crate::logic::layout::measure::marked_text(&body, &sheet, &shown))
                     .unwrap_or_default();
-                let style = note::block(document, roots, &id).map(|block| {
+                let style = block.map(|block| {
                     EffectiveStyle::resolve(&defaults, &tree, &block, ambre_core::Weight::Regular)
                 });
                 NoteKey {
@@ -120,9 +127,10 @@ impl NotePlan {
         measurer: &mut Measurer,
         document: &LoroDoc,
         roots: &Roots,
+        refs: &RefTexts,
         content_width: Px<Doc>,
     ) -> Self {
-        let (key, calls) = Self::key_of(document, roots);
+        let (key, calls) = Self::key_of(document, roots, refs);
         if key.is_empty() {
             return Self::default();
         }

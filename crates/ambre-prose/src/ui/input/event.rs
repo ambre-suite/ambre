@@ -52,6 +52,9 @@ pub enum ProseInput {
     /// A press of the size picker of a table. It takes the input path, so
     /// the letters typed after it wait for the first cell (`PROSE-UI-500`).
     TablePick(crate::ui::table_picker::TablePick),
+    /// A press of the picker of a cross reference. It writes at the caret, so
+    /// it waits its turn.
+    RefPick(crate::ui::references::RefPick),
     /// A formatting id a control, a menu or the palette left. It resolves at
     /// the caret once its turn comes (`PROSE-UI-502`).
     Format(ambre_core::StaticKey<ambre_core::Commands>),
@@ -111,6 +114,7 @@ impl std::fmt::Debug for ProseInput {
                 .finish(),
             Self::SlashPick(choice) => f.debug_tuple("SlashPick").field(choice).finish(),
             Self::TablePick(pick) => f.debug_tuple("TablePick").field(pick).finish(),
+            Self::RefPick(pick) => f.debug_tuple("RefPick").field(pick).finish(),
             Self::Format(id) => f.debug_tuple("Format").field(id).finish(),
             Self::Heading(heading) => f.debug_tuple("Heading").field(heading).finish(),
             Self::Band(pick) => f.debug_tuple("Band").field(pick).finish(),

@@ -1126,6 +1126,8 @@ async fn drag_tool(page: &Page, tool: &str, a: (f64, f64), b: (f64, f64)) {
     page.focus_canvas().await;
     page.browser.perform(json!([key(tool)])).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
+    // The bar of the last selection may still cover the start of the drag.
+    crate::toile::tests::wait_bare(page, (ox + a.0, oy + a.1)).await;
     page.browser
         .perform(json!([drag((ox + a.0, oy + a.1), (ox + b.0, oy + b.1), 8)]))
         .await;
@@ -1261,8 +1263,9 @@ async fn seed_toile(page: &Page) {
 
     // The arrow leaves the right side of `Discovery` for the left side
     // of `First trial`, as the mockup draws it. The connector tool takes
-    // `A` (`CHROME-292`). Each end lies inside its shape.
-    let from = on_screen(page, (dx + dw - 3.0, dy + dh / 4.0)).await;
+    // `A` (`CHROME-292`). Each end lies inside its shape, by the dot of its
+    // side: elsewhere an end holds on to the edge under the pointer.
+    let from = on_screen(page, (dx + dw - 3.0, dy + dh / 2.0)).await;
     let (_, ey) = FIRST_TRIAL.centre();
     let to = on_screen(page, (FIRST_TRIAL.corner.0 + 6.0, ey)).await;
     let middle = on_screen(

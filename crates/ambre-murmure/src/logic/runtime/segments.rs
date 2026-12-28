@@ -27,7 +27,7 @@ pub(super) type Refused = HashMap<Id<Document>, Vec<ambre_core::Payload<ambre_co
 impl<D> Runtime<D> {
     /// Ask the Sync worker to close the active segment of `channel_id` once
     /// a send filled it. The engine asks once, until an answer.
-    pub(crate) fn close_if_full(&mut self, channel_id: Id<Channel>, now: Instant<Authored>) {
+    pub(crate) fn close_if_full(&mut self, channel_id: Id<Channel>) {
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;
         };
@@ -35,7 +35,7 @@ impl<D> Runtime<D> {
             return;
         };
         let meta = channel.meta_id();
-        self.closing_segments.insert(channel_id, now);
+        self.closing_segments.insert(channel_id);
         // A close that failed may still have registered its successor, so a
         // second ask names the same one (`SYNC-164`). The first ask mints a
         // fresh identifier.
@@ -74,15 +74,15 @@ impl<D> Runtime<D> {
         active: Id<Segment>,
         successor: crate::Successor,
     ) {
-        let Some(now) = self.closing_segments.remove(&channel_id) else {
+        if !self.closing_segments.remove(&channel_id) {
             return;
-        };
+        }
         self.close_successors.remove(&channel_id);
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;
         };
         let meta_id = channel.meta_id();
-        let closed = match channel.close_into(closing, active, successor, now) {
+        let closed = match channel.close_into(closing, active, successor) {
             Ok(closed) => closed,
             Err(error) => {
                 channel.close_refused();
@@ -176,6 +176,8 @@ impl<D> Runtime<D> {
                 expires_in,
             } => channel.lease_granted(segment, lease, horizon, expires_in),
             LeaseAnswer::Deferred { retry_in } => channel.lease_deferred(segment, retry_in),
+            // The member who finalized it left before `meta` said so.
+            LeaseAnswer::Final => self.segment_finalized(channel_id, segment),
         }
     }
 
@@ -190,6 +192,9 @@ impl<D> Runtime<D> {
             Ok(Some(meta)) => meta,
             Ok(None) => return,
             Err(error) => {
+                // An answer can come before this client's identity on `meta`,
+                // and nobody else would ask: the lease is asked again.
+                channel.finalize_failed(segment);
                 tracing::warn!("Logic: final mark of {segment} on {channel_id} refused: {error}");
                 return;
             }
@@ -582,19 +587,33 @@ impl<D> Runtime<D> {
     }
 
     /// Forget the replays a channel still owed, when it leaves memory before
-    /// its next tick.
+    /// its next tick, and tell the user (`MURMURE-955`).
     pub(crate) fn drop_replays(&mut self, channel_id: Id<Channel>) {
         let owed = self.owed_replays.remove(&channel_id).into_iter().flatten();
+        let owed = owed.map(|replay| replay.segment.document_id());
         let capped = self
             .capped_replays
             .remove(&channel_id)
             .into_iter()
-            .flatten();
-        let locked = self.locked_deltas.remove(&channel_id);
-        let lost = owed.chain(capped).count() + locked.map_or(0, |held| held.len());
-        if lost > 0 {
-            tracing::warn!("Logic: {lost} refused changes of {channel_id} closed unreplayed");
-        }
+            .flatten()
+            .map(|replay| replay.segment.document_id());
+        let locked = self.locked_deltas.remove(&channel_id).into_iter().flatten();
+        let lost: Vec<Id<Document>> = locked
+            .map(|(document_id, _)| document_id)
+            .chain(owed)
+            .chain(capped)
+            .collect();
+        let Some(&document_id) = lost.first() else {
+            return;
+        };
+        tracing::warn!(
+            "Logic: {} refused changes of {channel_id} closed unreplayed",
+            lost.len()
+        );
+        self.emit(UiEvent::SyncWarning {
+            document_id,
+            code: ambre_bus::sync_warning::SyncWarningCode::MessageNotSent,
+        });
     }
 
     /// The relay linked `amendments` to the locked `segment` (`SRV-201`).

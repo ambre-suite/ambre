@@ -15,7 +15,7 @@ use ambre_core::{DeltaBytes, LoroPayloadRef, Payload, Relay, Seq, SnapshotBytes}
 use loro::LoroDoc;
 
 use crate::logic::channel::{ChannelState, live_segments};
-use crate::logic::delta::{self, Arrival, Kept, Refusal, Signer};
+use crate::logic::delta::{self, Arrival, Kept, LeftOut, Refusal, Signer};
 use crate::logic::document::schema::{self, DocumentKind};
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::{Order, Sequence};
@@ -53,6 +53,8 @@ pub struct OpeningChannel {
     /// delta keeps its signer, so the admission checks its PeerID
     /// (`AUTHOR-037`).
     meta_kept: Vec<Kept>,
+    /// The deltas `meta` opened without.
+    meta_left: Vec<LeftOut>,
     /// `meta` once admitted. `None` while its bytes are still arriving.
     meta: Option<LoroDoc>,
     /// The live segments `meta` named that are not ready yet.
@@ -60,6 +62,8 @@ pub struct OpeningChannel {
     /// The closing segment `meta` named, the one live segment the channel
     /// can open without.
     closing: Option<Id<Document>>,
+    /// A live segment the relay holds nothing of.
+    blank: Option<Id<Document>>,
     /// What the relay numbered of each segment so far, handed to the channel
     /// once it opens.
     sequences: HashMap<Id<Document>, Sequence>,
@@ -74,9 +78,11 @@ impl OpeningChannel {
             meta_id,
             payloads: HashMap::new(),
             meta_kept: Vec::new(),
+            meta_left: Vec::new(),
             meta: None,
             awaiting: HashSet::new(),
             closing: None,
+            blank: None,
             sequences: HashMap::new(),
         }
     }
@@ -275,16 +281,32 @@ impl OpeningChannel {
             (self.meta_id, meta),
             std::mem::take(&mut self.payloads),
             std::mem::take(&mut self.sequences),
+            self.blank,
         )?;
         Ok(Opening::Open(Box::new(state)))
+    }
+
+    /// Note that the relay holds nothing of the segment `document_id`. This
+    /// client may write, so it founds the segment when it is the active one
+    /// (`MURMURE-956`).
+    pub(crate) fn note_blank(&mut self, document_id: Id<Document>) {
+        self.blank = Some(document_id);
+    }
+
+    /// The deltas `meta` opened without. Empty once read.
+    pub(crate) fn take_meta_left(&mut self) -> Vec<LeftOut> {
+        std::mem::take(&mut self.meta_left)
     }
 
     fn meta_ready(&mut self) -> Result<Opening, MurmureError> {
         let meta_id = self.meta_id;
         let kept = &self.meta_kept;
+        let mut left = Vec::new();
         let meta = schema::admit_with(DocumentKind::Meta, self.channel_id, meta_id, |doc| {
-            delta::import_kept(doc, kept, meta_id, delta::Binary::Meta)
+            left = delta::import_kept(doc, kept, meta_id, delta::Binary::Meta)?;
+            Ok(())
         })?;
+        self.meta_left = left;
         let live = live_segments(&meta, self.channel_id)?;
         let segments: Vec<Id<Segment>> = [Some(live.active), live.closing]
             .into_iter()

@@ -219,6 +219,31 @@ impl<D> Runtime<D> {
         });
     }
 
+    /// The relay holds nothing of `document_id`. A segment a member created
+    /// and never wrote is founded here, by a member who may write
+    /// (`MURMURE-956`). It comes ahead of the ready of the document.
+    ///
+    /// The identity of the segment is in already. Without it the founding
+    /// waits for the next open: a segment written again under a late identity
+    /// would lose what arrived between.
+    pub fn channel_document_blank(&mut self, document_id: Id<Document>) {
+        let writes = |meta: Id<Meta>| {
+            let role = self.meta_roles.get(&meta.document_id());
+            role.is_some_and(|role| role.can_write_document())
+        };
+        let mut openings = self.opening.values_mut().flatten();
+        if let Some(opening) = openings.find(|o| o.expects(document_id) && writes(o.meta_id())) {
+            if self.murmure_identities.contains_key(&document_id) {
+                opening.note_blank(document_id);
+            }
+            return;
+        }
+        let mut channels = self.channels.values_mut();
+        if let Some(channel) = channels.find(|c| c.holds(document_id) && writes(c.meta_id())) {
+            channel.note_blank_successor(document_id);
+        }
+    }
+
     /// A document of a channel has all its bytes, and `role` is this
     /// client's role on it. Returns `false` when no channel, open or
     /// opening, asked for it.
@@ -255,7 +280,16 @@ impl<D> Runtime<D> {
                             }
                             _ => None,
                         };
+                        let founding = channel.take_founding();
                         self.emit(UiEvent::Channel { channel_id, event });
+                        self.tell_cut(channel_id);
+                        if let Some(payload) = founding {
+                            self.ask(SyncCommand::SendUpdate {
+                                document_id,
+                                payload,
+                                summary: None,
+                            });
+                        }
                         if let Some(segment) = empty {
                             self.open_before(channel_id, segment);
                         }
@@ -294,6 +328,8 @@ impl<D> Runtime<D> {
         };
         let asked = opening.document_ids();
         let result = opening.ready(document_id);
+        let left = opening.take_meta_left();
+        self.leave_out(document_id, &left);
         self.advance_opening(channel_id, asked, result);
         true
     }
@@ -351,6 +387,8 @@ impl<D> Runtime<D> {
                     channel_id,
                     event: MurmureEvent::Named { name: state.name() },
                 });
+                // No event below finds the channel in the table yet.
+                self.tell_order(&state);
                 // A closing segment the channel opened without shows as a
                 // band, and its session ends.
                 if let Some(event) = state.take_closing_band() {
@@ -381,13 +419,21 @@ impl<D> Runtime<D> {
                     }
                 }
                 let documents = state.document_ids();
+                let founded = state
+                    .founds_active()
+                    .then(|| state.active_id().document_id());
                 self.channels.insert(channel_id, *state);
+                self.tell_cut(channel_id);
                 self.reseal_stale_name(channel_id);
                 self.show_channel_members(channel_id);
                 self.settle_reopen(channel_id);
                 // Each identity landed while the channel was opening.
                 for document_id in documents {
                     self.settle_murmure_session(document_id);
+                }
+                // Its ready came already, so nothing else sends it.
+                if let Some(document_id) = founded {
+                    self.flush_unsent(document_id);
                 }
                 self.open_amendments(channel_id);
                 self.open_threads(channel_id);

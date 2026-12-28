@@ -109,6 +109,7 @@ impl TrameState {
         self.move_cells(by, from_index, lines, &mut writes);
         self.move_marks(by, lines, &mut writes);
         self.move_names(by, lines, &mut writes);
+        self.move_chart_ranges(by, lines, &mut writes);
         writes.apply();
         self.move_threads(by);
     }

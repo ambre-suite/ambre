@@ -117,7 +117,11 @@ pub fn ActionButton(
 ) -> impl IntoView {
     let id = command.id;
     let tip = crate::CommandTip::of(command);
-    let tip = Signal::derive(move || tip.clone().titled(counted.and_then(|title| title.run(id))));
+    let access = crate::PageAccess::here();
+    let tip = Signal::derive(move || {
+        let counted = counted.and_then(|title| title.run(id));
+        tip.clone().titled(counted).off(access.why_off(id))
+    });
     let icon = icon_of(command);
     let (face, classes) = match icon {
         Some(_) => (face, face.classes()),
@@ -125,7 +129,10 @@ pub fn ActionButton(
     };
     let words = (face == ActionFace::Text).then(|| face_words(command, label, &crate::language()));
     let glyph = icon.unwrap_or(icondata::LuCircleDot);
-    let availability = availability.unwrap_or_else(|| Signal::stored(Availability::Enabled));
+    let availability = Signal::derive(move || match access.why_off(id) {
+        Some(_) => Availability::Disabled,
+        None => availability.map_or(Availability::Enabled, |own| own.get()),
+    });
     view! {
         <crate::IconButton
             icon=glyph

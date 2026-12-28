@@ -304,11 +304,15 @@ impl ChannelState {
         let rules = Rules::Amendments {
             segment: segment_doc,
         };
+        let mut left = Vec::new();
         let doc = schema::admit_with(
             DocumentKind::Amendments,
             self.channel_id,
             document_id,
-            |doc| delta::import_arrivals(doc, pending.arrivals, document_id, rules),
+            |doc| {
+                left = delta::import_arrivals(doc, pending.arrivals, document_id, rules)?;
+                Ok(())
+            },
         )?;
         let named = schema::string(
             &crate::logic::document::schema::header(&doc),
@@ -323,6 +327,7 @@ impl ChannelState {
             held.session = Some(Session::adopt(&held.doc, peer, entry)?);
         }
         self.amendments.insert(segment, held);
+        self.note_cut(document_id, &left);
         let messages = self.read_segment(segment).unwrap_or_default();
         Ok(MurmureEvent::Messages { segment, messages })
     }

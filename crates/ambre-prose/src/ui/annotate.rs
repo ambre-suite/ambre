@@ -498,6 +498,7 @@ impl ProseUiState {
         // resolves to one of its two edges (`PROSE-UI-084`).
         let at = self.doc_of_hit(block, offset).to_usize();
         self.cross_refs
+            .list
             .iter()
             .find(|r| {
                 r.block_id == block && (at == r.offset.to_usize() || at == r.offset.to_usize() + 1)
@@ -636,6 +637,7 @@ impl ProseUiState {
                 comment_id,
                 reply_id,
                 new_text: text,
+                now,
             },
             AnnotationIntent::DecideAll(verdict) => {
                 self.hovered = None;

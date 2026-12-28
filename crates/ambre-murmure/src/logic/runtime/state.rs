@@ -8,6 +8,8 @@
 use super::{
     Effect, StoreWrite, UiEvent, calls, channels, removals, spaces, threads, unopened, vouching,
 };
+use crate::ChannelState;
+use crate::message::MurmureEvent;
 use ambre_bus::{Request, RestCommand, Role, Seq, SyncCommand};
 use ambre_core::id::{Call, Channel, Document, Id, Segment, Space, User};
 use ambre_crdt::ledger::SeqLedger;
@@ -73,10 +75,9 @@ pub struct Runtime<D> {
     /// whose `meta` it cannot write keeps its listed hint. Dropped with the
     /// channel, and cleared on logout.
     pub(super) meta_roles: HashMap<Id<Document>, Role>,
-    /// The close each open channel asked of the Sync worker, with the time
-    /// of the send that filled its segment (the Murmure segments spec).
-    /// Removed on the answer, and with the channel.
-    pub(super) closing_segments: HashMap<Id<Channel>, ambre_bus::Instant<ambre_bus::Authored>>,
+    /// The open channels whose close the Sync worker was asked for (the
+    /// Murmure segments spec). Removed on the answer, and with the channel.
+    pub(super) closing_segments: HashSet<Id<Channel>>,
     /// The successor each channel's close names, kept across a failed close
     /// so the next ask registers the one already created. Removed once the
     /// relay answers, and with the channel.
@@ -211,7 +212,7 @@ impl<D> Runtime<D> {
             listed_channels: unopened::ListedChannels::default(),
             homes: HashMap::new(),
             meta_roles: HashMap::new(),
-            closing_segments: HashMap::new(),
+            closing_segments: HashSet::new(),
             close_successors: HashMap::new(),
             owed_replays: HashMap::new(),
             locked_deltas: HashMap::new(),
@@ -316,10 +317,30 @@ impl<D> Runtime<D> {
         self.unvouched.borrow_mut().clear();
     }
 
-    /// Owe the view `event`.
+    /// Owe the view `event`. The order of the segments goes before the
+    /// messages it places (`MURMURE-958`).
     pub(super) fn emit(&self, event: UiEvent<D>) {
+        if let UiEvent::Channel {
+            channel_id,
+            event: MurmureEvent::Messages { .. } | MurmureEvent::Unreadable { .. },
+        } = &event
+            && let Some(channel) = self.channels.get(channel_id)
+        {
+            self.tell_order(channel);
+        }
         let event = self.name_first_reply(self.vouch_threads(event));
         self.owe(Effect::Ui(event));
+    }
+
+    /// Owe the view the order of the segments of `channel`, when it does not
+    /// know it yet (`MURMURE-958`).
+    pub(super) fn tell_order(&self, channel: &ChannelState) {
+        if let Some(segments) = channel.order_to_tell() {
+            self.owe(Effect::Ui(UiEvent::Channel {
+                channel_id: channel.channel_id(),
+                event: MurmureEvent::SegmentOrder { segments },
+            }));
+        }
     }
 
     /// Owe the Sync worker `command`.

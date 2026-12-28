@@ -2,7 +2,6 @@ use super::*;
 
 /// The quarantine bounds as the tests count updates.
 const QUARANTINE_LIMIT: usize = crate::QUARANTINE_LIMIT.get() as usize;
-const QUARANTINE_ALERT: usize = crate::QUARANTINE_ALERT.get() as usize;
 use crate::http::scripted::{Scripted, session};
 use ambre_core::{Ms, TimeSpan};
 use ambre_protocol::SeqUpdate;
@@ -950,6 +949,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(segment),
         covered_seq: Seq::<Relay>::ZERO,
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Murmure,
@@ -1224,6 +1224,12 @@ pub(super) fn setup() -> (
     (state, rx, document_id, doc_key, signing_key, known_snapshot)
 }
 
+/// The `n`-th number past a missing one: the relay sent 2 and later, and 1
+/// never came. So an update whose parent is unknown waits.
+fn past_a_hole(n: u64) -> Seq<Relay> {
+    Seq::<Relay>::new(n + 1)
+}
+
 fn make_update(
     document_id: Id<Document>,
     snapshot_id: Id<Snapshot>,
@@ -1334,6 +1340,7 @@ fn an_open_walks_the_chain_to_a_snapshot_older_than_the_cache() {
         snapshot_payload: Some(started(blob, &sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(3),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -1724,7 +1731,7 @@ fn update_with_unknown_snapshot_quarantined() {
         &sk,
     );
 
-    state.receive_update(Seq::<Relay>::new(1), update);
+    state.receive_update(past_a_hole(1), update);
 
     assert!(drain(&rx).is_empty(), "nothing should be delivered yet");
     assert_eq!(state.documents[&doc].quarantine_len().get(), 1);
@@ -1736,11 +1743,11 @@ fn quarantine_released_in_clock_order() {
     let parent = Id::<Snapshot>::mint();
     // Arrive out of clock order: clock 5 then clock 2.
     state.receive_update(
-        Seq::<Relay>::new(1),
+        past_a_hole(1),
         make_update(doc, parent, Seq::<DeltaAuthor>::new(5), b"five", &key, &sk),
     );
     state.receive_update(
-        Seq::<Relay>::new(2),
+        past_a_hole(2),
         make_update(doc, parent, Seq::<DeltaAuthor>::new(2), b"two", &key, &sk),
     );
     assert!(drain(&rx).is_empty());
@@ -1776,11 +1783,11 @@ fn a_murmure_document_takes_the_quarantine_and_the_delta_order() {
     );
     let parent = Id::<Snapshot>::mint();
     state.receive_update(
-        Seq::<Relay>::new(1),
+        past_a_hole(1),
         make_update(doc, parent, Seq::<DeltaAuthor>::new(5), b"five", &key, &sk),
     );
     state.receive_update(
-        Seq::<Relay>::new(2),
+        past_a_hole(2),
         make_update(doc, parent, Seq::<DeltaAuthor>::new(2), b"two", &key, &sk),
     );
     assert!(drain(&rx).is_empty(), "an unknown parent holds both");
@@ -1804,7 +1811,7 @@ fn quarantine_overflow_drops_oldest_and_warns() {
     let parent = Id::<Snapshot>::mint();
     for clock in 1..=(QUARANTINE_LIMIT as u64) {
         state.receive_update(
-            Seq::<Relay>::new(clock),
+            past_a_hole(clock),
             make_update(doc, parent, Seq::<DeltaAuthor>::new(clock), b"x", &key, &sk),
         );
     }
@@ -1830,7 +1837,7 @@ fn a_quarantine_past_its_bytes_drops_the_oldest() {
     for clock in 1..=3u64 {
         let mut update = make_update(doc, parent, Seq::<DeltaAuthor>::new(clock), b"x", &key, &sk);
         update.ciphertext = Payload::new(vec![0; 12 * 1024 * 1024]);
-        state.receive_update(Seq::<Relay>::new(clock), update);
+        state.receive_update(past_a_hole(clock), update);
     }
     let warnings = drain(&rx)
         .into_iter()
@@ -1855,7 +1862,7 @@ fn a_quarantine_at_its_bytes_keeps_every_entry() {
     let mut receive = |clock: u64, bytes: usize| {
         let mut update = make_update(doc, parent, Seq::<DeltaAuthor>::new(clock), b"x", &key, &sk);
         update.ciphertext = Payload::new(vec![0; bytes]);
-        state.receive_update(Seq::<Relay>::new(clock), update);
+        state.receive_update(past_a_hole(clock), update);
     };
     receive(1, 16 * 1024 * 1024);
     receive(2, 16 * 1024 * 1024);
@@ -1935,7 +1942,7 @@ fn a_quarantine_overflow_drops_the_lowest_clock() {
     for (i, clock) in clocks.enumerate() {
         let parent = parents[i % 2];
         state.receive_update(
-            Seq::<Relay>::new(i as u64 + 1),
+            past_a_hole(i as u64 + 1),
             make_update(doc, parent, Seq::<DeltaAuthor>::new(clock), b"x", &key, &sk),
         );
     }
@@ -1976,6 +1983,7 @@ fn an_edit_buffered_before_the_session_waits_for_the_replay() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::mint(),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2005,6 +2013,7 @@ fn ready(document_id: Id<Document>, doc_key: DocumentKey, doc_type: DocType) -> 
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(document_id),
         covered_seq: Seq::<Relay>::ZERO,
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type,
@@ -2015,6 +2024,55 @@ fn ready(document_id: Id<Document>, doc_key: DocumentKey, doc_type: DocType) -> 
         links: Vec::new(),
         writers: Default::default(),
         departed: None,
+    }
+}
+
+/// Holds `SYNC-408`. Logic hears that the relay holds nothing of a document
+/// when the relay said so twice: no snapshot, then an empty replay. An answer
+/// that never came, or a delta this client refuses, is not nothing. A later
+/// empty replay says nothing either.
+#[test]
+fn a_document_the_relay_holds_nothing_of_is_told_blank_once() {
+    use crate::document::SnapshotAnswer::{Absent, Unproven};
+    for (said, refused, blank) in [(Absent, false, 1), (Unproven, false, 0), (Absent, true, 0)] {
+        let (mut state, rx, doc, key, sk, snap) = setup();
+        let (ws_tx, _ws_rx) = ambre_bus::conduit::unbounded();
+        state.set_mock_ws(ws_tx);
+        let mut event = ready(doc, key, DocType::Murmure);
+        if let SyncEvent::OpenDocumentReady { answer, .. } = &mut event {
+            *answer = said;
+        }
+        state.handle_sync_event(event);
+        let updates = if refused {
+            let other = DocumentKey::generate();
+            let update = make_update(doc, snap, Seq::<DeltaAuthor>::new(1), b"x", &other, &sk);
+            vec![ambre_protocol::SeqUpdate {
+                seq: Seq::<Relay>::new(1),
+                update,
+            }]
+        } else {
+            Vec::new()
+        };
+        for updates in [updates, Vec::new()] {
+            state.handle_ws_message(WsServerMsg::MissingUpdates {
+                document_id: doc,
+                updates,
+            });
+        }
+        let told: Vec<bool> = drain(&rx)
+            .iter()
+            .filter_map(|event| match event {
+                LogicEvent::DocumentBlank { .. } => Some(true),
+                LogicEvent::DocumentReady { .. } => Some(false),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            told.iter().filter(|b| **b).count(),
+            blank,
+            "{said:?} {refused}"
+        );
+        assert_eq!(told.last(), Some(&false), "the ready comes last");
     }
 }
 
@@ -2114,6 +2172,7 @@ fn open_document_ready_gates_request_missing_on_covered_seq() {
         snapshot_payload: Some(started(blob, &_sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(1500),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2157,6 +2216,7 @@ fn open_document_ready_without_snapshot_requests_full_history() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2530,6 +2590,7 @@ fn a_start_blob_signed_by_another_author_is_refused() {
             snapshot_payload: Some(started(blob, &author)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -2573,6 +2634,7 @@ fn open_document_ready_deferred_to_initial_replay() {
         snapshot_payload: Some(started(blob, &sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2641,6 +2703,7 @@ fn a_held_snapshot_is_checked_once_the_replay_is_done() {
         )),
         snapshot_id: reference,
         covered_seq: Seq::<Relay>::new(3),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: Some(HeldSnapshot {
             snapshot_id: held,
             covered_seq: Seq::<Relay>::new(9),
@@ -2727,6 +2790,7 @@ fn a_snapshot_whose_sealed_identifier_differs_is_refused() {
         snapshot_payload: Some(started(swapped(3), &sk)),
         snapshot_id: asked,
         covered_seq: Seq::<Relay>::new(3),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: Some(HeldSnapshot {
             snapshot_id: asked,
             covered_seq: Seq::<Relay>::new(9),
@@ -2828,6 +2892,7 @@ fn a_snapshot_whose_sealed_horizon_differs_is_refused() {
             snapshot_payload: Some(started(sealed(start), &sk)),
             snapshot_id: start,
             covered_seq: Seq::<Relay>::new(covered),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: Some(HeldSnapshot {
                 snapshot_id: held,
                 covered_seq: Seq::<Relay>::new(covered),
@@ -2892,6 +2957,7 @@ fn open_document_ready_immediate_without_replay() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2935,6 +3001,7 @@ fn document_ready_carries_the_role_on_both_paths() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2965,6 +3032,7 @@ fn document_ready_carries_the_role_on_both_paths() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -3023,7 +3091,7 @@ fn an_announced_snapshot_releases_nothing_until_fetched() {
     let (mut state, rx, doc, key, sk, _snap) = setup();
     let announced = Id::<Snapshot>::mint();
     state.receive_update(
-        Seq::<Relay>::new(1),
+        past_a_hole(1),
         make_update(
             doc,
             announced,
@@ -3440,42 +3508,6 @@ fn a_snapshot_that_does_not_open_stays_unknown() {
     assert!(!state.documents[&doc].known_snapshots.contains(&announced));
 }
 
-/// `SYNC-031`: a gap that stays past the threshold once one snapshot
-/// arrives asks no second time.
-#[test]
-fn a_gap_still_past_the_threshold_asks_once() {
-    let (mut state, _rx, doc, key, sk, _snap) = setup();
-    let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
-    state.set_mock_ws(ws_tx);
-    let (first, second) = (Id::<Snapshot>::mint(), Id::<Snapshot>::mint());
-    let mut seq = 0;
-    let mut arrive = |state: &mut SyncState, parent, clock| {
-        seq += 1;
-        let update = make_update(doc, parent, Seq::<DeltaAuthor>::new(clock), b"x", &key, &sk);
-        state.receive_update(Seq::<Relay>::new(seq), update);
-    };
-    arrive(&mut state, first, 1);
-    for clock in 2..=(QUARANTINE_ALERT as u64 + 1) {
-        arrive(&mut state, second, clock);
-    }
-    state.snapshot_known(doc, first);
-    assert_eq!(
-        state.documents[&doc].quarantine_len().get() as usize,
-        QUARANTINE_ALERT
-    );
-    assert_eq!(
-        state.documents[&doc].gap_requested,
-        GapRequest::Asked,
-        "a quarantine still at the threshold keeps its ask"
-    );
-    arrive(&mut state, second, QUARANTINE_ALERT as u64 + 2);
-    let asks = drain_ws(&ws_rx)
-        .iter()
-        .filter(|m| matches!(m, WsClientMsg::RequestMissing { .. }))
-        .count();
-    assert_eq!(asks, 1, "the gap was asked for again");
-}
-
 /// `SYNC-128`: a payment that cannot start leaves the debt owed, so the
 /// next edit pays it.
 #[test]
@@ -3499,7 +3531,11 @@ fn a_reconnect_subscribes_again_and_asks_after_the_last_number() {
     let (mut state, _rx, doc, _key, _sk, _snap) = setup();
     let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
     state.set_mock_ws(ws_tx);
-    state.documents.get_mut(&doc).expect("open").last_seq = Seq::<Relay>::new(7);
+    state
+        .documents
+        .get_mut(&doc)
+        .expect("open")
+        .start_at(Seq::<Relay>::new(7));
     state.handle_reconnect(doc);
     let sent = drain_ws(&ws_rx);
     assert!(
@@ -3528,41 +3564,74 @@ fn a_hold_cause_prints_what_the_warning_reads() {
     assert_eq!(failed.to_string(), "sequencing failed 5 times");
 }
 
-/// The quarantine asks for the missing history once per gap, however many
-/// arrivals follow past the threshold (`SYNC-031`).
+/// `SYNC-031`: an update held behind a missing number asks for the history
+/// from that number on, once, however many arrive behind it. The next hole
+/// asks again, and a hole that holds nothing back asks for nothing.
 #[test]
 fn the_quarantine_asks_once_per_gap() {
-    let (mut state, _rx, doc, key, sk, _snap) = setup();
+    let (mut state, rx, doc, key, sk, known) = setup();
     let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
     state.set_mock_ws(ws_tx);
-    let parent = Id::<Snapshot>::mint();
-    let asks = |rx: &ambre_bus::conduit::Receiver<Payload<ambre_protocol::WireFrame>>| {
-        drain_ws(rx)
-            .iter()
-            .filter(|m| matches!(m, WsClientMsg::RequestMissing { .. }))
-            .count()
+    let arrive = |state: &mut SyncState, seq: u64, parent| {
+        let update = make_update(doc, parent, Seq::<DeltaAuthor>::new(seq), b"x", &key, &sk);
+        state.receive_update(Seq::<Relay>::new(seq), update);
     };
-    for clock in 1..=(QUARANTINE_ALERT as u64 + 50) {
-        if clock == QUARANTINE_ALERT as u64 {
-            assert_eq!(asks(&ws_rx), 0, "nothing asked below the threshold");
-        }
-        state.receive_update(
-            Seq::<Relay>::new(clock),
-            make_update(doc, parent, Seq::<DeltaAuthor>::new(clock), b"x", &key, &sk),
-        );
-    }
-    assert_eq!(asks(&ws_rx), 1, "one request for the gap");
-    // The gap closes; the next one asks again.
-    state.snapshot_known(doc, parent);
-    let other = Id::<Snapshot>::mint();
-    // The relay numbers every delta once, so the next gap takes new numbers.
-    let first = QUARANTINE_ALERT as u64 + 50;
+    let asked = || -> Vec<u64> {
+        drain_ws(&ws_rx)
+            .iter()
+            .filter_map(|m| match m {
+                WsClientMsg::RequestMissing { after_seq, .. } => Some(after_seq.get()),
+                _ => None,
+            })
+            .collect()
+    };
+    arrive(&mut state, 1, Id::<Snapshot>::mint());
+    assert!(asked().is_empty(), "no number is missing below it");
+    arrive(&mut state, 3, known);
+    assert!(asked().is_empty(), "a known parent waits for nothing");
+    arrive(&mut state, 4, Id::<Snapshot>::mint());
+    arrive(&mut state, 5, Id::<Snapshot>::mint());
+    assert_eq!(asked(), [1], "from the missing number on, once");
+    drain(&rx);
+    arrive(&mut state, 2, known);
+    assert_eq!(drain(&rx).len(), 3, "the late number releases both");
     state.pass_replay_window();
-    for clock in 1..=(QUARANTINE_ALERT as u64) {
-        let update = make_update(doc, other, Seq::<DeltaAuthor>::new(clock), b"x", &key, &sk);
-        state.receive_update(Seq::<Relay>::new(first + clock), update);
-    }
-    assert_eq!(asks(&ws_rx), 1, "one request for the next gap");
+    arrive(&mut state, 7, Id::<Snapshot>::mint());
+    assert_eq!(asked(), [5], "the next hole");
+}
+
+/// `SYNC-083`: the relay spent a number on a delta it could not store. The
+/// updates behind it wait until the relay answers without that number, then
+/// they reach Logic in one batch. An answer that stops below them releases
+/// none.
+#[test]
+fn a_number_the_relay_never_stored_holds_nothing_past_its_answer() {
+    let (mut state, rx, doc, key, sk, known) = setup();
+    let update = |seq: u64, parent| ambre_protocol::SeqUpdate {
+        seq: Seq::<Relay>::new(seq),
+        update: make_update(doc, parent, Seq::<DeltaAuthor>::new(seq), b"x", &key, &sk),
+    };
+    let unseen = Id::<Snapshot>::mint();
+    state.receive_update(Seq::<Relay>::new(3), update(3, unseen).update);
+    state.receive_update(Seq::<Relay>::new(4), update(4, unseen).update);
+    let mut answer = |updates| {
+        state.handle_ws_message(WsServerMsg::MissingUpdates {
+            document_id: doc,
+            updates,
+        });
+        drain(&rx)
+            .into_iter()
+            .filter_map(|event| match event {
+                LogicEvent::RemoteUpdateBatch { deltas, .. } => Some(deltas),
+                _ => None,
+            })
+            .flatten()
+            .map(|delta| delta.seq.get())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(answer(vec![update(1, known)]), [1]);
+    let rest = vec![update(3, unseen), update(4, unseen)];
+    assert_eq!(answer(rest), [3, 4], "2 never comes");
 }
 
 /// Each update sent, as its clock, the key it names and its plaintext.
@@ -4761,6 +4830,7 @@ fn a_writer_opening_an_owed_document_pays_before_its_first_frame() {
             snapshot_payload: None,
             snapshot_id: Id::<Snapshot>::genesis(doc),
             covered_seq: Seq::<Relay>::new(0),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -4848,6 +4918,7 @@ fn an_open_sends_no_update() {
                 Id::<Snapshot>::genesis(doc)
             },
             covered_seq: Seq::<Relay>::new(u64::from(with_snapshot)),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -5063,7 +5134,7 @@ fn a_quarantined_update_is_not_opened_on_arrival() {
         &stranger,
         &sk,
     );
-    state.receive_update(Seq::<Relay>::new(1), update);
+    state.receive_update(past_a_hole(1), update);
     assert_eq!(state.documents[&doc].quarantine_len().get(), 1);
     assert!(drain(&rx).is_empty(), "the arrival opened the update");
 }
@@ -5682,7 +5753,7 @@ fn a_readers_delta_released_from_the_quarantine_is_held_for_a_listing() {
             &key,
             by,
         );
-        state.receive_update(Seq::<Relay>::new(clock), update);
+        state.receive_update(past_a_hole(clock), update);
     }
     assert!(drain(&rx).is_empty(), "an unknown parent holds both");
 
@@ -5923,6 +5994,7 @@ fn an_open_refuses_a_delta_past_the_cap_of_its_writer() {
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -6015,6 +6087,7 @@ fn a_start_past_a_lifted_cap_opens_nothing() {
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -6271,6 +6344,7 @@ fn an_own_snapshot_past_a_lifted_cap_is_checked_after_the_replay() {
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -6342,6 +6416,7 @@ fn a_start_past_a_lifted_cap_opens_under_a_head_past_the_grant() {
             snapshot_payload: Some(start),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(9),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -6439,6 +6514,7 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
             snapshot_payload: Some(start),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(9),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Murmure,
@@ -6560,6 +6636,7 @@ fn an_open_replay_refuses_a_delta_past_the_cap_of_its_writer() {
         snapshot_payload: None,
         snapshot_id: genesis,
         covered_seq: Seq::<Relay>::ZERO,
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -6619,6 +6696,54 @@ fn an_open_replay_refuses_a_delta_past_the_cap_of_its_writer() {
     let doc_state = &state.documents[&doc];
     assert_eq!(doc_state.applied_clock(&bob.public()), at(1));
     assert!(!doc_state.applied_past_cap(&capped));
+}
+
+/// `SYNC-083`: a writer parents its deltas on its own snapshot, which the relay keeps
+/// pending and serves to no open. A newcomer replays every delta the relay
+/// holds, so nothing is missing below them: it reads them all, and the live
+/// ones after them.
+#[test]
+fn an_open_reads_the_deltas_parented_on_a_snapshot_it_is_never_served() {
+    use ambre_protocol::SeqUpdate;
+    let (mut state, rx, doc, key, sk, genesis) = setup();
+    let (ws_tx, _ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx);
+    let pending = Id::<Snapshot>::mint();
+    let update = |at: u64, parent, body: &[u8]| {
+        make_update(doc, parent, Seq::<DeltaAuthor>::new(at), body, &key, &sk)
+    };
+    let replayed = [(1, genesis, b"one"), (2, pending, b"two")]
+        .into_iter()
+        .map(|(at, parent, body)| SeqUpdate {
+            seq: Seq::<Relay>::new(at),
+            update: update(at, parent, body),
+        })
+        .collect();
+    state.handle_ws_message(WsServerMsg::MissingUpdates {
+        document_id: doc,
+        updates: replayed,
+    });
+    let never_seen = Id::<Snapshot>::mint();
+    state.receive_update(Seq::<Relay>::new(3), update(3, pending, b"three"));
+    state.receive_update(Seq::<Relay>::new(4), update(4, never_seen, b"four"));
+    let read: Vec<Vec<u8>> = drain(&rx)
+        .into_iter()
+        .flat_map(|event| match event {
+            LogicEvent::RemoteUpdateBatch { deltas, .. } => deltas,
+            LogicEvent::RemoteUpdate { delta, .. } => vec![delta],
+            _ => Vec::new(),
+        })
+        .map(|delta| delta.payload.into_bytes())
+        .collect();
+    assert_eq!(
+        read,
+        [
+            b"one".to_vec(),
+            b"two".to_vec(),
+            b"three".to_vec(),
+            b"four".to_vec()
+        ]
+    );
 }
 
 /// `SYNC-304`: the open fetches the reference only for a start whose
@@ -6716,6 +6841,7 @@ fn a_snapshot_past_a_cap_starts_from_the_reference_as_a_full_replay_does() {
             snapshot_payload: start,
             snapshot_id: if covered == 0 { genesis } else { latest },
             covered_seq: Seq::<Relay>::new(covered),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback,
             doc_type: DocType::Trame,
@@ -6918,6 +7044,7 @@ fn a_viewers_catalogue_entry_reaches_no_space_document() {
         snapshot_payload: None,
         snapshot_id,
         covered_seq: Seq::<Relay>::ZERO,
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Murmure,
@@ -6975,6 +7102,7 @@ fn a_snapshot_no_writer_signed_opens_nothing() {
             )),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,

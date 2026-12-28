@@ -16,6 +16,7 @@ use ambre_core::{
 use loro::{ExportMode, LoroDoc, LoroValue, VersionVector};
 
 use crate::logic::channel::ChannelState;
+use crate::logic::delta::LeftOut;
 use crate::logic::document::schema::{
     self, CategoryKey, ChannelType, EntryKey, Fields, Root, SpaceKey,
 };
@@ -121,24 +122,27 @@ impl SpaceState {
     }
 
     /// [`SpaceState::open`] from what an opening kept. A signed delta under a
-    /// PeerID another session registered is left out (`AUTHOR-037`).
+    /// PeerID another session registered is left out (`AUTHOR-037`). Returns
+    /// also each delta left out.
     ///
     /// # Errors
     /// As [`SpaceState::open`].
     pub(crate) fn open_kept(
         space_id: Id<Space>,
         kept: &[crate::logic::delta::Kept],
-    ) -> Result<Self, MurmureError> {
+    ) -> Result<(Self, Vec<LeftOut>), MurmureError> {
         let document_id = space_id.document_id();
+        let mut left = Vec::new();
         let doc = schema::admit_space_with(space_id, |doc| {
-            crate::logic::delta::import_kept(
+            left = crate::logic::delta::import_kept(
                 doc,
                 kept,
                 document_id,
                 crate::logic::delta::Binary::Space,
-            )
+            )?;
+            Ok(())
         })?;
-        Ok(Self::opened(space_id, doc))
+        Ok((Self::opened(space_id, doc), left))
     }
 
     fn opened(space_id: Id<Space>, doc: LoroDoc) -> Self {

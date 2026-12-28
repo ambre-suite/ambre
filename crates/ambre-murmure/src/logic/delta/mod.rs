@@ -14,7 +14,7 @@ pub(crate) use authorship::{
 use authorship::{names_thread, thread_in};
 pub(crate) use binary::{Binary, check_binary};
 pub(crate) use import::{
-    Arrival, Kept, Rules, binary_by, end_of, import_arrivals, import_kept, verdict,
+    Arrival, Kept, LeftOut, Rules, binary_by, end_of, import_arrivals, import_kept, verdict,
 };
 
 /// The check of each operation against the rules of its signer.
@@ -36,4 +36,4 @@ pub use update::{JSON_SCHEMA_VERSION, JsonUpdate, Refusal, Signer};
 pub(crate) use update::{encode, read};
 
 #[cfg(test)]
-pub(crate) use update::{TEST_NONCE, forged};
+pub(crate) use update::{TEST_NONCE, forged, waiting_on_a_lost_one};

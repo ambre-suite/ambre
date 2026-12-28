@@ -38,24 +38,11 @@ impl UndoHistory {
     /// what `doc` holds now. A commit whose origin starts with one of
     /// `skipped`, or with an origin no application records, is no step.
     ///
-    /// The history reaches root maps, root lists and the plain keys of a
-    /// nested map alone. A commit that writes another nested container, a
-    /// container value or a text clears it.
+    /// It reaches every container: nested maps and lists, texts and trees. An
+    /// undo of a tree node's creation hides the node under `hide`; with no
+    /// marker, a commit that creates a node clears the history.
     #[must_use]
-    pub fn watch(doc: &LoroDoc, skipped: &[CommitOrigin]) -> Self {
-        Self::start(doc, skipped, Reach::Roots)
-    }
-
-    /// [`watch`](Self::watch), reaching every container: nested maps and
-    /// lists, texts and trees. An undo of a tree node's creation hides the node
-    /// under `hide`; with no marker, a commit that creates a node clears the
-    /// history.
-    #[must_use]
-    pub fn watch_nested(doc: &LoroDoc, skipped: &[CommitOrigin], hide: Option<Hide>) -> Self {
-        Self::start(doc, skipped, Reach::Nested { hide })
-    }
-
-    fn start(doc: &LoroDoc, skipped: &[CommitOrigin], reach: Reach) -> Self {
+    pub fn watch(doc: &LoroDoc, skipped: &[CommitOrigin], hide: Option<Hide>) -> Self {
         let commit: Arc<Mutex<Option<IdSpan>>> = Arc::default();
         // A lock of its own: a replay commits while the recorder is locked.
         let noted = Arc::clone(&commit);
@@ -72,7 +59,7 @@ impl UndoHistory {
             mirror: Mirror::read(doc),
             history: History::default(),
             renames: Renames::default(),
-            reach,
+            hide,
             reader: Some(doc.clone()),
             commit,
         }));
@@ -209,7 +196,7 @@ impl UndoHistory {
             HistoryStep::Undo,
             &held.mirror,
             &mut held.renames,
-            held.reach.hide(),
+            held.hide.as_ref(),
         );
         Replayed::Step
     }
@@ -241,7 +228,7 @@ impl UndoHistory {
             step,
             &held.mirror,
             &mut held.renames,
-            held.reach.hide(),
+            held.hide.as_ref(),
         );
         match step {
             HistoryStep::Undo => held.history.future.push(taken),

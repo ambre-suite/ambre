@@ -3542,7 +3542,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     use ambre_core::id::{Thread, User};
     use ambre_core::{Authored, DisplayName, Instant, ThreadState, Validated};
-    use ambre_trame::message::{CellPos, CellReply, CellThread};
+    use ambre_trame::message::{CellPos, CellReply, CellThread, ReplyId, ReplyOwner};
     use ambre_trame::ui::comments::CommentIntent;
     use ambre_trame::ui::panel;
     let at = |row: u32, col: u32| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
@@ -3552,8 +3552,14 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
         state: ThreadState::Open,
         replies: vec![CellReply {
             author: Some(Validated::<DisplayName>::try_from("Ada".to_owned()).expect("a name")),
+            id: ReplyId {
+                peer: ambre_core::PeerId::new(n),
+                counter: ambre_core::OpCounter::new(0),
+            },
             user: Id::<User>::mint(),
+            owner: ReplyOwner::Another,
             created_at: Instant::<Authored>::new(0),
+            edited_at: None,
             text: text.to_owned(),
         }],
     };
@@ -3616,7 +3622,16 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
     field
         .dispatch_event(&web_sys::Event::new("input").unwrap())
         .unwrap();
-    button(&container, &format!("{section} .ambre-trame-comment-post")).click();
+    // The Enter that accepts a word of an input method posts nothing
+    // (`CHROME-729`).
+    for (code, posted) in [(229, 0), (13, 1)] {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key("Enter");
+        init.set_key_code(code);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
+        field.dispatch_event(&ev.unwrap()).unwrap();
+        assert_eq!(sent.with_untracked(Vec::len), posted, "code {code}");
+    }
     button(&container, &format!("{section} .ambre-trame-comment-state")).click();
     button(
         &container,
@@ -4334,6 +4349,7 @@ impl Grid {
                     formula_ref: RwSignal::new(String::new()),
                     selection_ref: RwSignal::new(ambre_trame::ui::panel::PanelSelection::default()),
                     range_bar: RwSignal::new(None),
+                    chart: RwSignal::new(None),
                     sheet_setup: RwSignal::new(None),
                     formula_text,
                     formula_action,

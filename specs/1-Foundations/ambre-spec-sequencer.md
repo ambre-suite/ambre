@@ -55,6 +55,7 @@ sequence has already moved.
 | `SRV-034` | `POST` | A delta given a number MUST reach durable storage, unless a delete has fenced its document: its index row, a batch object or an object of its own. | audit `H1`; this spec section 3; `SRV-335` | `ambre_server::ws::handler::message::hot_tail_tests::a_small_delta_lives_in_its_row_and_a_large_one_in_its_own_object` -- a small delta in its row, a large one in an object the row names; `ambre_server::ws::handler::message::delivery_tests::a_refused_object_leaves_the_frame_in_its_row` -- a large delta whose object the store refuses takes its bytes into its index row, the refusal is counted, and a replay delivers it | none | verified |
 | `SRV-262` | `FAIL` | Given a dirty mark the store refuses in a sweep, the relay MUST keep the delta queued, log the miss and count it in its failures metric. | this spec section 3; `SRV-034`; `SRV-257`; `ZK-030` | `ambre_server::s3::tests::a_refused_mark_in_a_sweep_keeps_the_list_and_is_counted` -- a user whose keys stop at the document runs the sweep over a queued list: the list keeps its entry, and the `dirty_mark` failure grows. Database tier. The CI `test-db-cluster` job runs it over three primaries | none | verified |
 | `SRV-082` | `POST` | A durable write that failed MUST leave the whole delta where an operator can replay it. | audit `H1`; this spec section 3 | `ambre_server::ws::handler::message::delivery_tests::an_index_write_that_never_lands_leaves_the_whole_frame` -- past every retry, the dead letter holds the number, the object key and the signed delta byte for byte, and its signature verifies | none | verified |
+| `SRV-497` | `FAIL` | Given a delta whose row the durable index refused past every retry, the relay MUST refuse it to its author and send it to nobody else. | this spec section 3; `SRV-186`; `ambre-spec-sync.md`, `SYNC-159` | `ambre_server::ws::handler::message::delivery_tests::a_delta_with_no_row_is_refused_and_lands_when_sent_again` | none | verified |
 | `SRV-035` | `FRAME` | A flush MUST NOT drop an entry it did not store. | this spec section 3 | `ambre_server::s3::tests::a_partial_flush_trims_only_what_it_stored` -- a batch failing at its fourth entry trims three, the unreadable one among them, and keeps the rest | none | verified |
 | `SRV-148` | `POST` | A delta under the inline size MUST be stored in its index row, in the same write as the row. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_server::ws::handler::message::hot_tail_tests::a_small_delta_lives_in_its_row_and_a_large_one_in_its_own_object` -- a small signed delta leaves its bytes in its row and no pending entry, on the database tier, behind the feature the test recipe carries (`ambre-spec-testing.md section 5`) | none | verified |
 | `SRV-149` | `POST` | A delta over the inline size MUST be stored as an object of its own, which its index row names. | this spec section 3; `ambre-spec-object-store.md` | `ambre_server::ws::handler::message::hot_tail_tests::a_small_delta_lives_in_its_row_and_a_large_one_in_its_own_object` -- a delta past the inline size gets a row naming its object, the object exists, and no pending entry holds it | none | verified |
@@ -90,6 +91,9 @@ sequence has already moved.
 | `SRV-135` | `FRAME` | Dropping a snapshot MUST NOT drop a delta. | this spec section 3 | `ambre_server::routes::tests::a_signed_report_drops_a_pending_snapshot_alone` -- the three deltas the snapshot covered all stay | none | verified |
 | `SRV-264` | `POST` | A compaction pass MUST keep at most the two most recent snapshots of a document, besides the ones `SRV-131` holds. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-083` | `ambre_server::compaction::db_tests::a_pass_keeps_the_deltas_past_the_older_kept_snapshot` -- five snapshots confirmed at the threshold over 2 750 deltas leave the two latest snapshots and the 750 deltas past the older one, under the bound of the budget row, on the database tier, behind the feature the test recipe carries (`ambre-spec-testing.md section 5`) | none | verified |
 | `SRV-277` | `POST` | The compaction pass MUST run once each pass period of `ambre-spec-budgets.md section 6`, start to start: the snapshot threshold over the design delta rate. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-264` | `ambre_server::compaction::tests::the_pass_period_lets_one_threshold_in_at_the_design_rate` -- at the design rate, a document adds one threshold of deltas between two passes, and no more; `::the_loop_runs_one_pass_each_period` -- on a paused clock, the loop runs no pass before the first period, then one pass each period over three periods; `::a_deployment_keeps_its_cadence_whatever_the_variable_says` -- the variable of a test counts in development mode alone | none | verified |
+| `SRV-493` | `FRAME` | A snapshot MUST NOT leave pending while an older one that left it folds more deltas. | this spec section 3; `SRV-126`, `SRV-128` | `ambre_server::compaction::db_tests::a_snapshot_that_folds_less_is_never_served` -- database tier: one that folds less stays pending under its author's word and another member's, an open is still served the fuller one, and the next that folds as many replaces it | none | verified |
+| `SRV-494` | `POST` | Given a writer who asks for the deltas from the horizon of the served snapshot on, the relay MUST ask it for a snapshot when a member who left sealed or confirmed the served one. It MUST NOT ask for a locked segment, nor while a request stands. | this spec section 3; `SRV-038`, `SRV-493`; `ambre-spec-budgets.md section 6` | `ambre_server::ws::handler::message::access_tests::a_client_that_resumes_replaces_the_snapshot_of_a_past_member` -- database tier: the writer is asked once, and a viewer, a client that holds less, and anyone while both are members are not; `ambre_server::routes::channels::tests::a_locked_segment_asks_no_client_to_replace_its_snapshot` -- the members of the `meta` decide for a segment, and a locked one asks nobody | none | verified |
+| `SRV-496` | `FRAME` | Outside the cases of section 6, a trim MUST NOT remove a delta unless an open with no local copy accepts a snapshot that folds it. | this spec section 3; `AUTHOR-022`, `AUTHOR-030`; `ambre-spec-membership.md`, `SYNC-401` | `ambre_belt::murmure::tests::cold_open::a_newcomer_reads_all_that_a_returned_member_wrote_alone`; `ambre_belt::prose::tests::leave::a_newcomer_reads_what_a_readmitted_member_wrote_alone`; `ambre_belt::prose::tests::leave::a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold`; `ambre_belt::trame_grid::tests::a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold` | none | verified |
 
 ### 1.5 A client asks for what it missed
 
@@ -112,8 +116,9 @@ close that came later.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `SRV-194` | `POST` | A close by a writer of the channel MUST register the caller's successor as the active segment, and mark the old one `closing`. | this spec section 3; `5-Murmure/features/ambre-spec-murmure-segments.md` | `ambre_server::db::channels::tests::a_close_registers_the_successor_and_marks_the_segment_closing`; `ambre_server::routes::channels::tests::a_writer_closes_a_segment_and_a_late_close_learns_the_winner`; `::a_close_needs_a_writer_and_its_own_successor` -- database tier, a viewer, a successor of another member and a segment closed into itself are refused | none | verified |
-| `SRV-196` | `FAIL` | Given a close while a segment of the channel is still `closing`, or of a segment no longer active, the relay MUST refuse it. | this spec section 3 | `ambre_server::db::channels::tests::a_close_while_a_segment_is_closing_is_refused` -- database tier, both closes answer a conflict and nothing is registered | none | verified |
+| `SRV-196` | `FAIL` | Given a close while a segment of the channel is still `closing`, or of any other segment no longer active than the one of `SRV-498`, the relay MUST refuse it. | this spec section 3 | `ambre_server::db::channels::tests::a_close_while_a_segment_is_closing_is_refused` -- database tier, both closes answer a conflict and nothing is registered | none | verified |
 | `SRV-198` | `POST` | A close asked again with the successor it registered MUST be answered that successor, as the caller's own. | this spec section 3; `ambre-spec-sync.md`, `SYNC-164` | `ambre_server::db::channels::tests::a_close_asked_again_answers_its_own_successor` -- database tier, the second close answers the same successor and registers nothing | none | verified |
+| `SRV-498` | `POST` | A close asked of a final segment MUST be answered the active segment, when no segment of the channel closed after it. | this spec section 3; `SRV-196` | `ambre_server::db::channels::tests::a_close_of_the_last_final_segment_answers_its_successor` -- database tier, the answer names the successor and registers nothing, and an older final segment is refused | none | verified |
 | `SRV-197` | `FRAME` | A close MUST NOT change the segments of any other channel. | this spec section 3 | `ambre_server::db::channels::tests::a_close_registers_the_successor_and_marks_the_segment_closing` -- database tier, a second channel keeps its one active segment | none | verified |
 
 ### 1.7 Two closes race
@@ -137,6 +142,7 @@ snapshot, and the relay arbitrates who writes it.
 | `SRV-117` | `POST` | An accepted finalization MUST record the finalization time of the segment. | this spec section 3; `ZK-015` | `ambre_server::routes::channels::tests::a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon` -- database tier, the segment is `final` with its time, and a retry is answered alike | none | verified |
 | `SRV-118` | `POST` | The deltas of a final segment MUST be purged only once a member client other than its author confirms the finalization. | this spec section 3; `SRV-126` | `ambre_server::routes::channels::tests::a_final_segment_keeps_its_deltas_until_another_member_confirms` -- the author's confirmation leaves the final snapshot pending and the deltas in place, and another member's purges them | none | verified |
 | `SRV-119` | `POST` | A lease that expires MUST let another client take the lease of the same segment. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_server::routes::channels::tests::an_expired_lease_goes_to_another_writer` -- database tier, the second writer takes a new lease at the horizon the lock fixed | none | verified |
+| `SRV-499` | `POST` | A lease asked of a segment that has its final snapshot MUST be answered that the segment is final, with no lease. | this spec section 3; `SRV-117` | `ambre_server::routes::channels::tests::a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon`; `ambre_server::routes::channels::tests::a_dropped_final_snapshot_is_finalized_again` -- database tier, and once a report drops the snapshot a lease is granted again | none | verified |
 | `SRV-120` | `FRAME` | Finalizing a segment MUST NOT touch a delta of any other document. | this spec section 3 | `ambre_server::routes::channels::tests::a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon` -- database tier, the deltas of the segment and of `meta` all stay, and `meta` is not finalized | none | verified |
 | `SRV-147` | `POST` | A rotation of a channel key MUST lock every segment of the channel sealed under the previous key. | this spec section 3; `SRV-114`, `SYNC-125` | `ambre_server::routes::channels::tests::a_rotation_locks_the_closing_segment_at_once` -- database tier, the register and the store hold the lock at the last delta number, and the lease waits out no grace; `::a_rotation_locks_the_active_segment_at_its_close` -- the active segment stays open until its close locks it; `ambre_server::redis_ops::lua_tests::a_rotation_locks_a_segment_with_a_delta_still_pending` -- the lock waits for no pending delta | none | verified |
 | `SRV-199` | `FAIL` | Given a lease asked before the grace period has passed since the segment closed and since its latest delta, the relay MUST refuse it. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_server::routes::channels::tests::a_lease_waits_out_the_grace_then_goes_to_one_writer_at_a_time` -- database tier, a fresh close and a delta an hour old each answer a wait, and lock nothing | none | verified |
@@ -221,7 +227,7 @@ it to every writer that asks.
 * **Boundary.** the relay orders bytes it cannot read. What it learns is the routing set of
   `ZK-007`: which key wrote to which document, at which clock, and how large the delta was.
   `SRV-001` keeps the delta out of the logs.
-* **Verification.** 102 `verified`. The ordering, the storage and the replay hold. So does each step
+* **Verification.** 108 `verified`. The ordering, the storage and the replay hold. So does each step
   of a segment's life, from its close to its fold, and the thread of a root. The recovery paths are
   driven through real failures: a register that refuses inserts, a queue that refuses pushes, an
   index that cannot be read.
@@ -290,7 +296,7 @@ them un-assigns the number.
 |---|---|
 | the number is assigned | the delta is refused, and nothing has moved (`SRV-006`) |
 | the tombstone is read, before anything is stored | a delete has begun: the delta takes no object, no row and no broadcast, and its author hears that the document is not found (`SRV-335`). A store that does not answer reads as no tombstone |
-| the durable index gains a row | tried three more times, a third of a second in all (`SRV-033`); past that, the whole delta goes to a dead-letter list for an operator (`SRV-082`) |
+| the durable index gains a row | tried three more times, a third of a second in all (`SRV-033`); past that, the author is refused and sends the delta again under a new number (`SRV-497`), and the whole delta goes to a dead-letter list for an operator (`SRV-082`) |
 | a delta without an inline home gets its object, before its index row names it | its index row takes the frame and names no object; the relay logs and counts the refusal (`SRV-034`). A store that does not answer within the wait of the delta object row of `ambre-spec-budgets.md section 3` counts as a refusal (`SRV-336`). The tombstone is read again once the object is written, before the row |
 | the delta is fanned out live | logged; a reconnecting client replays it from the index (`ambre-spec-broadcast.md`) |
 
@@ -404,6 +410,20 @@ removes every delta at or below the lowest horizon of the snapshots the document
 recent, and never drops the reference nor the latest snapshot its author confirmed alone (`SRV-131`,
 `SRV-264`).
 
+**A snapshot that folds less.** A client that refused the served snapshot holds a hole, and names a
+horizon below it. The relay keeps the snapshot it sends pending (`SRV-493`). Served, it would hide
+the fuller one, and the deltas between the two may be gone.
+
+**The snapshot of a member who left.** An open refuses a snapshot whose author or confirmer lost
+their standing, unless their removal named it (`ambre-spec-membership.md`, `SYNC-401`). The deltas
+it folds may be gone, so the document would open for no newcomer. The relay asks the next writer who
+resumes the document with a copy for a new snapshot (`SRV-494`). It asks one document at a time, as
+members open them, so a removal causes no burst.
+
+This heals nothing in three cases. With one member left, nobody confirms the new snapshot when its
+author's word alone does not suffice (`SRV-126`). When no writer kept a copy, nobody can seal one.
+A locked segment is not asked: its final snapshot is replaced through a lease only (`SRV-200`).
+
 **Why two snapshots.** No client is ever served an older snapshot: an open gets the latest one
 (`SRV-128`). The older snapshot covers an open that was served it just before a newer one was
 confirmed. That open still pages the deltas past the older horizon, and a pass that kept one
@@ -435,6 +455,12 @@ segment into it. One transaction marks the old segment `closing` and registers t
 `active` (`SRV-194`). The database holds one of each per channel, so of two racing closes one
 registers, and the other is answered the winner (`SRV-195`). A close while a segment is still
 `closing` is refused (`SRV-196`): only a finalization ends that state.
+
+**A closer who vanishes.** A client closes and finalizes over HTTP, then writes `meta` over its
+socket. When it leaves between the two, `meta` names neither the successor nor the end, and the
+relay says again what it holds. A member who asks for the same close learns the successor (`SRV-498`).
+One who asks for the lease learns that the segment is final (`SRV-499`). Only the segment closed
+last names its successor: a client that far behind would skip a segment.
 
 **A finalization.** A Murmure segment ends as one immutable snapshot
 (`5-Murmure/ambre-spec-murmure-schema.md`).
@@ -615,9 +641,15 @@ sees is how long a document takes to open.
 * **A snapshot check reads the whole history of each peer.** It compares every operation from
   the first one, not only those past the last snapshot it adopted. Its cost grows with the
   document, and no budget row bounds it yet.
-* **A delta parented on a snapshot between the reference and the latest may stay quarantined.**
-  An open that refuses the latest snapshot stays on the reference, and never learns the snapshots
-  in between (`AUTHOR-022`). No rule says how it releases what rests on them.
+* **An open may still lack what a trim removed** (`SRV-496`). The rule is false in these cases:
+  * a snapshot is confirmed while its author or its confirmer is being removed;
+  * an owner removes a member of a private channel outside the space, and the removal names no
+    snapshot;
+  * a member leaves a document in the trash, and the leave names no snapshot;
+  * a member removed and invited back confirms their own snapshot, which no open accepts
+    (`SYNC-301`). No run has shown the relay trim under one;
+  * the document was trimmed before this rule. Nothing repairs it, and only test data is concerned;
+  * the three cases of section 3, "The snapshot of a member who left".
 * **An offline open never checks the snapshot it held back.** With no replay, the check never
   runs, and the document stays on its reference until the next open.
 * **A warm client below the trim cannot catch up.** A client that kept a document open offline

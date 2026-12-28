@@ -34,7 +34,7 @@ pub fn MessageSearch(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl 
         }
     };
     let on_keydown = move |ev: leptos::ev::KeyboardEvent| {
-        if ev.key() == "Escape" {
+        if ambre_chrome::typed_key(&ev) == "Escape" {
             relay.close_search();
         }
     };

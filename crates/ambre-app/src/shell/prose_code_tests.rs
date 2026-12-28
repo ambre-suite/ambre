@@ -64,7 +64,10 @@ async fn a_press_on_the_name_of_a_code_block_picks_its_language() {
     page.type_in(SEARCH, "script").await;
     assert_eq!(page.count(ROWS), 2);
     page.press_key_in(SEARCH, "ArrowDown", NONE).await;
-    page.press_key_in(SEARCH, "Enter", NONE).await;
+    let _ = super::page::send_key(&page.el(SEARCH), "Enter", NONE);
+    let page_takes_keys = page.el(".ambre-input").matches(":focus").unwrap();
+    assert!(page_takes_keys, "before the next frame");
+    page.settle().await;
     assert_eq!(lang(&page, block).as_deref(), Some("typescript"));
     assert_eq!(
         (page.count(LIST), shown(&page, NAME)),

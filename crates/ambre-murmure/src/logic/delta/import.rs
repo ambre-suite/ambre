@@ -47,6 +47,10 @@ pub(crate) enum Kept {
     },
 }
 
+/// A delta a `meta` or a space document was opened or left without: its number,
+/// and what refused it.
+pub(crate) type LeftOut = (Seq<Relay>, Refusal);
+
 /// The arrivals of a document with its snapshots first, each side in the order
 /// it came. The snapshot an open held back arrives after the deltas, and
 /// brings what some of them wait on. The relay dropped the deltas of its
@@ -57,11 +61,14 @@ fn snapshots_first<T>(arrivals: Vec<T>, snapshot: impl Fn(&T) -> bool) -> impl I
     snapshots.into_iter().chain(deltas)
 }
 
-/// Import `kept` into `doc`, its snapshots first, then in order. A signed delta passes the check of a
-/// binary delta of `kind` first, against what `doc` holds so far
-/// (`MURMURE-876`, `MURMURE-877`). A refused one is left out and changes
-/// nothing (`AUTHOR-037`). So the first session that registers a PeerID
-/// keeps it, as in an open document.
+/// Import `kept` into `doc`, its snapshots first, then in order. A signed
+/// delta passes the check of a binary delta of `kind` first, against what
+/// `doc` holds so far (`MURMURE-876`, `MURMURE-877`). A refused one is left
+/// out and changes nothing (`AUTHOR-037`). So the first session that registers
+/// a PeerID keeps it, as in an open document.
+///
+/// Returns the deltas left out, so the caller covers none that waits on an
+/// operation `doc` lacks (`AUTHOR-052`).
 ///
 /// # Errors
 /// [`MurmureError::Schema`] for Loro bytes the engine refuses.
@@ -70,7 +77,8 @@ pub(crate) fn import_kept(
     kept: &[Kept],
     document_id: Id<Document>,
     kind: super::Binary,
-) -> Result<(), MurmureError> {
+) -> Result<Vec<LeftOut>, MurmureError> {
+    let mut left = Vec::new();
     let snapshot = |k: &&Kept| matches!(k, Kept::Bytes(LoroPayload::Snapshot(_)));
     for payload in snapshots_first(kept.iter().collect(), snapshot) {
         match payload {
@@ -78,17 +86,20 @@ pub(crate) fn import_kept(
                 crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?;
             }
             Kept::Signed {
-                payload, signer, ..
+                seq,
+                payload,
+                signer,
             } => {
                 if let Err(refusal) = super::check_binary(doc, kind, payload, *signer) {
                     tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");
+                    left.push((*seq, refusal));
                     continue;
                 }
                 crate::logic::document::schema::import_bytes(doc, payload.into(), document_id)?;
             }
         }
     }
-    Ok(())
+    Ok(left)
 }
 
 /// The counter past the last operation `payload` carries under `peer`, whether
@@ -161,6 +172,9 @@ pub(crate) fn verdict(
             .filter(|id| seen.includes_id(*id))
             .count()
     };
+    let repeats = |root: &loro::ContainerID, content: &loro::json::JsonOpContent| {
+        matches!(rules, Rules::Segment) && super::authorship::repeats_founding(doc, root, content)
+    };
     let held = Held {
         founding: Founding::of(doc),
         version: &version,
@@ -168,6 +182,7 @@ pub(crate) fn verdict(
         named: &named,
         at: &at,
         placed: &placed,
+        repeats: &repeats,
     };
     match rules {
         Rules::Segment => check(
@@ -213,6 +228,9 @@ pub(crate) fn verdict(
 /// and changes nothing (`MURMURE-030`). So is a checked one Loro refuses: one
 /// member's delta never makes the document unopenable (`MURMURE-680`).
 ///
+/// Returns the deltas the check left out, so the reader is told of one that
+/// waits on an operation `doc` lacks (`MURMURE-957`).
+///
 /// # Errors
 /// [`MurmureError::Schema`] for Loro bytes the engine refuses.
 pub(crate) fn import_arrivals(
@@ -220,17 +238,23 @@ pub(crate) fn import_arrivals(
     arrivals: Vec<Arrival>,
     document_id: Id<Document>,
     rules: Rules<'_>,
-) -> Result<(), MurmureError> {
+) -> Result<Vec<LeftOut>, MurmureError> {
+    let mut left = Vec::new();
     let snapshot = |a: &Arrival| matches!(a, Arrival::Bytes(LoroPayload::Snapshot(_)));
     for arrival in snapshots_first(arrivals, snapshot) {
         match arrival {
             Arrival::Bytes(bytes) => {
                 crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?
             }
-            Arrival::Signed { update, signer, .. } => {
+            Arrival::Signed {
+                seq,
+                update,
+                signer,
+            } => {
                 let verdict = verdict(doc, document_id, rules, &update, signer);
                 if let Err(refusal) = verdict {
                     tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");
+                    left.push((seq, refusal));
                     continue;
                 }
                 // Loro decodes the whole update before it applies any of it,
@@ -241,7 +265,7 @@ pub(crate) fn import_arrivals(
             }
         }
     }
-    Ok(())
+    Ok(left)
 }
 
 /// Whether every operation of a binary update was written under `peer`

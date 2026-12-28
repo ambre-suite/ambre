@@ -29,9 +29,6 @@ fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<()> {
     Some(())
 }
 
-/// The code every browser gives a key an input method took.
-const INPUT_METHOD_KEY: u32 = 229;
-
 /// The formula bar component, on the right of the name box. An HTML
 /// `<input>` binds to the active cell's raw value or the live edit buffer. The input is always editable; focus or typed characters
 /// open an edit session.
@@ -88,13 +85,9 @@ pub fn FormulaBar(
     };
 
     let on_keydown = move |ev: web_sys::KeyboardEvent| {
-        // The input method takes the key, as the `Enter` that accepts a
-        // candidate (`TRAME-UI-280`). Safari ends the composition first, and
-        // marks such a key by its code alone.
-        if ev.is_composing() || ev.key_code() == INPUT_METHOD_KEY {
-            return;
-        }
-        match ev.key().as_str() {
+        // An input method keeps its own keys, as the `Enter` that accepts a
+        // candidate (`TRAME-UI-280`).
+        match ambre_chrome::typed_key(&ev).as_str() {
             "Enter" => {
                 ev.prevent_default();
                 // Ctrl/Cmd+Enter fills the whole selection with the value.

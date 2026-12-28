@@ -88,11 +88,11 @@ impl SyncState {
         // (`SYNC-154`). The relay's window counts per socket (`SYNC-188`).
         self.replay_stops.clear();
         self.replay_asks.borrow_mut().clear();
-        for (doc_id, last_seq) in self
+        for (doc_id, after_seq) in self
             .documents
             .iter()
             .filter(|(_, d)| d.existence == crate::Existence::OnRelay)
-            .map(|(id, d)| (*id, d.last_seq))
+            .map(|(id, d)| (*id, d.numbers.through()))
             .collect::<Vec<_>>()
         {
             self.ws_send(&WsClientMsg::Subscribe {
@@ -100,7 +100,7 @@ impl SyncState {
             });
             self.ws_send(&WsClientMsg::RequestMissing {
                 document_id: doc_id,
-                after_seq: last_seq,
+                after_seq,
             });
         }
         // An evicted document still counts what it missed (`RESID-014`).

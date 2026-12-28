@@ -480,7 +480,7 @@ fn input_of(event: &web_sys::Event) -> Option<InputEvent> {
     if let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>() {
         // A key the chord set does not model is no input of the cell.
         return Some(InputEvent::Key {
-            key: Key::from_dom(&key.key())?,
+            key: Key::from_dom(&ambre_chrome::typed_key(key))?,
             mods: ModifierKeys::NONE
                 .ctrl_if(KeyState::from_bool(key.ctrl_key()))
                 .alt_if(KeyState::from_bool(key.alt_key()))

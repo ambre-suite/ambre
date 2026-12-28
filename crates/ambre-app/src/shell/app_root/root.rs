@@ -950,7 +950,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         Vec::new()
                     };
                     view! {
-                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots, Some(ambre_prose::chrome::creation_off(prose_signals)))}
+                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots)}
                         {phone_surfaces.run()}
                     }
                     .into_any()
@@ -1365,6 +1365,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
+                <ambre_prose::chrome::ProseRefPicker signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
                 <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />

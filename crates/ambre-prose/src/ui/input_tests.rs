@@ -1424,6 +1424,28 @@ fn select_all_spans_the_document_and_keeps_the_window() {
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
 }
 
+/// `PROSE-UI-685`: in a document longer than the pages the
+/// layout carries, select all and Ctrl with End reach the end of the last
+/// paragraph. A bold over the whole text leaves no line out.
+#[test]
+fn the_end_of_a_long_document_is_the_end_of_its_last_paragraph() {
+    let long = words(80);
+    let paragraphs: Vec<&str> = vec![long.as_str(); 400];
+    let mut rig = Rig::new(&paragraphs);
+    let blocks = rig.logic.root_blocks();
+    let last = *blocks.last().expect("a block");
+    let end = Pos::<DocChar>::new(u32::try_from(long.chars().count()).expect("a length"));
+    assert!(rig.ui.run_of(last).is_none(), "its page is not carried");
+    rig.ui.set_caret((blocks[1], Pos::<DocChar>::ZERO));
+    rig.key(ProseKey::SelectAll, false, true);
+    let caret = rig.caret();
+    assert_eq!((caret.block_id, caret.offset), (last, end));
+    rig.ui.set_caret((blocks[1], Pos::<DocChar>::ZERO));
+    rig.key(ProseKey::End, false, true);
+    let caret = rig.caret();
+    assert_eq!((caret.block_id, caret.offset), (last, end));
+}
+
 // -- Hit-testing --------------------------------------------------------------
 
 /// `PROSE-UI-008`, `PROSE-UI-031`, `UI-THREAD-001`: a point drawn at an offset
@@ -1627,12 +1649,12 @@ fn referenced() -> (Rig, BlockId) {
     rig.outbox.push(ProseCommand::InsertCrossRef {
         block_id: block,
         pos: Pos::<DocChar>::new(4),
-        target_block_id: target,
+        target: crate::message::CrossRefTarget::Block(target),
         kind: crate::message::CrossRefKind::CustomText("Figure".to_owned()),
     });
     rig.deliver();
     rig.lay();
-    assert_eq!(rig.ui.cross_refs.len(), 1, "the reference is resolved");
+    assert_eq!(rig.ui.cross_refs.list.len(), 1, "the reference is resolved");
     (rig, block)
 }
 
@@ -2125,27 +2147,6 @@ fn the_comment_of_the_menu_opens_the_field_of_the_creation_bar() {
     assert_eq!(rig.ui.prompt(COMMENT_SELECTION), None, "a caret alone");
     rig.select(block, 0, 5);
     assert_eq!(rig.ui.prompt(COMMENT_SELECTION), Some(BarPrompt::Comment));
-}
-
-/// `CHROME-241`: the subtitle of the panel counts the words of the selected
-/// text, across blocks, and none with no selection.
-#[test]
-fn the_selected_words_are_counted_across_blocks() {
-    let mut rig = Rig::new(&["hello big world", "and more"]);
-    let blocks = rig.blocks();
-    assert_eq!(rig.ui.selected_words(), None);
-    rig.select(blocks[0], 6, 15);
-    assert_eq!(rig.ui.selected_words().map(|n| n.get()), Some(2));
-    rig.ui.cursor = Some(CursorPosition {
-        block_id: blocks[1],
-        offset: Pos::<DocChar>::new(3),
-        anchor: Some((blocks[0], Pos::<DocChar>::new(10))),
-    });
-    assert_eq!(
-        rig.ui.selected_words().map(|n| n.get()),
-        Some(2),
-        "\"world\" and \"and\""
-    );
 }
 
 /// `PROSE-UI-099`: raising the bar writes nothing, and the selection it was
@@ -2898,8 +2899,13 @@ fn an_item_touches_the_origin_block_alone() {
 #[test]
 fn every_item_is_a_command_the_plane_carries_out() {
     for index in 0..crate::ui::slash::ITEMS.len() {
-        let mut rig = Rig::new(&[""]);
+        let mut rig = Rig::new(&["", "a heading"]);
         let block = rig.blocks()[0];
+        rig.outbox.push(ProseCommand::SetHeadingLevel {
+            block_id: rig.blocks()[1],
+            level: Some(crate::message::HeadingLevel::H1),
+        });
+        rig.deliver();
         let roots = rig.logic.root_blocks().len();
         caret_at(&mut rig, block, 0);
         rig.type_text("/");
@@ -2917,6 +2923,18 @@ fn every_item_is_a_command_the_plane_carries_out() {
             rig.take_sent(picked.into_iter().collect());
         }
         rig.deliver();
+        // The reference item opens a picker of its own.
+        if let Some(target) = rig.ui.cross_refs.offered().and_then(|t| t.first()) {
+            let pick = crate::ui::references::RefPick::Insert(
+                target.target,
+                crate::message::CrossRefKind::Words,
+            );
+            rig.input(ProseInput::RefPick(pick));
+            rig.deliver();
+            let text = rig.logic.text_of(&block);
+            assert_eq!(text.as_deref(), Some("\u{fffc}"), "a reference alone");
+            continue;
+        }
         let turned = rig.logic.block_type_of(&block) == Some(crate::message::BlockType::Heading);
         assert!(
             turned || rig.logic.root_blocks().len() > roots,
@@ -3087,6 +3105,13 @@ fn held_text_is_never_dropped() {
     rig.input(ProseInput::ComposeEnd("\u{4f60}".to_owned()));
     rig.type_text("!");
     assert_eq!(rig.ui.queued.len(), 258);
+    // The first key held waits for the text of the new paragraph.
+    rig.deliver();
+    rig.lay();
+    let _ = rig.ui.replay(&mut |command| {
+        rig.outbox.push(command);
+        SendResult::Sent
+    });
     rig.deliver();
     rig.lay();
     let blocks = rig.blocks();
@@ -5821,3 +5846,7 @@ mod bands;
 /// The caret in a footnote, and the ways between a note and its call.
 #[path = "note_input_tests.rs"]
 mod notes;
+
+/// The keys pressed far from the pages the view holds.
+#[path = "far_tests.rs"]
+mod far;

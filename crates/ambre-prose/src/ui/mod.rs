@@ -18,6 +18,8 @@ mod annotate_spelling;
 pub mod band;
 /// The block a menu press falls on.
 mod block_menu;
+/// The blocks a key moves, and the caret that goes with them.
+mod block_moves;
 /// What the view builds from a shaped run to draw it, kept between frames.
 pub mod cache;
 /// The caret and the selection, and what a press or a drag makes of them.
@@ -90,6 +92,10 @@ pub mod print;
 pub mod probe;
 /// The paragraphs the view draws before the document answers.
 pub mod provisional;
+/// When the view asks for a count: of the document, and of the selection.
+pub mod recount;
+/// The picker of a cross reference, and the line under each one.
+pub mod references;
 /// What the Review view of the context panel holds, and what each act does.
 pub mod review;
 /// The state of the ruler, published to the chrome.
@@ -116,6 +122,8 @@ pub mod toolbar;
 pub mod walk;
 /// The glyphs of one run, as the walk draws them.
 pub(crate) mod walk_run;
+/// Why a command cannot run where the caret is.
+pub mod why_off;
 /// The page zoom, through the one zoom engine.
 pub mod zoom;
 pub(crate) use highlight::answered_span;

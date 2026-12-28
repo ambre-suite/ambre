@@ -53,6 +53,7 @@ impl Prediction {
             | ProseCommand::DeleteText { .. }
             | ProseCommand::Typeset(_)
             | ProseCommand::SplitBlock { .. }
+            | ProseCommand::JoinBlock { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::InsertBlock { .. } => Self::Barrier,
             _ => Self::None,
@@ -231,6 +232,7 @@ impl ProseState {
             | ProseCommand::CopyFormat { anchor, focus, .. }
             | ProseCommand::Style(StyleCommand::UpdateStyleToMatch { anchor, focus })
             | ProseCommand::IndentSelection { anchor, focus, .. }
+            | ProseCommand::MoveSelection { anchor, focus, .. }
             // A paste over a selection takes the place of the deletion of it.
             | ProseCommand::Paste {
                 at: anchor,
@@ -252,10 +254,13 @@ impl ProseState {
             | ProseCommand::DeleteText { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::SplitBlock { .. }
+            | ProseCommand::JoinBlock { .. }
             | ProseCommand::Typeset(..)
             | ProseCommand::ReadMarks { .. }
+            | ProseCommand::CountSelection { .. }
             | ProseCommand::Spelling(SpellingCommand::SuggestSpelling { .. }) => {}
             // These name no place in a text.
+            ProseCommand::ListRefTargets => {}
             ProseCommand::InsertBlock { .. }
             | ProseCommand::DeleteBlock { .. }
             | ProseCommand::MoveBlock { .. }
@@ -290,6 +295,9 @@ impl ProseState {
             | ProseCommand::InsertPictures { .. }
             | ProseCommand::ResizeImage { .. }
             | ProseCommand::SetImageAlign { .. }
+            | ProseCommand::SetImageWrap { .. }
+            | ProseCommand::SetImageDistance { .. }
+            | ProseCommand::SetSection { .. }
             | ProseCommand::SetImageAlt { .. }
             | ProseCommand::SetImageCaption { .. }
             | ProseCommand::RetryImageLoad { .. }
@@ -445,6 +453,19 @@ impl ProseState {
                 let (block_id, pos) = sync.position((block_id, pos));
                 ProseCommand::SplitBlock { block_id, pos }
             }
+            ProseCommand::JoinBlock {
+                block_id,
+                pos,
+                side,
+            } => {
+                sync.predicting = Prediction::Barrier;
+                let (block_id, pos) = sync.position((block_id, pos));
+                ProseCommand::JoinBlock {
+                    block_id,
+                    pos,
+                    side,
+                }
+            }
             ProseCommand::DeleteRange { anchor, focus } => {
                 sync.predicting = Prediction::Barrier;
                 let asked = (anchor, focus);
@@ -465,6 +486,10 @@ impl ProseState {
                 // knows its question.
                 let moved = sync.range(block_id, range);
                 return Err(self.suggest_spelling(moved, (block_id, range)));
+            }
+            ProseCommand::CountSelection { anchor, focus } => {
+                let moved = (sync.position(anchor), sync.position(focus));
+                return Err(self.selection_counted(moved, (anchor, focus)));
             }
             ProseCommand::ReadMarks { anchor, focus } => {
                 // The answer names the selection as the view sent it, so the

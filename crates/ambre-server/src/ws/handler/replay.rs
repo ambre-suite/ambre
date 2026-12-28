@@ -86,7 +86,7 @@ pub(crate) async fn handle_request_missing(
                 });
                 let _ = outbound_tx.send(msg).await;
             }
-            return;
+            break;
         }
         first_page = false;
         let page_len = updates.len();
@@ -172,9 +172,11 @@ pub(crate) async fn handle_request_missing(
 
         // A short page means the index is exhausted.
         if u32::try_from(page_len).is_ok_and(|len| len < PAGE_SIZE.get()) {
-            return;
+            break;
         }
         cursor = next_cursor;
         batches.forget_through(cursor);
     }
+    crate::compaction::ask_to_replace(state, document_id, conn.user_id, after_seq, outbound_tx)
+        .await;
 }

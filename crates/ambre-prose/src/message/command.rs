@@ -1,7 +1,7 @@
 //! The commands of the content plane, from the UI thread to the Logic
 //! thread, and the import request one carries.
 
-use super::annotation::CrossRefKind;
+use super::annotation::{CrossRefKind, CrossRefTarget};
 use super::axes::{DocChar, Page, TextChangeSeq};
 use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
 use super::block::{BlockId, BlockInit, ListStyle, StyleId, TypedMarker};
@@ -9,14 +9,14 @@ use super::find::FindCommand;
 use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
-use super::picture::{DisplaySize, DropPlace, ImageAlign};
+use super::picture::{DisplaySize, DropPlace, ImageAlign, ImageWrap};
 use super::presence::{CaretAudience, CursorPosition};
 use super::spelling::SpellingCommand;
 use super::style::StyleCommand;
 use super::suggestion::SuggestionVerdict;
 use super::table::{CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace};
 use super::toc::TocNumbering;
-use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
+use super::toolbar::{DefaultFont, IndentStep, MarkAction, MoveStep, ParagraphKind};
 use super::typeset::Typeset;
 use super::{CodeLang, HeadingLevel, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
@@ -54,13 +54,21 @@ pub enum ProseCommand {
         range: Span<DocChar>,
     },
     /// One arbitrary, possibly cross-block, selection deleted in one command.
-    /// The endpoints arrive in either order and the handler normalizes them. It
-    /// is also the single join primitive (`PROSE-037`, `PROSE-039`).
+    /// The endpoints arrive in either order and the handler normalizes them
+    /// (`PROSE-037`). A view sends it for a selection alone.
     DeleteRange {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     },
-    /// The inverse of the join case above (`PROSE-038`).
+    /// Backspace or Delete at the edge of a block. It names the block the
+    /// caret leaves and never the other one, so a view cannot ask for the
+    /// deletion of what stands between (`PROSE-190`).
+    JoinBlock {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+        side: ambre_core::StepDirection,
+    },
+    /// The inverse of the join above (`PROSE-038`).
     SplitBlock {
         block_id: BlockId,
         pos: Pos<DocChar>,
@@ -294,6 +302,17 @@ pub enum ProseCommand {
         block_id: BlockId,
         align: ImageAlign,
     },
+    /// Store where the text runs around the picture (`PROSE-186`).
+    SetImageWrap {
+        block_id: BlockId,
+        wrap: ImageWrap,
+    },
+    /// Store the distance between the picture and the text beside it, 0 to 72
+    /// points (`PROSE-187`).
+    SetImageDistance {
+        block_id: BlockId,
+        distance: ambre_core::PrintLength<ambre_core::Pt>,
+    },
     /// The text a screen reader announces.
     SetImageAlt {
         block_id: BlockId,
@@ -339,6 +358,12 @@ pub enum ProseCommand {
     /// Recount the four text counts. The view sends it once a run of changes
     /// has stopped (`PROSE-FEAT-124`); it writes nothing.
     CountWords,
+    /// Count the words and the characters of the selected text, once the
+    /// selection rests (`PROSE-FEAT-516`). It writes nothing.
+    CountSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
 
     // -- Format bar (`features/ambre-spec-prose-toolbar.md`) --
     /// Read the marks a selection carries. The endpoints arrive in either
@@ -445,6 +470,12 @@ pub enum ProseCommand {
     SetPageFormat {
         format: crate::logic::document::PageFormat,
     },
+    /// Write one setting of the part the section break `block_id` opens
+    /// (`PROSE-183`).
+    SetSection {
+        block_id: BlockId,
+        edit: super::section::SectionEdit,
+    },
     /// Remove every formatting mark over every block a selection covers, in
     /// one commit, so one undo takes it back (`PROSE-UI-254`).
     ClearSelectionMarks {
@@ -521,6 +552,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         step: IndentStep,
     },
+    /// Move every block a selection touches past the block above or below, in
+    /// one commit (`PROSE-192`).
+    MoveSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        step: MoveStep,
+    },
     /// Set the body font or the heading font of the document,
     /// `meta/defaults` (`PROSE-UI-261`, `PROSE-UI-266`).
     SetDefaultFont {
@@ -589,6 +627,7 @@ pub enum ProseCommand {
         comment_id: Id<Comment>,
         reply_id: Id<Reply>,
         new_text: String,
+        now: Instant<Authored>,
     },
 
     // -- Track changes (`features/ambre-spec-prose-track-changes.md`) --
@@ -601,14 +640,19 @@ pub enum ProseCommand {
     Suggestion(SuggestionVerdict),
 
     // -- Cross references (`features/ambre-spec-prose-cross-references.md`) --
-    /// A reference at `pos` in `block_id`, naming `target_block_id`
+    /// A reference at `pos` in `block_id`, naming `target`
     /// (`PROSE-FEAT-134`).
     InsertCrossRef {
         block_id: BlockId,
         pos: Pos<DocChar>,
-        target_block_id: BlockId,
+        target: CrossRefTarget,
         kind: CrossRefKind,
     },
+    /// List what a reference can name, for the picker (`PROSE-UI-583`). It
+    /// writes nothing, and [`ProseEvent::RefTargets`] answers it.
+    ///
+    /// [`ProseEvent::RefTargets`]: super::ProseEvent::RefTargets
+    ListRefTargets,
     /// Bring the target of the reference at `pos` in `block_id` into view. It
     /// writes nothing (`PROSE-UI-086`).
     FollowCrossRef {

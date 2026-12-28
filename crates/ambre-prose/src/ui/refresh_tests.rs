@@ -127,6 +127,8 @@ struct Ids {
     next_item: BlockId,
     code: BlockId,
     picture: BlockId,
+    /// The section break at the end of the text.
+    opened: BlockId,
     table: BlockId,
     /// The paragraph of the cell in the middle of the table.
     in_cell: BlockId,
@@ -259,7 +261,7 @@ fn document() -> (ProseState, Ids) {
         ProseCommand::InsertCrossRef {
             block_id: second,
             pos: at(0),
-            target_block_id: closing,
+            target: crate::message::CrossRefTarget::Block(closing),
             kind: CrossRefKind::PageNumber,
         },
         ProseCommand::EnableTrackChanges {
@@ -302,7 +304,9 @@ fn document() -> (ProseState, Ids) {
         edit: look,
     }));
     let thread = st.comments().remove(0);
+    let opened = append(&mut st, BlockInit::SectionBreak, "");
     let ids = Ids {
+        opened,
         toc,
         title,
         first,
@@ -622,7 +626,7 @@ impl Member {
             .flat_map(|t| t.replies.iter().map(|r| &r.text))
             .collect();
         let links: Vec<_> = ui.links.iter().map(|l| l.url.as_str()).collect();
-        let refs: Vec<_> = ui.cross_refs.iter().map(|r| &r.shown).collect();
+        let refs: Vec<_> = ui.cross_refs.list.iter().map(|r| &r.shown).collect();
         let mut entries: Vec<_> = ui
             .tocs
             .iter()
@@ -840,6 +844,11 @@ writes! { ids;
     InsertText => ProseInput::Text("my ".to_owned()),
     DeleteText => ProseKey::Backspace,
     DeleteRange => ProseKey::Backspace,
+    JoinBlock => ProseCommand::JoinBlock {
+        block_id: ids.second,
+        pos: at(0),
+        side: ambre_core::StepDirection::Backward,
+    },
     SplitBlock => ProseKey::Enter,
     InsertBlock => ProseCommand::InsertBlock {
         parent_id: None,
@@ -971,6 +980,16 @@ writes! { ids;
     SetImageAlign => ProseCommand::SetImageAlign {
         block_id: ids.picture, align: ImageAlign::Right,
     },
+    SetImageWrap => ProseCommand::SetImageWrap {
+        block_id: ids.picture, wrap: crate::message::ImageWrap::Side,
+    },
+    SetImageDistance => ProseCommand::SetImageDistance {
+        block_id: ids.picture, distance: points(12.0),
+    },
+    SetSection => ProseCommand::SetSection {
+        block_id: ids.opened,
+        edit: crate::message::SectionEdit::Bands(crate::message::SectionBands::Own),
+    },
     SetImageAlt => ProseCommand::SetImageAlt {
         block_id: ids.picture, alt: Validated::new("A lighthouse at dusk."),
     },
@@ -1047,6 +1066,7 @@ writes! { ids;
     ClearSourceProperty => over!(ids, in Style StyleCommand, ClearSourceProperty,
         property: SourceProperty::Mark(MarkRoot::Underline.key())),
     IndentSelection => over!(ids, IndentSelection, step: IndentStep::In),
+    MoveSelection => over!(ids, MoveSelection, step: crate::message::MoveStep::Down),
     SetDefaultFont => ProseCommand::SetDefaultFont {
         font: DefaultFont::Body(ambre_core::FontFamily::Serif),
     },
@@ -1075,7 +1095,7 @@ writes! { ids;
         comment_id: ids.thread, reply_id: ids.reply,
     },
     EditCommentReply => ProseCommand::EditCommentReply {
-        comment_id: ids.thread, reply_id: ids.reply, new_text: "why not".to_owned(),
+        comment_id: ids.thread, reply_id: ids.reply, new_text: "why not".to_owned(), now: NOW,
     },
     EnableTrackChanges => ProseCommand::EnableTrackChanges { mode: EditMode::Suggesting },
     AcceptSuggestion => ProseCommand::Suggestion(SuggestionVerdict::Accept { suggestion_id: ids.suggested }),
@@ -1085,8 +1105,8 @@ writes! { ids;
     InsertCrossRef => ProseCommand::InsertCrossRef {
         block_id: ids.first,
         pos: at(0),
-        target_block_id: ids.closing,
-        kind: CrossRefKind::HeadingNumber,
+        target: crate::message::CrossRefTarget::Block(ids.closing),
+        kind: CrossRefKind::Number,
     },
     Undo => ProseKey::Undo,
     Redo => ProseKey::Redo,
@@ -1154,6 +1174,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::InsertText { .. } => Case::InsertText,
         C::DeleteText { .. } => Case::DeleteText,
         C::DeleteRange { .. } => Case::DeleteRange,
+        C::JoinBlock { .. } => Case::JoinBlock,
         C::SplitBlock { .. } => Case::SplitBlock,
         C::InsertBlock { .. } => Case::InsertBlock,
         C::DeleteBlock { .. } => Case::DeleteBlock,
@@ -1188,6 +1209,9 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::UpdateTocConfig { .. } => Case::UpdateTocConfig,
         C::ResizeImage { .. } => Case::ResizeImage,
         C::SetImageAlign { .. } => Case::SetImageAlign,
+        C::SetImageWrap { .. } => Case::SetImageWrap,
+        C::SetImageDistance { .. } => Case::SetImageDistance,
+        C::SetSection { .. } => Case::SetSection,
         C::SetImageAlt { .. } => Case::SetImageAlt,
         C::SetImageCaption { .. } => Case::SetImageCaption,
         C::Paste { .. } => Case::Paste,
@@ -1219,6 +1243,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::Style(StyleCommand::RestoreStyle { .. }) => Case::RestoreStyle,
         C::Style(StyleCommand::ClearSourceProperty { .. }) => Case::ClearSourceProperty,
         C::IndentSelection { .. } => Case::IndentSelection,
+        C::MoveSelection { .. } => Case::MoveSelection,
         C::SetDefaultFont { .. } => Case::SetDefaultFont,
         C::Find(FindCommand::ReplaceOne { .. }) => Case::ReplaceOne,
         C::Find(FindCommand::ReplaceAll { .. }) => Case::ReplaceAll,
@@ -1258,6 +1283,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::FlowWidth { .. }
         | C::SetDocumentName { .. }
         | C::CountWords
+        | C::CountSelection { .. }
         | C::ReadMarks { .. }
         | C::CopyFormat { step: FormatStep::Take, .. }
         | C::ReadBlockKind { .. }
@@ -1271,6 +1297,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::Spelling(SpellingCommand::SuggestSpelling { .. })
         | C::Spelling(SpellingCommand::IgnoreSpelling { .. })
         | C::Spelling(SpellingCommand::AddToDictionary { .. })
+        | C::ListRefTargets
         | C::FollowCrossRef { .. }
         | C::UpdateCursor { .. }
         | C::Interop(InteropRequest::Export(_)) => return Kind::Reads,
@@ -1363,6 +1390,10 @@ fn unseen(write: Case) -> Option<&'static str> {
         Case::EnableTrackChanges => Some("the mode belongs to the session, so no peer sees it"),
         Case::RepeatHeaderRows => Some("the table fits on one page, so no row repeats"),
         Case::StampModified => Some("no surface shows the stamp"),
+        Case::SetImageWrap | Case::SetImageDistance => {
+            Some("`Text wrapped around a picture` lays the text beside it")
+        }
+        Case::SetSection => Some("`A document holds sections` lays the parts out"),
         _ => None,
     }
 }

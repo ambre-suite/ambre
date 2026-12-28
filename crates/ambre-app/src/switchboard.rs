@@ -1184,7 +1184,7 @@ fn sync_warning_notice(code: SyncWarningCode) -> Notice {
         }
         SyncWarningCode::DocumentUnreadable => {
             ambre_chrome::commands::tr!(
-                "Some changes were made by a different version of Ambre and cannot be shown here."
+                "Some changes of this document are missing here. Reload the page. If this message comes back, update Ambre on every device."
             )
         }
         SyncWarningCode::LocalStoreFull => {
@@ -1194,6 +1194,11 @@ fn sync_warning_notice(code: SyncWarningCode) -> Notice {
         }
         SyncWarningCode::UpdateRefused => {
             ambre_chrome::commands::tr!("A change could not be sent: its document is not open.")
+        }
+        SyncWarningCode::MessageNotSent => {
+            ambre_chrome::commands::tr!(
+                "A message or a change of yours was not sent: its channel closed too soon. Open the channel and send it again."
+            )
         }
         SyncWarningCode::EditRefused => {
             ambre_chrome::commands::tr!(

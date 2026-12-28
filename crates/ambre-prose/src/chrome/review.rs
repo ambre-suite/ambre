@@ -247,7 +247,7 @@ fn thread_card(id: Id<Comment>, signals: ProseSignals) -> AnyView {
     };
     // Escape closes what the card asks, and leaves the page alone.
     let on_key = move |ev: web_sys::KeyboardEvent| {
-        if ev.key() == "Escape" && act.with_untracked(Option::is_some) {
+        if ambre_chrome::typed_key(&ev) == "Escape" && act.with_untracked(Option::is_some) {
             ev.stop_propagation();
             signals.review_act(ReviewMsg::Cancel);
         }
@@ -305,8 +305,12 @@ fn message(
     };
     let day = ambre_chrome::day_of(message.created_at)
         .unwrap_or_else(|| ambre_commands::tr!("today").to_owned());
+    // A corrected message says so, and keeps no earlier text (`PROSE-UI-684`).
+    let edited = message.edited_at.map(|_| {
+        view! { <small class="ambre-review-edited">{ambre_commands::tr!("edited")}</small> }
+    });
     let head = view! {
-        <span class="ambre-review-who">{who}<small>{day}</small></span>
+        <span class="ambre-review-who">{who}<small>{day}</small>{edited}</span>
     };
     if act == Some(CardAct::Edit(reply)) {
         return view! { <div class="ambre-review-message">{head}{edit_field(signals)}</div> }
@@ -432,7 +436,7 @@ fn text_field(
             prop:value=move || value.get()
             on:input=move |ev| on_text.run(event_target_value(&ev))
             on:keydown=move |ev: web_sys::KeyboardEvent| {
-                if ev.key() == "Enter" {
+                if ambre_chrome::typed_key(&ev) == "Enter" {
                     ev.prevent_default();
                     on_enter.run(());
                 }

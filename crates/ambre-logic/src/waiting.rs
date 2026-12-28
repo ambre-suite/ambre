@@ -65,10 +65,15 @@ impl Waiting {
         self.deps.range(..=covered).map(|(_, delta)| &delta.payload)
     }
 
-    /// `true` the first time a delta at or below `held_through` still waits.
-    /// Every delta below it is held, so what it waits on never arrives.
-    pub(crate) fn stalled(&mut self, held_through: Seq<Relay>) -> bool {
-        if self.reported || self.deps.range(..=held_through).next().is_none() {
+    /// The first delta that still waits, `None` when none does.
+    pub(crate) fn first(&self) -> Option<Seq<Relay>> {
+        self.deps.first_key_value().map(|(seq, _)| *seq)
+    }
+
+    /// `true` the first time a delta at or below `settled` still waits. No
+    /// delta is left to come below it, so what it waits on never arrives.
+    pub(crate) fn stalled(&mut self, settled: Seq<Relay>) -> bool {
+        if self.reported || self.deps.range(..=settled).next().is_none() {
             return false;
         }
         self.reported = true;

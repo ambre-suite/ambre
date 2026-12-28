@@ -1,9 +1,9 @@
 //! The state of an open channel: its documents, its sends and its matches.
 
 use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
-use super::records::{live_segments, push_segment_entry};
+use super::records::{listed_from, live_segments, push_segment_entry, segment_entries};
 use super::{amending, closing, finalizing, folding, pinning, sweeping, threading};
-use crate::logic::delta::{self, Arrival, Rules};
+use crate::logic::delta::{self, Arrival, LeftOut, Refusal, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::Sequence;
@@ -13,7 +13,8 @@ use ambre_bus::{ActivitySummary, Authored, Instant, Messages};
 use ambre_core::Count;
 use ambre_core::id::{Channel, Document, Id, Message, Meta, Segment};
 use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, SnapshotBytes};
-use loro::{ExportMode, LoroDoc};
+use loro::{ExportMode, Frontiers, LoroDoc};
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 ambre_core::define_flag! {
@@ -71,6 +72,22 @@ impl Held {
             created: None,
             probe_at: Count::<Messages>::ZERO,
         }
+    }
+
+    /// The segment `segment`, which this client founds at `now`. It is
+    /// written again under its PeerID once the session lands.
+    pub(super) fn segment(
+        segment: Id<Segment>,
+        channel_id: Id<Channel>,
+        now: Instant<Authored>,
+    ) -> Result<Self, MurmureError> {
+        let doc = LoroDoc::new();
+        let created = Created::Segment { now };
+        created.write(&doc, channel_id)?;
+        Ok(Self {
+            created: Some(created),
+            ..Self::served(segment.document_id(), doc)
+        })
     }
 
     /// The session this document writes under.
@@ -193,6 +210,13 @@ pub(crate) enum Matching {
     Resolve,
 }
 
+/// Whether the user knows that a document is cut (`MURMURE-957`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum CutNotice {
+    Owed,
+    Told,
+}
+
 /// An open channel: its documents, each apart (`MURMURE-021`).
 #[derive(Debug)]
 pub struct ChannelState {
@@ -222,6 +246,11 @@ pub struct ChannelState {
     pub(super) successor: Option<Id<Segment>>,
     /// The identity issued for that successor, adopted once it is admitted.
     pub(super) successor_session: Option<(ambre_core::PeerId, Payload<PeerEntryBytes>)>,
+    /// The successor the relay holds nothing of, at its last fetch.
+    pub(super) successor_blank: Option<Id<Segment>>,
+    /// The first update of a successor this client founded in place of its
+    /// creator, until the runtime sends it.
+    pub(super) founding: Option<Payload<DeltaBytes>>,
     /// The successor that failed to open, fetched again on a later tick.
     pub(super) successor_retry: Option<closing::Retry>,
     /// The finalization of the closing segment, as this client drives it.
@@ -259,6 +288,12 @@ pub struct ChannelState {
     /// The last message a remote delta brought to a segment, until the
     /// caller takes it (`MURMURE-507`).
     pub(super) arrived: Option<(Id<Segment>, Id<Message>)>,
+    /// The documents with a delta left out because it waits on an operation
+    /// they lack, and whether the user was told (`MURMURE-957`).
+    pub(super) cut: HashMap<Id<Document>, CutNotice>,
+    /// The order of the segments the view last heard, and the version of
+    /// `meta` it was read at (`MURMURE-958`).
+    pub(super) told_order: RefCell<(Frontiers, Vec<Id<Segment>>)>,
     /// The read of the threads a removal names, while it runs
     /// (`SYNC-321`).
     pub(super) sweep: Option<sweeping::Sweep>,
@@ -303,6 +338,11 @@ impl ChannelState {
         )?;
         let active = created(active_id, Created::Segment { now })?;
         Ok(Self::assemble(channel_id, meta, active, None))
+    }
+
+    /// Whether this client founds the active segment.
+    pub(crate) fn founds_active(&self) -> bool {
+        self.active.created.is_some()
     }
 
     /// Write `document_id` under the PeerID the Sync worker issued for this
@@ -426,6 +466,8 @@ impl ChannelState {
             key_rotated: Rotation::Settled,
             successor: None,
             successor_session: None,
+            successor_blank: None,
+            founding: None,
             successor_retry: None,
             finalizing: None,
             refinalizing: None,
@@ -440,6 +482,8 @@ impl ChannelState {
             seek: None,
             closing_band: None,
             arrived: None,
+            cut: HashMap::new(),
+            told_order: RefCell::default(),
             sweep: None,
         }
     }
@@ -485,6 +529,7 @@ impl ChannelState {
     /// `segments` holds the live segments `meta` lists, and the same checks
     /// as [`ChannelState::open`] run on each. `sequences` holds what the
     /// relay numbered of each segment, matched here against its messages.
+    /// `blank` is a segment the relay holds nothing of.
     ///
     /// # Errors
     /// Every refusal of [`ChannelState::open`].
@@ -493,20 +538,33 @@ impl ChannelState {
         meta: (Id<Document>, LoroDoc),
         mut segments: HashMap<Id<Document>, Vec<Arrival>>,
         sequences: HashMap<Id<Document>, Sequence>,
+        blank: Option<Id<Document>>,
     ) -> Result<Self, MurmureError> {
         let (meta_id, meta_doc) = meta;
         let live = live_segments(&meta_doc, channel_id)?;
+        let mut left = Vec::new();
         let mut admit_live = |segment: Id<Segment>| -> Result<Held, MurmureError> {
             let id = segment.document_id();
             let arrivals = segments
                 .remove(&id)
                 .ok_or(MurmureError::SegmentMissing(id))?;
             let doc = schema::admit_with(DocumentKind::Segment, channel_id, id, |doc| {
-                delta::import_arrivals(doc, arrivals, id, Rules::Segment)
+                left.push((
+                    id,
+                    delta::import_arrivals(doc, arrivals, id, Rules::Segment)?,
+                ));
+                Ok(())
             })?;
             Ok(Held::served(id, doc))
         };
-        let active = admit_live(live.active)?;
+        // Its creator went before writing it (`MURMURE-956`).
+        let from = blank
+            .filter(|id| *id == live.active.document_id())
+            .and_then(|_| listed_from(&meta_doc, live.active));
+        let active = match from {
+            Some(from) => Held::segment(live.active, channel_id, from)?,
+            None => admit_live(live.active)?,
+        };
         // The closing segment alone can stay out: the channel opens without
         // it and shows it as a band (`MURMURE-502`).
         let mut unread = None;
@@ -526,6 +584,9 @@ impl ChannelState {
         let mut state = Self::assemble(channel_id, meta, active, closing);
         state.closing_band =
             unread.and_then(|(segment, cause)| state.band(segment.document_id(), cause));
+        for (document_id, left) in left {
+            state.note_cut(document_id, &left);
+        }
         for (document_id, mut sequence) in sequences {
             // Only a held segment keeps its numbers: `meta` has no message,
             // and a segment no longer live was not admitted.
@@ -536,6 +597,46 @@ impl ChannelState {
             state.sequences.insert(document_id, sequence);
         }
         Ok(state)
+    }
+
+    /// Note that `document_id` is cut when one delta of `left` waits on an
+    /// operation the document lacks. Such a delta is never read here, unless
+    /// the relay sends it again.
+    pub(crate) fn note_cut(&mut self, document_id: Id<Document>, left: &[LeftOut]) {
+        if left.iter().any(|(_, refusal)| *refusal == Refusal::Waiting) {
+            self.cut.entry(document_id).or_insert(CutNotice::Owed);
+        }
+    }
+
+    /// The cut documents the user was not told of yet. Each one is told once
+    /// while the channel is open, so a member who sends such deltas on purpose
+    /// repeats no notice.
+    pub(crate) fn take_cut(&mut self) -> Vec<Id<Document>> {
+        let owed = self.cut.iter_mut();
+        owed.filter_map(|(document_id, notice)| {
+            let was = std::mem::replace(notice, CutNotice::Told);
+            (was == CutNotice::Owed).then_some(*document_id)
+        })
+        .collect()
+    }
+
+    /// The segments, oldest first, when the view does not know their order
+    /// yet (`MURMURE-958`). `meta` alone orders them: a time in a message is
+    /// the clock of its author. One segment needs no order.
+    pub(crate) fn order_to_tell(&self) -> Option<Vec<Id<Segment>>> {
+        let mut told = self.told_order.borrow_mut();
+        let version = self.meta.doc.oplog_frontiers();
+        if told.0 == version {
+            return None;
+        }
+        told.0 = version;
+        let entries = segment_entries(&self.meta.doc);
+        let order: Vec<Id<Segment>> = entries.into_iter().map(|(id, _)| id).collect();
+        if order.len() < 2 || order == told.1 {
+            return None;
+        }
+        told.1.clone_from(&order);
+        Some(order)
     }
 
     /// Who may read the channel, as its `meta` document states it. `None`

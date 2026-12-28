@@ -3,6 +3,7 @@
 //! (`features/ambre-spec-prose-pagination.md`).
 
 use super::state::{Faces, LayoutBasis, ProseState, Remeasure, Stamp, WINDOW_MARGIN};
+use crate::logic::document;
 use crate::logic::layout::pass::PageLayout;
 use crate::logic::layout::reflow::{Paginator, Sheet};
 use crate::logic::layout::run::ShapedLayout;
@@ -142,9 +143,12 @@ impl ProseState {
             Remeasure::Structure
         };
         flow.set_sheet(sheet);
+        let mut dirty = dirty.to_vec();
         if let Some(paged) = self.paginator.as_ref() {
             flow.take_toc_pages(paged.toc_pages());
+            dirty.extend(flow.take_ref_pages(&self.doc, &self.roots, paged.ref_pages()));
         }
+        let dirty = dirty.as_slice();
         let _ = if edit == Remeasure::Structure {
             flow.reflow(&self.doc, &self.roots, dirty)
         } else {
@@ -201,7 +205,7 @@ impl ProseState {
         let (document, roots) = (&self.doc, &self.roots);
         let mut layout: ShapedLayout = shown
             .map(|paginator| {
-                let _ = paginator.hold(document, window);
+                let _ = paginator.hold((document, roots), window);
                 let bands =
                     paginator.band_pages(document, roots, window, self.document_name.as_ref());
                 let mut layout = paginator.window(window);
@@ -236,13 +240,32 @@ impl ProseState {
     /// Carry the pages around the one `block` starts on (`PROSE-UI-212`).
     pub(super) fn show_block(&mut self, block: &TreeID) -> ProseOutcome {
         self.paginate_view();
-        let page = self
-            .shown_paginator()
-            .and_then(|paginator| paginator.page_of(block));
+        let page = self.page_showing(block);
+        // The view waits for this layout, so the same window is handed over
+        // again (`PROSE-UI-696`).
+        self.handed = None;
         match page {
             Some(page) => self.show_pages(page - WINDOW_MARGIN, page + WINDOW_MARGIN),
             None => ProseOutcome::nothing(),
         }
+    }
+
+    /// The page that shows `block`: its own, that of the table around it, or
+    /// that of the note it holds the text of.
+    fn page_showing(&mut self, block: &TreeID) -> Option<Pos<Page>> {
+        let tree = document::blocks(&self.doc);
+        let paginator = self.shown_paginator()?;
+        let mut above = Some(*block);
+        while let Some(id) = above {
+            if let Some(page) = paginator.page_of(&id) {
+                return Some(page);
+            }
+            above = super::lists::parent_of(&tree, &id);
+        }
+        let mut notes = paginator.layout().blocks.iter().flat_map(|b| &b.notes);
+        notes
+            .find(|note| note.block_id == *block)
+            .map(|note| note.page)
     }
 
     /// The layout for the view, when the document or its faces changed since

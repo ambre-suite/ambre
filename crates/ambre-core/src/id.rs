@@ -571,6 +571,24 @@ impl Entity for Protection {
     type Repr = String;
 }
 
+/// One object that floats over the cells of a Trame sheet, a chart or a
+/// picture (`trame-schema`).
+pub enum Floating {}
+impl sealed::Sealed for Floating {}
+impl Entity for Floating {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("FloatingId");
+    type Repr = String;
+}
+
+/// One series of a chart, named by the line of the sheet it reads
+/// (`trame-schema`).
+pub enum ChartLine {}
+impl sealed::Sealed for ChartLine {}
+impl Entity for ChartLine {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("ChartLineId");
+    type Repr = String;
+}
+
 impl From<Id<Frame>> for Id<Element> {
     fn from(frame: Id<Frame>) -> Self {
         Self::from_raw(frame.raw)

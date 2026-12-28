@@ -401,6 +401,8 @@ fn cell_blocks(
         cached: &empty,
         previous: &empty,
         toc_pages: &no_pages,
+        roots: outer.roots,
+        refs: outer.refs,
         // Its calls are drawn as their numbers, and the table places the
         // notes (`PROSE-FEAT-369`).
         notes: outer.notes,

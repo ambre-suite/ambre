@@ -2,11 +2,11 @@
 
 use super::*;
 use crate::Order;
-use crate::logic::delta;
-use crate::{ChannelState, MurmureError, Signer};
+use crate::logic::delta::{self, LeftOut};
+use crate::{ChannelState, MurmureError, OpeningChannel, Refusal, Signer};
 use ambre_bus::SnapshotVerdict;
 use ambre_bus::{Relay, Seq, SignedDelta};
-use ambre_core::id::{Document, Id, Segment, Space};
+use ambre_core::id::{Channel, Document, Id, Segment, Space};
 use ambre_crdt::ledger::SeqLedger;
 
 /// The verdict of a channel on a snapshot of a document it holds, against its
@@ -33,6 +33,9 @@ impl<D> Runtime<D> {
         document_id: Id<Document>,
     ) -> Option<(ambre_core::Payload<ambre_core::SnapshotBytes>, Seq<Relay>)> {
         let channel = self.channels.values().find(|c| c.holds(document_id))?;
+        if channel.meta_id().document_id() == document_id {
+            return self.header_snapshot(document_id);
+        }
         let payload = channel
             .numbered_snapshot(document_id)
             .map_err(|e| tracing::warn!("Logic: snapshot of {document_id} failed: {e}"))
@@ -107,6 +110,9 @@ impl<D> Runtime<D> {
         covered: Seq<Relay>,
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
     ) -> SnapshotVerdict {
+        if let Some(verdict) = self.check_header_snapshot(document_id, covered, payload) {
+            return verdict;
+        }
         let Some(channel) = self.channels.values().find(|c| c.holds(document_id)) else {
             return SnapshotVerdict::Unchecked;
         };
@@ -169,6 +175,60 @@ impl<D> Runtime<D> {
             .withhold(delta.seq);
     }
 
+    /// Note deltas of a `meta` or a space document as missing here. Each one
+    /// waits on an operation the document lacks, so the document refused it.
+    /// No snapshot, fold or confirmation passes the first one, and a reopen
+    /// asks for it again (`AUTHOR-052`).
+    ///
+    /// The user is told when no number is missing below the first one
+    /// (`AUTHOR-025`). A delta left out is itself a missing number, so the
+    /// ones after it tell nothing more.
+    ///
+    /// A delta refused for good is no gap, and carries nothing. One whose
+    /// signer the directory does not name stays as
+    /// [`withhold_delta`](Self::withhold_delta) noted it.
+    pub(crate) fn leave_out(&mut self, document_id: Id<Document>, left: &[LeftOut]) {
+        for (seq, refusal) in left {
+            if !matches!(refusal, Refusal::Waiting | Refusal::Unattributed) {
+                self.record_channel_seq(document_id, *seq, None);
+            }
+        }
+        let waiting: Vec<Seq<Relay>> = left
+            .iter()
+            .filter(|(_, refusal)| *refusal == Refusal::Waiting)
+            .map(|(seq, _)| *seq)
+            .collect();
+        let Some((first, ledger)) = waiting
+            .iter()
+            .min()
+            .zip(self.channel_ledgers.get_mut(&document_id))
+        else {
+            return;
+        };
+        let told = *first <= ledger.settled_end().next();
+        for seq in &waiting {
+            ledger.leave_out(*seq);
+        }
+        if told {
+            self.emit(UiEvent::SyncWarning {
+                document_id,
+                code: ambre_bus::sync_warning::SyncWarningCode::DocumentUnreadable,
+            });
+        }
+    }
+
+    /// Tell the user of each document of an open channel that is cut and not
+    /// told yet (`MURMURE-957`).
+    pub(super) fn tell_cut(&mut self, channel_id: Id<Channel>) {
+        let channel = self.channels.get_mut(&channel_id);
+        for document_id in channel.map(ChannelState::take_cut).unwrap_or_default() {
+            self.emit(UiEvent::SyncWarning {
+                document_id,
+                code: ambre_bus::sync_warning::SyncWarningCode::DocumentUnreadable,
+            });
+        }
+    }
+
     /// The open document of `document_id`, in a channel or as a space.
     fn held_doc(&self, document_id: Id<Document>) -> Option<&loro::LoroDoc> {
         let space = self.spaces.get(&Id::<Space>::from_document(document_id));
@@ -198,12 +258,17 @@ impl<D> Runtime<D> {
 
     /// Note a snapshot the relay served for a channel or a space document.
     /// A reopen resumes after the deltas it covers (`RESID-010`).
-    pub fn note_murmure_snapshot(&mut self, document_id: Id<Document>, covered: Seq<Relay>) {
+    pub fn note_murmure_snapshot(
+        &mut self,
+        document_id: Id<Document>,
+        covered: Seq<Relay>,
+        snapshot: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) {
         if self.holds_murmure(document_id) {
             self.channel_ledgers
                 .entry(document_id)
                 .or_default()
-                .raise_floor(covered);
+                .raise_floor(covered, crate::logic::sequence::version_of(snapshot));
         }
     }
 
@@ -303,6 +368,15 @@ impl<D> Runtime<D> {
         } else {
             return false;
         }
+        // A segment counts such a delta as refused: another member holds what
+        // it waits on, and one member alone would hold its close open. The
+        // user is told (`MURMURE-957`).
+        let opening = self.opening.values().flatten();
+        let meta = opening
+            .map(OpeningChannel::meta_id)
+            .chain(self.channels.values().map(ChannelState::meta_id))
+            .any(|id| id.document_id() == document_id);
+        let mut waiting = Vec::new();
         let mut events = Vec::new();
         let mut outdated = false;
         let mut fresh = None;
@@ -324,6 +398,9 @@ impl<D> Runtime<D> {
                 Ok(produced) => events.extend(produced),
                 Err(error) => {
                     outdated |= matches!(&error, MurmureError::Refused(r) if r.asks_update());
+                    if matches!(&error, MurmureError::Refused(Refusal::Waiting)) {
+                        waiting.push((delta.seq, Refusal::Waiting));
+                    }
                     // The refusal names the rule, never a byte of the
                     // payload (`ZK-001`).
                     tracing::warn!(
@@ -332,6 +409,14 @@ impl<D> Runtime<D> {
                     );
                 }
             }
+        }
+        if meta {
+            self.leave_out(document_id, &waiting);
+        } else if let Some(channel_id) = open {
+            if let Some(channel) = self.channels.get_mut(&channel_id) {
+                channel.note_cut(document_id, &waiting);
+            }
+            self.tell_cut(channel_id);
         }
         if outdated {
             self.emit(UiEvent::UpdateRequired);

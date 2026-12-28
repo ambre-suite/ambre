@@ -61,8 +61,10 @@ pub(super) fn run_style_command(
             signals.style_panel.set(StylePanel::Rename(style));
         }
     } else if id == SHOW_FORMAT_SOURCE {
-        // The style panel closes, so the section shows the selection.
+        // The style panel closes, and Page setup with it, so the section
+        // shows the selection.
         signals.style_panel.set(StylePanel::Closed);
+        signals.page_setup.set(panel::PageSetup::Closed);
         ambre_chrome::show_section(crate::ui::format_source::FORMAT_SOURCE);
     } else if id == DELETE_STYLE
         && let Some(style) = style
@@ -295,7 +297,7 @@ fn name_form(signals: ProseSignals, renamed: Option<StyleId>) -> AnyView {
                     class="ambre-prose-style-name"
                     aria-label=label.clone()
                     placeholder=label
-                    on:keydown=move |ev: web_sys::KeyboardEvent| match ev.key().as_str() {
+                    on:keydown=move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
                         "Enter" => {
                             ev.prevent_default();
                             submit(event_target_value(&ev));
@@ -343,7 +345,7 @@ fn style_row(signals: ProseSignals, row: StyleRow) -> impl IntoView {
     let keys = {
         let style = style.clone();
         move |ev: web_sys::KeyboardEvent| {
-            let id = match ev.key().as_str() {
+            let id = match ambre_chrome::typed_key(&ev).as_str() {
                 "Enter" => EDIT_STYLE,
                 "F2" => RENAME_STYLE,
                 "Delete" => DELETE_STYLE,

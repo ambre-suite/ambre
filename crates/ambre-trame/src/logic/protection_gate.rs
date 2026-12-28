@@ -97,6 +97,7 @@ impl TrameState {
             // None of these changes what a cell holds or how it looks for
             // every reader.
             | C::ScrollViewport { .. }
+            | C::Floating { .. }
             | C::SetActiveCell { .. }
             | C::Shows { .. }
             | C::BeginCellEdit { .. }
@@ -134,6 +135,7 @@ impl TrameState {
             | C::GoTo(_)
             | C::AddComment { .. }
             | C::ReplyComment { .. }
+            | C::EditReply { .. }
             | C::SetCommentState { .. }
             | C::DeleteComment { .. }
             // A rule and a filter say how the cells read, and write none.

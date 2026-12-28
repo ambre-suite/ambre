@@ -123,7 +123,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
         let field = ev
             .target()
             .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok());
-        if ev.key() == "Enter"
+        if ambre_chrome::typed_key(&ev) == "Enter"
             && let Some(field) = field
         {
             ev.prevent_default();
@@ -226,7 +226,7 @@ pub fn ProseTablePicker(signals: ProseSignals) -> impl IntoView {
                 style:top=format!("{}px", at.y.get() + 4.0)
                 style:z-index="61"
                 on:keydown=move |ev: leptos::ev::KeyboardEvent| {
-                    if ev.key() == "Escape" {
+                    if ambre_chrome::typed_key(&ev) == "Escape" {
                         signals.table_pick.set(Some(TablePick::Close));
                     }
                 }

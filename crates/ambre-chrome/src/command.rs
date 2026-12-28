@@ -119,7 +119,7 @@ pub fn keybinding_from_event(ev: &web_sys::KeyboardEvent) -> Option<KeyBinding> 
         KeyState::from_bool(mods.contains(ModifierKeys::SHIFT) && alt_graph == KeyState::Released);
     let key = digit_of_code(&ev.code(), held)
         .or_else(|| bracket_of_code(&ev.code(), shifted))
-        .or_else(|| Key::from_dom(&ev.key()))?;
+        .or_else(|| Key::from_dom(&crate::typed_key(ev)))?;
     Some(KeyBinding::new(mods, key))
 }
 
@@ -127,7 +127,7 @@ pub fn keybinding_from_event(ev: &web_sys::KeyboardEvent) -> Option<KeyBinding> 
 /// minimise the window on a Mac. The control key and M stay a chord there
 /// (`UI-THREAD-093`).
 fn system_keeps(ev: &web_sys::KeyboardEvent) -> bool {
-    ev.meta_key() && !ev.alt_key() && ev.key().eq_ignore_ascii_case("m")
+    ev.meta_key() && !ev.alt_key() && crate::typed_key(ev).eq_ignore_ascii_case("m")
 }
 
 /// Whether a chord of `mods` reads a digit from its key and not from its character.

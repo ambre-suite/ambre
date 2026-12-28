@@ -206,10 +206,10 @@ impl PanelKind {
                 || ambre_commands::tr!("no selection").to_owned(),
                 |at| ambre_commands::trf!("no selection \u{b7} paragraph {}", at.to_usize() + 1),
             ),
-            Self::Text => words.map_or_else(String::new, |n| {
-                let n = n.get();
-                format!("{n} {}", if n == 1 { "word" } else { "words" })
-            }),
+            // While the count is on its way, the line keeps its place.
+            Self::Text => {
+                words.map_or_else(|| "\u{2026}".to_owned(), crate::ui::status::words_label)
+            }
         }
     }
 
@@ -315,12 +315,14 @@ pub const CELL_BAR: [Reach; 6] = [
 /// The commands the actions section shows: the link, the comment of the
 /// selection, clearing the formatting, then its copy and its paste. The comment is the panel's own
 /// command, so the section reaches no command of the creation bar.
-pub const ACTION_COMMANDS: [StaticKey<Commands>; 5] = [
+pub const ACTION_COMMANDS: [StaticKey<Commands>; 7] = [
     commands::LINK,
     commands::COMMENT_SELECTION,
     commands::CLEAR_FORMATTING,
     commands::COPY_FORMAT,
     commands::PASTE_FORMAT,
+    commands::MOVE_UP,
+    commands::MOVE_DOWN,
 ];
 
 /// The commands the text section shows, in order: the five marks of the

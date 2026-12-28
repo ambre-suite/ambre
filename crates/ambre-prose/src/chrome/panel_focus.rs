@@ -1,4 +1,5 @@
-//! Where the keyboard focus lands when a command opens the context panel.
+//! Where the keyboard focus lands when a command opens the context panel, and
+//! when a picker gives it back to the page.
 
 use ambre_chrome::commands::Reach;
 use ambre_core::{PanelSections, Properties, StaticKey};
@@ -11,6 +12,8 @@ enum Control {
     PageFirst,
     /// The control of a property, in a section.
     Of(StaticKey<PanelSections>, StaticKey<Properties>),
+    /// The field that takes the keys of the page.
+    Text,
 }
 
 /// Move the keyboard focus to the first control of the page section
@@ -26,6 +29,12 @@ pub(super) fn show_control(section: StaticKey<PanelSections>, property: StaticKe
     request_animation_frame(move || focus_on(Control::Of(section, property)));
 }
 
+/// Give the keys back to the page at once. A picker that waits for the next
+/// frame to do so loses the letter typed right after Enter (`PROSE-UI-694`).
+pub(super) fn focus_text() {
+    focus_on(Control::Text);
+}
+
 fn focus_on(control: Control) {
     use leptos::wasm_bindgen::JsCast;
     let selector = match control {
@@ -33,6 +42,7 @@ fn focus_on(control: Control) {
             "[data-section=\"{}\"] .ambre-ctx-section-body button",
             crate::ui::panel::PAGE.as_str()
         ),
+        Control::Text => ".ambre-input".to_owned(),
         // A field carries the marker on itself, and a row of choices on the
         // frame around its buttons.
         Control::Of(section, property) => {

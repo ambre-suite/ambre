@@ -84,6 +84,9 @@ pub enum BlockType {
     PageBreak = 8,
     HRule = 9,
     Toc = 10,
+    /// Opens a part with its own page, bands and page numbers. Legal at the
+    /// root of the body alone (`PROSE-181`).
+    SectionBreak = 11,
 }
 
 impl BlockType {
@@ -109,6 +112,7 @@ impl BlockType {
             8 => Self::PageBreak,
             9 => Self::HRule,
             10 => Self::Toc,
+            11 => Self::SectionBreak,
             _ => return None,
         })
     }
@@ -122,6 +126,12 @@ impl BlockType {
             self,
             Self::Paragraph | Self::Heading | Self::ListItem | Self::CodeBlock
         )
+    }
+
+    /// Whether a block of the type ends the page it stands on.
+    #[must_use]
+    pub fn ends_page(self) -> bool {
+        matches!(self, Self::PageBreak | Self::SectionBreak)
     }
 
     /// Whether `child` may sit under this type, per the nesting table of
@@ -201,6 +211,9 @@ pub enum BlockInit {
     },
     HRule,
     PageBreak,
+    /// Its part starts as the part before: the settings come with
+    /// `SetSection`.
+    SectionBreak,
 }
 
 impl BlockInit {
@@ -214,6 +227,7 @@ impl BlockInit {
             Self::CodeBlock { .. } => BlockType::CodeBlock,
             Self::HRule => BlockType::HRule,
             Self::PageBreak => BlockType::PageBreak,
+            Self::SectionBreak => BlockType::SectionBreak,
         }
     }
 }

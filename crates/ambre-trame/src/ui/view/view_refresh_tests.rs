@@ -22,17 +22,17 @@ use crate::logic::gestures;
 use crate::logic::test_support::name;
 use crate::message::{
     BorderEdit, CellThread, CondFormatKind, CondStyle, CsvImport, FillMode, FilterKind, FilterOp,
-    FindOptions, FreezeIntent, HeaderRow, LineSize, MergeLines, PageOrientation, PageSetupPatch,
-    RuleSide, SheetName, SheetTab, SheetVisibility, SortKey, SortOrder, StylePatch, TabStrip,
-    TrameImport, ValidationForm, ValidationKind, ValidationOnInvalid, ViewCriterion,
-    WorkbookImport,
+    FindOptions, FloatingPlace, FloatingWrite, FreezeIntent, HeaderRow, LineSize, MergeLines,
+    PageOrientation, PageSetupPatch, RuleSide, SheetName, SheetTab, SheetVisibility, SortKey,
+    SortOrder, StylePatch, TabStrip, TrameImport, ValidationForm, ValidationKind,
+    ValidationOnInvalid, ViewCriterion, WorkbookImport,
 };
 use crate::ui::data_forms::ViewList;
 use crate::ui::data_tools::SelectionRules;
 use crate::{Col, TrameOutcome, TrameState};
 use ambre_bus::app::find::{FindQuery, FindText};
 use ambre_core::id::{CondFormat, FilterView, Sheet, Thread, User};
-use ambre_core::{Authored, ConverterFamily, DeltaBytes, Doc, Payload, Px};
+use ambre_core::{Authored, ConverterFamily, DeltaBytes, Doc, Payload, Point, Px, Size};
 use std::cell::RefCell;
 
 /// What the shell mirrors off the answers, as `chrome::relay` does.
@@ -96,6 +96,8 @@ struct Ids {
     /// The sheet whose cells read `data`.
     other: Id<Sheet>,
     thread: Id<Thread>,
+    /// The first reply of the thread, which `user` wrote.
+    reply: crate::message::ReplyId,
     format: Id<CondFormat>,
     /// A format that draws after `format`, over the same cells.
     later_format: Id<CondFormat>,
@@ -259,7 +261,9 @@ fn workbook() -> (TrameState, Ids) {
         out.extend(st.handle_command(cmd).display);
     }
     let thread = out.iter().find_map(|e| match e {
-        TrameEvent::SheetComments(threads) => threads.first().map(|t| t.id.clone()),
+        TrameEvent::SheetComments(threads) => {
+            threads.first().map(|t| (t.id.clone(), t.replies[0].id))
+        }
         _ => None,
     });
     let formats = out.iter().rev().find_map(|e| match e {
@@ -274,11 +278,13 @@ fn workbook() -> (TrameState, Ids) {
         TrameEvent::FilterViewSaved { view_id } => Some(view_id.clone()),
         _ => None,
     });
+    let (thread, reply) = thread.expect("the thread is open");
     let ids = Ids {
         user,
         data,
         other,
-        thread: thread.expect("the thread is open"),
+        thread,
+        reply,
         format,
         later_format,
         view: view.expect("the view is saved"),
@@ -827,6 +833,17 @@ writes! { ids;
         to: name("Sum"),
     },
     DeleteName => TrameCommand::DeleteName { name: name("Total") },
+    AddChart => TrameCommand::Floating {
+        sheet_id: ids.data.clone(),
+        write: FloatingWrite::AddChart {
+            range: CellRect::spanning(at(0, 0), at(2, 2)),
+            place: FloatingPlace {
+                cell: at(1, 1),
+                inset: Point::new(Px::<Doc>::ZERO, Px::<Doc>::ZERO),
+                size: Size::new(Px::<Doc>::new(300.0), Px::<Doc>::new(200.0)),
+            },
+        },
+    },
     CreateSheet => TrameCommand::CreateSheet {
         name: SheetName::new("New").expect("a sheet name"),
     },
@@ -915,6 +932,12 @@ writes! { ids;
     ReplyComment => TrameCommand::ReplyComment {
         thread: ids.thread.clone(),
         text: "because".to_owned(),
+        now: NOW,
+    },
+    EditReply => TrameCommand::EditReply {
+        thread: ids.thread.clone(),
+        reply: ids.reply,
+        text: "corrected".to_owned(),
         now: NOW,
     },
     SetCommentState => TrameCommand::SetCommentState {
@@ -1011,6 +1034,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::RemoveValidation { .. } => Case::RemoveValidation,
         C::AddComment { .. } => Case::AddComment,
         C::ReplyComment { .. } => Case::ReplyComment,
+        C::EditReply { .. } => Case::EditReply,
         C::SetCommentState { .. } => Case::SetCommentState,
         C::DeleteComment { .. } => Case::DeleteComment,
         // The two ends of a session and the seal of its undo step: the text
@@ -1020,6 +1044,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::CommitEdit
         // No build stores a protection yet.
         | C::Protection(_) => return Kind::Idle,
+        C::Floating { .. } => Case::AddChart,
         C::Interop(Export(_))
         | C::ScrollViewport { .. }
         | C::Shows { .. } | C::SetActiveCell { .. }

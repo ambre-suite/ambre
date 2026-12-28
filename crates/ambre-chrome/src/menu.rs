@@ -158,7 +158,8 @@ pub(crate) fn event_menu_key(
     initials: &[char],
 ) -> MenuKey {
     let mods = crate::command::modifiers_of(ev);
-    Key::from_dom(&ev.key()).map_or(MenuKey::Pass, |key| menu_key(key, mods, at, initials))
+    Key::from_dom(&crate::typed_key(ev))
+        .map_or(MenuKey::Pass, |key| menu_key(key, mods, at, initials))
 }
 
 /// The lowercased first letter of a label, or a space for an empty one.

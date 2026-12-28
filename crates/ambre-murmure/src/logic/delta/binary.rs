@@ -52,12 +52,14 @@ pub(crate) fn check_binary(
     let copy = doc.fork();
     let before = copy.oplog_vv();
     // An update Loro holds back for a missing operation names no operation
-    // yet, so nothing it would write later is checked (`MURMURE-878`).
+    // yet, so nothing it would write later is checked (`MURMURE-878`). The
+    // refusal is not for good: the operation may come at a later open
+    // (`AUTHOR-052`).
     let status = copy
         .import(payload.as_bytes())
         .map_err(|_| Refusal::Malformed)?;
     if status.pending.is_some() {
-        return Err(Refusal::Malformed);
+        return Err(Refusal::Waiting);
     }
     let update = copy.export_json_updates_without_peer_compression(&before, &copy.oplog_vv());
     operations_allowed(doc, kind, &update, signer.peer, user, || Some(copy))

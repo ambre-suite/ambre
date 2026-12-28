@@ -168,7 +168,7 @@ impl TextControls {
                 class="ambre-color toile-numbering"
                 node_ref=root
                 on:keydown=move |ev| {
-                    if ev.key() == "Escape" && open.get_untracked() == Openness::Open {
+                    if ambre_chrome::typed_key(&ev) == "Escape" && open.get_untracked() == Openness::Open {
                         ev.stop_propagation();
                         close();
                     }

@@ -1607,12 +1607,13 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     position: absolute;
     display: inline-flex;
     align-items: center;
-    gap: 0.3em;
+    gap: var(--space-2);
     padding: 0;
     border: 0;
     background: none;
-    color: #6f675c;
-    font-family: var(--font-family-ui, inherit);
+    color: var(--prose-ink);
+    opacity: 0.7;
+    font-family: var(--font-sans);
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1624,7 +1625,7 @@ button.ambre-code-name {
 
 button.ambre-code-name:hover,
 button.ambre-code-name:focus-visible {
-    color: #1c1813;
+    opacity: 1;
 }
 
 .ambre-code-name svg {
@@ -1698,6 +1699,84 @@ button.ambre-code-name:focus-visible {
     margin: 0;
     color: var(--text-dim);
     font-size: var(--font-small);
+}
+
+.ambre-ref-picker {
+    position: fixed;
+    z-index: 900;
+    box-sizing: border-box;
+    width: 320px;
+    max-height: 400px;
+    overflow: auto;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+    color: var(--text);
+}
+
+.ambre-ref-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.ambre-ref-body input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.ambre-ref-body .ambre-segments {
+    display: flex;
+}
+
+.ambre-ref-body .ambre-segments > button {
+    flex: 1 1 auto;
+}
+
+.ambre-ref-body .ambre-code-rows {
+    height: 140px;
+}
+
+.ambre-ref-words {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ambre-ref-body .ambre-select-option > small {
+    color: var(--text-dim);
+}
+
+.ambre-ref-body .ambre-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* A sheet on a phone, with controls a finger can press. */
+@media (max-width: 599px) {
+    .ambre-ref-picker {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+        width: auto;
+        max-height: 80dvh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-ref-body input,
+    .ambre-ref-body button,
+    .ambre-ref-body .ambre-select-option {
+        min-height: 44px;
+    }
 }
 
 .ambre-prose-band-frame {
@@ -2341,7 +2420,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-formulabar .name-box[aria-invalid="true"] {
-    color: var(--danger);
+    color: var(--error);
 }
 
 /* The `fx` mark: italic and faint. The mockup sets it in its page serif,
@@ -5032,7 +5111,7 @@ button.ambre-code-name:focus-visible {
    (`TRAME-UI-330`). The line of the result keeps its height while the answer
    is on its way. */
 .ambre-trame-pattern {
-    font-family: var(--font-mono);
+    font-family: ui-monospace, monospace;
 }
 
 .ambre-trame-pattern-result {
@@ -5108,6 +5187,10 @@ button.ambre-code-name:focus-visible {
     white-space: nowrap;
 }
 
+.ambre-trame-rule > .ambre-color {
+    flex: none;
+}
+
 .ambre-trame-rule > .ambre-trame-rule-swatch {
     flex: none;
     width: 14px;
@@ -5116,6 +5199,18 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius-sm);
 }
 
+
+/* The eight kinds of a chart, in two rows of four over both columns
+   (`TRAME-UI-332`). */
+.ambre-trame-kinds {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-kinds > .ambre-segments {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+}
 
 /* The kit: a label before a control, controls side by side. A field lays
    its two parts into the two columns of the section. */
@@ -11685,6 +11780,16 @@ button.ambre-code-name:focus-visible {
     background: var(--surface-2);
 }
 
+/* A command that cannot run now keeps its row, with its reason at the end
+   (`CHROME-727`). */
+.ambre-palette-row.off {
+    color: var(--text-dim);
+}
+
+.ambre-palette-row.off .ambre-palette-icon {
+    opacity: 0.55;
+}
+
 .ambre-palette-icon {
     display: inline-flex;
     flex: none;
@@ -11769,6 +11874,18 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The keys of the list and what the tag says (CHROME-283). */
+/* The reason of the last row pressed that is off. */
+.ambre-palette-said {
+    margin: 0;
+    padding: 0 var(--space-7);
+    font-size: var(--font-small);
+    color: var(--text);
+}
+
+.ambre-palette-said:not(:empty) {
+    padding-block: var(--space-4);
+}
+
 .ambre-palette-foot {
     display: flex;
     gap: var(--space-7);
