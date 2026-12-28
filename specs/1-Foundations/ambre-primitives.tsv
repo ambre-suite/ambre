@@ -1512,6 +1512,7 @@ ambre-murmure | src/logic/runtime/channels/opening.rs | crate::logic::runtime::c
 ambre-murmure | src/logic/runtime/channels/closing.rs | crate::logic::runtime::channels::closing | Runtime<D>::reads_channel_copy() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels/opening.rs | crate::logic::runtime::channels::opening | Runtime<D>::channel_reread() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels/opening.rs | crate::logic::runtime::channels::opening | Runtime<D>::no_space_left() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-logic | src/app.rs | crate::app | AppCommand::places_edits() | ret | bool	generic	predicate
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_remote() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_replay() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_signed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode

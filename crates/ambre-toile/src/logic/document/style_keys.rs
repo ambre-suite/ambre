@@ -17,7 +17,7 @@ use ambre_core::{
     TextAlign, Underline,
 };
 use ambre_crdt::Fields;
-use loro::{LoroValue, ValueOrContainer};
+use loro::LoroValue;
 
 use crate::message::{ConnectorKey, ElementKey, ElementStyle, FontSizeChoice, FontSpec};
 
@@ -160,45 +160,32 @@ struct Held {
     reading: StyleReading,
 }
 
-/// The style the map holds, read in one pass over its keys.
+/// The style the map holds, looked up in one copy of its fields. A lookup in
+/// the document itself takes its lock for each key.
 fn held<K: Styled>(map: &Fields<K>) -> Held {
-    let (mut kind, mut shape, mut register) = (None, None, None);
-    let mut stored = Vec::new();
-    map.map().for_each(|key, value| {
-        let ValueOrContainer::Value(value) = value else {
-            return;
-        };
-        if let Some(key) = StyleKey::parse(key) {
-            stored.push((key, value));
-        } else if key == K::REGISTER.as_str() {
-            register = Some(value);
-        } else if key == ElementKey::Type.as_str() {
-            kind = Some(value);
-        } else if key == ElementKey::Shape.as_str() {
-            shape = Some(value);
-        }
-    });
-    let word = |value: &Option<LoroValue>| match value {
-        Some(LoroValue::String(word)) => Some(word.to_string()),
+    let copy = map.map().get_value();
+    let field = |key: &str| copy.as_map().and_then(|fields| fields.get(key));
+    let word = |key: ElementKey| match field(key.as_str()) {
+        Some(LoroValue::String(word)) => Some(word.as_str()),
         _ => None,
     };
+    let default_look = || K::default_look(word(ElementKey::Type), word(ElementKey::Shape));
     let mut reading = StyleReading::Whole;
-    let base = match register {
+    let base = match field(K::REGISTER.as_str()) {
         // An empty register is an element with no style.
-        Some(LoroValue::Binary(bytes)) if !bytes.is_empty() => ElementStyle::try_from_bytes(&bytes),
-        Some(LoroValue::Binary(_)) | None => Some(K::default_look(
-            word(&kind).as_deref(),
-            word(&shape).as_deref(),
-        )),
+        Some(LoroValue::Binary(bytes)) if !bytes.is_empty() => ElementStyle::try_from_bytes(bytes),
+        Some(LoroValue::Binary(_)) | None => Some(default_look()),
         Some(_) => None,
     };
     let base = base.unwrap_or_else(|| {
         reading = StyleReading::Partial;
-        K::default_look(word(&kind).as_deref(), word(&shape).as_deref())
+        default_look()
     });
     let mut style = base.clone();
-    for (key, value) in &stored {
-        if take(&mut style, *key, value).is_none() {
+    for &key in StyleKey::ALL {
+        if let Some(value) = field(key.as_str())
+            && take(&mut style, key, value).is_none()
+        {
             reading = StyleReading::Partial;
         }
     }
