@@ -37,7 +37,7 @@ pub struct CellContent<'a> {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = the palette `content_bg`).
     pub bg: Option<Rgb>,
-    /// The bar of a conditional format, behind the text (`TRAME-429`).
+    /// The bar of a conditional format, behind the text (`TRAME-431`).
     pub bar: Option<crate::message::CellBar>,
     /// Font family (`None` = the grid default).
     pub font: Option<&'a ambre_core::FontFamily>,

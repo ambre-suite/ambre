@@ -57,7 +57,7 @@ fn bars(state: &TrameState, rows: u32) -> Vec<Option<(f32, f32)>> {
         .collect()
 }
 
-/// `TRAME-428`: a scale gives each number the colour of its place between the
+/// `TRAME-430`: a scale gives each number the colour of its place between the
 /// lowest and the highest one. A word and an empty cell take none.
 #[test]
 fn a_scale_colours_each_number_by_its_place() {
@@ -107,7 +107,7 @@ fn a_text_over_a_scale_reads() {
     assert_eq!(inks(&state)[0], Some(HIGH));
 }
 
-/// `TRAME-432`: the second of three colours stands on the median, not halfway
+/// `TRAME-434`: the second of three colours stands on the median, not halfway
 /// between the two ends.
 #[test]
 fn the_middle_colour_stands_on_the_median() {
@@ -125,7 +125,7 @@ fn the_middle_colour_stands_on_the_median() {
     assert_eq!(shown[2], Some([100, 2, 0]));
 }
 
-/// `TRAME-429`: a bar starts at zero, and one below zero goes the other way.
+/// `TRAME-431`: a bar starts at zero, and one below zero goes the other way.
 #[test]
 fn a_bar_starts_at_zero() {
     let state = over(&["-5", "0", "15", "word"], BAR);
@@ -148,7 +148,7 @@ fn a_bar_starts_at_zero() {
     );
 }
 
-/// `TRAME-430`: a ranking marks as many numbers as it names, and every number
+/// `TRAME-432`: a ranking marks as many numbers as it names, and every number
 /// equal to the last one marked.
 #[test]
 fn a_ranking_marks_its_numbers_and_their_ties() {
@@ -192,7 +192,7 @@ fn a_write_repaints_the_range_it_moves() {
     assert_eq!(told(&beside), Some(rect(1, 1, 1, 1)));
 }
 
-/// `TRAME-431`: the kept result follows a formula, a deleted row, a sort of
+/// `TRAME-433`: the kept result follows a formula, a deleted row, a sort of
 /// the rows and an undo. Each read here checks it against a new pass.
 #[test]
 fn the_kept_result_follows_every_change() {
@@ -239,7 +239,7 @@ fn the_largest_numbers_have_a_place() {
 
 #[cfg(not(target_arch = "wasm32"))]
 proptest! {
-    /// `TRAME-430`, `TRAME-432`: the selections agree with a sort.
+    /// `TRAME-432`, `TRAME-434`: the selections agree with a sort.
     #[test]
     fn a_selection_agrees_with_a_sort(
         numbers in proptest::collection::vec(-1.0e9..1.0e9_f64, 1..40),

@@ -49,7 +49,7 @@ pub(in crate::logic) enum StoredCondRule {
     IsNotEmpty,
     IsError,
     /// The colour of each value between the lowest and the highest one of the
-    /// range (`TRAME-428`).
+    /// range (`TRAME-430`).
     ColorScale2 {
         min_color: Rgb,
         max_color: Rgb,

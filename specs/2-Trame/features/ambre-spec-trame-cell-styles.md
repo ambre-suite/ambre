@@ -69,11 +69,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-421` | `POST` | A new conditional format MUST draw after every other one of its sheet. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_formats::tests::a_new_format_draws_last` -- two older ones removed first | none | verified |
 | `TRAME-422` | `FAIL` | A save of a conditional format a peer removed meanwhile MUST write it again, last. | this spec section 3; `CHROME-695` | `ambre_trame::logic::cond_formats::tests::a_save_brings_back_a_format_a_peer_removed` -- and one still there keeps its place | none | verified |
 | `TRAME-423` | `POST` | A move of a conditional format MUST put it just before or just after the one named, in one undo item. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_formats::tests::a_format_moves_beside_another_one`; `::a_move_settles_on_ranks_that_keep_the_order` -- any ranks, the two ends of the scale included | none | verified |
-| `TRAME-428` | `POST` | A colour scale MUST fill each number of its range with the colour of its place between the lowest number and the highest one. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_scale_colours_each_number_by_its_place` -- a word and an empty cell take none; `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer` | none | verified |
-| `TRAME-432` | `POST` | The middle colour of a scale of three MUST stand on the median of the range. | this spec section 3; `TRAME-428` | `ambre_trame::logic::cond_spread::tests::the_middle_colour_stands_on_the_median`; `::a_selection_agrees_with_a_sort` -- a property over any numbers | none | verified |
-| `TRAME-429` | `POST` | A bar rule MUST give each number a bar from zero to its place, between the lowest and the highest of zero and the numbers. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_bar_starts_at_zero`; `::the_largest_numbers_have_a_place` | none | verified |
-| `TRAME-430` | `POST` | A ranking MUST mark as many numbers as it names, and every number equal to the last one marked. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_ranking_marks_its_numbers_and_their_ties` -- in cells and in percent; `::a_selection_agrees_with_a_sort` | none | verified |
-| `TRAME-431` | `POST` | After any change of a value or of a line, a rule MUST draw what a new pass over its range finds. | this spec section 3; `TRAME-428` | `ambre_trame::logic::cond_spread::tests::the_kept_result_follows_every_change` -- a formula, a deleted row, an undo, a redo and a sort. Each read of a test build checks it again | none | verified |
+| `TRAME-430` | `POST` | A colour scale MUST fill each number of its range with the colour of its place between the lowest number and the highest one. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_scale_colours_each_number_by_its_place` -- a word and an empty cell take none; `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer` | none | verified |
+| `TRAME-434` | `POST` | The middle colour of a scale of three MUST stand on the median of the range. | this spec section 3; `TRAME-430` | `ambre_trame::logic::cond_spread::tests::the_middle_colour_stands_on_the_median`; `::a_selection_agrees_with_a_sort` -- a property over any numbers | none | verified |
+| `TRAME-431` | `POST` | A bar rule MUST give each number a bar from zero to its place, between the lowest and the highest of zero and the numbers. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_bar_starts_at_zero`; `::the_largest_numbers_have_a_place` | none | verified |
+| `TRAME-432` | `POST` | A ranking MUST mark as many numbers as it names, and every number equal to the last one marked. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_ranking_marks_its_numbers_and_their_ties` -- in cells and in percent; `::a_selection_agrees_with_a_sort` | none | verified |
+| `TRAME-433` | `POST` | After any change of a value or of a line, a rule MUST draw what a new pass over its range finds. | this spec section 3; `TRAME-430` | `ambre_trame::logic::cond_spread::tests::the_kept_result_follows_every_change` -- a formula, a deleted row, an undo, a redo and a sort. Each read of a test build checks it again | none | verified |
 
 ### 1.4 Write a rule from the panel
 
@@ -99,8 +99,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-349` | `OBS` | The bar of a cell MUST be drawn over its fill and under its text, two pixels from its edges at zoom 1. | this spec section 3; `TRAME-429` | `ambre_trame::render::tests::a_bar_lies_over_the_fill_and_under_the_text` | none | verified |
-| `TRAME-UI-350` | `OBS` | A text that names no colour, over the fill of a scale, MUST take black or white, the one that contrasts more. | this spec section 3; `TRAME-428` | `ambre_trame::logic::cond_spread::tests::a_text_over_a_scale_reads` | none | verified |
+| `TRAME-UI-349` | `OBS` | The bar of a cell MUST be drawn over its fill and under its text, two pixels from its edges at zoom 1. | this spec section 3; `TRAME-431` | `ambre_trame::render::tests::a_bar_lies_over_the_fill_and_under_the_text` | none | verified |
+| `TRAME-UI-350` | `OBS` | A text that names no colour, over the fill of a scale, MUST take black or white, the one that contrasts more. | this spec section 3; `TRAME-430` | `ambre_trame::logic::cond_spread::tests::a_text_over_a_scale_reads` | none | verified |
 
 * **Budget.** The pass of a conditional format over its range, in `ambre-spec-budgets.md`. A restyle
   has none: it is one LWW register write. What the styles add to memory sits inside the `LoroDoc` holder of
@@ -247,13 +247,13 @@ the tested cell from the top-left cell before it runs (`TRAME-FEAT-019`). It run
 cell reads: no bytecode kept, no dependency noted, no value cached.
 
 **The rules over a range.** One pass reads the numbers of the range, up to the last line of the sheet.
-It keeps the two ends of a scale (`TRAME-428`) or of a bar, and the median of a scale of three
-(`TRAME-432`). For a ranking it keeps the last number marked (`TRAME-430`). A ranking in percent rounds
+It keeps the two ends of a scale (`TRAME-430`) or of a bar, and the median of a scale of three
+(`TRAME-434`). For a ranking it keeps the last number marked (`TRAME-432`). A ranking in percent rounds
 its count down, and marks one number at least. A bar starts at zero, so one below zero goes the other
-way (`TRAME-429`).
+way (`TRAME-431`).
 
 The state keeps the result until a value or a line moves, so a scroll reads no range again
-(`TRAME-431`).
+(`TRAME-433`).
 
 The text over a scale takes black or white when its cell names no colour (`TRAME-UI-350`). Nobody picked
 that fill for the text, and the dark theme draws a text light. The renderer draws a bar over the fill of

@@ -133,7 +133,7 @@ impl PictureBox {
         self.origin.y + self.size.height
     }
 
-    fn rect(self) -> Rect {
+    pub(super) fn rect(self) -> Rect {
         Rect::new(
             f64::from(self.origin.x.get()),
             f64::from(self.origin.y.get()),
@@ -316,7 +316,7 @@ impl ProseUiState {
 
     /// The selected picture, while the document holds it (`PROSE-UI-494`).
     pub(crate) fn selected_picture(&self) -> Option<SelectedPicture> {
-        let block = self.picture_selected?;
+        let block = self.picture_selected()?;
         let id = tree_id(block);
         self.shaped.index_of(&id)?;
         let align = self.shaped.pictures.get(&id).map(|shape| shape.align);
@@ -353,7 +353,7 @@ impl ProseUiState {
     /// A press on a handle of the selected picture starts its resize, and
     /// moves no caret.
     pub(crate) fn press_handle(&mut self, at: Point<Px<View>>) -> Consumed {
-        let Some(block) = self.picture_selected else {
+        let Some(block) = self.picture_selected() else {
             return Consumed::No;
         };
         let (Some(from), Some(shape)) = (
@@ -416,7 +416,7 @@ impl ProseUiState {
         Consumed::Yes
     }
 
-    /// A key the selected picture answers before the text does.
+    /// A key the selected object answers before the text does.
     ///
     /// Delete and Backspace remove it. The caret stays beside it, with
     /// nothing selected (`PROSE-UI-510`). Escape ends a drag of a handle, and
@@ -429,31 +429,29 @@ impl ProseUiState {
         match key {
             ProseKey::Escape => Consumed::yes_if(self.pulled.picture.take().is_some()),
             ProseKey::Delete | ProseKey::Backspace => {
-                let Some(picture) = self.selected_picture() else {
+                let Some(object) = self.object_selected else {
                     return Consumed::No;
                 };
-                self.remove_picture(picture, send);
+                self.remove_object(object.block(), send);
                 Consumed::Yes
             }
             _ => Consumed::No,
         }
     }
 
-    /// Ask for the removal of the selected picture, and leave the caret beside
+    /// Ask for the removal of the selected object, and leave the caret beside
     /// it with nothing selected.
-    pub(crate) fn remove_picture(
+    pub(crate) fn remove_object(
         &mut self,
-        picture: SelectedPicture,
+        block: BlockId,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) {
         self.pulled.picture = None;
-        let sent = send(ProseCommand::DeleteBlock {
-            block_id: picture.block,
-        });
-        // The engine refuses it while suggesting. The picture stays selected,
+        let sent = send(ProseCommand::DeleteBlock { block_id: block });
+        // The engine refuses it while suggesting. The object stays selected,
         // so the next key takes no letter (`PROSE-UI-508`).
         if sent.accepted() && self.edit_mode != EditMode::Suggesting {
-            self.picture_selected = None;
+            self.object_selected = None;
             if let Some(cursor) = self.cursor.as_mut() {
                 cursor.anchor = None;
             }
@@ -472,7 +470,7 @@ impl ProseUiState {
                 | ProseInput::Paste { .. }
                 | ProseInput::Drop { .. }
         ) {
-            self.picture_selected = None;
+            self.object_selected = None;
         }
     }
 
@@ -480,11 +478,11 @@ impl ProseUiState {
     /// picture (`PROSE-UI-509`). A pointer that shakes on it does not.
     pub(crate) fn leave_picture_behind(&mut self, at: Point<Px<View>>) {
         if self.dragging.is_some()
-            && self.picture_selected.is_some()
+            && self.object_selected.is_some()
             && self.selection().is_some()
-            && self.picture_at(at).map(|(block, _)| block) != self.picture_selected
+            && self.picture_at(at).map(|(block, _)| block) != self.picture_selected()
         {
-            self.picture_selected = None;
+            self.object_selected = None;
         }
     }
 
@@ -493,7 +491,7 @@ impl ProseUiState {
     pub(crate) fn settle_picture(&mut self) {
         let shaped = &self.shaped;
         let held = |block: BlockId| shaped.index_of(&tree_id(block)).is_some();
-        self.picture_selected = self.picture_selected.filter(|block| held(*block));
+        self.object_selected = self.object_selected.filter(|object| held(object.block()));
         self.pulled.picture = self.pulled.picture.filter(|resize| held(resize.block));
     }
 
@@ -508,7 +506,7 @@ impl ProseUiState {
         let frame = match self.pulled.picture {
             Some(resize) => Some(resize.preview()),
             None => self
-                .picture_selected
+                .picture_selected()
                 .and_then(|block| self.picture_box(block)),
         };
         let Some(frame) = frame else {

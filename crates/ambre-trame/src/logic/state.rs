@@ -310,7 +310,7 @@ pub struct TrameState {
     /// the change (`TRAME-284`).
     pub(super) served_version: ambre_core::Seq<ambre_bus::ViewportVersion>,
     /// What the passes of the scales, the bars and the rankings of the sheet
-    /// on screen found (`TRAME-431`).
+    /// on screen found (`TRAME-433`).
     pub(super) spreads: std::cell::RefCell<cond_spread::Spreads>,
     /// The reader's own locale and convention, which the device holds and no
     /// document carries (`LOCALE-017`).

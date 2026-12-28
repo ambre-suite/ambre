@@ -17,9 +17,9 @@ pub(crate) struct Followed {
 }
 
 impl ProseUiState {
-    /// Move the block of the caret, the selected picture, or every block the
-    /// selection touches, by one place (`PROSE-UI-700`). A reader moves
-    /// nothing.
+    /// Move the block of the caret, or every block the selection touches, by
+    /// one place (`PROSE-UI-700`). A selected object goes alone
+    /// (`PROSE-UI-706`). A reader moves nothing.
     pub(crate) fn move_blocks(
         &mut self,
         step: MoveStep,
@@ -28,11 +28,10 @@ impl ProseUiState {
         if self.band.access == ReadsOnly::Reads {
             return;
         }
-        let picture = self
-            .selected_picture()
-            .map(|picture| (picture.block, Pos::<DocChar>::ZERO));
-        let Some((anchor, focus)) = picture.map(|at| (at, at)).or_else(|| self.marks_spots())
-        else {
+        let object = self
+            .object_selected
+            .map(|object| (object.block(), Pos::<DocChar>::ZERO));
+        let Some((anchor, focus)) = object.map(|at| (at, at)).or_else(|| self.marks_spots()) else {
             return;
         };
         let sent = send(ProseCommand::MoveSelection {

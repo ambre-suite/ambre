@@ -713,7 +713,7 @@ fn a_rule_over_an_unknown_sheet_is_refused() {
 }
 
 /// A rule a peer adds draws here too, one that reads its whole range among
-/// them (`TRAME-428`).
+/// them (`TRAME-430`).
 #[test]
 fn a_rule_reaches_a_peer() {
     use crate::message::CondFormatKind;
