@@ -414,7 +414,7 @@ impl TrameState {
         let range = match options.range {
             PrintRange::UsedRange => used,
             PrintRange::Selection => {
-                let selection = self.live_selection_rect();
+                let selection = self.selected().every_cell();
                 let top_left = selection.top_left;
                 let bottom_right = CellPos::new(
                     selection.bottom_right.row.min(used.bottom_right.row),

@@ -107,7 +107,7 @@ impl ProseUiState {
 
     /// Put the caret in the cell nearest to the paragraph it leaves. An empty
     /// paragraph goes when a text stands on its other side. A table with no
-    /// text beside it would leave no place to write (`PROSE-UI-705`).
+    /// text beside it would leave no place to write (`PROSE-UI-687`).
     fn enter_beside(
         &mut self,
         here: BlockId,

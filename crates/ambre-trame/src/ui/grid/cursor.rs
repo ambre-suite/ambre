@@ -1,6 +1,7 @@
 //! TrameUiState: the active cell, the selection and the cursor moves.
 
 use super::*;
+use crate::message::{Selected, SelectionKind};
 use ambre_commands::SelectionMode;
 use ambre_core::index::{Delta, Len, Pos};
 
@@ -41,7 +42,11 @@ impl TrameUiState {
             anchor: rect.top_left,
             corner: rect.bottom_right,
             extra: Vec::new(),
-            kind: SelKind::Cells,
+            kind: match Selected::new(rect, SelectionKind::Cells) {
+                Selected::Cells(_) => SelKind::Cells,
+                Selected::Cols(_) | Selected::Sheet => SelKind::Cols,
+                Selected::Rows(_) => SelKind::Rows,
+            },
         };
     }
 
@@ -73,13 +78,16 @@ impl TrameUiState {
     /// a merge conflict. A no-op when the active cell is unmerged.
     pub fn snap_active_to_master(&mut self) -> bool {
         let at = self.selection.anchor;
+        // A band is whole lines, whatever block lies under its first cell.
+        let Selected::Cells(bounds) = self.selection.selected() else {
+            return false;
+        };
         let Some(block) = self.merge_master_at(at) else {
             return false;
         };
         // A selection spanning more than this block keeps its full extent, for
         // example a fill that produced a grid of merges. The bounds re-expand
         // through `expand_to_merges`, so the render still covers every block.
-        let bounds = self.selection.bounds();
         let covers_selection = self.selection.extra.is_empty()
             && block.contains(bounds.top_left)
             && block.contains(bounds.bottom_right);

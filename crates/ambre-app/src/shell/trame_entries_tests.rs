@@ -492,7 +492,7 @@ async fn a_thread_lives_from_its_entry_to_its_deletion() {
     assert_eq!(page.text(1, 0), "a");
 }
 
-/// `TRAME-UI-338`, `TRAME-UI-339`, `TRAME-UI-340`: from Comment, the author
+/// `TRAME-UI-341`, `TRAME-UI-342`, `TRAME-UI-343`: from Comment, the author
 /// corrects their reply, and it says so. A blank text cannot be saved, and
 /// Escape gives the correction up.
 #[wasm_bindgen_test]

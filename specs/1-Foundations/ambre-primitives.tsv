@@ -7512,3 +7512,5 @@ ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_s
 ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Msg::EditPressed.text | field | String	free-text	the text of a reply its author corrects, as typed
 ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Msg::Typed.0 | field | String	free-text	the text of a reply its author corrects, as typed
 ambre-trame | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | State::draft() | ret | &str	free-text	the text of a reply its author corrects, as typed
+ambre-trame | src/message/command/selection.rs | crate::message::command::selection | Selected::is_endless() | ret | bool	generic	predicate
+ambre-trame | src/ui/grid/selection.rs | crate::ui::grid::selection | Selection::is_endless() | ret | bool	generic	predicate

@@ -397,7 +397,7 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc
         }
         // Version 19: a workbook with one cell and no reply corrected. The step
-        // to 20 rewrites none of it (`TRAME-433`).
+        // to 20 rewrites none of it (`TRAME-428`).
         19 => {
             let doc = LoroDoc::new();
             doc.set_peer_id(1).expect("a fixed peer");

@@ -514,7 +514,7 @@ no formula bar, and the cell edits in place (`TRAME-UI-208`).
 
 | Part | Behaviour |
 |---|---|
-| the name box | names the selected range, such as `B2:D5`, or the active cell alone, or their name. A user types a cell or a name in it to go there (`TRAME-UI-091`, `TRAME-UI-312`) |
+| the name box | names the selected range, such as `B2:D5`, whole lines, such as `B:B`, or the active cell alone, or their name. A user types a cell or a name in it to go there (`TRAME-UI-091`, `TRAME-UI-312`) |
 | the input | always editable. Focus or a keystroke opens a session on the active cell (`TRAME-UI-092`) |
 | `Enter` in the bar | commits and moves down; `Ctrl+Enter` fills the selection instead (`TRAME-UI-161`, `TRAME-UI-053`, `TRAME-UI-169`) |
 | `Tab` in the bar | commits and moves right (`TRAME-UI-171`, `TRAME-UI-169`) |

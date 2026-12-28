@@ -9863,3 +9863,7 @@ msgstr "Date courte"
 #: crates/ambre-prose/src/chrome/bands.rs
 msgid "YYYY-MM-DD"
 msgstr "AAAA-MM-JJ"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "these rows or columns hold no two cells in use: nothing was merged"
+msgstr "ces lignes ou ces colonnes n’ont pas deux cellules utilisées : rien n’a été fusionné"

@@ -1633,7 +1633,7 @@ button.ambre-code-name:focus-visible {
     height: 1em;
 }
 
-/* The handle beside the block under the pointer (`PROSE-UI-687`). It lies on
+/* The handle beside the block under the pointer (`PROSE-UI-724`). It lies on
    the paper, which no theme changes. A finger has no pointer to rest, so a
    touch screen shows none: its panel holds the same moves. */
 .ambre-block-handle {
@@ -5173,7 +5173,7 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The replies of a cell: the name, the day, the word that says a reply was
-   corrected, and the button of its author (`TRAME-UI-338`, `TRAME-UI-340`). */
+   corrected, and the button of its author (`TRAME-UI-341`, `TRAME-UI-343`). */
 .ambre-trame-comments,
 .ambre-trame-comment-thread,
 .ambre-trame-comment-new,
@@ -7148,7 +7148,7 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The count of a long selection is cut before a control leaves the band
-   (`PROSE-FEAT-522`). */
+   (`PROSE-FEAT-511`). */
 .ambre-statusbar:has(> [data-reach="command:prose.view.headings"]) .statusbar-stats,
 .ambre-statusbar:has(> [data-reach="command:prose.view.headings"]) .statusbar-stats .stat {
     min-width: 0;

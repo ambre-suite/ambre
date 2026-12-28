@@ -2,6 +2,7 @@
 //! arming and the preview of a resize drag.
 
 use super::*;
+use crate::message::Selected;
 use ambre_commands::SelectionMode;
 use ambre_core::index::{Delta, Pos};
 use ambre_core::{Point, Px, View};
@@ -76,11 +77,27 @@ impl TrameView {
         }
     }
 
+    /// Clear the used cells of the lines selected (`TRAME-UI-338`). The Logic
+    /// thread knows them, and its answer names the cells to draw again.
+    fn clear_lines(&mut self) {
+        if self
+            .send_command_lossless(TrameCommand::ClearSelection)
+            .is_err()
+        {
+            tracing::error!("Trame: the clear was dropped, the cells keep their text");
+            return;
+        }
+        self.announce_active();
+    }
+
     /// Clear every selected cell's content (Delete / Backspace in navigation
     /// mode). Forwards one `SetCellsBatch` of empty texts, then empties the
     /// local cache. A refused send leaves the cache as it was (`BUS-018`).
     pub(crate) fn clear_active_cell(&mut self) {
-        let cells = self.state.selection.selected_cells();
+        let Some(cells) = self.state.selection.selected_cells() else {
+            self.clear_lines();
+            return;
+        };
         // One batch command so the whole clear is a single undo item.
         let batch = cells.iter().map(|&at| (at, String::new())).collect();
         if self
@@ -180,7 +197,11 @@ impl TrameView {
     /// the menu never opens over a header strip.
     fn keyboard_menu_anchor(&self) -> Point<Px<View>> {
         let s = &self.state;
-        let range = s.expand_to_merges(s.selection.bounds());
+        // A band of rows reaches the far edge: the menu stays by its header.
+        let range = match s.selection.selected() {
+            Selected::Rows(_) => CellRect::cell(s.selection.active()),
+            taken => s.expand_to_merges(taken.every_cell()),
+        };
         let (first, last) = (range.top_left, range.bottom_right);
         // The edges hold for a range scrolled out of the grid area too. The
         // clamp then pins the menu at the edge the range lies past.

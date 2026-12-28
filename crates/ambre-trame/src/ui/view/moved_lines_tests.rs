@@ -12,6 +12,9 @@ use crate::message::{HeaderRow, SortOrder, TrameRefusal};
 use proptest::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+#[path = "band_tests.rs"]
+mod bands;
+
 /// A view, its Logic state and a peer. The messages wait in three queues.
 struct Table {
     rig: Rig,
@@ -786,7 +789,14 @@ fn a_text_whose_sheet_is_gone_stays_in_the_editor() {
 
 /// The labels of the rows a selection covers, on the screen.
 fn selected_rows(table: &Table) -> BTreeSet<String> {
-    let rows = table.rig.view.state.selection.live_rect().rows();
+    let rows = table
+        .rig
+        .view
+        .state
+        .selection
+        .selected()
+        .every_cell()
+        .rows();
     rows.into_iter()
         .map(|r| table.seen(r.get(), 0).0)
         .filter(|label| !label.is_empty())
@@ -804,14 +814,23 @@ fn the_selection_and_the_editor_follow_their_lines() {
     table.peer_runs(gestures::insert(row(1)));
     table.peer_runs(gestures::insert(col(1)));
     table.settle();
-    assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 4, 3));
+    assert_eq!(
+        table.rig.view.state.selection.selected().every_cell(),
+        rect(3, 2, 4, 3)
+    );
     // A row inserted inside joins the block, and a deleted one leaves it.
     table.peer_runs(gestures::insert(row(4)));
     table.settle();
-    assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 5, 3));
+    assert_eq!(
+        table.rig.view.state.selection.selected().every_cell(),
+        rect(3, 2, 5, 3)
+    );
     table.peer_runs(gestures::delete(row(3)));
     table.settle();
-    assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 4, 3));
+    assert_eq!(
+        table.rig.view.state.selection.selected().every_cell(),
+        rect(3, 2, 4, 3)
+    );
     let state = &table.state;
     assert_eq!(state.selection_corners(), (at(3, 2), at(4, 3)));
 
@@ -820,7 +839,7 @@ fn the_selection_and_the_editor_follow_their_lines() {
     table.peer_runs(gestures::insert(row(0)));
     table.settle();
     assert_eq!(table.rig.view.editor.as_ref().map(|e| e.at), Some(at(4, 2)));
-    let live = table.rig.view.state.selection.live_rect();
+    let live = table.rig.view.state.selection.selected().every_cell();
     assert_eq!(live, rect(4, 2, 5, 3), "the range of a fill stays");
 }
 
@@ -861,7 +880,7 @@ fn a_selection_whose_lines_are_gone_falls_beside_them() {
     table.peer_runs(gestures::delete(row(3)));
     table.settle();
     let selection = &table.rig.view.state.selection;
-    assert_eq!(selection.live_rect(), rect(1, 1, 1, 1));
+    assert_eq!(selection.selected().every_cell(), rect(1, 1, 1, 1));
     assert!(selection.extra.is_empty());
 }
 

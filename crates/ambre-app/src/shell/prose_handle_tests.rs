@@ -57,7 +57,7 @@ async fn four() -> Page {
     Page::with(&["one", "two", "three", "four"]).await
 }
 
-/// `PROSE-UI-687`: the handle follows the pointer from block to block, and
+/// `PROSE-UI-724`: the handle follows the pointer from block to block, and
 /// typing hides it until the pointer moves.
 #[wasm_bindgen_test]
 async fn the_handle_follows_the_pointer() {
@@ -76,7 +76,7 @@ async fn the_handle_follows_the_pointer() {
     assert!(!shown(&page));
 }
 
-/// `PROSE-UI-688`: a drag of the handle moves the block where the line
+/// `PROSE-UI-725`: a drag of the handle moves the block where the line
 /// stands, and one undo takes it back. The caret goes with the block.
 #[wasm_bindgen_test]
 async fn a_drag_moves_the_block() {
@@ -182,7 +182,7 @@ async fn the_page_keeps_its_own_menu() {
     assert!(!page.menu().contains(&"Delete block".to_owned()));
 }
 
-/// `PROSE-UI-687`: a reader sees no handle.
+/// `PROSE-UI-724`: a reader sees no handle.
 #[wasm_bindgen_test]
 async fn a_reader_sees_no_handle() {
     let mut page = four().await;

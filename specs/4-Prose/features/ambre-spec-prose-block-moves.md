@@ -29,7 +29,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-700` | `POST` | The chord, the action of the panel and the palette entry of a move MUST each move the block of the caret, or every block the selection touches. | this spec section 4; `CHROME-712` | `ambre_app::shell::prose_move::a_chord_moves_the_block_of_the_caret` -- wasm tier; `ambre_app::shell::prose_move::a_chord_moves_every_block_of_the_selection` -- wasm tier; `ambre_app::shell::prose_move::the_panel_and_the_palette_move_the_block` -- wasm tier; `ambre_app::shell::prose_move::a_table_and_an_item_move` -- wasm tier; `ambre_app::shell::prose_move::a_reader_moves_nothing` -- wasm tier | none | verified |
 | `PROSE-UI-701` | `POST` | A move that takes the caret out of the window MUST scroll the page to it. | this spec section 3 | `ambre_app::shell::prose_move::a_moved_block_stays_in_view` -- wasm tier | none | verified |
-| `PROSE-UI-706` | `POST` | With a picture, a rule or a page break selected, a move MUST take that object, and leave the paragraph of the caret where it is. | this spec section 4; `PROSE-UI-704` | `ambre_prose::ui::input_tests::object::a_move_takes_the_selected_object` | none | verified |
+| `PROSE-UI-688` | `POST` | With a picture, a rule or a page break selected, a move MUST take that object, and leave the paragraph of the caret where it is. | this spec section 4; `PROSE-UI-704` | `ambre_prose::ui::input_tests::object::a_move_takes_the_selected_object` | none | verified |
 | `PROSE-192` | `POST` | A move MUST take the blocks past one block of the same parent, in their order, as one undo step. | this spec section 3 | `ambre_prose::logic::block_moves::tests::a_block_goes_past_one_neighbour`; `ambre_prose::logic::block_moves::tests::the_blocks_of_a_selection_move_as_one`; `ambre_prose::logic::block_moves::tests::two_people_move_and_write_in_one_block` | none | verified |
 | `PROSE-194` | `POST` | A move from a cell MUST take the whole table. | this spec section 3 | `ambre_prose::logic::block_moves::tests::a_table_moves_whole` | none | verified |
 | `PROSE-195` | `POST` | A move of a list item MUST take the items nested under it. | this spec section 3 | `ambre_prose::logic::block_moves::tests::an_item_takes_its_items_along` | none | verified |
@@ -39,8 +39,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-687` | `POST` | A pointer at rest on a block of the page MUST show the handle of that block in the left margin, to a user who can write. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_handle_stands_beside_the_block_under_the_pointer`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_prose::ui::block_handle::tests::a_tall_block_keeps_its_handle_in_view`; `ambre_app::shell::prose_handle::the_handle_follows_the_pointer` -- wasm tier; `ambre_app::shell::prose_handle::a_reader_sees_no_handle` -- wasm tier | none | verified |
-| `PROSE-UI-688` | `POST` | A drag of the handle MUST move its block to the gap the line shows, at the release. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_dropped_block_goes_to_the_nearest_gap`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_app::shell::prose_handle::a_drag_moves_the_block` -- wasm tier | none | verified |
+| `PROSE-UI-724` | `POST` | A pointer at rest on a block of the page MUST show the handle of that block in the left margin, to a user who can write. | this spec section 4 | `ambre_prose::ui::block_handle::tests::the_handle_stands_beside_the_block_under_the_pointer`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_prose::ui::block_handle::tests::a_tall_block_keeps_its_handle_in_view`; `ambre_app::shell::prose_handle::the_handle_follows_the_pointer` -- wasm tier; `ambre_app::shell::prose_handle::a_reader_sees_no_handle` -- wasm tier | none | verified |
+| `PROSE-UI-725` | `POST` | A drag of the handle MUST move its block to the gap the line shows, at the release. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_dropped_block_goes_to_the_nearest_gap`; `ambre_prose::ui::block_handle::tests::a_nested_item_goes_with_its_top_item`; `ambre_app::shell::prose_handle::a_drag_moves_the_block` -- wasm tier | none | verified |
 | `PROSE-UI-716` | `POST` | A block held near an edge of the window MUST scroll the page. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_block_held_at_an_edge_scrolls_the_page`; `ambre_app::shell::prose_handle::a_drag_at_the_edge_scrolls_the_page` -- wasm tier | none | verified |
 | `PROSE-UI-715` | `FRAME` | A drag ended by Escape, or by the browser, MUST NOT write anything. | this spec section 4 | `ambre_prose::ui::block_handle::tests::a_drag_given_up_writes_nothing`; `ambre_app::shell::prose_handle::escape_ends_a_drag` -- wasm tier | none | verified |
 
@@ -115,8 +115,8 @@ names the block to go after. A drag given up has nothing to take back (`PROSE-UI
 | Alt+Shift+Up, Alt+Shift+Down | the block goes up or down one place, and the caret goes with it (`PROSE-UI-700`) |
 | Move up, Move down, in the Actions section of the panel | the same (`PROSE-UI-700`) |
 | Move up, Move down, in the palette | the same (`PROSE-UI-700`) |
-| the pointer over a block | the handle stands in the margin, beside the first line in view (`PROSE-UI-687`) |
-| a drag of the handle | the block fades, a line shows its place, and the release moves it there (`PROSE-UI-688`) |
+| the pointer over a block | the handle stands in the margin, beside the first line in view (`PROSE-UI-724`) |
+| a drag of the handle | the block fades, a line shows its place, and the release moves it there (`PROSE-UI-725`) |
 | a drag held near an edge of the window | the page scrolls (`PROSE-UI-716`) |
 | Escape, during a drag | the block stays where it was (`PROSE-UI-715`) |
 | a press on the handle | the block is selected, and its menu opens: Move up, Move down, Copy, Delete block (`PROSE-UI-714`) |

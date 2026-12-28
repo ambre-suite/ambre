@@ -62,7 +62,7 @@ impl TrameView {
                 self.text_input.focus();
                 // A merged-cell source fills block by block (Excel behaviour), so
                 // capture the merge-expanded source and its block granularity.
-                let bounds = self.state.selection.bounds();
+                let bounds = self.state.selection.selected().every_cell();
                 let src = self.state.expand_to_merges(bounds);
                 let block = self.state.fill_source_block(bounds);
                 self.fill_drag = Some((src, block));

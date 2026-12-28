@@ -3,8 +3,8 @@
 
 use super::rename_name::refused;
 use super::*;
-use crate::logic::formula::types::{RangeDep, SheetQualifier};
-use crate::message::{GoTo, NameEntry, NamePlace, TrameRefusal};
+use crate::logic::formula::types::{Anchor, AxisSpan, RangeDep, SheetQualifier, SpanLines};
+use crate::message::{GoTo, NameEntry, NamePlace, Selected, SelectionKind, TrameRefusal};
 
 /// Whether the view holds the names as they stand.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,6 +83,13 @@ impl TrameState {
                     CellPos::new(range.row_end, range.col_end),
                 ),
             ),
+            NameTarget::Lines(span) => {
+                let lines = match span.lines {
+                    SpanLines::Rows { first, last } => Selected::Rows(first.through(last)),
+                    SpanLines::Cols { first, last } => Selected::Cols(first.through(last)),
+                };
+                (span.sheet, lines.every_cell())
+            }
             NameTarget::Broken => return None,
         };
         Some(NamePlace {
@@ -94,12 +101,16 @@ impl TrameState {
     /// The text a formula of the active sheet names `place` by.
     fn shown_reference(&self, place: &NamePlace) -> String {
         let (from, to) = (place.range.top_left, place.range.bottom_right);
-        let cells = if from == to {
-            Expr::CellRef(crate::logic::formula::types::CellRef::new(
-                from.row, from.col,
-            ))
-        } else {
-            Expr::Range(RangeDep::new(from.row, to.row, from.col, to.col))
+        let typed = Anchor::Relative;
+        let cells = match Selected::new(place.range, SelectionKind::Cells) {
+            Selected::Cells(_) if from == to => Expr::CellRef(
+                crate::logic::formula::types::CellRef::new(from.row, from.col),
+            ),
+            Selected::Cells(_) => Expr::Range(RangeDep::new(from.row, to.row, from.col, to.col)),
+            Selected::Rows(_) => Expr::AxisSpan(AxisSpan::rows((from.row, typed), (to.row, typed))),
+            Selected::Cols(_) | Selected::Sheet => {
+                Expr::AxisSpan(AxisSpan::cols((from.col, typed), (to.col, typed)))
+            }
         };
         let shown = match self.sheet_id_to_name.get(&place.sheet) {
             Some(name) if place.sheet != self.active_sheet => Expr::SheetRef {

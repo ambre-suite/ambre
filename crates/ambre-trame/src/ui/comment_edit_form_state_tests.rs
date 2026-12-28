@@ -25,7 +25,7 @@ fn typed(n: i32, text: &str, draft: &str) -> State {
     state
 }
 
-/// `TRAME-UI-338`: Save sends the new text of the one reply under correction,
+/// `TRAME-UI-341`: Save sends the new text of the one reply under correction,
 /// and closes the field.
 #[test]
 fn a_save_sends_the_new_text_of_that_reply() {
@@ -39,7 +39,7 @@ fn a_save_sends_the_new_text_of_that_reply() {
     assert!(state == State::default(), "the field closes");
 }
 
-/// `TRAME-UI-339`: a blank text sends nothing and leaves the field open. The
+/// `TRAME-UI-342`: a blank text sends nothing and leaves the field open. The
 /// same text and a correction given up send nothing and close it.
 #[test]
 fn a_blank_unchanged_or_dismissed_correction_sends_nothing() {

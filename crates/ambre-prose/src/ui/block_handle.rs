@@ -60,7 +60,7 @@ pub(crate) struct BlockDrag {
 }
 
 impl ProseUiState {
-    /// The handle for a pointer at a canvas point (`PROSE-UI-687`). While a
+    /// The handle for a pointer at a canvas point (`PROSE-UI-724`). While a
     /// drag holds a block, its handle stays beside it.
     #[must_use]
     pub fn shown_handle(&self, at: Option<Point<Px<View>>>) -> Option<ShownHandle> {
@@ -196,7 +196,7 @@ impl ProseUiState {
     }
 
     /// Follow one step of the handle. The release answers the command that
-    /// moves the block where the line stood (`PROSE-UI-688`).
+    /// moves the block where the line stood (`PROSE-UI-725`).
     pub fn take_handle(&mut self, step: HandleStep) -> Option<ProseCommand> {
         match step {
             HandleStep::Grab(block) => {

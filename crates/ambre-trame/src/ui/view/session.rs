@@ -2,6 +2,7 @@
 //! commit or its cancel (`trame-cell-editing`).
 
 use super::*;
+use crate::message::Filled;
 use ambre_core::index::Delta;
 
 /// The sign a formula starts with.
@@ -371,23 +372,18 @@ impl TrameView {
         };
         let text = editor.text();
         let cells = self.state.selection.selected_cells();
-        tracing::info!(
-            "[UI] commit_edit_filled -> {} cells, text='{:.80}'",
-            cells.len(),
-            text
-        );
         // One command so the whole fill is a single undo item. It names its
         // session: a tab press may have left before this frame, and the session
         // holds the sheet the user filled (`TRAME-UI-281`).
         let sent = self.send_command_lossless(TrameCommand::FillCellEdit {
             session: editor.session,
-            cells: cells.clone(),
+            cells: cells.clone().map_or(Filled::Selection, Filled::These),
             text: text.clone(),
         });
         // The optimistic update mirrors the batch, so it runs only when the
         // batch is on its way (`BUS-018`).
         if sent.is_ok() {
-            for &at in &cells {
+            for at in cells.into_iter().flatten() {
                 self.state.set_cell_text(at, text.clone());
             }
         } else {

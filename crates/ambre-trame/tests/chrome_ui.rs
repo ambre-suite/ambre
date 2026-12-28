@@ -3565,7 +3565,7 @@ fn comments_panel(
     })
 }
 
-/// `TRAME-UI-341`: a reply of another user lands in an open thread. The reply
+/// `TRAME-UI-344`: a reply of another user lands in an open thread. The reply
 /// and the correction under way keep their words, and the field its focus.
 #[wasm_bindgen_test]
 async fn a_reply_of_a_peer_leaves_what_the_user_types() {

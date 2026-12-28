@@ -192,7 +192,7 @@ fn thread_card(
 }
 
 /// One reply: who wrote it, its day, and its text. Its author also gets an
-/// Edit button, which turns the text into a field (`TRAME-UI-338`).
+/// Edit button, which turns the text into a field (`TRAME-UI-341`).
 fn reply_row(
     thread: StoredValue<Id<Thread>>,
     reply: CellReply,
@@ -271,7 +271,7 @@ fn reply_row(
     }
 }
 
-/// The text of a reply as a field, with Save and Cancel (`TRAME-UI-338`).
+/// The text of a reply as a field, with Save and Cancel (`TRAME-UI-341`).
 fn edit_field(
     edit: RwSignal<edit_form::State>,
     on_edit: Callback<edit_form::Msg>,

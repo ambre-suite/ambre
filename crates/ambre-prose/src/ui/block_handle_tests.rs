@@ -54,7 +54,7 @@ fn moved(block_id: BlockId, after_id: Option<BlockId>) -> Option<ProseCommand> {
     })
 }
 
-/// `PROSE-UI-687`: the handle stands in the left margin, beside the block at
+/// `PROSE-UI-724`: the handle stands in the left margin, beside the block at
 /// the height of the pointer. The margins of the page answer too. Under the
 /// text and beside the page there is none.
 #[test]
@@ -86,7 +86,7 @@ fn no_handle_shows_where_no_block_moves() {
     assert_eq!(ui.shown_handle(pointer), None);
 }
 
-/// `PROSE-UI-688`: the release moves the block to the gap nearest to the
+/// `PROSE-UI-725`: the release moves the block to the gap nearest to the
 /// pointer. The gaps on its two sides write nothing.
 #[test]
 fn a_dropped_block_goes_to_the_nearest_gap() {
@@ -128,7 +128,7 @@ fn a_drag_given_up_writes_nothing() {
     }
 }
 
-/// `PROSE-UI-687`, `PROSE-UI-688`: a nested item shows the handle of the item
+/// `PROSE-UI-724`, `PROSE-UI-725`: a nested item shows the handle of the item
 /// at the top, whose drag takes them all. No block lands inside a list item.
 #[test]
 fn a_nested_item_goes_with_its_top_item() {
@@ -180,7 +180,7 @@ fn the_menu_acts_on_the_whole_block() {
     assert_eq!(cells.table, blocks[1]);
 }
 
-/// `PROSE-UI-687`: a block taller than the window keeps its handle in sight.
+/// `PROSE-UI-724`: a block taller than the window keeps its handle in sight.
 #[test]
 fn a_tall_block_keeps_its_handle_in_view() {
     let long = "a paragraph longer than the window. ".repeat(300);
