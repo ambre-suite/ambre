@@ -8,6 +8,9 @@ use super::*;
 /// `text`. The keyboard opens the menu, and the mouse presses its row.
 pub(super) async fn menu_row(page: &Page, text: &str, label: &str) {
     read_latest(page, CHANNEL, text).await;
+    // The read may be the news of the message, with the focus still on the one
+    // before it. From the newest, Down stays.
+    press(page, &[DOWN]).await;
     open_menu(page).await;
     let label = Value::String(label.to_owned());
     let at = page
