@@ -59,6 +59,18 @@ pub struct BookSheet {
     pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
     /// The charts over the cells, from the back to the front.
     pub charts: Vec<super::BookChart>,
+    /// The pivot tables over the cells.
+    pub pivots: Vec<BookPivot>,
+}
+
+/// A pivot table of a sheet.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BookPivot {
+    pub pivot: crate::pivot::FilePivot,
+    /// The cells the file shows it in, taken off the sheet by an import. They
+    /// land as cells when the table cannot live on. An export leaves them on
+    /// the sheet, and this list empty.
+    pub figures: Vec<BookCell>,
 }
 
 /// One cell: where it is, what it holds, and the place of its style in

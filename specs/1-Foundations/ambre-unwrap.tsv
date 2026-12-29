@@ -121,3 +121,7 @@ ambre-trame | src/logic/pivot/views.rs | crate::logic::pivot::views::TrameState:
 ambre-trame | src/logic/pivot/views.rs | crate::logic::pivot::views::TrameState::pivot_view | Len::to_usize -> Count::of	1	A length of a list becomes the count the view reads.
 ambre-trame | src/logic/pivot/write.rs | crate::logic::pivot::write::put_value | Id::as_str -> put_key	1	A crossing into the document: the id of a figure is its key in the map of the table.
 ambre-trame | src/logic/pivot/words.rs | crate::logic::pivot::words::TrameState::pivot_face | Len::get -> Pos::new	2	A crossing of two families: how far a cell stands from the corner is its line in the table.
+ambre-trame | src/logic/pivot/files.rs | crate::logic::pivot::files::TrameState::exported_pivot | Pos::get -> Pos::new	2	A crossing of two axes: a column of a source, counted from its first one, is the one of the xlsx model, one index on both sides.
+ambre-trame | src/logic/pivot/files.rs | crate::logic::pivot::files::file_field | Pos::get -> Pos::new	1	A crossing of two axes: a column of a source, counted from its first one, is the one of the xlsx model, one index on both sides.
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing::shows_the_same | Pos::get -> Pos::new	1	A crossing of two axis families: a cell of the xlsx model becomes the cell of Trame's grid, one index on both sides.
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups::SourceCells<'a>::at | Pos::get -> Len::new	1	A crossing of two axes: a column of a source is a column of its sheet, counted from the first one.

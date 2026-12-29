@@ -178,6 +178,19 @@ impl TrameState {
                 }
                 .unwrap_or_default()
             });
+            let pivots = self.exported_pivots(
+                idx,
+                &tables,
+                |sheet| {
+                    names
+                        .get(sheet)
+                        .cloned()
+                        .unwrap_or_else(|| SheetName::of_id(sheet))
+                        .as_str()
+                        .to_owned()
+                },
+                report,
+            );
             let of_tables: HashSet<CellPos> = tables.iter().map(|cell| cell.at).collect();
             let mut cells = Vec::with_capacity(places.len() + tables.len());
             for at in places.into_iter().filter(|at| !of_tables.contains(at)) {
@@ -248,6 +261,7 @@ impl TrameState {
                 notes: self.excel_notes(&id, &index),
                 links: self.excel_links(&id, &index),
                 charts: self.exported_charts(&id, &index, &lines, report),
+                pivots,
             });
         }
         (book, title)

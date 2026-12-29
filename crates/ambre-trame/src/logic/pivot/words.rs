@@ -205,7 +205,7 @@ impl Shown {
     }
 
     /// The title of a figure: what it works out, and of what column.
-    fn named_figure(&self, measure: Measure, language: Locale) -> String {
+    pub(super) fn named_figure(&self, measure: Measure, language: Locale) -> String {
         let title = self.title(measure.column);
         let words = match (measure.figure, measure.share) {
             (Figure::Sum, Share::Off) => words!("Sum of {title}"),

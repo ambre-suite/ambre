@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 /// (`trame-schema`, `TRAME-016`). Two peers that concurrently restyle the same
 /// cell race exactly once, so the merged style is always one writer's, never a
 /// per-attribute blend.
-#[derive(Debug, Serialize, Deserialize, Default)]
+#[derive(Debug, Serialize, Deserialize, Default, Clone, PartialEq)]
 pub(super) struct StyleRecord {
     pub(super) bold: ambre_core::Weight,
     pub(super) italic: ambre_core::Slant,

@@ -136,9 +136,15 @@ impl TrameState {
     /// (`PIVOT-018`). The view hears of them after.
     pub(in crate::logic) fn settle_whole_pivots(&mut self) {
         if self.pivots_pending() {
-            self.settle_pivots(Pace::Whole, After::Other);
-            self.pivots.drawn = Drawn::Owed;
+            self.settle_undrawn(Pace::Whole);
         }
+    }
+
+    /// Work the tables out where no answer to the view follows. It hears of
+    /// them at rest.
+    pub(super) fn settle_undrawn(&mut self, pace: Pace) {
+        self.settle_pivots(pace, After::Other);
+        self.pivots.drawn = Drawn::Owed;
     }
 
     /// The next slice of a table that waits, for the thread at rest.

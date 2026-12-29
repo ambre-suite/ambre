@@ -74,7 +74,7 @@ fn file(workbook: &xl::Workbook) -> ambre_core::Payload<ambre_client_core::FileB
 }
 
 /// Import `data` whole: the first slice in the command, the rest by resume.
-fn import(
+pub(super) fn import(
     state: &mut TrameState,
     data: ambre_core::Payload<ambre_client_core::FileBytes>,
 ) -> TrameReport {
@@ -84,10 +84,13 @@ fn import(
         }))),
         &office(),
     );
+    let mut report = report_of(&out);
+    // A pivot table goes on after the report, a slice at a time.
     while state.has_pending_work() {
         out = state.resume();
+        report = report.or(report_of(&out));
     }
-    report_of(&out).expect("an import ends on its report")
+    report.expect("an import ends on its report")
 }
 
 fn report_of(out: &TrameOutcome) -> Option<TrameReport> {
@@ -921,7 +924,7 @@ fn the_grouped_family_round_trips_through_xlsx_and_ods() {
 }
 
 /// Import `data` whole as an OpenDocument spreadsheet.
-fn import_ods(
+pub(super) fn import_ods(
     state: &mut TrameState,
     data: ambre_core::Payload<ambre_client_core::FileBytes>,
 ) -> TrameReport {
@@ -931,10 +934,13 @@ fn import_ods(
         }))),
         &office(),
     );
+    let mut report = report_of(&out);
+    // A pivot table goes on after the report, a slice at a time.
     while state.has_pending_work() {
         out = state.resume();
+        report = report.or(report_of(&out));
     }
-    report_of(&out).expect("an import ends on its report")
+    report.expect("an import ends on its report")
 }
 
 /// Export the workbook as `as_ods` names, and read the file back through
@@ -1202,7 +1208,7 @@ fn the_file_menu_offers_the_opendocument_import_and_export() {
 /// The spreadsheet input fixtures of `ambre-xlsx`, each with its format.
 /// They are every file its tests read but the workbook under a password,
 /// which no import opens (`TRAME-IO-062`).
-const SHEET_FIXTURES: [(TrameExport, &str); 23] = [
+const SHEET_FIXTURES: [(TrameExport, &str); 25] = [
     (TrameExport::Xlsx, "calamine/absolute_shared_formula.xlsx"),
     (TrameExport::Xlsx, "calamine/any_sheets.xlsx"),
     (TrameExport::Xlsx, "calamine/borders.xlsx"),
@@ -1226,9 +1232,11 @@ const SHEET_FIXTURES: [(TrameExport, &str); 23] = [
     (TrameExport::Xlsx, "calamine/table-multiple.xlsx"),
     (TrameExport::Xlsx, "generated/trame.xlsx"),
     (TrameExport::Xlsx, "generated/ambre_resaved.xlsx"),
+    (TrameExport::Xlsx, "generated/pivots_resaved.xlsx"),
     (TrameExport::Ods, "generated/trame.ods"),
     (TrameExport::Ods, "generated/losses.ods"),
     (TrameExport::Ods, "generated/ambre_resaved.ods"),
+    (TrameExport::Ods, "generated/pivots_resaved.ods"),
 ];
 
 /// The bytes of the input fixture `name` of `ambre-xlsx`.
@@ -1308,14 +1316,17 @@ fn every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import() {
 }
 
 /// `TRAME-IO-081`: the export of a document that came from a fixture names
-/// two losses alone. Neither format spells a circular reference. A kept
+/// three losses alone. Neither format spells a circular reference. A kept
 /// formula that reaches past the workbook leaves as its text (`TRAME-IO-109`).
+/// A pivot table another program lays out another way leaves as its figures
+/// (`PIVOT-034`).
 /// Each other construct the document held, the file holds.
 #[test]
 fn an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference() {
     let circular = format!("{:?}", TrameConstruct::Excel(XlsxConstruct::ErrorValue));
     let reaching = format!("{:?}", TrameConstruct::Excel(XlsxConstruct::ForeignFormula));
-    let mut reached = Vec::new();
+    let pivot = format!("{:?}", TrameConstruct::Excel(XlsxConstruct::PivotTable));
+    let (mut reached, mut plain) = (Vec::new(), Vec::new());
     for (format, name) in SHEET_FIXTURES {
         let (mut first, _) = import_in(&format, sheet_fixture(name));
         let (_, out) = export_as(&mut first, format.clone());
@@ -1330,11 +1341,21 @@ fn an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference() {
                 }
                 !owed
             })
+            .filter(|loss| {
+                let owed = *loss == format!("{pivot} Approximated 1");
+                if owed {
+                    plain.push(name);
+                }
+                !owed
+            })
             .collect();
         assert_eq!(unowed, Vec::<String>::new(), "{name}");
     }
     // The external reference of `calamine/errors.xlsx` is the one such cell.
     assert_eq!(reached.len(), 1, "{reached:?}");
+    // LibreOffice wrote the filter of that table in the cells over it, where
+    // the filter of a second one would go.
+    assert_eq!(plain, ["generated/pivots_resaved.xlsx"]);
 }
 
 /// The names of the sheets an export of `state` writes, in order.

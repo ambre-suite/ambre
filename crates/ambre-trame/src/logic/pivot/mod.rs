@@ -19,6 +19,8 @@ mod files;
 mod gate;
 /// Which cells of a source make one group, and the order of the groups.
 mod label;
+/// The tables of a workbook file, into the document.
+mod landing;
 /// The tables of the workbook, kept true between two commands.
 mod live;
 /// The walk over the source, a few rows at a time.
@@ -46,6 +48,7 @@ mod words;
 /// The writes of a table, uncommitted.
 mod write;
 
+pub(in crate::logic) use landing::ImportedPivot;
 /// The orders and the table the tests of the other modules read.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]

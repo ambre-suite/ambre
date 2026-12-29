@@ -65,14 +65,16 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PIVOT-027` | `IO` | An Excel or an OpenDocument file MUST give back the pivot tables Ambre wrote to it. | this spec section 3 | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PIVOT-028` | `IO` | A pivot table of a file that uses what Ambre lacks MUST land as the figures the file shows, reported as approximated. | this spec section 3, ruled by the owner on 2026-12-28; `TRAME-IO-012` | not built | unbuilt -- lands with the `Pivot tables` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PIVOT-027` | `IO` | An Excel or an OpenDocument file MUST give back each pivot table Ambre wrote to it, with all its settings and the style the user gave its cells. | this spec section 3 | `ambre_trame::logic::pivot::landing::tests::a_table_of_ambre_comes_back_from_both_files`; `ambre_trame::logic::pivot::landing::tests::a_table_shows_after_an_import_of_many_slices`; `ambre_trame::logic::pivot::landing::tests::a_table_keeps_the_style_of_the_user_alone`; `ambre_xlsx::pivot::tests::the_part_of_ambre_keeps_every_setting`; `ambre_xlsx::pivot::tests::a_table_over_its_own_style_gives_it_back` | none | verified |
+| `PIVOT-028` | `IO` | A pivot table of a file MUST land as the figures the file shows when it uses what Ambre lacks, or when Ambre works out other ones, reported as approximated. | this spec section 3, ruled by the owner on 2026-12-28; `TRAME-IO-012` | `ambre_trame::logic::pivot::landing::tests::a_table_of_another_program_never_changes_a_figure_of_the_file` -- a file LibreOffice wrote | none | verified |
 | `PIVOT-032` | `IO` | A file MUST hold the titles of a table in the language of the workbook, whoever exports it. | this spec section 3; `LOCALE-020` | `ambre_trame::logic::pivot::files::tests::a_file_speaks_the_language_of_the_workbook` | none | verified |
+| `PIVOT-033` | `IO` | A pivot table of another program that uses what Ambre has too MUST live on, and follow its source. | this spec section 3 | `ambre_trame::logic::pivot::landing::tests::the_tables_of_an_excel_file_live_on` -- a file Excel wrote; `ambre_xlsx::pivot::tests::the_excel_form_reads_back_as_the_same_table`; `ambre_xlsx::pivots::the_tables_libreoffice_writes_read_as_the_ones_it_opened` | none | verified |
+| `PIVOT-034` | `IO` | An Excel or an OpenDocument file MUST hold a table that program works out itself when it lays the table out as Ambre does, and the figures alone otherwise, reported as approximated. | this spec section 3 | `ambre_xlsx::pivot::tests::an_excel_file_holds_a_table_excel_works_out_again`; `ambre_xlsx::pivot::tests::a_table_excel_would_lay_out_another_way_leaves_as_its_figures`; `ambre_xlsx::pivot::tests::a_filter_that_groups_nothing_needs_free_lines_over_the_table`; `ambre_xlsx::ods::pivot::tests::a_calc_file_holds_a_table_calc_works_out_again`; `ambre_xlsx::pivots::libreoffice_works_out_the_tables_ambre_writes`; `ambre_trame::logic::xlsx_tests::an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference` | none | verified |
 
 * **Budget.** The pass runs in slices inside the budget of a command
   (`1-Foundations/ambre-spec-budgets.md section 3`).
 * **Boundary.** none of its own: the settings and the figures are document content (`ZK-001`).
-* **Verification.** 30 `verified`, 2 `unimplemented`.
+* **Verification.** 34 `verified`.
 
 ---
 
@@ -137,8 +139,30 @@ stands on the cell it was written at.
 **What a formula reads in a title.** A title shows in the language of the reader, and a formula reads
 its English words. It reads a month as its number, and the empty label as an empty cell.
 
+**What a file holds of a table.** An import reads the first of the three it finds whole.
+
+| Part | Who reads it | When it is there |
+|---|---|---|
+| the settings, in a part of Ambre | Ambre. Another program drops it when it saves the file | always |
+| the table of the format | Excel and LibreOffice, which work it out again | see the table below |
+| the figures, as values in the cells | every reader | always |
+
+| A table leaves as its figures alone, for another program | Why |
+|---|---|
+| a field groups by year, quarter, month or day | Excel groups dates in a hidden copy of the source, which no file of Ambre holds |
+| no field under Rows, no value, or several values under a field of Columns | Excel gives it other lines |
+| several values, in an OpenDocument file | Calc adds a line over them |
+| a column of the source with no title, or two with one title | Excel refuses such a source |
+| a filter on a column that groups nothing, and no free line over the table | the program shows the filter there |
+| a filter that leaves a date out | the file spells a date apart from its number |
+
+**A table of another program** lands once every cell of the file stands. Ambre works it out and
+compares each figure and each label with the cells of the file. A single difference leaves the cells
+of the file, with no table over them.
+
 **Code:** `ambre_trame::logic::pivot` holds the labels, the pass, the table and the order of the tables.
-`ambre_trame::logic::formula::placed` holds the cells they work out.
+`ambre_trame::logic::formula::placed` holds the cells they work out. `ambre_xlsx::pivot` holds the two
+file formats.
 
 ---
 

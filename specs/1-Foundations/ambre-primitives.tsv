@@ -7826,3 +7826,73 @@ ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | left_out() | ret 
 ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | left_out(cell) | param | &str	free-text	a text of the panel or of the table, as the reader sees it
 ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | orders() | ret | [(SortOrder,&'static str);2]	free-text	a text of the panel or of the table, as the reader sees it
 ambre-trame | src/ui/pivot_words.rs | crate::ui::pivot_words | stopped() | ret | Option<String>	free-text	a text of the panel or of the table, as the reader sees it
+ambre-opc | src/xml.rs | crate::xml | XmlWriter::into_text() | ret | String	foreign-api	a text of the file format
+ambre-trame | src/logic/pivot/files.rs | crate::logic::pivot::files | TrameState::exported_pivot(name_of) | param | &impl Fn(&Id<Sheet>)->String	free-text	a title or a sheet name of the file
+ambre-trame | src/logic/pivot/files.rs | crate::logic::pivot::files | TrameState::exported_pivots(name_of) | param | impl Fn(&Id<Sheet>)->String	free-text	a title or a sheet name of the file
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing | Held::Number.0 | field | f64	foreign-api	a number as the file writes it
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing | Held::Text.0 | field | &'a str	free-text	a text of a cell of the file
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing | Held<'a>::is() | ret | bool	generic	predicate
+ambre-trame | src/logic/pivot/landing.rs | crate::logic::pivot::landing | shows_the_same() | ret | bool	generic	predicate
+ambre-xlsx | src/book/pivot.rs | crate::book::pivot | own_styles(places) | param | &mut HashMap<Vec<u8>,usize>	local	an index over the styles or the labels, dropped with the call
+ambre-xlsx | src/book/pivot.rs | crate::book::pivot | slot_of(places) | param | &mut HashMap<Vec<u8>,usize>	local	an index over the styles or the labels, dropped with the call
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | field_xml(title) | param | &str	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | label_of(name) | param | &str	free-text	a text of a cell of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | place() | ret | Option<(String,CellRange)>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | place(cited) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | read_table() | ret | Option<(String,FilePivot)>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | read_table(titles) | param | impl Fn(&str,CellRange)->Option<Vec<String>>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | spelled() | ret | String	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | table_xml((number,shown,source)) | param | (usize,&str,&str)	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | tables_xml() | ret | String	foreign-api	a text of the file format
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | titles_of() | ret | Option<Vec<String>>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | titles_of(name) | param | &str	free-text	a title or a sheet name of the file
+ambre-xlsx | src/ods/pivot.rs | crate::ods::pivot | under_filters(filters) | param | usize	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | Groups.titles | field | Vec<String>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | Groups::stands_over() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | SourceCells<'a>::holds_dates() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | SourceCells<'a>::titles() | ret | Option<Vec<String>>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | has_room() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | has_room(filters) | param | usize	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/pivot/groups.rs | crate::pivot::groups | key() | ret | String	local	an index over the styles or the labels, dropped with the call
+ambre-xlsx | src/pivot/land.rs | crate::pivot::land | MAX_PIVOTS | const | usize	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/pivot/land.rs | crate::pivot::land | take_own(own) | param | Option<&[u8]>	foreign-api	the bytes of a part, as quick-xml reads them
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | FileSource.sheet | field | String	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotLabel::Boolean.0 | field | bool	foreign-api	a truth value as the file writes it
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotLabel::Error.0 | field | String	free-text	a text of a cell of the file
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotLabel::Number.0 | field | f64	foreign-api	a number as the file writes it
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotLabel::Text.0 | field | String	free-text	a text of a cell of the file
+ambre-xlsx | src/pivot/model.rs | crate::pivot::model | PivotValue.title | field | String	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <Added as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <FileFigure as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <Grown as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <LabelOrder as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <PivotPart as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <PivotTotals as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | <Shares as Word>::WORDS | const | &'static[(Self,&'static str)]	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | NAMESPACE | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | OWN_KIND | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | OWN_PART | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | OWN_TYPE | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | Word::read(name) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | Word::word() | ret | &'static str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | read_own() | ret | Result<Vec<Option<(String,FilePivot)>>,XmlError>	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | read_own(bytes) | param | &[u8]	foreign-api	the bytes of a part, as quick-xml reads them
+ambre-xlsx | src/pivot/own.rs | crate::pivot::own | write_table(sheet) | param | &str	free-text	a title or a sheet name of the file
+ambre-xlsx | src/pivot/read.rs | crate::pivot::read | is_on() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/read.rs | crate::pivot::read | is_on(name) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/read.rs | crate::pivot::read | left_out_of(at) | param | usize	local	a rank in the list of the labels of one field
+ambre-xlsx | src/pivot/read.rs | crate::pivot::read | named(at) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | CACHE_TYPE | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | Item::Figure.0 | field | usize	local	a rank in the list of the labels of one field
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | Item::Group.same | field | usize	local	a rank in the list of the labels of one field
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | MAIN_NS | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | PivotParts::element() | ret | String	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | REL_NS | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | TABLE_TYPE | const | &str	foreign-api	a name of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | groups_by() | ret | bool	generic	predicate
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | items(tag) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | list((tag,one)) | param | (&str,&str)	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | list(name) | param | &str	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | list(values) | param | Vec<String>	foreign-api	a text of the file format
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | location(filters) | param | usize	local	a number of tables or of filters, counted and used in one file
+ambre-xlsx | src/pivot/write.rs | crate::pivot::write | table_xml(number) | param | &str	local	a number of tables or of filters, counted and used in one file

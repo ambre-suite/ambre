@@ -12,7 +12,7 @@ use crate::opc::{self, Package, PartBytes, PartName, RelKind, RelTarget, Relatio
 use crate::read::layout::read_sheet_parts;
 use crate::read::sheet::{DateSystem, Room, SheetContext, SheetError, read_sheet};
 use crate::read::strings::read_shared_strings;
-use crate::report::{Outcome, Report, XlsxConstruct};
+use crate::report::{Occurrences, Outcome, Report, XlsxConstruct};
 use crate::styles::{self, Palette, Theme};
 use crate::xml::{self, Element, XmlError};
 use crate::{Imported, MAX_CELLS, MAX_SHEETS, MAX_TEXT_BYTES, XlsxError};
@@ -86,6 +86,7 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         palette: &palette,
     };
     let mut sheets = Vec::new();
+    let mut unfollowed: Count<Occurrences> = Count::ZERO;
     let mut cells_read: Count<Cells> = Count::ZERO;
     let mut text_read: Count<Octets> = Count::ZERO;
     let listed = root
@@ -152,14 +153,14 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
             })?;
         cells_read = cells_read.plus(Count::of(sheet.cells.len()));
         text_read = text_read.plus(sheet.cells.iter().map(Cell::text_bytes).sum());
-        read_sheet_parts(
+        unfollowed = unfollowed.plus(read_sheet_parts(
             &mut package,
             sheet_part,
             links,
             &palette,
             &mut sheet,
             &mut report,
-        )?;
+        )?);
         text_read = text_read.plus(
             sheet
                 .notes
@@ -182,6 +183,15 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
     if sheets.is_empty() {
         return Err(XlsxError::NoSheet);
     }
+    let own = match related(&rels, crate::pivot::OWN_KIND) {
+        Some(name) => part(&mut package, &name)?.map(|bytes| (name, bytes)),
+        None => None,
+    };
+    let own_bytes = own.as_ref().map(|(_, bytes)| bytes.as_bytes());
+    crate::pivot::take_own(own_bytes, &mut sheets, unfollowed, &mut report).map_err(|e| {
+        own.as_ref()
+            .map_or(XlsxError::NotAWorkbook, |(name, _)| malformed(name, e))
+    })?;
     if dates == DateSystem::From1904 {
         report.record(XlsxConstruct::DateSystem, Outcome::Approximated);
     }
@@ -219,7 +229,7 @@ pub(crate) fn part(
 }
 
 /// The tree of the part `name`, or `None` when the package lacks it.
-pub(super) fn tree(
+pub(crate) fn tree(
     package: &mut Package<'_>,
     name: &PartName,
 ) -> Result<Option<Element>, XlsxError> {
