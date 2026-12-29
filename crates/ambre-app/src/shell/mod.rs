@@ -163,6 +163,10 @@ mod sync_badge;
 /// A mount for the wasm tests of the shell that cleans all it mounted.
 #[cfg(test)]
 mod test_mount;
+/// What a board lays out stays inside its canvas, its group or its window.
+#[cfg(test)]
+#[path = "toile_edges_tests.rs"]
+mod toile_edges;
 /// The browser-tier tests of each entry of a board, from its press.
 #[cfg(test)]
 #[path = "toile_entries_tests.rs"]

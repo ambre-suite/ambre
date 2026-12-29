@@ -45,6 +45,7 @@ status values are normative in `ambre-spec-template.md`. The frame this feature 
 | `TOILE-FEAT-144` | `INV` | A turned child MUST keep its size under the filling mode. | this spec section 3 | `ambre_toile::logic::state::layout_solve::tests::a_turned_card_takes_its_upright_room` | none | verified |
 | `TOILE-384` | `INV` | A stored gap and each side of a stored padding MUST be read held inside the world bound. | this spec section 3; `TOILE-274` | `ambre_toile::logic::document::layout_keys::tests::a_length_wider_than_the_board_reads_as_wide_as_the_board` | none | verified |
 | `TOILE-385` | `INV` | The solve MUST end on a frame that a peer put inside itself. | this spec section 3; `TOILE-306` | `ambre_toile::logic::state::layout_solve::tests::a_frame_in_itself_ends_the_solve` | none | verified |
+| `TOILE-UI-600` | `OBS` | Each segment of the Layout section MUST lie inside its group, in each language. | this spec section 4; `TOILE-UI-572` | `ambre_app::shell::toile_edges::the_seats_of_the_layout_lie_in_their_group` -- wasm tier under the stylesheet, in English and in French | none | verified |
 
 ### 1.2 Give a frame a layout rule
 
@@ -86,7 +87,7 @@ status values are normative in `ambre-spec-template.md`. The frame this feature 
   board with no rule pays for one test.
 * **Boundary.** none of its own: a layout rule is written to the document, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 48 `verified`. The solver is tested alone, then through the board: two peers, an
+* **Verification.** 49 `verified`. The solver is tested alone, then through the board: two peers, an
   undo, and the caches of a peer that opens the board. The gestures start from the pointer, the key
   and the press.
 

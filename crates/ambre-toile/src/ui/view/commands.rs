@@ -3,6 +3,20 @@
 use super::*;
 
 impl ToileView {
+    /// Run the command a chord of the panel names, as a press of its row
+    /// does (`CHROME-345`). One the selection refuses says why
+    /// (`TOILE-UI-599`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn run_chord(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
+        if let Some(reason) = self.menu_scope().why_off(id) {
+            self.notices.publish(ambre_commands::shown(&reason));
+            return;
+        }
+        self.apply_menu_command(id);
+    }
+    #[cfg(not(any(test, target_arch = "wasm32")))]
+    pub(super) fn run_chord(&mut self, _id: ambre_core::StaticKey<ambre_core::Commands>) {}
+
     /// Turn a menu `StaticKey<Commands>` into board mutation(s). `Select all`
     /// is a UI-only intent serviced here, and the shell serves the clipboard
     /// (`TOILE-UI-544`). Every other id is resolved against the selection by

@@ -325,7 +325,8 @@ impl ToileView {
     #[cfg(target_arch = "wasm32")]
     pub(super) fn publish_float_bar(&self) {
         let next = self.float_bar_at(canvas_client_offset());
-        if self.float_bar.get_untracked() != next {
+        let waits = next.is_none() && !self.machine.is_active() && self.awaits_data();
+        if !waits && self.float_bar.get_untracked() != next {
             self.float_bar.set(next);
         }
         self.publish_panel_models();
@@ -338,6 +339,9 @@ impl ToileView {
     /// stays as it was.
     #[cfg(target_arch = "wasm32")]
     pub(super) fn publish_panel_models(&self) {
+        if self.awaits_data() {
+            return;
+        }
         let model = self.panel_model();
         if self.style_model.get_untracked() != model {
             self.style_model.set(model);
@@ -352,6 +356,15 @@ impl ToileView {
     pub(super) fn publish_float_bar(&self) {}
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn publish_panel_models(&self) {}
+
+    /// Whether the data of the selection is still on its way. The panel and
+    /// the bar then keep what they show, and the elements they show it with
+    /// (`TOILE-UI-602`). An edit names its own shape (`TOILE-UI-540`).
+    #[cfg(target_arch = "wasm32")]
+    fn awaits_data(&self) -> bool {
+        !self.selection.is_empty()
+            && !(self.selection_data.iter()).any(|e| self.selection.contains(&e.id))
+    }
 
     /// What the panel and the bar show: the text under edit, the selected
     /// elements, else the selected arrows. With both, the panel speaks of the

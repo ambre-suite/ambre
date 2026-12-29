@@ -2524,8 +2524,17 @@ button.ambre-code-name:focus-visible {
     position: fixed;
     z-index: 60;
     /* Centre horizontally on the anchor, sit above the selection's top edge with
-       a 36px gap. `left`/`top` are the selection's top-edge midpoint. */
-    transform: translate(-50%, calc(-100% - 36px));
+       a gap. `left`/`top` are the selection's top-edge midpoint, which the bar
+       also writes as `--x` and `--y`. The edges of the canvas hold it back
+       (`TOILE-UI-596`). */
+    transform: translate(
+        clamp(
+            var(--west) + var(--space-4) - var(--x),
+            -50%,
+            var(--east) - var(--space-4) - var(--x) - 100%
+        ),
+        max(var(--roof) + var(--space-4) - var(--y), -100% - var(--lift))
+    );
     display: none;
     flex-direction: row;
     align-items: center;
@@ -12805,7 +12814,11 @@ button.ambre-code-name:focus-visible {
     border-color: var(--accent);
 }
 .ambre-color-popover.toile-emoji-popover {
-    width: auto;
+    width: max-content;
+}
+/* The hint of the bar would make the list scroll. Each emoji has a title. */
+.ambre-color-popover.toile-emoji-popover .toile-emoji[title]::after {
+    content: none;
 }
 .ambre-color-popover.toile-combine-popover {
     width: max-content;
@@ -12816,6 +12829,7 @@ button.ambre-code-name:focus-visible {
     align-items: stretch;
 }
 .toile-hint {
+    grid-column: 1 / -1;
     margin: var(--space-3) 0 0;
     color: var(--text-dim);
 }
@@ -14223,6 +14237,12 @@ button.ambre-prose-source-level {
 }
 .ambre-presenter-nav {
     display: flex;
+    /* A phone lays the buttons on two lines (`TOILE-UI-601`). */
+    flex-wrap: wrap;
+    justify-content: center;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-4));
     align-items: center;
     gap: var(--space-1);
     padding: var(--space-2);
@@ -14274,6 +14294,25 @@ button.ambre-prose-source-level {
     height: 22px;
     margin: 0 var(--space-2);
     background: var(--show-rule);
+}
+/* A phone keeps the buttons on one line where it can. */
+@media (max-width: 599px) {
+    .ambre-presenter-sep {
+        display: none;
+    }
+
+    .ambre-presenter-nav {
+        gap: 0;
+    }
+
+    .ambre-presenter-nav button {
+        padding: 0 var(--space-2);
+    }
+
+    .ambre-presenter-count {
+        min-width: 44px;
+        padding: 0;
+    }
 }
 .ambre-presenter-notes-box {
     width: min(560px, calc(100vw - 32px));

@@ -3661,6 +3661,31 @@ fn the_bar_hides_during_a_move() {
     );
 }
 
+/// `TOILE-UI-597`: the bar goes once the canvas shows no part of the
+/// selection, and comes back with it.
+#[test]
+fn the_bar_leaves_with_its_selection() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.answer(ToileEvent::SelectionData {
+        elements: vec![sticky("a", A)],
+        framed: Vec::new(),
+        missing: Vec::new(),
+        own: Default::default(),
+        texts: Vec::new(),
+    });
+    let shows = |rig: &Rig| {
+        let bar = rig.view.float_bar_at(ambre_core::Point::default());
+        bar.is_some()
+    };
+    assert!(shows(&rig));
+    let home = rig.view.cam.center;
+    rig.view.cam.center.x += 5000.0;
+    assert!(!shows(&rig));
+    rig.view.cam.center = home;
+    assert!(shows(&rig));
+}
+
 /// `TOILE-UI-176`, `TOILE-UI-182`: a panel restyle sends the one field it
 /// changed to every selected id, the locked one included. It names no field
 /// the members hold mixed, and the selection stays.

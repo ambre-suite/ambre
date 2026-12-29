@@ -237,15 +237,6 @@ impl ToileView {
         self.text_input.focus();
     }
 
-    /// Run the command a chord of the panel names, as a press of its row
-    /// does (`CHROME-345`).
-    #[cfg(any(test, target_arch = "wasm32"))]
-    pub(super) fn run_chord(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
-        self.apply_menu_command(id);
-    }
-    #[cfg(not(any(test, target_arch = "wasm32")))]
-    pub(super) fn run_chord(&mut self, _id: ambre_core::StaticKey<ambre_core::Commands>) {}
-
     /// Open the inline editor on the lone selected note or text, its body
     /// kept, or on the caption of the lone selected arrow. Answers whether an editor opened (`CHROME-338`).
     pub(super) fn edit_text(&mut self) -> bool {

@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `toile-auto-layout` | A frame lays its children out by a rule instead of by their coordinates. | implemented | 48 |  |
+| `toile-auto-layout` | A frame lays its children out by a rule instead of by their coordinates. | implemented | 49 |  |
 | `toile-board-rendering` | The board paints what the Logic thread says is visible, in the order it says, and nothing else. | implemented | 43 |  |
 | `toile-connectors` | A user drags from one shape to another and gets an arrow. | implemented | 66 |  |
 | `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 52 |  |
@@ -39,12 +39,12 @@
 | `toile-groups` | A user selects several elements and binds them: from then on one click takes the set, and one drag moves it. | partial | 33 |  |
 | `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | partial | 92 |  |
 | `toile-links` | A user makes an element clickable: a web address, a frame on this board, or another Ambre document. | partial | 22 |  |
-| `toile-menus` | A user right-clicks and gets what applies to what is under the cursor. | partial | 72 |  |
-| `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 102 |  |
+| `toile-menus` | A user right-clicks and gets what applies to what is under the cursor. | partial | 73 |  |
+| `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 103 |  |
 | `toile-reactions` | A user drops an emoji on a note and everyone sees it, with a count. | partial | 40 |  |
 | `toile-selection` | A user clicks an element and gets it, not the one behind it. | partial | 43 |  |
-| `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 38 |  |
+| `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 42 |  |
 | `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 70 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**31 features: 16 implemented, 15 partial, 0 design-only. 1305 contract rows, 0 loose.**
+**31 features: 16 implemented, 15 partial, 0 design-only. 1312 contract rows, 0 loose.**

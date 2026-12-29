@@ -413,3 +413,29 @@ fn bar_reports_every_edited_field_mixed() {
     assert!(!bar.mixed.fill.is_mixed());
     assert_eq!(bar.fill, shared_fill);
 }
+
+/// `TOILE-UI-597`: a selection the canvas shows no part of has no bar. One
+/// that shows by a corner keeps it.
+#[test]
+fn a_selection_out_of_view_hides_the_bar() {
+    // The canvas shows from -500 to 500 across and from -400 to 400 down.
+    for (x, y, shows) in [
+        (-505.0, 0.0, true),
+        (-520.0, 0.0, false),
+        (505.0, 0.0, false),
+        (495.0, 0.0, true),
+        (0.0, -420.0, false),
+        (0.0, 395.0, true),
+        (0.0, 405.0, false),
+    ] {
+        let dv = viewport(vec![elem(
+            "a",
+            ElementKind::Sticky,
+            Rect::new(x, y, x + 10.0, y + 10.0),
+            crate::message::LockState::Unlocked,
+            None,
+        )]);
+        let bar = build_floatbar(&[eid("a")], &els(&dv), &cam(), ambre_core::Point::default());
+        assert_eq!(bar.is_some(), shows, "{x}, {y}");
+    }
+}
