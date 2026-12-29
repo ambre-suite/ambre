@@ -114,7 +114,7 @@ pub use data_panel::DataSignals;
 pub use find::find_port;
 pub use formula_bar::FormulaBar;
 pub(crate) use formula_bar::held_bytes;
-pub use handler::TrameHandler;
+pub use handler::{TrameHandler, drop_command};
 pub use icons::{Reads, icon_of, page_access};
 pub use name_box::NameBox;
 pub use names_panel::names_section;

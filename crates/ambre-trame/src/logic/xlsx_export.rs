@@ -6,7 +6,7 @@
 //! the relay (`ZK-001`).
 
 use super::cells::SheetLines;
-use super::floating::{Addresses, BookExport, Export};
+use super::floating::{BookExport, Export};
 use super::styles::StyleRecord;
 use super::xlsx::SheetFile;
 use super::xlsx_cells::{break_dangling, verbatim_formula};
@@ -15,11 +15,13 @@ use crate::logic::formula::text::CellText;
 use crate::logic::formula::types::FormulaError;
 use crate::message::{TrameConstruct, TrameReport};
 use ambre_bus::interop::{Direction, Outcome};
+use ambre_core::ContentHash;
 use ambre_core::Payload;
 use ambre_core::id::{Id, Sheet};
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{IdxVec, Len, Pos};
 use ambre_xlsx::book::{Book, BookCell, BookContent, BookSheet};
 use ambre_xlsx::model as xl;
+use ambre_xlsx::picture::MediaSlot;
 use ambre_xlsx::report::XlsxConstruct;
 
 /// The Excel value of an evaluated Trame value. A circular reference, which
@@ -109,7 +111,11 @@ impl TrameState {
     pub(super) fn excel_workbook(
         &self,
         report: &mut TrameReport,
-    ) -> (Book, Option<SheetName>, Addresses) {
+    ) -> (
+        Book,
+        Option<SheetName>,
+        IdxVec<MediaSlot, Validated<ContentHash>>,
+    ) {
         let names = self.sheet_names();
         let hidden = self.hidden_sheet_ids();
         let live: HashSet<Id<Sheet>> = self.all_sheet_ids().into_iter().collect();
@@ -117,9 +123,9 @@ impl TrameState {
         let mut book = Book {
             sheets: Vec::new(),
             styles: vec![Payload::new(Vec::new())],
-            media: ambre_xlsx::picture::Media::new(),
+            media: ambre_core::index::IdxVec::new(),
         };
-        let mut media = Addresses::new();
+        let mut media = IdxVec::new();
         let mut title = None;
         // The default sheet of a new workbook, left empty beside imported
         // ones, is no part of the user's work. Writing it would add a sheet

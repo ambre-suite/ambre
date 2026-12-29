@@ -59,6 +59,13 @@ pub(super) struct Storing {
     pub(super) pictures: Vec<Stored>,
 }
 
+impl Storing {
+    /// Whether the upload `id` stores one of its pictures.
+    fn awaits(&self, id: Seq<Request>) -> bool {
+        self.pictures.iter().any(|one| one.request == Some(id))
+    }
+}
+
 /// The media flow of one workbook.
 #[derive(Default)]
 pub(in crate::logic) struct PictureFlow {
@@ -253,16 +260,12 @@ impl TrameState {
         id: Seq<Request>,
         answer: Option<RestEvent>,
     ) -> Option<TrameOutcome> {
-        let store = self.pictures.storing.iter().position(|storing| {
-            let mut pictures = storing.pictures.iter();
-            pictures.any(|picture| picture.request == Some(id))
-        });
-        if let Some(at) = store {
-            let address = match answer {
-                Some(RestEvent::MediaUploaded { content_hash, .. }) => Some(content_hash),
-                _ => None,
-            };
-            return Some(self.stored(at, id, address));
+        let address = match &answer {
+            Some(RestEvent::MediaUploaded { content_hash, .. }) => Some(content_hash),
+            _ => None,
+        };
+        if let Some(outcome) = self.stored(id, address) {
+            return Some(outcome);
         }
         let file = match &answer {
             Some(RestEvent::MediaDownloaded { data, .. }) => Some(data),
@@ -318,29 +321,27 @@ impl TrameState {
         TrameOutcome::display_only(vec![self.picture_shown(address)])
     }
 
-    /// The upload `id` of the gesture at `at` answered `address`. The gesture
-    /// lands once each of its uploads did.
+    /// The upload `id` answered `address`. Its gesture lands once each of its
+    /// uploads did. `None` for a request no gesture made.
     fn stored(
         &mut self,
-        at: usize,
         id: Seq<Request>,
-        address: Option<Validated<ContentHash>>,
-    ) -> TrameOutcome {
-        let nothing = || TrameOutcome::display_only(Vec::new());
-        let Some(storing) = self.pictures.storing.get_mut(at) else {
-            return nothing();
-        };
-        for picture in &mut storing.pictures {
+        address: Option<&Validated<ContentHash>>,
+    ) -> Option<TrameOutcome> {
+        let storing = &mut self.pictures.storing;
+        let at = storing.iter().position(|one| one.awaits(id))?;
+        let gesture = storing.get_mut(at)?;
+        for picture in &mut gesture.pictures {
             if picture.request == Some(id) {
                 picture.request = None;
-                picture.address.clone_from(&address);
+                picture.address = address.cloned();
             }
         }
-        if storing.pictures.iter().any(|one| one.request.is_some()) {
-            return nothing();
+        if gesture.pictures.iter().any(|one| one.request.is_some()) {
+            return Some(TrameOutcome::display_only(Vec::new()));
         }
-        let storing = self.pictures.storing.remove(at);
-        self.land_pictures(storing)
+        let gesture = storing.remove(at);
+        Some(self.land_pictures(gesture))
     }
 
     /// Write the pictures that were stored, on the sheet of the gesture and

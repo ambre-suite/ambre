@@ -708,7 +708,7 @@ fn workbook() -> Vec<u8> {
     let book = ambre_xlsx::Workbook {
         sheets,
         styles,
-        media: ambre_xlsx::picture::Media::new(),
+        media: ambre_core::index::IdxVec::new(),
     };
     ambre_xlsx::write(&book)
         .expect("the workbook writes")

@@ -64,7 +64,7 @@ fn workbook(sheets: Vec<xl::Sheet>) -> xl::Workbook {
     xl::Workbook {
         sheets,
         styles: vec![xl::CellStyle::default()],
-        media: ambre_xlsx::picture::Media::new(),
+        media: ambre_core::index::IdxVec::new(),
     }
 }
 

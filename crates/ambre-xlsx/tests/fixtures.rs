@@ -553,7 +553,7 @@ fn sample() -> Workbook {
     Workbook {
         sheets: vec![data, notes],
         styles: vec![CellStyle::default(), bold, money],
-        media: ambre_xlsx::picture::Media::new(),
+        media: ambre_core::index::IdxVec::new(),
     }
 }
 

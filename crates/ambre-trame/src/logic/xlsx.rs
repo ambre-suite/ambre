@@ -8,7 +8,7 @@
 // back onto the model. No plaintext file ever reaches the relay (`ZK-001`).
 
 use super::comments::{ImportedNote, sheet_notes};
-use super::floating::{ImportedBody, ImportedObject, StoredFiles};
+use super::floating::{ImportedBody, ImportedObject};
 use super::links::{ImportedLink, sheet_links};
 use super::pivot::ImportedPivot;
 use super::xlsx_cells::{ImportedCellKind, calls_builtins, classify};
@@ -22,11 +22,12 @@ use ambre_bus::interop::{
     Occurrences, Outcome, Steps,
 };
 use ambre_core::id::{Id, Sheet};
-use ambre_core::index::{Len, Pos};
-use ambre_core::{Count, Payload};
+use ambre_core::index::{IdxVec, Len, Pos};
+use ambre_core::{ContentHash, Count, Payload};
 use ambre_xlsx::book::{Book, BookBody, BookCell, StyleBytes};
 use ambre_xlsx::formula::AmbreFormula;
 use ambre_xlsx::model as xl;
+use ambre_xlsx::picture::MediaSlot;
 use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
 
 /// How many units an import applies per call. A unit is one cell, merge,
@@ -299,7 +300,7 @@ impl TrameState {
         &mut self,
         workbook: &Book,
         codec_report: &XlReport,
-        stored: &StoredFiles,
+        stored: &IdxVec<MediaSlot, Option<Validated<ContentHash>>>,
         file: SheetFile,
         pace: ImportPace,
     ) -> TrameOutcome {

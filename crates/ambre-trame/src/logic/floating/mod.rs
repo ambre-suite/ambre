@@ -37,7 +37,7 @@ pub(in crate::logic) use media::{NewPlace, PictureFlow};
 pub(in crate::logic) use picture::picture_written;
 #[cfg(test)]
 pub(in crate::logic) use record::{Body, Corner};
-pub(in crate::logic) use transfer::{Addresses, BookExport, Export, PrintedFiles, StoredFiles};
+pub(in crate::logic) use transfer::{BookExport, Export, PrintedFiles};
 pub(in crate::logic) use views::ToldFloating;
 
 /// The threads a test runs in place.

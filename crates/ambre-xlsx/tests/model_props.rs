@@ -252,7 +252,7 @@ fn workbook() -> impl Strategy<Value = Workbook> {
         .prop_map(|(styles, sheets)| Workbook {
             sheets,
             styles,
-            media: ambre_xlsx::picture::Media::new(),
+            media: ambre_core::index::IdxVec::new(),
         })
 }
 

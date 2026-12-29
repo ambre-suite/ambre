@@ -1,7 +1,7 @@
 //! The section of the panel over a selected picture, wasm-only
 //! (`features/ambre-spec-trame-sheet-pictures.md` section 4).
 
-use ambre_chrome::{Field, PanelSection};
+use ambre_chrome::{ActionButton, ActionFace, ActionFlow, PanelSection};
 use ambre_core::{Commands, Doc, Px, StaticKey};
 use leptos::prelude::*;
 
@@ -38,7 +38,8 @@ pub(super) fn picture_sections(
 /// A side of the picture, which its corners change.
 fn side(name: &'static str, shown: impl Fn() -> Px<Doc> + Send + Sync + 'static) -> impl IntoView {
     view! {
-        <Field label=name>
+        <label class="ambre-trame-side">
+            <span aria-hidden="true">{name}</span>
             <input
                 class="ambre-kit-text"
                 type="text"
@@ -46,7 +47,7 @@ fn side(name: &'static str, shown: impl Fn() -> Px<Doc> + Send + Sync + 'static)
                 readonly=true
                 prop:value=move || format!("{:.0} px", shown().get())
             />
-        </Field>
+        </label>
     }
 }
 
@@ -75,8 +76,10 @@ fn picture_section(
         .iter()
         .filter_map(|&id| ambre_chrome::commands::find(registry::COMMANDS, id));
     view! {
-        {side(ambre_commands::tr!("Width"), move || size.get().width)}
-        {side(ambre_commands::tr!("Height"), move || size.get().height)}
+        <div class="ambre-trame-sides">
+            {side(ambre_commands::tr!("Width"), move || size.get().width)}
+            {side(ambre_commands::tr!("Height"), move || size.get().height)}
+        </div>
         {text_field(
             ambre_commands::tr!("Description"),
             PICTURE_DESCRIPTION,
@@ -92,14 +95,18 @@ fn picture_section(
         <p class="ambre-trame-protect-note">
             {ambre_commands::tr!("Drag it, or drag its corner: it keeps its shape. It follows the rows and columns under it. A screen reader reads the description.")}
         </p>
-        <div class="ambre-trame-rule ambre-trame-acts">
-            {acts.map(|command| view! {
-                <ambre_chrome::CommandButton
-                    command=command
-                    icon=super::icons::of(command)
-                    on_command=on_command
-                />
+        <ActionFlow>
+            {acts.map(|command| {
+                // One press of the last act loses the picture, so it says so.
+                let face = if command.id == registry::DELETE_PICTURE {
+                    ActionFace::Text
+                } else {
+                    ActionFace::Icon
+                };
+                view! {
+                    <ActionButton command icon_of=super::icons::of on_command face />
+                }
             }).collect_view()}
-        </div>
+        </ActionFlow>
     }
 }

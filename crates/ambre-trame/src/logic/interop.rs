@@ -263,9 +263,7 @@ impl TrameState {
                 filename,
                 report,
             } => super::xlsx::workbook_written(answer, file, filename, *report),
-            FileJob::WritePdf { filename, report } => {
-                super::print::pdf_written(answer, filename, *report)
-            }
+            FileJob::WritePdf { filename, report } => pdf_written(answer, filename, *report),
             FileJob::WritePicture { to, filename } => {
                 super::floating::picture_written(answer, to, filename)
             }
@@ -744,6 +742,35 @@ fn detect_csv_delimiter(data: &ambre_core::Payload<ambre_client_core::FileBytes>
         }
     }
     best.0
+}
+
+/// The file the PDF module wrote for a sheet's export, handed over under
+/// `filename`, or why there is none (`PDF-003`, `ARCH-124`).
+fn pdf_written(
+    answer: Result<Converted, ConvertError>,
+    filename: ambre_client_core::ExportFilename,
+    report: TrameReport,
+) -> TrameOutcome {
+    let answer = match answer {
+        Ok(Converted::File(data)) => InteropAnswer::ExportReady {
+            file: ExportedFile {
+                filename,
+                media_type: ambre_core::MediaType::from("application/pdf"),
+                data,
+            },
+            // The page holds what the screen's walk draws, so the file loses a
+            // picture whose file did not come, and nothing else.
+            report,
+        },
+        Ok(_) => InteropAnswer::failed(
+            Direction::Export,
+            InteropError::Stopped(ambre_core::StopCause::ConverterAnswered),
+        ),
+        Err(error) => {
+            InteropAnswer::failed(Direction::Export, InteropError::Stopped(error.stop_cause()))
+        }
+    };
+    TrameOutcome::display_only(vec![TrameEvent::Interop(answer)])
 }
 
 #[cfg(test)]

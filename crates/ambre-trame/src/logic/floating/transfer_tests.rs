@@ -19,8 +19,6 @@ use crate::message::{
 use crate::{TrameCommand, TrameEvent};
 use ambre_draw::testing::shipped_font_context;
 
-type Bytes = Payload<ambre_client_core::FileBytes>;
-
 fn convert(state: &mut TrameState) -> Vec<TrameEvent> {
     let nothing = Payload::new(Vec::new());
     let office = ambre_convert::Converter::load(ConverterFamily::Office, &nothing);
@@ -55,7 +53,7 @@ fn ask_export(state: &mut TrameState, format: SheetFile) {
     state.handle_conversion(TrameCommand::Interop(InteropRequest::Export(format)));
 }
 
-fn exported(told: Vec<TrameEvent>) -> (Bytes, TrameReport) {
+fn exported(told: Vec<TrameEvent>) -> (Payload<ambre_client_core::FileBytes>, TrameReport) {
     let mut told = told.into_iter();
     let ready = told.find_map(|event| match event {
         TrameEvent::Interop(InteropAnswer::ExportReady { file, report }) => {
@@ -66,7 +64,11 @@ fn exported(told: Vec<TrameEvent>) -> (Bytes, TrameReport) {
     ready.expect("an export answers its file")
 }
 
-fn ask_import(state: &mut TrameState, data: Bytes, format: SheetFile) {
+fn ask_import(
+    state: &mut TrameState,
+    data: Payload<ambre_client_core::FileBytes>,
+    format: SheetFile,
+) {
     let data = WorkbookImport { data };
     let import = match format {
         SheetFile::Xlsx => TrameImport::Xlsx(data),

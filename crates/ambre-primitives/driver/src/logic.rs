@@ -176,6 +176,11 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ambre-trame/src/logic/print.rs",
+        "ambre_trame::render::picture",
+        "the colours of the box of a picture that shows no samples, which each page takes from its light palette",
+    ),
+    (
+        "crates/ambre-trame/src/logic/print.rs",
         "ambre_trame::render::walk",
         "the one sheet walk the screen and the export share, so a page holds what the screen shows",
     ),
@@ -188,6 +193,11 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "crates/ambre-trame/src/logic/print_objects.rs",
         "ambre_trame::render::chart",
         "the box and the painter of a chart over the cells, so a page prints the chart the screen shows",
+    ),
+    (
+        "crates/ambre-trame/src/logic/print_objects.rs",
+        "ambre_trame::render::picture",
+        "the painter of a picture over the cells, so a page prints the picture the screen shows",
     ),
     (
         "crates/ambre-trame/src/logic/print_objects.rs",

@@ -10,7 +10,6 @@ use crate::cellref::{CellRange, CellRef};
 use crate::floating::{Anchor, Corner, Floating, FloatingKind, Tie};
 use crate::model::{Cell, ColumnWidth, Content, RowHeight, Sheet, StyleId, Value, Workbook};
 use crate::opc::{self, Package, PackageWriter, PartName, RelKind, RelTarget};
-use crate::picture::Media;
 use crate::report::{Outcome, XlsxConstruct};
 use crate::{Imported, read, read_ods, write, write_ods};
 
@@ -60,7 +59,7 @@ fn workbook(sheets: Vec<Vec<Floating>>) -> Workbook {
     Workbook {
         sheets: sheets.collect(),
         styles: Vec::new(),
-        media: Media::new(),
+        media: ambre_core::index::IdxVec::new(),
     }
 }
 

@@ -226,6 +226,5 @@ crates/ambre-trame/src/ui/chart_commands.rs#CHART_MENU	menu	Chart menu
 crates/ambre-trame/src/ui/picture_panel.rs#PICTURE_ACTS	button	Context panel
 crates/ambre-trame/src/ui/picture_panel.rs#PICTURE_BAR	button	Picture bar
 crates/ambre-trame/src/ui/picture_panel.rs#PICTURE_MENU	menu	Picture menu
-crates/ambre-app/src/shell/trame_file_drop.rs	nothing	the command a dropped file runs
 crates/ambre-trame/src/chrome/chart_bar.rs	button	Chart bar
 crates/ambre-trame/src/ui/why_off.rs#why_off	nothing	why a command cannot run

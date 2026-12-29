@@ -1,6 +1,7 @@
 //! The book: the workbook as Trame stores it, with its sheets, its cells and
 //! its styles.
 
+use ambre_core::index::IdxVec;
 use ambre_core::{
     Bounded, FontFamily, FontSize, Grouping, Payload, PayloadKind, Rgb, Slant, Strikethrough,
     Underline, Validated, Weight, Wrapping,
@@ -23,8 +24,10 @@ pub struct Book {
     /// Trame stores in a cell style register. A cell names one by its place,
     /// and the first entry is the default style.
     pub styles: Vec<Payload<StyleBytes>>,
-    /// The files of the pictures over the cells.
-    pub media: crate::picture::Media,
+    /// The files of the pictures over the cells, each once. `None` is a file
+    /// that is not here: a picture that shows it is dropped, and the report
+    /// says so.
+    pub media: IdxVec<crate::picture::MediaSlot, Option<Payload<crate::picture::PictureBytes>>>,
 }
 
 /// The role of a style as Trame stores it: the postcard bytes of a

@@ -3,6 +3,9 @@
 use ambre_core::index::Pos;
 use ambre_core::{Count, Point, Px, Size, Validated};
 
+use ambre_core::Payload;
+use ambre_core::index::IdxVec;
+
 use super::*;
 use crate::cellref::CellRef;
 use crate::floating::{Anchor, Corner, Floating, FloatingKind, Tie};
@@ -41,7 +44,10 @@ fn on_corner(row: u32) -> Anchor {
     }
 }
 
-fn workbook(sheets: Vec<Vec<Floating>>, media: Media) -> Workbook {
+fn workbook(
+    sheets: Vec<Vec<Floating>>,
+    media: IdxVec<MediaSlot, Option<Payload<PictureBytes>>>,
+) -> Workbook {
     let sheets = sheets.into_iter().zip(1..).map(|(floating, nth)| {
         let mut sheet = Sheet::named(Validated::parse(format!("S{nth}")).expect("a name"));
         sheet.floating = floating;
@@ -54,7 +60,9 @@ fn workbook(sheets: Vec<Vec<Floating>>, media: Media) -> Workbook {
     }
 }
 
-fn media(files: impl IntoIterator<Item = Payload<PictureBytes>>) -> Media {
+fn media(
+    files: impl IntoIterator<Item = Payload<PictureBytes>>,
+) -> IdxVec<MediaSlot, Option<Payload<PictureBytes>>> {
     files.into_iter().map(Some).collect()
 }
 

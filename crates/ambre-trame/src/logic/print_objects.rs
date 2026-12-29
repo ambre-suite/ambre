@@ -40,8 +40,8 @@ pub(super) struct ObjectPage<'a> {
     pub(super) axes: SheetAxes<'a>,
     pub(super) zoom: Scale<Doc, View>,
     pub(super) setup: PageSetup,
-    /// The colours of the page.
-    pub(super) palette: &'a ambre_canvas::Palette,
+    /// The colours of a picture that shows no samples.
+    pub(super) inks: PictureInks,
 }
 
 impl PrintedObjects {
@@ -124,11 +124,10 @@ impl PrintedObjects {
             });
             match (drawn, &view.body) {
                 (Drawn::Picture(shown), FloatingBody::Picture(address)) => {
-                    let inks = PictureInks::of(page.palette);
-                    draw_picture_on(surface, address.as_ref(), shown, at, inks);
+                    draw_picture_on(surface, address.as_ref(), shown, at, page.inks);
                 }
                 (Drawn::Chart(laid), _) => {
-                    let border = page.palette.sheet_border;
+                    let border = page.inks.rule;
                     draw_chart_on(surface, laid, at, &ChartInks::LIGHT, border);
                 }
                 (Drawn::Picture(_), _) => {}

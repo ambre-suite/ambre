@@ -27,6 +27,12 @@ use super::commands::{
 use super::popovers::FilterPopoverState;
 use super::style::StyleState;
 
+/// The command a user must be able to run to drop a picture on the grid.
+#[must_use]
+pub const fn drop_command() -> StaticKey<Commands> {
+    crate::ui::commands::INSERT_PICTURE
+}
+
 /// The signals Trame's commands open its panels through. Each is `Copy`, so
 /// the handler is too.
 #[derive(Clone, Copy)]

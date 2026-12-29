@@ -4,7 +4,7 @@
 use ambre_bus::interop::Outcome;
 use ambre_chart::{ChartLoss, FileAcross};
 use ambre_core::id::{Floating, Id, Sheet};
-use ambre_core::index::Pos;
+use ambre_core::index::{IdxVec, Pos};
 use ambre_core::{ContentHash, Point, Size, Validated};
 use ambre_xlsx::book::{
     BlockEnd, BookBody, BookChart, BookObject, BookSeries, ChartBlock, SeriesAlong,
@@ -18,7 +18,7 @@ use super::place::{sound_inset, sound_size};
 use super::record::{
     Body, ChartRecord, Corner, FLOATING_MAX, FloatingRecord, LineRecord, PictureRecord,
 };
-use super::transfer::{Addresses, slot_of};
+use super::transfer::slot_of;
 use super::values::ordered;
 use crate::logic::cells::SheetLines;
 use crate::logic::document::{SheetIndex, Uid};
@@ -152,7 +152,7 @@ impl TrameState {
         sheet: &Id<Sheet>,
         index: &SheetIndex,
         lines: &SheetLines<'_>,
-        media: &mut Addresses,
+        media: &mut IdxVec<ambre_xlsx::picture::MediaSlot, Validated<ContentHash>>,
         report: &mut TrameReport,
     ) -> Vec<BookObject> {
         let mut objects = Vec::new();

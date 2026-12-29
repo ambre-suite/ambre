@@ -1,7 +1,7 @@
 //! The pictures of a workbook: their files, each held once.
 
-use ambre_core::index::{Axis, IdxVec};
-use ambre_core::{MediaBytes, Payload, PayloadKind};
+use ambre_core::index::Axis;
+use ambre_core::{MediaBytes, PayloadKind};
 
 /// The places of the files in [`Media`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -24,11 +24,6 @@ impl PayloadKind for PictureBytes {
 impl ambre_core::Becomes<MediaBytes> for PictureBytes {}
 impl ambre_core::Becomes<PictureBytes> for MediaBytes {}
 
-/// The picture files of a workbook. Many pictures may show one file. `None`
-/// is a file that is not here: a picture that shows it is dropped, and the
-/// report says so.
-pub type Media = IdxVec<MediaSlot, Option<Payload<PictureBytes>>>;
-
 /// The files of a workbook on their way in and out of a package.
 #[cfg(feature = "codec")]
 pub(crate) use parts::{CitedMedia, WrittenMedia};
@@ -38,7 +33,7 @@ mod parts {
     use ambre_core::Payload;
     use ambre_core::index::{IdxVec, Pos};
 
-    use super::{Media, MediaSlot, PictureBytes};
+    use super::{MediaSlot, PictureBytes};
     use crate::opc::{OpcError, PartBytes, PartName};
 
     /// A picture leaves as a part of its package, and comes from one.
@@ -98,7 +93,7 @@ mod parts {
         pub(crate) fn read(
             self,
             mut read: impl FnMut(&PartName) -> Result<Option<Payload<PartBytes>>, OpcError>,
-        ) -> Media {
+        ) -> IdxVec<MediaSlot, Option<Payload<PictureBytes>>> {
             let file = |part| {
                 let bytes = read(&part).ok()??;
                 PictureFormat::of(bytes.as_bytes())?;
@@ -115,7 +110,7 @@ mod parts {
     impl WrittenMedia {
         /// Add each file of `media` through `add`, in `folder`.
         pub(crate) fn of(
-            media: &Media,
+            media: &IdxVec<MediaSlot, Option<Payload<PictureBytes>>>,
             folder: &str,
             mut add: impl FnMut(PartName, PictureFormat, Payload<PartBytes>),
         ) -> Self {

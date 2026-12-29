@@ -317,7 +317,7 @@ fn the_last_page_owes_its_write_to_the_converter_thread() {
         panic!("one write is owed");
     };
     let failed = state
-        .handle_file_converted(lost, Err(ConvertError::Absent))
+        .handle_file_converted(lost, Err(ambre_convert::ConvertError::Absent))
         .expect("the ticket is the sheet's own");
     assert!(matches!(
         failed.display.as_slice(),
@@ -1241,7 +1241,7 @@ fn a_printed_chart_takes_the_light_colours() {
         axes: axes(&widths, &heights, &[]),
         zoom: Scale::<Doc, View>::positive(1.0),
         setup: PageSetup::default(),
-        palette: Theme::Light.palette(),
+        inks: crate::render::PictureInks::of(Theme::Light.palette()),
     };
     let mut surface = RecordingSurface::default();
     objects.paint(&mut surface, &page, &mut shipped_font_context());

@@ -18,12 +18,10 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use ambre_bus::interop::{
-    ConversionProgress, Direction, ExportedFile, FileFormat, InteropAnswer, InteropError, Outcome,
-    Steps,
+    ConversionProgress, Direction, FileFormat, InteropAnswer, InteropError, Outcome, Steps,
 };
 use ambre_canvas::{TextCache, Theme};
-use ambre_client_core::ExportFilename;
-use ambre_convert::{Conversion, ConvertError, Converted};
+use ambre_convert::Conversion;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Count, PrintUnit, Pt, Scale, StopCause, Surface, View};
@@ -669,7 +667,7 @@ impl TrameState {
                 },
                 zoom: job.zoom,
                 setup: job.setup,
-                palette,
+                inks: crate::render::PictureInks::of(palette),
             };
             let files = &mut job.files;
             let objects = job.objects.get_or_insert_with(|| {
@@ -765,35 +763,6 @@ impl TrameState {
 /// The answer of an export stopped by `cause`.
 fn print_failed(cause: StopCause) -> TrameOutcome {
     super::xlsx::failed(Direction::Export, InteropError::Stopped(cause))
-}
-
-/// The file the PDF module wrote for a sheet's export, handed over under
-/// `filename`, or why there is none (`PDF-003`, `ARCH-124`).
-pub(super) fn pdf_written(
-    answer: Result<Converted, ConvertError>,
-    filename: ExportFilename,
-    report: TrameReport,
-) -> TrameOutcome {
-    let answer = match answer {
-        Ok(Converted::File(data)) => InteropAnswer::ExportReady {
-            file: ExportedFile {
-                filename,
-                media_type: ambre_core::MediaType::from("application/pdf"),
-                data,
-            },
-            // The page holds what the screen's walk draws, so the file loses a
-            // picture whose file did not come, and nothing else.
-            report,
-        },
-        Ok(_) => InteropAnswer::failed(
-            Direction::Export,
-            InteropError::Stopped(StopCause::ConverterAnswered),
-        ),
-        Err(error) => {
-            InteropAnswer::failed(Direction::Export, InteropError::Stopped(error.stop_cause()))
-        }
-    };
-    TrameOutcome::display_only(vec![TrameEvent::Interop(answer)])
 }
 
 /// The unit tests of the print module.

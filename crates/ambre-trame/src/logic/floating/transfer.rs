@@ -27,12 +27,10 @@ use crate::message::TrameReport;
 /// section 6`). A picture past it is left out, and the report counts it.
 const EXPORT_BYTES_CAP: Count<Octets> = Count::new(32 * 1024 * 1024);
 
-/// The address of each picture file of a workbook, each once.
-pub(in crate::logic) type Addresses = IdxVec<MediaSlot, Validated<ContentHash>>;
-
-/// The place of `address` in `addresses`, added when it is new.
+/// The place of `address` in `addresses`, which names each file once. It is
+/// added when it is new.
 pub(in crate::logic) fn slot_of(
-    addresses: &mut Addresses,
+    addresses: &mut IdxVec<MediaSlot, Validated<ContentHash>>,
     address: &Validated<ContentHash>,
 ) -> Pos<MediaSlot> {
     let held = addresses.iter_enumerated().find(|(_, one)| *one == address);
@@ -93,15 +91,12 @@ pub(super) struct Importing {
     file: SheetFile,
 }
 
-/// The address of each file of an import, `None` for one that was not stored.
-pub(in crate::logic) type StoredFiles = IdxVec<MediaSlot, Option<Validated<ContentHash>>>;
-
 impl TrameState {
     /// Write `export` once the file of each of `addresses` came. One that
     /// shows no picture is written now.
     pub(in crate::logic) fn fetch_files(
         &mut self,
-        addresses: Addresses,
+        addresses: IdxVec<MediaSlot, Validated<ContentHash>>,
         export: Export,
     ) -> TrameOutcome {
         if addresses.is_empty() {
@@ -201,8 +196,8 @@ impl TrameState {
     }
 
     /// The address of each picture file the active sheet shows.
-    pub(in crate::logic) fn sheet_pictures(&self) -> Addresses {
-        let mut addresses = Addresses::new();
+    pub(in crate::logic) fn sheet_pictures(&self) -> IdxVec<MediaSlot, Validated<ContentHash>> {
+        let mut addresses = IdxVec::new();
         for (_, record) in self.floating_records(&self.active_sheet) {
             if let Body::Picture(picture) = &record.body
                 && let Some(address) = &picture.address
@@ -295,7 +290,8 @@ impl TrameState {
             mut report,
             file,
         } = importing;
-        let stored: StoredFiles = files.into_iter().map(|file| file.address).collect();
+        let stored: IdxVec<MediaSlot, Option<Validated<ContentHash>>> =
+            files.into_iter().map(|file| file.address).collect();
         let objects = book.sheets.iter().flat_map(|sheet| &sheet.floating);
         for object in objects {
             if let BookBody::Picture(slot) = object.body

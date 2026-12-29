@@ -3,7 +3,6 @@
 
 use ambre_chrome::FileAccept;
 use ambre_trame::ui::DroppedPictures;
-use ambre_trame::ui::commands::INSERT_PICTURE;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast as _;
 use wasm_bindgen::closure::Closure;
@@ -32,7 +31,7 @@ pub(super) fn install_sheet_file_drop(
             return;
         }
         // A reader reads why nothing lands.
-        if commands.refuses(INSERT_PICTURE) {
+        if commands.refuses(ambre_trame::chrome::drop_command()) {
             return;
         }
         let at = on_canvas(&e, crate::host::canvas_origin());

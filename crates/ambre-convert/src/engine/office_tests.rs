@@ -210,7 +210,7 @@ fn a_book_written_by_the_module_reads_back_through_it() {
             },
         ],
         styles: vec![Payload::new(Vec::new())],
-        media: ambre_xlsx::picture::Media::new(),
+        media: ambre_core::index::IdxVec::new(),
     };
     let Ok(Converted::WrittenWorkbook { file, report }) = round_trip(&Conversion::WriteXlsx {
         workbook: crate::encode_workbook(&book).unwrap(),
