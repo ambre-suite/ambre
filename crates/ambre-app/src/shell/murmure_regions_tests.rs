@@ -6702,8 +6702,11 @@ async fn a_public_channel_gets_its_topic_and_a_new_category_from_its_menu() {
             .unwrap()
             .get_bounding_client_rect(),
     );
-    let middle = field.x() + field.width() / 2.0;
-    assert!(r.y() > field.bottom() && r.x() < middle && middle < r.right());
+    let aside = r.x() - field.x();
+    assert!(
+        r.y() > field.bottom() && (0.0..16.0).contains(&aside),
+        "the list starts at the left edge of its field: {aside}"
+    );
     let under = frame.inner.element_from_point(
         (r.x() + r.width() / 2.0) as f32,
         (r.y() + r.height() / 2.0) as f32,
