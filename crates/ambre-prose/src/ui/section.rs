@@ -23,6 +23,9 @@ use crate::message::{
 /// How far the name of a section stands over its first page.
 const NAME_ROOM: Px<Doc> = Px::<Doc>::new(2.0);
 
+/// The least room between the name of a section and the left of the window.
+const NAME_EDGE: Px<View> = Px::<View>::new(8.0);
+
 /// What a control of the page changes in a document of several sections.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PageReach {
@@ -298,7 +301,9 @@ impl ProseUiState {
                 let drawn = self
                     .column
                     .doc_to_screen(&self.viewport, page, x, y - NAME_ROOM);
-                let at = Point::new(drawn.x, self.viewport.height - drawn.y);
+                // A page wider than the window starts out of it.
+                let x = drawn.x.max(NAME_EDGE);
+                let at = Point::new(x, self.viewport.height - drawn.y);
                 Some(SectionName {
                     words: ambre_commands::trf!(
                         "Section {}: {}, {}",

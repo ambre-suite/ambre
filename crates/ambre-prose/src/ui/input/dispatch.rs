@@ -695,9 +695,6 @@ impl ProseUiState {
         Consumed::Yes
     }
 
-    /// Enter: the selection goes, then the paragraph parts at the caret. The
-    /// caret moves when the split confirms, onto the block it minted
-    /// (`PROSE-UI-141`).
     /// Set a break at the caret, in the place of what is selected
     /// (`PROSE-UI-770`). A header, a footer and a note hold none
     /// (`PROSE-UI-610`). The Logic thread answers where the caret goes.
@@ -718,6 +715,9 @@ impl ProseUiState {
         }
     }
 
+    /// Enter: the selection goes, then the paragraph parts at the caret. The
+    /// caret moves when the split confirms, onto the block it minted
+    /// (`PROSE-UI-141`).
     fn split(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) -> Consumed {
         // A header, a footer and a note are one paragraph (`PROSE-UI-609`).
         if self.cursor.is_some_and(|c| self.is_band(c.block_id)) {

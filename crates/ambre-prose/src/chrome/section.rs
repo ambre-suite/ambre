@@ -197,7 +197,6 @@ fn page_numbers(signals: ProseSignals, section: Memo<Option<SectionShown>>) -> A
     view! {
         <Field label=ambre_commands::tr!("Page numbers")>
             {two_ways(prop(panel::SECTION_NUMBERS), choices, value, write)}
-        </Field>
         <Show when=move || is_set.get()>
             <Stepper
                 label=super::panel::label_of(panel::SECTION_START)
@@ -218,6 +217,7 @@ fn page_numbers(signals: ProseSignals, section: Memo<Option<SectionShown>>) -> A
                 reach=ambre_commands::Reach::Property(panel::SECTION_START)
             />
         </Show>
+        </Field>
     }
     .into_any()
 }

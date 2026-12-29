@@ -250,6 +250,11 @@ fn an_editor_reads_the_name_of_a_later_section() {
     let names = desk.ui.section_names().names;
     let words: Vec<_> = names.iter().map(|name| name.words.as_str()).collect();
     assert_eq!(words, ["Section 2: A4, landscape"]);
+    // A page wider than the window, moved sideways, keeps its name in view.
+    desk.ui
+        .resize(Px::<View>::new(500.0), Px::<View>::new(1000.0));
+    desk.ui.scroll_across(Px::<View>::new(300.0));
+    assert_eq!(desk.ui.section_names().names[0].at.x, NAME_EDGE);
     desk.ui.set_access(ReadsOnly::Reads);
     assert!(desk.ui.section_names().names.is_empty());
     desk.ui.set_access(ReadsOnly::Writes);
@@ -308,5 +313,24 @@ fn each_break_command_lands_at_the_caret() {
         assert_eq!(desk.ui.cursor.map(|caret| caret.block_id), Some(blocks[2]));
         desk.input(ProseInput::Format(c::INSERT_HEADER));
         assert!(desk.input(ProseInput::Format(id)).is_empty(), "a header");
+    }
+}
+
+/// `PROSE-UI-773`: a break at the caret opens a page out of the window, and
+/// the view follows the caret there. It stays where a user scrolls next.
+#[test]
+fn the_view_follows_a_caret_a_break_moves() {
+    for at in [0, 9] {
+        let mut desk = Desk::new();
+        desk.ui
+            .resize(Px::<View>::new(1600.0), Px::<View>::new(500.0));
+        desk.caret(desk.first);
+        desk.ui.set_caret((desk.first, Pos::<DocChar>::new(at)));
+        assert_eq!(desk.ui.viewport.scroll_y, Px::<Doc>::ZERO);
+        desk.input(ProseInput::Format(c::INSERT_SECTION_BREAK));
+        assert_eq!(desk.ui.page_in_view(), Some(Pos::<Page>::new(1)), "{at}");
+        desk.ui.viewport.scroll_y = Px::<Doc>::ZERO;
+        desk.margin(25.0);
+        assert_eq!(desk.ui.viewport.scroll_y, Px::<Doc>::ZERO);
     }
 }

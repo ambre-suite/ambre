@@ -714,11 +714,13 @@ impl ProseView {
         // The input pipe follows the caret the paint just drew, so the IME
         // popup opens beside it (`CHROME-007`).
         if let Some(bar) = self.state.caret_drawn {
+            let height = Px::<View>::new(bar.height().max(1.0) as f32);
             let at = Point::new(
                 Px::<View>::new(bar.x0 as f32),
                 Px::<View>::new(bar.y0 as f32),
             );
-            let height = Px::<View>::new(bar.height().max(1.0) as f32);
+            let window = Point::new(self.size.0, self.size.1);
+            let at = ambre_canvas::pipe_spot(at, height, window);
             self.text_input.set_caret(at, height);
         }
         let painted = self.probe.painted(super::super::probe::now());

@@ -2301,6 +2301,13 @@ button.ambre-code-name:focus-visible {
     width: 100%;
 }
 
+/* A name asked in a section of the panel takes its whole width, and so do the
+   two kinds of style under it. */
+.ambre-ctx-section-body > .ambre-prose-style-form,
+.ambre-prose-style-form + .ambre-prose-chips {
+    grid-column: 1 / -1;
+}
+
 .ambre-format-prompt:focus-visible,
 .ambre-prose-style-name:focus-visible {
     outline: var(--focus-width) solid var(--accent);
