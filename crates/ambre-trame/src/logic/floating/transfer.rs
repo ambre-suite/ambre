@@ -79,8 +79,9 @@ struct Uploaded {
     /// The upload that stores it, `None` once it answered.
     request: Option<Seq<Request>>,
     address: Option<Validated<ContentHash>>,
-    /// The file cannot hold the turn its workbook states, so it shows upright.
-    upright: bool,
+    /// Approximated for a file that cannot hold the turn its workbook states:
+    /// it shows upright.
+    shows: Outcome,
 }
 
 /// A workbook read from a file, whose pictures are being stored. Nothing is
@@ -236,12 +237,14 @@ impl TrameState {
     ) -> TrameOutcome {
         let mut files = IdxVec::new();
         for data in std::mem::take(&mut book.media) {
-            let mut upright = false;
+            let mut shows = Outcome::Carried;
             let data = data.and_then(|PictureFile { bytes, turn }| {
                 let data: Payload<MediaBytes> = bytes.into_role();
                 picture::native_size(&data).ok()?;
                 let data = picture::turned(&data, turn).ok()?;
-                upright = picture::orientation_of(&data) != turn;
+                if picture::orientation_of(&data) != turn {
+                    shows = Outcome::Approximated;
+                }
                 Some(data)
             });
             let request = data.map(|data| {
@@ -254,7 +257,7 @@ impl TrameState {
             files.push(Uploaded {
                 request,
                 address: None,
-                upright,
+                shows,
             });
         }
         let importing = Importing {
@@ -318,13 +321,9 @@ impl TrameState {
             match files.get(slot) {
                 Some(Uploaded {
                     address: Some(_),
-                    upright,
+                    shows,
                     ..
-                }) => {
-                    if *upright {
-                        report.settle(XlsxConstruct::Picture, Outcome::Approximated);
-                    }
-                }
+                }) => report.settle(XlsxConstruct::Picture, *shows),
                 _ => report.lose(XlsxConstruct::Picture),
             }
         }

@@ -5400,9 +5400,9 @@ ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | CHUNKS
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | EXIF | const | u8	local	a bit or an offset the WebP format fixes, read by that private walk alone
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | stripped_in() | ret | Option<Vec<u8>>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | stripped_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::of_exif(value) | param | u16	newtype-inner	the EXIF value of the orientation tag, which the constructor of the fieldless enum reads
-ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::exif() | ret | u16	newtype-inner	the EXIF value of the orientation tag, 1 to 8, the fieldless enum's own spelling, which a stored file carries
-ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::swaps_sides() | ret | bool	generic	predicate: whether the turn trades the width and the height
+ambre-core | src/orientation.rs | crate::orientation | Orientation::of_exif(value) | param | u16	newtype-inner	the EXIF value of the orientation tag, which the constructor of the fieldless enum reads
+ambre-core | src/orientation.rs | crate::orientation | Orientation::exif() | ret | u16	newtype-inner	the EXIF value of the orientation tag, 1 to 8, the fieldless enum's own spelling, which a stored file carries
+ambre-core | src/orientation.rs | crate::orientation | Orientation::swaps_sides() | ret | bool	generic	predicate: whether the turn trades the width and the height
 ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | as_index() | ret | usize	local	a side as an index into the private sample buffers of the module's decode
 ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(out) | param | &mut[u8]	local	the C bytes of one output pixel the private scale writes
 ambre-convert | src/engine/picture/pixels.rs | crate::engine::picture::pixels | blend(pixel) | param | impl Fn(usize)->Option<&'a[u8]>	local	the source pixel at a tap of the private scale, by its rank among the taps
@@ -8112,3 +8112,13 @@ ambre-xlsx | src/picture.rs | crate::picture::parts | PictureFormat::media_type(
 ambre-xlsx | src/picture.rs | crate::picture::parts | PictureFormat::of(bytes) | param | &[u8]	foreign-api	the first bytes of a file, whose signature names its format
 ambre-xlsx | src/picture.rs | crate::picture::parts | WrittenMedia::of(folder) | param | &str	foreign-api	the folder of the picture parts inside the package
 ambre-trame | src/logic/floating/media.rs | crate::logic::floating::media | Storing::awaits() | ret | bool	generic	predicate result
+ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | QUARTER | const | i64	math	a quarter turn in the sixty thousandths of a degree DrawingML counts in
+ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | HALF | const | i64	math	half a turn in the unit of DrawingML, a pattern of the match
+ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | THREE | const | i64	math	three quarters of a turn in the unit of DrawingML, a pattern of the match
+ambre-xlsx | src/drawing/turn.rs | crate::drawing::turn | attributes() | ret | &'static[(&'static str,&'static str)]	foreign-api	the XML attributes the writer takes, spelled as DrawingML does
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame(stands) | param | &str	foreign-api	the XML attributes that place a frame, already spelled
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | Transform::of(text) | param | &str	foreign-api	the draw:transform attribute as the file spells it
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | by_quarters(angle) | param | &str	foreign-api	the angle of a rotate step as the file spells it
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | by_quarters::SLACK | const | f64	math	how far from a quarter, in quarters, an angle still reads as one
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | placed() | ret | (String,Outcome)	foreign-api	the XML attributes that place a frame, and whether they say the turn whole
+ambre-xlsx | src/ods/turn.rs | crate::ods::turn | sides() | ret | String	foreign-api	the XML attributes of the two sides of a frame
