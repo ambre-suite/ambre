@@ -44,5 +44,7 @@ pub const CHART_AXIS_FORMAT: StaticKey<Properties> = StaticKey::new("trame.chart
 pub const CHART_GRID: StaticKey<Properties> = StaticKey::new("trame.chart.grid");
 /// Days that stand at their true intervals.
 pub const CHART_DAYS: StaticKey<Properties> = StaticKey::new("trame.chart.days");
+/// The end horizontal bars start from.
+pub const CHART_ORDER: StaticKey<Properties> = StaticKey::new("trame.chart.order");
 /// The words a screen reader says in place of the ones Ambre builds.
 pub const CHART_DESCRIPTION: StaticKey<Properties> = StaticKey::new("trame.chart.description");

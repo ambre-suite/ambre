@@ -39,6 +39,7 @@ async fn each_scope_opens_its_own_entries() {
             "Sort Z to A",
             "Filter the column",
             "Merge cells",
+            "Insert a chart",
             "Data validation...",
             "Conditional formatting...",
             "Protect cells...",

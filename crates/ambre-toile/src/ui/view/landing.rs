@@ -254,7 +254,8 @@ impl ToileView {
             | InputEvent::PointerUp { .. }
             | InputEvent::DoubleClick { .. }
             | InputEvent::KeyUp { .. } => !self.replay.is_empty(),
-            InputEvent::Wheel { .. }
+            InputEvent::PointerLeave
+            | InputEvent::Wheel { .. }
             | InputEvent::Text { .. }
             | InputEvent::CompositionUpdate { .. }
             | InputEvent::CompositionEnd { .. } => false,

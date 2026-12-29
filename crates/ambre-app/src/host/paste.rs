@@ -123,6 +123,7 @@ pub(super) fn settle_before<H: PipeHost + ?Sized>(host: &mut H, ev: &InputEvent)
         InputEvent::KeyUp { .. }
         | InputEvent::PointerMove { .. }
         | InputEvent::PointerUp { .. }
+        | InputEvent::PointerLeave
         | InputEvent::Wheel { .. } => {}
     }
 }

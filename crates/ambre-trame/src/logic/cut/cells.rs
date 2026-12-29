@@ -227,7 +227,7 @@ fn used_cells(index: &SheetIndex, rect: CellRect) -> impl Iterator<Item = CellPo
 
 /// The part of `rect` inside the used range of `index`, the only cells that
 /// can hold anything. The used range opens on the first cell of the sheet.
-pub(super) fn used_part(index: &SheetIndex, rect: CellRect) -> Option<CellRect> {
+pub(in crate::logic) fn used_part(index: &SheetIndex, rect: CellRect) -> Option<CellRect> {
     let used = index.used_range()?;
     used.contains(rect.top_left).then(|| {
         CellRect::spanning(

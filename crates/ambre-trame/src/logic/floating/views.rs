@@ -6,6 +6,7 @@
 
 use ambre_core::id::{Floating, Id, Sheet};
 
+use super::clip::HeldChart;
 use super::record::FloatingRecord;
 use crate::TrameEvent;
 use crate::logic::hash::HashMap;
@@ -21,6 +22,8 @@ pub(in crate::logic) struct ToldFloating {
     held: HashMap<Id<Floating>, Told>,
     /// The object the running command made.
     pub(super) made: Option<Id<Floating>>,
+    /// The last chart cut or copied here.
+    pub(super) clip: Option<HeldChart>,
 }
 
 /// One object as the view last heard of it.

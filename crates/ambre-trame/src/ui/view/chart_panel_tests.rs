@@ -6,7 +6,8 @@ use crate::message::{FloatingBody, SeriesChange, SeriesShown};
 use crate::ui::chart_panel::{AxisFormat, ChartPanel, written};
 use crate::ui::commands as cmd;
 use ambre_chart::{
-    AxisRole, AxisSetting, ChartKind, ChartSetting, MarkerDots, SeriesSetting, Smoothing, Stacking,
+    AxisRole, AxisSetting, BarOrder, ChartKind, ChartSetting, MarkerDots, SeriesSetting, Smoothing,
+    Stacking,
 };
 use ambre_core::{Bounded, UnitFraction};
 
@@ -94,6 +95,23 @@ fn each_setting_of_a_chart_goes_and_comes_back() {
         now = wired.ask(Some(now.set(vec![setting])));
     }
     assert_eq!(now.choices, panel.choices);
+}
+
+/// `TRAME-UI-387`, `CHART-052`: horizontal bars start from the bottom, then
+/// from the top again by the same control, and an undo takes back one step.
+#[test]
+fn the_bars_start_from_the_bottom_and_from_the_top_again() {
+    let (mut wired, panel) = Wired::paneled();
+    let bars = wired.ask(Some(panel.set(vec![ChartSetting::Kind(ChartKind::Bars)])));
+    assert_eq!(bars.choices.look.order, BarOrder::FromTop);
+    let order = |order| Some(bars.set(vec![ChartSetting::Order(order)]));
+    let turned = wired.ask(order(BarOrder::FromFoot));
+    assert_eq!(turned.choices.look.order, BarOrder::FromFoot);
+    let undone = wired.ask(Some(TrameCommand::Undo));
+    assert_eq!(undone.choices, bars.choices);
+    wired.ask(Some(TrameCommand::Redo));
+    let back = wired.ask(order(BarOrder::FromTop));
+    assert_eq!(back.choices, bars.choices);
 }
 
 /// `TRAME-UI-333`: the chart reads the cells the user types, and the lines

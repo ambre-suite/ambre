@@ -298,6 +298,14 @@ pub enum TrameCommand {
     /// [`TrameEvent::Clipboard`](super::super::TrameEvent::Clipboard), which echoes the
     /// ticket. Non-mutating.
     CopyRange(ambre_bus::CopyTicket),
+    /// Keep a chart of the active sheet for the next
+    /// [`Paste`](crate::message::FloatingWrite::Paste) of this ticket, and
+    /// answer the cells it reads as [`CopyRange`](TrameCommand::CopyRange)
+    /// does (`TRAME-UI-380`). Non-mutating.
+    CopyChart(
+        ambre_bus::CopyTicket,
+        ambre_core::id::Id<ambre_core::id::Floating>,
+    ),
     /// Answer the tracked selection as [`CopyRange`](TrameCommand::CopyRange)
     /// does, and remember it as the block the next
     /// [`PasteCut`](TrameCommand::PasteCut) of this ticket moves

@@ -19,6 +19,10 @@ mod shapes;
 mod laid;
 pub use laid::{Hit, Laid};
 
+/// What a chart says of the mark under the pointer.
+mod tip;
+pub use tip::{MarkTip, MarkWords};
+
 /// The texts of a chart, shaped on the faces of the application.
 mod text;
 pub use text::Shaper;

@@ -7312,6 +7312,12 @@ ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label(shown) | para
 ambre-trame | src/ui/names.rs | crate::ui::names | NameList::meets() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/names.rs | crate::ui::names | typed_name(text) | param | &str	free-text	the text a user types in the name box, a cell, a name or neither
 ambre-chart | src/paint/laid.rs | crate::paint::laid | NOTICE_PAD | const | f64	local	the space around a notice, in pixels, read once by its layout
+ambre-chart | src/paint/tip.rs | crate::paint::tip | AWAY | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/tip.rs | crate::paint::tip | PAD | const | (f64,f64)	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/tip.rs | crate::paint::tip | ROUND | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/tip.rs | crate::paint::tip | joined() | ret | String	free-text	the name of a series and a label, joined for a reader
+ambre-chart | src/paint/tip.rs | crate::paint::tip | joined(label) | param | &str	free-text	the name of a series and a label, joined for a reader
+ambre-chart | src/paint/tip.rs | crate::paint::tip | joined(series) | param | &str	free-text	the name of a series and a label, joined for a reader
 ambre-chart | src/setting/chart.rs | crate::setting::chart | <ChartKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-chart | src/setting/series.rs | crate::setting::series | <SeriesKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-chart | src/setting/stored.rs | crate::setting::stored | Stored::Number.0 | field | f64	foreign-api	the number a Loro value holds
@@ -7335,6 +7341,7 @@ ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floa
 ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floating_keys | <FloatingWord as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/floating_keys.rs | crate::logic::document::floating_keys | HIDDEN_SERIES | const | &str	generic	the word the document stores for a hidden series, beside its one writer and reader
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | floating_v19() | ret | Result<(),String>	foreign-api	the error text of a schema step, the signature every step shares
+ambre-trame | src/logic/floating/clip.rs | crate::logic::floating::clip | TrameState::holds_chart() | ret | bool	generic	predicate
 ambre-trame | src/logic/floating/commands.rs | crate::logic::floating::commands | TrameState::stack_end() | ret | f64	foreign-api	a rank between two objects, as the double Loro stores
 ambre-trame | src/logic/floating/lines.rs | crate::logic::floating::lines | ReadSheet<'a>::hides() | ret | bool	generic	predicate
 ambre-trame | src/logic/floating/lines.rs | crate::logic::floating::lines | SERIES_MAX | const | usize	local	the most series a chart draws, read once by its take
@@ -7369,6 +7376,7 @@ ambre-trame | src/ui/floating/spoken.rs | crate::ui::floating::spoken | kind_nam
 ambre-trame | src/ui/floating/spoken.rs | crate::ui::floating::spoken | spoken() | ret | String	free-text	the text a screen reader hears
 ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | NEW_CHART_GAP | const | f64	local	the space beside a new chart, in document pixels, read by its one placement
 ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | doc(length) | param | f64	math	a side of a kurbo rectangle, on its way to a typed length
+ambre-trame | src/ui/floating/tip.rs | crate::ui::floating::tip | Pointed.text | field | String	free-text	the words of the bubble, which a person reads
 ambre-trame | src/ui/renderer/cells.rs | crate::ui::renderer::cells | Pane::shows() | ret | bool	generic	predicate
 ambre-trame | src/ui/renderer/floating.rs | crate::ui::renderer::floating | tint(strength) | param | f32	math	the opacity of a tint, from zero to one
 ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | NUDGE | const | f64	local	how far one arrow moves an object, in document pixels, read once
@@ -7413,6 +7421,7 @@ ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::notes() | ret | Vec<String>	free-text	sentences of the interface, translated
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisFormat as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisSide as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <BarOrder as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <EmptyCells as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <LegendPlace as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <SeriesShape as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
@@ -7429,6 +7438,7 @@ ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_b
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_lines() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::measures_across() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::mixes() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::orders_bars() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::stacks() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::tints_series() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | Named::name() | ret | &'static str	free-text	the name of a choice in the locale of the user

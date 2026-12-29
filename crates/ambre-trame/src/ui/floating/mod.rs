@@ -11,6 +11,10 @@ pub use drag::{FloatingDrag, Grip, ShapeKept, Side};
 /// Where the objects stand on the grid, and what a pointer meets.
 mod stand;
 
+/// The value of the mark under the pointer.
+mod tip;
+pub(crate) use tip::{Pointed, PointedNews};
+
 /// What a screen reader says of an object.
 mod spoken;
 pub(crate) use spoken::built;

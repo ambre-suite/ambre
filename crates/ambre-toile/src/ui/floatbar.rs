@@ -84,6 +84,15 @@ pub fn top_center_anchor(
     .on_page(canvas_origin)
 }
 
+/// `world`, when the canvas shows a part of it (`TOILE-UI-597`). A line has a
+/// box with no height, so an edge that touches counts.
+fn on_canvas(world: Rect, cam: &ViewportTransform) -> Option<Rect> {
+    let seen = cam.world_to_screen().transform_rect_bbox(world);
+    let (wide, tall) = (cam.size.width, cam.size.height);
+    let shown = seen.x1 >= 0.0 && seen.y1 >= 0.0 && seen.x0 <= wide && seen.y0 <= tall;
+    shown.then_some(world)
+}
+
 /// Build the floating-bar model from the UI selection and the culled viewport, or
 /// `None` when nothing selectable resolves (the bar hides). Pure: reads only the
 /// `DisplayViewport`, the selection ids and the camera. The union of the selected
@@ -129,8 +138,8 @@ pub fn build_floatbar(
         }
     }
 
-    // Nothing in the selection is present in the culled set: hide the bar.
-    let union = union?;
+    // Nothing of the selection shows: hide the bar.
+    let union = union.and_then(|world| on_canvas(world, cam))?;
     let at = top_center_anchor(union, cam, canvas_origin);
     let fill = base.and_then(|b| if mixed.fill.is_mixed() { None } else { b.fill });
     Some(FloatBar {
@@ -159,7 +168,8 @@ pub fn over_arrows(
     };
     let around = shown()
         .map(|c| kurbo::Shape::bounding_box(&c.path))
-        .reduce(|a, b| a.union(b))?;
+        .reduce(|a, b| a.union(b))
+        .and_then(|world| on_canvas(world, cam))?;
     let mut fold = super::text_shown::StyleFold::default();
     for c in shown() {
         fold.add(std::borrow::Cow::Borrowed(&c.style));
