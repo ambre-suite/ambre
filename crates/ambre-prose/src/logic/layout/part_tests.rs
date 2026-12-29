@@ -5,8 +5,8 @@ use crate::logic::layout::pass::{PageLayout, lay_out};
 use crate::logic::layout::run::ShapedLayout;
 use crate::logic::outcome::tree_id;
 use crate::message::{
-    BandState, BlockId, BlockInit, DocChar, FirstPage, HeadingLevel, PageMargin, PageStart,
-    ProseCommand, SectionBands, SectionEdit,
+    BandState, BlockId, BlockInit, DocChar, FirstPage, HeadingLevel, PageEdit, PageMargin,
+    PageStart, ProseCommand, SectionBands, SectionEdit,
 };
 use ambre_core::index::Len;
 use ambre_core::{Bounded, Mm, PeerId, PrintLength};
@@ -46,10 +46,10 @@ fn set(state: &mut ProseState, block_id: BlockId, edit: SectionEdit) {
 }
 
 fn landscape() -> SectionEdit {
-    SectionEdit::Sheet {
+    SectionEdit::Page(PageEdit::Sheet {
         width: PrintLength::<Mm>::new(297.0),
         height: PrintLength::<Mm>::new(210.0),
-    }
+    })
 }
 
 fn starting(number: u16) -> SectionEdit {
@@ -78,10 +78,10 @@ fn report() -> Report {
     set(
         &mut state,
         closed,
-        SectionEdit::Sheet {
+        SectionEdit::Page(PageEdit::Sheet {
             width: PrintLength::<Mm>::new(210.0),
             height: PrintLength::<Mm>::new(297.0),
-        },
+        }),
     );
     Report {
         state,
@@ -296,18 +296,18 @@ fn take(report: &mut Report, step: &Step) {
         Step::Side(at, true) => set(
             state,
             breaks[at],
-            SectionEdit::Sheet {
+            SectionEdit::Page(PageEdit::Sheet {
                 width: PageFormat::default().width,
                 height: PageFormat::default().height,
-            },
+            }),
         ),
         Step::Margin(at, to) => set(
             state,
             breaks[at],
-            SectionEdit::Margin {
+            SectionEdit::Page(PageEdit::Margin {
                 margin: PageMargin::Left,
                 to: PrintLength::<Mm>::new(to),
-            },
+            }),
         ),
         Step::Bands(at, own) => {
             let bands = if own {

@@ -142,7 +142,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         murmure_relay,
     } = use_context::<Wiring>().expect("Wiring provided by mount_shell");
 
-    super::super::unsaved::follow(chrome_status, toasts);
+    super::super::unsaved::follow(chrome_status, toasts, commands.access);
     // Each surface below reads what the role of the user allows
     // (`CHROME-696`). A new document starts from the role this page knows.
     provide_context(commands.access);
@@ -990,6 +990,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     // The table entry of Prose opens the size picker.
                     let slots = if boot_is_prose {
                         std::iter::once(ambre_prose::chrome::table_entry(prose_signals))
+                            .chain(ambre_prose::chrome::break_entries(on_command))
                             .chain(ambre_prose::chrome::band_entries(on_command))
                             .collect()
                     } else {
@@ -1345,6 +1346,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseRefPicker signals=prose_signals />
                 <ambre_prose::chrome::ProseSignPicker signals=prose_signals />
+                <ambre_prose::chrome::ProseSectionNames signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
                 <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />

@@ -13,6 +13,7 @@ use ambre_draw::{Affine, BoundingBox, Color, DrawSurface, Line, Rect};
 
 use crate::logic::layout::measure::{EffectiveStyle, shape_draft};
 use crate::logic::layout::run::{Affinity, ParleyRunData, RunChar, ShapedRun};
+use crate::message::{BlockType, BreakKind};
 use crate::ui::cache::RunKey;
 use crate::ui::paint::{Frame, PagePalette};
 use crate::ui::state::ProseUiState;
@@ -201,6 +202,36 @@ pub(crate) struct BreakLine {
     pub x0: f64,
     pub x1: f64,
     pub y: f64,
+    /// Which break it is, which its label says.
+    pub kind: BreakKind,
+}
+
+/// Which break a block of this type is.
+pub(crate) fn kind_of(block_type: BlockType) -> BreakKind {
+    if block_type == BlockType::SectionBreak {
+        BreakKind::Section
+    } else {
+        BreakKind::Page
+    }
+}
+
+/// The labels of the two breaks, shaped in the interface language.
+#[derive(Clone, Debug)]
+pub(crate) struct BreakLabels {
+    /// The words of a page break and of a section break.
+    pub words: [&'static str; 2],
+    page: ShapedRun,
+    section: ShapedRun,
+}
+
+impl BreakLabels {
+    /// The label of a break.
+    pub(crate) fn of(&self, kind: BreakKind) -> &ShapedRun {
+        match kind {
+            BreakKind::Page => &self.page,
+            BreakKind::Section => &self.section,
+        }
+    }
 }
 
 /// The caret of the paragraph a split opens, before the document names its
@@ -266,14 +297,23 @@ impl ProseUiState {
             surface.pop_clip();
             surface.pop_transform();
         }
-        let label = self.break_label.as_ref().map(|(_, run)| run);
         for at in &frame.breaks {
+            let label = self.break_label.as_ref().map(|labels| labels.of(at.kind));
             paint_break(surface, palette.muted, *at, label);
         }
     }
 
-    /// Shape the label of a page break in the interface language, while the
-    /// marks show, or while a break is selected (`PROSE-UI-434`). A shape made for the same words is kept.
+    /// Whether a break draws a plain line. A flow has no page to turn, so a
+    /// line says where a section starts (`PROSE-UI-768`).
+    pub(super) fn draws_section_line(&self, kind: BreakKind) -> bool {
+        kind == BreakKind::Section
+            && self.shaped.layout.flow.is_some()
+            && self.formatting_marks == ambre_client_core::FormattingMarks::Hidden
+    }
+
+    /// Shape the labels of the breaks in the interface language, while the
+    /// marks show, or while a break is selected (`PROSE-UI-434`). A shape made
+    /// for the same words is kept.
     pub(super) fn shape_break_label(
         &mut self,
         font_cx: &mut parley::FontContext,
@@ -283,11 +323,14 @@ impl ProseUiState {
             self.break_label = None;
             return;
         }
-        let words = ambre_commands::tr!("Page break");
+        let words = [
+            ambre_commands::tr!("Page break"),
+            ambre_commands::tr!("Section break"),
+        ];
         if self
             .break_label
             .as_ref()
-            .is_some_and(|(kept, _)| kept == words)
+            .is_some_and(|kept| kept.words == words)
         {
             return;
         }
@@ -296,14 +339,20 @@ impl ProseUiState {
             &crate::message::ParagraphStyle::default(),
             ambre_core::Weight::Regular,
         );
-        let marks = [crate::logic::layout::measure::MarkedSpan {
-            start: Pos::<Byte>::ZERO,
-            end: Len::<Byte>::of(words.len()).as_end(),
-            ..Default::default()
-        }];
-        let layout = shape_draft(font_cx, layout_cx, (words, &marks), &style);
-        let run = ShapedRun::marked(words, layout, &style, &marks);
-        self.break_label = Some((words.to_owned(), run));
+        let [page, section] = words.map(|words| {
+            let marks = [crate::logic::layout::measure::MarkedSpan {
+                start: Pos::<Byte>::ZERO,
+                end: Len::<Byte>::of(words.len()).as_end(),
+                ..Default::default()
+            }];
+            let layout = shape_draft(font_cx, layout_cx, (words, &marks), &style);
+            ShapedRun::marked(words, layout, &style, &marks)
+        });
+        self.break_label = Some(BreakLabels {
+            words,
+            page,
+            section,
+        });
     }
 }
 

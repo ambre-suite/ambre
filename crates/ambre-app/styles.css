@@ -2048,6 +2048,14 @@ button.ambre-code-name:focus-visible {
     white-space: nowrap;
 }
 
+/* The name of a section stands in the gutter over its first page. */
+.ambre-prose-section-name {
+    position: absolute;
+    color: var(--text-muted);
+    font-size: var(--font-xs);
+    white-space: nowrap;
+}
+
 /* The hint lies on the paper, which no theme changes. */
 .ambre-prose-band-hint {
     position: absolute;
@@ -2299,6 +2307,13 @@ button.ambre-code-name:focus-visible {
 
 .ambre-prose-style-name {
     width: 100%;
+}
+
+/* A name asked in a section of the panel takes its whole width, and so do the
+   two kinds of style under it. */
+.ambre-ctx-section-body > .ambre-prose-style-form,
+.ambre-prose-style-form + .ambre-prose-chips {
+    grid-column: 1 / -1;
 }
 
 .ambre-format-prompt:focus-visible,
@@ -9533,6 +9548,8 @@ button.ambre-code-name:focus-visible {
     position: fixed;
     right: 16px;
     bottom: 16px;
+    /* The same margin on the left of a phone. */
+    max-width: calc(100vw - 32px);
     z-index: 2000;
     display: flex;
     flex-direction: column;
@@ -9625,12 +9642,17 @@ button.ambre-code-name:focus-visible {
 }
 
 /* A phone drops the search field of a document, its sync state and Share
-   (`CHROME-269`); a tablet restores them below. The Ambre menu still offers
-   the palette. */
+   (`CHROME-269`). Not saved stays (`CHROME-759`). A tablet restores them
+   below. The Ambre menu still offers the palette. */
 .ambre-header:has(.ambre-doc-name) .ambre-command-search,
 .ambre-header:has(.ambre-doc-name) .ambre-sync,
 .ambre-primary-button {
     display: none;
+}
+.ambre-header:has(.ambre-doc-name) .ambre-sync.ambre-sync-held {
+    display: inline-flex;
+    flex: none;
+    white-space: nowrap;
 }
 
 /* A phone folds the palette field to its icon (`CHROME-240`). The Ambre menu

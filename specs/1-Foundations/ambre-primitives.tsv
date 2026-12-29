@@ -2318,7 +2318,18 @@ ambre-prose | src/ui/cache.rs | crate::ui::cache | RunCache::is_empty() | ret | 
 ambre-prose | src/ui/caret.rs | crate::ui::caret | ProseUiState::end_drag() | ret | bool	generic	whether a drag was in flight when the pointer was released
 ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::joins() | ret | bool	generic	whether a selection may run between two spots without crossing a band's edge
 ambre-prose | src/ui/band.rs | crate::ui::band | BandFocus::hint() | ret | &'static str	free-text	the hint of an empty band, the words of the interface, in its language
-ambre-prose | src/ui/band.rs | crate::ui::band | BandFocus::label() | ret | &'static str	free-text	the label of the frame, the words of the interface, in its language
+ambre-prose | src/chrome/section.rs | crate::chrome::section | same_as_before(repeats) | param | Memo<bool>	generic	whether the switch of the section stands on, as the shared switch reads it
+ambre-prose | src/chrome/section.rs | crate::chrome::section | two_ways(choices) | param | [(Pick,&'static str);2]	free-text	the words of the two choices, which a person reads
+ambre-prose | src/logic/breaks.rs | crate::logic::breaks | holds_text() | ret | bool	generic	predicate: whether a block has a text a break may part
+ambre-prose | src/logic/layout/reflow.rs | crate::logic::layout::reflow | Known<'a>::may_open_part() | ret | bool	generic	predicate: whether a root block may be a section break
+ambre-prose | src/ui/band.rs | crate::ui::band | BandFocus::label() | ret | String	free-text	the words of the frame of a header or a footer, which a person reads
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BreakLabels.words | field | [&'static str;2]	free-text	the words drawn on the line of each break, which a person reads
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | ProseUiState::draws_section_line() | ret | bool	generic	predicate: whether a flow draws the line where a section starts
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::names_section() | ret | bool	generic	predicate: whether the head of the panel names the section
+ambre-prose | src/ui/panel_paper.rs | crate::ui::panel_paper | orientation_words() | ret | &'static str	free-text	the name of an orientation, which a person reads
+ambre-prose | src/ui/section.rs | crate::ui::section | SectionName.words | field | String	free-text	the name of a section over its first page, which a person reads
+ambre-prose | src/ui/section.rs | crate::ui::section | SectionShown::is_first() | ret | bool	generic	predicate: whether the section stands first
+ambre-prose | src/ui/section.rs | crate::ui::section | SectionShown::subtitle() | ret | String	free-text	the head of the panel, which a person reads
 ambre-prose | src/ui/band.rs | crate::ui::band | BandSide::title() | ret | &'static str	free-text	the name of the band, the words of the interface, in its language
 ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::awaits_band() | ret | bool	generic	predicate result
 ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::band_open() | ret | bool	generic	predicate result
@@ -5380,24 +5391,26 @@ ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_writ
 ambre-prose | src/logic/pictures.rs | crate::logic::pictures | admits() | ret | bool	generic	predicate
 ambre-prose | src/message/picture.rs | crate::message::picture | ImageAlign::byte() | ret | u8	newtype-inner	the byte an image block stores its alignment as in the document (ambre-spec-prose-schema.md)
 ambre-prose | src/message/picture.rs | crate::message::picture | ImageAlign::from_byte(byte) | param | u8	newtype-inner	the byte an image block stores its alignment as in the document (ambre-spec-prose-schema.md)
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | APP1 | const | u8	foreign-api	a marker or signature of the JPEG or PNG file format
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | EXIF_ID | const | [u8;6]	foreign-api	a marker or signature of the JPEG or PNG file format
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | JPEG_SOI | const | [u8;2]	foreign-api	a marker or signature of the JPEG or PNG file format
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | PNG_SIGNATURE | const | [u8;8]	foreign-api	a marker or signature of the JPEG or PNG file format
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | PictureCache::is_loading() | ret | bool	generic	predicate
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | SOS | const | u8	foreign-api	a marker or signature of the JPEG or PNG file format
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | is_metadata() | ret | bool	generic	predicate
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | is_metadata(marker) | param | u8	foreign-api	a JPEG segment marker
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | exif_orientation(tiff) | param | &[u8]	local	the EXIF block a private walk found in a file; the walk's public caller takes Payload<MediaBytes>
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment() | ret | Option<(u8,&[u8],usize)>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment(at) | param | usize	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | orientation_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | orientation_segment() | ret | [u8;36]	foreign-api	the APP1 segment written into a JPEG file
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_in() | ret | Result<Vec<u8>,MediaFailure>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_png() | ret | Result<Vec<u8>,MediaFailure>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
-ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_png(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | APP1 | const | u8	foreign-api	a marker or signature of the JPEG or PNG file format
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | EXIF_ID | const | [u8;6]	foreign-api	a marker or signature of the JPEG or PNG file format
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | JPEG_SOI | const | [u8;2]	foreign-api	a marker or signature of the JPEG or PNG file format
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | PNG_SIGNATURE | const | [u8;8]	foreign-api	a marker or signature of the JPEG or PNG file format
+ambre-convert | src/picture/cache.rs | crate::picture::cache | PictureCache::is_loading() | ret | bool	generic	predicate
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | SOS | const | u8	foreign-api	a marker or signature of the JPEG or PNG file format
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | is_metadata() | ret | bool	generic	predicate
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | is_metadata(marker) | param | u8	foreign-api	a JPEG segment marker
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | exif_orientation(tiff) | param | &[u8]	foreign-api	the TIFF block an EXIF segment holds, borrowed from the bytes of the file
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | exif_orientation::SHORT | const | u16	foreign-api	a type code of the TIFF format
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | exif_orientation::TAG | const | u16	foreign-api	a tag of the EXIF format
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | jpeg_segment() | ret | Option<(u8,&[u8],usize)>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | jpeg_segment(at) | param | usize	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | jpeg_segment(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | orientation_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | orientation_segment() | ret | [u8;36]	foreign-api	the APP1 segment written into a JPEG file
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | stripped_in() | ret | Result<Vec<u8>,MediaFailure>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | stripped_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | stripped_png() | ret | Result<Vec<u8>,MediaFailure>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-convert | src/picture/metadata.rs | crate::picture::metadata | stripped_png(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | ANNOUNCED | const | u8	local	a bit or an offset the WebP format fixes, read by that private walk alone
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | CHUNKS | const | usize	local	a bit or an offset the WebP format fixes, read by that private walk alone
 ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | EXIF | const | u8	local	a bit or an offset the WebP format fixes, read by that private walk alone
@@ -6113,7 +6126,6 @@ ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BreakLine.y | fie
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | LABEL_ROOM | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | MarkKind::of(c) | param | char	free-text	a character of the text a person typed, matched against the few that take a formatting mark
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | SIGN_WIDTH | const | f64	generic	a ratio of the line height that sets the width of a pilcrow, handed to the surface as a kurbo coordinate
-ambre-prose | src/ui/state.rs | crate::ui::state | ProseUiState.break_label | field | Option<(String,crate::logic::layout::run::ShapedRun)>	free-text	the label of a page break in the interface language, with the run it was shaped into, kept while the language is the same
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_side() | ret | Option<&'static str>	foreign-api	the data-handle attribute the stylesheet reads to tell the keys apart
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | edge_side() | ret | &'static str	foreign-api	the data-edge attribute the stylesheet reads to tell the margin edges apart
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | side_marks() | ret | String	foreign-api	the SVG markup of the vertical scale the DOM parses
@@ -8007,6 +8019,7 @@ ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | list_by_name(name) | param | &str	foreign-api	the name of a style of a file, as the file spells it
 ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle.0 | field | Option<u64>	newtype-inner	the hash of a style id, read for equality alone
 ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle::joins() | ret | bool	generic	predicate
+ambre-prose | src/logic/layout/reflow.rs | crate::logic::layout::reflow | Known<'a>::may_open_part() | ret | bool	generic	predicate: whether a root block may be a section break
 ambre-prose | src/logic/lists.rs | crate::logic::lists | names_picked_style() | ret | bool	generic	predicate
 ambre-prose | src/logic/lists.rs | crate::logic::lists | plain_paragraph() | ret | bool	generic	predicate
 ambre-client-core | src/number_pattern/render.rs | crate::number_pattern::render | ShownAs::of_pattern(pattern) | param | &str	free-text	a number pattern, as the document stores it

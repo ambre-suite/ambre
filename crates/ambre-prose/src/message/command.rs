@@ -438,19 +438,23 @@ pub enum ProseCommand {
         first_page: FirstPage,
     },
     /// A field in the header block `target` names. A position past the end
-    /// is clamped to it (`PROSE-FEAT-068`).
+    /// is clamped to it (`PROSE-FEAT-068`). `part` is the section break whose
+    /// own bands take it, and `None` for those of the document.
     InsertHeaderField {
+        part: Option<BlockId>,
         field: HeaderField,
         target: HfTarget,
         pos: Pos<DocChar>,
     },
     InsertFooterField {
+        part: Option<BlockId>,
         field: HeaderField,
         target: HfTarget,
         pos: Pos<DocChar>,
     },
     /// The page number at the end of a footer, shown (`PROSE-FEAT-498`).
     InsertPageNumber {
+        part: Option<BlockId>,
         target: HfTarget,
     },
     /// Align one band (`PROSE-FEAT-171`). Justified is refused.
@@ -484,6 +488,18 @@ pub enum ProseCommand {
     /// (`PROSE-UI-252`).
     SetPageFormat {
         format: crate::logic::document::PageFormat,
+    },
+    /// Write one change of the page into every part of the document, in one
+    /// commit (`PROSE-UI-764`).
+    SetEveryPage {
+        edit: super::section::PageEdit,
+    },
+    /// Start a new page or a new part at the caret, which goes to the text
+    /// after the break (`PROSE-FEAT-554`).
+    InsertBreak {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+        kind: super::section::BreakKind,
     },
     /// Write one setting of the part the section break `block_id` opens
     /// (`PROSE-183`).

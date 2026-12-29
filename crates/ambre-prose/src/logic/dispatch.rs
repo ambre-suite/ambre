@@ -331,6 +331,12 @@ impl ProseState {
             ProseCommand::SetImageDistance { block_id, distance } => {
                 self.set_image_distance(&tree_id(block_id), distance)
             }
+            ProseCommand::SetEveryPage { edit } => self.set_every_page(edit),
+            ProseCommand::InsertBreak {
+                block_id,
+                pos,
+                kind,
+            } => self.insert_break(&tree_id(block_id), pos, kind),
             ProseCommand::SetSection { block_id, edit } => {
                 self.set_section(&tree_id(block_id), edit)
             }
@@ -392,16 +398,24 @@ impl ProseState {
             ProseCommand::SetDifferentFirstPage { first_page } => {
                 self.set_different_first_page(first_page)
             }
-            ProseCommand::InsertHeaderField { field, target, pos } => {
-                self.insert_field(bands::Side::Header, field, target, pos)
-            }
-            ProseCommand::InsertFooterField { field, target, pos } => {
-                self.insert_field(bands::Side::Footer, field, target, pos)
-            }
+            ProseCommand::InsertHeaderField {
+                part,
+                field,
+                target,
+                pos,
+            } => self.insert_field((bands::Side::Header, part), field, target, pos),
+            ProseCommand::InsertFooterField {
+                part,
+                field,
+                target,
+                pos,
+            } => self.insert_field((bands::Side::Footer, part), field, target, pos),
             ProseCommand::SetBandAlign { block_id, align } => {
                 self.set_band_align(&tree_id(block_id), align)
             }
-            ProseCommand::InsertPageNumber { target } => self.insert_page_number(target),
+            ProseCommand::InsertPageNumber { part, target } => {
+                self.insert_page_number(part, target)
+            }
             ProseCommand::SetDocumentName { name } => {
                 // The next layout draws it, for the name is part of what a
                 // layout is computed from.

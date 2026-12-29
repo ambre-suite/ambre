@@ -73,6 +73,28 @@ impl Axis for Page {
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> = ambre_core::StaticKey::new("Page");
 }
 
+/// A section of the document, counted from zero in the order of the text.
+#[derive(PartialEq, Eq)]
+pub enum Part {}
+
+impl Axis for Part {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> = ambre_core::StaticKey::new("Part");
+}
+
+/// A section counted from one, as the panel and the page name it.
+impl OrdinalKind for Part {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("SectionNumber");
+}
+
+impl Numbered for Part {
+    type Number = Ordinal<Part>;
+
+    fn number_of(pos: Pos<Part>) -> Ordinal<Part> {
+        Ordinal::<Part>::of_index(pos)
+    }
+}
+
 /// A PDF export writes one page of the file for each page of the layout, in
 /// order, from the first (`PROSE-IO-029`).
 impl MeasuresAs<ambre_draw::list::PrintedPages> for Page {}

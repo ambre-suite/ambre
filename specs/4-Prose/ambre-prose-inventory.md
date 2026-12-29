@@ -35,7 +35,7 @@
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 71 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches, and a second one beside it. | implemented | 43 |  |
-| `prose-sections` | A report holds one wide table on a page turned on its side, between pages that stand. | implemented | 10 |  |
+| `prose-sections` | A report holds one wide table on a page turned on its side, between pages that stand. | implemented | 22 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 53 |  |
 | `prose-special-characters` | A sign the keyboard lacks is found by its name, and one press puts it in the text. | implemented | 12 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
@@ -44,7 +44,7 @@
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 23 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 66 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
-| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 64 |  |
+| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 65 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 55 |  |
@@ -55,4 +55,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 50 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**39 features: 34 implemented, 4 partial, 1 design-only. 1739 contract rows, 0 loose.**
+**39 features: 34 implemented, 4 partial, 1 design-only. 1752 contract rows, 0 loose.**

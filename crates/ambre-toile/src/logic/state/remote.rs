@@ -208,14 +208,11 @@ impl ToileState {
     /// `TrameState::import_snapshot` already spelled it that way, `ToileState`
     /// spelled it `apply_remote`, and a loader cannot dispatch on two names.
     ///
-    /// * One thing it does **not** share with `apply_remote`: it leaves the
-    ///   export cursor alone (`TOILE-236`). A restore reads what this client
-    ///   wrote before it closed, and the operations it wrote offline reached no
-    ///   peer. A reopen mints a fresh peer id, so the cursor no longer counts
-    ///   those operations as ours. Absorbing them would drop a session's work
-    ///   for good.
-    /// * Leaving the cursor put re-offers the restored history on the first
-    ///   flush. The relay already holds most of it and drops what it knows.
+    /// The export cursor moves past what arrived, as after any import
+    /// (`TOILE-245`). A delta that carried the restored operations would hold
+    /// those of other sessions, and every member refuses it whole. What an
+    /// earlier session left unsent leaves under its own PeerID instead
+    /// (`AUTHOR-028`).
     ///
     /// # Errors
     /// Every failure of the schema gate.
@@ -242,6 +239,7 @@ impl ToileState {
             tracing::warn!("Toile: snapshot import failed: {e}");
             return Err(SchemaError::PayloadRejected);
         }
+        self.absorb_imported();
         self.rebuild_caches();
         let mut events = vec![self.viewport_event(), ToileEvent::BoardChanged];
         events.extend(self.deck_change(&deck_before));

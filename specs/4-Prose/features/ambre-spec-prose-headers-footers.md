@@ -266,6 +266,9 @@ holds the page number, the page count, the date, the alignment and Done (`PROSE-
 **The menu.** The creation bar has one entry for the three commands, which opens a menu
 (`CHROME-707`). The palette and the insert sheet of a phone list the three apart.
 
+**A document of several sections.** Each command and each switch acts on the bands the section draws.
+Those may be the ones of a section before (`features/ambre-spec-prose-sections.md section 4`).
+
 A field is drawn as its resolved value and behaves as one character to the caret. It is selected
 whole, deleted whole, and never edited in place (`PROSE-FEAT-163`).
 

@@ -21,7 +21,8 @@ other six documents of the DOM side.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-007` | `INV` | The pipe MUST sit at the caret's real position. | this spec section 2 | `ambre_app::host::pipe::tests::the_pipe_moves_by_a_transform_to_the_point_it_is_given` -- the pipe lands where the view puts it. `ambre_prose::ui::input_tests::the_pipe_spot_is_the_caret_the_paint_drew`; `ambre_trame::ui::view::view_tests::the_pipe_follows_the_caret_inside_the_cell`; `ambre_toile::ui::view::driver::view_tests::the_pipe_follows_the_caret_inside_the_element` -- each view's paint reports the caret it drew, which follows the text as it grows | none | verified |
+| `CHROME-007` | `INV` | While the window shows the caret, the pipe MUST sit at its real position. | this spec section 2 | `ambre_app::host::pipe::tests::the_pipe_moves_by_a_transform_to_the_point_it_is_given` -- the pipe lands where the view puts it. `ambre_prose::ui::input_tests::the_pipe_spot_is_the_caret_the_paint_drew`; `ambre_trame::ui::view::view_tests::the_pipe_follows_the_caret_inside_the_cell`; `ambre_toile::ui::view::driver::view_tests::the_pipe_follows_the_caret_inside_the_element` -- each view's paint reports the caret it drew, which follows the text as it grows | none | verified |
+| `CHROME-760` | `INV` | With the caret of a Prose page out of the window, the pipe MUST sit at the nearest place inside it. | this spec section 2 | `ambre_canvas::text_input::tests::the_pipe_stays_in_the_window` | none | verified |
 | `CHROME-059` | `INV` | The pipe MUST display nothing: no visible text, no native caret, no selection highlight. | this spec section 2, the property table | `ambre_app::host::pipe::tests::the_pipe_displays_nothing` -- the shipped rules applied, the computed text, caret, background and selection colours read back transparent | none | verified |
 | `CHROME-016` | `INV` | The pipe MUST be moved by a transform, never by an offset that reflows the page. | this spec section 2 | `ambre_app::host::pipe::tests::the_pipe_moves_by_a_transform_to_the_point_it_is_given` -- a placement writes a transform and no offset | none | verified |
 
@@ -68,7 +69,7 @@ The browser maps every clipboard chord, the legacy set included, onto three even
   is the first hop of that path, and the figure is measured nowhere.
 * **Boundary.** the operating system clipboard, and nothing else. What the copy and the paste may
   carry is `UI-THREAD-006`; the pipe opens no socket, holds no key and writes no store.
-* **Verification.** 20 `verified`. The wasm tier wires the six listeners onto a real pipe and raises
+* **Verification.** 21 `verified`. The wasm tier wires the six listeners onto a real pipe and raises
   the events an input method and the keyboard send. It reads the shipped styles back as computed.
   Each view is held on host for the keys it leaves to the text path, and for the caret its paint
   hands the pipe.
@@ -160,6 +161,7 @@ The user never sees this element. What they see is whether typing lands where th
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
 | An invisible editable element, at the caret | a key listener on the canvas element | it gets no input method, no composition events and no mobile keyboard. An editable element is the only way to get an input method, a native clipboard and a mobile keyboard on canvas content, and every browser anchors the composition window to the focused editable element's box, so the element has to be where the caret is. |
+| It stays inside the window | following a caret the window does not show | the browser scrolls what holds a focused field to bring it into view. A press on a control of the panel then moved the canvas, and the creation bar over it, by a whole page. |
 | It is placed by a transform | writing an offset each frame | an offset puts a per-frame write back on the layout path, which is the one thing the whole rendering design exists to avoid. A transform is composited and does not reflow, so following the caret costs nothing per frame. |
 | It is at the caret and not off screen | parking it at a large negative offset | the classic trick parks the element far off screen so it can never be seen, but the input-method window then opens there too: on a spreadsheet the candidate list appears in a corner of the screen with the text being typed in the middle. |
 | The buffer is drained and cleared | keeping the buffer in step with the document | the document is the source of truth and the buffer is a courier. Keeping state in it means two models of the same text, and a missed clear repeats it. |

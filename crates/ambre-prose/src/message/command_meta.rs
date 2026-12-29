@@ -172,6 +172,12 @@ impl fmt::Debug for ProseCommand {
             Self::SetImageDistance { block_id, distance } => {
                 fields!("SetImageDistance", block_id, distance)
             }
+            Self::SetEveryPage { edit } => fields!("SetEveryPage", edit),
+            Self::InsertBreak {
+                block_id,
+                pos,
+                kind,
+            } => fields!("InsertBreak", block_id, pos, kind),
             Self::SetSection { block_id, edit } => fields!("SetSection", block_id, edit),
             Self::SetImageAlt { block_id, alt } => fields!("SetImageAlt", block_id, alt),
             Self::SetImageCaption { block_id, caption } => {
@@ -224,14 +230,24 @@ impl fmt::Debug for ProseCommand {
             Self::SetDifferentFirstPage { first_page } => {
                 fields!("SetDifferentFirstPage", first_page)
             }
-            Self::InsertHeaderField { field, target, pos } => {
-                fields!("InsertHeaderField", field, target, pos)
+            Self::InsertHeaderField {
+                part,
+                field,
+                target,
+                pos,
+            } => {
+                fields!("InsertHeaderField", part, field, target, pos)
             }
-            Self::InsertFooterField { field, target, pos } => {
-                fields!("InsertFooterField", field, target, pos)
+            Self::InsertFooterField {
+                part,
+                field,
+                target,
+                pos,
+            } => {
+                fields!("InsertFooterField", part, field, target, pos)
             }
             Self::SetBandAlign { block_id, align } => fields!("SetBandAlign", block_id, align),
-            Self::InsertPageNumber { target } => fields!("InsertPageNumber", target),
+            Self::InsertPageNumber { part, target } => fields!("InsertPageNumber", part, target),
             Self::SetDocumentName { name } => fields!("SetDocumentName", name),
             Self::StampModified { now } => fields!("StampModified", now),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
@@ -375,6 +391,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::JoinBlock { .. }
             | Self::SplitBlock { .. }
             | Self::InsertBlock { .. }
+            | Self::InsertBreak { .. }
             | Self::DeleteBlock { .. }
             | Self::MoveBlock { .. }
             | Self::SetHeadingLevel { .. }
@@ -433,6 +450,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetDocumentLocale { .. }
             | Self::SeedDocumentLocale { .. }
             | Self::SetPageFormat { .. }
+            | Self::SetEveryPage { .. }
             | Self::ClearSelectionMarks { .. }
             | Self::MarkSelection { .. }
             | Self::SetSelectionParagraph { .. }
@@ -551,6 +569,7 @@ impl ProseCommand {
             Self::JoinBlock { .. } => "joining the blocks",
             Self::SplitBlock { .. } => "splitting the block",
             Self::InsertBlock { .. } => "inserting a block",
+            Self::InsertBreak { .. } => "inserting a break",
             Self::DeleteBlock { .. } => "deleting the block",
             Self::MoveBlock { .. } => "moving the block",
             Self::SetHeadingLevel { .. } => "setting the heading level",
@@ -611,6 +630,7 @@ impl ProseCommand {
             Self::SetDocumentLocale { .. } => "setting the document language",
             Self::SeedDocumentLocale { .. } => "setting the language of a new document",
             Self::SetPageFormat { .. } => "setting the page format",
+            Self::SetEveryPage { .. } => "setting the page of every section",
             Self::ClearSelectionMarks { .. } => "clearing the formatting",
             Self::MarkSelection { .. } => "formatting the selection",
             Self::SetSelectionParagraph { .. } => "setting the paragraph",

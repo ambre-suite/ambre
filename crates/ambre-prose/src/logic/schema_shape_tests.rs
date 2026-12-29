@@ -559,8 +559,8 @@ pub(super) fn document_of_every_key() -> ProseState {
 /// setting of its part. Written last, so no earlier line moves.
 fn write_a_section(state: &mut ProseState) {
     use crate::message::{
-        BandState, FirstPage, ImageAlign, PageMargin, PageNumbering, PageStart, SectionBands,
-        SectionEdit,
+        BandState, FirstPage, ImageAlign, PageEdit, PageMargin, PageNumbering, PageStart,
+        SectionBands, SectionEdit,
     };
     use ambre_core::{Bounded, Mm};
     let Some(picture) = last_child(state) else {
@@ -584,19 +584,21 @@ fn write_a_section(state: &mut ProseState) {
         panic!("the scenario inserted a section break");
     };
     let mm = PrintLength::<Mm>::new;
-    let margin = |margin, to| SectionEdit::Margin { margin, to: mm(to) };
+    let margin = |margin, to| SectionEdit::Page(PageEdit::Margin { margin, to: mm(to) });
     for edit in [
-        SectionEdit::Sheet {
+        SectionEdit::Page(PageEdit::Sheet {
             width: mm(297.0),
             height: mm(210.0),
-        },
+        }),
         margin(PageMargin::Top, 11.0),
         margin(PageMargin::Bottom, 12.0),
         margin(PageMargin::Left, 13.0),
         margin(PageMargin::Right, 14.0),
-        SectionEdit::Bands(SectionBands::Own),
+        // Shown before it is its own, so the part copies no band of the
+        // document and the frozen lines stay.
         SectionEdit::Header(BandState::On),
         SectionEdit::Footer(BandState::On),
+        SectionEdit::Bands(SectionBands::Own),
         SectionEdit::FirstPage(FirstPage::OwnBands),
         SectionEdit::Numbers(PageNumbering::From(Bounded::<PageStart>::of_u16::<5>())),
     ] {
@@ -681,6 +683,7 @@ fn write_the_bands(state: &mut ProseState) {
         align: Align::Center,
     });
     state.handle_command(ProseCommand::InsertHeaderField {
+        part: None,
         field: HeaderField::Date(DateFieldFormat::Iso),
         target: HfTarget::FirstPage,
         pos: Pos::<DocChar>::ZERO,

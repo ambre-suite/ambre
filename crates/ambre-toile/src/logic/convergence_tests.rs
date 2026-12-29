@@ -2127,48 +2127,35 @@ fn an_import_does_not_swallow_our_own_unbroadcast_genesis() {
     );
 }
 
-/// `TOILE-245`: a local restore leaves the cursor alone. What this client wrote
-/// before it closed may have reached no peer, and a reopen mints a fresh peer
-/// id. Absorbing the restored history would therefore drop an offline session
-/// for good.
+/// `TOILE-245`: what a restore brought is of earlier sessions. The first edit
+/// after it carries the operations of this session alone.
 #[test]
-fn a_restore_still_offers_what_this_client_wrote_offline() {
-    // A session that wrote something and closed without ever flushing to a peer.
-    let mut offline = ToileState::new();
-    create_rect(&mut offline, Point::ZERO, Size::new(10.0, 10.0));
-    let disk = offline.export_snapshot();
+fn an_edit_after_a_restore_carries_this_session_alone() {
+    let mut earlier = ToileState::new();
+    let element = create_rect(&mut earlier, Point::ZERO, Size::new(10.0, 10.0));
+    let disk = earlier.export_snapshot();
 
-    // The reopen: a fresh board, a fresh peer id, restoring from disk.
     let mut reopened = ToileState::new();
     reopened
         .import_snapshot(&disk)
         .expect("a board this build wrote reads back at the current schema");
     assert_eq!(reopened.element_count(), Count::<Elements>::new(1));
-
     let out = reopened.handle_command(ToileCommand::MoveElements {
-        ids: vec![
-            reopened
-                .debug_viewport()
-                .nodes
-                .iter()
-                .find_map(|n| match n {
-                    crate::logic::command::DisplayNode::Element(e) => Some(e.id.clone()),
-                    crate::logic::command::DisplayNode::Connector(_) => None,
-                })
-                .expect("the restored element"),
-        ],
+        ids: vec![element],
         delta: Vec2::new(5.0, 0.0),
     });
     let delta = out.update.expect("a move must produce a delta");
 
-    // A peer that has seen nothing gets the whole restored session out of that
-    // first flush, the element included -- not just the move.
-    let mut peer = ToileState::new();
-    peer.apply_remote(&delta);
+    let meta = loro::LoroDoc::decode_import_blob_meta(delta.as_bytes(), false).expect("a delta");
+    let own = reopened.crdt().peer_id();
+    assert!(meta.partial_end_vv.keys().all(|peer| *peer == own));
+
+    // The peer that holds the earlier session takes it.
+    earlier.apply_remote(&delta);
     assert_eq!(
-        peer.element_count(),
-        Count::<Elements>::new(1),
-        "the restored history must still be offered to a peer"
+        earlier.crdt().oplog_vv(),
+        reopened.crdt().oplog_vv(),
+        "the delta must carry everything it depends on"
     );
 }
 

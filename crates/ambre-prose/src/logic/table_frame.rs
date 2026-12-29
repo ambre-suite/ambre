@@ -13,9 +13,10 @@ use crate::logic::outcome::ProseOutcome;
 use crate::message::{ProseRefusal, TablePlace, TableValue};
 
 impl ProseState {
-    /// The width of the text column, in points: the widest a table may be.
-    pub(crate) fn text_column(&self) -> PrintLength<Pt> {
-        let format = document::read_page_format(&self.doc, &self.roots);
+    /// The width of the text column of the part that holds `block`, in points:
+    /// the widest a table there may be.
+    pub(crate) fn text_column(&self, block: &TreeID) -> PrintLength<Pt> {
+        let format = self.page_at(block);
         (format.width - format.margin_left - format.margin_right).in_unit::<Pt>()
     }
 
@@ -32,7 +33,7 @@ impl ProseState {
         if Grid::read(&tree, table).is_none() {
             return Self::err_no_block(table);
         }
-        let widest = self.text_column();
+        let widest = self.text_column(table);
         let target = width.unwrap_or(widest);
         if !(target.is_finite() && target > PrintLength::<Pt>::ZERO) {
             return Self::err_table(TableValue::Width(target));
