@@ -24,7 +24,7 @@ const UP: &str = "\u{E013}";
 const DOWN: &str = "\u{E015}";
 
 /// Puts the caret in the document and types `text`, one key at a time.
-async fn write(page: &Page, text: &str) {
+pub(crate) async fn write(page: &Page, text: &str) {
     click_page(page).await;
     type_text(page, text).await;
 }
@@ -806,7 +806,7 @@ async fn invite_second(first: &Page) -> Page {
 
 /// Opens the document of `first` on `second`, from the invite link `first`
 /// copied.
-async fn open_document_of(second: &Page, first: &Page) {
+pub(crate) async fn open_document_of(second: &Page, first: &Page) {
     let path = first.invite_link().await;
     second
         .browser

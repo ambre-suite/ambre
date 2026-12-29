@@ -103,19 +103,28 @@ impl PersistLink {
     pub(crate) fn drain(&mut self) {
         // A pin an open proved is the kept one from now on, before the store
         // takes it (`SYNC-238`). A pin the store holds asks no write.
-        let kept = &self.kept;
-        self.waiting.extend(
-            self.writes
-                .try_iter()
-                .filter(|(document_id, write)| match write {
-                    PersistWrite::KeepInviter(pin) => kept.keep(*document_id, *pin) == Proof::Fresh,
-                    PersistWrite::KeepLog(log) => {
-                        kept.keep_log(*document_id, log.clone());
-                        true
+        for (document_id, write) in self.writes.try_iter() {
+            match write {
+                PersistWrite::KeepInviter(pin)
+                    if self.kept.keep(document_id, pin) == Proof::Held => {}
+                PersistWrite::AccountInviters(pins) => {
+                    let fresh = self.kept.keep_account(pins);
+                    self.waiting.extend(
+                        fresh
+                            .iter()
+                            .map(|(id, pin)| (*id, PersistWrite::KeepInviter(*pin))),
+                    );
+                    self.to_logic
+                        .send(LogicCommand::AccountInviters { pins: fresh });
+                }
+                write => {
+                    if let PersistWrite::KeepLog(log) = &write {
+                        self.kept.keep_log(document_id, log.clone());
                     }
-                    _ => true,
-                }),
-        );
+                    self.waiting.push((document_id, write));
+                }
+            }
+        }
         if self.state.get() == Opening::Never {
             // A store that never opens holds no copy: each reopen waiting on
             // one is answered empty, and fetches from the relay (`RESID-012`).

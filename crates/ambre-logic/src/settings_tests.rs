@@ -479,3 +479,42 @@ fn a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget() {
         snapshot.as_bytes().len()
     );
 }
+
+/// `SYNC-426`, `SETTINGS-006`: an account keeps its share of inviter pins and
+/// takes no more, and the settings document stays within its byte budget.
+#[test]
+fn a_full_share_of_inviter_pins_stays_within_the_byte_budget() {
+    use ambre_client_core::inviter_pins::MAX_ACCOUNT_INVITERS;
+    const BUDGET: usize = 256 * 1024;
+    let mut session = SettingsSession::new(Id::<Document>::mint());
+    session.doc = SettingsDoc::create();
+    session.replay = Step::Done;
+    session.identity = Identity::Known(PeerId::new(7));
+    let share = MAX_ACCOUNT_INVITERS.get() as usize;
+    let mut proved = (0..=share)
+        .map(|at| {
+            let mut bytes = [0; 32];
+            scatter(at, &mut bytes);
+            (Id::<Document>::mint(), FixedBytes::from_array(bytes))
+        })
+        .collect();
+    assert!(session.keep_inviters(&mut proved, None));
+    assert_eq!(session.doc.inviters().len(), share);
+    let snapshot = session.doc.snapshot().expect("a snapshot");
+    assert!(
+        snapshot.as_bytes().len() < BUDGET / 2,
+        "{} bytes",
+        snapshot.as_bytes().len()
+    );
+}
+
+/// Bytes that do not compress, one run per `at`.
+fn scatter(at: usize, out: &mut [u8; 32]) {
+    let mut word = at as u64 ^ 0x9E37_79B9_7F4A_7C15;
+    for byte in out {
+        word = word
+            .wrapping_mul(0x5851_F42D_4C95_7F2D)
+            .wrapping_add(0x1405_7B7E_F767_814F);
+        *byte = (word >> 33) as u8;
+    }
+}

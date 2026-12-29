@@ -5,6 +5,10 @@ use serde_json::{Value, json};
 use crate::page::{BOOT, Page, STEP, drag};
 use crate::relay::Relay;
 
+/// A second device of an invited member, with no link followed there.
+#[path = "murmure_second_device_tests.rs"]
+mod second_device;
+
 /// A cold open after the relay dropped the deltas a snapshot covers.
 #[path = "murmure_cold_open_tests.rs"]
 mod cold_open;

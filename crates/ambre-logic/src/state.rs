@@ -115,6 +115,9 @@ pub(super) struct LogicState {
     /// The changes of the view made before the relay named the settings
     /// document, in memory alone (`SETTINGS-058`, `SETTINGS-060`).
     pub(super) held_settings: settings::HeldChanges,
+    /// The inviters of the account, between the opens that prove them, the
+    /// settings document and the other threads (`SYNC-424`, `SYNC-425`).
+    pub(super) account_inviters: account_inviters::AccountInviters,
     /// Whether a change of the interface language waits for the local copy
     /// to hold it before the page reloads (`SETTINGS-062`).
     pub(super) settings_reload: settings_flow::SettingsReload,
@@ -253,6 +256,7 @@ impl LogicState {
             settings: None,
             kept_settings: settings_flow::KeptSettings::Reading,
             held_settings: settings::HeldChanges::default(),
+            account_inviters: account_inviters::AccountInviters::default(),
             settings_reload: settings_flow::SettingsReload::NotOwed,
             locale_seeds: HashMap::new(),
             creating: HashMap::new(),

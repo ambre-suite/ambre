@@ -118,6 +118,7 @@ fn restored(writes: Vec<PersistWrite>) -> String {
             | PersistWrite::Sent
             | PersistWrite::Erase
             | PersistWrite::KeepInviter(_)
+            | PersistWrite::AccountInviters(_)
             | PersistWrite::KeepSettings
             | PersistWrite::KeepLog(_)
             | PersistWrite::Reload

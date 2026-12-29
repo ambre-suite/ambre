@@ -67,6 +67,13 @@ pub enum SyncCommand {
         inviter: ambre_core::FixedBytes<ambre_core::InviterPin>,
     },
 
+    /// The settings document of the account landed. `pins` are the inviters
+    /// another device proved and this one kept none of (`SYNC-425`). Each one
+    /// pins its document, and an open that waited for one goes again.
+    AccountInviters {
+        pins: Vec<(Id<Document>, ambre_core::FixedBytes<ambre_core::InviterPin>)>,
+    },
+
     /// Hold `kept`, where the log of `document_id` stood in an earlier
     /// session, as the footing of every later open of the session
     /// (`SYNC-290`). The Main thread sends it from the local store before

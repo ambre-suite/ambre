@@ -115,6 +115,9 @@ impl SealQueue {
             PersistWrite::Sent => (Slot::Ready(SealedWrite::Sent), None),
             PersistWrite::Erase => (Slot::Ready(SealedWrite::Erase), None),
             PersistWrite::KeepInviter(pin) => (Slot::Ready(SealedWrite::KeepInviter(pin)), None),
+            PersistWrite::AccountInviters(pins) => {
+                (Slot::Ready(SealedWrite::AccountInviters(pins)), None)
+            }
             PersistWrite::KeepLog(kept) => (Slot::Ready(SealedWrite::KeepLog(kept)), None),
             PersistWrite::KeepSettings => (Slot::Ready(SealedWrite::KeepSettings), None),
             PersistWrite::Reload => (Slot::Ready(SealedWrite::Reload), None),

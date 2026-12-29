@@ -127,6 +127,11 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-242` | `POST` | A Murmure open that a root of the session admits MUST hand that root to the local store as the kept pin of its document. A log that no pin and no root signed MUST hand none. | this spec section 3; `SYNC-238`, `SYNC-235` | `ambre_sync::key_vouch::tests::a_kept_murmure_root_admits_its_log_after_a_restart_and_no_relay_log` -- the open on the root of the link names that root to keep, and the log the relay rooted names none; `ambre_logic::dispatch::tests::a_proven_inviter_goes_to_the_local_store` -- the pin reaches the local store as a row of its document; `ambre_belt::murmure::tests::an_invitee_reopens_murmure_without_the_link_on_the_roots_it_kept` -- browser tier: the reload finds the roots the first session kept | none | verified |
 | `SYNC-243` | `POST` | The Main thread MUST send every pin the local store kept to the Sync worker ahead of the boot of a Murmure session. | this spec section 3; `SYNC-240`, `SYNC-241` | `ambre_app::kept::tests::a_murmure_boot_waits_for_every_kept_pin` -- the boot waits until the store answers, then takes every kept pin, a proof of this page included; `ambre_belt::murmure::tests::an_invitee_reopens_murmure_without_the_link_on_the_roots_it_kept` -- browser tier: the first space open after a reload passes on a kept pin | none | verified |
 | `SYNC-244` | `POST` | The read of the kept pins MUST answer the pins that the sessions of the signed-in user proved, and no pin of another user. | this spec section 3; `SYNC-238`, `SYNC-240`, `SYNC-243` | `ambre_logic::persistence::store::wasm_tests::a_second_account_reads_and_deletes_none_of_the_firsts_rows` -- wasm tier: each account opens a database of its own, and the second reads none of the first account's inviters; `ambre_app::kept::tests::a_second_account_reads_none_of_the_first_accounts_pins` -- no pin goes before a session names the user, and a second account waits for its own answer, takes none of the first account's pins, and drops a late answer for the first | none | verified |
+| `SYNC-424` | `POST` | An open that proved a pin or a root MUST write it into the settings document of the account, one entry per document, unless that document holds one. An open that follows the log of its channel or the members of its space MUST write none. | this spec section 3, the pins of the account; `SYNC-238`, `SYNC-242`; `ambre-spec-user-settings.md`, `SETTINGS-012` | `ambre_logic::account_inviters::tests::a_proved_pin_goes_into_the_settings_document` -- a pin proved before the settings open and one proved after both leave in a delta of the settings, a second proof changes nothing, and a followed document adds none; `ambre_client_core::inviter_pins::tests::a_pin_takes_its_own_key_under_a_frozen_prefix`; `ambre_belt::murmure::tests::second_device::an_invited_member_reads_their_space_on_a_second_device` -- browser tier: a second device reads what the first one proved | none | verified |
+| `SYNC-425` | `POST` | A device MUST keep, as its own kept pin, each pin of the settings document whose document it keeps no pin for. | this spec section 3, the pins of the account; `SYNC-239`, `SYNC-424` | `ambre_logic::account_inviters::tests::the_pins_of_the_account_reach_the_device_once_the_replay_is_in` -- each pin goes once, after the replay; `ambre_app::kept::tests::the_pins_of_the_account_fill_what_the_device_lacks` -- a pin the device kept stays; `ambre_belt::murmure::tests::second_device::an_invited_member_reads_a_document_on_a_second_device` -- browser tier: a Prose document opens from its address with no link | none | verified |
+| `SYNC-426` | `FAIL` | Given a settings document that holds 500 pins, the client MUST write no other pin into it. | this spec section 3, the pins of the account; `SETTINGS-006` | `ambre_logic::settings::tests::a_full_share_of_inviter_pins_stays_within_the_byte_budget` -- one pin past the share is not written, and the document stays under half its budget | none | verified |
+| `SYNC-427` | `FAIL` | Given an open refused for want of a pin before the settings document is read, the client MUST hold the refusal until it is read or cannot open, then fail the open unless a pin came. | this spec section 3, the pins of the account; `SYNC-210`, `SYNC-235`; `SETTINGS-011` | `ambre_sync::account_pins::tests::an_open_with_no_pin_waits_for_the_pins_of_the_account` -- the open with no entry fails once the pins are in, and a later refusal waits for nothing; `ambre_sync::account_pins::tests::an_open_fails_at_once_when_no_settings_document_answers` -- no settings document, or one that does not open, ends the wait | none | verified |
+| `SYNC-428` | `POST` | A pin of the settings document that arrives after an open refused for want of it MUST open the document again. | this spec section 3, the pins of the account; `SYNC-425` | `ambre_sync::account_pins::tests::an_open_with_no_pin_waits_for_the_pins_of_the_account` -- the open that waited and the open that failed both run again under their pin; `ambre_belt::murmure::tests::second_device::a_space_joined_on_one_device_comes_to_the_other` -- browser tier: a page already open takes the space | none | verified |
 | `SYNC-260` | `FAIL` | Given a document an open named under a type other than Murmure, the client MUST NOT install a key that an open labelled Murmure brought, for the session, and MUST drop such a key it holds before that open answers. | this spec section 3; `SYNC-200`, `SYNC-202`, `SYNC-348` | `ambre_sync::updates::tests::a_document_relabelled_murmure_keeps_the_key_its_own_open_installed` -- a Toile document relabelled Murmure keeps the key its own open installed, against the Murmure command and the Murmure answer alike, while a document no other open named still opens as Murmure; `ambre_sync::updates::tests::an_open_under_another_type_drops_the_key_a_murmure_open_installed` -- the Toile open drops the unchecked key while it waits, and a late Murmure answer installs nothing; `ambre_sync::updates::tests::a_channel_no_other_open_named_opens_as_murmure` -- the refusal binds to a typed document alone; `ambre_sync::census::tests::a_census_of_a_murmure_document_another_open_claimed_fails` -- a census fails on a Murmure document another open claimed, and opens a claimed document of another type | none | verified |
 
 ### 1.4 An ephemeral is attributed
@@ -235,7 +240,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** the wrapped key crosses the relay and the relay can open none of them: `SYNC-010`
   seals each copy for one exchange key. What it learns is who is a member of what, which is the
   membership metadata `ambre-spec-zero-knowledge.md` accepts.
-* **Verification.** 175 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
+* **Verification.** 180 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
   browser: the wrap, the weak key, the pin, the invitee, the role and the log walk. What is loose is
   the branches that only run against a live relay.
 ---
@@ -586,6 +591,30 @@ identity. The copy then lands under that identity and takes no rebuild (`AUTHOR-
 The row never leaves the device, and it names a document the relay already knows. A pin the
 relay could choose is worth nothing, so the store keeps only a pin the log proved.
 
+**The pins of the account.** A device the user signs in on for the first time kept no pin. It holds
+the key, since the copy is sealed for the account, and the relay lists the document. Without a pin,
+nothing tells the log of the inviter from one the relay rooted. So the pin travels in the settings
+document, whose only member and only writer is the user (`SETTINGS-001`):
+
+1. the open that proves a pin writes it there, one entry per document (`SYNC-424`). The earlier
+   entry stays, since each proved pin signed the same log;
+2. another device reads the settings at its unlock, and keeps each pin it lacks (`SYNC-425`). The
+   pin its own store kept wins (`SYNC-239`);
+3. a refused open waits for that read, so a new device shows no failure it would take back. The wait
+   ends with the replay of the settings, or with their failure to open (`SYNC-427`).
+
+The settings are read beside the first documents, and hold back no open that has its pin
+(`SETTINGS-011`). A pin that comes later opens the document again (`SYNC-428`).
+For a space, a new listing does it (`MURMURE-550`).
+
+A segment follows the log of its `meta`, and the members of a space root its public channels. So
+neither writes an entry, which would take the place of one that is needed. An account holds at most
+500 (`SYNC-426`). Past them, a new device needs the link of the document.
+
+The relay reads no pin: the settings are sealed (`ZK-054`). It sees one delta of the settings soon
+after a first open, with its size and its instant (`ZK-007`). A relay that hides the settings leaves
+the new device where it was, with an open that fails closed.
+
 **The chain outlives the session.** The local store keeps the links the latest open or rotation
 held, in the row of the kept log, under the same account (`SYNC-308`). Each link was signed by a
 writer of the log when the open kept it (`SYNC-121`). A reload rebuilds the chain from the row, so a
@@ -624,8 +653,8 @@ a stranger crafted thus costs nothing, and never moves the anchor the open check
 
 An open with no link and no kept pin fails closed (`SYNC-210`). It passes only on a log with a
 valid entry its own signing key signed. A creator signed the creation. The relay cannot forge
-that entry. Any other open, from the document list or a share notice, is refused until the user
-opens the invite link once on this device.
+that entry. Any other open, from the document list or a share notice, is refused. It
+passes once the user opened the invite link on any device of the account (`SYNC-425`).
 
 A copy that names this client as its own wrapper proves nothing. A KEM authenticates no wrapper,
 so the relay builds such a copy and roots a log that commits to it.
@@ -1114,9 +1143,11 @@ authority: the role here hides what the relay would refuse anyway.
   unwrap, the directory and the role. The host tier reaches its pure transforms alone.
 * **A document created before the log has no first entry.** Its rows stay unverified for ever, and
   no rule states how such a document gains a log.
-* **The kept pin lives on one device.** The local store keeps it (`SYNC-238`), so a second
-  device, or a cleared browser, needs the link again. Nothing carries the pin from one device to
-  another.
+* **A member who never opened the link has no pin.** No device of the account proved one, so each
+  open is refused until one of them opens the link (`SYNC-210`). A pin the relay handed over would
+  prove nothing.
+* **A page closed within a second of its first open sends no pin.** The write waits for the
+  coalescing delay of the settings (`SETTINGS-036`). The next open on that device proves it again.
 * **A tab opened before the kept pin was written does not read it.** The store is read once per
   page (`SYNC-240`), so another tab's first open of the document stays on its own link.
 * **A writer removed from the log still names keys.** A link counts when its signer held a writing
@@ -1165,9 +1196,6 @@ authority: the role here hides what the relay would refuse anyway.
   (`SRV-086`), and a replay past one page caps the member below their last clock there.
 * **A held delta waits for a listing that may fail.** A listing that fails asks nothing again, so
   its held deltas wait for the next change of the members (`SYNC-211`).
-* **A Murmure invitee needs the link on each new device.** The kept roots live in the local store
-  of one browser (`SYNC-241`). A second device, or a cleared browser, refuses the spaces of an
-  invitee who signed no entry until it opens the link again.
 * **The Murmure boot hands the Sync worker every kept pin.** A Murmure page names no document, so
   the boot sends the pins of every Prose, Trame and Toile document too (`SYNC-243`). Each one
   roots only the open of its own document, so no open reads a pin of another.

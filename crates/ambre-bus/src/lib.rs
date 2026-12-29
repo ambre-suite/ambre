@@ -105,8 +105,8 @@ pub use content::{Embed, Mutation, Traffic};
 pub use deletion::{DeletionAsk, DeletionPlan, DeletionStep, Departures, Holding};
 pub use event::{
     ApiRequest, AuthFailure, ChannelRemoval, FoldAnswer, KeptLog, KeptLogRow, LeaseAnswer,
-    LogicEvent, OpenFailure, PassphraseVerdict, SignedDelta, SnapshotPurpose, SnapshotVerdict,
-    Successor,
+    LogicEvent, OpenFailure, PassphraseVerdict, ProofReach, SignedDelta, SnapshotPurpose,
+    SnapshotVerdict, Successor,
 };
 pub use logic::{CopyRead, LogicCommand, StoreOutcome, StoreRoom};
 pub use lossy::{LossyOutcome, is_lossy_class};

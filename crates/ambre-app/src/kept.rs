@@ -195,6 +195,17 @@ impl KeptInviters {
         }
     }
 
+    /// Keeps the pins another device of the account proved, and answers the
+    /// ones this device kept none of (`SYNC-425`). A pin it kept stays
+    /// (`SYNC-239`).
+    pub(crate) fn keep_account(
+        &self,
+        mut pins: Vec<(Id<Document>, FixedBytes<InviterPin>)>,
+    ) -> Vec<(Id<Document>, FixedBytes<InviterPin>)> {
+        pins.retain(|(document_id, pin)| self.keep(*document_id, *pin) == Proof::Fresh);
+        pins
+    }
+
     /// Every kept pin, which the Murmure boot sends ahead of it
     /// (`SYNC-243`).
     pub(crate) fn every(&self) -> KeptPins {

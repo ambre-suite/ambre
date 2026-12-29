@@ -26,7 +26,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-003` | `INV` | Each setting MUST belong to exactly one section, and each section to one owning document. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::each_setting_belongs_to_one_section_under_one_key` | none | verified |
 | `SETTINGS-004` | `INV` | A setting MUST be one last-writer-wins entry, keyed by what it configures. | this spec section 3, the merge | `ambre_logic::settings::tests::two_devices_converge_after_writing_apart` | none | verified |
 | `SETTINGS-005` | `INV` | The settings document MUST stay pinned while its user is signed in. | this spec section 3, the store; `RESID-003` | structural -- the Logic thread holds the settings session beside the document table that residency evicts, and no eviction reads it | none | verified |
-| `SETTINGS-006` | `INV` | The settings document MUST stay within its byte budget. | this spec section 3, the store; `ambre-spec-budgets.md section 6` | `ambre_logic::settings::tests::the_whole_catalogue_stays_within_its_byte_budget` -- every setting of the catalogue at its longest word; `ambre_logic::settings::tests::a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget` -- the entries of a thousand channels | none | verified |
+| `SETTINGS-006` | `INV` | The settings document MUST stay within its byte budget. | this spec section 3, the store; `ambre-spec-budgets.md section 6` | `ambre_logic::settings::tests::the_whole_catalogue_stays_within_its_byte_budget` -- every setting of the catalogue at its longest word; `ambre_logic::settings::tests::a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget` -- the entries of a thousand channels; `ambre_logic::settings::tests::a_full_share_of_inviter_pins_stays_within_the_byte_budget` -- the pins of 500 documents | none | verified |
 | `SETTINGS-009` | `CONC` | Two devices signing in for the first time at once MUST converge on one settings document. | this spec section 3, the store; `SETTINGS-002` | `ambre_server::routes::tests::handler_tests::two_first_claims_at_once_converge_on_one_document` | none | verified |
 | `SETTINGS-016` | `CONC` | Two devices that change one setting, one of them offline, MUST converge on one value once both reach the relay. | this spec section 3, the merge; `ambre-spec-delta-order.md` | `ambre_logic::settings::tests::two_devices_converge_after_writing_apart`; `ambre_belt::settings::tests::a_theme_changed_offline_leaves_later_and_outlives_a_sign_out` -- browser tier, a theme changed offline shows on the other device once the socket is back | none | verified |
 | `SETTINGS-017` | `INV` | The key of the settings document MUST be wrapped for the exchange key of its user, as the key of any document. | this spec section 3, the key; `ambre-spec-membership.md section 3` | `ambre_sync::settings::tests::an_account_with_none_claims_one_and_opens_the_relay_answer` -- the self-wrap of the creation rides the claim | none | verified |
@@ -294,6 +294,7 @@ apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-06
 | punctuation typed in Prose | `prose` | `typographic`, `as-typed` | `typographic` | `features/ambre-spec-prose-typographic-punctuation.md` |
 | last special characters inserted in Prose, under the key `signs` | `prose` | up to sixteen characters | none | `features/ambre-spec-prose-special-characters.md` |
 | mark of a deletion that began, under the key `account.end` | `shell` | `kept`, `begun` | `kept` | `ambre-spec-launcher.md` |
+| inviter pin of a shared document, one per document, under the key `inviter.` then its identifier | `shell` | a pin in hexadecimal | none | `ambre-spec-membership.md`, `SYNC-424` |
 | the rest of the Murmure layout, the macro approvals | `murmure`, `macros` | the rule of each owner | the rule of each owner | the owner of each section |
 | no entry yet | `trame` | -- | -- | the Trame engine |
 
@@ -355,6 +356,7 @@ The settings dialog lists the words in alphabetical order, each with a remove bu
 | Value | Figure | Reason |
 | :--- | :--- | :--- |
 | the most words of the personal dictionary | 1 000 | a reader adds names and terms of a trade, tens or hundreds of words. 1 000 words of 64 code points stay well under the budget of `SETTINGS-006`. Proposed on 2026-12-22, for the owner to confirm |
+| the most inviter pins | 500 | measured: 500 pins weigh 83 KB, and a thousand muted and hidden channels 58 KB. Both stay under the budget of `SETTINGS-006` with a full dictionary. Proposed on 2026-12-29, for the owner to confirm |
 
 **The width stays on the device.** A width in CSS pixels takes another share of each screen. So
 300 px is a quarter of a laptop and a tenth of a large monitor. The width lives in the local store of the
@@ -420,6 +422,7 @@ metadata `ambre-spec-zero-knowledge.md` accepts (`ZK-055`).
 
 * `crates/ambre-client-core/src/settings.rs` -- the catalogue, the values, the boot hint;
 * `crates/ambre-client-core/src/channel_settings.rs` -- the settings per channel;
+* `crates/ambre-client-core/src/inviter_pins.rs` -- the entry of an inviter pin;
 * `crates/ambre-logic/src/settings.rs` -- the document, its checks and the coalescing delay;
 * `crates/ambre-logic/src/settings_flow.rs` -- the open, the imports, the writes, the copy and the view;
 * `crates/ambre-logic/src/persistence/store.rs` and `crates/ambre-app/src/persist.rs` -- the kept identifier;

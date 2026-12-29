@@ -219,6 +219,12 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
         inviter: ambre_core::FixedBytes<ambre_core::InviterPin>,
     },
 
+    /// The inviters of the account this device kept none of, once the settings
+    /// document landed (`SYNC-425`). The Logic thread forwards them.
+    AccountInviters {
+        pins: Vec<(Id<Document>, ambre_core::FixedBytes<ambre_core::InviterPin>)>,
+    },
+
     /// The settings document this device kept for the signed-in user, or
     /// `None` when it kept none (`SETTINGS-031`). The Main thread sends it
     /// once the store answers. A relay answer waits on it.
@@ -445,6 +451,7 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
                 document_id,
                 inviter,
             },
+            Self::AccountInviters { pins } => LogicCommand::AccountInviters { pins },
             Self::KeepLog { document_id, kept } => LogicCommand::KeepLog { document_id, kept },
             Self::KeptSettings { document_id } => LogicCommand::KeptSettings { document_id },
             Self::PinMurmureInviter { inviter } => LogicCommand::PinMurmureInviter { inviter },

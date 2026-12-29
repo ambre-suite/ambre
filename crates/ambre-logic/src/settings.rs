@@ -789,6 +789,10 @@ mod overlay;
 #[path = "settings_dictionary.rs"]
 mod dictionary_entries;
 
+/// The inviter pins in the settings document.
+#[path = "settings_inviters.rs"]
+mod inviter_entries;
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "settings_tests.rs"]

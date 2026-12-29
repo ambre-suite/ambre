@@ -51,6 +51,12 @@ pub enum PersistWrite<
     /// The inviter an open of the document proved, kept for the sessions
     /// after (`SYNC-238`). A row outside the copy: no eviction reaches it.
     KeepInviter(FixedBytes<ambre_core::InviterPin>),
+    /// Not a write of the document, which is the settings: the inviters the
+    /// account holds and this session has not handed over yet (`SYNC-425`).
+    /// The first one comes once the replay of the relay is in, empty or not.
+    /// The Main thread keeps each pin the device lacks, and answers
+    /// [`ambre_bus::LogicCommand::AccountInviters`].
+    AccountInviters(Vec<(Id<Document>, FixedBytes<ambre_core::InviterPin>)>),
     /// The settings document of the signed-in user is this one: the device
     /// keeps its name for the sessions after (`SETTINGS-031`). A row outside
     /// the copy, which holds no setting: no eviction or sign-out reaches it.

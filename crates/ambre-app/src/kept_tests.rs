@@ -159,3 +159,16 @@ fn the_document_list_is_read_again_behind_the_kept_logs() {
         }
     ));
 }
+
+/// Holds `SYNC-425` on the Main thread: the pin another device proved becomes
+/// a kept pin here, and the one this device kept stays.
+#[test]
+fn the_pins_of_the_account_fill_what_the_device_lacks() {
+    let (held, lacked) = (Id::<Document>::mint(), Id::<Document>::mint());
+    let kept = signed_in(1, vec![(held, pin(2))]);
+    let fresh = kept.keep_account(vec![(held, pin(3)), (lacked, pin(4))]);
+    assert_eq!(fresh, [(lacked, pin(4))]);
+    assert_eq!(kept.pin(held, None), OpenPin::Ready(Some(pin(2))));
+    // A link that names another inviter moves nothing (`SYNC-239`).
+    assert_eq!(kept.pin(lacked, Some(pin(5))), OpenPin::Ready(Some(pin(4))));
+}
