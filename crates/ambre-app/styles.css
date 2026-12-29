@@ -415,13 +415,15 @@ body:has(.ambre-doc-refused) .ambre-header .ambre-sync {
     display: none;
 }
 
-/* Nothing on that page edits, shares or presents the document (`CHROME-686`). Two
+/* Nothing on that page edits, shares, presents or scrolls the document
+   (`CHROME-686`, `CHROME-768`). Two
    classes and `body` outrank the look of each control. */
 body:has(.ambre-doc-gone) .ambre-header-end > .ambre-primary-button,
 body:has(.ambre-doc-gone) .ambre-header .ambre-present-split,
 body:has(.ambre-doc-gone) .ambre-content > .ambre-creation-bar,
 body:has(.ambre-doc-gone) .ambre-content .ambre-icon-button.ambre-fab[data-look],
-body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
+body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet,
+body:has(.ambre-doc-gone) .ambre-prose-scrollbar {
     display: none;
 }
 
@@ -8237,7 +8239,8 @@ button.ambre-code-name:focus-visible {
 
 /* Content a11y live region (ambre-canvas TextInput): visually hidden but
    exposed to assistive tech, announcing the focused cell as it changes. */
-.ambre-a11y-live {
+.ambre-a11y-live,
+.ambre-toast-spoken {
     position: absolute;
     width: 1px;
     height: 1px;

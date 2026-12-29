@@ -193,7 +193,9 @@ pub(super) fn narrowest(widths: impl Iterator<Item = Px<Doc>>) -> Px<Doc> {
 /// block is placed (`PROSE-076`).
 pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> PageLayout {
     let refs = RefTexts::default();
-    let parts = Parts::read(measurer, (document, roots, &refs), Sheet::Paged);
+    let body = document::live_body(document, roots);
+    let breaks = body.iter().map(|block| block.id());
+    let parts = Parts::read(measurer, (document, roots, &refs), Sheet::Paged, breaks);
     let notes = NotePlan::read(measurer, (document, roots, &refs), &parts);
     let blocks = measure_document_with(
         measurer,
@@ -206,7 +208,7 @@ pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> Pa
         (&HashMap::new(), &HashMap::new()),
         &HashMap::new(),
         &notes,
-        None,
+        (&body, None),
     );
     let placement = place::place(&blocks, parts.first.body_height());
     let mut layout = layout_of(&parts, &placement);
@@ -298,7 +300,9 @@ pub fn measure_document(
     roots: &Roots,
 ) -> Vec<MeasuredBlock> {
     let refs = RefTexts::default();
-    let parts = Parts::read(measurer, (document, roots, &refs), Sheet::Paged);
+    let body = document::live_body(document, roots);
+    let breaks = body.iter().map(|block| block.id());
+    let parts = Parts::read(measurer, (document, roots, &refs), Sheet::Paged, breaks);
     let notes = NotePlan::read(measurer, (document, roots, &refs), &parts);
     measure_document_with(
         measurer,
@@ -311,7 +315,7 @@ pub fn measure_document(
         (&HashMap::new(), &HashMap::new()),
         &HashMap::new(),
         &notes,
-        None,
+        (&body, None),
     )
 }
 
@@ -322,9 +326,11 @@ pub fn measure_document(
 /// `toc_pages` holds the page each heading started on in the layout before,
 /// which is what a table of contents is measured with (`PROSE-019`). `notes`
 /// is the plan pass 0 read, and every call is measured against it.
+///
 /// `previous` holds what an edited block measured before, whose lines above
 /// the edit its new run may keep (`PROSE-128`). `defaults` are the
-/// document's, which the caller has read or already holds.
+/// document's, which the caller has read or already holds. `body` are the
+/// roots of its body.
 #[must_use]
 pub(crate) fn measure_document_with(
     measurer: &mut Measurer,
@@ -336,7 +342,7 @@ pub(crate) fn measure_document_with(
     ),
     toc_pages: &HashMap<TreeID, Rank<Page>>,
     notes: &NotePlan,
-    keep: Option<&Keep<'_>>,
+    (body, keep): (&[document::Live], Option<&Keep<'_>>),
 ) -> Vec<MeasuredBlock> {
     let Some(tree) = document::blocks_read(document, roots) else {
         return Vec::new();
@@ -360,8 +366,8 @@ pub(crate) fn measure_document_with(
         beside: std::cell::Cell::new(None),
         notes_place,
     };
-    for root in document::live_roots(&tree) {
-        walk(measurer, &scope, root, &mut measured);
+    for root in body {
+        walk(measurer, &scope, *root, &mut measured);
     }
     measured
 }

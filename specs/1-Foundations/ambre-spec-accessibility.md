@@ -24,6 +24,7 @@ other six documents of the DOM side.
 | `CHROME-652` | `INV` | The action of a toast MUST be a button that the keyboard reaches, and a press MUST run it once. | this spec section 2, the pattern table | `ambre_chrome::toast_ui::a_toast_action_is_a_button_that_runs_once_and_dismisses` -- wasm tier, the button is in the tab order, one press runs it and dismisses the toast | none | verified |
 | `CHROME-653` | `INV` | A toast that offers an action MUST stay while the focus or the pointer is in it. | this spec section 2, the pattern table | `ambre_chrome::toast_ui::a_toast_action_stays_while_it_holds_the_focus` -- wasm tier, the toast outlives two dwells with the focus on its button, then leaves | none | verified |
 | `CHROME-758` | `INV` | A toast raised to stay MUST leave by its Close button or by its raiser alone. | this spec section 2, the pattern table | `ambre_chrome::toast_ui::a_toast_raised_to_stay_leaves_by_its_close_button_alone` -- wasm tier, it outlives two dwells and a press on its words, the same words raise no second one, and Close takes it off | none | verified |
+| `CHROME-765` | `INV` | A result the page shows already MUST NOT raise a toast: the live region MUST say it to a screen reader alone. | this spec section 2, the pattern table; `CHROME-006` | `ambre_chrome::chrome_ui::a_spoken_line_draws_no_toast` -- wasm tier: the line is exposed and no toast is drawn | none | verified |
 | `CHROME-022` | `INV` | A control carrying no text MUST carry an accessible name. | this spec section 2 | `ambre_chrome::chrome_ui::format_toggle_reflects_pressed_and_reports_clicks` -- its first assertion reads the accessible name off an icon-only toggle; `ambre_app::shell::prose_walk::each_branch::editor_with_a_caret`; `ambre_app::shell::prose_walk::each_branch::reader_with_a_caret` -- wasm tier, each control of a real page | none | verified |
 | `CHROME-725` | `INV` | On the page of Murmure, each enabled control MUST send a command, open something or change the page. | this spec section 2; `CHROME-726` | not built | unbuilt -- lands with the `Every control on the page does something` Story (`ambre-roadmap.md` E6). No walk reads the page yet | unimplemented |
 | `CHROME-066` | `INV` | A control with two states MUST report which one it is in. | this spec section 2 | `ambre_chrome::chrome_ui::format_toggle_reflects_pressed_and_reports_clicks` -- it reads the pressed state at false, after the signal rises, and after it falls; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses a pressed, expanded, checked or selected state whose value turns a `false` into `None` through `then_some` or `then`, which drops the attribute (`ambre_primitives::driver::chrome::a_two_state_attribute_whose_false_state_drops_it_is_refused`) | none | verified |
@@ -43,7 +44,7 @@ other six documents of the DOM side.
   `ambre-spec-budgets.md` budgets no chrome operation.
 * **Boundary.** none: an announcement carries what the user already sees on their own screen, into
   their own page. It reaches no relay and crosses no thread.
-* **Verification.** 17 `verified`, 2 `unimplemented`. Every row is an `INV` or an `OBS`. This
+* **Verification.** 18 `verified`, 2 `unimplemented`. Every row is an `INV` or an `OBS`. This
   document owns no gesture, the components belong to `ambre-spec-chrome.md`, and the announcement
   belongs to the view that draws.
 
@@ -73,7 +74,7 @@ toolkit and inherited by every application.
 |---|---|
 | the modal | the platform's modal element: the focus trap, the inertness and Escape come with it |
 | the floating menu | a menu with a roving focus, arrow keys, Home and End, first-letter jump, and Escape |
-| the toasts | one polite live region for the whole application, so a message is read and focus stays put |
+| the toasts | one polite live region for the whole application, so a message is read and focus stays put. A result the page shows already is said there alone (`CHROME-765`) |
 | a toast that offers an action, such as Undo | a button in the tab order; the toast stays while the focus or the pointer is in it (`CHROME-652`, `CHROME-653`) |
 | a toast that states what lasts, such as edits not sent | a Close button in the tab order, and no dwell (`CHROME-758`) |
 | a menu trigger | it declares that it opens a menu, and reports whether it is open |

@@ -213,6 +213,16 @@ impl Page {
         }
     }
 
+    /// Another member writes with `write`, on a copy of the document as it
+    /// stands, and the page receives it.
+    pub(super) fn member(&mut self, write: impl FnOnce(&mut TrameState)) {
+        let mut peer = TrameState::with_peer(ambre_core::PeerId::new(77));
+        peer.import_snapshot(&self.state.export_snapshot()).unwrap();
+        write(&mut peer);
+        let events = self.state.apply_remote_snapshot(&peer.export_snapshot());
+        self.answer(events);
+    }
+
     /// One frame of the page, then what the document answers to it.
     fn frame(&mut self) -> bool {
         self.anchor.step();

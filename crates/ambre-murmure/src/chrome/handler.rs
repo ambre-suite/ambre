@@ -82,8 +82,14 @@ impl CommandHandler for MurmureHandler {
             return vec![ShellAction::OpenPalette];
         }
         // The page holds the call, so the shell performs the verb, as the icon of the verb
-        // does (`MURMURE-731`).
-        let shown = self.relay.pane.get_untracked().shown_channel();
+        // does (`MURMURE-731`). Its header offers no call where nobody else is, so neither
+        // does the palette (`MURMURE-1007`).
+        let shown = self
+            .relay
+            .pane
+            .get_untracked()
+            .shown_channel()
+            .filter(|_| !untrack(|| self.relay.reads_shut()));
         if let Some(verb) = crate::ui::commands::call_verb(id, shown) {
             return vec![ShellAction::Call(verb)];
         }

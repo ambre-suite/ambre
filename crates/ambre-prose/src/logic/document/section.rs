@@ -103,12 +103,24 @@ pub(crate) fn section_after(tree: &LoroTree, id: &TreeID, before: &Section) -> S
 /// The parts of the document, in the order of the text (`PROSE-180`).
 #[must_use]
 pub fn read_sections(doc: &LoroDoc, roots: &Roots) -> Vec<Section> {
+    let body = blocks_read(doc, roots).map(|tree| body_roots(&tree));
+    sections_opened(doc, roots, body.unwrap_or_default())
+}
+
+/// The parts of the document, whose breaks are among `blocks`. A layout knows
+/// the type of each block it measured, and names the others alone.
+#[must_use]
+pub(crate) fn sections_opened(
+    doc: &LoroDoc,
+    roots: &Roots,
+    blocks: impl IntoIterator<Item = TreeID>,
+) -> Vec<Section> {
     let mut last = first_section(doc, roots);
     let mut sections = vec![last];
     let Some(tree) = blocks_read(doc, roots) else {
         return sections;
     };
-    for id in body_roots(&tree) {
+    for id in blocks {
         if opens_part(&tree, &id) {
             last = section_after(&tree, &id, &last);
             sections.push(last);

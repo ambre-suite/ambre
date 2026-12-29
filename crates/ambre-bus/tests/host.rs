@@ -523,7 +523,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             meta_last: Some(Seq::<Relay>::new(2)),
             documents: vec![(doc, Some(Seq::<Relay>::new(3))), (doc, None)],
         },
-        SyncCommand::DeleteChannel { channel_id: chan },
+        SyncCommand::DeleteChannel {
+            channel_id: chan,
+            catalogued: None,
+        },
         SyncCommand::LeaveChannel {
             channel_id: chan,
             named: vec![doc, doc],

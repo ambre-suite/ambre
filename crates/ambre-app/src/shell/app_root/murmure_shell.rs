@@ -65,6 +65,16 @@ pub(crate) fn MurmureShell(
             relay.sidebar.update(|s| s.set_prefs(prefs));
         });
     }
+    // The link belongs to the channel it was asked in, so another channel puts it away
+    // (`SYNC-435`).
+    let shown = Memo::new(move |_| pane.get().shown_channel());
+    Effect::new(move |before: Option<Option<_>>| {
+        let now = shown.get();
+        if before.is_some_and(|before| before != now) {
+            invite_link.set(None);
+        }
+        now
+    });
     // The page holds the call, and the header reads its phase (the Murmure calls spec).
     let call_phase = Signal::from(crate::call::phase());
     view! {

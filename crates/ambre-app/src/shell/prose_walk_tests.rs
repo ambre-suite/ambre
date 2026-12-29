@@ -1,12 +1,13 @@
 //! The walk over every control of a text document, for each state of the user
 //! and each kind of selection.
 
+use super::kept::Stir;
 use super::prose_page::{Page, append};
 use super::walk::{Gap, Styled, Visit, Walked, Width, calm, chords, settle, walk};
 use ambre_bus::Role;
 use ambre_canvas::PointerButton;
 use ambre_chrome::commands::ModifierKeys;
-use ambre_core::index::Len;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Point, Px, Size, Validated};
 use ambre_prose::ProseState;
 use ambre_prose::message::{BlockInit, HeadingLevel, ProseCommand, TocNumbering};
@@ -47,10 +48,38 @@ impl Walked for Page {
         self.view(|view| {
             let s = view.state();
             format!(
-                "{:?} {:?} {:?} {:?} {:?} {:?}",
-                s.cursor, s.cell_pick, s.viewport, s.formatting_marks, s.ruler_shown, s.page_breaks
+                "{:?} {:?} {:?} {:?} {:?} {:?} {:?}",
+                s.cursor,
+                s.cell_pick,
+                s.viewport,
+                s.formatting_marks,
+                s.ruler_shown,
+                s.page_breaks,
+                // What the style buttons read, the style held for the next
+                // letter among it.
+                s.toolbar().active
             )
         })
+    }
+
+    async fn stir(&mut self, how: Stir) {
+        match how {
+            Stir::Move => self.press_key("ArrowRight", NONE).await,
+            Stir::Widen => self.press_key("ArrowRight", SHIFT).await,
+            Stir::Member => self.member(|peer| {
+                append(peer, BlockInit::Paragraph, "late");
+            }),
+            Stir::MemberHere => {
+                let block_id = self.state.root_blocks()[1];
+                self.member(|peer| {
+                    let _ = peer.handle_command(ProseCommand::InsertText {
+                        block_id,
+                        pos: Pos::ZERO,
+                        text: "so ".to_owned(),
+                    });
+                });
+            }
+        }
     }
 }
 
@@ -98,10 +127,13 @@ enum State {
     Phone,
 }
 
+/// The paragraph each page starts with.
+const FIRST_LINE: &str = "one two three";
+
 /// Write one paragraph, then the block `kind` stands in. That block is a table
 /// for a kind with none of its own.
 fn fill(state: &mut ProseState, kind: Kind) {
-    append(state, BlockInit::Paragraph, "one two three");
+    append(state, BlockInit::Paragraph, FIRST_LINE);
     let after_id = state.root_blocks().last().copied();
     match kind {
         Kind::Code => {
@@ -265,11 +297,13 @@ const STANDS: &[Known] = &[
 async fn walk_prose(state: State, kind: Kind) {
     let panel = PanelKind::ALL.into_iter().map(Kind::of);
     let (_, head) = panel.into_iter().find(|(of, _)| *of == kind).unwrap();
-    let _styled = Styled::of(match state {
+    let width = match state {
         State::Editor | State::Reader => Width::Desktop,
         State::Phone => Width::Phone,
-    });
+    };
+    let _styled = Styled::whole(width).await;
     let visit = Visit {
+        width,
         reads: state == State::Reader,
         common: kind == Kind::Caret,
         head: (state == State::Editor).then_some(head),
@@ -280,7 +314,25 @@ async fn walk_prose(state: State, kind: Kind) {
         visit,
     ))
     .await;
+    super::kept::say("prose", &report);
     settle(&report, (state, kind), &[GAPS, STANDS]);
+    super::look::settle_look("prose", width, &report);
+}
+
+/// The writes of another member reach the view, so a walk compares the page
+/// after them and not before.
+#[wasm_bindgen_test]
+async fn the_page_a_walk_holds_draws_the_write_of_a_member() {
+    let mut page = Box::pin(open(Kind::Caret, State::Editor)).await;
+    page.stir(Stir::MemberHere).await;
+    page.settle().await;
+    // `point_of` fails on a place the view does not draw: the line grew.
+    let line = page.state.root_blocks()[1];
+    let _ = page.point_of(line, FIRST_LINE.len() as u32 + 1);
+    page.stir(Stir::Member).await;
+    page.settle().await;
+    let last = page.state.root_blocks().last().copied().unwrap();
+    let _ = page.point_of(last, 1);
 }
 
 /// Declare the walks of the night, each a test of its own.

@@ -2381,3 +2381,18 @@ fn the_page_follows_the_role_of_the_document_in_view() {
     let lost = access(Role::Viewer, super::Came::WithLoss);
     assert_eq!(lost.writing(Some(shown)), None);
 }
+
+/// `CHROME-766`: an invite into a space, a channel or a direct message names
+/// Murmure, never a document.
+#[test]
+fn an_invite_into_murmure_is_no_shared_document() {
+    let shared = UiEvent::DocumentShared {
+        document_id: Id::<Document>::mint(),
+        doc_type: DocType::Murmure,
+    };
+    let effects = Switchboard::new(Page::Murmure).service(&shared, on(None), &nobody());
+    assert_eq!(
+        effects.first().and_then(notice),
+        Some((Tone::Info, "You have a new invitation in Murmure"))
+    );
+}

@@ -13842,3 +13842,6 @@ msgstr "Sélectionner jusqu’au bord du bloc, vers la gauche"
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Select to the edge of the block, right"
 msgstr "Sélectionner jusqu’au bord du bloc, vers la droite"
+
+msgid "You have a new invitation in Murmure"
+msgstr "Vous avez une nouvelle invitation dans Murmure"

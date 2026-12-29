@@ -1,3 +1,4 @@
+use super::handlers::DeleteChannelRequest;
 use super::*;
 use crate::extract::PathId;
 use ambre_core::Creation;
@@ -1361,11 +1362,26 @@ async fn a_member_of_a_space_lists_the_public_channels_it_holds(pool: sqlx::PgPo
 
 /// `who` deletes `channel`, which then waits in the trash.
 async fn delete(state: &Arc<AppState>, who: Id<User>, channel: Id<id::Channel>) -> StatusCode {
+    delete_named(state, who, channel, None).await
+}
+
+/// `who` deletes `channel` with `name` sealed for the trash.
+async fn delete_named(
+    state: &Arc<AppState>,
+    who: Id<User>,
+    channel: Id<id::Channel>,
+    name: Option<&ambre_core::Encoded<ambre_core::SealedName>>,
+) -> StatusCode {
     status(
         delete_channel(
             State(state.clone()),
             session(who),
             OpaquePathId::new(channel),
+            name.map(|name| {
+                Json::new(DeleteChannelRequest {
+                    name_enc: name.clone(),
+                })
+            }),
         )
         .await,
     )

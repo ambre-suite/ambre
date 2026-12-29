@@ -4,6 +4,31 @@
 
 use super::*;
 
+/// The name of a public channel on its way to the trash.
+pub(crate) struct TrashSeal {
+    /// The key of the space, which every owner of it holds.
+    key: crate::vouched::Vouched,
+    signing_key: ed25519_dalek::SigningKey,
+    name: ambre_core::Validated<ambre_core::Name>,
+}
+
+impl TrashSeal {
+    /// The name sealed beside `meta`, the document the trash lists.
+    pub(crate) fn name_beside(
+        &self,
+        meta: Id<ambre_core::id::Meta>,
+    ) -> Option<ambre_core::Encoded<ambre_core::SealedName>> {
+        crate::placed_name::seal(
+            meta.document_id(),
+            &self.key,
+            &self.signing_key,
+            &self.name,
+            None,
+        )
+        .ok()
+    }
+}
+
 impl SyncState {
     /// Join a public channel alone. Unseal the catalogue's key with the space
     /// key, wrap it for this user alone, and ask the relay for the member row.
@@ -62,19 +87,55 @@ impl SyncState {
     /// Ask the relay to put a channel in the trash, with every document it
     /// groups (`SRV-453`). The documents stay open here until the Logic thread
     /// hears the answer and closes them, so a refusal leaves the channel whole.
-    pub(crate) fn handle_delete_channel(&self, channel_id: Id<Channel>) {
+    ///
+    /// The name of a public channel lives in the catalogue of its space, which
+    /// the trash does not open. `catalogued` seals it beside the channel,
+    /// under the key of the space (`SYNC-436`). A name that does not seal
+    /// leaves the channel without one there, and never stops the delete.
+    pub(crate) fn handle_delete_channel(
+        &self,
+        channel_id: Id<Channel>,
+        catalogued: Option<ambre_bus::CataloguedName>,
+    ) {
         let Some(tx) = self.event_tx.clone() else {
             return self.channel_answered(channel_id, Err(SyncError::NoRelay.into()));
         };
-        let api_base = self.api_base.clone();
-        let url_scheme = self.url_scheme;
+        let url = crate::http::Url::<crate::http::ApiRoot>::of(self.url_scheme, &self.api_base);
         let auth = self.auth_context();
+        let seal = catalogued.and_then(|listed| self.trash_seal(listed));
         crate::spawn(async move {
-            let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
-                .route(format!("/channels/{channel_id}"));
-            let result = http::delete_auth(&url, auth).await;
+            let route = url.route(format!("/channels/{channel_id}"));
+            let named = match seal {
+                Some(seal) => {
+                    let head = url.route(format!("/channels/{channel_id}/join"));
+                    http::get_json_auth::<http::JoinHeadResponse>(&head, auth.clone())
+                        .await
+                        .ok()
+                        .and_then(|head| seal.name_beside(head.meta_id))
+                }
+                None => None,
+            };
+            let result = match named {
+                Some(name_enc) => {
+                    let body = http::DeleteChannelRequest { name_enc };
+                    let method = http::Method::Delete;
+                    http::send_json_auth_via(&http::Fetch, method, &route, &body, &auth).await
+                }
+                None => http::delete_auth(&route, auth).await,
+            };
             let _ = tx.send(SyncEvent::ChannelDeleted { channel_id, result });
         });
+    }
+
+    /// What seals `listed` for the trash: the key of its space, open here, and
+    /// this user's signature. `None` where one of them is missing.
+    pub(crate) fn trash_seal(&self, listed: ambre_bus::CataloguedName) -> Option<TrashSeal> {
+        let space = self.documents.get(&listed.space_id.document_id())?;
+        Some(TrashSeal {
+            key: space.sealing_key().ok()?.clone(),
+            signing_key: self.signing_key.clone()?,
+            name: listed.name,
+        })
     }
 
     /// Ask the relay to remove this user from a channel. The documents stay

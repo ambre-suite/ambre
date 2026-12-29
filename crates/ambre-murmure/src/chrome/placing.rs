@@ -118,7 +118,7 @@ pub fn notify_placed<S>(
         return;
     };
     relay.moving.set(None);
-    toasts.success(ambre_commands::trf!(
+    toasts.say(ambre_commands::trf!(
         "{name} is now in {category}.",
         name = relay.words_of(channel),
         category = category.as_str()

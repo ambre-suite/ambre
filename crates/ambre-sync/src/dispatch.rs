@@ -259,7 +259,10 @@ impl SyncState {
                 meta_last,
                 documents,
             } => self.handle_watch_channel(channel_id, (meta, meta_last), &documents),
-            SyncCommand::DeleteChannel { channel_id } => self.handle_delete_channel(channel_id),
+            SyncCommand::DeleteChannel {
+                channel_id,
+                catalogued,
+            } => self.handle_delete_channel(channel_id, catalogued),
             SyncCommand::LeaveChannel {
                 channel_id,
                 named,

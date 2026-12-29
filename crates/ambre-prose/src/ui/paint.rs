@@ -229,6 +229,19 @@ impl ProseUiState {
         self.compose_shape = self.reshape(kept, compose, font_cx, layout_cx);
     }
 
+    /// Shape the letters typed since the last frame, before a key that may
+    /// move the caret by lines reads them (`PROSE-UI-771`). The next frame
+    /// keeps what is shaped here.
+    pub fn shape_typed(
+        &mut self,
+        font_cx: &mut parley::FontContext,
+        layout_cx: &mut parley::LayoutContext<ambre_draw::ParleyBrush>,
+    ) {
+        if !self.draft.is_empty() {
+            self.shape_provisional(font_cx, layout_cx);
+        }
+    }
+
     /// Shape the marker of every list item the layout carries, in the style
     /// of its item and the look of its first character. That look is its
     /// face, its size and its colour, never a line or a highlight. A shape made for the same

@@ -490,7 +490,7 @@ pub async fn delete_document(
         if !crate::trash::erase(&state, draft).await?.is_empty() {
             return Ok(super::Done::json(ambre_core::WriteStatus::Deleted));
         }
-        crate::trash::put(&state, &doc_id).await?;
+        crate::trash::put(&state, &doc_id, None).await?;
     } else {
         crate::deletion::delete_document(&state, &doc_id).await?;
     }

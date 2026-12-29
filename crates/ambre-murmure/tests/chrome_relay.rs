@@ -984,6 +984,29 @@ fn the_palette_hands_the_shell_the_verb_of_a_call_command() {
     );
 }
 
+/// `MURMURE-1007`: the palette calls nobody in a direct message everybody else
+/// left, and calls again once a member is back.
+#[wasm_bindgen_test]
+fn the_palette_starts_no_call_where_nobody_else_is() {
+    use ambre_chrome::CallVerb;
+    use ambre_murmure::ui::commands::START_CALL;
+    let (_owner, relay, channel) = shown_direct();
+    let (handler, sent) = handler(relay);
+    let bob = Id::<User>::mint();
+    relay
+        .sidebar
+        .update(|sidebar| sidebar.set_others(channel, &[bob], &[]));
+    assert!(handler.on_command(START_CALL).is_empty());
+    assert!(sent.get_untracked().is_empty());
+    relay
+        .sidebar
+        .update(|sidebar| sidebar.set_others(channel, &[], &[bob]));
+    assert!(matches!(
+        handler.on_command(START_CALL)[..],
+        [ShellAction::Call(CallVerb::Start(called))] if called == channel
+    ));
+}
+
 /// The labels of the menu of the target, in order.
 fn menu_labels(relay: MurmureRelay) -> Vec<String> {
     relay
