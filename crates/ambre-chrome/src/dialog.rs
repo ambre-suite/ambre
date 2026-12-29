@@ -112,8 +112,25 @@ pub fn Dialog(
         on_cleanup(move || hold.release());
     }
 
+    // What a close does, whoever closes. A callback outlived by the modal has
+    // no one to notify.
+    let close_hold = hold.clone();
+    let closed = move || {
+        if let Some(hold) = &close_hold {
+            hold.release();
+        }
+        if let Some(cb) = on_close {
+            let _ = cb.try_run(());
+        }
+    };
+    // Whether the queued `close` event of a close by `open` is still to land.
+    // That close did its work at once, so its event does nothing. The caller
+    // may have asked for the modal again meanwhile (`CHROME-106`).
+    let echo = Arc::new(AtomicBool::new(false));
+
     // Reflect `open` into the native modal state.
-    let open_hold = hold.clone();
+    let open_hold = hold;
+    let (own_close, own_echo) = (closed.clone(), Arc::clone(&echo));
     Effect::new(move |_| {
         let want_open = open.get() == crate::Openness::Open;
         let Some(el) = dialog_ref.get() else { return };
@@ -126,15 +143,19 @@ pub fn Dialog(
                 cb.run(());
             }
         } else if !want_open && el.open() {
-            el.close(); // fires the native `close` event -> handle_close
+            own_echo.store(true, Ordering::Relaxed);
+            el.close(); // queues the native `close` event -> handle_close
+            untrack(&own_close);
         }
     });
 
-    // Native close (Escape, or el.close()): sync the signal and notify. All
-    // three are idempotent, so this is safe whatever initiated the close.
-    // The event is queued: a modal opened again before it lands is open now,
-    // and the stale close must clear, release and notify nothing.
+    // A close the browser made (Escape): sync the signal and notify. The event
+    // is queued: a modal opened again before it lands is open now, and the
+    // stale close must clear, release and notify nothing.
     let handle_close = move |_| {
+        if echo.swap(false, Ordering::Relaxed) {
+            return;
+        }
         // A modal removed while open closes after its owner is gone, and the
         // cleanup above already gave the hold back.
         let Some(el) = dialog_ref.try_get_untracked() else {
@@ -153,14 +174,7 @@ pub fn Dialog(
             return;
         }
         open.set(crate::Openness::Closed);
-        if let Some(hold) = &hold {
-            hold.release();
-        }
-        // The native event is queued: it can land after the owner of the
-        // callback is gone, and a disposed callback has no one to notify.
-        if let Some(cb) = on_close {
-            let _ = cb.try_run(());
-        }
+        closed();
     };
 
     // A click whose target is the <dialog> element itself is a backdrop click
