@@ -60,7 +60,7 @@ impl Touched {
     ///
     /// A command that writes letters over letters calls it after its commit.
     /// The document reports a run deleted and another inserted, which would
-    /// push the ends of a selection off the text (`PROSE-FEAT-531`).
+    /// push the ends of a selection off the text (`PROSE-FEAT-530`).
     pub(crate) fn tell(&self, edits: Vec<(TreeID, Pos<DocChar>, Delta<DocChar>)>) {
         let mut moves = self.moved.lock().unwrap_or_else(PoisonError::into_inner);
         moves.edits = edits;

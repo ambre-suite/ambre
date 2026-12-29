@@ -203,7 +203,10 @@ impl ProseState {
         focus: (TreeID, Pos<DocChar>),
     ) -> ProseOutcome {
         match self.propose_delete(anchor, focus) {
-            Ok(()) => self.commit_with(Vec::new()),
+            Ok(()) => {
+                self.catchup.marks_what_it_deletes();
+                self.commit_with(Vec::new())
+            }
             Err(outcome) => outcome,
         }
     }

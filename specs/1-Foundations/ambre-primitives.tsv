@@ -1683,9 +1683,9 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | is_root() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | message_key(key) | param | &str	foreign-api	an amendments or threads map key as Loro hands it back
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | names() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | thread_set() | ret | bool	generic	state flag/predicate: the verdict on one write; the key is parsed as a MessageKey and the thread as an Id<Document> inside
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | ThreadField::read(stored) | param | Option<String>	generic	enum<->stored string codec at the CRDT boundary: the raw string the Loro thread field stores, parsed into the enum here
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | ThreadField::takes() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | thread_set() | ret | bool	generic	state flag/predicate: the verdict on one write; the key is parsed as a MessageKey and the thread as an Id<Document> inside
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | ThreadField::read(stored) | param | Option<String>	generic	enum<->stored string codec at the CRDT boundary: the raw string the Loro thread field stores, parsed into the enum here
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | ThreadField::takes() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | check(call_ends) | param | impl Fn(&ContainerID)->bool	generic	a predicate the caller passes: whether a container is the call_end map of a message
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | creates() | ret | bool	generic	state flag/predicate: whether a container is the one its operation creates
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | peer_unclaimed() | ret | bool	generic	predicate result
@@ -2767,7 +2767,6 @@ ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | wal
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | Elapsed::is_running() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | clock_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle::Named.0 | field | &'a str	free-text	the title a user typed on a frame, trimmed
-ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::PLACEHOLDER | const | &'static str	free-text	the words the band of an unnamed frame reads
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::label() | ret | &'a str	free-text	the text a frame's band draws: a user title or the placeholder
 ambre-toile | src/ui/render.rs | crate::ui::render | frame_title_label(title) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | frame_size_label() | ret | String	free-text	the size a drawn frame shows, as text to paint
@@ -2845,7 +2844,6 @@ ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label()
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(content) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/handler.rs | crate::chrome::handler | TrameHandler.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
-ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FILTER_OPS | const | &[(FilterOp,&str)]	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FilterPopover(values) | param | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::Listed.0 | field | Vec<String>	free-text	the text of a cell as the sheet shows it, the user's words with no rule
 ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::OperandTyped.0 | field | String	free-text	the operand of a condition as the user types it, as FilterKind::Condition holds it
@@ -3835,6 +3833,7 @@ ambre-bus | src/content.rs | crate::content | Mutation::is_mutating() | ret | bo
 ambre-bus | src/content.rs | crate::content | <Infallible as Mutation>::is_mutating() | ret | bool	generic	predicate, never called: no value of the type exists
 ambre-bus | src/outbox.rs | crate::outbox | Outbox<A,P>::is_busy() | ret | bool	generic	predicate or internal state flag
 ambre-logic | src/app.rs | crate::app | <AppCommand as Mutation>::is_mutating() | ret | bool	generic	predicate
+ambre-logic | src/app.rs | crate::app | AppCommand::places_edits() | ret | bool	generic	predicate or did-it-change return
 ambre-bus | src/lossy.rs | crate::lossy | lossy() | ret | bool	generic	predicate
 ambre-murmure | src/message/command.rs | crate::message::command | <MurmureCommand as ambre_bus::Mutation>::is_mutating() | ret | bool	generic	predicate
 ambre-murmure | src/ui/view/outbox.rs | crate::ui::view::outbox | MurmureView::busy() | ret | bool	generic	predicate
@@ -4946,9 +4945,9 @@ ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schem
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | TrameState::has_pending_work() | ret | bool	generic	a predicate: whether an Excel import is still being applied
 ambre-prose | src/logic/sliced/jobs.rs | crate::logic::sliced::jobs | ProseState::has_pending_work() | ret | bool	generic	a predicate: whether a conversion is still being applied
 ambre-toile | src/logic/interop/pdf_export.rs | crate::logic::interop::pdf_export | DeckRecording::is_recorded() | ret | bool	generic	a predicate: whether every page of a deck export is recorded
-ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | VERBATIM_MARKER | const | char	generic	the byte a verbatim Excel formula is stored behind, which no user types; the stored text is the raw form the cell map holds
-ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | calls_builtins() | ret | bool	generic	a predicate: whether every function a formula calls is a built-in
-ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | verbatim_formula() | ret | Option<&str>	generic	the Excel text a stored cell holds after its marker, which the module validates as an Excel formula
+ambre-trame | src/logic/xlsx_cells.rs | crate::logic::xlsx_cells | VERBATIM_MARKER | const | char	generic	the byte a verbatim Excel formula is stored behind, which no user types; the stored text is the raw form the cell map holds
+ambre-trame | src/logic/xlsx_cells.rs | crate::logic::xlsx_cells | calls_builtins() | ret | bool	generic	a predicate: whether every function a formula calls is a built-in
+ambre-trame | src/logic/xlsx_cells.rs | crate::logic::xlsx_cells | verbatim_formula() | ret | Option<&str>	generic	the Excel text a stored cell holds after its marker, which the module validates as an Excel formula
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | SheetFile::media_type() | ret | &'static str	generic	the media type of the exported file, which IANA fixes per format
 ambre-xlsx | src/book/map.rs | crate::book::map | excel_name(name) | param | &str	free-text	the sheet name a person gave in Trame, brought here to Excel's rule
 ambre-xlsx | src/book/map.rs | crate::book::map | excel_name(taken) | param | &mut Vec<String>	local	the case-folded names already given in one export, read by this one call to keep each unique
@@ -5658,7 +5657,6 @@ ambre-chrome | src/kit.rs | crate::kit | property_label() | ret | String	free-te
 ambre-chrome | src/kit.rs | crate::kit | reach_markers() | ret | Vec<String>	foreign-api	the data-reach attributes the DOM holds, which a test reads back with Reach::matches_marker
 ambre-chrome | src/kit.rs | crate::kit | repeated_title() | ret | Option<String>	foreign-api	the text the DOM holds for a section label the header repeats, which a test prints
 ambre-chrome | src/kit.rs | crate::kit | native_controls() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for native controls a primitive replaces, which a test prints
-ambre-commands | src/reach.rs | crate::reach | NOTHING_SELECTED | const | &str	free-text	the subtitle a person reads over an empty selection
 ambre-commands | src/reach.rs | crate::reach | Reach::COMMAND | const | &'static str	generic	the prefix of the codec of an enum that carries data, on the data-reach attribute
 ambre-commands | src/reach.rs | crate::reach | Reach::PROPERTY | const | &'static str	generic	the prefix of the codec of an enum that carries data, on the data-reach attribute
 ambre-commands | src/reach.rs | crate::reach | Reach::marker() | ret | String	generic	the codec of an enum that carries data: its data-reach attribute, read back by matches_marker
@@ -5860,7 +5858,7 @@ ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Held::name
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_other_keys() | ret | bool	generic	predicate: does the log keep the member present under another key pair than the one the relay served; the invite refuses on it, and it selects no mode
 ambre-server | src/db/members.rs | crate::db::members | holds_owner() | ret | Result<bool,AppError>	generic	predicate answer: whether any member row of the document is an owner, selects no mode
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::caps_document() | ret | bool	generic	predicate answer: whether a valid revoke of the log caps the document, selects no mode
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | receipt_set() | ret | bool	generic	predicate answer: whether a write sets the link receipt of a root that names no thread yet, selects no mode
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | receipt_set() | ret | bool	generic	predicate answer: whether a write sets the link receipt of a root that names no thread yet, selects no mode
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | LINK_DOMAIN | const | &[u8]	generic	domain-separation tag of the link receipt transcript
 ambre-sync | src/erasure.rs | crate::erasure | holds() | ret | bool	generic	predicate answer: whether a signature verifies, selects no mode
 ambre-sync | src/erasure.rs | crate::erasure | linked() | ret | bool	generic	predicate answer: whether a link receipt proves the thread, selects no mode
@@ -5870,7 +5868,7 @@ ambre-sync | src/erasure.rs | crate::erasure | LinkKeySlot.marker | field | [u8;
 ambre-sync | src/erasure.rs | crate::erasure | LinkKeySlot.key | field | [AtomicU8;32]	foreign-api	the std atomic, so no optimisation folds the bytes a patch writes; key() types them as FixedBytes<PublicKey>
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.named | field | &'a dyn Fn(Id<Document>)->bool	generic	a predicate the caller passes: whether a root of the document names a thread, or the amendments record it
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | fresh_allowed(named) | param | &dyn Fn(Id<Document>)->bool	generic	the predicate of Held.named, passed on: whether the document names the thread a fresh receipt proves
-ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | names_thread() | ret | bool	generic	predicate answer: whether a message of a segment names a thread, selects no mode
+ambre-murmure | src/logic/delta/thread_field.rs | crate::logic::delta::thread_field | names_thread() | ret | bool	generic	predicate answer: whether a message of a segment names a thread, selects no mode
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | FreshKey::parse(key) | param | &str	foreign-api	a thread_receipts map key as Loro hands it back, parsed into the thread and the member here
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | FreshKey::spell() | ret | String	foreign-api	the thread_receipts map key that LoroMap::insert and get take as &str, spelled from its two identifiers
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | fresh_receipts_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -6876,7 +6874,6 @@ ambre-chrome | src/find/state.rs | crate::find::state | FindState::query() | ret
 ambre-chrome | src/find/state.rs | crate::find::state | FindState::replacement() | ret | &str	free-text	the text of the replacement field as typed
 ambre-chrome | src/controls/switch.rs | crate::controls::switch | Switch(on) | param | Signal<bool>	generic	the state of any property that is on or off
 ambre-chrome | src/controls/switch.rs | crate::controls::switch | Switch(on_turn) | param | Callback<bool>	generic	the state the press asks for, whatever the property
-ambre-chrome | src/creation.rs | crate::creation | CreationBar(off) | param | Option<Callback<StaticKey<Commands>,Option<&'static str>>>	free-text	why a command is off, the words of the interface, in its language
 ambre-chrome | src/creation_menu.rs | crate::creation_menu | CreationMenu(label) | param | &'static str	free-text	the name of the menu, the words of the interface, in its language
 ambre-chrome | src/day.rs | crate::day | day_of() | ret | Option<String>	free-text	a day as a person reads it
 ambre-prose | src/chrome/handler.rs | crate::chrome::handler | ProseHandler.selected_text | field | RwSignal<Option<String>>	free-text	the selected text of the document, which the find panel opens on
@@ -6885,7 +6882,6 @@ ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::is_settled() 
 ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::rewrite(replacement) | param | &str	free-text	the text that takes the place of a match
 ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::propose_replace(text) | param | &str	free-text	the text a suggestion proposes in the place of another
 ambre-prose | src/ui/toolbar.rs | crate::ui::toolbar | ProseUiState::selected_text() | ret | Option<String>	free-text	the selected text of the document
-ambre-prose | src/chrome/bands.rs | crate::chrome::bands | creation_off() | ret | Callback<StaticKey<Commands>,Option<&'static str>>	free-text	why a command is off, the words of the interface, in its language
 ambre-prose | src/chrome/bands.rs | crate::chrome::bands | field_name() | ret | &'static str	free-text	the name of a field, the words of the interface, in its language
 ambre-prose | src/chrome/bands.rs | crate::chrome::bands | pick_button(label) | param | &'static str	free-text	the face of a button, the words of the interface, in its language
 ambre-prose | src/ui/paint_band.rs | crate::ui::paint_band | FIELD_GROUND | const | f32	math	a part of an ink, from 0 to 1
@@ -6905,7 +6901,6 @@ ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | en
 ambre-server | src/compaction.rs | crate::compaction | Cadence::of(deltas) | param | Option<u64>	foreign-api	the number an environment variable holds, before the cadence takes it
 ambre-app | src/platform/browser.rs | crate::platform::browser | is_bare_character() | ret | bool	generic	predicate: whether a key event is a character with no modifier but Shift
 ambre-app | src/platform/browser.rs | crate::platform::browser | pipe_takes_text() | ret | bool	generic	predicate: whether the pipe of the page says that a key is typed text
-ambre-app | src/shell/app_root/tables.rs | crate::shell::app_root::tables | creation_bar_with(off) | param | Option<Callback<StaticKey<Commands>,Option<&'static str>>>	free-text	why a command is off, the words of the interface, in its language
 ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
 ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
 ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
@@ -7546,3 +7541,23 @@ ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | name_of() | ret | 
 ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | plain() | ret | String	free-text	a name or a query with no accent, compared alone
 ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | plain(text) | param | &str	free-text	a name or a query, folded before it is compared
 ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | search(query) | param | &str	free-text	what the user typed to find a sign
+ambre-xlsx | src/book/block.rs | crate::book::block | COPIED_MAX | const | usize	generic	a cap on the length of a list the module builds
+ambre-xlsx | src/book/block.rs | crate::book::block | LINES_MAX | const | u32	generic	a cap on a count of lines of either axis
+ambre-xlsx | src/book/block.rs | crate::book::block | SeriesAlong::cell(along) | param | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | SeriesAlong::cell(line) | param | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | SeriesAlong::split() | ret | (u32,u32)	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | Strip.first | field | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | Strip.last | field | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | Strip.line | field | u32	local	an index along either axis: the lines are rows or columns as the block says, and `SeriesAlong` alone turns it back into a typed cell
+ambre-xlsx | src/book/block.rs | crate::book::block | cited() | ret | Option<(String,CellRange)>	local	the name of a sheet as a file cites it, in lower case, compared with the sheets of the file and kept nowhere
+ambre-xlsx | src/book/block.rs | crate::book::block | labels(on_sheet) | param | &impl Fn(&FileCells)->Option<(String,CellRange)>	local	the answer of `cited`, on the sheet of the block
+ambre-xlsx | src/book/block.rs | crate::book::block | labels_are_days() | ret | bool	generic	predicate result
+ambre-xlsx | src/book/chart.rs | crate::book::chart | BookChart.description | field | String	free-text	the text a person wrote for a chart, as the file holds it
+ambre-xlsx | src/book/chart.rs | crate::book::chart | ChartBlock.sheet | field | String	free-text	the name of a sheet, as the book holds each of them
+ambre-xlsx | src/floating.rs | crate::floating | last_before(holds) | param | impl Fn(Pos<A>)->bool	local	the predicate of a binary search
+ambre-trame | src/logic/floating/files.rs | crate::logic::floating::files | TrameState::imported(stack) | param | f64	local	the place of an object in the stacking order, a fraction between two others as the record stores it
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::edit_reply(text) | param | &str	free-text	the words of the user, the text of a comment
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | edited_reply_v20() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::EditReply.text | field | String	free-text	the words of the user, the text of a comment
+ambre-trame | src/message/command/selection.rs | crate::message::command::selection | Selected::is_endless() | ret | bool	generic	predicate
+ambre-trame | src/ui/grid/selection.rs | crate::ui::grid::selection | Selection::is_endless() | ret | bool	generic	predicate

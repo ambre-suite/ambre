@@ -21,7 +21,7 @@ fn select(rig: &mut Rig, block: BlockId, from: u32, to: u32) {
     });
 }
 
-/// `PROSE-FEAT-535`: a sign goes in as it is, where typing puts a form of its
+/// `PROSE-FEAT-534`: a sign goes in as it is, where typing puts a form of its
 /// own, and none starts a list or opens a menu.
 #[test]
 fn a_sign_goes_in_as_it_is() {
@@ -44,7 +44,7 @@ fn a_sign_goes_in_as_it_is() {
     assert_eq!(rig.ui.sign_picker, SignPicker::Closed);
 }
 
-/// `PROSE-FEAT-535`: a sign takes the place of the selection and the format of
+/// `PROSE-FEAT-534`: a sign takes the place of the selection and the format of
 /// the text around it. One undo takes the last one back.
 #[test]
 fn a_sign_takes_the_place_of_the_selection_in_its_format() {
@@ -62,7 +62,7 @@ fn a_sign_takes_the_place_of_the_selection_in_its_format() {
     assert!(marks.contains(MarkRoot::Bold.as_str()), "{marks}");
 }
 
-/// `PROSE-FEAT-535`: while suggesting, a sign is proposed as typing is.
+/// `PROSE-FEAT-534`: while suggesting, a sign is proposed as typing is.
 #[test]
 fn a_sign_is_proposed_while_suggesting() {
     let mut rig = Rig::new(&["180"]);

@@ -29,7 +29,7 @@ async fn oven() -> Page {
     page
 }
 
-/// `PROSE-UI-730`, `PROSE-UI-731`: the entry of the creation bar opens the
+/// `PROSE-UI-708`, `PROSE-UI-731`: the entry of the creation bar opens the
 /// picker. A press inserts and leaves the list open for the next one, and Escape
 /// gives the keys back to the page.
 #[wasm_bindgen_test]
@@ -52,7 +52,7 @@ async fn a_press_inserts_and_the_list_stays_open() {
     assert_eq!(text(&page).as_deref(), Some("180\u{d7}\u{20ac}!"));
 }
 
-/// `PROSE-UI-737`: a press on a group, on a sign or on Insert leaves the focus
+/// `PROSE-UI-707`: a press on a group, on a sign or on Insert leaves the focus
 /// in the field.
 #[wasm_bindgen_test]
 async fn a_press_in_the_picker_leaves_the_keys_to_the_field() {
@@ -72,7 +72,7 @@ async fn a_press_in_the_picker_leaves_the_keys_to_the_field() {
     assert_eq!(document().active_element().as_ref(), Some(field.as_ref()));
 }
 
-/// `PROSE-UI-730`: `/` then the word sign opens the picker, and its text leaves
+/// `PROSE-UI-708`: `/` then the word sign opens the picker, and its text leaves
 /// the document. A name typed there finds the sign, and Enter inserts it.
 #[wasm_bindgen_test]
 async fn the_slash_menu_opens_the_picker_and_enter_inserts() {
@@ -88,7 +88,7 @@ async fn the_slash_menu_opens_the_picker_and_enter_inserts() {
     assert_eq!(text(&page).as_deref(), Some("\u{b0}\u{b0}180"));
 }
 
-/// `PROSE-UI-730`, `PROSE-UI-735`: the palette opens the picker. A code finds a
+/// `PROSE-UI-708`, `PROSE-UI-735`: the palette opens the picker. A code finds a
 /// sign the list does not hold, and a name that no sign has finds none.
 #[wasm_bindgen_test]
 async fn a_code_finds_any_sign() {

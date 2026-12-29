@@ -26,7 +26,7 @@ pub enum SignPick {
 }
 
 impl ProseUiState {
-    /// Open the picker under the caret (`PROSE-UI-730`). A reader opens none.
+    /// Open the picker under the caret (`PROSE-UI-708`). A reader opens none.
     pub(crate) fn open_sign_picker(&mut self) {
         if self.cursor.is_some() && self.band.access != crate::ui::band::ReadsOnly::Reads {
             self.sign_picker = SignPicker::Open;
@@ -44,7 +44,7 @@ impl ProseUiState {
     }
 
     /// Act on a press of the picker. The sign is typed as it is: no form of
-    /// the punctuation replaces it, and it opens no menu (`PROSE-FEAT-535`).
+    /// the punctuation replaces it, and it opens no menu (`PROSE-FEAT-534`).
     pub(crate) fn pick_sign(
         &mut self,
         pick: SignPick,

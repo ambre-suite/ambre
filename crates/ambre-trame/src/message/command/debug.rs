@@ -82,6 +82,7 @@ impl std::fmt::Debug for TrameCommand {
                         .collect::<Vec<_>>(),
                 )
                 .finish(),
+            Self::ClearSelection => f.write_str("ClearSelection"),
             Self::CommitEdit => f.write_str("CommitEdit"),
             Self::SetCellStyle { patch } => fields!("SetCellStyle", patch),
             // A `LinkUrl` prints its length alone.

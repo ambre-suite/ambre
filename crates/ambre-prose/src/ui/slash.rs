@@ -137,7 +137,7 @@ pub const ITEMS: [SlashItem; 14] = [
 
 impl SlashCommand {
     /// Another word that finds the item: a user who wants a sign may not call
-    /// it a special character (`PROSE-UI-730`).
+    /// it a special character (`PROSE-UI-708`).
     const fn also(self) -> Option<ambre_commands::TitleWords> {
         match self {
             Self::Sign => Some(ambre_commands::words!("Sign, symbol")),

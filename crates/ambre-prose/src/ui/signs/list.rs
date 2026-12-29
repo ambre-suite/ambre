@@ -3,7 +3,7 @@
 //!
 //! The source spells each sign by its code, since the tree is printable
 //! ASCII. The faces the application ships draw every one of them alike on
-//! each machine (`PROSE-FEAT-537`).
+//! each machine (`PROSE-FEAT-536`).
 
 use ambre_client_core::Sign;
 use ambre_commands::TitleWords;

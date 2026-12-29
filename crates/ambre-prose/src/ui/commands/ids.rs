@@ -178,7 +178,7 @@ pub const DELETE_FOOTNOTE: StaticKey<Commands> =
 /// picker (`PROSE-UI-583`).
 pub const INSERT_REFERENCE: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.insert.reference");
-/// Put a special character at the caret, from its picker (`PROSE-UI-730`).
+/// Put a special character at the caret, from its picker (`PROSE-UI-708`).
 pub const INSERT_SIGN: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.sign");
 /// The rows the page menu adds in a note.
 pub const NOTE_MENU: [StaticKey<Commands>; 2] = [FOOTNOTE_CALL, DELETE_FOOTNOTE];

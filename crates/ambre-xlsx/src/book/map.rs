@@ -2,12 +2,16 @@
 //! Office module alone, so the Main instance links none of it.
 
 use super::QUOTE_PREFIX;
+use super::block::{Fit, chart_of, floating_of};
 use std::collections::BTreeMap;
 
+use ambre_chart::ChartLoss;
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, Grouping, Payload, Validated};
 
-use super::{Book, BookCell, BookContent, BookSheet, TrameCellStyle, TrameFormat, TrameStyle};
+use super::{
+    Book, BookCell, BookChart, BookContent, BookSheet, TrameCellStyle, TrameFormat, TrameStyle,
+};
 use crate::cellref::Col;
 use crate::formula::Formula;
 use crate::model::{
@@ -145,6 +149,25 @@ fn value_of(raw: &str) -> Value {
     }
 }
 
+/// The charts of `sheet`. One that reads no cell of the workbook has nothing
+/// to draw, so it is dropped, and `report` says so.
+fn charts_of(sheet: &Sheet, workbook: &Workbook, report: &mut Report) -> Vec<BookChart> {
+    let mut charts = Vec::with_capacity(sheet.floating.len());
+    for object in &sheet.floating {
+        match chart_of(object, sheet, workbook) {
+            Some((chart, fit)) => {
+                if fit == Fit::Nearest {
+                    let ranges = XlsxConstruct::ChartPart(ChartLoss::Ranges);
+                    report.record(ranges, Outcome::Approximated);
+                }
+                charts.push(chart);
+            }
+            None => report.lose(XlsxConstruct::Chart),
+        }
+    }
+    charts
+}
+
 /// The [`Book`] an import answers. A column width or a row height past the
 /// last cell of its sheet sizes a line that holds nothing. It is dropped,
 /// and counted in `report`.
@@ -224,6 +247,7 @@ pub fn book_of(workbook: &Workbook, report: &mut Report) -> Book {
                 links: sheet.links.clone(),
                 validations: sheet.validations.clone(),
                 conditional_formats: sheet.conditional_formats.clone(),
+                charts: charts_of(sheet, workbook, report),
             }
         })
         .collect();
@@ -284,7 +308,7 @@ pub fn workbook_of(book: &Book, report: &mut Report) -> Workbook {
         .map(|bytes| cell_style(&postcard::from_bytes(bytes.as_bytes()).unwrap_or_default()))
         .collect();
     let mut taken = Vec::new();
-    let sheets = book
+    let mut sheets: Vec<Sheet> = book
         .sheets
         .iter()
         .map(|sheet| {
@@ -344,5 +368,22 @@ pub fn workbook_of(book: &Book, report: &mut Report) -> Workbook {
             out
         })
         .collect();
+    // A chart copies the values it cites, so every sheet stands first.
+    let floating: Vec<Vec<_>> = book
+        .sheets
+        .iter()
+        .zip(&sheets)
+        .map(|(from, on)| {
+            let object = |chart: &BookChart| {
+                let cited = chart.block.as_ref().map(|block| &block.sheet);
+                let place = cited.and_then(|name| book.sheets.iter().position(|s| s.name == *name));
+                floating_of(chart, on, place.and_then(|place| sheets.get(place)))
+            };
+            from.charts.iter().map(object).collect()
+        })
+        .collect();
+    for (sheet, floating) in sheets.iter_mut().zip(floating) {
+        sheet.floating = floating;
+    }
     Workbook { sheets, styles }
 }

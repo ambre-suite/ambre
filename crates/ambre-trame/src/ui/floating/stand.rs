@@ -1,13 +1,14 @@
 //! Where the objects stand on the grid, and what a pointer meets.
 
 use ambre_core::id::{Floating, Id};
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::Len;
 use ambre_core::{Doc, Point, Px, Size, Surface, View};
 use ambre_draw::{FontContext, Rect};
 
 use super::Grip;
-use crate::message::{CellPos, CellRect, Col, FloatingPlace, FloatingView, Row};
-use crate::ui::grid::{SelKind, TrameUiState};
+use crate::message::{CellPos, CellRect, Col, FloatingPlace, FloatingView};
+use crate::render::object_rect;
+use crate::ui::grid::TrameUiState;
 use crate::ui::renderer::{Pane, sheet_axes};
 
 /// How far from a handle a pointer still takes it, on the screen.
@@ -39,16 +40,7 @@ impl TrameUiState {
             return now;
         }
         let place = self.floating.place(view);
-        let axes = sheet_axes(self);
-        let at = ambre_draw::Point::new(
-            axes.col_x(place.cell.col).get() + f64::from(place.inset.x.get()),
-            axes.row_y(place.cell.row).get() + f64::from(place.inset.y.get()),
-        );
-        let size = (
-            f64::from(place.size.width.get()),
-            f64::from(place.size.height.get()),
-        );
-        Rect::from_origin_size(at, size)
+        object_rect(&sheet_axes(self), place)
     }
 
     /// The place of an object whose box is `rect`. A corner that
@@ -128,19 +120,11 @@ impl TrameUiState {
     /// cell.
     #[must_use]
     pub(crate) fn chart_range(&self) -> CellRect {
-        let bounds = self.selection.bounds();
-        match self.selection.kind {
-            SelKind::Cells if self.selection.is_multi() => bounds,
-            SelKind::Cells => self.current_region().unwrap_or(bounds),
-            SelKind::Cols => CellRect::spanning(
-                CellPos::new(Pos::<Row>::ZERO, bounds.top_left.col),
-                CellPos::new(crate::LAST_ROW, bounds.bottom_right.col),
-            ),
-            SelKind::Rows => CellRect::spanning(
-                CellPos::new(bounds.top_left.row, Pos::<Col>::ZERO),
-                CellPos::new(bounds.bottom_right.row, crate::LAST_COL),
-            ),
+        let taken = self.selection.selected().every_cell();
+        if self.selection.is_multi() {
+            return taken;
         }
+        self.current_region().unwrap_or(taken)
     }
 
     /// Where a new chart of `range` stands: on the right of its cells, and

@@ -70,7 +70,7 @@ fn run(text: &str, marks: &[&'static str]) -> (String, Vec<&'static str>) {
     (text.to_owned(), marks.to_vec())
 }
 
-/// `PROSE-FEAT-523`, `PROSE-FEAT-527`, `PROSE-UI-707`: each mark pressed at a
+/// `PROSE-FEAT-522`, `PROSE-FEAT-526`, `PROSE-UI-705`: each mark pressed at a
 /// caret writes nothing, shows on its button, and marks every letter typed
 /// next. One write carries it.
 #[test]
@@ -98,7 +98,7 @@ fn each_mark_pressed_at_a_caret_marks_the_next_letters() {
     }
 }
 
-/// `PROSE-FEAT-523`: a mark let go inside a marked text leaves the letters
+/// `PROSE-FEAT-522`: a mark let go inside a marked text leaves the letters
 /// plain, and a second press before any letter changes nothing.
 #[test]
 fn a_mark_let_go_leaves_the_letters_plain() {
@@ -139,7 +139,7 @@ fn ask_marks(rig: &mut Rig) {
     }
 }
 
-/// `PROSE-FEAT-523`: an input method, a paste of one line and one of several
+/// `PROSE-FEAT-522`: an input method, a paste of one line and one of several
 /// lines take the mark. A letter typed after Backspace or Enter takes it too.
 #[test]
 fn every_way_to_enter_text_takes_the_mark() {
@@ -194,7 +194,7 @@ fn every_way_to_enter_text_takes_the_mark() {
     }
 }
 
-/// `PROSE-FEAT-524`: an arrow, a press and an undo each drop the marks held.
+/// `PROSE-FEAT-523`: an arrow, a press and an undo each drop the marks held.
 #[test]
 fn a_move_of_the_caret_drops_the_marks_held() {
     for how in 0..3 {
@@ -226,7 +226,7 @@ fn a_move_of_the_caret_drops_the_marks_held() {
     }
 }
 
-/// `PROSE-FEAT-524`: a heading pressed in the list, and `F7` on a misspelled
+/// `PROSE-FEAT-523`: a heading pressed in the list, and `F7` on a misspelled
 /// word, each move the caret far from where the mark was pressed.
 #[test]
 fn a_jump_drops_the_marks_held() {
@@ -262,7 +262,7 @@ fn a_jump_drops_the_marks_held() {
     }
 }
 
-/// `PROSE-FEAT-526`: one undo takes the letters and their mark away, and a
+/// `PROSE-FEAT-525`: one undo takes the letters and their mark away, and a
 /// redo brings both back.
 #[test]
 fn an_undo_takes_the_letters_with_their_mark() {
@@ -280,7 +280,7 @@ fn an_undo_takes_the_letters_with_their_mark() {
     assert_eq!(runs(&rig, block), [run("ab", &[]), run("x", &["b"])]);
 }
 
-/// `PROSE-FEAT-523`: superscript held, then subscript: the letter takes the
+/// `PROSE-FEAT-522`: superscript held, then subscript: the letter takes the
 /// second one alone.
 #[test]
 fn a_letter_is_never_above_and_under_the_line() {
@@ -294,7 +294,7 @@ fn a_letter_is_never_above_and_under_the_line() {
     assert_eq!(runs(&rig, block), [run("ab", &[]), run("x", &["sub"])]);
 }
 
-/// `PROSE-FEAT-525`: the letter is drawn with its mark in the frame of its
+/// `PROSE-FEAT-524`: the letter is drawn with its mark in the frame of its
 /// key, before the document answers. So is the text of an input method.
 #[test]
 fn the_letter_is_drawn_bold_at_once() {
@@ -330,7 +330,7 @@ fn draft(rig: &mut Rig) {
     rig.ui.shape_draft(&mut fonts, &mut shapes);
 }
 
-/// `PROSE-FEAT-523`: the mark holds in a cell, over empty cells, in a header
+/// `PROSE-FEAT-522`: the mark holds in a cell, over empty cells, in a header
 /// and in a footnote.
 #[test]
 fn a_mark_holds_in_a_cell_a_header_and_a_footnote() {
@@ -392,7 +392,7 @@ fn a_mark_holds_in_a_cell_a_header_and_a_footnote() {
     assert_eq!(runs(&rig, note), [run("n", &["u"])]);
 }
 
-/// `PROSE-FEAT-523`: a letter suggested takes the mark, and the suggestion
+/// `PROSE-FEAT-522`: a letter suggested takes the mark, and the suggestion
 /// stays one.
 #[test]
 fn a_suggested_letter_takes_the_mark() {

@@ -218,11 +218,11 @@ impl Paragraph {
 
 impl ProseState {
     /// Write the letters of a selection in another case, in one commit
-    /// (`PROSE-FEAT-528`), or the word around the caret when nothing is
-    /// selected (`PROSE-FEAT-532`).
+    /// (`PROSE-FEAT-527`), or the word around the caret when nothing is
+    /// selected (`PROSE-FEAT-531`).
     ///
     /// While suggesting, each run of words that changes is one suggestion
-    /// (`PROSE-FEAT-533`).
+    /// (`PROSE-FEAT-532`).
     pub(super) fn set_selection_case(
         &mut self,
         anchor: (BlockId, Pos<DocChar>),
@@ -270,7 +270,7 @@ impl ProseState {
     }
 
     /// The rules of the document's language, else of the reader's
-    /// (`PROSE-FEAT-529`).
+    /// (`PROSE-FEAT-528`).
     fn case_rules(&self) -> CaseRules {
         self.text_language()
             .map_or_else(CaseRules::default, |tag| CaseRules::of_language(&tag))
@@ -344,7 +344,7 @@ impl ProseState {
     ///
     /// Letters written over as many letters move no place. A change of length
     /// is told inside the letters written, so both ends of the selection
-    /// stay on their side of them (`PROSE-FEAT-531`).
+    /// stay on their side of them (`PROSE-FEAT-530`).
     fn write_case(
         &mut self,
         paragraph: &Paragraph,
@@ -399,7 +399,7 @@ impl ProseState {
     }
 
     /// Write `text` over `range`, with every mark of the letters it replaces:
-    /// text that is a suggestion stays one (`PROSE-FEAT-531`).
+    /// text that is a suggestion stays one (`PROSE-FEAT-530`).
     fn rewrite_marked(
         &mut self,
         block: &TreeID,

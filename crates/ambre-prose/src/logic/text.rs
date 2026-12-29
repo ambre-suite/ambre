@@ -63,7 +63,7 @@ impl ProseState {
     // -- the four editing commands -----------------------------------------
 
     /// Insert one committed run of text at one position in one block, with the
-    /// marks pressed at the caret (`PROSE-FEAT-523`).
+    /// marks pressed at the caret (`PROSE-FEAT-522`).
     pub(super) fn insert_text(
         &mut self,
         id: &TreeID,

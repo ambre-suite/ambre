@@ -195,15 +195,16 @@ impl Sent {
 }
 
 impl ProseUiState {
+    /// The number the Logic thread acknowledges the last text command by: the
+    /// last taken, then one for each command in flight.
+    pub(super) fn last_sent(&self) -> ambre_core::Seq<crate::message::TextAck> {
+        self.inflight.iter().fold(self.popped, |seq, _| seq.next())
+    }
+
     /// Draw a text edit in the draft, before the Logic thread answers it.
     /// `typed` is what an insertion carries: its text and its marks.
     pub(super) fn draw_ahead(&mut self, edit: TextEdit, typed: Option<(&str, HeldMarks)>) {
-        // The number the Logic thread will acknowledge it by: one past the
-        // last taken, and past each command in flight.
-        let seq = self
-            .inflight
-            .iter()
-            .fold(self.popped.next(), |seq, _| seq.next());
+        let seq = self.last_sent().next();
         match typed {
             Some((text, held)) => {
                 self.draft

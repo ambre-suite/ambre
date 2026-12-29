@@ -1457,7 +1457,7 @@ fn a_version_18_build_refuses_a_version_19_workbook() {
     );
 }
 
-/// `TRAME-433`: no build of version 19 stores a correction, so its workbook
+/// `TRAME-428`: no build of version 19 stores a correction, so its workbook
 /// reads as it was, and no reply says it was corrected.
 #[test]
 fn a_version_19_workbook_reads_with_no_correction() {
@@ -1490,7 +1490,7 @@ fn a_version_19_workbook_reads_with_no_correction() {
     assert_eq!((reply.text.as_str(), reply.edited_at), ("why?", None));
 }
 
-/// `TRAME-434`: a build of version 19 would show a corrected reply with no
+/// `TRAME-429`: a build of version 19 would show a corrected reply with no
 /// word that it changed. It refuses the workbook whole.
 #[test]
 fn a_version_19_build_refuses_a_version_20_workbook() {

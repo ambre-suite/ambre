@@ -4,6 +4,7 @@
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Pos;
 use ambre_trame::logic::gestures;
+use ambre_trame::{TrameCommand, TrameEvent};
 
 use super::*;
 use ambre_bus::{Col, Row};
@@ -904,6 +905,7 @@ fn a_cached_document_shows_before_the_identity_and_is_rebuilt_under_it() {
                 snapshot: Some(cached.into()),
                 deltas,
                 sessions: Vec::new(),
+                read: ambre_bus::CopyRead::AtBoot,
             });
         assert!(
             rig.ui
@@ -985,6 +987,7 @@ fn reopened_as(
             snapshot: Some(snapshot_of(&hers).into()),
             deltas: Vec::new(),
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::AtBoot,
         });
     let peer = rig.state.grant_identity(rig.document_id);
     for (seq, delta) in hers.iter().take(relayed).enumerate() {
@@ -1133,6 +1136,7 @@ fn an_edit_the_trash_caught_travels_after_the_restore() {
             snapshot,
             deltas,
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::ToReopen,
         });
     identify(&mut rig, ambre_core::PeerId::new(0xA2), 8);
     ready(&mut rig);
@@ -1330,6 +1334,7 @@ fn a_right_given_back_after_a_refusal_reopens_the_document_first() {
             snapshot,
             deltas,
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::ToReopen,
         });
     identify(&mut rig, ambre_core::PeerId::new(0xA2), 8);
     ready(&mut rig);
@@ -1471,10 +1476,208 @@ fn a_copy_restored_after_the_ready_has_its_entries_checked() {
             snapshot: Some(snapshot_of(&[written_by(MALLORY, "folded")]).into()),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
         });
     let checked = rig.sync.try_iter().find_map(|cmd| match cmd {
         SyncCommand::CheckPeers { entries, .. } => Some(entries),
         _ => None,
     });
     assert_eq!(checked, Some(vec![(MALLORY, crate::test_entry(MALLORY))]));
+}
+
+/// What the view of a board does with the pictures Logic sends: it drops one
+/// older than the last it took.
+fn boards(rig: &Rig) -> Vec<ambre_toile::DisplayViewport> {
+    rig.ui
+        .try_iter()
+        .filter_map(|event| match event {
+            UiEvent::Viewport {
+                event: AppEvent::Toile(ambre_toile::ToileEvent::ViewportData(shown)),
+                ..
+            } => Some(shown),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `AUTHOR-055`: a board rebuilt under the identity goes on from the
+/// pictures its view took. The next pictures are newer than those, and the
+/// first one shows the part of the board the view looks at.
+#[test]
+fn a_board_rebuilt_under_the_identity_goes_on_from_its_view() {
+    let far = kurbo::Point::new(9000.0, 9000.0);
+    let mut author = ambre_toile::logic::ToileState::new();
+    assert!(author.adopt_session(ALICE, crate::test_entry(ALICE)));
+    author.handle_command(ambre_toile::ToileCommand::CreateElement {
+        kind: ambre_toile::message::ElementKind::Sticky,
+        at: far,
+        size: kurbo::Size::new(100.0, 80.0),
+        content: ambre_toile::logic::InitContent::None,
+        fill: None,
+        correlate: None,
+    });
+    let (mut rig, _persist) = unidentified(DocType::Toile);
+    rig.state
+        .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: rig.document_id,
+            doc_type: DocType::Toile,
+            snapshot: Some(author.export_snapshot().as_bytes().to_vec().into()),
+            deltas: Vec::new(),
+            sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
+        });
+    let look = |rig: &mut Rig, center| {
+        rig.state.handle_logic_command(LogicCommand::App {
+            document_id: rig.document_id,
+            command: AppCommand::Toile(ambre_toile::ToileCommand::SetViewport(
+                ambre_toile::message::Viewport {
+                    center,
+                    ..Default::default()
+                },
+            )),
+        });
+    };
+    for x in [0.0, 100.0, 200.0] {
+        look(&mut rig, kurbo::Point::new(x, 0.0));
+    }
+    look(&mut rig, far);
+    let last = boards(&rig).pop().expect("a picture");
+    assert_eq!(last.nodes.len(), 1, "the view looks at the note");
+
+    rig.state.grant_identity(rig.document_id);
+    let rebuilt = boards(&rig);
+    for shown in &rebuilt {
+        assert!(shown.version >= last.version, "the view drops this one");
+        assert_eq!(shown.nodes.len(), 1, "it looks at the same place");
+    }
+    look(&mut rig, kurbo::Point::new(9001.0, 9000.0));
+    let next = boards(&rig).pop().expect("a picture");
+    assert!(next.version > last.version, "the view drops the next one");
+}
+
+/// The answers of a workbook the view reads: the sheet it shows, the cells it
+/// holds, and the range a change repaints.
+#[derive(Default)]
+struct Workbook {
+    active: Option<Id<ambre_core::id::Sheet>>,
+    cells: Vec<String>,
+    changed: Vec<ambre_core::Seq<ambre_bus::ViewportVersion>>,
+    moved: usize,
+}
+
+/// Every answer sent to the view since the last call.
+fn workbook(rig: &Rig) -> Workbook {
+    let mut seen = Workbook::default();
+    for event in rig.ui.try_iter() {
+        let UiEvent::Viewport {
+            event: AppEvent::Trame(event),
+            ..
+        } = event
+        else {
+            continue;
+        };
+        match event {
+            TrameEvent::SheetList { active, .. } => seen.active = Some(active),
+            TrameEvent::ViewportData { cells, .. } => {
+                let texts = cells.into_iter().map(|c| c.text);
+                seen.cells = texts.filter(|t| !t.is_empty()).collect();
+            }
+            TrameEvent::CellsChanged { version, .. } => seen.changed.push(version),
+            TrameEvent::LinesMoved { .. } => seen.moved += 1,
+            _ => {}
+        }
+    }
+    seen
+}
+
+/// `AUTHOR-054`, `AUTHOR-055`: a workbook rebuilt under the identity takes
+/// each held edit on the sheet and the cell the user made it on. It then
+/// tells the view each line a peer moves, and names the last window the view
+/// asked for.
+#[test]
+fn a_workbook_rebuilt_under_the_identity_goes_on_from_its_view() {
+    let mut author = TrameState::new();
+    assert!(author.adopt_session(ALICE, crate::test_entry(ALICE)));
+    author.enter_text(Pos::<Row>::new(4), Pos::<Col>::new(0), "cached");
+    let made = author.handle_command(TrameCommand::CreateSheet {
+        name: ambre_trame::message::SheetName::new("Second").expect("a name"),
+    });
+    let sheets = made.display.into_iter().find_map(|event| match event {
+        TrameEvent::SheetList { sheets, .. } => Some(sheets),
+        _ => None,
+    });
+    let sheets = sheets.expect("the two sheets");
+    let (first, second) = (sheets[0].id.clone(), sheets[1].id.clone());
+
+    author.handle_command(TrameCommand::ActivateSheet {
+        sheet_id: second.clone(),
+    });
+    author.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(1), "before");
+
+    let (mut rig, _persist) = unidentified(DocType::Trame);
+    let say = |rig: &mut Rig, command| {
+        rig.state.handle_logic_command(LogicCommand::App {
+            document_id: rig.document_id,
+            command: AppCommand::Trame(command),
+        });
+    };
+    let mut asked = ambre_core::Seq::ZERO;
+    let mut look = |rig: &mut Rig| {
+        asked = asked.next();
+        say(
+            rig,
+            TrameCommand::ScrollViewport {
+                version: asked,
+                row_start: Pos::ZERO,
+                row_end: Pos::new(20),
+                col_start: Pos::ZERO,
+                col_end: Pos::new(10),
+            },
+        );
+        asked
+    };
+    let show = |sheet: &Id<ambre_core::id::Sheet>| TrameCommand::ActivateSheet {
+        sheet_id: sheet.clone(),
+    };
+    let write = |text: &str| TrameCommand::SetCellsBatch {
+        cells: vec![(ambre_bus::CellPos::ORIGIN, text.to_owned())],
+    };
+    say(&mut rig, TrameCommand::Shows { layout: None });
+    rig.state
+        .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: rig.document_id,
+            doc_type: DocType::Trame,
+            snapshot: Some(author.export_snapshot().as_bytes().to_vec().into()),
+            deltas: Vec::new(),
+            sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
+        });
+    look(&mut rig);
+    let last = look(&mut rig);
+    say(&mut rig, write("on the first"));
+    say(&mut rig, show(&second));
+    say(&mut rig, write("on the second"));
+
+    rig.state.grant_identity(rig.document_id);
+    assert_eq!(workbook(&rig).active, Some(second.clone()));
+    let mut peer = TrameState::new();
+    peer.import_snapshot(&author.export_snapshot())
+        .expect("the snapshot");
+    assert!(peer.adopt_session(ALICE, crate::test_entry(ALICE)));
+    peer.handle_command(show(&second));
+    let written = peer.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(1), "hers");
+    receive(&mut rig, written.update.expect("a delta"), 1);
+    assert_eq!(workbook(&rig).changed, [last], "the view reads it again");
+    let moved = peer.insert_line(Pos::<Row>::ZERO);
+    receive(&mut rig, moved.update.expect("a delta"), 2);
+    assert_eq!(workbook(&rig).moved, 1, "the view follows its lines");
+
+    look(&mut rig);
+    let shown = workbook(&rig).cells;
+    assert!(shown.contains(&"on the second".to_owned()), "{shown:?}");
+    assert!(!shown.contains(&"on the first".to_owned()), "{shown:?}");
+    say(&mut rig, show(&first));
+    look(&mut rig);
+    let shown = workbook(&rig).cells;
+    assert_eq!(shown, ["on the first", "cached"]);
 }

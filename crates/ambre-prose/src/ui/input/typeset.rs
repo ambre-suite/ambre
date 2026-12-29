@@ -137,7 +137,7 @@ impl ProseUiState {
         {
             return TextKind::Code;
         }
-        // The mark pressed at the caret says it first (`PROSE-FEAT-523`).
+        // The mark pressed at the caret says it first (`PROSE-FEAT-522`).
         if let Some(action) = held {
             return TextKind::from_bool(action == MarkAction::Apply);
         }

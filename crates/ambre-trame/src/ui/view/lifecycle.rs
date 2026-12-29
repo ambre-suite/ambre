@@ -45,6 +45,7 @@ impl TrameView {
             look: look_sig,
             active_sheet,
             filter_active,
+            place,
             find,
             view_cmd,
             cover,
@@ -108,6 +109,8 @@ impl TrameView {
             active_sheet,
             #[cfg(target_arch = "wasm32")]
             filter_active,
+            #[cfg(target_arch = "wasm32")]
+            place,
             #[cfg(target_arch = "wasm32")]
             find,
             #[cfg(target_arch = "wasm32")]
@@ -331,31 +334,33 @@ impl TrameView {
         }
     }
 
+    /// What the commands of the sheet depend on now (`CHROME-727`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn place(&self) -> crate::ui::why_off::Place {
+        let selection = &self.state.selection;
+        let live = selection.selected().every_cell();
+        let sorted = (selection.rects()).fold(live, CellRect::union);
+        crate::ui::why_off::Place {
+            rows: live.row_count(),
+            cols: live.col_count(),
+            sorted: sorted.row_count(),
+            merged: self.active_merge(),
+            link: self.menu_link(),
+            frozen: self.state.frozen,
+            charts: self.state.floating.charts(),
+        }
+    }
+
     /// The reference of the whole selection, which the name box of the formula
     /// bar and the header of the context panel show (`TRAME-UI-091`). It names
-    /// the bounds of the live rectangle, such as `B2:D5`, or the active cell
-    /// alone.
+    /// the live rectangle, such as `B2:D5`, whole lines, such as `B:B`, or the
+    /// active cell alone.
     pub(crate) fn selection_ref(&self) -> crate::ui::panel::PanelSelection {
-        let bounds = self.state.selection.bounds();
+        let bounds = self.state.selection.selected().every_cell();
         let cells = ambre_core::Count::<ambre_core::Cells>::new(
             u64::from(bounds.row_count().get()) * u64::from(bounds.col_count().get()),
         );
-        let corner = |at: CellPos| {
-            format!(
-                "{}{}",
-                crate::logic::document::columns::col_to_alpha(at.col),
-                crate::logic::document::columns::row_label(at.row)
-            )
-        };
-        let reference = ambre_core::Validated::new(if bounds.is_single_cell() {
-            corner(bounds.top_left)
-        } else {
-            format!(
-                "{}:{}",
-                corner(bounds.top_left),
-                corner(bounds.bottom_right)
-            )
-        });
+        let reference = ambre_core::Validated::new(crate::ui::data_forms::a1(bounds));
         // The sizes the Size group reads, over every rectangle of the
         // selection (`CHROME-650`).
         let rects: Vec<_> = self.state.selection.rects().collect();
@@ -395,7 +400,9 @@ impl TrameView {
         expect(dead_code, reason = "the browser frame alone publishes it")
     )]
     pub(crate) fn range_bar_anchor(&self) -> Option<crate::ui::panel::RangeBarAnchor> {
-        let bounds = self.state.expand_to_merges(self.state.selection.bounds());
+        let bounds = self
+            .state
+            .expand_to_merges(self.state.selection.selected().every_cell());
         if self.state.floating.selected().is_some() {
             return None;
         }

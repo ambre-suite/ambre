@@ -3623,7 +3623,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
         .dispatch_event(&web_sys::Event::new("input").unwrap())
         .unwrap();
     // The Enter that accepts a word of an input method posts nothing
-    // (`CHROME-729`).
+    // (`CHROME-711`).
     for (code, posted) in [(229, 0), (13, 1)] {
         let init = web_sys::KeyboardEventInit::new();
         init.set_key("Enter");
@@ -4359,6 +4359,7 @@ impl Grid {
                     look: RwSignal::new(ambre_trame::ui::grid::GridLook::default()),
                     active_sheet: RwSignal::new(Id::<Sheet>::from_text(String::new())),
                     filter_active: RwSignal::new(ambre_trame::chrome::SheetFilter::default()),
+                    place: RwSignal::new(ambre_trame::ui::why_off::Place::default()),
                     find: chrome::find_port(),
                     view_cmd,
                     cover: RwSignal::new(ambre_client_core::cover::Cover::default()),

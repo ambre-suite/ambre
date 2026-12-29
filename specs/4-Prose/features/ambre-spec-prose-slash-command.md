@@ -187,7 +187,7 @@ since no layout holds it yet (`PROSE-UI-499`).
 | Separator, Page break | `InsertBlock` with the rule and the break initializers, after the origin block |
 | Table of contents | `InsertToc`, three levels, unnumbered, after the origin block |
 | Cross reference | none yet: it opens the picker of a reference (`PROSE-UI-583`), whose pick sends `InsertCrossRef` |
-| Special characters, also found by `sign` and `symbol` | none: it opens the picker of a sign (`PROSE-UI-730`), whose pick sends `InsertText` |
+| Special characters, also found by `sign` and `symbol` | none: it opens the picker of a sign (`PROSE-UI-708`), whose pick sends `InsertText` |
 
 **Code:** `crates/ambre-prose/src/ui/slash.rs` holds the items, the filter and the state.
 `crates/ambre-prose/src/ui/input/menu.rs` holds the keys and the text the menu watches.

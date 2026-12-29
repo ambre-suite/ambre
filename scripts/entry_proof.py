@@ -76,7 +76,7 @@ APPLICATIONS = {
     "5-Murmure": "murmure",
 }
 # The applications whose every row is held, and not the changed rows alone.
-CAUGHT_UP: tuple[str, ...] = ("2-Trame", "3-Toile")
+CAUGHT_UP: tuple[str, ...] = ("2-Trame", "3-Toile", "4-Prose")
 
 # The documents of the foundations whose every row is held: the shared surface a
 # user meets. The other documents state the relay, the workers and the renderer.

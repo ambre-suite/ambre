@@ -93,7 +93,10 @@ async fn unmerge_asks_for_a_merged_cell() {
     page.press_labelled("[data-cell-part=merge] button", "Merge options")
         .await;
     let items = off(&page, ".ambre-split-item");
-    assert_eq!(items, ["Unmerge"]);
+    let merge = off(&page, "[data-cell-part=merge] > button").join(" ");
+    assert!(merge.contains("Select two cells or more first"), "{merge}");
+    let merges = ["Merge horizontally", "Merge vertically", "Unmerge"];
+    assert_eq!(items, merges);
     page.press_key("ContextMenu", NONE).await;
     let entries = page.texts(".ambre-ctx-disabled .ambre-ctx-label");
     assert!(entries.contains(&"Unmerge".to_owned()), "{entries:?}");
@@ -123,4 +126,36 @@ async fn show_the_format_source_leaves_page_setup() {
     page.choose_in_palette("Show the format source").await;
     let head = page.texts(".ambre-ctx-head").join(" ");
     assert!(head.starts_with("Caret"), "{head}");
+}
+
+/// `PROSE-UI-711`: the chord of a heading in a block of code sends nothing,
+/// and a notice says why.
+#[wasm_bindgen_test]
+async fn a_heading_chord_in_code_says_why_it_does_nothing() {
+    let mut page = Page::of(|state| {
+        let _ = append(state, BlockInit::CodeBlock { lang: None }, "let a = 1;");
+    })
+    .await;
+    page.press_key("ArrowRight", NONE).await;
+    page.sent.clear();
+    let chord = ModifierKeys::PRIMARY.with(ModifierKeys::ALT);
+    page.press_key("1", chord).await;
+    assert_eq!(page.told, ["A block of code cannot be a heading"]);
+    assert!(page.sent.iter().all(|command| !command.is_mutating()));
+}
+
+/// `PROSE-UI-712`: the chord of Justify in a header sends nothing, and a
+/// notice says why.
+#[wasm_bindgen_test]
+async fn a_header_says_that_it_is_not_justified() {
+    let mut page = Page::with(&["one"]).await;
+    page.choose_in_palette("Header").await;
+    page.sent.clear();
+    page.press_key("j", ModifierKeys::PRIMARY.with(ModifierKeys::SHIFT))
+        .await;
+    assert_eq!(
+        page.told,
+        ["A header and a footer stand left, centred or right"]
+    );
+    assert!(page.sent.iter().all(|command| !command.is_mutating()));
 }

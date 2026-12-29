@@ -395,7 +395,10 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        let former = rebuilt.map(|state| std::mem::replace(&mut doc.state, state));
+        let former = rebuilt.map(|mut state| {
+            state.follow_view(&doc.state);
+            std::mem::replace(&mut doc.state, state)
+        });
         if !doc.state.adopt_session(peer, entry) {
             return;
         }

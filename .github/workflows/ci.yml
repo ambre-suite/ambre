@@ -701,13 +701,11 @@ jobs:
   # belt skips every filter the others name. A test that lands in no named
   # part falls in that last one.
   #
-  # Firefox runs two parts: the Murmure module, and every other test. Chrome
-  # runs each test about twice as slowly, and on 2026-12-02 took 20 min of
-  # Murmure tests and 28 min of the others (run of 4600d28a). A cold build
-  # takes 23 min, and the job stops at 40, so Chrome runs four parts of 9 to
-  # 14 min of tests each: the media tests of Murmure, the rest of Murmure,
-  # the document applications (Prose, Toile, Trame, the settings and the
-  # local store), and every other test.
+  # A cold build takes 23 min and the job stops at 40, so a part holds at most
+  # about 16 min of tests. Chrome runs each test about twice as slowly as
+  # Firefox, so it runs more parts. The matrix below names them, and splits a
+  # part again when it nears the limit: on 2026-12-28 the last part of each
+  # engine passed it, every test green (run 52369523658).
   #
   # The browser lanes of a branch never hold the runners `main` needs. Each
   # lane is one concurrency group that the push of `main` and every pull
@@ -777,16 +775,30 @@ jobs:
           - engine: chrome
             part: boards
             filter: 'toile:: trame:: trame_grid:: settings:: store::'
-          # Every other test, about 14 min.
+          # The passes of the reader and the screenshots they compare, about
+          # 14 min, taken out of the last part when it passed the limit
+          # (run 52369523658).
+          - engine: chrome
+            part: reader
+            filter: 'reader:: murmure_shots:: chrome_shots::'
+          # Every other test, about 16 min.
           - engine: chrome
             part: rest
-            filter: '--skip murmure:: --skip prose:: --skip toile:: --skip trame:: --skip trame_grid:: --skip settings:: --skip store::'
+            filter: '--skip murmure:: --skip prose:: --skip toile:: --skip trame:: --skip trame_grid:: --skip settings:: --skip store:: --skip reader:: --skip murmure_shots:: --skip chrome_shots::'
           - engine: firefox
             part: murmure
             filter: 'murmure::'
+          # The document applications, about 12 min and 9 min, out of the last
+          # part for the same reason.
+          - engine: firefox
+            part: prose
+            filter: 'prose::'
+          - engine: firefox
+            part: boards
+            filter: 'toile:: trame:: trame_grid:: settings:: store::'
           - engine: firefox
             part: rest
-            filter: '--skip murmure::'
+            filter: '--skip murmure:: --skip prose:: --skip toile:: --skip trame:: --skip trame_grid:: --skip settings:: --skip store::'
     services:
       postgres:
         image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
@@ -1183,13 +1195,18 @@ jobs:
   # ---------------------------------------------------------------------------
   # test-walk -- a press on every control of a page, for each state of the user
   # and each kind of selection (`CHROME-726`). The nightly lane alone: a branch
-  # runs two of the walks at the end of `test-wasm`.
+  # runs two of the walks at the end of `test-wasm`. One job per application,
+  # so a dead control of one hides none of another.
   # ---------------------------------------------------------------------------
   test-walk:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # The 24 walks of Prose took about 30 min on 2026-12-26.
+    # The 33 walks of Prose, the longest, took about 31 min on 2026-12-27.
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [prose, trame, toile]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1223,7 +1240,7 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: wasm-bindgen@${{ steps.wasm_bindgen.outputs.version }}
-      - run: just walk prose
+      - run: just walk ${{ matrix.app }}
 
   # ---------------------------------------------------------------------------
   # coverage -- host-tier lcov baseline. Non-blocking: informative threshold

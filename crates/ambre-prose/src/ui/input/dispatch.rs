@@ -171,6 +171,13 @@ impl ProseUiState {
             self.syncs.push_back(SyncHold::Passes);
         }
         let (mut barrier, mut kind) = (false, false);
+        let backspace = matches!(
+            input,
+            ProseInput::Key {
+                key: ProseKey::Backspace,
+                ..
+            }
+        );
         for note in sent {
             match note {
                 Sent::Form(typeset) => {
@@ -180,7 +187,11 @@ impl ProseUiState {
                 }
                 Sent::Text(edit, typed) => {
                     let typed = typed.as_ref().map(|(text, held)| (text.as_str(), *held));
+                    let erased = typed.is_none();
                     self.draw_ahead(edit, typed);
+                    if erased && backspace {
+                        self.backed.push(self.last_sent());
+                    }
                 }
                 Sent::Barrier => {
                     barrier = true;

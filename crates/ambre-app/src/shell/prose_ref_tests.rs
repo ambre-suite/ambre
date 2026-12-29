@@ -210,3 +210,16 @@ async fn a_reader_inserts_no_reference() {
     let rows = page.texts(".ambre-palette-row");
     assert!(!rows.iter().any(|row| row.starts_with("Cross reference")));
 }
+
+/// `PROSE-UI-713`: a press shorter than a frame opens the picker again.
+#[wasm_bindgen_test]
+async fn the_picker_opens_again_after_a_close() {
+    let mut page = report().await;
+    for turn in 0..2 {
+        super::walk::press(&super::page::el(ENTRY));
+        page.settle().await;
+        assert_eq!(super::page::all(PICKER).len(), 1, "press {turn}");
+        page.press_key_in(SEARCH, "Escape", NONE).await;
+        assert_eq!(super::page::all(PICKER).len(), 0, "Escape {turn}");
+    }
+}

@@ -89,6 +89,8 @@ pub struct PdfExport {
     /// left `None` prints as the sheet stores it (`TRAME-IO-100`). An
     /// override writes nothing to the document (`TRAME-IO-031`).
     pub page: PageSetupPatch,
+    /// The language of the words a chart adds to its cells.
+    pub language: ambre_commands::Locale,
 }
 
 /// The page format of one sheet: the paper, its orientation and the four

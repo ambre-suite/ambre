@@ -13,7 +13,7 @@
 // "Bold" therefore runs the exact same command, decoupled from the trigger.
 // ============================================================================
 
-use ambre_commands::{Chip, Command, Locale};
+use ambre_commands::{Chip, Command, Locale, TitleWords};
 use ambre_core::{Commands, StaticKey};
 use ambre_core::{Css, Point, Px, Vector};
 use leptos::html;
@@ -102,7 +102,7 @@ pub struct MenuItem {
     shortcut: Option<Chip>,
     disabled: bool,
     /// Why the row is off, which its tooltip says.
-    why: Option<&'static str>,
+    why: Option<TitleWords>,
     weight: RowWeight,
     /// The state of a row that shows one, `None` for a plain command.
     checked: Option<Checked>,
@@ -477,7 +477,7 @@ pub fn ContextMenu(
         for item in rows.iter_mut().flat_map(MenuEntry::reached_mut) {
             if let Some(why) = access.why_off(item.command) {
                 item.disabled = true;
-                item.why = Some(ambre_commands::shown(&why));
+                item.why = Some(why);
             }
         }
         if rows.is_empty() {
@@ -616,7 +616,9 @@ fn item_row(
         checked,
     } = item;
     let name = glyph.is_some().then(|| label.clone());
-    let tip = why.map(str::to_owned).or_else(|| name.clone());
+    let tip = why
+        .map(|why| ambre_commands::shown(&why).to_owned())
+        .or_else(|| name.clone());
     view! {
         <li
             class="ambre-ctx-item"

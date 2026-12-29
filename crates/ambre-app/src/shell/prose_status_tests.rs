@@ -215,7 +215,7 @@ async fn the_formatting_marks_follow_the_account() {
     );
 }
 
-/// `PROSE-FEAT-522`: the count of a long selection never pushes a control out
+/// `PROSE-FEAT-511`: the count of a long selection never pushes a control out
 /// of the bar. It is whole in a wide one.
 #[wasm_bindgen_test]
 async fn a_long_count_leaves_every_control_in_the_bar() {

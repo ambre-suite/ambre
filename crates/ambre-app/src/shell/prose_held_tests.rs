@@ -25,7 +25,7 @@ fn marks(page: &mut Page, block: BlockId, at: u32) -> [TriState; 3] {
     [marks.bold, marks.italic, marks.superscript]
 }
 
-/// `PROSE-FEAT-523`, `PROSE-UI-707`: a mark pressed at a caret shows on the
+/// `PROSE-FEAT-522`, `PROSE-UI-705`: a mark pressed at a caret shows on the
 /// bar and marks what is typed. The three come from Ctrl+B, the Italic button
 /// and the Superscript entry of the palette.
 #[wasm_bindgen_test]
@@ -54,7 +54,7 @@ async fn a_mark_pressed_at_a_caret_marks_what_is_typed() {
     assert_eq!(marks(&mut page, body, 7), [off, on, on], "z");
 }
 
-/// `PROSE-FEAT-523`: Ctrl+B over two empty cells marks what is typed there.
+/// `PROSE-FEAT-522`: Ctrl+B over two empty cells marks what is typed there.
 #[wasm_bindgen_test]
 async fn a_mark_pressed_over_empty_cells_marks_what_is_typed() {
     let mut page = Page::of(|state| {

@@ -148,11 +148,11 @@ async fn the_entries_of_a_block_are_off_in_a_header() {
     assert_eq!(page.count(off), 0);
 }
 
-/// `PROSE-UI-708`: in a header, Justify writes nothing and says why, from its
+/// `PROSE-UI-706`: in a header, Justify writes nothing and says why, from its
 /// chord and from the palette.
 #[wasm_bindgen_test]
 async fn justify_says_why_it_is_off_in_a_header() {
-    const WHY: &str = "A header or a footer stands left, centred or right";
+    const WHY: &str = "A header and a footer stand left, centred or right";
     let mut page = Page::with(&["Hello"]).await;
     enter(&mut page, "Header").await;
     page.sent.clear();

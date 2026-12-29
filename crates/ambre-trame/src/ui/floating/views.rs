@@ -2,12 +2,12 @@
 
 use ambre_chart::{Laid, Shaper};
 use ambre_core::id::{Floating, Id};
-use ambre_core::{Doc, Px, Size, Surface, Validated};
+use ambre_core::{Doc, Px, Size, Surface};
 use ambre_draw::{FontContext, LayoutContext, ParleyBrush};
 
 use super::FloatingDrag;
-use crate::message::{FloatingBody, FloatingPlace, FloatingSheet, FloatingView};
-use crate::render::ChartFigures;
+use crate::message::{FloatingPlace, FloatingSheet, FloatingView};
+use crate::render::lay_object;
 
 /// One object, and its drawing once a paint needed it.
 struct Held {
@@ -89,6 +89,19 @@ impl FloatingViews {
     pub fn selected(&self) -> Option<&FloatingView> {
         let id = self.selected.as_ref()?;
         self.all().find(|view| view.id == *id)
+    }
+
+    /// What the charts allow the commands that act on them.
+    #[cfg(any(target_arch = "wasm32", test))]
+    #[must_use]
+    pub fn charts(&self) -> crate::ui::why_off::Charts {
+        use crate::ui::why_off::Charts;
+        match (self.all().count(), self.selected()) {
+            (0, _) => Charts::None,
+            (_, None) => Charts::Loose,
+            (1, Some(_)) => Charts::Lone,
+            _ => Charts::Selected,
+        }
     }
 
     pub fn select(&mut self, id: Option<Id<Floating>>) {
@@ -173,24 +186,6 @@ impl FloatingViews {
             font_cx,
             layout_cx: &mut self.layout_cx,
         };
-        let mut notice =
-            |words: &str| Laid::notice(Validated::new(words.to_owned()), size, &mut shaper);
-        held.laid = Some(match &held.view.body {
-            FloatingBody::Chart(chart) if chart.source.is_none() => {
-                notice(ambre_commands::tr!("The cells of this chart are gone"))
-            }
-            FloatingBody::Chart(chart) if chart.drawing.highest.is_none() => {
-                notice(ambre_commands::tr!("No number in these cells yet"))
-            }
-            FloatingBody::Chart(chart) => Laid::of(
-                &chart.drawing,
-                size,
-                &ChartFigures::new(&chart.styles),
-                &mut shaper,
-            ),
-            FloatingBody::Later => notice(ambre_commands::tr!(
-                "A newer version of Ambre draws this object"
-            )),
-        });
+        held.laid = Some(lay_object(&held.view.body, size, &mut shaper));
     }
 }

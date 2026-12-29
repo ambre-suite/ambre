@@ -209,7 +209,7 @@ fn an_unmerge_returns_a_masked_value_to_the_formulas() {
 }
 
 /// An unmerge over a selection that crosses no merge leaves the document
-/// as it was (`TRAME-137`).
+/// as it was (`TRAME-137`), and the user hears why (`TRAME-435`).
 #[test]
 fn an_unmerge_crossing_no_merge_writes_nothing() {
     let mut state = TrameState::new();
@@ -218,7 +218,9 @@ fn an_unmerge_crossing_no_merge_writes_nothing() {
     select(&mut state, 0, 0, 2, 2);
     let before = own_ops(&state);
     let out = state.handle_command(TrameCommand::UnmergeActive);
-    assert!(out.update.is_none() && out.display.is_empty());
+    assert!(out.update.is_none());
+    let why = crate::message::TrameRefusal::NothingToSplit;
+    assert!(matches!(&out.display[..], [TrameEvent::Error { refusal }] if *refusal == why));
     assert_eq!(own_ops(&state), before);
     assert_eq!(read_display(&mut state, 5, 5).merge_span, Some(span(2, 2)));
 }

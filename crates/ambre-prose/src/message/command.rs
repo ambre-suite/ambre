@@ -49,7 +49,7 @@ pub enum ProseCommand {
         text: String,
     },
     /// The same run, written with the marks pressed at the caret, as one step
-    /// of the history (`PROSE-FEAT-523`).
+    /// of the history (`PROSE-FEAT-522`).
     InsertHeld {
         block_id: BlockId,
         pos: Pos<DocChar>,
@@ -516,7 +516,7 @@ pub enum ProseCommand {
         edit: crate::message::DropCapEdit,
     },
     /// Write the letters a selection covers in another case, in one commit
-    /// (`PROSE-FEAT-528`). With no selection, the word around the caret.
+    /// (`PROSE-FEAT-527`). With no selection, the word around the caret.
     SetSelectionCase {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),

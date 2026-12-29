@@ -147,7 +147,7 @@ pub struct ProseSignals {
     /// A press of that picker, until the view drains it.
     pub ref_pick: RwSignal<Option<crate::ui::references::RefPick>>,
     /// Where the picker of a special character hangs, under the caret. `None`
-    /// closes it (`PROSE-UI-730`).
+    /// closes it (`PROSE-UI-708`).
     pub sign_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// The presses of that picker, in order, until the view drains them.
     pub sign_picks: RwSignal<Vec<crate::ui::sign_picker::SignPick>>,

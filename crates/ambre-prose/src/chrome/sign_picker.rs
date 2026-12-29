@@ -33,7 +33,7 @@ const fn tab_label(tab: SignTab) -> TitleWords {
     }
 }
 
-/// The picker under the caret (`PROSE-UI-730`). It keeps the column it opened
+/// The picker under the caret (`PROSE-UI-708`). It keeps the column it opened
 /// on, so a sign stays under the pointer while the text grows. It follows the
 /// line of the caret.
 #[component]
@@ -234,7 +234,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
 }
 
 /// A press on a control leaves the focus in the field, so the letters typed
-/// next search (`PROSE-UI-737`).
+/// next search (`PROSE-UI-707`).
 #[expect(clippy::needless_pass_by_value, reason = "a handler takes its event")]
 fn keep_focus(ev: web_sys::MouseEvent) {
     ev.prevent_default();

@@ -621,6 +621,18 @@ impl DocState {
         }
     }
 
+    /// Go on from what the view of `shown` asked for and holds, since this
+    /// state replaces it under the same view (`AUTHOR-055`). It runs before the
+    /// restore, whose answers take these counts. Prose takes its own after the
+    /// restore, by `take_view_of`.
+    pub(super) fn follow_view(&mut self, shown: &Self) {
+        match (self, shown) {
+            (DocState::Trame(state), DocState::Trame(shown)) => state.follow_view(shown),
+            (DocState::Toile(state), DocState::Toile(shown)) => state.follow_view(shown),
+            _ => {}
+        }
+    }
+
     /// Write under the session identity Sync issued (`AUTHOR-002`), whichever
     /// application owns the document. `false` when the engine refused it.
     pub(super) fn adopt_session(

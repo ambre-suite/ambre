@@ -162,7 +162,7 @@ impl DraftBuffer {
     }
 
     /// [`Self::push_str`], of a text written with the marks pressed at the
-    /// caret (`PROSE-FEAT-523`).
+    /// caret (`PROSE-FEAT-522`).
     pub(crate) fn push_held(
         &mut self,
         seq: ambre_core::Seq<crate::message::TextAck>,

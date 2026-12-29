@@ -47,7 +47,7 @@ wasm_bindgen_test_configure!(run_in_browser);
 const A: StaticKey<Commands> = StaticKey::<Commands>::new("test.a");
 const B: StaticKey<Commands> = StaticKey::<Commands>::new("test.b");
 
-/// `CHROME-729`: a key an input method took has no name a field acts on. Its
+/// `CHROME-711`: a key an input method took has no name a field acts on. Its
 /// code says so in every browser. An Enter with its own code is the page's,
 /// even while a keyboard of Android composes a plain word.
 #[wasm_bindgen_test]

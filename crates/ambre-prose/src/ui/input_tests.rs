@@ -5868,6 +5868,10 @@ mod held;
 #[path = "sign_picker_tests.rs"]
 mod signs;
 
+/// The keys that delete while the user suggests changes.
+#[path = "suggest_input_tests.rs"]
+mod suggest;
+
 /// The keys pressed beside an object.
 #[path = "object_tests.rs"]
 mod object;

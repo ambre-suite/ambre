@@ -239,7 +239,7 @@ impl ProseUiState {
     }
 
     /// The marks the buttons show: those read, with those held over them
-    /// (`PROSE-FEAT-523`).
+    /// (`PROSE-FEAT-522`).
     fn shown_active(&self, read: Option<ActiveMarks>) -> Option<ActiveMarks> {
         let held = self.held_marks();
         if held.is_empty() {

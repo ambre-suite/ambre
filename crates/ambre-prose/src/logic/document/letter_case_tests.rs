@@ -4,7 +4,7 @@ fn recased(text: &str, case: LetterCase, rules: CaseRules) -> String {
     letters(text, case, rules).concat()
 }
 
-/// `PROSE-FEAT-528`: the four cases of one text. A mark that ends a sentence
+/// `PROSE-FEAT-527`: the four cases of one text. A mark that ends a sentence
 /// counts with a space after it alone.
 #[test]
 fn a_text_takes_each_of_the_four_cases() {
@@ -41,7 +41,7 @@ fn a_text_takes_each_of_the_four_cases() {
     );
 }
 
-/// `PROSE-FEAT-529`: the languages with a rule of their own, and the same
+/// `PROSE-FEAT-528`: the languages with a rule of their own, and the same
 /// letters in a language with none.
 #[test]
 fn a_language_with_its_own_letters_keeps_its_rule() {
@@ -64,7 +64,7 @@ fn a_language_with_its_own_letters_keeps_its_rule() {
     }
 }
 
-/// `PROSE-FEAT-530`: the keys go round three cases, whatever the first one.
+/// `PROSE-FEAT-529`: the keys go round three cases, whatever the first one.
 /// A case that changes nothing is passed over.
 #[test]
 fn the_next_case_goes_round() {

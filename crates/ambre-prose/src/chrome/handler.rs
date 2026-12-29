@@ -10,7 +10,7 @@
 // ============================================================================
 
 use crate::message::{
-    ExportFormat, ImportFormat, MarkdownFlavor, ProseCommand, ProseImport, ReviewExport, WordExport,
+    ExportFormat, ImportFormat, ProseCommand, ProseImport, ReviewExport, WordExport,
 };
 use ambre_bus::interop::InteropRequest;
 use ambre_chrome::{CommandHandler, FileAccept, FilePick, KeyRoute, ShellAction};
@@ -237,9 +237,7 @@ impl CommandHandler for ProseHandler {
         let action = match id {
             PALETTE => ShellAction::OpenPalette,
             SAVE_FILE => ShellAction::Send(export(ExportFormat::Ambre)),
-            EXPORT_MARKDOWN => {
-                ShellAction::Send(export(ExportFormat::Markdown(MarkdownFlavor::Gfm)))
-            }
+            EXPORT_MARKDOWN => ShellAction::Send(export(ExportFormat::Markdown)),
             // The bytes are converted on the client (`PROSE-IO-001`).
             IMPORT_MARKDOWN => pick(
                 ImportFormat::Markdown,

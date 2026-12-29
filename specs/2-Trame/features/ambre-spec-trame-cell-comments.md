@@ -76,13 +76,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-222` | `OBS` | The context panel MUST show the threads of the active cell, and offer a field that comments on it. | this spec section 4 | `ambre_trame::ui::comments::tests::the_section_shows_the_threads_of_the_active_cell_alone` -- the threads of another cell or of none stay out; `ambre_trame::ui::panel::tests::a_lone_cell_and_a_range_show_one_order_of_sections` -- the section closes the list, open; `ambre_trame::tests::chrome_ui::the_comments_section_shows_the_threads_of_the_active_cell` -- wasm tier, the reply under its name, then a move of the active cell | none | verified |
 | `TRAME-UI-224` | `OBS` | The comments section MUST NOT send a comment or a reply whose text is blank. | this spec section 4 | `ambre_trame::ui::comments::tests::each_control_becomes_its_comment_command` -- a blank comment and an empty reply become no command, and each other press its command | none | verified |
 | `TRAME-UI-225` | `OBS` | The context menu of a cell MUST end on Comment, which shows the panel, opens its comments section and puts the caret in its comment field. | this spec section 4; `CHROME-215` | `ambre_trame::ui::commands::tests::the_cell_menu_lists_the_rows_of_the_mockup` -- the last group of the cell menu; `ambre_trame::ui::panel::tests::the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel` -- the comments section reaches the entry; `ambre_app::shell::trame_entries::a_thread_lives_from_its_entry_to_its_deletion` | none | verified |
+| `TRAME-UI-354` | `OBS` | The button that posts a comment, and the one that sends a reply, MUST be off while their field holds no words. | this spec section 4 | `ambre_app::shell::trame_off::an_empty_comment_is_not_posted` -- wasm tier, the comment | none | verified |
 | `TRAME-UI-223` | `OBS` | The marks and the panel MUST show the comments as they stand after a change of a peer, a sort or a move. | this spec section 4 | `ambre_trame::logic::comments::tests::a_peer_change_sends_the_threads_again` -- a peer's thread and a peer's insert send the threads, placed again; `ambre_trame::logic::comments::tests::a_window_answer_sends_the_threads_only_after_a_change` -- a window answer sends them once per change | none | verified |
 
 * **Budget.** none of its own yet. The sheet sends its threads to the view only when the workbook
   changed since the last send, so a scroll sends none.
 * **Boundary.** none of its own: a comment is document content, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 28 `verified`.
+* **Verification.** 29 `verified`.
 
 ---
 

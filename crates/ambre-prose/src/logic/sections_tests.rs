@@ -453,7 +453,7 @@ fn the_bands_of_a_deleted_break_are_read_by_nothing() {
     let (jobs, _) = state.spell_pass();
     assert!(jobs.is_empty(), "no word leaves for the check");
     let done = state.handle_converted(ProseCommand::Interop(InteropRequest::Export(
-        crate::message::ExportFormat::Markdown(crate::message::MarkdownFlavor::Gfm),
+        crate::message::ExportFormat::Markdown,
     )));
     let file = done.display.iter().find_map(|event| match event {
         ProseEvent::Interop(InteropAnswer::ExportReady { file, .. }) => {

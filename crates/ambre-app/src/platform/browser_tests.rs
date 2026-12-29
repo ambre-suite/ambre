@@ -666,7 +666,7 @@ fn a_modifier_chord_on_a_typing_pipe_is_the_pages() {
     pipe.element().remove();
 }
 
-/// `CHROME-730`: an arrow held with Alt on the pipe is a key of the keymap. A
+/// `CHROME-712`, `CHROME-730`: an arrow held with Alt on the pipe is a key of the keymap. A
 /// letter held with Alt stays typed text there, and a chrome field keeps both.
 /// A function key goes the way of the arrow.
 #[wasm_bindgen_test]

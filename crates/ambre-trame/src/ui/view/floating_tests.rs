@@ -136,10 +136,13 @@ fn a_press_selects_the_chart_and_a_press_on_a_cell_leaves_it() {
     let (x, y) = wired.on(Grip::BODY);
     assert!(wired.rig.key(Key::Escape));
     assert!(wired.selected().is_none(), "Escape leaves the chart");
-    let cells = wired.rig.view.state.selection.bounds();
+    let cells = wired.rig.view.state.selection.selected().every_cell();
     wired.rig.click(x, y);
     assert!(wired.selected().is_some());
-    assert_eq!(wired.rig.view.state.selection.bounds(), cells);
+    assert_eq!(
+        wired.rig.view.state.selection.selected().every_cell(),
+        cells
+    );
     assert_eq!(wired.charts().len(), 1, "a click writes nothing");
     let (x, y) = wired.rig.cell_mid(0, 0);
     wired.rig.click(x, y);

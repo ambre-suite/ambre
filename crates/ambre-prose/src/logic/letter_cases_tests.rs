@@ -88,7 +88,7 @@ fn at(block: BlockId, pos: u32) -> Spot {
 
 const UPPER: CaseStep = CaseStep::To(LetterCase::Upper);
 
-/// `PROSE-FEAT-528`, `PROSE-FEAT-531`: the letters selected change over
+/// `PROSE-FEAT-527`, `PROSE-FEAT-530`: the letters selected change over
 /// several paragraphs, in one undo, and the selection still covers them. A
 /// second write of the same case writes nothing.
 #[test]
@@ -109,7 +109,7 @@ fn the_letters_selected_change_and_stay_selected() {
     assert_eq!(texts(&state), ["the red card", "means straße", "stop"]);
 }
 
-/// `PROSE-FEAT-531`: marks, a link and a comment keep the letters they were
+/// `PROSE-FEAT-530`: marks, a link and a comment keep the letters they were
 /// on, down to one letter. A cross reference is not rewritten.
 #[test]
 fn every_mark_stays_on_its_letters() {
@@ -131,7 +131,7 @@ fn every_mark_stays_on_its_letters() {
     assert_eq!(marks(&state), before);
 }
 
-/// `PROSE-FEAT-531`: a mark on one letter alone stays on it, whatever the
+/// `PROSE-FEAT-530`: a mark on one letter alone stays on it, whatever the
 /// mark: the letter written again takes each of them.
 #[test]
 fn a_mark_on_one_letter_stays_on_it() {
@@ -164,7 +164,7 @@ fn a_mark_on_one_letter_stays_on_it() {
     }
 }
 
-/// `PROSE-FEAT-532`: with nothing selected the word around the caret
+/// `PROSE-FEAT-531`: with nothing selected the word around the caret
 /// changes, and the caret stays between the same two letters.
 #[test]
 fn a_caret_changes_its_word() {
@@ -191,7 +191,7 @@ fn a_caret_changes_its_word() {
     );
 }
 
-/// `PROSE-FEAT-529`: the language of the document decides, and the reader's
+/// `PROSE-FEAT-528`: the language of the document decides, and the reader's
 /// when the document names none.
 #[test]
 fn the_language_of_the_text_decides() {
@@ -209,7 +209,7 @@ fn the_language_of_the_text_decides() {
     assert_eq!(texts(&state), ["IZMIR"]);
 }
 
-/// `PROSE-FEAT-533`: while suggesting, the words that change are proposed as
+/// `PROSE-FEAT-532`: while suggesting, the words that change are proposed as
 /// one replacement. A second press proposes the next case in its place, and
 /// a rejection gives the text back.
 #[test]
@@ -232,7 +232,7 @@ fn a_case_is_proposed_while_suggesting() {
     assert_eq!(texts(&state), ["see the red card"]);
 }
 
-/// `PROSE-FEAT-531`: with the mode off, text someone proposed stays proposed,
+/// `PROSE-FEAT-530`: with the mode off, text someone proposed stays proposed,
 /// and text proposed for deletion keeps its letters.
 #[test]
 fn a_suggestion_stays_one_when_its_letters_change() {

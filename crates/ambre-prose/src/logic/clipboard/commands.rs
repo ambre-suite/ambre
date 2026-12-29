@@ -76,7 +76,7 @@ impl ProseState {
 
     /// Write plain text of several lines at `at`, one paragraph per line,
     /// the way a rich payload of paragraphs lands (`PROSE-UI-042`). Each line
-    /// takes the marks pressed at the caret (`PROSE-FEAT-523`).
+    /// takes the marks pressed at the caret (`PROSE-FEAT-522`).
     fn paste_text(&mut self, at: Place, text: &str, held: HeldMarks) -> ProseOutcome {
         let blocks = text
             .split('\n')

@@ -80,6 +80,25 @@ class Check(unittest.TestCase):
         defects = self.run_check("fn f() {}", "", test='const T: TitleWords = TitleWords { en: "x", fr: "y" }; fn g() { tr!("x", "y"); }')
         self.assertEqual(defects, [])
 
+    def test_a_constant_of_labels_is_refused(self):
+        code = 'const OPS: &[(Op, &str)] = &[\n    (Op::Ne, "not equals"),\n];\n'
+        self.assertEqual(self.labels(code), ["crates/ambre-x/src/ui/ops.rs:1: the constant OPS holds 'not equals': write `words!` and `TitleWords`"])
+        self.assertEqual(len(self.labels('pub const NONE: &\'static str = "Untitled";\n')), 1)
+        self.assertEqual(len(self.labels('const DAYS: [&str; 2] = ["Monday", "Friday"];\n')), 1)
+
+    def test_a_constant_that_no_user_reads_passes(self):
+        for code in (
+            'const CLASS: &str = "ambre-row on";\n',
+            'const KEYS: [&str; 2] = ["fg", "toile.tool"];\n',
+            'const BRAND: &str = "Ambre";\n',
+            'const OPS: &[(Op, TitleWords)] = &[(Op::Ne, words!("Close"))];\n',
+        ):
+            self.assertEqual(self.labels(code), [], code)
+        self.assertEqual(self.run_check('const E: &str = "no such row";\n'), [])
+
+    def labels(self, code: str) -> list[str]:
+        return list(po.bare_labels("crates/ambre-x/src/ui/ops.rs", code))
+
 
 class Migrate(unittest.TestCase):
     def test_the_french_moves_into_the_catalogue(self):

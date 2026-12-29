@@ -149,7 +149,7 @@ impl ProseState {
     }
 
     /// Write the marks pressed at a caret over the text typed there. The
-    /// caller commits (`PROSE-FEAT-523`).
+    /// caller commits (`PROSE-FEAT-522`).
     pub(super) fn write_held(
         &self,
         id: &TreeID,

@@ -172,7 +172,3 @@ fn panel_defect(
             .then_some(ReachDefect::Undeclared(entry)),
     }
 }
-
-/// The subtitle of a context panel over an empty selection, the same words
-/// in Prose, Trame and Toile (`CHROME-241`).
-pub const NOTHING_SELECTED: &str = "nothing selected";

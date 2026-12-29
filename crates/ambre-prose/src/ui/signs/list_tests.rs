@@ -11,7 +11,7 @@ fn text(signs: &[Sign]) -> String {
     signs.iter().map(|sign| sign.get()).collect()
 }
 
-/// `PROSE-FEAT-534`: each sign sits once in the list, under a name no other
+/// `PROSE-FEAT-533`: each sign sits once in the list, under a name no other
 /// sign takes, in both languages.
 #[test]
 fn each_sign_sits_once_under_its_own_name() {
@@ -28,7 +28,7 @@ fn each_sign_sits_once_under_its_own_name() {
     show_locale(Locale::En);
 }
 
-/// `PROSE-FEAT-534`: each word of the query is in the name, in the language of
+/// `PROSE-FEAT-533`: each word of the query is in the name, in the language of
 /// the page, whatever the case and the accents.
 #[test]
 fn a_name_finds_its_signs_in_the_language_of_the_page() {
@@ -42,8 +42,8 @@ fn a_name_finds_its_signs_in_the_language_of_the_page() {
     show_locale(Locale::En);
 }
 
-/// `PROSE-FEAT-534`: a code finds any sign, in the list or not, and one no
-/// text should hold finds none (`PROSE-FEAT-536`).
+/// `PROSE-FEAT-533`: a code finds any sign, in the list or not, and one no
+/// text should hold finds none (`PROSE-FEAT-535`).
 #[test]
 fn a_code_finds_a_sign_the_list_does_not_hold() {
     assert_eq!(text(&search("266C")), "\u{266c}");
@@ -96,7 +96,7 @@ fn faces(lazy: &[LazyFont]) -> FontContext {
     faces
 }
 
-/// `PROSE-FEAT-537`: a sign of the list has a glyph in every family, and the
+/// `PROSE-FEAT-536`: a sign of the list has a glyph in every family, and the
 /// same one before and after the other faces arrive. So two readers never
 /// break a page apart on it.
 #[test]
@@ -122,7 +122,7 @@ fn every_sign_of_the_list_draws_alike_on_every_machine() {
     assert_eq!(wrong, []);
 }
 
-/// `PROSE-FEAT-534`: the groups hold the whole list, and none is empty.
+/// `PROSE-FEAT-533`: the groups hold the whole list, and none is empty.
 #[test]
 fn every_group_holds_signs() {
     for group in SignGroup::ALL {

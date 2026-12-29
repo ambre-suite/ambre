@@ -63,7 +63,7 @@ pub(super) fn held_span(held: HeldMarks, mut span: MarkedSpan) -> MarkedSpan {
 
 impl ProseUiState {
     /// Hold the mark `root` for the next letters, or let it go: the button
-    /// flips what it shows (`PROSE-FEAT-523`).
+    /// flips what it shows (`PROSE-FEAT-522`).
     pub(super) fn hold_mark(&mut self, root: MarkRoot) {
         if self.cursor.is_none() {
             return;
@@ -131,7 +131,7 @@ impl ProseUiState {
     }
 
     /// Drop the marks held once something other than the text moved the
-    /// caret (`PROSE-FEAT-524`): the headings list, a menu, a note.
+    /// caret (`PROSE-FEAT-523`): the headings list, a menu, a note.
     pub(super) fn drop_moved_held(&mut self) {
         if !self.holds_here() {
             self.held = HeldStyle::default();
@@ -146,7 +146,7 @@ impl ProseUiState {
 
     /// After an input: one that writes or deletes text carries the marks held
     /// along, and any other that moved the caret drops them
-    /// (`PROSE-FEAT-524`).
+    /// (`PROSE-FEAT-523`).
     pub(super) fn settle_held(&mut self, input: &ProseInput) {
         match input {
             ProseInput::Text(_)
@@ -169,7 +169,7 @@ impl ProseUiState {
     }
 
     /// Whether a mark pressed now has no letter to write over: a caret, or a
-    /// selection of empty cells (`PROSE-FEAT-523`).
+    /// selection of empty cells (`PROSE-FEAT-522`).
     pub(super) fn selects_no_letter(&self) -> bool {
         if self.selection().is_none() && self.cell_range().is_none() {
             return true;
