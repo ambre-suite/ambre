@@ -487,8 +487,11 @@ impl ProseState {
         } = walk;
         let ids: Vec<TreeID> = roots.by_ref().take(room.get() as usize).collect();
         ir.blocks.extend(ids.iter().filter_map(|id| {
-            self.walk_section(&tree, id, section)
-                .or_else(|| self.walk_block(&tree, *id, maps, Count::ZERO))
+            // A section break is no block of text, so the walk of a block
+            // answers none. A document holds few of them, and the other blocks
+            // read their type once.
+            self.walk_block(&tree, *id, maps, Count::ZERO)
+                .or_else(|| self.walk_section(&tree, id, section))
         }));
         let taken = Count::<Steps>::of(ids.len());
         *walked = walked.plus(taken);
