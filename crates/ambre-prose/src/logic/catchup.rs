@@ -356,6 +356,7 @@ impl ProseState {
             | ProseCommand::SetDocumentName { .. }
             | ProseCommand::StampModified { .. }
             | ProseCommand::SetDocumentLocale { .. }
+            | ProseCommand::SeedDocumentLocale { .. }
             | ProseCommand::SetPageFormat { .. }
             | ProseCommand::SetDefaultFont { .. }
             | ProseCommand::SeedNewDocument

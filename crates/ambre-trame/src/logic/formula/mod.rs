@@ -1,5 +1,7 @@
 /// The compiled bytecode of each formula cell, and the cells to recompile.
 pub mod cache;
+/// The order of two texts: their letters, then their accents.
+pub(crate) mod collation;
 /// The compiler from a resolved tree to postfix bytecode.
 pub mod compile;
 /// The dependencies between formula cells, and the order to recompute them.
@@ -12,6 +14,8 @@ pub mod functions;
 pub mod identity;
 /// The parser from formula text to a tree.
 pub mod parser;
+/// The cells a table works out, beside the stored ones.
+pub(in crate::logic) mod placed;
 /// The references a moved block carries along.
 pub mod relocate;
 /// The rewrite of a formula once a defined name takes another.

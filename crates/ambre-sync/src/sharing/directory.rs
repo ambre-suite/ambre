@@ -857,10 +857,16 @@ impl ShareHttp for GlooHttp {
     }
 }
 
-/// Sends a `LogicEvent::ApiError` (the error path for the sharing tasks).
-pub(super) fn api_error(logic_tx: &LogicSink, request: ApiRequest, failure: ApiFailure) {
+/// Sends a `LogicEvent::ApiError`, the error path of the sharing tasks. It
+/// names the request `id`, so the view that asked shows it (`SYNC-417`).
+pub(super) fn api_error(
+    logic_tx: &LogicSink,
+    id: Seq<Request>,
+    request: ApiRequest,
+    failure: ApiFailure,
+) {
     let _ = logic_tx.send(LogicEvent::ApiError {
-        id: None,
+        id: Some(id),
         request,
         failure,
     });
@@ -879,8 +885,13 @@ pub(super) fn advanced(
     });
 }
 
-/// Reports `error` as the failure of `request`.
-pub(super) fn failed(logic_tx: &LogicSink, request: ApiRequest, error: impl http::Reported) {
+/// Reports `error` as the failure of `request`, which was sent as `id`.
+pub(super) fn failed(
+    logic_tx: &LogicSink,
+    id: Seq<Request>,
+    request: ApiRequest,
+    error: impl http::Reported,
+) {
     crate::log::warning!("Sync: {} failed: {error}", request.as_str());
-    api_error(logic_tx, request, error.failure());
+    api_error(logic_tx, id, request, error.failure());
 }

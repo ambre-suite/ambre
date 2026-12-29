@@ -475,7 +475,8 @@ async fn ensure_not_last_owner(
 ///
 /// # Errors
 ///
-/// [`AppError::InTrash`] for a member of a document in the trash.
+/// [`AppError::InTrash`] for a member of a document in the trash, or of a
+/// channel whose space is there.
 pub async fn get_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
@@ -484,7 +485,9 @@ pub async fn get_document_member(
     let did = id_to_uuid(*document_id);
     let uid = id_to_uuid(*user_id);
     let row = sqlx::query(concat!(
-        "SELECT m.role, m.doc_key_enc, m.invited_by, d.trashed_at IS NOT NULL AS trashed \
+        "SELECT m.role, m.doc_key_enc, m.invited_by, ",
+        waits!(),
+        " AS trashed \
          FROM document_members m JOIN documents d ON d.id = m.document_id \
          WHERE m.document_id = ",
         access_document!(),

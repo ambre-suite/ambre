@@ -517,7 +517,9 @@ amendments:peers/{id} = a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a15a5a5a5a5a5a5a5a5a5a5a5a
 amendments:receipts/{id} = "7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e" => the link receipt a removal names with its thread, by amendment
 amendments:thread_receipts/{id} = "6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d" => the link receipt a removal names with its thread, fresh by amendment
 amendments:threads/{id} = {uuid} => message 2 names its thread by amendment
+meta:channel/category_id = {uuid} => in the category it names
 meta:channel/name = "general" => named "general"
+meta:channel/topic = "the offsite" => about "the offsite"
 meta:channel/type = "public" => Public
 meta:header/channel_id = {uuid} => the channel it opens as
 meta:header/created_at = 1700000000000 => read by no reader of this build
@@ -597,6 +599,7 @@ segment:thread_receipts/{id} = "6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d
 space:categories/{id}/name = "Teams" => category 1 named "Teams"
 space:categories/{id}/position = 0 => category 1 at position 0
 space:channels/{id}/category_id = {uuid} => entry 1 in category 1
+space:channels/{id}/deleted_at = 1700000000009 => entry 1 deleted at 1700000000009 ms
 space:channels/{id}/key = 010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101 => entry 1 hands over a sealed key of 72 bytes
 space:channels/{id}/name = "general" => entry 1 named "general"
 space:channels/{id}/position = 0 => entry 1 at position 0

@@ -14,7 +14,7 @@ use super::*;
 use std::collections::HashMap;
 
 use ambre_bus::{Relay, Seq, SyncCommand};
-use ambre_core::id::{Channel, Document, Id, Segment, User};
+use ambre_core::id::{Channel, Document, Id, Segment};
 use ambre_crdt::ledger::SeqLedger;
 
 use crate::logic::error::MurmureError;
@@ -385,35 +385,17 @@ impl<D> Runtime<D> {
     }
 
     /// A member reported the snapshot of `document_id` as false, and the relay
-    /// dropped it. The view names its author and the reporter. A final
-    /// snapshot dropped is finalized again by this copy when it holds the
-    /// segment (the Murmure segments spec).
-    pub fn snapshot_dropped(
-        &mut self,
-        document_id: Id<Document>,
-        author: Option<Id<User>>,
-        reporter: Option<Id<User>>,
-        after: ambre_core::AfterDrop,
-    ) {
-        let Some((&channel_id, channel)) = self
+    /// dropped it. A final snapshot dropped is finalized again by this copy
+    /// when it holds the segment (the Murmure segments spec). No page says so
+    /// (`MURMURE-239`).
+    pub fn snapshot_dropped(&mut self, document_id: Id<Document>, after: ambre_core::AfterDrop) {
+        let channel = self
             .channels
-            .iter_mut()
-            .find(|(_, channel)| channel.holds(document_id))
-        else {
-            return;
-        };
-        let segment = Id::<Segment>::from_document(document_id);
-        if after == ambre_core::AfterDrop::Refinalize {
-            channel.refinalize(segment);
+            .values_mut()
+            .find(|channel| channel.holds(document_id));
+        if let (Some(channel), ambre_core::AfterDrop::Refinalize) = (channel, after) {
+            channel.refinalize(Id::<Segment>::from_document(document_id));
         }
-        self.emit(UiEvent::Channel {
-            channel_id,
-            event: MurmureEvent::SnapshotDropped {
-                segment,
-                author,
-                reporter,
-            },
-        });
     }
 
     /// The relay refused deltas of `document_id` for its lock. The segment
@@ -680,9 +662,8 @@ impl<D> Runtime<D> {
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;
         };
-        let meta = channel.meta_id();
         for document_id in channel.amendments_to_open() {
-            self.ask(super::channels::open_in_channel(meta, document_id));
+            self.open_shown(channel_id, document_id);
         }
     }
 

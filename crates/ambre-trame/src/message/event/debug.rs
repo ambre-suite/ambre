@@ -119,6 +119,7 @@ impl std::fmt::Debug for TrameEvent {
             Self::SortComplete => f.write_str("SortComplete"),
             Self::SortRange { r1, c1, r2, c2 } => fields!("SortRange", r1, c1, r2, c2),
             Self::UsedRange { range } => fields!("UsedRange", range),
+            Self::ContentEnd { from, mode, at } => fields!("ContentEnd", from, mode, at),
             Self::ColumnContent { col, cells } => fields!("ColumnContent", col, cells),
             Self::FilterApplied {
                 hidden_row_count,
@@ -178,6 +179,11 @@ impl std::fmt::Debug for TrameEvent {
                 .field("changed", &sheet.changed.len())
                 .field("made", &sheet.made)
                 .finish(),
+            // The titles and the labels are document content, and their types
+            // print none.
+            Self::Pivots(sheet) => f.debug_tuple("Pivots").field(sheet).finish(),
+            Self::PivotLabels(labels) => f.debug_tuple("PivotLabels").field(labels).finish(),
+            Self::PivotProposed(source) => f.debug_tuple("PivotProposed").field(source).finish(),
             Self::FilterViews {
                 sheet_id,
                 views,

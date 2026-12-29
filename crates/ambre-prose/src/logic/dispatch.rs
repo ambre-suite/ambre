@@ -413,6 +413,7 @@ impl ProseState {
             }
             ProseCommand::StampModified { now } => self.stamp_modified(now),
             ProseCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
+            ProseCommand::SeedDocumentLocale { locale } => self.seed_document_locale(&locale),
             ProseCommand::SetPageFormat { format } => self.set_page_format(format),
             ProseCommand::ClearSelectionMarks { anchor, focus } => {
                 self.clear_selection_marks(anchor, focus)

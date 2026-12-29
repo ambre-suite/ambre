@@ -13,10 +13,12 @@
 use crate::logic::hash::{HashMap, HashSet};
 use ambre_core::index::{Len, Pos};
 
-use ambre_bus::{Col, Row};
+use ambre_bus::{CellPos, Col, Row};
 
 use super::cache::BytecodeCache;
+use super::collation::text_order;
 use super::functions::call_builtin;
+use super::placed::Placed;
 use super::text::fold_cmp;
 use super::types::{
     CellId, CellValue, EngineSheet, FormulaError, Op, RangeId, RangeValue, nearly_equal,
@@ -111,6 +113,9 @@ pub struct EvalContext<'a> {
     /// The rows the shared filter hides on each sheet, which a total of shown
     /// rows skips (`TRAME-061`). `None` reads every row.
     pub filtered: Option<&'a FilteredRows>,
+    /// The cells the tables work out, read where nothing is stored
+    /// (`PIVOT-012`).
+    pub(in crate::logic) placed: Option<&'a Placed>,
     /// Range cells this pass may still read (`MAX_PASS_RANGE_CELLS`). A range
     /// that would overdraw it reads as `#REF!`, like one over `MAX_RANGE_CELLS`.
     pub range_cells_left: Count<Cells>,
@@ -160,6 +165,7 @@ impl<'a> EvalContext<'a> {
             current_row: None,
             current_col: None,
             filtered: None,
+            placed: None,
             range_cells_left: MAX_PASS_RANGE_CELLS,
             open: HashMap::default(),
             entered: Vec::new(),
@@ -396,11 +402,12 @@ impl<'a> EvalContext<'a> {
         let bc = self.bc;
         let Some(code) = bc.get(&cell) else {
             // A plain cell reads nothing, so it is on no loop.
-            let value = self
-                .formula_cache
-                .get(&cell)
-                .cloned()
-                .unwrap_or(CellValue::Empty);
+            let value = self.formula_cache.get(&cell).cloned().unwrap_or_else(|| {
+                match self.grid_pos_of(cell) {
+                    (Some(row), Some(col)) => self.worked_out(cell.sheet, CellPos::new(row, col)),
+                    _ => CellValue::Empty,
+                }
+            });
             self.resolved.insert(cell, value.clone());
             return value;
         };
@@ -417,6 +424,13 @@ impl<'a> EvalContext<'a> {
         result
     }
 
+    /// The value a table works out for a cell with nothing stored.
+    fn worked_out(&self, sheet: Pos<EngineSheet>, at: CellPos) -> CellValue {
+        self.placed
+            .and_then(|placed| placed.at(sheet, at))
+            .unwrap_or(CellValue::Empty)
+    }
+
     /// Resolve a [`CellId`] to the value it points at. `#REF!` for a deleted
     /// bound id, `Empty` for a virtual position beyond the used range. Otherwise
     /// the evaluated value of the canonical bound cell at that position.
@@ -430,8 +444,9 @@ impl<'a> EvalContext<'a> {
         };
         match (idx.row_id(rp), idx.col_id(cp)) {
             (Some(row), Some(col)) => self.eval_cell(CellId::bound(r.sheet, row, col)),
-            // Virtual position beyond the materialized range: an empty cell.
-            _ => CellValue::Empty,
+            // Virtual position beyond the materialized range: an empty cell,
+            // or one a table works out.
+            _ => self.worked_out(r.sheet, CellPos::new(rp, cp)),
         }
     }
 
@@ -590,6 +605,7 @@ impl<'a> EvalContext<'a> {
             Some(r) => r,
             None => return RangeValue::broken_ref(),
         };
+        let (re, ce) = self.used_end(dep, re, ce);
         if re < rs || ce < cs {
             return RangeValue::new(Len::<Row>::ZERO, Len::<Col>::ZERO, Vec::new());
         }
@@ -627,12 +643,33 @@ impl<'a> EvalContext<'a> {
                             self.eval_cell(at)
                         }
                     }
-                    _ => CellValue::Empty,
+                    _ => self.worked_out(dep.sheet, CellPos::new(rp, cp)),
                 };
                 values.push(v);
             }
         }
         RangeValue::new(rows, cols, values)
+    }
+
+    /// The last cell of a range. A range of whole lines reads the used part of
+    /// the sheet, and a table past the last line is part of it.
+    fn used_end(&self, dep: &RangeId, row: Pos<Row>, col: Pos<Col>) -> (Pos<Row>, Pos<Col>) {
+        let Some(placed) = self.placed else {
+            return (row, col);
+        };
+        let reach = placed.reach(dep.sheet, CellPos::new(row, col));
+        (
+            if dep.takes_every_row() {
+                reach.row
+            } else {
+                row
+            },
+            if dep.takes_every_col() {
+                reach.col
+            } else {
+                col
+            },
+        )
     }
 
     /// Pop two values, apply a numeric binary operation, push the result.
@@ -721,7 +758,7 @@ fn compare_values(a: &CellValue, b: &CellValue) -> Option<std::cmp::Ordering> {
     use std::cmp::Ordering;
     match (a, b) {
         (CellValue::Number(x), CellValue::Number(y)) => x.partial_cmp(y),
-        (CellValue::Text(x), CellValue::Text(y)) => Some(fold_cmp(x, y)),
+        (CellValue::Text(x), CellValue::Text(y)) => Some(text_order(x, y)),
         (CellValue::Boolean(x), CellValue::Boolean(y)) => Some(x.cmp(y)),
         (CellValue::Empty, CellValue::Empty) => Some(Ordering::Equal),
         (CellValue::Empty, CellValue::Number(y)) => 0.0f64.partial_cmp(y),

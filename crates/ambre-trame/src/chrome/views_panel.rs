@@ -12,6 +12,7 @@ use ambre_core::id::FilterView;
 use leptos::prelude::*;
 
 use super::data_panel::DataSignals;
+use super::form_actions::save_and_cancel;
 use super::panel::reach;
 use crate::message::TrameCommand;
 use crate::ui::data_tools::ViewOpen;
@@ -149,21 +150,12 @@ fn rename_view(form: RwSignal<State>, send: Callback<Msg>) -> impl IntoView {
                         send.run(msg);
                     }
                 />
-                <IconButton
-                    look=IconLook::Ghost
-                    icon=icondata::LuCheck
-                    label=ambre_commands::tr!("Save the name of the view")
-                    on_press=Callback::new(move |()| send.run(Msg::RenameSaved))
-                    class="ambre-trame-rule-act"
-                />
-                <IconButton
-                    look=IconLook::Ghost
-                    icon=icondata::LuX
-                    label=ambre_commands::tr!("Cancel")
-                    on_press=Callback::new(move |()| send.run(Msg::RenameCancelled))
-                    class="ambre-trame-rule-act"
-                />
             </div>
+            {save_and_cancel(
+                ambre_commands::tr!("Save the name of the view"),
+                Callback::new(move |()| send.run(Msg::RenameSaved)),
+                Callback::new(move |()| send.run(Msg::RenameCancelled)),
+            )}
             {move || words().map(|words| view! {
                 <p class="ambre-trame-protect-note" role="alert">{words}</p>
             })}

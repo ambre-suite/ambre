@@ -76,6 +76,7 @@ pub async fn channel_activity(
          FROM channel_documents m \
          JOIN document_members dm ON dm.document_id = m.document_id AND dm.user_id = $1 \
                                 AND NOT dm.pending \
+         JOIN documents meta ON meta.id = m.document_id AND meta.trashed_at IS NULL \
          JOIN channel_documents d ON d.channel_id = m.channel_id \
                                  AND d.kind IN ('segment', 'thread') \
          LEFT JOIN read_cursors c ON c.document_id = d.document_id AND c.user_id = $1 \

@@ -314,7 +314,7 @@ body {
 
 /* The entry of the page the menu sits on, in the accent (`CHROME-611`). */
 .ambre-menu-item[aria-current="page"] {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
@@ -950,6 +950,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     opacity: 1;
 }
 
+/* In a list of colours or emoji the bubble would make the list scroll, and the
+   edge of the list would cut it. Each of these buttons has a title. */
+.ambre-commandbar .ambre-color-popover button[title][aria-label]::after {
+    content: none;
+}
+
 /* The creation bar (`CHROME-152`, `CHROME-153`): one bar of what a page can
    add, the same in Prose, Trame and Toile. It floats centred at the bottom of
    the content cell, so a context panel on either side covers none of it. The
@@ -1120,7 +1126,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 .ambre-creation-menu[data-split] .ambre-menu-item[data-current] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-creation-menu-list[hidden] {
@@ -2269,6 +2275,36 @@ button.ambre-code-name:focus-visible {
     display: contents;
 }
 
+/* The field of the bar that asks a link or a comment, and the field of a
+   style name: the ground and the ink of a field of the panel. */
+.ambre-format-prompt,
+.ambre-prose-style-name {
+    box-sizing: border-box;
+    min-width: 0;
+    height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-small);
+}
+
+.ambre-format-prompt {
+    width: 240px;
+}
+
+.ambre-prose-style-name {
+    width: 100%;
+}
+
+.ambre-format-prompt:focus-visible,
+.ambre-prose-style-name:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: 0;
+}
+
 .ambre-prose-format-bar[data-field="closed"] > .ambre-format-bar {
     display: none;
 }
@@ -2280,6 +2316,12 @@ button.ambre-code-name:focus-visible {
 @media (min-width: 600px) {
     .ambre-prose-format-bar[data-field="closed"] > .ambre-format-bar {
         display: flex;
+    }
+
+    /* The fill and the borders of the bar over cells are no icon buttons. */
+    .ambre-prose-cell-bar > .ambre-format-bar > :not(.ambre-format-sep) {
+        display: inline-flex;
+        align-items: center;
     }
 
     .ambre-prose-format-bar > .ambre-format-bar > .ambre-format-sep {
@@ -2376,7 +2418,7 @@ button.ambre-code-name:focus-visible {
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-action[aria-pressed="true"] {
         background: var(--accent-soft);
-        color: var(--accent);
+        color: var(--accent-text);
     }
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-prose-text-bar-aa,
@@ -2466,6 +2508,71 @@ button.ambre-code-name:focus-visible {
     display: flex;
     align-items: center;
     gap: var(--space-3);
+}
+
+/* A stepper keeps its two buttons inside its box, whatever room is left. */
+.ambre-prose-picker-steppers > .ambre-stepper {
+    flex: none;
+}
+
+.ambre-prose-picker-insert {
+    box-sizing: border-box;
+    height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    cursor: pointer;
+}
+
+.ambre-prose-picker-insert:hover {
+    background: var(--surface-hover);
+}
+
+.ambre-prose-picker-insert:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
+}
+
+/* The picker under the caret. */
+.ambre-prose-table-float {
+    position: fixed;
+    z-index: 61;
+}
+
+/* A sheet on a phone, with steps a finger can press. */
+@media (max-width: 599px) {
+    .ambre-prose-table-float {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+    }
+
+    .ambre-prose-table-float > .ambre-prose-table-picker {
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-prose-table-float .ambre-stepper {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+    }
+
+    .ambre-prose-table-float .ambre-stepper > input {
+        flex: 1 1 auto;
+        text-align: center;
+    }
+
+    .ambre-prose-table-float .ambre-stepper > .ambre-stepper-step {
+        flex: none;
+        width: 44px;
+    }
+
+    .ambre-prose-table-float .ambre-prose-picker-insert {
+        height: 44px;
+    }
 }
 
 .ambre-prose-picker-bound:empty {
@@ -2933,7 +3040,14 @@ button.ambre-code-name:focus-visible {
 .murmure-entry-icon,
 .murmure-shortcut-icon,
 .murmure-i-plus,
+.murmure-i-pin,
+.murmure-i-tag,
 .murmure-i-users,
+.murmure-i-bell,
+.murmure-i-eye-off,
+.murmure-i-leave,
+.murmure-i-pencil,
+.murmure-i-trash,
 .murmure-space-tick,
 .murmure-toggle-icon,
 .murmure-i-link,
@@ -2952,6 +3066,11 @@ button.ambre-code-name:focus-visible {
 }
 
 .murmure-i-chevron { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); }
+.murmure-i-bell { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E"); }
+.murmure-i-eye-off { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.9 5.2A9.6 9.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9M6.3 6.5A16.5 16.5 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4.6-1.2M3 3l18 18'/%3E%3C/svg%3E"); }
+.murmure-i-pencil { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13 7l4 4'/%3E%3C/svg%3E"); }
+.murmure-i-leave { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4H5v16h9M10 12h11M17 8l4 4-4 4'/%3E%3C/svg%3E"); }
+.murmure-i-trash { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'/%3E%3C/svg%3E"); }
 .murmure-i-plus { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 .murmure-space-tick { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); color: var(--accent); }
 .murmure-i-megaphone { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12'/%3E%3C/svg%3E"); }
@@ -2965,6 +3084,8 @@ button.ambre-code-name:focus-visible {
 .murmure-entry-icon[data-kind="private"] { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
 .murmure-new-channel-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 .murmure-space-invite-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6'/%3E%3C/svg%3E"); }
+.murmure-i-tag { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h8l8 8-8 8-8-8zM8 8h.01'/%3E%3C/svg%3E"); }
+.murmure-i-pin { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5M9 3h6l-1 7 4 4v3H6v-3l4-4z'/%3E%3C/svg%3E"); }
 .murmure-i-users { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6'/%3E%3C/svg%3E"); }
 
 .murmure-shortcut-threads .murmure-shortcut-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v10h-7l-5 4v-4H4z'/%3E%3C/svg%3E"); }
@@ -3106,13 +3227,27 @@ button.ambre-code-name:focus-visible {
     box-shadow: var(--shadow-high);
 }
 
+/* A row at the foot of the sidebar opens its menu higher, so no act falls
+   under the edge of the window. */
+.murmure-channel-menu {
+    top: clamp(
+        var(--header-h),
+        calc(var(--menu-top) + var(--space-2)),
+        max(var(--header-h), calc(100dvh - 260px))
+    );
+}
+
 .murmure-space-grab,
 .murmure-space-menu-title {
     display: none;
 }
 
 .murmure-space-row,
+.murmure-space-people-item,
 .murmure-space-invite-item,
+.murmure-channel-act,
+.murmure-space-leave-item,
+.murmure-space-delete-item,
 .murmure-new-space-toggle {
     display: flex;
     align-items: center;
@@ -3132,11 +3267,19 @@ button.ambre-code-name:focus-visible {
 }
 
 .murmure-space-row:hover,
+.murmure-space-people-item:hover,
 .murmure-space-invite-item:hover,
 .murmure-new-space-toggle:hover,
+.murmure-channel-act:hover,
+.murmure-space-leave-item:hover,
+.murmure-space-delete-item:hover,
 .murmure-space-row:focus-visible,
+.murmure-space-people-item:focus-visible,
 .murmure-space-invite-item:focus-visible,
-.murmure-new-space-toggle:focus-visible {
+.murmure-new-space-toggle:focus-visible,
+.murmure-channel-act:focus-visible,
+.murmure-space-leave-item:focus-visible,
+.murmure-space-delete-item:focus-visible {
     background: var(--surface-2);
 }
 
@@ -3176,6 +3319,11 @@ button.ambre-code-name:focus-visible {
 
 .murmure-new-space-toggle {
     color: var(--text-dim);
+}
+
+.murmure-channel-act[data-act="delete"],
+.murmure-space-delete-item {
+    color: var(--error);
 }
 
 /* The controls of the space shown, as quiet rows of the sidebar
@@ -3437,6 +3585,18 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-body);
 }
 
+/* A list in a form reads as the fields around it. */
+.murmure-field .ambre-select-trigger {
+    justify-content: space-between;
+    width: 100%;
+    height: auto;
+    padding: var(--space-3) var(--space-5);
+    border-color: var(--border-strong);
+    background: var(--surface);
+    font-size: var(--font-body);
+    line-height: 1.4;
+}
+
 .murmure-field input:focus {
     outline: var(--focus-width) solid var(--accent);
     outline-offset: -1px;
@@ -3592,6 +3752,23 @@ button.ambre-code-name:focus-visible {
     margin: var(--space-4) calc(var(--space-4) - var(--space-5)) 0;
 }
 
+/* The control that marks everything read lies on the row of the count, past it
+   (`MURMURE-1000`). It never waits for a hover, so a phone reaches it. */
+.murmure-unread-row {
+    position: relative;
+}
+
+.murmure-unread-row:has(.murmure-mark-all) > .murmure-shortcut {
+    padding-right: calc(var(--space-4) + 32px);
+}
+
+.murmure-unread-row > .murmure-mark-all {
+    position: absolute;
+    top: 50%;
+    right: var(--space-2);
+    transform: translateY(-50%);
+}
+
 .murmure-shortcut[aria-disabled="true"] {
     cursor: default;
 }
@@ -3637,6 +3814,99 @@ button.ambre-code-name:focus-visible {
 .murmure-ready-card p {
     margin: 0;
     color: var(--text-dim);
+}
+
+/* The page in place of a channel its owner deleted (`MURMURE-981`). */
+.murmure-gone :is(.murmure-i-trash, .murmure-i-leave, .murmure-entry-icon) {
+    width: var(--space-13);
+    height: var(--space-13);
+    color: var(--text-faint);
+}
+
+.murmure-gone-back {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .murmure-gone-back {
+        display: inline-flex;
+    }
+}
+
+/* The card of a new private channel sits over the list alone: the composer
+   under it takes the first message (`MURMURE-971`). */
+.murmure-channel-ready {
+    background: none;
+    pointer-events: none;
+}
+
+.murmure-channel-ready button {
+    pointer-events: auto;
+}
+
+/* The dialog that creates a channel (`MURMURE-969`). */
+.ambre-dialog.murmure-name-direct,
+.ambre-dialog.murmure-placing,
+.ambre-dialog.murmure-create-channel {
+    width: min(92vw, 440px);
+}
+
+.murmure-new-channel {
+    display: grid;
+    gap: var(--space-6);
+}
+
+.murmure-new-channel h2,
+.murmure-new-channel p.murmure-join-note,
+.murmure-new-channel p.murmure-create-who,
+.murmure-new-channel p.murmure-create-hint {
+    margin: 0;
+}
+
+.murmure-new-channel .ambre-segments button {
+    flex: 1 1 0;
+    justify-content: center;
+}
+
+.murmure-new-channel .murmure-field[data-refused="true"] input {
+    border-color: var(--error);
+    background: color-mix(in srgb, var(--error) 6%, var(--surface));
+}
+
+.murmure-new-channel p.murmure-join-note {
+    margin-top: calc(-1 * var(--space-4));
+}
+
+.murmure-create-who {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.murmure-create-who .murmure-entry-icon {
+    flex: none;
+    margin-top: 3px;
+}
+
+.murmure-create-who b {
+    color: var(--text);
+}
+
+.murmure-create-hint {
+    font-size: var(--font-small);
+}
+
+.murmure-new-channel .murmure-new-channel-cancel {
+    background: transparent;
+    color: var(--text);
+}
+
+.murmure-new-channel .ambre-btn-primary:disabled {
+    opacity: 0.45;
+    cursor: default;
 }
 
 .murmure-ready-acts {
@@ -3733,44 +4003,6 @@ button.ambre-code-name:focus-visible {
     }
 }
 
-/* The form of a `+` under its head, and the invite form under the switcher
-   (MURMURE-848). */
-.murmure-section-new-channel,
-.murmure-switch-invite {
-    display: flex;
-    gap: var(--space-2);
-    margin: var(--space-2) var(--space-4);
-}
-
-.murmure-section-new-channel input,
-.murmure-switch-invite input {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-}
-
-.murmure-section-new-channel input:focus,
-.murmure-switch-invite input:focus {
-    outline: none;
-    border-color: var(--accent);
-}
-
-.murmure-section-new-channel button[type="submit"],
-.murmure-switch-invite button[type="submit"] {
-    padding: var(--space-2) var(--space-6);
-    border: 0;
-    border-radius: var(--radius);
-    background: var(--accent);
-    color: var(--on-accent);
-    font: inherit;
-    cursor: pointer;
-}
-
 .murmure-section-title {
     display: flex;
     align-items: center;
@@ -3829,6 +4061,7 @@ button.ambre-code-name:focus-visible {
 
 .murmure-section ul {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1px;
     margin: 0;
     padding: 0;
@@ -3869,6 +4102,27 @@ button.ambre-code-name:focus-visible {
 /* A muted channel takes the faint ink, unless the user reads it (`MURMURE-917`). */
 .murmure-entry[data-muted="true"]:not([aria-current="page"]) {
     color: var(--text-faint);
+}
+
+/* A hidden channel takes the faint ink too, and leaves room for the button
+   that shows it again (`MURMURE-982`, `MURMURE-983`). */
+.murmure-section[data-group="hidden"] li {
+    position: relative;
+}
+
+.murmure-section[data-group="hidden"] .murmure-entry {
+    padding-right: calc(var(--space-4) + 28px);
+}
+
+.murmure-section[data-group="hidden"] .murmure-entry:not([aria-current="page"]) {
+    color: var(--text-faint);
+}
+
+.murmure-section li > .murmure-entry-show {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    translate: 0 -50%;
 }
 
 .murmure-entry[aria-current="page"] {
@@ -4042,6 +4296,9 @@ button.ambre-code-name:focus-visible {
     }
 
     .murmure-space-row,
+    .murmure-channel-act,
+    .murmure-space-leave-item,
+    .murmure-space-delete-item,
     .murmure-new-space-toggle {
         gap: var(--space-6);
         min-height: 52px;
@@ -4107,6 +4364,7 @@ button.ambre-code-name:focus-visible {
         font-size: var(--font-subheading);
     }
 
+    .murmure-field .ambre-select-trigger,
     .murmure-field input {
         padding: var(--space-5) var(--space-6);
         border-radius: var(--radius-lg);
@@ -4153,9 +4411,36 @@ button.ambre-code-name:focus-visible {
     color: var(--text);
 }
 
-.murmure-channel-hash {
+/* The name of a channel opens its menu (`MURMURE-979`). */
+.murmure-channel-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.murmure-channel-menu-toggle:hover,
+.murmure-channel-menu-toggle[aria-expanded="true"] {
+    background: var(--surface-2);
+}
+
+/* A name longer than its room ends on an ellipsis, before the chevron. */
+.murmure-channel-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.murmure-channel-menu-toggle .murmure-i-chevron {
+    flex: none;
     color: var(--text-faint);
-    font-weight: 500;
 }
 
 .murmure-channel-topic {
@@ -4262,6 +4547,38 @@ button.ambre-code-name:focus-visible {
     color: var(--text);
 }
 
+/* The line in the place of the composer, in a direct message everybody else
+   left (`MURMURE-990`). The list ends over it: the page measures it. */
+.murmure-alone {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    padding: var(--space-6) max(var(--composer-side), var(--space-6));
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.murmure-alone p {
+    flex: 1 1 180px;
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+/* The mark of such a direct message, beside its name. */
+.murmure-left {
+    flex: none;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    font-weight: 400;
+}
+
 /* A send the storage cap refused (MURMURE-863). Send reads Retry, on the
    danger colour; the word shows only then. */
 .murmure-retry {
@@ -4340,6 +4657,15 @@ button.ambre-code-name:focus-visible {
     display: none;
 }
 
+/* The menu of the name holds the mute, the hide and the pins, so a phone
+   leaves the width to the name (`MURMURE-785`). A direct message has no pins
+   in its menu, and an open list keeps its control: both keep it. */
+.murmure-channel-header :is(.murmure-mute-toggle, .murmure-hide-toggle),
+.murmure-channel-header:has(.murmure-channel-title > .murmure-entry-icon)
+    .murmure-pins-control:not(:has([aria-pressed="true"])) {
+    display: none;
+}
+
 @media (max-width: 599px) {
     .ambre-commandbar:has(> .murmure-channel-header) {
         padding: 0 var(--space-3);
@@ -4392,8 +4718,13 @@ button.ambre-code-name:focus-visible {
         display: flex;
     }
 
-    .murmure-channel-header .murmure-search-toggle {
+    .murmure-channel-header :is(.murmure-search-toggle, .murmure-mute-toggle, .murmure-hide-toggle) {
         display: inline-grid;
+    }
+
+    .murmure-channel-header:has(.murmure-channel-title > .murmure-entry-icon)
+        .murmure-pins-control:not(:has([aria-pressed="true"])) {
+        display: inline-flex;
     }
 
     .murmure-channel-header .murmure-call-join-word {
@@ -4608,7 +4939,7 @@ button.ambre-code-name:focus-visible {
 
     .murmure-call-pill .ambre-icon-button.murmure-call-fill[aria-pressed="true"] {
         background: var(--accent-soft);
-        color: var(--accent);
+        color: var(--accent-text);
     }
 }
 
@@ -4834,7 +5165,7 @@ button.ambre-code-name:focus-visible {
     align-items: center;
     gap: var(--space-2);
     border-bottom: 1px solid var(--border);
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 .murmure-mention-hint {
@@ -4852,6 +5183,57 @@ button.ambre-code-name:focus-visible {
 .ambre-commandbar:has(.murmure-search) {
     position: relative;
     flex-wrap: wrap;
+}
+
+/* The link of the last invite (`SYNC-245`), on a line of its own under the
+   controls of the channel. It pushes the list down, so it covers no message
+   and no list the bar opens. */
+.ambre-commandbar:has(.murmure-invite-link) {
+    flex-wrap: wrap;
+}
+
+/* The bar wraps before the link alone, so the header asks for no width. */
+.ambre-commandbar:has(.murmure-invite-link) > .murmure-channel-header {
+    flex-basis: 0;
+}
+
+.murmure-invite-link {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+    font-size: var(--font-small);
+}
+
+.murmure-invite-link .ambre-share-link {
+    display: contents;
+}
+
+.ambre-share-link-label {
+    display: grid;
+    flex: 1 1 100%;
+    gap: var(--space-2);
+}
+
+.ambre-share-link-input {
+    min-width: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.ambre-share-link-outcome {
+    flex: 1 1 0;
+    color: var(--text-dim);
 }
 
 .murmure-search {
@@ -4947,6 +5329,137 @@ button.ambre-code-name:focus-visible {
     overflow-y: auto;
 }
 
+/* The pinned messages of the channel, in the column of the thread
+   (`MURMURE-345`), and their count on the pin of the header (`MURMURE-781`). */
+.murmure-pins-control {
+    position: relative;
+    display: inline-flex;
+}
+
+.murmure-pins-count {
+    position: absolute;
+    right: 3px;
+    bottom: 1px;
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    font-weight: 700;
+    line-height: 1.2;
+    pointer-events: none;
+}
+
+.murmure-channel-act small {
+    margin-inline-start: auto;
+    color: var(--text-faint);
+    font-size: var(--font-small);
+}
+
+.murmure-pins {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.murmure-pins ul {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-5);
+    overflow-y: auto;
+    list-style: none;
+}
+
+.murmure-pinned {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.murmure-pin-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text-faint);
+    font-size: var(--font-small);
+}
+
+.murmure-pin-head b {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.murmure-pin-head > span:last-child {
+    flex: none;
+}
+
+/* A long message shows its start: its place in the channel shows it whole. */
+.murmure-pin-text {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 8;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.murmure-pin-acts {
+    display: flex;
+    gap: var(--space-6);
+}
+
+.murmure-pin-show,
+.murmure-pin-unpin {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: var(--font-small);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.murmure-pin-unpin {
+    color: var(--text-dim);
+}
+
+.murmure-pin-show:hover,
+.murmure-pin-unpin:hover {
+    text-decoration: underline;
+}
+
+.murmure-pins-empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    max-width: 300px;
+    margin: auto;
+    padding: var(--space-6);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    text-align: center;
+}
+
+.murmure-pins-empty b {
+    color: var(--text);
+    font-size: var(--font-body);
+}
+
+.murmure-pins-empty > span:first-child {
+    width: 26px;
+    height: 26px;
+    color: var(--text-faint);
+}
+
 .murmure-emoji-pick {
     font-size: var(--font-display);
     line-height: 1;
@@ -4962,12 +5475,25 @@ button.ambre-code-name:focus-visible {
 .murmure-members {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-2) 0;
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
 }
 
 .murmure-members-filter {
     margin: 0 var(--space-4);
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-small);
+}
+
+.murmure-members-filter:focus {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: -1px;
+    border-color: transparent;
 }
 
 .murmure-members ul {
@@ -5004,6 +5530,124 @@ button.ambre-code-name:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.murmure-member-who {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.murmure-member-who small {
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+}
+
+.murmure-member-role {
+    flex: none;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.murmure-member-doubt {
+    flex: none;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--error);
+    border-radius: var(--radius-sm);
+    color: var(--error);
+    font-size: var(--font-xs);
+    font-weight: 600;
+}
+
+.murmure-members > .ambre-segments {
+    margin: 0 var(--space-4);
+}
+
+.murmure-members > .ambre-segments button {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.murmure-members > .ambre-segments button > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The sentence that says who reads the channel (`MURMURE-976`). */
+.murmure-members-claim {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    margin: 0 var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    line-height: 1.5;
+}
+
+.murmure-members-claim b {
+    color: var(--text);
+}
+
+.murmure-members-claim > span:first-child {
+    margin-top: 2px;
+}
+
+.murmure-members-claim[data-tone="warning"] {
+    background: color-mix(in srgb, var(--error) 8%, var(--surface));
+}
+
+.murmure-members-claim[data-tone="warning"] > span:first-child {
+    color: var(--error);
+}
+
+.murmure-members .murmure-members-unproven {
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border);
+}
+
+.murmure-members-invite,
+.murmure-members-retry {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-3);
+    margin: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-6);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.murmure-members-invite:hover,
+.murmure-members-retry:hover {
+    background: var(--surface-2);
+}
+
+.murmure-members-failed {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-10) var(--space-4);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    text-align: center;
+}
+
+.murmure-members-failed b {
+    color: var(--text);
+    font-size: var(--font-body);
+}
+
+.murmure-members-failed .murmure-members-retry {
+    align-self: center;
 }
 
 /* Online is a filled dot, offline a hollow ring, and a member in the channel
@@ -5363,9 +6007,7 @@ button.ambre-code-name:focus-visible {
     color: var(--text-faint);
     font-size: var(--font-xs);
     font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .ambre-ctx-title {
@@ -5521,13 +6163,15 @@ button.ambre-code-name:focus-visible {
     overflow-wrap: anywhere;
 }
 
-.ambre-trame-pattern-row {
+.ambre-trame-pattern-row,
+.ambre-trame-form-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
 }
 
-.ambre-trame-pattern-row button {
+.ambre-trame-pattern-row button,
+.ambre-trame-form-actions button {
     padding: var(--space-2) var(--space-3);
     font-family: inherit;
     font-size: var(--font-small);
@@ -5665,6 +6309,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-trame-protect-note,
 .ambre-trame-pattern-row,
+.ambre-trame-form-actions,
 .ambre-trame-protect-add,
 .ambre-trame-protect-who {
     grid-column: 1 / -1;
@@ -5708,6 +6353,56 @@ button.ambre-code-name:focus-visible {
 }
 
 
+/* The pivot table section: each area under its title, each entry in its own
+   frame, and the texts of what stops the table (`PIVOT-022`). */
+.ambre-trame-pivot {
+    gap: var(--space-3);
+}
+
+.ambre-trame-pivot-area {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-trame-pivot-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.ambre-trame-pivot-warn {
+    margin: 0;
+    padding: 0 0 0 var(--space-4);
+    border-left: 3px solid var(--accent);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    white-space: normal;
+}
+
+/* A column of many labels scrolls in its own frame. */
+.ambre-trame-pivot-labels {
+    display: grid;
+    gap: var(--space-2);
+    max-height: 14rem;
+    overflow-y: auto;
+}
+
+.ambre-trame-pivot-ends {
+    display: flex;
+    gap: var(--space-3);
+}
+
+.ambre-trame-pivot button.ambre-btn-primary,
+.ambre-trame-pivot button.ambre-btn-secondary {
+    padding: var(--space-2) var(--space-5);
+    font-family: inherit;
+    font-size: var(--font-small);
+}
+
 /* The eight kinds of a chart, in two rows of four over both columns
    (`TRAME-UI-332`). */
 .ambre-trame-kinds {
@@ -5730,7 +6425,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-chart-bar .ambre-segments > .ambre-icon-button[aria-checked="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
     box-shadow: none;
 }
 
@@ -5756,28 +6451,24 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-kit-label {
+    min-width: 0;
     color: var(--text-dim);
     font-size: var(--font-ui);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
 }
 
 /* A field that takes its value from elsewhere, such as the parent of a
    style: the name of the giver under the label, and the control in the
-   faint ink until the user sets it (`PROSE-STYLE-017`). */
+   dim ink until the user sets it (`PROSE-STYLE-017`). */
 .ambre-kit-from {
     display: block;
     font-size: var(--font-xs);
     color: var(--text-faint);
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
-.ambre-kit-field[data-inherited] > .ambre-kit-control {
-    opacity: 0.7;
-}
-.ambre-kit-field[data-inherited] > .ambre-kit-control:focus-within {
-    opacity: 1;
+.ambre-kit-field[data-inherited] .ambre-stepper:not(:focus-within) > *,
+.ambre-kit-field[data-inherited] .ambre-select-trigger:not(:focus-visible),
+.ambre-kit-field[data-inherited] .ambre-icon-button:not([aria-pressed="true"], [aria-checked="true"], :focus-visible, :hover) {
+    color: var(--text-dim);
 }
 
 /* A row with no label starts in the control column, under the controls of
@@ -5895,11 +6586,11 @@ button.ambre-code-name:focus-visible {
 .ambre-kit-command[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-kit-command[aria-pressed="true"] svg {
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* ---- The button system of the context panel (`ambre-chrome::actions`) ---
@@ -6263,7 +6954,7 @@ button.ambre-code-name:focus-visible {
 .ambre-icon-button[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-icon-button[data-look="ghost"][aria-pressed="true"] {
@@ -6303,7 +6994,7 @@ button.ambre-code-name:focus-visible {
 .ambre-selbar .ambre-icon-button[aria-pressed="true"] {
     border-color: transparent;
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* The labelled entry that leads the bar right after a paste
@@ -6462,7 +7153,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-select-option[aria-selected="true"] {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
@@ -6556,7 +7247,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-ctx-section-body .ambre-segments > button[aria-checked="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
     box-shadow: none;
 }
 
@@ -6642,7 +7333,7 @@ button.ambre-code-name:focus-visible {
 .ambre-prose-chips .ambre-segments > button[aria-checked="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
     box-shadow: none;
 }
 
@@ -7065,7 +7756,7 @@ button.ambre-code-name:focus-visible {
 .ambre-ctx-section-body .ambre-kit-control > button[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* A list among visual values keeps its preview and its arrow side by side
@@ -7678,7 +8369,7 @@ button.ambre-code-name:focus-visible {
 .statusbar-mode .ambre-icon-button.ambre-mode-chip[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* The app-agnostic <Tabs> slot, below the canvas and above the status bar.
@@ -7964,7 +8655,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .statusbar-zoom-item.selected {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
@@ -8140,6 +8831,18 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
+/* On a phone the list stands under its label and takes the whole width. */
+@media (max-width: 599px) {
+    .ambre-options-fields {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-2);
+    }
+
+    .ambre-options-field + .ambre-options-field > .ambre-options-label {
+        margin-top: var(--space-4);
+    }
+}
+
 /* About dialog: large amber photo backdrop with white text. The image fills
    the whole dialog so it reads as a hero; the text sits on its own solid dark
    panel at the bottom so it stays legible regardless of the busy image area
@@ -8192,35 +8895,69 @@ button.ambre-code-name:focus-visible {
     backdrop-filter: blur(2px);
 }
 
-/* Share dialog: a member list above an invite form. */
+/* The dialog that shares a document and names the people of a space: the
+   invite form, its link, then one row per member (`SYNC-409`). */
 .ambre-dialog.ambre-share {
-    width: min(92vw, 520px);
-    max-width: min(92vw, 520px);
+    width: min(92vw, 600px);
+    max-width: min(92vw, 600px);
+}
+
+.ambre-share-panel {
+    display: grid;
+    gap: var(--space-6);
+}
+
+.ambre-share-panel h2,
+.ambre-share-panel p {
+    margin: 0;
+}
+
+.ambre-share-panel h2 {
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .ambre-share-members {
     list-style: none;
-    margin: 0 0 var(--space-8);
+    margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    display: grid;
     max-height: 320px;
     overflow-y: auto;
 }
 
 .ambre-share-members li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content auto;
+    display: flex;
     align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    gap: var(--space-5);
+    min-height: 40px;
+    padding: var(--space-3) 0;
+}
+
+.ambre-share-members .ambre-avatar {
+    flex: none;
+}
+
+/* Its disabled state reaches the role list; it draws nothing itself. */
+.ambre-share-role {
+    display: contents;
+}
+
+.ambre-share-panel .ambre-select {
+    flex: none;
+}
+
+.ambre-share-member-who {
+    display: grid;
+    flex: 1;
+    min-width: 0;
 }
 
 .ambre-share-member-name {
-    font-weight: 500;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .ambre-share-member-standing {
@@ -8231,49 +8968,102 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-share-member-email {
-    grid-column: 1;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    overflow-wrap: anywhere;
+}
+
+.ambre-share-member-role,
+.ambre-share-panel p.ambre-share-note {
     color: var(--text-dim);
     font-size: var(--font-small);
 }
 
 .ambre-share-input {
-    appearance: none;
+    min-height: var(--control-lg);
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
     font: inherit;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-md);
 }
 
-.ambre-share-revoke {
+.ambre-share-revoke,
+.ambre-share-leave,
+.ambre-share-retry {
     appearance: none;
+    min-height: var(--control-lg);
     border: 1px solid var(--border);
     background: transparent;
     color: var(--error);
     font: inherit;
-    padding: var(--space-3) var(--space-5);
-    border-radius: var(--radius);
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-md);
     cursor: pointer;
 }
 
+.ambre-share-retry {
+    color: var(--text);
+}
+
+.ambre-share-panel :disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
 .ambre-share-invite {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content auto;
-    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
     gap: var(--space-4);
-    margin-bottom: var(--space-8);
+}
+
+.ambre-share-field {
+    display: grid;
+    flex: 1 1 200px;
+    gap: var(--space-2);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-share-field .ambre-share-input {
+    width: 100%;
+    font-size: var(--font-body);
+}
+
+.ambre-share-field[data-refused="true"] .ambre-share-input {
+    border-color: var(--error);
 }
 
 .ambre-share-invite > button {
     appearance: none;
-    border: 1px solid var(--border);
+    min-height: var(--control-lg);
+    border: 0;
     background: var(--accent);
     color: var(--on-accent);
     font: inherit;
-    padding: var(--space-3) var(--space-7);
+    font-weight: 600;
+    padding: 0 var(--space-7);
     border-radius: var(--radius-md);
     cursor: pointer;
+}
+
+.ambre-share-panel p.ambre-share-trouble {
+    color: var(--error);
+    font-size: var(--font-small);
+}
+
+.ambre-share-failed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+}
+
+.ambre-share-panel .ambre-dialog-actions button {
+    background: transparent;
+    color: var(--text);
 }
 
 /* Passphrase prompt of a sealed `.ambre` file (ambre-spec-docfile.md
@@ -8539,11 +9329,11 @@ button.ambre-code-name:focus-visible {
    (TOILE-UI-560). */
 .ambre-ctx-item[aria-checked="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-ctx-item[aria-checked="true"]:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
+    background: color-mix(in srgb, var(--accent) 8%, var(--accent-soft));
 }
 
 /* A spelling suggestion reads bold, apart from the verbs (`PROSE-UI-464`). */
@@ -10512,6 +11302,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-confirm-dialog h3 {
+    margin-top: 0;
     font-size: var(--font-heading);
     font-weight: 600;
     margin-bottom: var(--space-6);
@@ -10526,8 +11317,60 @@ button.ambre-code-name:focus-visible {
 
 .ambre-confirm-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-4);
+}
+
+.ambre-confirm-actions button {
+    font-family: inherit;
+    white-space: nowrap;
+}
+
+/* The members who can own a place next, one per row (`SYNC-418`). */
+.ambre-heirs {
+    display: grid;
+    gap: var(--space-3);
+    max-height: 40vh;
+    margin-bottom: var(--space-8);
+    overflow-y: auto;
+}
+
+.ambre-heir {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.ambre-heir:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.ambre-heir input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.ambre-heir-name {
+    flex: 1;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.ambre-heir-role {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-confirm-dialog p.ambre-share-trouble {
+    color: var(--error);
 }
 
 .ambre-btn-secondary {
@@ -11412,7 +12255,7 @@ button.ambre-code-name:focus-visible {
     min-height: 28px;
     padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
     border-bottom: 1px solid var(--accent);
     font-family: var(--font-sans);
     font-size: var(--font-ui);
@@ -11543,7 +12386,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-trame-list-item[aria-checked="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-trame-list-mark {
@@ -11850,7 +12693,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-color-popover .reset[aria-pressed="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-color-popover .reset-swatch {
@@ -12587,7 +13430,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-palette-home[data-home="context-panel"] {
-    color: var(--accent);
+    color: var(--home-context-panel);
 }
 
 .ambre-palette-home[data-home="creation-bar"] {
@@ -12834,10 +13677,6 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-color-popover.toile-emoji-popover {
     width: max-content;
-}
-/* The hint of the bar would make the list scroll. Each emoji has a title. */
-.ambre-color-popover.toile-emoji-popover .toile-emoji[title]::after {
-    content: none;
 }
 .ambre-color-popover.toile-combine-popover {
     width: max-content;
@@ -14184,8 +15023,9 @@ button.ambre-code-name:focus-visible {
    row, an icon button of the frame. A direct level takes the accent; a style name is a quiet button that
    opens the style. */
 .ambre-prose-source {
+    grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(64px, auto) 1fr auto auto;
+    grid-template-columns: minmax(64px, auto) auto minmax(min-content, 1fr) auto;
     gap: var(--space-1) var(--space-4);
     align-items: center;
     font-size: var(--font-small);
@@ -14198,9 +15038,6 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-prose-source-value {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 .ambre-prose-source-level {
     font: inherit;
@@ -14209,7 +15046,6 @@ button.ambre-code-name:focus-visible {
     background: none;
     border: 0;
     padding: 0;
-    white-space: nowrap;
     text-align: left;
 }
 button.ambre-prose-source-level {

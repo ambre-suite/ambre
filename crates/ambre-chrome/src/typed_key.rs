@@ -9,6 +9,8 @@
 // field forgets the check.
 // ============================================================================
 
+use wasm_bindgen::JsCast;
+
 /// The code every browser gives a key an input method took. Safari ends the
 /// composition before it sends the key, and this code alone marks it.
 const INPUT_METHOD_CODE: u32 = 229;
@@ -30,5 +32,24 @@ pub fn typed_key(ev: &web_sys::KeyboardEvent) -> String {
         "Process".to_owned()
     } else {
         ev.key()
+    }
+}
+
+/// Sends the form of a field on Enter, at once.
+///
+/// The browser sends a form on Enter only when its submit button is not
+/// disabled. The page draws that button a moment after the text, so an Enter
+/// that follows the last letter closely would do nothing. The submit handler
+/// of the form decides whether its text can leave.
+pub fn enter_submits(ev: &web_sys::KeyboardEvent) {
+    if typed_key(ev) != "Enter" {
+        return;
+    }
+    let field = ev
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok());
+    if let Some(form) = field.and_then(|field| field.form()) {
+        ev.prevent_default();
+        let _ = form.request_submit();
     }
 }

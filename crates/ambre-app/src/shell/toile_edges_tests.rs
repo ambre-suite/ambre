@@ -68,6 +68,39 @@ async fn the_bar_and_its_lists_stay_inside_the_window() {
     }
 }
 
+/// `TOILE-UI-598`: a page lays out in another face until its own is loaded. A
+/// list of the bar holds its texts in a wider one too, in both languages.
+#[wasm_bindgen_test]
+async fn a_list_of_the_bar_has_room_for_a_wider_face() {
+    let _styled = Styled::whole(Width::Desktop).await;
+    let page = super::page::document();
+    let wide = page.create_element("style").unwrap();
+    // DejaVu Sans draws a digit 0.06 em wider than the face of the test.
+    wide.set_text_content(Some("*, ::after { letter-spacing: 0.06em !important; }"));
+    page.head().unwrap().append_child(&wide).unwrap();
+    let (mut opened, mut cut) = (0, Vec::new());
+    for locale in ambre_chrome::commands::Locale::ALL {
+        ambre_chrome::set_language(locale);
+        let mut page = Page::open().await;
+        page.select_shapes(&[0]).await;
+        for button in all(&format!("{BAR} .ambre-color > button")) {
+            button.click();
+            page.settle().await;
+            let open = el(&format!("{BAR} .ambre-color-popover"));
+            opened += 1;
+            if open.scroll_width() > open.client_width() {
+                cut.push((locale, button.get_attribute("aria-label")));
+            }
+            button.click();
+            page.settle().await;
+        }
+    }
+    wide.remove();
+    ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+    assert_eq!(opened, 6, "the lists of three buttons, twice");
+    assert!(cut.is_empty(), "{cut:?}");
+}
+
 /// `TOILE-UI-602`: a press on another shape moves the bar, and keeps its
 /// buttons and those of the panel in the page.
 #[wasm_bindgen_test]

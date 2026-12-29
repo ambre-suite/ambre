@@ -41,6 +41,7 @@ pub fn local(failure: &LocalFailure) -> String {
         LocalFailure::AlreadyMember => tr!("they are already a member of the channel").to_owned(),
         LocalFailure::NoticeFailed => tr!("the notice of the new member did not write").to_owned(),
         LocalFailure::NameRefused => tr!("the name could not be changed").to_owned(),
+        LocalFailure::PlacingRefused => tr!("the topic and the category could not be changed").to_owned(),
         LocalFailure::LogUnsettled => tr!("the members of the channel are being checked").to_owned(),
         LocalFailure::EditRefused => tr!("the relay refused an edit of this copy").to_owned(),
         LocalFailure::Crypto => tr!("a key operation failed").to_owned(),

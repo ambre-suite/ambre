@@ -123,6 +123,7 @@ fn a_scroll_keeps_the_active_cell_and_the_selection() {
         corner: CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(3)),
         extra: Vec::new(),
         kind: SelKind::Cells,
+        ..Selection::default()
     };
     let before = state.selection.clone();
     assert!(state.scroll_by(Delta::<Row>::new(500), Delta::<Col>::new(40)));

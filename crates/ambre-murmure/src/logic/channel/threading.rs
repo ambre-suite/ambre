@@ -59,18 +59,32 @@ impl Pending {
     }
 }
 
-/// A reply on a copy whose root lies in no held segment. The channel loads
-/// its older segments, one at a time, down to the one the thread names.
+/// A message to reach that no held segment holds: the root of a copy, or the
+/// message a link names. The channel loads its older segments, one at a time,
+/// down to the one that holds it.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Seek {
-    /// The thread document the copy names.
-    pub(super) thread: Id<Document>,
-    /// The segment its header names, once its probe is read.
+    /// What the seek looks for.
+    pub(super) sought: Sought,
+    /// The segment to load down to. A thread's is the one its header names,
+    /// once its probe is read.
     pub(super) target: Option<Id<Segment>>,
     /// The older segment the seek last asked for.
     pub(super) asked: Option<Id<Segment>>,
     /// Whether its probe failed, or named no listed segment.
     pub(super) trail: Trail,
+}
+
+/// What a seek looks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Sought {
+    /// The root of this thread, which a copy names.
+    Root(Id<Document>),
+    /// The message a link names.
+    Message(Id<Segment>, Id<Message>),
+    /// The start of the history, in place of a message older than it
+    /// (`MURMURE-414`).
+    Start(Id<Segment>, Id<Message>),
 }
 
 ambre_core::define_flag! {
@@ -101,6 +115,19 @@ pub enum SeekStep {
     /// segment down to the one the header names holds it. The seek ends,
     /// and nothing opens.
     Lost { thread: Id<Document> },
+    /// A held segment holds the message a link names.
+    Reached {
+        segment: Id<Segment>,
+        message: Id<Message>,
+    },
+    /// The message a link names cannot be reached. `start` is the first
+    /// message of the history when the message is older than it, `None` when
+    /// the channel could not load it.
+    Missed {
+        segment: Id<Segment>,
+        message: Id<Message>,
+        start: Option<(Id<Segment>, Id<Message>)>,
+    },
 }
 
 /// The document a reply writes.

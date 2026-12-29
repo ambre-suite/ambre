@@ -1255,7 +1255,8 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::InsertPageNumber { .. } => Covered::InsertPageNumber,
         C::SetBandAlign { .. } => Covered::SetBandAlign,
         C::StampModified { .. } => Covered::StampModified,
-        C::SetDocumentLocale { .. } => Covered::SetDocumentLocale,
+        // The seed of a new document writes the same register.
+        C::SetDocumentLocale { .. } | C::SeedDocumentLocale { .. } => Covered::SetDocumentLocale,
         C::SetPageFormat { .. } => Covered::SetPageFormat,
         C::ClearSelectionMarks { .. } => Covered::ClearSelectionMarks,
         C::MarkSelection { .. } => Covered::MarkSelection,

@@ -3,13 +3,13 @@
 use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
 use super::held::{Created, Held};
 use super::records::{listed_from, live_segments, segment_entries};
-use super::{amending, closing, finalizing, folding, pinning, sweeping, threading};
+use super::{amending, closing, finalizing, folding, pin_reading, pinning, sweeping, threading};
 use crate::logic::delta::{self, Arrival, LeftOut, Refusal, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind};
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::Sequence;
 use crate::logic::session::Session;
-use crate::message::{MurmureEvent, Unreadable};
+use crate::message::{ChannelPlacing, MurmureEvent, Unreadable};
 use ambre_bus::{ActivitySummary, Authored, Instant, Messages};
 use ambre_core::Count;
 use ambre_core::id::{Channel, Document, Id, Message, Meta, Segment};
@@ -171,6 +171,9 @@ pub struct ChannelState {
     /// The read of the threads a removal names, while it runs
     /// (`SYNC-321`).
     pub(super) sweep: Option<sweeping::Sweep>,
+    /// The pinned messages of the segments the channel does not hold
+    /// (`MURMURE-345`).
+    pub(super) pin_reads: pin_reading::PinReads,
 }
 
 impl ChannelState {
@@ -359,6 +362,7 @@ impl ChannelState {
             cut: HashMap::new(),
             told_order: RefCell::default(),
             sweep: None,
+            pin_reads: pin_reading::PinReads::default(),
         }
     }
 
@@ -568,6 +572,57 @@ impl ChannelState {
         })
     }
 
+    /// The topic of a private channel and its category, as its `meta` holds
+    /// them (`MURMURE-967`). A public channel reads none here: its catalogue
+    /// entry holds both. So does a value no build wrote.
+    pub fn placing(&self) -> ChannelPlacing {
+        let channel = crate::logic::document::schema::channel(&self.meta.doc);
+        ChannelPlacing {
+            topic: schema::string(&channel, ChannelKey::Topic).and_then(|text| {
+                ambre_core::Validated::<ambre_bus::ChannelTopic>::parse(text).ok()
+            }),
+            category: schema::string(&channel, ChannelKey::Category)
+                .and_then(|id| Id::<ambre_core::id::Category>::parse_str(&id).ok()),
+        }
+    }
+
+    /// Give a private channel its topic and its category, and return the delta
+    /// of its `meta` (`MURMURE-967`). What `placing` leaves out is cleared.
+    ///
+    /// # Errors
+    /// [`MurmureError::NotPrivate`] for any other channel: a public one is
+    /// placed in the catalogue, and a direct message has no space.
+    /// [`MurmureError::Crdt`] when Loro refuses a write or the export.
+    /// [`MurmureError::NoSession`] before the PeerID of `meta` landed.
+    pub fn place_private(
+        &mut self,
+        placing: &ChannelPlacing,
+    ) -> Result<Payload<DeltaBytes>, MurmureError> {
+        if self.channel_type() != Some(ChannelType::Private) {
+            return Err(MurmureError::NotPrivate(self.channel_id));
+        }
+        self.write_placing(placing)
+    }
+
+    /// [`place_private`](Self::place_private), whatever the channel is.
+    pub(in crate::logic) fn write_placing(
+        &mut self,
+        placing: &ChannelPlacing,
+    ) -> Result<Payload<DeltaBytes>, MurmureError> {
+        let (doc, session) = self.meta.session()?;
+        let channel = crate::logic::document::schema::channel(doc);
+        let topic = placing.topic.as_ref().map(|t| t.as_str().to_owned());
+        let category = placing.category.map(|id| id.to_string());
+        for (key, value) in [(ChannelKey::Topic, topic), (ChannelKey::Category, category)] {
+            match value {
+                Some(value) => channel.insert(key, value)?,
+                None if channel.get(key).is_some() => channel.delete(key)?,
+                None => {}
+            }
+        }
+        session.export(doc)
+    }
+
     /// Every operation of one held document, as one Loro update.
     ///
     /// # Errors
@@ -625,7 +680,7 @@ impl ChannelState {
     pub fn holds(&self, document_id: Id<Document>) -> bool {
         self.doc(document_id).is_some()
             || self.is_pending(document_id)
-            || self.is_swept(document_id)
+            || self.is_read_alone(document_id)
     }
 
     /// Every document the channel holds or is loading, so a close can end
@@ -637,6 +692,7 @@ impl ChannelState {
             .chain(self.pending.keys().map(Id::<Segment>::document_id))
             .chain(self.amendments_pending.keys().copied())
             .chain(self.threads_pending.keys().copied())
+            .chain(self.pin_reads.reading.as_ref().map(|r| r.document_id))
             .collect()
     }
 

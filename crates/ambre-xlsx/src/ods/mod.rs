@@ -15,6 +15,8 @@ mod formula;
 mod frames;
 /// The number styles.
 mod number;
+/// The pivot tables, read and written.
+mod pivot;
 /// The reader of an `.ods` package.
 mod read;
 /// The cell styles.

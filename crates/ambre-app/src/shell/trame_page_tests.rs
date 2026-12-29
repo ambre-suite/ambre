@@ -66,6 +66,8 @@ pub(super) struct Page {
     /// What the last frame drew on the canvas.
     drawn: String,
     pub(super) trame: ambre_trame::ui::TrameSignals,
+    /// The state of the dialog of the members.
+    pub(super) people: RwSignal<crate::people_form_state::State>,
 }
 
 impl Drop for Page {
@@ -184,6 +186,7 @@ impl Page {
             idle: 0,
             drawn: String::new(),
             trame,
+            people: shell.people(),
         };
         let whole = page.state.whole_state();
         page.answer(whole);

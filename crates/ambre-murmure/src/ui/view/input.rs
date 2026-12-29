@@ -41,6 +41,12 @@ impl MurmureView {
         if self.busy() {
             return Consumed::Yes;
         }
+        if !matches!(
+            ev,
+            InputEvent::PointerMove { .. } | InputEvent::PointerUp { .. }
+        ) {
+            self.leave_linked();
+        }
         // A new tile under the pointer shows its pin button instead (`MURMURE-668`).
         if let InputEvent::PointerMove { at } = *ev {
             let at = Some(on_screen(at));

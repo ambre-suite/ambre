@@ -5,7 +5,7 @@ use super::*;
 use crate::message::Selected;
 use ambre_commands::SelectionMode;
 use ambre_core::index::{Delta, Pos};
-use ambre_core::{Point, Px, View};
+use ambre_core::{Point, Px, StepDirection, View};
 
 impl TrameView {
     /// Move the active cell by `dr` rows and `dc` columns. With `extend`
@@ -15,12 +15,53 @@ impl TrameView {
         self.apply_cursor_move(mv);
     }
 
+    /// Go to the next cell of the row, or back with `Backward`, and keep the
+    /// run of `Tab` (`TRAME-UI-384`).
+    pub(super) fn step_tab(&mut self, way: StepDirection) {
+        let run = self.state.selection.tab_run();
+        let from = self.state.active_cell().col;
+        let step = Delta::<Col>::new(match way {
+            StepDirection::Forward => 1,
+            StepDirection::Backward => -1,
+        });
+        self.nav_move(Delta::<Row>::ZERO, step, SelectionMode::Move);
+        self.state.selection.go_on_tabbing(run, from);
+    }
+
+    /// Go to the row under, at the column the run of `Tab` began in when one
+    /// goes on (`TRAME-UI-384`).
+    pub(super) fn step_enter(&mut self) {
+        let from = self.state.active_cell();
+        let under = self
+            .state
+            .step_from(from, Delta::<Row>::new(1), Delta::<Col>::ZERO);
+        let col = self.state.selection.tab_run().unwrap_or(under.col);
+        self.nav_goto(CellPos::new(under.row, col), SelectionMode::Move);
+    }
+
     /// Jump the active cell to absolute `at` (Home / End / Ctrl+Home /
     /// Ctrl+End). With `extend` the range grows to the target (Shift+End,
     /// Shift+Ctrl+End...).
     pub(crate) fn nav_goto(&mut self, at: CellPos, extend: SelectionMode) {
         let mv = self.state.move_to(at, extend);
         self.apply_cursor_move(mv);
+    }
+
+    /// Ask where the content ends, to go there at the answer.
+    pub(super) fn ask_content_end(&mut self, within: crate::message::EndOf, mode: SelectionMode) {
+        let from = self.state.selection.lead(mode);
+        let ask = TrameCommand::RequestContentEnd { within, from, mode };
+        if self.send_command_lossless(ask).is_err() {
+            tracing::error!("Trame: the jump was refused, the cursor stays");
+        }
+    }
+
+    /// Go to the end of the content. A cursor that moved since the key, or an
+    /// editor opened since, keeps its place (`TRAME-UI-389`).
+    pub(super) fn go_to_content_end(&mut self, from: CellPos, mode: SelectionMode, at: CellPos) {
+        if self.editor.is_none() && self.state.selection.lead(mode) == from {
+            self.nav_goto(at, mode);
+        }
     }
 
     /// Build the active-cell report from the current selection, carrying the

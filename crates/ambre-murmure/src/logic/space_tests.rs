@@ -380,57 +380,109 @@ fn listing_a_channel_writes_the_space_document_alone() {
     );
 }
 
-// --- MURMURE-247 ---
+// --- MURMURE-962 ---
 
-/// Unlisting a deleted channel removes its entry, its sealed key with it,
-/// and leaves every other entry. A peer that replays the delta lists it no
-/// more. A channel the catalogue does not list writes nothing.
+/// A delete stays in the entry of its channel, with its first date, until a
+/// restore clears it. Nothing else of the entry moves, the other channel keeps
+/// its own, and a peer reads the same. A clear made after the delete wins
+/// over it, in whatever order a peer takes the two.
 #[test]
-fn unlisting_a_channel_removes_its_entry_and_leaves_the_others() {
+fn the_delete_of_a_listed_channel_stays_in_its_entry_until_a_restore() {
     let space_id = Id::<Space>::mint();
     let mut space = SpaceState::create(space_id, &crate::logic::fit_name("Acme"), NOW)
         .expect("create")
         .identify();
-    let first = space.export_all().expect("export");
-    let (gone, kept) = (
-        channel(ChannelType::Public, "budget"),
+    let mut payloads = vec![space.export_all().expect("export")];
+    let channels = [
+        channel(ChannelType::Public, "plans"),
         channel(ChannelType::Public, "general"),
-    );
-    let listed = [
-        space
-            .list_channel(&gone, &listing(sealed(1)))
-            .expect("list"),
-        space
-            .list_channel(&kept, &listing(sealed(2)))
-            .expect("list"),
     ];
+    for channel in &channels {
+        payloads.push(
+            space
+                .list_channel(channel, &listing(sealed(1)))
+                .expect("list"),
+        );
+    }
+    let id = channels[0].channel_id();
+    let whole = space.catalogue();
+    let later = Instant::<Authored>::new(NOW.get() + 1);
 
-    let delta = space
-        .unlist_channel(gone.channel_id())
-        .expect("unlist")
-        .expect("a delta");
-    let [entry] = space.catalogue().try_into().expect("one entry left");
-    assert_eq!(entry.channel_id, kept.channel_id());
+    let deleted = space.mark_deleted(id, NOW).expect("mark").expect("a delta");
     assert_eq!(
-        space.sealed_key(gone.channel_id()),
-        Err(MurmureError::NotListed(gone.channel_id()))
+        space.mark_deleted(id, later),
+        Ok(None),
+        "the first date stays"
     );
-    assert_eq!(space.sealed_key(kept.channel_id()), Ok(sealed(2)));
-    let peer = SpaceState::open(
-        space_id,
-        &[
-            (&first).into(),
-            (&listed[0]).into(),
-            (&listed[1]).into(),
-            (&delta).into(),
-        ],
-    )
-    .expect("open");
-    assert_eq!(peer.catalogue(), space.catalogue());
+    let dates = |space: &SpaceState| {
+        let of = |id| {
+            space
+                .catalogue()
+                .iter()
+                .find(|e| e.channel_id == id)?
+                .deleted_at
+        };
+        channels.each_ref().map(|c| of(c.channel_id()))
+    };
+    assert_eq!(dates(&space), [Some(NOW), None]);
+    let cleared = space.clear_deleted(id).expect("clear").expect("a delta");
+    assert_eq!(space.clear_deleted(id), Ok(None));
+    assert_eq!(space.catalogue(), whole);
+    let absent = Id::<Channel>::mint();
+    assert_eq!(space.mark_deleted(absent, NOW), Ok(None));
 
-    let before = space.version();
-    assert_eq!(space.unlist_channel(gone.channel_id()), Ok(None));
-    assert_eq!(space.version(), before, "an absent entry writes nothing");
+    for order in [[&deleted, &cleared], [&cleared, &deleted]] {
+        let all: Vec<_> = payloads.iter().chain(order).map(Into::into).collect();
+        let peer = SpaceState::open(space_id, &all).expect("open");
+        assert_eq!(peer.catalogue(), whole);
+    }
+}
+
+/// `MURMURE-968`: a new topic and category replace the old ones, and an empty
+/// placing clears both. The rest of the entry stays, and the other entry too.
+#[test]
+fn a_listed_channel_changes_its_topic_and_its_category_alone() {
+    let space_id = Id::<Space>::mint();
+    let mut space = SpaceState::create(space_id, &crate::logic::fit_name("Acme"), NOW)
+        .expect("create")
+        .identify();
+    let channels = [
+        channel(ChannelType::Public, "plans"),
+        channel(ChannelType::Public, "general"),
+    ];
+    for channel in &channels {
+        space
+            .list_channel(channel, &listing(sealed(1)))
+            .expect("list");
+    }
+    let id = channels[0].channel_id();
+    let before = space.catalogue();
+    let base = space.export_all().expect("export");
+    let mut peer = SpaceState::open(space_id, &[(&base).into()]).expect("open");
+    let placed = crate::message::ChannelPlacing {
+        topic: Validated::<ChannelTopic>::parse("what comes next").ok(),
+        category: Some(Id::mint()),
+    };
+    for placing in [placed, crate::message::ChannelPlacing::default()] {
+        let delta = space
+            .place_channel(id, &placing)
+            .expect("place")
+            .expect("a delta");
+        peer.apply_remote((&delta).into()).expect("apply");
+        let mut expected = before.clone();
+        let entry = expected
+            .iter_mut()
+            .find(|e| e.channel_id == id)
+            .expect("listed");
+        (entry.topic, entry.category) = (placing.topic, placing.category);
+        assert_eq!(space.catalogue(), expected);
+        assert_eq!(peer.catalogue(), expected);
+    }
+    assert_eq!(
+        space.place_channel(Id::mint(), &crate::message::ChannelPlacing::default()),
+        Ok(None),
+        "an unlisted channel writes nothing"
+    );
 }
 
 // --- MURMURE-767, MURMURE-770 ---

@@ -38,7 +38,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-853` | `OBS` | At the desktop width, the words of the box MUST wrap onto a second line before the row drops the chord, and never onto a third. | this spec section 3, the box of a thread; `MURMURE-544` | `ambre_murmure::ui::view::state::tests::the_box_wraps_its_words_before_it_drops_its_chord` -- a region 359 pixels wide draws the words on two lines and the chord after them, its narrow width one line and no chord, and a region 310 pixels wide no chord | none | verified |
 | `MURMURE-854` | `OBS` | The chord of the box MUST read in a keycap: on the surface, under the strong line, in the muted ink of the words. | this spec section 3, the box of a thread; `MURMURE-544` | `ambre_murmure::ui::view::state::tests::the_chord_reads_in_a_keycap` -- one fill in the strong line under the chord, the words and the chord in one ink, and no keycap below the desktop width | none | verified |
 | `MURMURE-874` | `OBS` | At the desktop width, a row too narrow for the chord beside the words MUST set the words on one line and the chord on the line under them. | this spec section 3, the box of a thread; `MURMURE-544`; `MURMURE-853` | `ambre_murmure::ui::view::state::tests::the_box_of_a_thread_in_the_panel_shows_its_chord` -- a region 329 pixels wide, the panel of a desktop inside its border, draws the words in one run and the chord after them in a keycap | none | verified |
-| `MURMURE-787` | `OBS` | The composer of a channel MUST draw its field in a rounded frame that reads `Message #name` while the draft is empty. | this spec section 3, the frame | `ambre_murmure::ui::composer::state::tests::an_empty_channel_reads_message_and_its_name` -- `Message #name` in English and in French; `ambre_murmure::ui::view::state::tests::the_band_holds_a_rounded_frame_and_no_toolbar` -- one rounded frame on the surface ink under the strong line, and the hint in the faint ink | none | verified |
+| `MURMURE-787` | `OBS` | The composer of a channel MUST draw its field in a rounded frame that reads `Message` and the name of the channel while the draft is empty. | this spec section 3, the frame | `ambre_murmure::ui::composer::state::tests::an_empty_channel_reads_message_and_its_name` -- a public and a private name, in English and in French; `ambre_murmure::ui::view::state::tests::the_band_holds_a_rounded_frame_and_no_toolbar` -- one rounded frame on the surface ink under the strong line, and the hint in the faint ink | none | verified |
 | `MURMURE-788` | `OBS` | Under its field, the composer of a channel MUST show the attach, emoji and mention controls, and the send control at the right end. | this spec section 3, the frame; `MURMURE-196` | `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: attach, emoji, mention, then send at the right end, over the foot of the frame | none | verified |
 | `MURMURE-789` | `INV` | Each control of the composer MUST carry an accessible name and take the keyboard focus. | this spec section 3, the frame; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: each control is a button with its name that takes the focus | none | verified |
 
@@ -119,7 +119,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-800` | `OBS` | The composer of a thread MUST draw the rounded frame of a channel's, and its empty draft MUST read `Reply` and an ellipsis. | this spec section 3, a reply in the slice; `MURMURE-787` | `ambre_murmure::ui::view::state::tests::the_threads_composer_frames_its_draft_and_names_its_channel` -- the frame under the strong line, its margins, and the hint in the faint ink | none | verified |
-| `MURMURE-801` | `OBS` | The box of a thread's composer MUST open the row of its controls, and its words MUST read `Also send to #` and the name of the channel. | this spec section 3, the box of a thread; `MURMURE-531` | `ambre_murmure::ui::view::state::tests::the_threads_composer_frames_its_draft_and_names_its_channel` -- the box inside the frame, under the strong line, and the words of `#design`, and a channel with no name reads `the channel`; `::the_box_sends_the_reply_to_the_channel_too_once` -- a press on the box checks it | none | verified |
+| `MURMURE-801` | `OBS` | The box of a thread's composer MUST open the row of its controls, and its words MUST read `Also send to` and the name of the channel. | this spec section 3, the box of a thread; `MURMURE-531` | `ambre_murmure::ui::view::state::tests::the_threads_composer_frames_its_draft_and_names_its_channel` -- the box inside the frame, under the strong line, and the words of `#design`, and a channel with no name reads `the channel`; `::the_box_sends_the_reply_to_the_channel_too_once` -- a press on the box checks it | none | verified |
 | `MURMURE-802` | `OBS` | The row of a thread's controls MUST lay attach, emoji, mention and send at its right end, past the box. | this spec section 3, the box of a thread; `MURMURE-788` | `ambre_app::shell::murmure_regions::the_thread_composer_lays_attach_emoji_mention_and_send` -- wasm tier: the four named buttons in order, the thread's own file field, send at the frame's corner, attach clicking that field, emoji, mention and send reaching the thread's region alone, and no press sending a command | none | verified |
 
 * **Budget.** a keystroke holds the input rows of `ambre-spec-budgets.md section 1`, as in Prose.
@@ -176,8 +176,8 @@ whole. A selection shows the format bar Prose shows, with the controls of the se
 nothing stays on screen (`MURMURE-196`).
 
 **The frame.** The composer of a channel draws its field in a rounded frame, on the surface ink
-and under the strong line (`MURMURE-787`). An empty draft reads `Message #name`, the name of the
-channel. A row of four controls closes the frame (`MURMURE-788`).
+and under the strong line (`MURMURE-787`). An empty draft reads `Message` and the name of the
+channel, with a `#` for a public one alone. A row of four controls closes the frame (`MURMURE-788`).
 
 | Control | A press |
 |---|---|
@@ -255,8 +255,9 @@ draft apart from its channel's (`MURMURE-525`). Enter there sends a reply to the
 the keys (`CANVAS-076`). The channel's region keeps the thread's composer while the panel is shut,
 so a draft outlives it (`MURMURE-530`).
 
-**The box of a thread.** A box opens the row of the thread's controls, and reads `Also send to
-#name` (`MURMURE-801`). It sends the next reply to the channel as well, and unchecks once it left
+**The box of a thread.** A box opens the row of the thread's controls, and reads `Also send to`
+and the name of its channel (`MURMURE-801`). It sends the next reply to the channel as well, and
+unchecks once it left
 (`MURMURE-531`). Alt+Enter turns it from the keys, and the turn is announced, since the box is drawn
 (`MURMURE-534`, `MURMURE-535`). At the desktop width, the label names the chord where the row leaves
 it room (`MURMURE-544`). The words wrap onto a second line to leave it that room, and never onto

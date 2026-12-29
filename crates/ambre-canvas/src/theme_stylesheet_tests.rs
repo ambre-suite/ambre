@@ -650,7 +650,7 @@ fn rule_body(css: &str, selector: &str) -> String {
 #[test]
 fn the_chrome_colours_are_the_mockup_values_but_the_light_strong_border() {
     // (mockup property, generated property)
-    const NAMES: [(&str, &str); 12] = [
+    const NAMES: [(&str, &str); 13] = [
         ("--bg", "--bg"),
         ("--surface", "--surface"),
         ("--sunken", "--surface-2"),
@@ -662,6 +662,7 @@ fn the_chrome_colours_are_the_mockup_values_but_the_light_strong_border() {
         ("--accent", "--accent"),
         ("--accent-ink", "--on-accent"),
         ("--accent-soft", "--accent-soft"),
+        ("--accent-text", "--accent-text"),
         ("--ok", "--success"),
     ];
     const KEPT: (super::Theme, &str) = (super::Theme::Light, "--line-strong");
@@ -690,6 +691,22 @@ fn the_chrome_colours_are_the_mockup_values_but_the_light_strong_border() {
     }
 }
 
+/// `UI-THREAD-100`: a rule that lays the soft ground of the accent inks no
+/// text in the accent itself, which reads at 4.0:1 there in light.
+#[test]
+fn no_text_takes_the_bare_accent_on_its_soft_ground() {
+    let mut inked = 0;
+    for (selector, body) in rules(SHELL_CSS) {
+        let ground = value_of(&body, "background").unwrap_or_default();
+        if ground.contains("var(--accent-soft)") {
+            let ink = value_of(&body, "color");
+            assert_ne!(ink, Some("var(--accent)"), "`{selector}`");
+            inked += usize::from(ink == Some("var(--accent-text)"));
+        }
+    }
+    assert!(inked > 10, "{inked} rules ink a text on the soft ground");
+}
+
 /// `UI-THREAD-099`: the hint of an empty field takes a grey of the chrome in
 /// each field. The browser paints its own otherwise, in one grey for both
 /// themes.
@@ -714,14 +731,13 @@ fn the_hint_of_an_empty_field_takes_a_grey_of_the_chrome() {
 }
 
 /// `CHROME-282`: the tag of each home region in the palette reads the
-/// colour the mockup gives the role of that region, in both themes. The
-/// context panel reads the accent, as the mockup's selection role does.
+/// colour the mockup gives the role of that region, in both themes.
 #[test]
 fn each_palette_tag_takes_the_mockup_colour_of_its_region() {
     // (data-home, mockup role, property the rule reads)
     const TAGS: [(&str, &str, &str); 6] = [
         ("status-bar", "--role-view", "--home-status-bar"),
-        ("context-panel", "--role-doc", "--accent"),
+        ("context-panel", "--role-doc", "--home-context-panel"),
         ("creation-bar", "--role-modes", "--home-creation-bar"),
         ("context-menu", "--role-ctx", "--home-context-menu"),
         ("ambre-menu", "--role-file", "--home-ambre-menu"),

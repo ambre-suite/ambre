@@ -6,12 +6,13 @@ use crate::logic::document::Uid;
 use crate::logic::document::schema::{FilterRecord, FilterViewRecord};
 use crate::logic::floating::Corner;
 use crate::logic::following::FollowingRange;
+use crate::logic::pivot::{FieldRecord, ValueRecord};
 use crate::logic::protections::ProtectionRecord;
 use crate::logic::styles::StyleRecord;
 use crate::logic::validations::{StoredEnds, StoredOnInvalid, StoredRule, ValidationRecord};
 use crate::message::{
     BorderLine, BorderPen, Borders, CellFormat, CellHAlign, CellStyle, CellVAlign, FilterKind,
-    FilterOp,
+    FilterOp, PivotArea, PivotFigure, PivotShare,
 };
 use ambre_core::{Doc, Point, Px, Rgb, Size};
 
@@ -207,6 +208,33 @@ pub(super) fn postcard_layouts() -> Vec<(String, String)> {
             cell: FollowingRange::read("c"),
             inset: Point::new(Px::<Doc>::new(1.0), Px::<Doc>::new(2.0)),
             at: Point::new(Px::<Doc>::new(3.0), Px::<Doc>::new(4.0)),
+        }),
+    ));
+    layouts.push((
+        format!("pivots_{ANY}/{ANY}/corner"),
+        hex_of(&crate::logic::pivot::Corner {
+            cell: FollowingRange::read("c"),
+            at: crate::CellPos::new(
+                ambre_core::index::Pos::new(3),
+                ambre_core::index::Pos::new(4),
+            ),
+        }),
+    ));
+    layouts.push((
+        format!("pivots_{ANY}/{ANY}/fields/{ANY}"),
+        hex_of(&FieldRecord {
+            area: PivotArea::Columns,
+            rank: 1.5,
+            order: crate::message::SortOrder::Descending,
+        }),
+    ));
+    layouts.push((
+        format!("pivots_{ANY}/{ANY}/values/{ANY}"),
+        hex_of(&ValueRecord {
+            column: col,
+            figure: PivotFigure::Largest,
+            share: PivotShare::OfTotal,
+            rank: 2.5,
         }),
     ));
     layouts.push((

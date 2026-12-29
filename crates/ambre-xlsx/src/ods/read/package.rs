@@ -10,11 +10,13 @@ use crate::chart_report::kept;
 use crate::floating::{Floating, FloatingKind};
 use crate::model::{FrozenPane, SheetName, Workbook};
 use crate::ods::formula::excel_range;
+use crate::ods::pivot::read_pilots;
 use crate::ods::read::content::{ContentError, ReadContent, read_content};
 use crate::ods::read::drawing::NamedChart;
 use crate::ods::{Node, tree};
 use crate::opc::odf::{self, OdfPackage, OdfType};
 use crate::opc::{OpcError, PartName};
+use crate::pivot::OWN_PART;
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::xml::XmlError;
 use crate::{Imported, MAX_CELLS, XlsxError};
@@ -59,6 +61,7 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
     let ReadContent {
         mut sheets,
         charts,
+        pilots,
         styles,
     } = sheets;
     for (sheet, mut charts) in sheets.iter_mut().zip(charts) {
@@ -71,6 +74,13 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
     if sheets.is_empty() {
         return Err(XlsxError::NoSheet);
     }
+    let unfollowed = read_pilots(&pilots, &mut sheets);
+    let own = named_part(&mut package, OWN_PART)?;
+    let own_bytes = own.as_ref().map(|(_, bytes)| bytes.as_bytes());
+    crate::pivot::take_own(own_bytes, &mut sheets, unfollowed, &mut report).map_err(|e| {
+        own.as_ref()
+            .map_or(XlsxError::NotAWorkbook, |(name, _)| malformed(name, e))
+    })?;
     for sheet in &mut sheets {
         if let Some((_, pane)) = panes.iter().find(|(name, _)| *name == sheet.name) {
             sheet.frozen = *pane;

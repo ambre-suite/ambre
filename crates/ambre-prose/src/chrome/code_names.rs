@@ -178,8 +178,8 @@ pub fn ProseCodeList(signals: ProseSignals) -> impl IntoView {
         });
         let block = open.block;
         let held = open.name.clone();
-        let left = format!("{}px", open.at.x.get());
-        let top = format!("{}px", open.at.y.get() + 4.0);
+        let left = format!("min({}px, 100vw - 236px)", open.at.x.get());
+        let top = format!("min({}px, 100dvh - 336px)", open.at.y.get() + 4.0);
         let offered = StoredValue::new(open);
         // The languages the query keeps, by their name or by a spelling of
         // their tag.

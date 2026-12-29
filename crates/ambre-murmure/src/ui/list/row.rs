@@ -332,6 +332,16 @@ impl<'a> Row<'a> {
                 let body = ambre_commands::trf!("{} joined the conversation", name(member));
                 (body, BodyInk::Muted, Vec::new())
             }
+            // The line of a leave that failed is taken back as a message is.
+            Some(Notice::MemberLeft) if message.deleted == Deletion::Live => {
+                let body = ambre_commands::trf!("{} left the conversation", name(message.author));
+                (body, BodyInk::Muted, Vec::new())
+            }
+            Some(Notice::MemberLeft) => (
+                ambre_commands::shown(&DELETED).to_owned(),
+                BodyInk::Muted,
+                Vec::new(),
+            ),
             None if message.deleted == Deletion::Deleted => (
                 ambre_commands::shown(&DELETED).to_owned(),
                 BodyInk::Muted,

@@ -26,6 +26,10 @@ use ambre_chrome::{ToastKind, ToastVoice};
 /// The booted application's handler. The set is closed, as `AppView`'s is:
 /// naming the applications is the launcher's integration.
 #[derive(Clone, Copy)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "one handler lives per page, and each view copies it: a box is not `Copy`"
+)]
 pub(crate) enum AppHandler {
     Trame(TrameHandler),
     Toile(ToileHandler),
@@ -359,6 +363,9 @@ impl CommandPath {
                 if let Some(win) = web_sys::window() {
                     let _ = win.navigator().clipboard().write_text(&text);
                 }
+            }
+            ShellAction::CopyAddress { path, said } => {
+                crate::host::copy_address(&path, self.toasts, said);
             }
             ShellAction::Paste(form) => {
                 read_clipboard(self.clipboard_paste.clone(), self.toasts, form);

@@ -342,7 +342,7 @@ fn a_delete_answers_logic_and_leaves_the_sessions_to_it() {
         ),
     );
 
-    state.handle_delete_channel(channel_id, None);
+    state.handle_delete_channel(channel_id);
     state.handle_sync_event(SyncEvent::ChannelDeleted {
         channel_id,
         result: Err(crate::http::HttpError::Local(
@@ -477,15 +477,10 @@ fn a_listing_of_a_space_forwards_its_channels_and_a_failure_nothing() {
     );
     let space_id = Id::<Space>::mint();
     let channel_id = Id::<Channel>::mint();
-    let body = format!(r#"{{"channels":["{channel_id}"]}}"#);
+    let gone = Id::<Channel>::mint();
+    let body = format!(r#"{{"channels":["{channel_id}"],"trashed":["{gone}"]}}"#);
     let answer: http::SpaceChannelsResponse = serde_json::from_str(&body).expect("decodes");
-    state.space_channels_listed(
-        space_id,
-        Ok(crate::catalogue::Listed {
-            channels: answer.channels,
-            removed: Vec::new(),
-        }),
-    );
+    state.space_channels_listed(space_id, Ok(answer));
     state.space_channels_listed(
         space_id,
         Err(crate::http::HttpError::Local(
@@ -496,8 +491,8 @@ fn a_listing_of_a_space_forwards_its_channels_and_a_failure_nothing() {
     assert!(
         matches!(
             events.as_slice(),
-            [LogicEvent::SpaceChannels { space_id: s, channels, removed }]
-                if *s == space_id && *channels == [channel_id] && removed.is_empty()
+            [LogicEvent::SpaceChannels { space_id: s, channels, trashed }]
+                if *s == space_id && *channels == [channel_id] && *trashed == [gone]
         ),
         "{events:?}"
     );
@@ -608,6 +603,20 @@ fn a_listing_of_the_users_channels_forwards_their_places() {
             "spaces":["{space}","{bare}"]}}"#
     );
     let answer: http::MemberChannelsResponse = serde_json::from_str(&body).expect("decodes");
+    // A direct message this user alone is in names who left it (`SRV-504`).
+    let bob = Id::<ambre_core::id::User>::mint();
+    let gone = format!(r#""peers":[],"left":[{{"user_id":"{bob}","display_name":"Bob"}}]"#);
+    let alone = body.replace(r#""peers":["Bob","Carol"]"#, &gone);
+    let alone: http::MemberChannelsResponse = serde_json::from_str(&alone).expect("decodes");
+    let (_, _, alone) = alone.listing();
+    assert_eq!(
+        alone,
+        [ambre_bus::DirectPeers {
+            channel_id: direct,
+            names: vec![ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap()],
+            left: vec![bob],
+        }]
+    );
     let lasts: Vec<_> = answer.channels.iter().map(|c| c.meta_last).collect();
     assert_eq!(
         lasts,
@@ -620,6 +629,7 @@ fn a_listing_of_the_users_channels_forwards_their_places() {
     let named = vec![ChannelName {
         channel_id: private,
         name: ambre_core::Validated::<ambre_core::Name>::parse("Design").unwrap(),
+        category: None,
     }];
     let listed = ambre_bus::ChannelMeta {
         channel_id: private,
@@ -676,6 +686,7 @@ fn a_listing_of_the_users_channels_forwards_their_places() {
             ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap(),
             ambre_core::Validated::<ambre_core::DisplayName>::parse("Carol").unwrap(),
         ],
+        left: Vec::new(),
     }];
     let expected = vec![
         MemberChannel {
@@ -758,6 +769,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
             doc_key_enc: doc_key_enc(meta),
             wrapper_signing_pub_key: None,
             peers: Vec::new(),
+            left: Vec::new(),
             meta_last: None,
             call: None,
             member_count: None,
@@ -776,6 +788,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
                     meta,
                     &key,
                     &ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap(),
+                    None,
                 )
                 .unwrap(),
         )
@@ -824,6 +837,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         vec![ChannelName {
             channel_id: answer.channels[0].channel_id,
             name: ambre_core::Validated::<ambre_core::Name>::parse("Design").unwrap(),
+            category: None,
         }]
     );
     // `SYNC-291`: a meta this client never walked shows no name, nor
@@ -880,11 +894,11 @@ fn a_channel_name_is_sealed_under_the_channel_key_for_its_meta() {
     let (meta, key) = (Id::<Meta>::mint(), DocumentKey::generate());
     let design = ambre_core::Validated::<ambre_core::Name>::parse("Design").unwrap();
     assert!(
-        state.seal_channel_name(meta, &key, &design).is_err(),
+        state.seal_channel_name(meta, &key, &design, None).is_err(),
         "locked"
     );
     state.signing_key = Some(ambre_crypto::MasterSeed::from_array([5; 32]).derive_signing_key());
-    let sealed = state.seal_channel_name(meta, &key, &design).unwrap();
+    let sealed = state.seal_channel_name(meta, &key, &design, None).unwrap();
     let bytes = sealed.as_bytes().to_vec();
     assert!(!bytes.windows(6).any(|w| w == b"Design"));
     let open = |document_id| {
@@ -915,11 +929,11 @@ fn a_reader_of_meta_seals_no_channel_name() {
     held.role = Role::Viewer;
     let design = ambre_core::Validated::<ambre_core::Name>::parse("Design").unwrap();
     assert!(matches!(
-        state.sealed_channel_name(meta, &design),
+        state.sealed_channel_name(meta, &design, None),
         Err(SyncError::NameRefused)
     ));
     state.documents.get_mut(&meta.document_id()).unwrap().role = Role::Editor;
-    assert!(state.sealed_channel_name(meta, &design).is_ok());
+    assert!(state.sealed_channel_name(meta, &design, None).is_ok());
 }
 
 /// `SYNC-170`: a space this client creates is marked until the relay
@@ -1504,16 +1518,48 @@ fn a_self_join_extends_the_log_the_join_head_names() {
 /// sends nothing.
 #[test]
 fn the_activity_answer_reaches_logic() {
+    use crate::channels::ActivityFetch;
     let (state, rx) = bare_state();
-    state.activity_fetched(Ok(Vec::new()));
+    state.activity_fetched(ActivityFetch::Plain, Ok(Vec::new()));
     assert!(matches!(
         rx.try_iter().collect::<Vec<_>>().as_slice(),
         [LogicEvent::ChannelActivity { documents }] if documents.is_empty()
     ));
-    state.activity_fetched(Err(crate::http::HttpError::Local(
-        ambre_core::LocalFailure::NoRelay,
-    )));
+    let refused = || crate::http::HttpError::Local(ambre_core::LocalFailure::NoRelay);
+    state.activity_fetched(ActivityFetch::Plain, Err(refused()));
     assert_eq!(rx.try_iter().count(), 0);
+}
+
+/// `SYNC-423`: the user who marks everything read hears of either end. The marks
+/// come first, then the word that the relay moved every cursor. A failure
+/// names the request, and claims nothing.
+#[test]
+fn marking_everything_read_says_how_it_ended() {
+    use crate::channels::ActivityFetch::MarkAllReadFirst;
+    let (state, rx) = bare_state();
+    state.activity_fetched(MarkAllReadFirst, Ok(Vec::new()));
+    assert!(matches!(
+        rx.try_iter().collect::<Vec<_>>().as_slice(),
+        [
+            LogicEvent::ChannelActivity { .. },
+            LogicEvent::EverythingRead
+        ]
+    ));
+    let refused = crate::http::HttpError::Local(ambre_core::LocalFailure::NoRelay);
+    state.activity_fetched(MarkAllReadFirst, Err(refused));
+    state.handle_mark_all_read();
+    let heard: Vec<_> = rx.try_iter().collect();
+    assert_eq!(heard.len(), 2, "a refusal, then no transport: {heard:?}");
+    for event in heard {
+        assert!(matches!(
+            event,
+            LogicEvent::ApiError {
+                id: None,
+                request: ambre_bus::ApiRequest::MarkAllRead,
+                ..
+            }
+        ));
+    }
 }
 
 /// A member whose key the relay now serves differently is refused: no
@@ -1729,7 +1775,7 @@ fn every_request_sealing_under_an_unsettled_key_is_refused() {
             [SyncEvent::HttpError { failure, .. }] if *failure == refused
         ));
         assert!(matches!(
-            state.sealed_channel_name(meta, &ambre_core::Validated::default()),
+            state.sealed_channel_name(meta, &ambre_core::Validated::default(), None),
             Err(SyncError::LogUnsettled)
         ));
 

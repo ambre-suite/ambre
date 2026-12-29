@@ -203,9 +203,11 @@ fn command_to_app_maps_intents() {
         chrome::command_to_app(REDO),
         Some(TrameCommand::Redo)
     ));
-    // BOLD is intercepted into a SetCellStyle patch by the launcher; no direct
-    // AppCommand here.
-    assert!(chrome::command_to_app(BOLD).is_none());
+    // The Logic thread reads which way a toggle turns (`TRAME-440`).
+    assert!(matches!(
+        chrome::command_to_app(BOLD),
+        Some(TrameCommand::ToggleCellStyle { .. })
+    ));
     // "Sort range..." is a UI-only intent the launcher intercepts to open the
     // SortDialog (the dialog emits SortSelectionMulti itself); no direct mapping.
     assert!(chrome::command_to_app(chrome::SORT_RANGE_MULTI).is_none());
@@ -1525,12 +1527,8 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Merge"
         ]
     );
-    // `CHROME-415`: the number section ends on the list of every format, then
-    // the pattern field.
-    assert_eq!(
-        labels(panel::NUMBER),
-        ["Format", "All formats", "Your own pattern"]
-    );
+    // `CHROME-415`: the number section ends on the list of every format.
+    assert_eq!(labels(panel::NUMBER), ["Format", "All formats"]);
     let in_cell = |selector: &str| {
         container
             .query_selector_all(&format!(
@@ -4264,7 +4262,7 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     sent.set(Vec::new());
     button(
         &container,
-        &format!("{validation} .ambre-trame-rule-actions button"),
+        &format!("{validation} .ambre-trame-form-actions button"),
     )
     .click();
     assert!(sent.with_untracked(|all| matches!(

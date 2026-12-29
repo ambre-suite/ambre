@@ -47,6 +47,7 @@ pub fn SegmentBar(
                     let (name, tip) = (choice.label.clone(), choice.label.clone());
                     view! {
                     <button
+                        r#type="button"
                         role="radio"
                         data-reach=choice.reach.map(|r| r.marker())
                         aria-checked=move || checked.get().aria()
@@ -139,6 +140,7 @@ pub fn ColorSwatch(
     let tip = label.clone();
     view! {
         <button
+            r#type="button"
             class="ambre-swatch"
             data-reach=reach.map(|r| r.marker())
             data-empty=move || if colour.get().is_none() { "true" } else { "false" }

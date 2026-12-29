@@ -189,6 +189,53 @@ fn select_all_in_a_session_takes_the_text_alone() {
     assert_eq!(committed(&rig.sent()), Some("X"));
 }
 
+/// A sheet of the Logic thread with a text in each cell of `cells`.
+fn sheet_of(cells: &[(u32, u32)]) -> crate::logic::TrameState {
+    let mut logic = crate::logic::TrameState::new();
+    for (row, col) in cells {
+        logic.enter_text(Pos::new(*row), Pos::new(*col), "x".to_owned());
+    }
+    logic
+}
+
+/// Hand `logic` what the view asked, and the view its answer.
+fn hear_the_end(rig: &mut Rig, logic: &mut crate::logic::TrameState) {
+    for command in rig.sent() {
+        if matches!(command, TrameCommand::RequestContentEnd { .. }) {
+            for event in logic.handle_command(command).display {
+                rig.answer(event);
+            }
+        }
+    }
+}
+
+/// `TRAME-UI-389`: the answer to a jump moves nothing once the cursor went
+/// elsewhere, or once a text is under edit.
+#[test]
+fn a_late_jump_leaves_the_cursor_where_the_user_put_it() {
+    for typed in [None, Some("a")] {
+        let mut rig = Rig::new();
+        let mut logic = sheet_of(&[(1000, 1)]);
+        rig.frame();
+        let (x, y) = rig.cell_mid(3, 2);
+        rig.click(x, y);
+        rig.chord(Key::End, ModifierKeys::PRIMARY);
+        let lands = match typed {
+            Some(text) => {
+                rig.type_text(text);
+                (3, 2)
+            }
+            None => {
+                rig.chord(Key::ArrowDown, ModifierKeys::NONE);
+                (4, 2)
+            }
+        };
+        hear_the_end(&mut rig, &mut logic);
+        assert_eq!(rig.active(), lands, "typed {typed:?}");
+        assert_eq!(rig.view.editor.is_some(), typed.is_some());
+    }
+}
+
 /// `TRAME-UI-298`: the keys that jump over the grid with no session open.
 #[test]
 fn each_jump_key_lands_where_the_table_says() {
@@ -210,15 +257,16 @@ fn each_jump_key_lands_where_the_table_says() {
         (Key::Home, NONE, (3, 0)),
         (Key::Home, JUMP, (0, 0)),
         (Key::End, NONE, (3, 5)),
-        (Key::End, JUMP, (6, 1)),
+        (Key::End, JUMP, (1000, 1)),
     ] {
         let mut rig = Rig::new();
-        rig.store((3, 5), "row", "row");
-        rig.store((6, 1), "sheet", "sheet");
+        // The page holds no cell of the sheet: the last row is far below.
+        let mut logic = sheet_of(&[(3, 5), (1000, 1)]);
         rig.frame();
         let (x, y) = rig.cell_mid(3, 2);
         rig.click(x, y);
         assert!(rig.chord(key, mods), "{key:?} is consumed");
+        hear_the_end(&mut rig, &mut logic);
         assert_eq!(rig.active(), lands, "{key:?} with {mods:?}");
         assert!(!rig.view.state.selection.is_multi(), "{key:?} extended");
     }
@@ -229,7 +277,7 @@ fn each_jump_key_lands_where_the_table_says() {
 #[test]
 fn shift_extends_from_the_keys_and_from_a_header() {
     let mut rig = Rig::new();
-    rig.store((3, 4), "end", "end");
+    let mut logic = sheet_of(&[(3, 4)]);
     rig.frame();
     for (key, reached) in [
         (Key::ArrowDown, rect(3, 2, 4, 2)),
@@ -240,6 +288,7 @@ fn shift_extends_from_the_keys_and_from_a_header() {
         let (x, y) = rig.cell_mid(3, 2);
         rig.click(x, y);
         rig.chord(key, ModifierKeys::SHIFT);
+        hear_the_end(&mut rig, &mut logic);
         assert_eq!(rig.active(), (3, 2), "{key:?}");
         assert_eq!(
             rig.view.state.selection.selected().every_cell(),

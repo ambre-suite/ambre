@@ -42,14 +42,12 @@ impl TrameState {
         let dc = target.col - payload.src_col;
         let land = |cell: &ClipboardCell| CellPos::new(target.row + cell.dr, target.col + cell.dc);
 
-        for cell in &payload.cells {
-            if !cell.raw.is_empty() {
-                let _ = self.materialize(land(cell));
-            }
-        }
+        let written = payload.cells.iter().filter(|cell| !cell.raw.is_empty());
+        self.add_lines_for(written.map(land));
 
         // The rules are read once for the paste (`TRAME-FEAT-081`).
         let gate = self.gate();
+        let mut others = self.other_engine_indices();
         for cell in &payload.cells {
             let at = land(cell);
             // A formula's relative refs reindex by the paste offset; a literal is
@@ -79,7 +77,7 @@ impl TrameState {
                 }
                 continue;
             }
-            self.write_cell(at, &text);
+            self.write_cell_of(at, &text, &mut others);
             self.apply_pasted_style(at, cell);
         }
 
@@ -117,21 +115,28 @@ impl TrameState {
         let mut cells = Vec::new();
         for pos in positions {
             let raw = self.cell_source(pos);
+            // A figure of a pivot table leaves as its value, a title as its
+            // words.
+            let face = self.face_at(pos);
+            let raw = if raw.is_empty() {
+                let figure = match face.word {
+                    Some(word) => Some(CellValue::Text(word)),
+                    None => self.figure_at(pos),
+                };
+                figure.map_or_else(String::new, literal_text)
+            } else {
+                raw.into_string()
+            };
             if raw.is_empty() {
                 continue;
             }
-            let raw = raw.into_string();
             cells.push(ClipboardCell {
                 dr: pos.row.len_from(first.row),
                 dc: pos.col.len_from(first.col),
                 raw,
-                bold: Weight::from_bool(self.bold.contains(&pos)),
+                bold: Weight::from_bool(face.weight == Weight::Bold || self.bold.contains(&pos)),
                 italic: Slant::from_bool(self.italic.contains(&pos)),
-                style: self
-                    .styles
-                    .get(&pos)
-                    .cloned()
-                    .unwrap_or_else(|| self.style_base.clone()),
+                style: face.style,
             });
         }
         ClipboardPayload {
@@ -174,5 +179,19 @@ impl TrameState {
             self.styles.insert(pos, cell.style.clone());
         }
         let _ = self.write_cell_style(pos);
+    }
+}
+
+/// The text a cell stores to read as `value` again. A text that would read as
+/// a number or a formula stands behind the quote prefix.
+fn literal_text(value: CellValue) -> String {
+    match value {
+        CellValue::Text(text)
+            if text.starts_with(['=', ambre_xlsx::book::QUOTE_PREFIX])
+                || crate::logic::formula::types::finite_number(&text).is_some() =>
+        {
+            format!("{}{text}", ambre_xlsx::book::QUOTE_PREFIX)
+        }
+        value => value.to_display(),
     }
 }

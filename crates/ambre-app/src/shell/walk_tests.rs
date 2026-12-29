@@ -29,9 +29,9 @@ pub(super) struct Styled(web_sys::Element);
 
 impl Styled {
     /// The sheets of the shell, with the style of the page around it and the
-    /// faces of [`super::look`]. A measure is then the one a user gets.
+    /// faces of [`super::faces`]. A measure is then the one a user gets.
     pub(super) async fn whole(width: Width) -> Self {
-        super::look::load_faces().await;
+        super::faces::load_faces().await;
         let page = include_str!("../../index.html");
         let (_, page) = page.split_once("<style>").unwrap();
         let (page, _) = page.split_once("</style>").unwrap();
@@ -43,7 +43,7 @@ impl Styled {
             "body > :has(~ [data-page]) { display: none; }",
         ]
         .join("\n");
-        Self::sheet(&super::look::faced(&css), width)
+        Self::sheet(&super::faces::faced(&css), width)
     }
 
     fn sheet(css: &str, width: Width) -> Self {

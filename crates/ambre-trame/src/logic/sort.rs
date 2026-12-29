@@ -74,7 +74,7 @@ impl TrameState {
         // no-op after the stable sort below.
         let before: Vec<Uid> = keyed.iter().map(|(uid, _)| *uid).collect();
         keyed.sort_by(|(_, a), (_, b)| {
-            let ord = compare_cell_values(a, b);
+            let ord = compare_cell_values(a, b).then_with(|| compare_cases(a, b));
             directed(ord, order)
         });
         let target: Vec<Uid> = keyed.into_iter().map(|(uid, _)| uid).collect();
@@ -150,11 +150,15 @@ impl TrameState {
         let before: Vec<Uid> = keyed.iter().map(|(uid, _)| *uid).collect();
         keyed.sort_by(|(_, a), (_, b)| {
             // Lexicographic over the keys: first non-equal column decides, each
-            // key applying its own direction.
-            for ((_, order), (va, vb)) in keys.iter().zip(a.iter().zip(b)) {
-                let ord = directed(compare_cell_values(va, vb), *order);
-                if ord != std::cmp::Ordering::Equal {
-                    return ord;
+            // key applying its own direction. The case decides after every
+            // column, so `paris` and `Paris` are one town for the second key
+            // (`TRAME-255`).
+            for compare in [compare_cell_values, compare_cases] {
+                for ((_, order), (va, vb)) in keys.iter().zip(a.iter().zip(b)) {
+                    let ord = directed(compare(va, vb), *order);
+                    if ord != std::cmp::Ordering::Equal {
+                        return ord;
+                    }
                 }
             }
             std::cmp::Ordering::Equal

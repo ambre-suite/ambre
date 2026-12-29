@@ -210,3 +210,18 @@ fn a_murmure_link_pins_its_inviter_for_the_session() {
     }
     assert_eq!(murmure_inviter(&Route::Landing, linked), None);
 }
+
+/// The page of a link to a message boots Murmure and binds no document, and
+/// its path names nothing.
+#[wasm_bindgen_test]
+fn the_page_of_a_message_link_boots_murmure() {
+    for path in ["/murmure", "/murmure/"] {
+        let page = parse(path);
+        assert_eq!(page, Route::Murmure, "{path}");
+        assert_eq!(booted_kind(&page), DocType::Murmure);
+        assert_eq!((page.document(), chosen_space(&page)), (None, None));
+        assert_eq!(cover(&page), ambre_canvas::Cover::Document);
+    }
+    assert_eq!(parse("/murmure/nothing"), Route::Landing);
+    assert_eq!(parse("/prose"), Route::Landing);
+}

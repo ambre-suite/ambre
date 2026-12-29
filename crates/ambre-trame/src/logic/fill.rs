@@ -8,6 +8,7 @@
 // style carry. Submodule of `logic`, so it reaches the parent's private
 // fields/helpers through `use super::*`.
 
+use super::cells::EngineLayouts;
 use super::number_format::ShownAs;
 use super::validation_gate::Gate;
 use super::*;
@@ -134,6 +135,12 @@ pub(super) struct Tile<L: Line> {
     pub(super) len: Len<L>,
 }
 
+/// What every write of one fill reads, built once.
+struct Batch {
+    gate: Gate,
+    others: EngineLayouts,
+}
+
 impl TrameState {
     /// Autofill `src` into `dest` (`trame-autofill`). `dest` contains `src`. The
     /// cells of `dest \ src` are filled by extrapolating a numeric series, or by
@@ -170,25 +177,26 @@ impl TrameState {
         // `materialize` is its own excluded-origin commit, and one between two
         // value writes splits the fill into one undo item per cell. Done first,
         // the value writes land in one trailing commit, as `paste_range` does.
-        for at in dest.cells().filter(|&at| !src.contains(at)) {
-            let _ = self.materialize(at);
-        }
+        self.add_lines_for(dest.cells().filter(|&at| !src.contains(at)));
 
         // A source tiled by equal merged blocks (one block or a uniform grid of
         // them) fills block by block, not cell by cell. Every tile is re-merged
         // (Excel behaviour, `trame-autofill`).
         // The rules are read once for the fill (`TRAME-FEAT-081`).
-        let gate = self.gate();
+        let mut batch = Batch {
+            gate: self.gate(),
+            others: self.other_engine_indices(),
+        };
         if let Some(block) = self.merged_source_block(src) {
-            return self.fill_merged(src, dest, mode, block, &gate);
+            return self.fill_merged(src, dest, mode, block, &mut batch);
         }
 
         // The fill handle locks to one axis; prefer the row axis when both look
         // extended (a diagonal drag), matching the handle's bottom-right anchor.
         if rows_extended {
-            self.fill_vertical(src, dest, mode, &gate);
+            self.fill_vertical(src, dest, mode, &mut batch);
         } else {
-            self.fill_horizontal(src, dest, mode, &gate);
+            self.fill_horizontal(src, dest, mode, &mut batch);
         }
 
         self.finish_cell_writes()
@@ -231,7 +239,7 @@ impl TrameState {
         dest: CellRect,
         mode: FillMode,
         block: MergeSpan,
-        gate: &Gate,
+        batch: &mut Batch,
     ) -> TrameOutcome {
         let (bh, bw) = (block.rows.get() as usize, block.cols.get() as usize);
         if dest.rows() != src.rows() {
@@ -259,7 +267,13 @@ impl TrameState {
                     let rect = CellRect::spanning(master, extent.last_from(master));
                     let picked = (tile.term.pick(&masters), tile.term.pick(&sources));
                     if let (Some(&src_master), Some(src_raw)) = picked {
-                        self.fill_merged_tile(rect, tile.term, (src_raw, src_master), series, gate);
+                        self.fill_merged_tile(
+                            rect,
+                            tile.term,
+                            (src_raw, src_master),
+                            series,
+                            batch,
+                        );
                     }
                 }
             }
@@ -288,7 +302,13 @@ impl TrameState {
                     let rect = CellRect::spanning(master, extent.last_from(master));
                     let picked = (tile.term.pick(&masters), tile.term.pick(&sources));
                     if let (Some(&src_master), Some(src_raw)) = picked {
-                        self.fill_merged_tile(rect, tile.term, (src_raw, src_master), series, gate);
+                        self.fill_merged_tile(
+                            rect,
+                            tile.term,
+                            (src_raw, src_master),
+                            series,
+                            batch,
+                        );
                     }
                 }
             }
@@ -312,7 +332,7 @@ impl TrameState {
         term: Term,
         (src_raw, src_master): (&CellText<SourceForm>, CellPos),
         series: Option<Series>,
-        gate: &Gate,
+        batch: &mut Batch,
     ) {
         let master = tile.top_left;
         let text = if let Some(series) = series {
@@ -331,7 +351,7 @@ impl TrameState {
             src_raw.clone()
         };
         // A tile whose value a rule refuses is left as it was.
-        if !self.opens(gate, tile) || !self.pass_gate(gate, master, text.as_str()) {
+        if !self.opens(&batch.gate, tile) || !self.pass_gate(&batch.gate, master, text.as_str()) {
             return;
         }
         // The whole tile needs its lines, its far corner last, once the
@@ -344,9 +364,9 @@ impl TrameState {
         // Clear the covered cells first: merge_cells/rebuild only accept an empty
         // block, and a previous value there would otherwise be masked.
         for at in tile.cells().filter(|&at| at != master) {
-            self.write_cell(at, &CellText::<SourceForm>::default());
+            self.write_cell_of(at, &CellText::<SourceForm>::default(), &mut batch.others);
         }
-        self.write_cell(master, &text);
+        self.write_cell_of(master, &text, &mut batch.others);
         // Carry the source master's formatting onto the tile master.
         self.carry_style(src_master, master);
         // A tile cut down to one cell by the drag edge is a plain cell.
@@ -359,7 +379,7 @@ impl TrameState {
 
     /// Fill the rows of `dest` outside `src` for every source column,
     /// independently per column (each column is one fill line along the row axis).
-    fn fill_vertical(&mut self, src: CellRect, dest: CellRect, mode: FillMode, gate: &Gate) {
+    fn fill_vertical(&mut self, src: CellRect, dest: CellRect, mode: FillMode, batch: &mut Batch) {
         let origin = src.top_left.row;
         for col in src.cols() {
             let sources: Vec<CellText<SourceForm>> = src
@@ -377,13 +397,25 @@ impl TrameState {
                 let term = Term::of_row(row - origin);
                 let k = term.0.rem_euclid(sources.len().max(1) as i64) as u32;
                 let from = CellPos::new(origin + Len::<Row>::new(k), col);
-                self.fill_one(CellPos::new(row, col), from, (term, &sources), series, gate);
+                self.fill_one(
+                    CellPos::new(row, col),
+                    from,
+                    (term, &sources),
+                    series,
+                    batch,
+                );
             }
         }
     }
 
     /// Fill the columns of `dest` outside `src` for every source row.
-    fn fill_horizontal(&mut self, src: CellRect, dest: CellRect, mode: FillMode, gate: &Gate) {
+    fn fill_horizontal(
+        &mut self,
+        src: CellRect,
+        dest: CellRect,
+        mode: FillMode,
+        batch: &mut Batch,
+    ) {
         let origin = src.top_left.col;
         for row in src.rows() {
             let sources: Vec<CellText<SourceForm>> = src
@@ -400,7 +432,13 @@ impl TrameState {
                 let term = Term::of_col(col - origin);
                 let k = term.0.rem_euclid(sources.len().max(1) as i64) as u32;
                 let from = CellPos::new(row, origin + Len::<Col>::new(k));
-                self.fill_one(CellPos::new(row, col), from, (term, &sources), series, gate);
+                self.fill_one(
+                    CellPos::new(row, col),
+                    from,
+                    (term, &sources),
+                    series,
+                    batch,
+                );
             }
         }
     }
@@ -417,7 +455,7 @@ impl TrameState {
         from: CellPos,
         (term, sources): (Term, &[CellText<SourceForm>]),
         series: Option<Series>,
-        gate: &Gate,
+        batch: &mut Batch,
     ) {
         let text = if let Some(series) = series {
             let Some(value) = series.at(term) else {
@@ -438,7 +476,7 @@ impl TrameState {
             }
         };
         // A cell whose value a rule refuses keeps its value and its style.
-        if !self.pass_gate(gate, at, text.as_str()) {
+        if !self.pass_gate(&batch.gate, at, text.as_str()) {
             return;
         }
         // The value and the carried style both need the cell's lines. A cell
@@ -451,7 +489,7 @@ impl TrameState {
             }
             return;
         }
-        self.write_cell(at, &text);
+        self.write_cell_of(at, &text, &mut batch.others);
         self.carry_style(from, at);
     }
 

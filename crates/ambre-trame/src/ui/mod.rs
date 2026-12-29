@@ -50,6 +50,8 @@ pub mod functions;
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.
 pub mod locale;
+/// The context menus of a sheet.
+pub mod menu_layout;
 /// The state of the name box of the formula bar.
 pub mod name_box_form_state;
 /// The form state of the names section of the context panel.
@@ -60,6 +62,10 @@ pub mod names;
 pub mod number_pattern_form_state;
 /// What the context panel of the sheet shows.
 pub mod panel;
+/// The form state of the pivot table section of the context panel.
+pub mod pivot_form_state;
+/// What the pivot table section of the context panel says.
+pub mod pivot_words;
 /// The form state of the protection section of the context panel.
 pub mod protection_form_state;
 /// What the view says of the protected ranges.

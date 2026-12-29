@@ -5,8 +5,8 @@
 use super::*;
 
 impl SyncState {
-    /// List the channels the relay holds as public in a space (`SRV-189`),
-    /// so a space admin can drop an entry whose channel is gone.
+    /// List the channels the relay holds as public in a space, live or in the
+    /// trash (`SRV-189`, `SRV-502`).
     pub(crate) fn handle_list_space_channels(&self, space_id: Id<Space>) {
         let Some(tx) = self.event_tx.clone() else {
             crate::log::warning!("Sync: no relay on this transport, no channels of a space");
@@ -15,21 +15,10 @@ impl SyncState {
         let api_base = self.api_base.clone();
         let url_scheme = self.url_scheme;
         let auth = self.auth_context();
-        // The removals verify against the log of the space, walked from the
-        // footing of its open. With none, no removal holds (`SYNC-373`).
-        let space_doc = space_id.document_id();
-        let footing = self.footing(space_doc);
-        let rule = self.log_rule(space_doc);
         crate::spawn(async move {
-            let http = crate::sharing::GlooHttp { auth };
-            let result = crate::catalogue::list_space_channels(
-                &http,
-                &crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base),
-                space_id,
-                footing,
-                &rule,
-            )
-            .await;
+            let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
+                .route(format!("/spaces/{space_id}/channels"));
+            let result = http::get_json_auth(&url, auth).await;
             let _ = tx.send(SyncEvent::SpaceChannelsListed { space_id, result });
         });
     }
@@ -40,13 +29,13 @@ impl SyncState {
     pub(crate) fn space_channels_listed(
         &self,
         space_id: Id<Space>,
-        result: Result<crate::catalogue::Listed, http::HttpError>,
+        result: Result<http::SpaceChannelsResponse, http::HttpError>,
     ) {
         match result {
             Ok(listed) => self.send_to_logic(LogicEvent::SpaceChannels {
                 space_id,
                 channels: listed.channels,
-                removed: listed.removed,
+                trashed: listed.trashed,
             }),
             Err(message) => {
                 crate::log::warning!(
@@ -213,11 +202,14 @@ pub(super) fn open_channel_names(
             chain: kept.chains.get(&entry.meta_id.document_id()),
             authors,
         };
-        match listed.open(own) {
-            Some(name) if !ambre_core::name_is_empty(&name) => names.push(ChannelName {
-                channel_id: entry.channel_id,
-                name,
-            }),
+        match listed.open_placed(own) {
+            Some((name, category)) if !ambre_core::name_is_empty(&name) => {
+                names.push(ChannelName {
+                    channel_id: entry.channel_id,
+                    name,
+                    category,
+                });
+            }
             _ => {}
         }
     }

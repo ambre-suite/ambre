@@ -197,6 +197,19 @@ impl TrameState {
         })
     }
 
+    /// The cell `session` writes to now, on the sheet it opened on.
+    pub(super) fn edited_cell(
+        &self,
+        session: ambre_bus::Token<crate::EditSession>,
+    ) -> Option<(Pos<EngineSheet>, CellRect)> {
+        let anchor = self.edit_anchor.as_ref().filter(|a| a.session == session)?;
+        let lines = self.sheet_lines();
+        let index = lines.of(&anchor.sheet, None)?;
+        let at = CellPos::new(anchor.row.locate(index)?, anchor.col.locate(index)?);
+        let sheet = *self.engine_sheet_by_id.get(&anchor.sheet)?;
+        Some((sheet, CellRect::cell(at)))
+    }
+
     /// Whether `session` is open on a sheet the reader left.
     pub(super) fn fills_another_sheet(
         &self,

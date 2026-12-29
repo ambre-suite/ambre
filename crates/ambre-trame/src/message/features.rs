@@ -15,6 +15,8 @@ use super::{CellFloat, CellRect, Col, SourceForm};
 use crate::message::CellText;
 use ambre_core::id::{FilterView, Id, Sheet};
 use ambre_core::index::{Len, Pos};
+use serde::{Deserialize, Serialize};
+
 use ambre_core::{Bounded, Bounds, Count, Instant, Refusal, Rgb, SheetDateTime};
 
 /// How [`TrameCommand::FillRange`](super::TrameCommand::FillRange) fills `dest \ src`
@@ -43,7 +45,7 @@ pub struct SortKey {
 }
 
 /// Which way a sort orders the rows on one key (`trame-sort`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum SortOrder {
     /// The smallest value first.
     #[default]

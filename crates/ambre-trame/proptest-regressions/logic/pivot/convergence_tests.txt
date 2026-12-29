@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc e667e98eefb2c51981c559dd4637e7afed4c02d78b5bf8c6f31385eb4f38a3e8 # shrinks to program = [Cut(CellRect { top_left: CellPos { row: RowPos(0), col: ColPos(0) }, bottom_right: CellPos { row: RowPos(0), col: ColPos(0) } }, CellPos { row: RowPos(1), col: ColPos(0) }), InsertCol(0), Sort]
+cc 150f3be9191196907174430fdd0f43104d5760d0ba3fc066c7422c292bee9119 # shrinks to program = [(true, Text(CellPos { row: RowPos(4), col: ColPos(6) }, "=G2")), (true, RemoveField(0, 0)), (false, Make(CellPos { row: RowPos(0), col: ColPos(0) })), (false, InsertRow(1))]
+cc b1f06bca2ab6e4a30abcef4fd88ceb87673d62aa8e0a598a0a668456db9c91c7 # shrinks to program = [Make(CellPos { row: RowPos(1), col: ColPos(0) }), Text(CellPos { row: RowPos(5), col: ColPos(3) }, "7"), Sort, AddField(1, 0, Rows)]

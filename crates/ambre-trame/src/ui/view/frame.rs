@@ -2,6 +2,7 @@
 // TrameView: document binding, per-frame update and paint.
 
 use super::*;
+use ambre_core::StepDirection;
 use ambre_core::index::Pos;
 use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
 #[cfg(target_arch = "wasm32")]
@@ -154,9 +155,21 @@ impl TrameView {
             {
                 tracing::error!("Trame: the outbox is full, the shown lines were not reported");
             }
+            self.told_language = ambre_commands::Locale::En;
             self.needs_full = true;
             self.pending_viewport
                 .coalesce(self.state.scroll_viewport_cmd());
+        }
+
+        // The words of a pivot table are written on the Logic thread, in the
+        // language the page shows now.
+        let language = ambre_commands::shown_locale();
+        if self.told_language != language
+            && self
+                .send_command_lossless(TrameCommand::SetLanguage { language })
+                .is_ok()
+        {
+            self.told_language = language;
         }
 
         // Flush the coalesced viewport request: at most one ScrollViewport per
@@ -484,11 +497,18 @@ impl TrameView {
             match pc {
                 PendingCommit::Fill => self.commit_edit_filled(),
                 PendingCommit::Stay => self.commit_edit(),
-                PendingCommit::Nav(dr, dc) => {
+                PendingCommit::Enter | PendingCommit::Tab | PendingCommit::Nav(..) => {
                     self.commit_edit();
                     // An editor whose cell is gone stays where it is.
                     if !self.is_editing() {
-                        self.nav_move(dr, dc, ambre_commands::SelectionMode::Move);
+                        match pc {
+                            PendingCommit::Enter => self.step_enter(),
+                            PendingCommit::Tab => self.step_tab(StepDirection::Forward),
+                            PendingCommit::Nav(dr, dc) => {
+                                self.nav_move(dr, dc, ambre_commands::SelectionMode::Move);
+                            }
+                            PendingCommit::Fill | PendingCommit::Stay => {}
+                        }
                     }
                 }
             }

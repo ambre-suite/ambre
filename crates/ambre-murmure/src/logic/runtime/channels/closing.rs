@@ -24,6 +24,7 @@ impl<D> Runtime<D> {
         let Some(channel) = self.channels.remove(&channel_id) else {
             return self.end_channel(channel_id);
         };
+        self.forget_pins(&channel);
         self.meta_roles.remove(&channel.meta_id().document_id());
         // Its documents leave the relay's watch, so the other members see
         // this user go (`SRV-097`). A reopen lists the members again.
@@ -190,7 +191,10 @@ impl<D> Runtime<D> {
             self.channels.remove(&channel_id),
             self.opening.remove(&channel_id),
         ) {
-            (Some(channel), _) => channel.document_ids(),
+            (Some(channel), _) => {
+                self.forget_pins(&channel);
+                channel.document_ids()
+            }
             (None, Some(Some(opening))) => opening.document_ids(),
             (None, _) => Vec::new(),
         };

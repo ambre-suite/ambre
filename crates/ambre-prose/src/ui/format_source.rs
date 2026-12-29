@@ -210,8 +210,9 @@ pub fn inherited_from(
                 giver: Some(giver), ..
             },
         ) => crate::ui::style_list::style_label(styles, giver),
+        // Under the name of a field, on one line of a narrow column.
+        Some(SourceLevel::Default) | None => ambre_commands::tr!("Default").to_owned(),
         Some(level) => level_words(level, styles),
-        None => level_words(&SourceLevel::Default, styles),
     })
 }
 

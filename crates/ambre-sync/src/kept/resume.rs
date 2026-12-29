@@ -277,6 +277,7 @@ pub(super) fn resumed_session(
 impl SyncState {
     /// A session is ready to run: keeps it as `keeping` says.
     pub(crate) fn adopt_kept(&mut self, keeping: Keeping, profile: KeptProfile) {
+        self.profile = Some(profile.clone());
         match keeping {
             Keeping::Nothing => {}
             Keeping::Current => self.kept.profile = Some(profile),

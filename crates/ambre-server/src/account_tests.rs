@@ -202,8 +202,8 @@ async fn the_plan_says_what_the_deletion_asks_of_each_document(pool: sqlx::PgPoo
 }
 
 /// `SRV-474`: a shared space and a shared private channel wait, and the
-/// delete the dialog sends settles each one. A space goes with its channels,
-/// at once.
+/// delete the dialog sends settles each one. Both then wait in the trash, and
+/// go with the account.
 #[sqlx::test]
 #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
 async fn a_delete_settles_a_shared_space_and_a_shared_channel(pool: sqlx::PgPool) {
@@ -239,7 +239,12 @@ async fn a_delete_settles_a_shared_space_and_a_shared_channel(pool: sqlx::PgPool
         );
         let (status, _) = alice.device.send(Method::DELETE, &uri, None).await;
         assert!(status.is_success(), "{uri}: {status}");
-        assert_eq!(alice.standing(document).await, None);
+        assert_eq!(alice.standing(document).await, Some(DeletionStanding::Goes));
+    }
+    assert_eq!(alice.delete().await, StatusCode::OK);
+    for document in [own.space, own.meta, other.meta, other.segment] {
+        let begun = crate::test_helpers::deletion_marked(&state.db, document).await;
+        assert!(begun);
     }
 }
 

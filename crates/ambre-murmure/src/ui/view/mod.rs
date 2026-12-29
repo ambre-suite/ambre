@@ -18,8 +18,12 @@ mod files;
 mod focus;
 /// The keys, pointer events, clipboard and paste the view takes.
 mod input;
+/// The row a list rests on for a link the page followed.
+mod linked;
 /// The commands the view sends, its outbox and its clock.
 mod outbox;
+/// What the page hands a region.
+mod page_reads;
 /// The repaint plan and the painting of the canvas.
 mod painting;
 /// The view of a message region: its lists, its scroll and its pages.
@@ -28,7 +32,8 @@ mod state;
 mod touch;
 
 pub use bar::{BAR_TALL, Pointing, RowBar};
-pub use state::{CHANNEL_CANVAS, MurmureView, PageReads, SaveFile, THREAD_CANVAS, WindowWidth};
+pub use page_reads::{PageReads, SaveFile};
+pub use state::{CHANNEL_CANVAS, MurmureView, THREAD_CANVAS, WindowWidth};
 
 use crate::ui::list::ListOf;
 use state::AT_FRACTION;
