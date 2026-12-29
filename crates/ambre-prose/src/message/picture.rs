@@ -5,12 +5,9 @@
 //! through the media flow of the Sync worker, and reach the view as decoded
 //! samples on the shared heap. Nothing here names a key or a network call.
 
-use std::fmt;
-use std::sync::Arc;
-
 use super::block::BlockId;
 use super::paragraph::Align;
-use ambre_core::{ContentHash, Doc, Image, Payload, Px, RgbaPixels, Size, Validated};
+use ambre_core::{ContentHash, Doc, Payload, Px, Size, Validated};
 
 /// Where a picture sits across its line (`PROSE-FEAT-217`).
 ///
@@ -103,89 +100,10 @@ impl ImageAlign {
 /// 3`).
 pub type DisplaySize = Size<Px<Doc>>;
 
-/// Why a picture failed for good (`PROSE-FEAT-057`). Neither is asked for
-/// again without a reader's gesture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum MediaFailure {
-    /// The Sync worker answered no plaintext: the relay does not hold the
-    /// blob, the blob did not open, or the network failed past its retries.
-    Unavailable,
-    /// The plaintext is not a picture this build decodes, or its header
-    /// declares an edge past the source bound (`PROSE-FEAT-314`).
-    Undecodable,
-}
-
-/// The decoded samples of one picture, at most the cache edge on each side
-/// (`PROSE-FEAT-315`). The view paints them and never decodes.
-#[derive(Clone, PartialEq)]
-pub struct DecodedPicture {
-    /// Non-premultiplied RGBA8, row-major, `width * height * 4` bytes.
-    pub pixels: Payload<RgbaPixels>,
-    pub size: Size<Px<Image>>,
-}
-
-impl DecodedPicture {
-    /// The bytes the samples hold, the figure the cache cap counts
-    /// (`PROSE-FEAT-054`).
-    #[must_use]
-    pub fn held(&self) -> ambre_core::Count<ambre_core::Octets> {
-        self.pixels.len()
-    }
-}
-
-impl fmt::Debug for DecodedPicture {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("DecodedPicture")
-            .field("size", &self.size)
-            .field("pixels", &self.pixels)
-            .finish()
-    }
-}
-
-/// How a picture's stored pixels turn to stand as it is shown, as the EXIF
-/// orientation of a JPEG states it. The stored file keeps this one tag of its
-/// metadata, so it displays as it was taken (`PROSE-FEAT-326`). The images
-/// module turns a decode by the same type.
+/// The samples, the states and the orientation of a picture, which every
+/// application shares.
 pub use ambre_convert::jpeg::Orientation;
-
-/// A picture as a print draws it: the stored file, which the PDF module
-/// embeds at full resolution, never decoded on the Logic thread
-/// (`PROSE-IO-107`).
-#[derive(Clone, PartialEq)]
-pub struct PrintedPicture {
-    pub format: ambre_draw::EncodedFormat,
-    pub bytes: Payload<ambre_core::MediaBytes>,
-    /// The stored pixel size, before the orientation turns it.
-    pub size: Size<Px<Image>>,
-    pub orientation: Orientation,
-}
-
-impl fmt::Debug for PrintedPicture {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("PrintedPicture")
-            .field("format", &self.format)
-            .field("bytes", &self.bytes)
-            .field("size", &self.size)
-            .field("orientation", &self.orientation)
-            .finish()
-    }
-}
-
-/// What the view shows for one address. A fact of the session, never of the
-/// document (`PROSE-FEAT-207`).
-#[derive(Clone, Debug, PartialEq)]
-pub enum PictureShown {
-    /// Asked for or not yet asked for: the neutral placeholder
-    /// (`PROSE-UI-146`).
-    Waiting,
-    /// Decoded, ready to paint.
-    Ready(Arc<DecodedPicture>),
-    /// Failed for good: the broken mark and the retry (`PROSE-UI-046`,
-    /// `PROSE-UI-145`).
-    Failed(MediaFailure),
-    /// The stored file, for a print alone: the screen never holds one.
-    Printed(Arc<PrintedPicture>),
-}
+pub use ambre_convert::picture::{DecodedPicture, MediaFailure, PictureShown, PrintedPicture};
 
 /// A request a picture needs from the Sync worker. Prose mints the request
 /// id, so it matches the answer back. The Logic dispatcher adds the document
