@@ -264,6 +264,7 @@ const SAMPLED: &[&str] = &[
     "ambre-prose-picker-cell",
     "ambre-swatch",
     "ambre-select-option",
+    "ambre-sign",
     "tile",
     "colour",
 ];
@@ -287,8 +288,9 @@ fn controls() -> Vec<(Name, web_sys::HtmlElement)> {
         } else {
             class
         };
+        let cell = format!("{class} ");
         if SAMPLED.contains(&class.as_str())
-            && found.iter().any(|(name, _)| name.starts_with(&class))
+            && found.iter().any(|(name, _)| name.starts_with(&cell))
         {
             continue;
         }
@@ -354,8 +356,12 @@ fn pressed(el: &web_sys::HtmlElement) -> bool {
 
 /// Whether `el` states the choice made, whose press changes nothing by right.
 fn chosen(el: &web_sys::HtmlElement) -> bool {
-    el.matches("[aria-checked=true]:is([role=radio], [role=option]), .ambre-select-option[aria-selected=true]")
-        .unwrap()
+    el.matches(
+        "[aria-checked=true]:is([role=radio], [role=option]), \
+                .ambre-select-option[aria-selected=true], \
+                .ambre-sign-tab[aria-pressed=true]",
+    )
+    .unwrap()
 }
 
 /// Whether `el` is an entry of a list that closes behind each press.
