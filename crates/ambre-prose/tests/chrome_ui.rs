@@ -1054,10 +1054,9 @@ async fn a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard() {
     assert_eq!(signals.format.get_untracked(), None, "the list is no mark");
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::List(ambre_prose::message::ListEdit::On {
-            style: ambre_prose::message::ListStyle::Bullet,
-            marker: None,
-        }))
+        Some(TextValue::List(ambre_prose::message::ListEdit::Toggle(
+            ambre_prose::message::ListStyle::Bullet
+        )))
     );
     root.remove();
 }

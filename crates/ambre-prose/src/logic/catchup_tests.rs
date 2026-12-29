@@ -126,11 +126,10 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             payload: None,
             held: crate::message::HeldMarks::default(),
         },
-        ProseCommand::FormatSelection {
+        ProseCommand::ToggleSelectionMark {
             anchor,
             focus,
             key: bold(),
-            action: m::MarkAction::Apply,
         },
         ProseCommand::MarkSelection {
             anchor,

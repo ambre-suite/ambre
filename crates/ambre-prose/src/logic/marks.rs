@@ -104,6 +104,30 @@ impl ProseState {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     ) -> ProseOutcome {
+        let mut marks = self.marks_over(anchor, focus).finish();
+        let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
+        let defaults = document::read_defaults(&self.doc, &self.roots);
+        marks.values.styles = super::style_list::style_choices(&sheet);
+        marks.values.looks = super::style_list::style_looks(&sheet, &defaults);
+        marks.values.matchable = self.matchable(anchor, focus);
+        marks.source = self.format_source(anchor, focus);
+        (marks.values.used_inks, marks.values.used_highlights) = self.used_colours();
+        (marks.values.used_bullets, marks.values.used_numberings) = self.used_markers();
+        let mut outcome = ProseOutcome::nothing();
+        outcome.display.push(ProseEvent::SelectionMarks {
+            anchor,
+            focus,
+            marks: Box::new(marks),
+        });
+        outcome
+    }
+
+    /// What the text a selection covers carries, folded run by run.
+    fn marks_over(
+        &self,
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    ) -> MarkFold {
         let mut fold = MarkFold::default();
         let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
         let defaults = document::read_defaults(&self.doc, &self.roots);
@@ -170,20 +194,7 @@ impl ProseState {
                 at += len;
             }
         }
-        let mut marks = fold.finish();
-        marks.values.styles = super::style_list::style_choices(&sheet);
-        marks.values.looks = super::style_list::style_looks(&sheet, &defaults);
-        marks.values.matchable = self.matchable(anchor, focus);
-        marks.source = self.format_source(anchor, focus);
-        (marks.values.used_inks, marks.values.used_highlights) = self.used_colours();
-        (marks.values.used_bullets, marks.values.used_numberings) = self.used_markers();
-        let mut outcome = ProseOutcome::nothing();
-        outcome.display.push(ProseEvent::SelectionMarks {
-            anchor,
-            focus,
-            marks: Box::new(marks),
-        });
-        outcome
+        fold
     }
 
     /// The settings `block` draws with: its own, else those its style gives,
@@ -322,15 +333,16 @@ impl ProseState {
         })
     }
 
-    /// Apply or remove one mark over every block a selection covers, in one
-    /// commit: one gesture is one undo item. A key the bar does not name is
-    /// refused, since only a presence mark needs no value.
-    pub(super) fn format_selection(
+    /// Turn one mark over every block a selection covers, in one commit: one
+    /// gesture is one undo item. The document says which way as the command
+    /// runs, and not the view, which may show an older text (`PROSE-UI-760`).
+    /// A key the bar does not name is refused, since only a presence mark
+    /// needs no value.
+    pub(super) fn toggle_selection_mark(
         &mut self,
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
         key: &MarkKey,
-        action: crate::message::MarkAction,
     ) -> ProseOutcome {
         // The whole key, not its root: `b:x` names no control of the bar.
         let Some(root) = MarkRoot::exactly(key).filter(|root| BAR_KEYS.contains(root)) else {
@@ -344,6 +356,12 @@ impl ProseState {
         if spans.is_empty() {
             return Self::err_bad_range();
         }
+        let shown = self.marks_over(anchor, focus).state_of(root);
+        let action = if shown == TriState::On {
+            crate::message::MarkAction::Remove
+        } else {
+            crate::message::MarkAction::Apply
+        };
         for (block, range) in spans {
             if let Err(refused) = self.write_flag(&tree_id(block), range, root, action) {
                 return refused;
@@ -653,6 +671,15 @@ impl MarkFold {
             Some(held) if held == this => Some(held),
             Some(_) => Some(None),
         };
+    }
+
+    /// What the runs taken in say of one key of the bar.
+    fn state_of(&self, key: MarkRoot) -> TriState {
+        BAR_KEYS
+            .iter()
+            .zip(self.seen)
+            .find_map(|(held, seen)| (*held == key).then(|| seen.state()))
+            .unwrap_or_default()
     }
 
     pub(super) fn finish(self) -> ActiveMarks {

@@ -3381,6 +3381,7 @@ ambre-prose-form | src/kinds.rs | crate::kinds | TodoMark::done_if(ticked) | par
 ambre-prose-form | src/kinds.rs | crate::kinds | TodoMark::is_done() | ret | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-prose-form | src/kinds.rs | crate::kinds | UnsupportedFeature::label() | ret | &'static str	free-text	the closed set's display label
 ambre-prose | src/message/refusal.rs | crate::message::refusal | RefusedAction::label() | ret | &'static str	free-text	the words a refusal prints for what it refused
+ambre-prose | src/message/block.rs | crate::message::block | ListStyle::is_kind_of() | ret | bool	generic	predicate
 ambre-prose | src/message/block.rs | crate::message::block | StyleId.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-prose | src/message/block.rs | crate::message::block | StyleId::as_str() | ret | &str	newtype-inner	the StyleId newtype unwrapped, for a caller outside its module
 ambre-prose | src/message/block.rs | crate::message::block | StyleId::new(value) | param | String	newtype-inner	the constructor of the StyleId newtype

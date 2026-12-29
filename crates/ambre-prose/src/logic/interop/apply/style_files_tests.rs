@@ -574,3 +574,31 @@ fn an_item_placed_by_its_indents_leaves_where_the_page_sets_it() {
         );
     }
 }
+
+/// `PROSE-IO-213`: a document that sets no space after its paragraphs shows
+/// none. Its Word file asks for none, in place of the 8 points of a style of
+/// Word, and the file reads back with none set.
+#[test]
+fn a_word_file_asks_for_the_space_the_page_shows() {
+    let mut state = ProseState::new().expect("a document is built");
+    let block = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertText {
+        block_id: block,
+        pos: ambre_core::index::Pos::ZERO,
+        text: "One.".to_owned(),
+    });
+    let [(word, _), _] = formats();
+    let bytes = export(&mut state, word);
+    let read = ambre_docx::read(&bytes).expect("the file reads").document;
+    assert!(read.styles.is_empty(), "the styles of the writer");
+    let after = read.default_paragraph.space_after.map(|space| space.get());
+    assert_eq!(after, Some(0.0));
+    let ambre_docx::model::Block::Paragraph(paragraph) = &read.body[0] else {
+        panic!("a paragraph");
+    };
+    assert_eq!(paragraph.format.space_after, None);
+    let back = imported(bytes, ImportFormat::Word);
+    let first = back.root_blocks()[0];
+    assert_eq!(back.paragraph_style_of(&first).space_after, None);
+    assert_eq!(back.body_space(), None);
+}
