@@ -190,10 +190,7 @@ const GAPS: &[Known] = &[Gap {
     cause: "a list needs a paragraph, and an empty text holds none",
     at: |(state, kind)| {
         state != State::Reader
-            && matches!(
-                kind,
-                Kind::Shape | Kind::Several | Kind::Group | Kind::Note
-            )
+            && matches!(kind, Kind::Shape | Kind::Several | Kind::Group | Kind::Note)
     },
     controls: &[
         "ambre-icon-button \"Bulleted list\"",
