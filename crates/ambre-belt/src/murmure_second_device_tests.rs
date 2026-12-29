@@ -100,8 +100,8 @@ async fn an_invited_member_reads_a_document_on_a_second_device() {
 }
 
 /// `CHROME-757`: Bob was invited, and followed no link on any
-/// device. The document asks for the link, and opens once he
-/// follows it.
+/// device. A card asks for the link in place of the document. `SYNC-431`: he pastes
+/// the link over the address of that very page, and reads the document.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -109,6 +109,7 @@ async fn an_invited_member_reads_a_document_on_a_second_device() {
 )]
 async fn an_invited_member_who_followed_no_link_is_asked_for_it() {
     let alice = Page::new_document("prose").await;
+    crate::prose::tests::write(&alice, "Hello").await;
     let bob = user();
     let page = Page::home(alice.relay()).await;
     page.sign_in(&bob).await;
@@ -122,11 +123,20 @@ async fn an_invited_member_who_followed_no_link_is_asked_for_it() {
         .wait_for(
             "the words that ask for the link of the document",
             "return document.body.textContent.includes( \
-               'This document was shared with you. Open its invite link once');",
+               'This document was shared with you. To read it, open its invite link');",
             STEP,
         )
         .await;
 
+    // The link lands in the address of the page that asks for it, so it changes
+    // the fragment alone.
     page.browser.goto(&format!("{}{link}", page.origin)).await;
-    page.wait_canvas().await;
+    page.browser
+        .wait_for(
+            "the card gone",
+            "return !document.querySelector('.ambre-gone-card');",
+            BOOT,
+        )
+        .await;
+    crate::prose::tests::wait_counted(&page, "5 characters").await;
 }

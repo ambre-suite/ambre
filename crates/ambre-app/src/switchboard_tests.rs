@@ -19,6 +19,7 @@ use super::{
 
 /// The bound as the backlog's length reads it.
 const VIEW_BACKLOG_LIMIT: usize = super::VIEW_BACKLOG_LIMIT.get() as usize;
+use crate::chrome_status::Refused;
 use crate::keys_gate::KeysFace;
 use crate::tofu::{KeyContact, Next, Purpose, TofuPrompt};
 use crate::{ChromeStatus, Hydration};
@@ -1207,24 +1208,40 @@ fn a_key_no_member_signed_is_shown_as_a_security_fault() {
     );
 }
 
-/// `CHROME-757`: a document no device of the user holds a pin for asks for
-/// its invite link, in place of the plain warning.
+/// `CHROME-757`: no device of the user holds a pin for a document. Its page
+/// shows the card that asks for its link, and no notice. The card goes once the
+/// document opens. The failure of another document changes nothing.
 #[test]
 fn a_document_with_no_pin_asks_for_its_invite_link() {
     let routed = Id::<Document>::mint();
-    let ev = UiEvent::DocumentOpenFailed {
-        document_id: routed,
+    let failed = |document_id| UiEvent::DocumentOpenFailed {
+        document_id,
         cause: ambre_bus::OpenFailure::NeedsLink,
     };
-    let effects = Switchboard::new(Page::Document).service(&ev, on(Some(routed)), &nobody());
-    assert_eq!(
-        effects.get(1).and_then(notice),
-        Some((
-            Tone::Warning,
-            "This document was shared with you. Open its invite link once, on any of your \
-             devices, to read it."
-        ))
-    );
+    let mut switchboard = Switchboard::new(Page::Document);
+    let mut shown = on(Some(routed));
+    shown.status.hydrating = Hydration::Hydrating;
+    let other = failed(Id::<Document>::mint());
+    assert!(switchboard.service(&other, shown, &nobody()).is_empty());
+    let ours = failed(routed);
+    let effects = switchboard.service(&ours, shown, &nobody());
+    let [Effect::Status(status)] = effects.as_slice() else {
+        panic!("one card, and no notice");
+    };
+    assert_eq!(status.refused, Some(Refused::NeedsLink));
+    assert_eq!(status.hydrating, Hydration::Idle, "the page loads for ever");
+    assert_eq!(status.shows(), crate::chrome_status::Shows::Card);
+
+    shown.status = *status;
+    let ready = UiEvent::DocumentReady {
+        document_id: routed,
+        role: Role::Editor,
+    };
+    let effects = switchboard.service(&ready, shown, &nobody());
+    let Some(Effect::Status(status)) = effects.first() else {
+        panic!("a status");
+    };
+    assert_eq!(status.shows(), crate::chrome_status::Shows::Document);
 }
 
 /// A document the user left drops its card, and a view still
@@ -2137,7 +2154,7 @@ fn the_page_of_a_document_this_build_does_not_read_says_so() {
     let [Effect::Status(status)] = effects.as_slice() else {
         panic!("one card, and no notice");
     };
-    assert_eq!(status.refused, Some(SchemaRefusal::Newer));
+    assert_eq!(status.refused, Some(Refused::Schema(SchemaRefusal::Newer)));
     assert_eq!(status.hydrating, Hydration::Idle, "the page loads for ever");
     assert_eq!(status.shows(), crate::chrome_status::Shows::Card);
     let other = refused(Id::<Document>::mint());
@@ -2145,7 +2162,10 @@ fn the_page_of_a_document_this_build_does_not_read_says_so() {
 
     shown.status = *status;
     for (state, expected) in [
-        (TrashState::InTrash, Some(SchemaRefusal::Newer)),
+        (
+            TrashState::InTrash,
+            Some(Refused::Schema(SchemaRefusal::Newer)),
+        ),
         (TrashState::Restored, None),
     ] {
         let ev = UiEvent::DocumentTrash {
