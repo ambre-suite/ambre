@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8273 rows: 7864 shipped, of which 19 loose. 409 unbuilt.**
+**8274 rows: 7865 shipped, of which 19 loose. 409 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2873 | 1038 | 1307 | 1768 | 859 | 7845 |
+| `verified` | 2874 | 1038 | 1307 | 1768 | 859 | 7846 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 194 | 39 | 29 | 15 | 132 | 409 |
@@ -48,7 +48,7 @@
 | `ambre-spec-clipboard.md` | 34 | 33 | 33 |  | 1 |
 | `ambre-spec-commands.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-delta-order.md` | 25 | 25 | 25 |  |  |
-| `ambre-spec-design-tokens.md` | 16 | 15 | 15 |  | 1 |
+| `ambre-spec-design-tokens.md` | 17 | 16 | 16 |  | 1 |
 | `ambre-spec-docfile.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-drawing-surface.md` | 20 | 15 | 15 |  | 5 |
 | `ambre-spec-duplicate.md` | 12 | 12 | 12 |  |  |
@@ -236,7 +236,7 @@
 | `ambre-spec-clipboard.md` | UI-THREAD-006..010,022..025,043..047,053..057,061,080..092,095 |
 | `ambre-spec-commands.md` | UI-THREAD-011,019,026..028,035..042,073..079,093,096..097 |
 | `ambre-spec-delta-order.md` | SYNC-006..007,024..033,082..087,101,131,147..148,276,361,408 |
-| `ambre-spec-design-tokens.md` | UI-THREAD-029..034,065..066,068..072,094,098..099 |
+| `ambre-spec-design-tokens.md` | UI-THREAD-029..034,065..066,068..072,094,098..100 |
 | `ambre-spec-docfile.md` | DOCFILE-001..024 |
 | `ambre-spec-drawing-surface.md` | CANVAS-002,025..030,055..056,061..066,074,091..092,114..115 |
 | `ambre-spec-duplicate.md` | DUP-001..012 |

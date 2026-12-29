@@ -314,7 +314,7 @@ body {
 
 /* The entry of the page the menu sits on, in the accent (`CHROME-611`). */
 .ambre-menu-item[aria-current="page"] {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
@@ -1126,7 +1126,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 .ambre-creation-menu[data-split] .ambre-menu-item[data-current] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-creation-menu-list[hidden] {
@@ -2418,7 +2418,7 @@ button.ambre-code-name:focus-visible {
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-action[aria-pressed="true"] {
         background: var(--accent-soft);
-        color: var(--accent);
+        color: var(--accent-text);
     }
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-prose-text-bar-aa,
@@ -4939,7 +4939,7 @@ button.ambre-code-name:focus-visible {
 
     .murmure-call-pill .ambre-icon-button.murmure-call-fill[aria-pressed="true"] {
         background: var(--accent-soft);
-        color: var(--accent);
+        color: var(--accent-text);
     }
 }
 
@@ -5165,7 +5165,7 @@ button.ambre-code-name:focus-visible {
     align-items: center;
     gap: var(--space-2);
     border-bottom: 1px solid var(--border);
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 .murmure-mention-hint {
@@ -6425,7 +6425,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-chart-bar .ambre-segments > .ambre-icon-button[aria-checked="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
     box-shadow: none;
 }
 
@@ -6586,11 +6586,11 @@ button.ambre-code-name:focus-visible {
 .ambre-kit-command[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-kit-command[aria-pressed="true"] svg {
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* ---- The button system of the context panel (`ambre-chrome::actions`) ---
@@ -6954,7 +6954,7 @@ button.ambre-code-name:focus-visible {
 .ambre-icon-button[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-icon-button[data-look="ghost"][aria-pressed="true"] {
@@ -6994,7 +6994,7 @@ button.ambre-code-name:focus-visible {
 .ambre-selbar .ambre-icon-button[aria-pressed="true"] {
     border-color: transparent;
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* The labelled entry that leads the bar right after a paste
@@ -7153,7 +7153,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-select-option[aria-selected="true"] {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
@@ -7247,7 +7247,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-ctx-section-body .ambre-segments > button[aria-checked="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
     box-shadow: none;
 }
 
@@ -7333,7 +7333,7 @@ button.ambre-code-name:focus-visible {
 .ambre-prose-chips .ambre-segments > button[aria-checked="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
     box-shadow: none;
 }
 
@@ -7756,7 +7756,7 @@ button.ambre-code-name:focus-visible {
 .ambre-ctx-section-body .ambre-kit-control > button[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* A list among visual values keeps its preview and its arrow side by side
@@ -8369,7 +8369,7 @@ button.ambre-code-name:focus-visible {
 .statusbar-mode .ambre-icon-button.ambre-mode-chip[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* The app-agnostic <Tabs> slot, below the canvas and above the status bar.
@@ -8655,7 +8655,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .statusbar-zoom-item.selected {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
@@ -9329,11 +9329,11 @@ button.ambre-code-name:focus-visible {
    (TOILE-UI-560). */
 .ambre-ctx-item[aria-checked="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-ctx-item[aria-checked="true"]:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
+    background: color-mix(in srgb, var(--accent) 8%, var(--accent-soft));
 }
 
 /* A spelling suggestion reads bold, apart from the verbs (`PROSE-UI-464`). */
@@ -12255,7 +12255,7 @@ button.ambre-code-name:focus-visible {
     min-height: 28px;
     padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
     border-bottom: 1px solid var(--accent);
     font-family: var(--font-sans);
     font-size: var(--font-ui);
@@ -12386,7 +12386,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-trame-list-item[aria-checked="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-trame-list-mark {
@@ -12693,7 +12693,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-color-popover .reset[aria-pressed="true"] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .ambre-color-popover .reset-swatch {
@@ -13430,7 +13430,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-palette-home[data-home="context-panel"] {
-    color: var(--accent);
+    color: var(--home-context-panel);
 }
 
 .ambre-palette-home[data-home="creation-bar"] {
