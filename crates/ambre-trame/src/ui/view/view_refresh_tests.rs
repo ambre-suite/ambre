@@ -1061,7 +1061,8 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::DeleteName { .. } => Case::DeleteName,
         C::CreateSheet { .. } => Case::CreateSheet,
         C::RenameSheet { .. } => Case::RenameSheet,
-        C::SetDocumentLocale { .. } => Case::SetDocumentLocale,
+        // The seed of a new document writes the same register.
+        C::SetDocumentLocale { .. } | C::SeedDocumentLocale { .. } => Case::SetDocumentLocale,
         C::SetPageSetup { .. } => Case::SetPageSetup,
         C::Freeze(_) => Case::Freeze,
         C::MoveSheet { .. } => Case::MoveSheet,

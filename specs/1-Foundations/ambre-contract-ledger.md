@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8154 rows: 7727 shipped, of which 19 loose. 427 unbuilt.**
+**8156 rows: 7729 shipped, of which 19 loose. 427 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2846 | 1023 | 1299 | 1740 | 800 | 7708 |
+| `verified` | 2847 | 1024 | 1299 | 1740 | 800 | 7710 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 194 | 39 | 29 | 15 | 150 | 427 |
@@ -85,14 +85,14 @@
 | `ambre-spec-text-editor.md` | 23 | 21 | 21 |  | 2 |
 | `ambre-spec-text-input.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
-| `ambre-spec-undo.md` | 31 | 31 | 31 |  |  |
+| `ambre-spec-undo.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-user-settings.md` | 86 | 86 | 86 |  |  |
 | `ambre-spec-zero-knowledge.md` | 74 | 74 | 73 | 1 |  |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 51 | 51 | 51 |  |  |
 | `ambre-spec-trame-autofill.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-trame-cell-comments.md` | 33 | 33 | 33 |  |  |
-| `ambre-spec-trame-cell-editing.md` | 109 | 107 | 107 |  | 2 |
+| `ambre-spec-trame-cell-editing.md` | 110 | 108 | 108 |  | 2 |
 | `ambre-spec-trame-cell-links.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-trame-cell-merges.md` | 49 | 47 | 47 |  | 2 |
 | `ambre-spec-trame-cell-rendering.md` | 21 | 18 | 18 |  | 3 |
@@ -377,7 +377,7 @@
 | `ambre-spec-toile-z-order.md` | TOILE-057..061,119..129 |
 | `ambre-spec-trame-autofill.md` | TRAME-UI-067..074,133..134,180,257..262 |
 | `ambre-spec-trame-cell-comments.md` | TRAME-FEAT-051..069,108..111; TRAME-UI-221..225,341..344,354 |
-| `ambre-spec-trame-cell-editing.md` | TRAME-411; TRAME-FEAT-020..024,047..050,081..086,093..096,100..107; TRAME-UI-010..011,015,050..058,091..092,155..171,176,183,200..203,208,214,233..235,239,246..250,252..256,276,278..285,297,305..310,360..367,371..373,383 |
+| `ambre-spec-trame-cell-editing.md` | TRAME-411; TRAME-FEAT-020..024,047..050,081..086,093..096,100..107; TRAME-UI-010..011,015,050..058,091..092,155..171,176,183,200..203,208,214,233..235,239,246..250,252..256,276,278..285,297,305..310,360..367,371..373,383..384 |
 | `ambre-spec-trame-cell-links.md` | TRAME-FEAT-070..080; TRAME-UI-226..228 |
 | `ambre-spec-trame-cell-merges.md` | TRAME-019..020,027..031,125..128,130..133,135..138,140..150,315,318..323; TRAME-IO-016; TRAME-UI-009,111..116,291..293,351 |
 | `ambre-spec-trame-cell-rendering.md` | TRAME-UI-020..021,093..100,139..140,177,204,211,216,266..270 |
@@ -406,7 +406,7 @@
 | `ambre-spec-trame-status-bar.md` | TRAME-UI-103..110,135..136,172,178..179,185,195,205..206 |
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301,366 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
-| `ambre-spec-undo.md` | UNDO-001..031 |
+| `ambre-spec-undo.md` | UNDO-001..032 |
 | `ambre-spec-user-settings.md` | SETTINGS-001..086 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..074 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

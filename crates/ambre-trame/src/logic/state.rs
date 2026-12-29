@@ -407,13 +407,14 @@ impl TrameState {
         // The history starts after the initial commit. The implicit-sheet
         // registration is document scaffolding, not a user edit, so no undo
         // takes it back.
-        // The materialized lines are no edit of the user, and neither is a
-        // comment. An object over the cells is a map of its own, so the
+        // The materialized lines are no edit of the user, nor is what a new
+        // document takes from its creator (`UNDO-032`), nor a comment. An object over the cells is a map of its own, so the
         // history reaches nested maps.
         let history = ambre_crdt::history::UndoHistory::watch(
             &doc,
             &[
                 ambre_core::crdt::CommitOrigin::Materialize,
+                ambre_core::crdt::CommitOrigin::Load,
                 ambre_core::crdt::CommitOrigin::Sweep,
                 // A comment is no edit of the cell (`TRAME-FEAT-057`).
                 ambre_core::crdt::CommitOrigin::Comment,
@@ -425,6 +426,7 @@ impl TrameState {
             let mut oracle = UndoManager::new(&doc);
             for origin in [
                 ambre_core::crdt::CommitOrigin::Materialize,
+                ambre_core::crdt::CommitOrigin::Load,
                 ambre_core::crdt::CommitOrigin::Sweep,
                 ambre_core::crdt::CommitOrigin::Peers,
                 ambre_core::crdt::CommitOrigin::Recorded,

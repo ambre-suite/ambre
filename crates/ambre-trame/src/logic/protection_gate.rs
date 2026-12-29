@@ -128,6 +128,7 @@ impl TrameState {
             | C::MoveSheet { .. }
             | C::SetSheetVisibility { .. }
             | C::SetDocumentLocale { .. }
+            | C::SeedDocumentLocale { .. }
             | C::SetReaderLocale { .. }
             | C::SetLanguage { .. }
             | C::SetPageSetup { .. }

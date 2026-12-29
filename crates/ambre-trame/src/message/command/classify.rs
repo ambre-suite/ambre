@@ -74,6 +74,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::CreateSheet { .. }
             | Self::RenameSheet { .. }
             | Self::SetDocumentLocale { .. }
+            | Self::SeedDocumentLocale { .. }
             | Self::SetPageSetup { .. }
             | Self::Freeze(_)
             | Self::SetReaderLocale { .. }

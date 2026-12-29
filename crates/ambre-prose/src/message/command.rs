@@ -472,6 +472,11 @@ pub enum ProseCommand {
     SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale,
     },
+    /// Write the locale a new document takes from its creator (`LOCALE-019`).
+    /// It opens the document, so no undo takes it back (`UNDO-032`).
+    SeedDocumentLocale {
+        locale: ambre_client_core::DocumentLocale,
+    },
     /// Set the page the document lays out on: its size, its orientation and
     /// its four margins, written together (`PROSE-032`, `PROSE-144`). The
     /// orientation follows the two dimensions. One undo takes it back

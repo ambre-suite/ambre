@@ -174,6 +174,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::CreateSheet { name } => fields!("CreateSheet", name),
             Self::RenameSheet { sheet_id, name } => fields!("RenameSheet", sheet_id, name),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
+            Self::SeedDocumentLocale { locale } => fields!("SeedDocumentLocale", locale),
             Self::SetPageSetup { sheet_id, patch } => fields!("SetPageSetup", sheet_id, patch),
             Self::Freeze(intent) => f.debug_tuple("Freeze").field(intent).finish(),
             Self::SetReaderLocale { reader } => fields!("SetReaderLocale", reader),

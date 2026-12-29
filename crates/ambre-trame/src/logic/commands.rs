@@ -351,6 +351,7 @@ impl TrameState {
             TrameCommand::CreateSheet { name } => self.create_sheet(&name),
             TrameCommand::RenameSheet { sheet_id, name } => self.rename_sheet(&sheet_id, &name),
             TrameCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
+            TrameCommand::SeedDocumentLocale { locale } => self.seed_document_locale(&locale),
             TrameCommand::SetPageSetup { sheet_id, patch } => self.set_page_setup(sheet_id, patch),
             TrameCommand::Freeze(intent) => self.freeze(intent),
             TrameCommand::AddComment { text, now } => self.add_comment(&text, now),
