@@ -77,7 +77,9 @@ fn beside_field(signals: ProseSignals, on_write: Callback<TextValue>) -> AnyView
     ];
     let distance = Signal::derive(move || picture.with(|p| p.as_ref().map(|p| p.distance)));
     view! {
-        <Field label=ambre_commands::tr!("Text around the picture")>
+        // The two choices say what they are, and a label beside them would
+        // leave them no room.
+        <div class="ambre-prose-beside">
             <Segmented
                 property=super::panel::prop(panel::PICTURE_BESIDE)
                 choices=choices
@@ -86,7 +88,7 @@ fn beside_field(signals: ProseSignals, on_write: Callback<TextValue>) -> AnyView
                 })
                 on_write=Callback::new(move |wrap| write(PictureEdit::Beside(wrap)))
             />
-        </Field>
+        </div>
         {move || (beside.get() == Some(TextBeside::Runs)).then(|| {
             // The measure of the locale is read here, where a change of it
             // draws the field again.
