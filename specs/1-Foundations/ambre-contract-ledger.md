@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8120 rows: 7693 shipped, of which 19 loose. 427 unbuilt.**
+**8123 rows: 7696 shipped, of which 19 loose. 427 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2848 | 987 | 1299 | 1740 | 800 | 7674 |
+| `verified` | 2852 | 987 | 1299 | 1739 | 800 | 7677 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 194 | 39 | 29 | 15 | 150 | 427 |
@@ -60,11 +60,11 @@
 | `ambre-spec-key-rotation.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-key-verification.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-kinetic-scroll.md` | 15 | 15 | 15 |  |  |
-| `ambre-spec-launcher.md` | 200 | 199 | 198 | 1 | 1 |
+| `ambre-spec-launcher.md` | 203 | 202 | 201 | 1 | 1 |
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-media.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-membership.md` | 168 | 167 | 167 |  | 1 |
-| `ambre-spec-message-bus.md` | 68 | 52 | 52 |  | 16 |
+| `ambre-spec-message-bus.md` | 69 | 53 | 53 |  | 16 |
 | `ambre-spec-newtypes.md` | 1 | 1 | 1 |  |  |
 | `ambre-spec-object-store.md` | 28 | 27 | 27 |  | 1 |
 | `ambre-spec-op-authorship.md` | 55 | 55 | 55 |  |  |
@@ -157,7 +157,7 @@
 | `ambre-spec-prose-comments.md` | 55 | 55 | 55 |  |  |
 | `ambre-spec-prose-cross-references.md` | 26 | 26 | 26 |  |  |
 | `ambre-spec-prose-drop-caps.md` | 26 | 26 | 26 |  |  |
-| `ambre-spec-prose-engine.md` | 53 | 53 | 53 |  |  |
+| `ambre-spec-prose-engine.md` | 52 | 52 | 52 |  |  |
 | `ambre-spec-prose-find-replace.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-prose-footnotes.md` | 38 | 38 | 38 |  |  |
 | `ambre-spec-prose-formatting-marks.md` | 15 | 15 | 15 |  |  |
@@ -230,7 +230,7 @@
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |
 | `ambre-spec-cell-controls.md` | CHROME-635..651 |
 | `ambre-spec-charts.md` | CHART-001..059 |
-| `ambre-spec-chrome.md` | CHROME-001..005,008..015,085..094,105..106,109..115,199..206,270..284,347..352,367,376,387..388,392..396,465..469,502,581,601,619..620,625,630,689,693,695,705,727..728,733,753 |
+| `ambre-spec-chrome.md` | CHROME-001..005,008..015,085..094,105..106,109..115,199..206,270..284,347..352,367,376,387..388,392..396,465..469,502,581,601,619..620,625,630,689,693,695,705,727..728,733 |
 | `ambre-spec-clipboard.md` | UI-THREAD-006..010,022..025,043..047,053..057,061,080..092,095 |
 | `ambre-spec-commands.md` | UI-THREAD-011,019,026..028,035..042,073..079,093,096..097 |
 | `ambre-spec-delta-order.md` | SYNC-006..007,024..033,082..087,101,131,147..148,276,361,408 |
@@ -246,13 +246,13 @@
 | `ambre-spec-key-rotation.md` | SYNC-041..048,078..081,115..122,126..130,141..143,168,198..199,204,213,223..224,265,280,286,352..353,356,396..397 |
 | `ambre-spec-key-verification.md` | CHROME-046..055,071..078,138,140..141,631..632,691,694 |
 | `ambre-spec-kinetic-scroll.md` | KINETIC-001..015 |
-| `ambre-spec-launcher.md` | CHROME-035..045,079..084,095..101,104,107..108,116,118..137,139,142..147,486..488,506..571,577..580,584..585,587..595,606..617,621..624,626..627,633,655..687,690,692,703,710,742,748..751 |
+| `ambre-spec-launcher.md` | CHROME-035..045,079..084,095..101,104,107..108,116,118..137,139,142..147,486..488,506..571,577..580,584..585,587..595,606..617,621..624,626..627,633,655..687,690,692,703,710,742,748..751,753..755 |
 | `ambre-spec-locale.md` | LOCALE-001..023 |
 | `ambre-spec-machine-access.md` | MACH-001..034 |
 | `ambre-spec-macros.md` | MACRO-001..054 |
 | `ambre-spec-media.md` | SYNC-049..055,074..077,139..140,145..146,174..176,228,288,365 |
 | `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200,202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282,284,289..291,298..304,306..317,319..336,345..351,354..355,357..359,366..369,371..378,381,390..394,398..404,406..407 |
-| `ambre-spec-message-bus.md` | BUS-001..068 |
+| `ambre-spec-message-bus.md` | BUS-001..069 |
 | `ambre-spec-murmure-attachments.md` | MURMURE-128..136,240..242,577..578,626..628,636..637,857,859..861,880,926..933,944..945 |
 | `ambre-spec-murmure-bots.md` | MURMURE-387..398 |
 | `ambre-spec-murmure-calls.md` | MURMURE-407..413,591..599,601..625,629..634,641..659,667..670,684..710,726..728,730..731,745..746,796..799,808..817,829..837,843,845..846,849..852,865..866,871..872,875,910..913,921..924 |
@@ -298,7 +298,7 @@
 | `ambre-spec-prose-comments.md` | PROSE-FEAT-001,009,075..081,185..204,279,295..297,358,502,506,514; PROSE-UI-049..050,144,231..232,412,657..667,684 |
 | `ambre-spec-prose-cross-references.md` | PROSE-FEAT-014,072..074,128..135,512..513; PROSE-UI-048,084..086,364,583,686,694..695,699,713,739 |
 | `ambre-spec-prose-drop-caps.md` | PROSE-FEAT-380..391; PROSE-IO-173..178; PROSE-UI-445..452 |
-| `ambre-spec-prose-engine.md` | PROSE-001,003..004,023..026,043..048,050..063,098,104..106,126,129..132,174..179; PROSE-FEAT-005..006; PROSE-IO-042; PROSE-UI-001..002,010,015,149..150,490,596 |
+| `ambre-spec-prose-engine.md` | PROSE-001,003..004,023..026,043..048,050..063,098,104..106,126,129..132,174..179; PROSE-FEAT-005..006; PROSE-IO-042; PROSE-UI-001..002,010,015,149..150,490 |
 | `ambre-spec-prose-find-replace.md` | PROSE-FEAT-033..036,148,150..153,155..159,289,448,469,486,491..492; PROSE-UI-592..595 |
 | `ambre-spec-prose-footnotes.md` | PROSE-FEAT-013,069..071,095..101,280,305..308,499..500; PROSE-UI-621..637,649..651 |
 | `ambre-spec-prose-formatting-marks.md` | PROSE-UI-430..444 |

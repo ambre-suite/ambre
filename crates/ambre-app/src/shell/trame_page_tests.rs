@@ -423,6 +423,15 @@ impl Page {
         self.settle().await;
     }
 
+    /// Tell the page that this build does not read its document, as the
+    /// switchboard does, then the role that falls with it.
+    pub(super) async fn refuse_document(&mut self, refusal: ambre_core::SchemaRefusal) {
+        self.commands
+            .chrome_status
+            .update(|status| status.refused = Some(refusal));
+        self.give_role(ambre_bus::Role::Viewer).await;
+    }
+
     /// Let what waits for a frame or a file of the browser happen.
     pub(super) async fn settle_later(&mut self) {
         for _ in 0..10 {

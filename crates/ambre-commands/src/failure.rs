@@ -8,8 +8,7 @@
 
 use ambre_client_core::failure::{AuthFailure, FatalCause, OpenFailure};
 use ambre_core::{
-    ApiFailure, LocalFailure, PassphraseWeakness, RecoveryWordsRefusal, SchemaRefusal, StopCause,
-    UnreadableCause,
+    ApiFailure, LocalFailure, PassphraseWeakness, RecoveryWordsRefusal, StopCause, UnreadableCause,
 };
 
 use crate::{tr, trf};
@@ -116,32 +115,6 @@ pub fn stop(cause: &StopCause) -> String {
             refusal = refusal
         ),
         StopCause::UploadFailed(failure) => trf!("a media upload failed: {}", api(failure)),
-    }
-}
-
-/// The words of a document the schema gate refused.
-#[must_use]
-pub fn schema(refusal: &SchemaRefusal) -> String {
-    match refusal {
-        SchemaRefusal::DocumentTooNew { document, binary } => trf!(
-            "this document was written by a newer client (schema {document}, this build reads {binary}); update to open it",
-            binary = binary,
-            document = document
-        ),
-        SchemaRefusal::NoMigrationPath { from } => {
-            trf!("no migration path from schema version {from}", from = from)
-        }
-        SchemaRefusal::MigrationFailed { from, to } => trf!(
-            "migrating schema {from} -> {to} failed",
-            from = from,
-            to = to
-        ),
-        SchemaRefusal::VersionUnreadable => {
-            tr!("the schema version register holds a value this build cannot read").to_owned()
-        }
-        SchemaRefusal::PayloadRejected => {
-            tr!("the snapshot was rejected by the CRDT engine").to_owned()
-        }
     }
 }
 

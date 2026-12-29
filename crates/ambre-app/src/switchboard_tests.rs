@@ -446,6 +446,7 @@ fn a_failed_open_ends_the_loading_screen() {
         connected: LinkState::Connected,
         held: crate::CapHold::Clear,
         gone: None,
+        refused: None,
     };
 
     let mut left = loading;
@@ -527,6 +528,7 @@ fn on(current: Option<Id<Document>>) -> Shown {
             connected: LinkState::Connected,
             held: crate::CapHold::Clear,
             gone: None,
+            refused: None,
         },
     }
 }
@@ -1067,6 +1069,7 @@ fn the_header_follows_the_routed_document_alone() {
             connected: LinkState::Disconnected,
             held: crate::CapHold::Clear,
             gone: None,
+            refused: None,
         })
     );
     let ev = ready(routed);
@@ -1078,6 +1081,7 @@ fn the_header_follows_the_routed_document_alone() {
             connected: LinkState::Connected,
             held: crate::CapHold::Clear,
             gone: None,
+            refused: None,
         })
     );
     // A ready event of a page already shown raises no screen again.
@@ -1169,6 +1173,7 @@ fn a_murmure_header_follows_the_link_of_any_opened_document() {
                 connected,
                 held: crate::CapHold::Clear,
                 gone: None,
+                refused: None,
             }))
         );
     }
@@ -2093,6 +2098,48 @@ fn the_page_follows_its_document_into_the_trash_and_out() {
     assert!(effects.iter().all(|e| notice(e).is_none()));
 }
 
+/// `CHROME-753`: the page of a document this build does not read says so, and
+/// raises no notice that leaves. The refusal of another document changes
+/// nothing, and a restore from the trash reads the document again.
+#[test]
+fn the_page_of_a_document_this_build_does_not_read_says_so() {
+    use ambre_core::SchemaRefusal;
+    let mut switchboard = Switchboard::new(Page::Document);
+    let doc = Id::<Document>::mint();
+    let mut shown = on(Some(doc));
+    shown.status.hydrating = Hydration::Hydrating;
+    let refused = |document_id| UiEvent::DocumentRefused {
+        document_id,
+        refusal: SchemaRefusal::Newer,
+    };
+    let ours = refused(doc);
+    let effects = switchboard.service(&ours, shown, &nobody());
+    let [Effect::Status(status)] = effects.as_slice() else {
+        panic!("one card, and no notice");
+    };
+    assert_eq!(status.refused, Some(SchemaRefusal::Newer));
+    assert_eq!(status.hydrating, Hydration::Idle, "the page loads for ever");
+    assert_eq!(status.shows(), crate::chrome_status::Shows::Card);
+    let other = refused(Id::<Document>::mint());
+    assert!(switchboard.service(&other, shown, &nobody()).is_empty());
+
+    shown.status = *status;
+    for (state, expected) in [
+        (TrashState::InTrash, Some(SchemaRefusal::Newer)),
+        (TrashState::Restored, None),
+    ] {
+        let ev = UiEvent::DocumentTrash {
+            document_id: doc,
+            state,
+        };
+        let effects = switchboard.service(&ev, shown, &nobody());
+        let [Effect::Status(status)] = effects.as_slice() else {
+            panic!("{state:?}");
+        };
+        assert_eq!(status.refused, expected, "{state:?}");
+    }
+}
+
 /// `CHROME-104`, `CHROME-486`: an open that meets a document the relay does
 /// not hold fails as any other open, so the page names its expiry.
 #[test]
@@ -2112,6 +2159,7 @@ fn an_open_of_an_erased_document_is_a_failed_open() {
             Effect::Status(ChromeStatus {
                 hydrating: Hydration::Idle,
                 gone: None,
+                refused: None,
                 ..
             }),
             Effect::OpenFailed { document_id, .. }

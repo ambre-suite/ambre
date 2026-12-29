@@ -21,7 +21,11 @@ mod clipboard;
 mod file_open;
 /// The files a user gives a message composer.
 pub(crate) mod message_files;
+/// The build the server offers.
+mod offered;
 pub(crate) use message_files::{files_of, hand_files, install_murmure_file_drop};
+
+pub(crate) use offered::{Offered, offered_build};
 
 pub(super) use browser::{
     SyncInbox, boot_hint, boot_theme, browser_language, device_choice, fetch_dev_mode,

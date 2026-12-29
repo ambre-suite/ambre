@@ -96,8 +96,6 @@ pub enum ProseEvent {
         shown: PictureShown,
         blocks: Vec<BlockId>,
     },
-    /// A full-state read the schema gate refused (`SCHEMA-008`).
-    DocumentRefused { refusal: ambre_core::SchemaRefusal },
     /// The shared answer of an import or an export (`INTEROP-001`). A
     /// finished export carries the bytes, their name and their media type, so
     /// one download path serves every format (`PROSE-IO-020`). The view hands
@@ -290,7 +288,6 @@ impl fmt::Debug for ProseEvent {
                 shown,
                 blocks,
             } => fields!("PictureState", content_hash, shown, blocks),
-            Self::DocumentRefused { refusal } => fields!("DocumentRefused", refusal),
             Self::Interop(event) => f.debug_tuple("Interop").field(event).finish(),
             Self::FileTitled { title } => fields!("FileTitled", title),
             Self::TocUpdated { block_id, toc } => fields!("TocUpdated", block_id, toc),

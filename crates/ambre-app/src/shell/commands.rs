@@ -19,7 +19,8 @@ use ambre_toile::chrome::ToileHandler;
 use ambre_trame::chrome::TrameHandler;
 
 use super::super::*;
-use super::app_root::{exec_clipboard, palette_command, read_clipboard};
+use super::app_root::{exec_clipboard, palette_command, read_clipboard, refused_head};
+use crate::chrome_status::Shows;
 use ambre_chrome::{ToastKind, ToastVoice};
 
 /// The booted application's handler. The set is closed, as `AppView`'s is:
@@ -205,15 +206,20 @@ impl CommandPath {
             if let Some(writing) = access.writing(shown) {
                 self.access.set(writing);
             }
-            if changed && let Some(notice) = access.notice(shown) {
+            // A card in place of the document says why nothing is written.
+            let card = self.chrome_status.with_untracked(|status| status.shows()) == Shows::Card;
+            if changed
+                && !card
+                && let Some(notice) = access.notice(shown)
+            {
                 self.toasts.raise_once(notice.kind, notice.text);
             }
         }
     }
 
     /// Refuse the command `id` where the page cannot run it. `true` when the
-    /// command stops here. The page of a deleted document says the words of
-    /// its card (`CHROME-685`). The page of a reader says that they can only
+    /// command stops here. A page that shows a card in place of its document
+    /// says the words of that card (`CHROME-685`). The page of a reader says that they can only
     /// read (`CHROME-700`).
     pub(super) fn refuses(&self, id: StaticKey<Commands>) -> bool {
         self.refuses_gone(id) || self.refuses_read_only(id)
@@ -228,19 +234,23 @@ impl CommandPath {
         refused
     }
 
-    /// Refuse the command `id` on the page of a deleted document. The palette
+    /// Refuse the command `id` where a card stands for the document. The palette
     /// still opens: it lists the rows of the shell too.
     fn refuses_gone(&self, id: StaticKey<Commands>) -> bool {
-        let gone = self.chrome_status.with_untracked(|status| status.gone);
-        let (Some(state), Some(document_id)) = (gone, self.current_doc.get_untracked()) else {
+        let status = self.chrome_status.get_untracked();
+        let Some(document_id) = self.current_doc.get_untracked() else {
             return false;
+        };
+        let words = match (status.gone, status.refused) {
+            (Some(state), _) => self
+                .trash
+                .with_untracked(|trash| trash.refusal(document_id, state)),
+            (None, Some(refusal)) => refused_head(refusal),
+            (None, None) => return false,
         };
         if palette_command(self.handler.kind()).is_some_and(|palette| palette.id == id) {
             return false;
         }
-        let words = self
-            .trash
-            .with_untracked(|trash| trash.refusal(document_id, state));
         // A key held down repeats: one toast stands for all of them.
         if let Some(last) = self.refusal.get_value() {
             last.dismiss();

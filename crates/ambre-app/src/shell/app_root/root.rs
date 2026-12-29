@@ -6,7 +6,7 @@
 use super::super::super::*;
 use super::super::prose_status::ProseFigures;
 use super::super::share::{RoleList, ShareInviteLink, ShareMembers};
-use super::gone::{gone_card, trash_card};
+use super::gone::{gone_card, refused_card, trash_card};
 use super::murmure_shell::MurmureShell;
 use super::phone::{PhoneSurfaces, phone_surfaces};
 #[cfg(test)]
@@ -237,11 +237,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
         }
     });
 
-    // The dialog is modal, so it would cover the card of a document in the
-    // trash and its Restore (`CHROME-749`).
-    let gone = Memo::new(move |_| chrome_status.with(|status| status.gone.is_some()));
+    // The dialog is modal, so it would cover the card in place of a document
+    // and its button (`CHROME-749`).
+    let shows = Memo::new(move |_| chrome_status.with(|status| status.shows()));
     Effect::new(move |_| {
-        if gone.get() {
+        if shows.get() == crate::chrome_status::Shows::Card {
             share_open.set(ambre_chrome::Openness::Closed);
         }
     });
@@ -1444,6 +1444,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
 
         {gone_card(docs, current_doc)}
         {trash_card(home, chrome_status, current_doc, card_tx)}
+        {refused_card(docs, chrome_status, current_doc)}
 
         // Landing overlay, shown on `/` over the (frozen, hidden) canvas.
         <Show when=is_landing>
