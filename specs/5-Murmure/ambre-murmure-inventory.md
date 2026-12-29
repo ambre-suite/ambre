@@ -22,6 +22,7 @@
 | `murmure-messages` | A member writes a message, edits it, or deletes it. | implemented | 38 |  |
 | `murmure-notifications` | A member learns that someone mentioned them or wrote to them directly. | implemented | 10 |  |
 | `murmure-phone-measures` | The pages that time the Murmure budgets in the browser of a phone, where no CI job runs. | implemented | 9 |  |
+| `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | implemented | 10 |  |
 | `murmure-reactions` | A member answers a message with an emoji. | implemented | 8 |  |
 | `murmure-segments` | A channel grows for years and still opens fast. | implemented | 39 |  |
 | `murmure-unread` | The sidebar shows where something new is, and how much. | implemented | 19 |  |
@@ -33,7 +34,6 @@
 | `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 30 |  |
 | `murmure-mentions` | A member names another in a message with `@`. | partial | 25 |  |
 | `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 57 |  |
-| `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | partial | 10 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 21 |  |
 | `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 29 |  |
 | `murmure-spaces` | A team gathers in a space. | partial | 74 |  |
@@ -45,4 +45,4 @@
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 
-**29 features: 10 implemented, 14 partial, 5 design-only. 950 contract rows, 0 loose.**
+**29 features: 11 implemented, 13 partial, 5 design-only. 950 contract rows, 0 loose.**
