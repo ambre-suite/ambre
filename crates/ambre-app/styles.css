@@ -950,6 +950,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     opacity: 1;
 }
 
+/* In a list of colours or emoji the bubble would make the list scroll, and the
+   edge of the list would cut it. Each of these buttons has a title. */
+.ambre-commandbar .ambre-color-popover button[title][aria-label]::after {
+    content: none;
+}
+
 /* The creation bar (`CHROME-152`, `CHROME-153`): one bar of what a page can
    add, the same in Prose, Trame and Toile. It floats centred at the bottom of
    the content cell, so a context panel on either side covers none of it. The
@@ -13678,10 +13684,6 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-color-popover.toile-emoji-popover {
     width: max-content;
-}
-/* The hint of the bar would make the list scroll. Each emoji has a title. */
-.ambre-color-popover.toile-emoji-popover .toile-emoji[title]::after {
-    content: none;
 }
 .ambre-color-popover.toile-combine-popover {
     width: max-content;

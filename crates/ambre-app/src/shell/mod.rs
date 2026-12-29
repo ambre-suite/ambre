@@ -26,6 +26,10 @@ mod deletion_dialog;
 mod departure;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The faces a test measures the chrome in.
+#[cfg(test)]
+#[path = "faces_tests.rs"]
+mod faces;
 /// The files dropped where no application takes them.
 pub(crate) mod file_drop;
 /// The browser-tier tests of the find panel of a sheet and of a board.

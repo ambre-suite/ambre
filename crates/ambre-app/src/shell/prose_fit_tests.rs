@@ -189,7 +189,7 @@ async fn the_panel_and_the_bar_over_cells_cut_no_text() {
     let mut found = Vec::new();
     for locale in Locale::ALL {
         ambre_chrome::set_language(locale);
-        let _styled = Styled::of(Width::Desktop);
+        let _styled = Styled::whole(Width::Desktop).await;
         for case in ["caret", "style", "cells"] {
             let mut page = page_with_a_table().await;
             match case {
@@ -272,7 +272,7 @@ fn contrast(ink: &str, ground: &str) -> f64 {
 #[wasm_bindgen_test]
 async fn a_label_and_an_empty_field_read_in_each_theme() {
     let root = super::page::document().document_element().unwrap();
-    let _styled = Styled::of(Width::Desktop);
+    let _styled = Styled::whole(Width::Desktop).await;
     for theme in ["light", "dark"] {
         root.set_attribute("data-theme", theme).unwrap();
         let mut page = page_with_a_table().await;

@@ -1101,7 +1101,7 @@ async fn a_user_filters_for_their_eyes_alone() {
 /// into view, with the keyboard focus on it.
 #[wasm_bindgen_test]
 async fn a_command_that_opens_a_section_shows_it() {
-    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Desktop);
+    let _styled = crate::shell::walk::Styled::whole(crate::shell::walk::Width::Desktop).await;
     let mut page = Page::with(&[(0, 0, "3"), (1, 0, "4")]).await;
     page.select_range((0, 0), (1, 0)).await;
     page.choose_in_palette("Conditional formatting...").await;
@@ -1127,7 +1127,7 @@ async fn a_command_that_opens_a_section_shows_it() {
 /// an edit and out of one. Its name, its note and its buttons stay inside.
 #[wasm_bindgen_test]
 async fn the_bar_of_a_view_fits_a_phone() {
-    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Phone);
+    let _styled = crate::shell::walk::Styled::whole(crate::shell::walk::Width::Phone).await;
     let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
     let holds = |page: &Page, when: &str| {
         let bar = page.el(".ambre-trame-view-bar").get_bounding_client_rect();
