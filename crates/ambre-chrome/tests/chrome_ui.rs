@@ -2516,7 +2516,7 @@ fn an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content() {
 
 /// A row of the context menu shows the icon of its command, its name, then
 /// the first chord the command declares (`CHROME-353`). A command with no
-/// chord shows none, and one with no icon keeps its place (`CHROME-741`). The
+/// chord shows none, and one with no icon keeps its place (`CHROME-743`). The
 /// menu ends on its note, which takes no focus and runs nothing (`CHROME-355`). The head of the phone sheet names the
 /// selection, and its close button closes the menu (`CHROME-359`). The
 /// stylesheet shows that head on a phone alone.
