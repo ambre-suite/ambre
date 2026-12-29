@@ -6,13 +6,13 @@ use serde_json::{Value, json};
 
 use crate::call::Sfu;
 use crate::driver::Browser;
-use crate::murmure::tests::enter;
 use crate::murmure::tests::{
     CHANNEL, DOWN, F10, LIVE, ROSTER_WAIT, SHIFT, THREAD, UP, camera_pressed, click_header,
     confirm_key, entry_js, follow, in_call, invite_into_space, message_member, murmure, open,
     open_thread, press, press_header, prompt, reachable, send, set_mute, share_pressed, take_keys,
     typed_and_sent, wait_unread,
 };
+use crate::murmure::tests::{close_people, enter};
 use crate::page::{BOOT, Page, STEP, drag};
 use crate::relay::Relay;
 use crate::serve;
@@ -809,6 +809,7 @@ async fn invite_known(page: &Page, invitee: &str) -> String {
     .await;
     confirm_key_if_asked(page).await;
     page.wait_toast(&format!("Invited {invitee}")).await;
+    close_people(page).await;
     page.browser
         .wait_for(
             "the invite link in the toolbar",
@@ -968,7 +969,7 @@ pub(crate) struct Device {
 }
 
 /// The desktop of the story, and the inner screen of the mockup's phone frame.
-const DEVICES: [Device; 2] = [
+pub(crate) const DEVICES: [Device; 2] = [
     Device {
         name: "desktop",
         width: 1440,
@@ -984,7 +985,7 @@ const DEVICES: [Device; 2] = [
 ];
 
 /// The themes of the mockup's `#seg-theme` the shots take.
-const THEMES: [&str; 2] = ["light", "dark"];
+pub(crate) const THEMES: [&str; 2] = ["light", "dark"];
 
 /// The states of the mockup's `#seg-state`, in the order the user's page reaches them.
 const STATES: [&str; 6] = ["channel", "band", "fill", "scene", "bubble", "present"];
@@ -1472,7 +1473,7 @@ async fn close_overlays(page: &Page) {
 }
 
 /// Brings a phone back to its channel list: each back control pops one view.
-async fn to_list(page: &Page) {
+pub(crate) async fn to_list(page: &Page) {
     page.browser
         .wait_for(
             "the channel list of the phone",

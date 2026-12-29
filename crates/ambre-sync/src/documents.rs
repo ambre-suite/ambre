@@ -170,13 +170,7 @@ impl SyncState {
         signing_key: &SigningKey,
         name: &ambre_core::Validated<ambre_core::Name>,
     ) -> Result<ambre_core::Encoded<ambre_core::SealedName>, pipeline::PipelineError> {
-        let sealed = pipeline::seal_object(
-            &ambre_core::name_plaintext(name),
-            &pipeline::name_aad(document_id),
-            doc_key,
-            signing_key,
-        )?;
-        Ok(sealed.into_name())
+        crate::placed_name::seal(document_id, doc_key, signing_key, name, None)
     }
 
     /// The document a create answer names, refused unless the client minted
@@ -520,6 +514,15 @@ impl ListedName<'_> {
         &self,
         own: &crate::sharing::OwnKeys,
     ) -> Option<ambre_core::Validated<ambre_core::Name>> {
+        self.open_placed(own).map(|(name, _)| name)
+    }
+
+    /// [`open`](Self::open), with the category sealed after the name of a
+    /// private channel (`SYNC-422`).
+    pub(crate) fn open_placed(
+        &self,
+        own: &crate::sharing::OwnKeys,
+    ) -> Option<crate::placed_name::Placed> {
         let current = self.unwrap_key(own)?;
         if self.kept != Some(current.id()) {
             return None;
@@ -615,7 +618,7 @@ pub(crate) fn open_name(
     authors: &NameAuthors,
 ) -> Option<ambre_core::Validated<ambre_core::Name>> {
     let chain = crate::chain::Chain::new(document_id, links);
-    open_name_through(document_id, current, sealed, &chain, authors)
+    open_name_through(document_id, current, sealed, &chain, authors).map(|(name, _)| name)
 }
 
 /// Opens a sealed name as [`open_name`] does, through the links `chain`
@@ -626,7 +629,7 @@ pub(crate) fn open_name_through(
     sealed: &ambre_core::Encoded<ambre_core::SealedName>,
     chain: &crate::chain::Chain,
     authors: &NameAuthors,
-) -> Option<ambre_core::Validated<ambre_core::Name>> {
+) -> Option<crate::placed_name::Placed> {
     if !authors.admits(document_id, sealed) {
         return None;
     }
@@ -635,12 +638,7 @@ pub(crate) fn open_name_through(
     let plaintext = pipeline::open_object(sealed, &pipeline::name_aad(document_id), &key).ok()?;
     // The name is read in place and copied once it is taken, so a refused
     // name leaves no copy behind. The wrapper wipes the opened bytes.
-    plaintext.with_plaintext(|bytes| {
-        let text = std::str::from_utf8(bytes)
-            .ok()
-            .filter(|text| ambre_core::name_fits(text))?;
-        ambre_core::Validated::<ambre_core::Name>::parse(text).ok()
-    })
+    plaintext.with_plaintext(|bytes| crate::placed_name::read(std::str::from_utf8(bytes).ok()?))
 }
 
 #[cfg(test)]

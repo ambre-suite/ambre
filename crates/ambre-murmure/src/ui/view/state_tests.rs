@@ -28,6 +28,7 @@ use crate::ui::list::{JUMP_HINT, OnScreen, RowKey};
 use crate::ui::markers::MarkBar;
 use crate::ui::mention_list::MentionEntry;
 use crate::ui::mention_list::MentionList;
+use crate::ui::message_link::{LinkedRow, Marking};
 use crate::ui::paint::Painted;
 use crate::ui::uploads::PickedFile;
 use crate::ui::view::{Pointing, RowBar};
@@ -134,6 +135,8 @@ struct Page {
     targets: Rc<RefCell<Vec<Option<ambre_core::LinkUrl>>>>,
     /// Each bar of a message the view showed or hid, oldest first.
     row_bars: Rc<RefCell<Vec<Option<RowBar>>>>,
+    /// The row the page rests each region on, for the link it followed.
+    linked: Rc<Cell<Option<(Region, LinkedRow)>>>,
     /// Whether the pointer is over the region.
     left: Rc<Cell<Pointing>>,
     /// Each format bar the view handed the page, oldest first.
@@ -158,6 +161,9 @@ struct Page {
     presses: Rc<RefCell<Vec<crate::ui::call_videos::CallPress>>>,
     /// How far down a banner covers the top of the channel region (`MURMURE-872`).
     covered: Rc<Cell<Px<View>>>,
+    /// The room of the line in the place of the composer, `None` while the
+    /// region takes a message (`MURMURE-990`).
+    shut: Rc<Cell<Option<Px<View>>>>,
     /// A press on a control of the composer, for the region it names
     /// (`MURMURE-792`, `MURMURE-793`).
     bar: Rc<RefCell<Option<(Region, BarPress)>>>,
@@ -229,6 +235,8 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let shown_targets = Rc::clone(&targets);
     let row_bars = Rc::new(RefCell::new(Vec::new()));
     let shown_row_bars = Rc::clone(&row_bars);
+    let linked = Rc::new(Cell::new(None::<(Region, LinkedRow)>));
+    let (linked_to, left_link) = (Rc::clone(&linked), Rc::clone(&linked));
     let left = Rc::new(Cell::new(Pointing::Over));
     let leaves = Rc::clone(&left);
     let bars = Rc::new(RefCell::new(Vec::new()));
@@ -251,6 +259,8 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let call_pressed = Rc::clone(&presses);
     let covered = Rc::new(Cell::new(Px::<View>::ZERO));
     let covers = Rc::clone(&covered);
+    let shut = Rc::new(Cell::new(None::<Px<View>>));
+    let shuts = Rc::clone(&shut);
     let bar = Rc::new(RefCell::new(None::<(Region, BarPress)>));
     let bar_pressed = Rc::clone(&bar);
     let joined = Rc::new(RefCell::new(Vec::new()));
@@ -332,6 +342,13 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
             shown_targets.borrow_mut().push(target.cloned())
         }),
+        linked: Rc::new(move |region| {
+            linked_to
+                .get()
+                .filter(|(of, _)| *of == region)
+                .map(|(_, row)| row)
+        }),
+        leave_link: Rc::new(move || left_link.set(None)),
         show_row_bar: Rc::new(move |_, bar| shown_row_bars.borrow_mut().push(bar)),
         pointing: Rc::new(move |_| leaves.get()),
         drafts: DraftShelf::default(),
@@ -359,13 +376,14 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
                 None
             }
         }),
-        channel_name: Rc::new(|_| ambre_core::Validated::<ambre_core::Name>::parse("design").ok()),
+        called: Rc::new(|_| Some("#design".to_owned())),
         save_file: Rc::new(move |file: &Attachment, data| {
             saves.borrow_mut().push((file.clone(), data));
         }),
         warn: Rc::new(move |text: &str| warns.borrow_mut().push(text.to_owned())),
         call: Rc::new(move || received.borrow().clone()),
         covered_top: Rc::new(move || covers.get()),
+        shut: Rc::new(move |_| shuts.get()),
         press_call: Rc::new(move |press| call_pressed.borrow_mut().push(press)),
         join_call: Rc::new(move |call, channel| joins.borrow_mut().push((call, channel))),
     };
@@ -401,6 +419,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         checked,
         targets,
         row_bars,
+        linked,
         left,
         bars,
         press,
@@ -412,6 +431,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         call,
         presses,
         covered,
+        shut,
         bar,
         joined,
     }
@@ -2183,6 +2203,38 @@ fn the_menu_key_acts_on_the_focused_message_after_the_list_shifts() {
     assert_eq!(target.message, rows[2].id);
 }
 
+/// `MURMURE-988`: the user reads older messages. The members, the pins and a
+/// thread open, and close: the list stays on the row it showed.
+#[test]
+fn a_panel_beside_the_channel_leaves_its_list_where_it_was() {
+    let mut page = page();
+    let channel = Id::<Channel>::mint();
+    let messages = segment(&page, channel, 1_000, 200);
+    page.pane.set(MurmurePane::channel(channel));
+    assert!(frame(&mut page.view));
+    wheel(&mut page, -900.0, 0, Instant::<PageLoad>::new(10.0));
+    frame(&mut page.view);
+    let read = page.view.resting_on();
+    assert!(read.is_some(), "older messages show");
+    let root = MessageRef {
+        segment: Id::<Segment>::mint(),
+        message: messages.first().expect("a message").id,
+    };
+    for pane in [
+        MurmurePane::Members { channel },
+        MurmurePane::Pins { channel },
+        MurmurePane::channel(channel),
+        MurmurePane::Thread { channel, root },
+    ] {
+        page.pane.set(pane);
+        frame(&mut page.view);
+        assert_eq!(page.view.resting_on(), read, "{pane:?}");
+    }
+    page.pane.set(MurmurePane::channel(Id::<Channel>::mint()));
+    frame(&mut page.view);
+    assert_eq!(page.view.resting_on(), None, "another channel");
+}
+
 /// The pane that names a message rests the list on it, a quarter down,
 /// once the message is in the list (`MURMURE-150`).
 #[test]
@@ -3404,6 +3456,30 @@ fn a_banner_over_the_channel_pushes_the_list_under_it() {
     let (full, _, _) = painted_videos(&mut page);
     assert!(full, "the list takes its height back");
     assert_eq!(page.view.list_height().get(), whole);
+}
+
+/// `MURMURE-990`: a direct message nobody else reads draws no composer, and takes
+/// no key. Its list ends over the line in that place. Someone back in it
+/// brings the composer back.
+#[test]
+fn a_direct_message_nobody_else_reads_takes_no_message() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    let whole = page.view.list_height();
+    let tall = Px::<View>::new(400.0);
+    assert!(whole < tall, "the composer takes its band");
+    page.shut.set(Some(Px::<View>::new(60.0)));
+    assert!(frame(&mut page.view), "the region paints again");
+    frame_with_fonts(&mut page.view);
+    assert!(!frame(&mut page.view), "once");
+    assert_eq!(page.view.composer().band(), Px::<View>::ZERO);
+    assert_eq!(page.view.list_height(), tall - Px::<View>::new(60.0));
+    assert_eq!(page.view.writes_in(), None);
+    page.shut.set(None);
+    frame_with_fonts(&mut page.view);
+    frame_with_fonts(&mut page.view);
+    assert_eq!(page.view.list_height(), whole);
+    assert_eq!(page.view.writes_in(), Some(DraftOf::Channel(channel)));
 }
 
 /// `MURMURE-621`, `MURMURE-651`: out of a call, the channel region shows no video region and
@@ -6769,3 +6845,89 @@ mod bar;
 /// The pairs of opposite actions of a channel, each taken back.
 #[path = "opposites_tests.rs"]
 mod opposites;
+
+/// `MURMURE-354`, `MURMURE-985`: a link rests the list on its
+/// message and marks it. Nothing on screen is read, though the latest message
+/// shows, until the next press.
+#[test]
+fn a_link_marks_its_message_and_reads_nothing_until_a_press() {
+    let mut page = page();
+    let channel = Id::<Channel>::mint();
+    let ada = Id::<User>::mint();
+    let messages = vec![
+        message(ada, Instant::<Authored>::new(0), "a"),
+        message(ada, Instant::<Authored>::new(1), "b"),
+    ];
+    let named = messages.first().expect("a message").id;
+    page.pane.set(MurmurePane::channel(channel));
+    page.linked.set(Some((
+        Region::Channel,
+        LinkedRow {
+            message: named,
+            marking: Marking::Marked,
+            asked: ambre_bus::next_request(),
+        },
+    )));
+    assert!(frame(&mut page.view));
+    let segment = Id::<Segment>::mint();
+    send(&page, channel, MurmureEvent::Messages { segment, messages });
+    assert!(frame(&mut page.view));
+    assert_eq!(shown(&page.view).latest_shown, OnScreen::Shown);
+    assert_eq!(reads(&page).0, 0, "a link reads nothing");
+    let marked = |page: &Page| {
+        let lists = page.view.lists.borrow();
+        let list = lists.conversations.channel(channel).expect("a list");
+        page.view.marked_row(&list.keys())
+    };
+    assert_eq!(marked(&page), Some(Pos::<ListRow>::ZERO));
+
+    let away = InputEvent::PointerDown {
+        at: ambre_core::Point::new(Px::<View>::new(200.0), Px::<View>::new(300.0)),
+        button: PointerButton::Primary,
+        mods: ModifierKeys::NONE,
+    };
+    let _ = page.view.handle_input(&away);
+    assert_eq!(page.linked.get(), None, "the page hears of the press");
+    assert!(frame(&mut page.view));
+    assert_eq!(marked(&page), None, "the mark goes");
+    assert_eq!(reads(&page).0, 1, "and what shows is read");
+}
+
+/// `MURMURE-351`: a message far above comes to rest a quarter down. One that
+/// is not loaded is waited for, until a press.
+#[test]
+fn a_link_waits_for_a_message_that_is_not_loaded() {
+    let mut page = page();
+    let channel = Id::<Channel>::mint();
+    let messages = segment(&page, channel, 1_000, 200);
+    page.pane.set(MurmurePane::channel(channel));
+    let link_to = |message| {
+        Some((
+            Region::Channel,
+            LinkedRow {
+                message,
+                marking: Marking::Marked,
+                asked: ambre_bus::next_request(),
+            },
+        ))
+    };
+    page.linked
+        .set(link_to(messages.get(20).expect("a message").id));
+    assert!(frame(&mut page.view));
+    assert_eq!(shown(&page.view).latest_shown, OnScreen::Hidden);
+    let Some((RowKey::Message(top), _)) = page.view.resting_on() else {
+        panic!("resting on a message");
+    };
+    let at = messages.iter().position(|m| m.id == top);
+    assert!(at.is_some_and(|i| (14..20).contains(&i)), "{at:?}");
+
+    page.linked.set(link_to(Id::<Message>::mint()));
+    assert!(frame(&mut page.view));
+    assert_eq!(page.view.resting_on(), None, "waiting for its message");
+    page.view.touch_down(
+        ambre_core::Point::new(Px::<View>::new(10.0), Px::<View>::new(10.0)),
+        Instant::<PageLoad>::new(0.0),
+    );
+    assert!(frame(&mut page.view));
+    assert_eq!(page.view.rest, Rest::Latest);
+}

@@ -107,7 +107,7 @@ async fn a_relay_whose_database_fails_takes_the_edits_once_it_answers() {
     wait_counted(&ada, "10 characters").await;
 }
 
-/// `SYNC-432`: the relay fails while a new document waits for its creation. The
+/// `SYNC-435`: the relay fails while a new document waits for its creation. The
 /// page says the edits are not saved. Once the relay answers, the document and
 /// its edits reach it with no gesture of the user, and another member reads them.
 #[tokio::test(flavor = "multi_thread")]
@@ -375,4 +375,32 @@ async fn a_board_drawn_on_as_it_was_made_opens_for_every_member() {
     wait_items(&bob, 2).await;
     draw_at(&bob, 560.0).await;
     wait_items(&ada, 3).await;
+}
+
+/// `AUTHOR-057`: Ada and Bob share a board. Bob loads it again while his link
+/// is down and draws before the relay answers. Ada sees his shape once the
+/// link is back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_shared_board_loaded_with_no_link_sends_what_is_drawn() {
+    let ada = Page::home(Arc::new(Relay::start().await)).await;
+    ada.sign_in(&format!("belt-{}", uuid::Uuid::new_v4())).await;
+    ada.open_new("toile").await;
+    draw_at(&ada, 200.0).await;
+    let bob = member(&ada, "editor").await.0;
+    open_board_of(&bob, &ada).await;
+    wait_items(&bob, 1).await;
+    // The first load folds the changes the store logged into one snapshot.
+    bob.reopen().await;
+    wait_items(&bob, 1).await;
+    bob.link.cut();
+    bob.reopen().await;
+    wait_items(&bob, 1).await;
+    draw_at(&bob, 420.0).await;
+    wait_items(&bob, 2).await;
+    bob.link.mend();
+    wait_items(&ada, 2).await;
 }

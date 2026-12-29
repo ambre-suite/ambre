@@ -508,11 +508,13 @@ impl SyncState {
             // The edits held for this open stay queued: the next open of the
             // document sends them (`SYNC-379`).
             SyncEvent::OpenDocumentFailed { document_id, cause } => {
-                self.opening.remove(&document_id);
-                self.resumed_clocks.remove(&document_id);
-                crate::log::error!("Sync: open document {document_id:?} failed: {cause:?}");
-                self.send_to_logic(LogicEvent::DocumentOpenFailed { document_id, cause });
+                self.open_failed(document_id, cause);
             }
+            SyncEvent::OpenUnpinned {
+                document_id,
+                doc_type,
+            } => self.open_unpinned(document_id, doc_type),
+            SyncEvent::NoSettings => self.pins_lost(),
             SyncEvent::RootsVouched { roots } => self.murmure_roots.extend(roots),
             SyncEvent::ChannelListed {
                 channel_id,
@@ -553,7 +555,9 @@ impl SyncState {
                 channel_id,
                 result,
             } => self.channel_rotated(space_id, channel_id, result),
-            SyncEvent::ActivityFetched { result } => self.activity_fetched(result),
+            SyncEvent::ActivityFetched { fetch, result } => {
+                self.activity_fetched(fetch, result);
+            }
             SyncEvent::ConverterFetched { family, result } => {
                 self.converter_fetched(family, result)
             }
@@ -813,12 +817,12 @@ impl SyncState {
             }
             SyncEvent::CreateRetry { document_id } => self.create_again(document_id),
             SyncEvent::HttpError {
-                id: _id,
+                id,
                 request,
                 failure,
             } => {
                 self.send_to_logic(LogicEvent::ApiError {
-                    id: None,
+                    id: Some(id),
                     request,
                     failure,
                 });

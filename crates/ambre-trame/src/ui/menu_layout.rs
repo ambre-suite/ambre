@@ -60,6 +60,11 @@ const SORT_GROUP: &[StaticKey<Commands>] = &[
 /// (`TRAME-UI-174`).
 const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN];
 
+/// The pastes of one part of the copied cells, right under the paste
+/// (`TRAME-UI-390`).
+pub(crate) const PASTE_PARTS: &[StaticKey<Commands>] =
+    &[PASTE_VALUES, PASTE_FORMULAS, PASTE_FORMATS, PASTE_TURNED];
+
 /// The data tools of the cell menu (`TRAME-UI-234`).
 const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT, PROTECT, NAME_CELLS];
 
@@ -131,6 +136,7 @@ pub fn context_layout(
         // then the sort, the filter and the merge (`CHROME-215`).
         CtxScope::Cell => {
             group(&mut rows, CLIPBOARD_GROUP);
+            group(&mut rows, PASTE_PARTS);
             rows.push(MenuRow::Separator);
             // The link of the cell, when it has one (`TRAME-UI-228`).
             if link.opens() {

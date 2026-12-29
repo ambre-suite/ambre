@@ -715,7 +715,7 @@ async fn an_inherited_field_reads_faint_with_its_source() {
         Some("true")
     );
     assert_eq!(from(&spacing).as_deref(), Some("Body"));
-    assert_eq!(from(&field("Font")).as_deref(), Some("Document default"));
+    assert_eq!(from(&field("Font")).as_deref(), Some("Default"));
     root.remove();
 }
 

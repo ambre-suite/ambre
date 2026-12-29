@@ -52,6 +52,7 @@ fn pasted() -> TrameCommand {
             rows: Len::new(3),
             cols: Len::new(1),
             cells,
+            blanks: Vec::new(),
         },
     }
 }

@@ -184,7 +184,7 @@ def fence_issues(text):
 
 # A rule ID as the corpus mints them: `KINETIC-002`, `PROSE-UI-137`. Only an ID
 # the index answers counts, so a lookalike (`UTF-008`) is never a citation.
-RULE_ID = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z]+)*-\d{3}\b")
+RULE_ID = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z]+)*-\d{3,4}\b")
 FN = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)")
 # `#[test]`, `#[tokio::test]`, `#[wasm_bindgen_test]`; never `#[cfg(test)]`, which
 # marks a helper the tests share.

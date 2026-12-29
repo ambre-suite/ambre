@@ -52,6 +52,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestActiveColumnValues
             | Self::RequestSortRange
             | Self::RequestUsedRange
+            | Self::RequestContentEnd { .. }
             | Self::RequestColumnContent { .. }
             | Self::CopyRange(_)
             | Self::CopyChart(..)
@@ -59,6 +60,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::ApplyFilterToActiveColumn { .. }
             | Self::ClearActiveFilter
             | Self::PasteRange { .. }
+            | Self::PastePart { .. }
             | Self::PasteCut { .. }
             | Self::FillRange { .. }
             | Self::FindNext { .. }
@@ -183,6 +185,7 @@ impl TrameCommand {
                 | Self::RequestPivotSource
                 | Self::RequestPivotLabels { .. }
                 | Self::RequestUsedRange
+                | Self::RequestContentEnd { .. }
                 | Self::RequestColumnContent { .. }
                 | Self::CopyRange(_)
                 | Self::CopyChart(..)

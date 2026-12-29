@@ -102,6 +102,10 @@ impl MurmureRelay {
     ) -> Vec<LogicCommand> {
         // The relayed event carries the launcher's sum, which Murmure never reads.
         use ambre_bus::UiEvent;
+        if let UiEvent::Channel { channel_id, event } = ev {
+            self.settle_fresh(*channel_id, event);
+        }
+        self.hear_listing(ev);
         match ev {
             UiEvent::Rest {
                 evt: RestEvent::SessionReady { user_id, .. },
@@ -199,15 +203,18 @@ impl MurmureRelay {
             }
             UiEvent::Channel {
                 channel_id,
+                event: MurmureEvent::Placed { placing },
+            } => {
+                self.sidebar
+                    .update(|s| s.set_placing(*channel_id, placing.clone()));
+                Vec::new()
+            }
+            UiEvent::Channel {
+                channel_id,
                 event: MurmureEvent::Members { members },
             } => {
-                let listed = members
-                    .iter()
-                    .map(|member| (member.user_id, member.display_name.clone()))
-                    .collect();
-                self.channel_members.update(|m| {
-                    m.insert(*channel_id, listed);
-                });
+                self.note_company(*channel_id, members);
+                self.members_listed(*channel_id, members.clone());
                 let waiting: Vec<_> = members
                     .iter()
                     .filter(|member| member.consent == ambre_bus::Consent::Pending)
@@ -278,6 +285,45 @@ impl MurmureRelay {
                 }
                 Vec::new()
             }
+            UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::Pins { pins },
+            } => {
+                self.pins.update(|p| p.set(*channel_id, pins.clone()));
+                Vec::new()
+            }
+            // The message of the link this page followed (`MURMURE-351`).
+            UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::MessageReached { segment, message },
+            } => {
+                let at = MessageRef {
+                    segment: *segment,
+                    message: *message,
+                };
+                self.link_reached(*channel_id, at);
+                Vec::new()
+            }
+            UiEvent::Channel {
+                channel_id,
+                event:
+                    MurmureEvent::MessageMissed {
+                        segment,
+                        message,
+                        start: Some((first_segment, first)),
+                    },
+            } => {
+                let at = MessageRef {
+                    segment: *segment,
+                    message: *message,
+                };
+                let start = MessageRef {
+                    segment: *first_segment,
+                    message: *first,
+                };
+                self.link_starts_at(*channel_id, at, start);
+                Vec::new()
+            }
             // A channel that could not open stays in the sidebar, and the next
             // selection opens it anew (`MURMURE-549`).
             UiEvent::Channel {
@@ -290,8 +336,12 @@ impl MurmureRelay {
             // A channel the user lost while it was open (`MURMURE-489`).
             UiEvent::Channel {
                 channel_id,
-                event: MurmureEvent::Left,
+                event: event @ (MurmureEvent::Left | MurmureEvent::Trashed),
             } => {
+                match event {
+                    MurmureEvent::Trashed => self.note_trashed_channel(*channel_id),
+                    _ => self.note_left_direct(*channel_id),
+                }
                 self.sidebar.update(|s| s.forget(*channel_id));
                 self.drop_channels(&[*channel_id]);
                 self.forget_drafts(&[*channel_id]);
@@ -360,6 +410,7 @@ impl MurmureRelay {
             // The Logic thread holds it already, and the listing moves it
             // among the joined ones.
             SpaceEvent::ChannelCreated { channel_id } => {
+                self.channel_created(*channel_id);
                 let mut commands = vec![LogicCommand::ListMemberChannels];
                 commands.extend(self.show(*channel_id));
                 commands
@@ -377,7 +428,8 @@ impl MurmureRelay {
                 commands.extend(self.show(*channel_id));
                 commands
             }
-            SpaceEvent::ChannelLeft { channel_id } | SpaceEvent::ChannelDeleted { channel_id } => {
+            SpaceEvent::ChannelLeft { channel_id }
+            | SpaceEvent::ChannelDeleted { channel_id, .. } => {
                 self.sidebar.update(|s| s.forget(*channel_id));
                 self.drop_channels(&[*channel_id]);
                 self.forget_drafts(&[*channel_id]);
@@ -385,13 +437,16 @@ impl MurmureRelay {
             }
             // A space that could not open keeps its joined channels, and the
             // next listing opens it anew (`MURMURE-550`).
-            SpaceEvent::OpenFailed => {
+            SpaceEvent::OpenFailed | SpaceEvent::NeedsLink => {
                 self.sidebar.update(|s| s.space_failed(space));
                 self.settle_join(|join| join.failed(space));
                 Vec::new()
             }
             // The space leaves with every channel of it (`MURMURE-488`).
-            SpaceEvent::Left => {
+            SpaceEvent::Left | SpaceEvent::Trashed => {
+                if matches!(event, SpaceEvent::Trashed) {
+                    self.note_trashed_space(space);
+                }
                 let dropped = self
                     .sidebar
                     .try_update(|s| s.forget_space(space))
@@ -403,7 +458,12 @@ impl MurmureRelay {
                 self.forget_drafts(&dropped);
                 Vec::new()
             }
-            _ => Vec::new(),
+            // The dialog that asked for it says so, and keeps its name
+            // (`MURMURE-970`).
+            SpaceEvent::ChannelFailed { channel_id } => {
+                self.tell_new_channel(crate::ui::channel_form_state::Msg::Failed(*channel_id));
+                Vec::new()
+            }
         }
     }
 
@@ -415,6 +475,7 @@ impl MurmureRelay {
             .update(|m| m.retain(|c, _| !channels.contains(c)));
         self.watching
             .update(|w| w.retain(|c, _| !channels.contains(c)));
+        self.pins.update(|p| p.forget(channels));
         let shown = self.pane.get_untracked().shown_channel();
         if shown.is_some_and(|c| channels.contains(&c)) {
             self.pane.set(MurmurePane::ChannelList);

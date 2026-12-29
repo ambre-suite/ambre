@@ -5,16 +5,28 @@
 
 /// The channel list of the sidebar and the phone tabs.
 mod channel_list;
+/// The menu of a channel, and the page of a deleted one.
+mod channel_menu;
 /// The confirmations the page asks for.
 mod dialogs;
+/// The name of a direct message, and the line of one nobody else reads.
+mod direct;
 /// The handler of the shell's commands and keys.
 mod handler;
 /// The channel and thread headers, and the member list.
 mod header;
+/// The panel that lists the members of a channel.
+mod member_list;
+/// The page of a link the user cannot follow yet.
+mod message_link;
+/// The dialog that creates a channel, and the card of a new private one.
+mod new_channel;
 /// The panels that float over the canvas.
 mod panels;
-/// The prompts that name a channel or invite a member.
-mod prompts;
+/// The pinned messages of the channel shown, and the notices of a pin.
+mod pins;
+/// The topic and the category of a channel.
+mod placing;
 /// The mute, the hide and the show of the channel shown.
 mod quiet;
 /// The view state of the page, fed by the events of the Logic thread.
@@ -32,17 +44,25 @@ pub use crate::ui::notices::{
     CHANNEL_NOT_CHANGED, CHANNEL_NOT_OPENED, DIRECT_MESSAGE_NOT_OPENED, ROOT_LOST, SPACE_NOT_OPENED,
 };
 pub use channel_list::{ChannelList, PhoneTabs};
+pub use channel_menu::{ChannelMenu, ChannelMenuAt, GonePage};
 pub use dialogs::{
     ChannelMentionConfirm, DeleteConfirm, LinkConfirm, LinkTarget, UnprovenThreadsConfirm,
 };
+pub use direct::{DirectAlone, DirectNameDialog};
 pub use handler::MurmureHandler;
-pub use header::{ChannelHeader, InviteControl, MemberList, ThreadHeader};
-pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts};
+pub use header::{ChannelHeader, InviteControl, ThreadHeader};
+pub use member_list::MemberList;
+pub use message_link::LinkPage;
+pub use new_channel::{ChannelReady, NewChannelDialog};
+pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts, notify_read};
+pub use pins::{PinList, notify_pin};
+pub use placing::{PlacingDialog, notify_placed};
 pub use quiet::ChannelQuiet;
 pub use relay::{
     MurmureRelay, Notice, PageVisibility, SearchBox, SearchGroup, UnprovenThreads, coverage,
 };
 pub use row_bar::{MessageBar, pointing};
 pub use search::MessageSearch;
-pub use shell::{focus_of, notify_event, panel_label, panel_open};
+use shell::focus_of;
+pub use shell::{notify_event, panel_label, panel_open};
 pub use spaces::{SpaceList, SpaceReady, SpaceScreen, head_name};

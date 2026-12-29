@@ -136,9 +136,9 @@ pub use controls::{
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use creation_menu::CreationMenu;
-pub use day::day_of;
+pub use day::{day_of, moment_of};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
-pub use dialog::{Dialog, Dismissal, ModalHold};
+pub use dialog::{ConfirmDialog, Dialog, Dismissal, ModalHold};
 pub use find::{
     FindAsk, FindMode, FindMsg, FindPanel, FindPort, FindPosition, FindRules, FindState, FindTerms,
     FindToggle, FindWalk, ReplaceReach, SearchOn,
@@ -146,8 +146,8 @@ pub use find::{
 pub use font::{FONT_FAMILIES, FamilyChoice, FontPicker};
 pub use for_each::For;
 pub use format::{
-    FONT_SIZES, FORMAT_BAR_LIFT, FontSizeSelect, FormatBar, FormatControl, FormatToggle, Pressed,
-    size_label,
+    BarSides, FONT_SIZES, FORMAT_BAR_LIFT, FontSizeSelect, FormatBar, FormatControl, FormatToggle,
+    Pressed, size_label,
 };
 #[cfg(feature = "gallery")]
 pub use gallery::Gallery;
@@ -183,4 +183,4 @@ pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, CountedTitleOf, untipped_icons};
 pub use toast::{RaisedToast, ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};
-pub use typed_key::typed_key;
+pub use typed_key::{enter_submits, typed_key};

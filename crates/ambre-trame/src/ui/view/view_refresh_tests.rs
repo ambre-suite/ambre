@@ -846,6 +846,11 @@ writes! { ids;
         target_col: COL_1,
         payload: copied(),
     },
+    PastePart => TrameCommand::PastePart {
+        part: ambre_core::CellsPart::Turned,
+        target: CellPos::new(ROW_1, COL_1),
+        payload: copied(),
+    },
     PasteCut => TrameCommand::PasteCut {
         ticket: ambre_bus::CopyTicket::FIRST,
         target: CellPos::new(ROW_1, COL_1),
@@ -1054,6 +1059,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::ApplyFilterToActiveColumn { .. } => Case::ApplyFilterToActiveColumn,
         C::ClearActiveFilter => Case::ClearActiveFilter,
         C::PasteRange { .. } => Case::PasteRange,
+        C::PastePart { .. } => Case::PastePart,
         C::PasteCut { .. } => Case::PasteCut,
         C::FillRange { .. } => Case::FillRange,
         C::ReplaceAll { .. } => Case::ReplaceAll,
@@ -1107,6 +1113,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::RequestPivotSource
         | C::RequestPivotLabels { .. }
         | C::RequestUsedRange
+        | C::RequestContentEnd { .. }
         | C::RequestColumnContent { .. }
         | C::CopyRange(_)
         | C::CopyChart(..)

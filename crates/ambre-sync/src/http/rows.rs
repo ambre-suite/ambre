@@ -434,32 +434,15 @@ pub(crate) struct ChannelDocumentEntry {
     pub kind: ambre_core::ChannelDocumentKind,
 }
 
-/// `GET /api/spaces/{id}/channels`: the channels the relay holds as public
-/// in a space.
+/// `GET /api/spaces/{id}/channels`: the live channels the relay holds as
+/// public in a space.
 #[derive(Deserialize)]
 pub(crate) struct SpaceChannelsResponse {
     #[serde(with = "ambre_core::serde_id::text::vec")]
     pub channels: Vec<Id<Channel>>,
-    /// The signed removal of each public channel deleted from the catalogue
-    /// (`SRV-431`). An older relay sends none.
-    #[serde(default)]
-    pub removals: Vec<CatalogueRemovalEntry>,
-}
-
-/// One signed removal of a catalogue entry, as the relay lists it.
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub(crate) struct CatalogueRemovalEntry {
-    #[serde(with = "ambre_core::serde_id::text")]
-    pub channel: Id<Channel>,
-    pub signer: ambre_core::FixedBytes<ambre_core::PublicKey>,
-    pub signature: ambre_core::FixedBytes<ambre_core::Signature>,
-}
-
-/// The body of a channel delete: the removal of its catalogue entry, which
-/// a public channel of a space needs (`SRV-431`).
-#[derive(Serialize)]
-pub(crate) struct DeleteChannelRequest {
-    pub removal: ambre_core::FixedBytes<ambre_core::Signature>,
+    /// Those that wait in the trash (`SRV-502`).
+    #[serde(with = "ambre_core::serde_id::text::vec")]
+    pub trashed: Vec<Id<Channel>>,
 }
 
 /// `GET /api/channels`: every channel the caller is a member of, and every
@@ -490,14 +473,34 @@ impl MemberChannelsResponse {
         let peers = self
             .channels
             .iter()
-            .filter(|entry| entry.space_id.is_none() && !entry.peers.is_empty())
-            .map(|entry| ambre_bus::DirectPeers {
-                channel_id: entry.channel_id,
-                names: entry.peers.clone(),
+            .filter(|entry| entry.space_id.is_none())
+            .filter_map(|entry| {
+                let direct = if entry.peers.is_empty() {
+                    ambre_bus::DirectPeers {
+                        channel_id: entry.channel_id,
+                        names: entry.left.iter().map(|m| m.display_name.clone()).collect(),
+                        left: entry.left.iter().map(|m| m.user_id).collect(),
+                    }
+                } else {
+                    ambre_bus::DirectPeers {
+                        channel_id: entry.channel_id,
+                        names: entry.peers.clone(),
+                        left: Vec::new(),
+                    }
+                };
+                (!direct.names.is_empty()).then_some(direct)
             })
             .collect();
         (channels, self.spaces.clone(), peers)
     }
+}
+
+/// A user who was in a direct message and left it (`SRV-504`).
+#[derive(Deserialize)]
+pub(crate) struct FormerMember {
+    #[serde(with = "ambre_core::serde_id::text")]
+    pub user_id: Id<ambre_core::id::User>,
+    pub display_name: ambre_core::Validated<ambre_core::DisplayName>,
 }
 
 /// One channel of [`MemberChannelsResponse`]: its space, none for a direct
@@ -525,6 +528,10 @@ pub(crate) struct MemberChannelEntry {
     /// The display names of a direct message's other members (`SRV-220`).
     #[serde(default)]
     pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
+    /// Those who were in a direct message that holds the caller alone
+    /// (`SRV-504`).
+    #[serde(default)]
+    pub left: Vec<FormerMember>,
     /// The last number the relay gave in the meta (`SRV-223`), none from a
     /// relay that lists none.
     #[serde(default)]

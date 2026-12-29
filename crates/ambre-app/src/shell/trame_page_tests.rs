@@ -66,6 +66,10 @@ pub(super) struct Page {
     /// What the last frame drew on the canvas.
     drawn: String,
     pub(super) trame: ambre_trame::ui::TrameSignals,
+    /// The state of the dialog of the members.
+    pub(super) people: RwSignal<crate::people_form_state::State>,
+    /// The list of the sheets, as the shell holds it.
+    pub(super) sheets: RwSignal<Vec<SheetTab>>,
 }
 
 impl Drop for Page {
@@ -184,6 +188,8 @@ impl Page {
             idle: 0,
             drawn: String::new(),
             trame,
+            people: shell.people(),
+            sheets,
         };
         let whole = page.state.whole_state();
         page.answer(whole);
@@ -222,6 +228,7 @@ impl Page {
         }
         {
             let mut host = self.host.borrow_mut();
+            host.serve_button_pastes();
             let AppView::Trame(view) = host.view_mut() else {
                 panic!("the page of a sheet")
             };
@@ -428,7 +435,7 @@ impl Page {
     pub(super) async fn refuse_document(&mut self, refusal: ambre_core::SchemaRefusal) {
         self.commands
             .chrome_status
-            .update(|status| status.refused = Some(refusal));
+            .update(|status| status.refused = Some(crate::chrome_status::Refused::Schema(refusal)));
         self.give_role(ambre_bus::Role::Viewer).await;
     }
 

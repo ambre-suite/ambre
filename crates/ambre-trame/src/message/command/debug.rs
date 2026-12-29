@@ -124,6 +124,9 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestSelectionStats => f.write_str("RequestSelectionStats"),
             Self::RequestSortRange => f.write_str("RequestSortRange"),
             Self::RequestUsedRange => f.write_str("RequestUsedRange"),
+            Self::RequestContentEnd { within, from, mode } => {
+                fields!("RequestContentEnd", within, from, mode)
+            }
             Self::RequestColumnContent { col } => fields!("RequestColumnContent", col),
             Self::CopyRange(ticket) => f.debug_tuple("CopyRange").field(ticket).finish(),
             Self::CopyChart(ticket, chart) => f
@@ -141,6 +144,11 @@ impl std::fmt::Debug for TrameCommand {
                 target_col,
                 payload,
             } => fields!("PasteRange", target_row, target_col, payload),
+            Self::PastePart {
+                part,
+                target,
+                payload,
+            } => fields!("PastePart", part, target, payload),
             Self::PasteCut {
                 ticket,
                 target,

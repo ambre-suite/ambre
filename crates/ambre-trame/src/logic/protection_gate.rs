@@ -85,6 +85,7 @@ impl TrameState {
             | C::SetCellStyle { .. }
             | C::ToggleCellStyle { .. }
             | C::PasteRange { .. }
+            | C::PastePart { .. }
             | C::PasteCut { .. }
             | C::FillRange { .. }
             | C::ReplaceAll { .. }
@@ -116,6 +117,7 @@ impl TrameState {
             | C::RequestSelectionStats
             | C::RequestSortRange
             | C::RequestUsedRange
+            | C::RequestContentEnd { .. }
             | C::RequestColumnContent { .. }
             | C::RequestDataRules { .. }
             | C::RequestCellList

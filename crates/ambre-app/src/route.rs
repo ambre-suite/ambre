@@ -23,6 +23,9 @@ use ambre_core::{FixedBytes, InviterPin};
 pub enum Route {
     /// Root: the document list / landing page.
     Landing,
+    /// Murmure with no space named: the page a link to a message opens. The
+    /// link sits in the fragment, so the path names nothing (`ZK-074`).
+    Murmure,
     /// A specific document, with its type known from the path.
     Doc {
         doc_type: DocType,
@@ -38,7 +41,7 @@ impl Route {
                 doc_type,
                 document_id,
             } => Some((*doc_type, *document_id)),
-            Route::Landing => None,
+            Route::Landing | Route::Murmure => None,
         }
     }
 
@@ -71,7 +74,7 @@ pub struct Step {
 pub fn cover(route: &Route) -> ambre_canvas::Cover {
     match route {
         Route::Landing => ambre_canvas::Cover::Launcher,
-        Route::Doc { .. } => ambre_canvas::Cover::Document,
+        Route::Doc { .. } | Route::Murmure => ambre_canvas::Cover::Document,
     }
 }
 
@@ -131,6 +134,9 @@ pub fn parse(path: &str) -> Route {
                 _ => Route::Landing,
             }
         }
+        (Some(type_slug), None) if slug_to_type(type_slug) == Some(DocType::Murmure) => {
+            Route::Murmure
+        }
         _ => Route::Landing,
     }
 }
@@ -173,6 +179,15 @@ pub fn current_inviter() -> Option<FixedBytes<InviterPin>> {
     inviter_in(&web_sys::window()?.location().hash().ok()?)
 }
 
+/// The message the address of the page names, on the page a link to a message
+/// opens.
+pub fn current_message_link() -> Option<ambre_murmure::ui::message_link::MessageLink> {
+    let hash = web_sys::window()?.location().hash().ok()?;
+    (current() == Route::Murmure)
+        .then(|| ambre_murmure::ui::message_link::MessageLink::read(&hash))
+        .flatten()
+}
+
 /// The canonical path for a document route (for example `/trame/<uuid>`).
 pub fn doc_path(doc_type: DocType, document_id: Id<Document>) -> String {
     format!("/{}/{}", type_slug(doc_type), document_id)
@@ -194,7 +209,11 @@ pub fn needs_reload(target: DocType, booted: DocType) -> bool {
 /// The type of the view a page booted with. The landing route boots the
 /// Trame view on a throwaway document.
 pub fn booted_kind(route: &Route) -> DocType {
-    route.doc().map_or(DocType::Trame, |(doc_type, _)| doc_type)
+    match route {
+        Route::Murmure => DocType::Murmure,
+        Route::Doc { doc_type, .. } => *doc_type,
+        Route::Landing => DocType::Trame,
+    }
 }
 
 // -- Tests (wasm tier) -------------------------------------------------------

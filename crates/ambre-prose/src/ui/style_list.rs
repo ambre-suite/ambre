@@ -297,7 +297,10 @@ pub fn style_edit_of(value: crate::ui::panel::TextValue) -> Option<crate::messag
         TextValue::Colour(rgb) => set(MarkRoot::Ink, rgb.map(mark::canonical_color)),
         TextValue::Highlight(rgb) => set(MarkRoot::Highlight, rgb.map(mark::canonical_color)),
         TextValue::Paragraph(style) => Some(StyleEdit::SetParagraph(style)),
-        TextValue::List(ListEdit::On { style, .. }) => Some(StyleEdit::SetNumbering(Some(style))),
+        // The edit view presses no list button, so a press gives the list.
+        TextValue::List(ListEdit::On { style, .. } | ListEdit::Toggle(style)) => {
+            Some(StyleEdit::SetNumbering(Some(style)))
+        }
         TextValue::List(ListEdit::Off) => Some(StyleEdit::SetNumbering(None)),
         _ => None,
     }

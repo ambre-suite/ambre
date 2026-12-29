@@ -56,7 +56,7 @@ pub struct MurmureRelay {
     /// The channels this page asked the Logic thread to open.
     pub(super) opened: RwSignal<HashSet<Id<Channel>>>,
     /// The member list of each open space, as its last event drew it.
-    pub(super) members: RwSignal<HashMap<Id<Space>, Vec<MemberView>>>,
+    pub(in crate::chrome) members: RwSignal<HashMap<Id<Space>, Vec<MemberView>>>,
     /// This user, once the session names them. The palette never offers a
     /// direct message with oneself.
     pub(in crate::chrome) me: RwSignal<Option<Id<User>>>,
@@ -65,16 +65,13 @@ pub struct MurmureRelay {
     /// The member whose key was fetched for an invite, and the channel it
     /// goes into. The answer becomes that invite, not a direct message.
     pub(super) inviting: RwSignal<Option<(Id<User>, Id<Channel>)>>,
-    /// The members of each open channel by name, as the Logic thread last
-    /// listed them. The invite control offers none of them, and the `@`
-    /// list offers them all (`MURMURE-551`).
-    #[expect(
-        clippy::type_complexity,
-        reason = "each `Id<_>` names its kind, and no alias may hide it"
-    )]
-    pub(super) channel_members: RwSignal<
-        HashMap<Id<Channel>, HashMap<Id<User>, ambre_core::Validated<ambre_core::DisplayName>>>,
-    >,
+    /// The members of each open channel, as the Logic thread last listed
+    /// them. The invite control offers none of them, the `@` list offers them
+    /// all (`MURMURE-551`), and the panel says who reads (`MURMURE-975`).
+    pub(in crate::chrome) channel_members:
+        RwSignal<HashMap<Id<Channel>, Vec<ambre_bus::MemberInfo>>>,
+    /// The panel that lists them.
+    pub(in crate::chrome) members_panel: RwSignal<crate::ui::channel_members_form_state::State>,
     /// The `@` list a region of the page shows, `None` while none is open
     /// (`MURMURE-555`).
     pub mentions: RwSignal<Option<MentionList>>,
@@ -146,6 +143,11 @@ pub struct MurmureRelay {
     pub folds: RwSignal<Folds>,
     /// The live calls the page knows, by channel, which the sidebar marks (`MURMURE-689`).
     pub calls: RwSignal<LiveCalls>,
+    /// The link the user opened, until the page shows its message or the user
+    /// goes elsewhere (`MURMURE-351`).
+    pub arriving: RwSignal<Option<crate::ui::message_link::MessageLink>>,
+    /// The link the page followed, until the next press (`MURMURE-985`).
+    pub(super) linked: RwSignal<Option<crate::ui::message_link::Linked>>,
     /// The space the user chose in the switcher, `None` for the first (`MURMURE-712`).
     pub space: RwSignal<Option<Id<Space>>>,
     /// The tab of the bar of the phone (`MURMURE-717`).
@@ -157,8 +159,36 @@ pub struct MurmureRelay {
     pub call_starts: RwSignal<HashMap<Id<Channel>, Instant<Authored>>>,
     /// The screen that creates or joins a space shows (`MURMURE-756`).
     pub space_screen: RwSignal<ambre_chrome::Openness>,
+    /// The space whose people the dialog of the shell shows (`SYNC-409`).
+    /// The shell clears it once the dialog closed.
+    pub people: RwSignal<Option<Id<ambre_core::id::Space>>>,
+    /// What the user asked to leave or to delete, until the shell takes it
+    /// (`SYNC-418`).
+    pub parting: RwSignal<Option<crate::ui::channel_menu::Parting>>,
+    /// The pins of each channel (`MURMURE-339`).
+    pub(in crate::chrome) pins: RwSignal<crate::ui::pins::PinBoard>,
+    /// The menu of a channel, `None` while none is open (`MURMURE-979`).
+    pub(in crate::chrome) channel_menu: RwSignal<Option<crate::chrome::ChannelMenuAt>>,
+    /// The channel whose hide waits for its confirmation (`MURMURE-282`).
+    pub(in crate::chrome) hiding: RwSignal<Option<Id<Channel>>>,
+    /// What another owner put in the trash under the eyes of the user
+    /// (`MURMURE-981`).
+    pub(in crate::chrome) gone: RwSignal<Option<crate::ui::channel_menu::Gone>>,
     /// What that screen holds while it is open (`MURMURE-764`).
     pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
+    /// The dialog that creates a channel (`MURMURE-969`).
+    pub(in crate::chrome) new_channel: RwSignal<crate::ui::channel_form_state::State>,
+    /// The dialog that names a direct message (`MURMURE-992`).
+    pub(in crate::chrome) direct_name: RwSignal<crate::ui::direct_name_form_state::State>,
+    /// The dialog of the topic and the category of a channel (`MURMURE-995`).
+    pub(in crate::chrome) placing: RwSignal<crate::ui::placing_form_state::State>,
+    /// The channel this page just gave a category, until it shows there.
+    pub(in crate::chrome) moving: RwSignal<Option<(Id<Channel>, Id<ambre_core::id::Category>)>>,
+    /// The private channel this page just created, while its creator is alone in
+    /// it and nobody wrote (`MURMURE-971`).
+    pub(in crate::chrome) fresh: RwSignal<Option<Id<Channel>>>,
+    /// The list of the members to invite into the channel shown is open.
+    pub(in crate::chrome) invite_open: RwSignal<ambre_chrome::Openness>,
     /// A join the page followed, until a new space opens or none does (`MURMURE-772`).
     pub(in crate::chrome) pending_join: RwSignal<Option<crate::ui::space_screen::PendingJoin>>,
 }
@@ -181,6 +211,7 @@ impl MurmureRelay {
             search: RwSignal::new(SearchBox::default()),
             inviting: RwSignal::new(None),
             channel_members: RwSignal::new(HashMap::new()),
+            members_panel: RwSignal::new(crate::ui::channel_members_form_state::State::default()),
             mentions: RwSignal::new(None),
             picked: RwSignal::new(None),
             mark_bar: RwSignal::new(None),
@@ -206,12 +237,26 @@ impl MurmureRelay {
             dropped_files: RwSignal::new(Vec::new()),
             folds: RwSignal::new(Folds::default()),
             calls: RwSignal::new(LiveCalls::default()),
+            arriving: RwSignal::new(None),
+            linked: RwSignal::new(None),
             space: RwSignal::new(None),
             tab: RwSignal::new(PhoneTab::Channels),
             narrowing: RwSignal::new(Narrowing::Whole),
             call_starts: RwSignal::new(HashMap::new()),
             space_screen: RwSignal::new(ambre_chrome::Openness::Closed),
+            people: RwSignal::new(None),
+            parting: RwSignal::new(None),
+            pins: RwSignal::new(crate::ui::pins::PinBoard::default()),
+            channel_menu: RwSignal::new(None),
+            hiding: RwSignal::new(None),
+            gone: RwSignal::new(None),
+            direct_name: RwSignal::default(),
+            placing: RwSignal::default(),
+            moving: RwSignal::new(None),
             space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
+            new_channel: RwSignal::new(crate::ui::channel_form_state::State::default()),
+            fresh: RwSignal::new(None),
+            invite_open: RwSignal::new(ambre_chrome::Openness::Closed),
             pending_join: RwSignal::new(None),
         }
     }
@@ -296,8 +341,13 @@ impl MurmureRelay {
         Some(press)
     }
 
-    /// The name the sidebar shows for `channel`, read once: the composer
-    /// names its channel while empty (`MURMURE-787`).
+    /// How a sentence names `channel`, read once: the composer names its
+    /// channel while empty (`MURMURE-787`).
+    pub fn called(&self, channel: Id<Channel>) -> Option<String> {
+        self.sidebar.with_untracked(|s| s.called(channel))
+    }
+
+    /// The name the sidebar shows for `channel`, read once.
     pub fn name_of(&self, channel: Id<Channel>) -> Option<Validated<Name>> {
         self.sidebar.with_untracked(|s| s.name_of(channel))
     }
@@ -373,7 +423,7 @@ impl MurmureRelay {
         })
     }
 
-    /// The topic the space lists for the channel the pane shows, if any
+    /// The topic of the channel the pane shows, if any
     /// (`MURMURE-778`).
     pub fn channel_topic(&self) -> Signal<Option<Validated<ambre_bus::ChannelTopic>>> {
         let (sidebar, pane) = (self.sidebar, self.pane);

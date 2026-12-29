@@ -421,6 +421,7 @@ impl SyncState {
     /// (`SYNC-275`, audit `W204`). A sign-in that follows starts from none.
     fn forget_session(&mut self) {
         self.user_id = None;
+        self.profile = None;
         self.forget_kept_profile();
         self.setup_owed = KeySetupDebt::Settled;
         self.documents.clear();
@@ -450,6 +451,7 @@ impl SyncState {
         self.census_docs.clear();
         self.census_signals.borrow_mut().clear();
         self.pinned_inviters.clear();
+        self.account_pins = Default::default();
         self.murmure_roots.clear();
         self.typed_opens.clear();
         self.pending_pre_session_updates.clear();

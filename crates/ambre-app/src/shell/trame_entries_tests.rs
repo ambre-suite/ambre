@@ -30,6 +30,10 @@ async fn each_scope_opens_its_own_entries() {
             "Copy",
             "Paste",
             "Paste as plain text",
+            "Paste values",
+            "Paste formulas",
+            "Paste formats",
+            "Paste rows as columns",
             "Insert a row above",
             "Insert a row below",
             "Insert a column to the left",
@@ -616,6 +620,85 @@ async fn the_plain_paste_chord_lands_the_text() {
     assert_eq!(raw(&mut page, 4), "=1+1");
 }
 
+/// `TRAME-UI-390` to `TRAME-UI-393`: each special paste of the menu brings
+/// its own part of the copied cells, and the palette reaches the same entries.
+#[wasm_bindgen_test]
+async fn each_special_paste_brings_its_own_part() {
+    use crate::host::ClipboardFormat;
+    use ambre_core::Weight;
+    let mut page = Page::with(&[(0, 0, "4"), (0, 1, "=A1*2")]).await;
+    page.select_range((0, 0), (0, 1)).await;
+    page.press_key("b", PRIMARY).await;
+    let data = web_sys::DataTransfer::new().unwrap();
+    assert!(page.raise_clip("copy", &data).await);
+    // The read itself needs a permission, which no script gives. The token
+    // of the copy proves the clipboard still holds the cells of this page.
+    let clipboard = web_sys::window().unwrap().navigator().clipboard();
+    let token = data.get_data(ClipboardFormat::AmbreToken.mime()).unwrap();
+    js_sys::Function::new_with_args(
+        "clipboard, token, kind",
+        "clipboard.read = () => Promise.resolve([new ClipboardItem({
+           'text/plain': new Blob(['4\\t8'], { type: 'text/plain' }),
+           [kind]: new Blob([token], { type: kind }) })]);",
+    )
+    .call3(
+        &wasm_bindgen::JsValue::NULL,
+        &clipboard,
+        &token.into(),
+        &ClipboardFormat::WebAmbreToken.mime().into(),
+    )
+    .unwrap();
+    let mut seen = Vec::new();
+    for (row, label) in [
+        (2, "Paste values"),
+        (4, "Paste formulas"),
+        (6, "Paste formats"),
+    ] {
+        page.choose_at(cell(row, 0), label).await;
+        page.settle_later().await;
+        let end = page.cell(row, 1);
+        seen.push((label, end.map(|c| (c.raw, c.bold == Weight::Bold))));
+    }
+    page.press_point(cell(8, 0)).await;
+    page.choose_in_palette("Paste rows as columns").await;
+    page.settle_later().await;
+    let turned = page.cell(9, 0).map(|c| (c.raw, c.bold == Weight::Bold));
+    js_sys::Reflect::delete_property(&clipboard, &"read".into()).unwrap();
+    assert_eq!(
+        seen,
+        [
+            ("Paste values", Some(("8".into(), false))),
+            ("Paste formulas", Some(("=A5*2".into(), false))),
+            ("Paste formats", Some((String::new(), true))),
+        ]
+    );
+    assert_eq!(turned, Some(("=A9*2".into(), true)));
+    assert_eq!(
+        page.text(9, 0),
+        "8",
+        "the turned formula reads its new cell"
+    );
+}
+
+/// `TRAME-UI-397`, `TRAME-UI-398`: the keys and the entry of the palette each
+/// go to the edge of the block, one jump at a time.
+#[wasm_bindgen_test]
+async fn the_jumps_reach_the_edge_of_the_block() {
+    let mut page = Page::with(&[(0, 0, "1"), (1, 0, "2"), (2, 0, "3"), (400, 0, "4")]).await;
+    page.press_point(cell(0, 0)).await;
+    page.press_key("ArrowDown", PRIMARY).await;
+    assert_eq!(page.range(), "A3");
+    page.press_key("ArrowDown", PRIMARY).await;
+    assert_eq!(page.range(), "A401", "a row the page never loaded");
+    page.press_key("ArrowUp", ModifierKeys::PRIMARY_SHIFT).await;
+    assert_eq!(page.range(), "A3:A401");
+    page.press_key("Home", PRIMARY).await;
+    page.choose_in_palette("Go to the edge of the block, down")
+        .await;
+    page.settle_later().await;
+    assert_eq!(page.range(), "A3");
+}
+
 /// `TRAME-UI-029`: each freeze entry, and the entry that takes the bands off.
 #[wasm_bindgen_test]
 async fn the_freeze_entries_store_the_pane() {
@@ -1101,7 +1184,7 @@ async fn a_user_filters_for_their_eyes_alone() {
 /// into view, with the keyboard focus on it.
 #[wasm_bindgen_test]
 async fn a_command_that_opens_a_section_shows_it() {
-    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Desktop);
+    let _styled = crate::shell::walk::Styled::whole(crate::shell::walk::Width::Desktop).await;
     let mut page = Page::with(&[(0, 0, "3"), (1, 0, "4")]).await;
     page.select_range((0, 0), (1, 0)).await;
     page.choose_in_palette("Conditional formatting...").await;
@@ -1127,7 +1210,7 @@ async fn a_command_that_opens_a_section_shows_it() {
 /// an edit and out of one. Its name, its note and its buttons stay inside.
 #[wasm_bindgen_test]
 async fn the_bar_of_a_view_fits_a_phone() {
-    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Phone);
+    let _styled = crate::shell::walk::Styled::whole(crate::shell::walk::Width::Phone).await;
     let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
     let holds = |page: &Page, when: &str| {
         let bar = page.el(".ambre-trame-view-bar").get_bounding_client_rect();

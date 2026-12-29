@@ -12,11 +12,9 @@
 use std::collections::HashSet;
 
 use ambre_core::id::{Document, Id, Message, Segment};
-use loro::LoroDoc;
 
+use super::alone::{Admitted, Alone};
 use super::{ChannelState, amending, threading};
-use crate::logic::delta::{self, Arrival, Rules};
-use crate::logic::document::schema::{self, DocumentKind, HeaderKey};
 use crate::logic::error::MurmureError;
 
 /// The read of the threads a removal names, while it runs.
@@ -29,28 +27,7 @@ pub(super) struct Sweep {
     /// The segments read, with their amendments.
     swept: HashSet<Id<Segment>>,
     /// The document open for the sweep alone, while its bytes arrive.
-    reading: Option<Reading>,
-}
-
-/// A document open for the sweep alone.
-#[derive(Debug)]
-struct Reading {
-    document_id: Id<Document>,
-    /// The segment it is, or the segment whose amendments it is.
-    segment: Id<Segment>,
-    part: Part,
-    /// Its payloads, in the order they came.
-    arrivals: Vec<Arrival>,
-}
-
-/// What a document open for the sweep is to its segment.
-#[derive(Debug)]
-enum Part {
-    /// The segment itself, with the amendments the `meta` names for it.
-    Segment { amendments: Option<Id<Document>> },
-    /// Its amendments. The segment checks the author of each amendment: the
-    /// copy read just before, or `None` for the one the channel holds.
-    Amendments { segment: Option<LoroDoc> },
+    pub(super) reading: Option<Alone>,
 }
 
 /// The next move of the read of the threads a removal names.
@@ -108,19 +85,15 @@ impl ChannelState {
             if sweep.swept.contains(&segment) {
                 continue;
             }
-            let loading = self.pending.contains_key(&segment)
+            let loading = self.pin_reads.reading.is_some()
+                || self.pending.contains_key(&segment)
                 || amendments.is_some_and(|id| self.amendments_pending.contains_key(&id));
             if loading {
                 return SweepStep::Wait;
             }
             let Some(doc) = self.doc(segment.document_id()) else {
-                let document_id = segment.document_id();
-                sweep.reading = Some(Reading::of(
-                    document_id,
-                    segment,
-                    Part::Segment { amendments },
-                ));
-                return SweepStep::Open(document_id);
+                sweep.reading = Some(Alone::segment(segment, amendments));
+                return SweepStep::Open(segment.document_id());
             };
             sweep.add(threading::named_threads(doc));
             sweep.receipts.extend(threading::named_receipts(doc));
@@ -133,8 +106,7 @@ impl ChannelState {
                             .extend(amending::recorded_receipts(&held.doc));
                     }
                     None => {
-                        let part = Part::Amendments { segment: None };
-                        sweep.reading = Some(Reading::of(id, segment, part));
+                        sweep.reading = Some(Alone::amendments(id, segment, None));
                         return SweepStep::Open(id);
                     }
                 }
@@ -162,46 +134,6 @@ impl ChannelState {
             .as_ref()
             .and_then(|sweep| sweep.reading.as_ref())
             .is_some_and(|reading| reading.document_id == document_id)
-    }
-
-    /// Keep `arrival` for the document the sweep reads. Returns `false` when
-    /// the sweep reads no such document.
-    pub(super) fn sweep_arrival(
-        &mut self,
-        document_id: Id<Document>,
-        arrival: impl FnOnce() -> Arrival,
-    ) -> bool {
-        let Some(reading) = self
-            .sweep
-            .as_mut()
-            .and_then(|sweep| sweep.reading.as_mut())
-            .filter(|reading| reading.document_id == document_id)
-        else {
-            return false;
-        };
-        reading.arrivals.push(arrival());
-        true
-    }
-
-    /// What came of the document the sweep reads, with the rules its deltas
-    /// obey. `None` when the sweep reads no such document.
-    pub(super) fn swept(&self, document_id: Id<Document>) -> Option<(Rules<'_>, &Vec<Arrival>)> {
-        let reading = self
-            .sweep
-            .as_ref()?
-            .reading
-            .as_ref()
-            .filter(|reading| reading.document_id == document_id)?;
-        let rules = match &reading.part {
-            Part::Segment { .. } => Rules::Segment,
-            Part::Amendments { segment } => Rules::Amendments {
-                segment: match segment {
-                    Some(segment) => segment,
-                    None => self.doc(reading.segment.document_id())?,
-                },
-            },
-        };
-        Some((rules, &reading.arrivals))
     }
 
     /// The document the sweep reads has all its bytes: read the threads it
@@ -236,47 +168,14 @@ impl ChannelState {
             .and_then(|sweep| sweep.reading.take_if(|r| r.document_id == document_id))
             .ok_or(MurmureError::NotHeld(document_id))?;
         let segment = reading.segment;
-        let (threads, receipts, next) = match reading.part {
-            Part::Segment { amendments } => {
-                let doc = schema::admit_with(
-                    DocumentKind::Segment,
-                    self.channel_id,
-                    document_id,
-                    |doc| {
-                        delta::import_arrivals(doc, reading.arrivals, document_id, Rules::Segment)
-                            .map(|_| ())
-                    },
-                )?;
+        let (threads, receipts, next) = match self.admit_alone(reading)? {
+            Admitted::Segment { doc, amendments } => {
                 let threads = threading::named_threads(&doc);
                 let receipts = threading::named_receipts(&doc);
-                let next = amendments.map(|id| {
-                    let part = Part::Amendments { segment: Some(doc) };
-                    Reading::of(id, segment, part)
-                });
+                let next = amendments.map(|id| Alone::amendments(id, segment, Some(doc)));
                 (threads, receipts, next)
             }
-            Part::Amendments { segment: read } => {
-                let segment_doc = read
-                    .as_ref()
-                    .or_else(|| self.doc(segment.document_id()))
-                    .ok_or(MurmureError::NotHeld(segment.document_id()))?;
-                let rules = Rules::Amendments {
-                    segment: segment_doc,
-                };
-                let doc = schema::admit_with(
-                    DocumentKind::Amendments,
-                    self.channel_id,
-                    document_id,
-                    |doc| {
-                        delta::import_arrivals(doc, reading.arrivals, document_id, rules)
-                            .map(|_| ())
-                    },
-                )?;
-                let named = schema::string(&schema::header(&doc), HeaderKey::Segment)
-                    .and_then(|s| Id::<Segment>::parse_str(&s).ok());
-                if named != Some(segment) {
-                    return Err(MurmureError::ForeignSegment(document_id));
-                }
+            Admitted::Amendments { doc, .. } => {
                 let receipts = amending::recorded_receipts(&doc);
                 (amending::recorded_threads(&doc), receipts, None)
             }
@@ -314,17 +213,6 @@ impl Sweep {
             if !self.threads.contains(&thread) {
                 self.threads.push(thread);
             }
-        }
-    }
-}
-
-impl Reading {
-    fn of(document_id: Id<Document>, segment: Id<Segment>, part: Part) -> Self {
-        Self {
-            document_id,
-            segment,
-            part,
-            arrivals: Vec::new(),
         }
     }
 }

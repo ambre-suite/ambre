@@ -25,7 +25,7 @@ pub(super) fn styles(
     lists: &crate::write::style_lists::StyleLists,
 ) -> Payload<PartBytes> {
     if document.styles.is_empty() {
-        return role_styles(document.default_paragraph.line);
+        return role_styles(&document.default_run, document.default_paragraph);
     }
     let mut xml = XmlWriter::new();
     xml.open("w:styles", &namespaces());
@@ -203,24 +203,27 @@ pub(super) fn spacing_and_indent(xml: &mut XmlWriter, format: &ParagraphFormat) 
 }
 
 /// The styles of a document that names none: one per role of the model, and
-/// the styles of the structures the writer draws. `line` is the line spacing
-/// the document sets for every paragraph, in place of the role default
+/// the styles of the structures the writer draws. A document may set the size,
+/// the space after a paragraph and the line spacing of all its text. Each then
+/// takes the place of the one of the roles
 /// (`ambre-spec-prose-import-export.md section 3`).
-pub(crate) fn role_styles(line: Option<crate::word_style::LineSpacing>) -> Payload<PartBytes> {
+pub(crate) fn role_styles(run: &RunFormat, paragraph: ParagraphFormat) -> Payload<PartBytes> {
     let mut xml = XmlWriter::new();
     xml.open("w:styles", &namespaces());
     xml.open("w:docDefaults", &[]);
     xml.open("w:rPrDefault", &[]);
-    xml.open("w:rPr", &[]);
-    xml.empty("w:sz", &[("w:val", "22")]);
-    xml.close("w:rPr");
+    let size = RunFormat {
+        size: Some(run.size.unwrap_or(ROLE_SIZE)),
+        ..RunFormat::default()
+    };
+    run_properties(&mut xml, &size, None);
     xml.close("w:rPrDefault");
     xml.open("w:pPrDefault", &[]);
     paragraph_properties(
         &mut xml,
         &ParagraphFormat {
-            space_after: Some(ambre_core::PrintLength::new(8.0)),
-            line: Some(line.unwrap_or(ROLE_LINE)),
+            space_after: Some(paragraph.space_after.unwrap_or(ROLE_SPACE)),
+            line: Some(paragraph.line.unwrap_or(ROLE_LINE)),
             ..ParagraphFormat::default()
         },
         None,
@@ -246,6 +249,12 @@ pub(crate) fn role_styles(line: Option<crate::word_style::LineSpacing>) -> Paylo
     xml.close("w:styles");
     xml.finish()
 }
+
+/// The size of the text of the role styles, in points.
+const ROLE_SIZE: ambre_core::FontSize = ambre_core::FontSize::from_whole_points(11);
+
+/// The space after a paragraph of the role styles, in points.
+const ROLE_SPACE: ambre_core::PrintLength<ambre_core::Pt> = ambre_core::PrintLength::new(8.0);
 
 /// The line spacing of the role styles: 259 in 240ths of a line, as Word
 /// 2016 sets its own.

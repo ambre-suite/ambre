@@ -29,7 +29,7 @@ pub(super) enum LazyCreate {
     Idle,
     /// A POST is in flight: another update fires none.
     InFlight,
-    /// The last one failed, and a timer asks again (`SYNC-432`).
+    /// The last one failed, and a timer asks again (`SYNC-435`).
     Waits,
 }
 

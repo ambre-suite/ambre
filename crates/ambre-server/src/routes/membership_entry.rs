@@ -264,7 +264,8 @@ pub(crate) async fn with_channel_removals(
     for channel in channels {
         let meta = channel.meta_id.document_id();
         if member != auth.user_id
-            && db::member_role(&state.db, &meta, &auth.user_id).await? != Some(Role::Owner)
+            // A channel in the trash loses the member too (`SRV-503`).
+            && db::standing_role(&state.db, &meta, &auth.user_id).await? != Some(Role::Owner)
         {
             return Err(AppError::Forbidden);
         }

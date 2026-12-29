@@ -350,7 +350,7 @@ impl SyncState {
 
     /// The relay did not create `document_id`. Its edits wait for the creation,
     /// so one a fault stopped is asked again, at the pace of a delta the relay
-    /// fails (`SYNC-432`). A refusal of the request itself would meet the same
+    /// fails (`SYNC-435`). A refusal of the request itself would meet the same
     /// answer: the next edit alone asks again.
     pub(crate) fn retry_creation(
         &mut self,
@@ -393,7 +393,7 @@ impl SyncState {
     }
 
     /// The relay created `document_id`: the page hears that its edits leave
-    /// (`SYNC-432`).
+    /// (`SYNC-435`).
     pub(crate) fn creation_answered(&mut self, document_id: Id<Document>) {
         if let Some(doc_state) = self.documents.get_mut(&document_id) {
             doc_state.create_failures = ambre_core::Count::<ambre_core::Failures>::ZERO;

@@ -2,7 +2,7 @@
 //! drafts of a channel or a direct message.
 
 use ambre_bus::{ChannelTopic, DirectMember};
-use ambre_core::id::{Category, Channel, Id, User};
+use ambre_core::id::{Category, Channel, Id, Meta, User};
 use ambre_core::{Authored, Instant};
 use ambre_core::{Rank, RankKind, Validated};
 
@@ -38,6 +38,17 @@ pub struct CatalogueEntry {
     pub category: Option<Id<Category>>,
     /// The rank in the catalogue: lower first, ties by identifier.
     pub position: Rank<CatalogPosition>,
+    /// When an owner put the channel in the trash. It hides nothing alone:
+    /// the relay must say the same.
+    pub deleted_at: Option<Instant<Authored>>,
+}
+
+/// Where a channel shows in its space, and what it is about.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChannelPlacing {
+    pub topic: Option<Validated<ChannelTopic>>,
+    /// Absent for a channel outside every category.
+    pub category: Option<Id<Category>>,
 }
 
 /// A public channel the view asks a space to create and list.
@@ -125,6 +136,12 @@ pub enum SpaceCommand {
         /// The rank among the categories: lower first, ties by identifier.
         position: Rank<CatalogPosition>,
     },
+    /// Give a public channel its topic and its category, in the catalogue
+    /// (`MURMURE-968`). What `placing` leaves out is cleared.
+    PlaceChannel {
+        channel_id: Id<Channel>,
+        placing: ChannelPlacing,
+    },
     /// Create a public channel, then list it in the catalogue with its key
     /// sealed under the space key (`MURMURE-037`).
     CreatePublicChannel {
@@ -143,11 +160,15 @@ pub enum SpaceCommand {
     /// Join a public channel of the catalogue, with no other member online
     /// (`MURMURE-039`).
     JoinChannel { channel_id: Id<Channel> },
-    /// Delete a channel of the space this user owns, with every document it
-    /// groups. Once the relay answers, the client drops it, and a public one
-    /// leaves the catalogue (`MURMURE-462`, `MURMURE-247`). A refusal keeps
-    /// it whole (`MURMURE-463`).
-    DeleteChannel { channel_id: Id<Channel> },
+    /// Put a channel of the space in the trash. Once the relay answers, the
+    /// client drops it, and the catalogue shows a public one no more
+    /// (`MURMURE-462`, `MURMURE-247`). A refusal keeps it whole
+    /// (`MURMURE-463`).
+    DeleteChannel {
+        channel_id: Id<Channel>,
+        /// The clock of the view, which dates the delete.
+        now: Instant<Authored>,
+    },
     /// Leave a channel of the space. Once the relay answers, the client drops
     /// it with its documents and its keys (`MURMURE-467`). A public one stays
     /// in the catalogue, and a private one's key is owed to the members who
@@ -187,8 +208,12 @@ pub enum SpaceEvent {
     ChannelCreated { channel_id: Id<Channel> },
     /// The user is now a member of the channel, which the view may open.
     Joined { channel_id: Id<Channel> },
-    /// The relay deleted the channel, and this client holds nothing of it.
-    ChannelDeleted { channel_id: Id<Channel> },
+    /// The relay put the channel in the trash, and this client holds nothing of
+    /// it. A restore names `meta`, `None` for a channel never read here.
+    ChannelDeleted {
+        channel_id: Id<Channel>,
+        meta: Option<Id<Meta>>,
+    },
     /// The user left the channel, and this client holds nothing of it.
     ChannelLeft { channel_id: Id<Channel> },
     /// A creation, a join, a delete or a leave failed. Nothing changed on the
@@ -196,9 +221,15 @@ pub enum SpaceEvent {
     ChannelFailed { channel_id: Id<Channel> },
     /// The space could not open. Nothing of it is held.
     OpenFailed,
-    /// The user is no longer a member of the space: they left it, an owner
-    /// removed them, or it was deleted. Nothing of it is held.
+    /// The space could not open, as no device of the user followed its invite
+    /// link. Nothing of it is held.
+    NeedsLink,
+    /// The user is no longer a member of the space: they left it, or an owner
+    /// removed them. Nothing of it is held.
     Left,
+    /// An owner put the space in the trash. Nothing of it is held until a
+    /// restore.
+    Trashed,
 }
 
 /// The display name of `user` in `spaces`: in `first` when it lists them,

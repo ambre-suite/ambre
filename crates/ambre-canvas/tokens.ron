@@ -30,6 +30,9 @@ Tokens(
             text_faint: "#726a5e",
             accent:    "#b4530b",
             accent_soft: "#f6e3d1",
+            // The ink of a text in the accent on a soft or a sunken ground, where
+            // the accent of the brand reads at 4.0:1.
+            accent_text: "#9c4709",
             success:   "#2f8f5b",
             warning:   "#c2410c",
             error:     "#c23a2b",
@@ -68,13 +71,13 @@ Tokens(
             ref_5:       "#a65a00",
             ref_6:       "#0f7c80",
             // The tag of each home region in the command palette, as the
-            // shared chrome mockup colours it. The context panel takes the
-            // accent, as the mockup does.
-            home_status_bar:   "#138a86",
-            home_creation_bar: "#3f8a2f",
-            home_context_menu: "#8f6a00",
-            home_ambre_menu:   "#2f6fd6",
-            home_avatar_menu:  "#8a4fd1",
+            // shared chrome mockup colours it.
+            home_status_bar:    "#107571",
+            home_context_panel: "#a94e0a",
+            home_creation_bar:  "#367628",
+            home_context_menu:  "#856300",
+            home_ambre_menu:    "#2b66c4",
+            home_avatar_menu:   "#824bc6",
         ),
         dark: (
             bg:        "#13110e",
@@ -88,6 +91,7 @@ Tokens(
             text_faint: "#8c8274",
             accent:    "#ec8a3c",
             accent_soft: "#3a2614",
+            accent_text: "#ec8a3c",
             success:   "#4fbf83",
             warning:   "#e8772e",
             error:     "#ef6a5a",
@@ -118,11 +122,12 @@ Tokens(
             ref_4:       "#c49bf0",
             ref_5:       "#f0b060",
             ref_6:       "#5fd0d4",
-            home_status_bar:   "#3fc2bd",
-            home_creation_bar: "#7cc46a",
-            home_context_menu: "#d9b040",
-            home_ambre_menu:   "#6ea0f0",
-            home_avatar_menu:  "#b48af0",
+            home_status_bar:    "#3fc2bd",
+            home_context_panel: "#ec8a3c",
+            home_creation_bar:  "#7cc46a",
+            home_context_menu:  "#d9b040",
+            home_ambre_menu:    "#6ea0f0",
+            home_avatar_menu:   "#b48af0",
         ),
     ),
 

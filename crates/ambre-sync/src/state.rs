@@ -112,6 +112,9 @@ pub struct SyncState {
     pub(super) kept: kept::KeptSession,
     /// Authenticated user id, set after a sign-in, an unlock or a key setup.
     pub(super) user_id: Option<Id<User>>,
+    /// The name and the address of that user, of a session this device keeps
+    /// or not.
+    pub(super) profile: Option<kept::KeptProfile>,
 
     // -- Session-level crypto (derived once at Unlock, zeroized at Logout) ----
     pub(super) master_seed: Option<MasterSeed>,
@@ -316,6 +319,8 @@ pub struct SyncState {
     /// (`SYNC-205`). A pin outlives a close, so a later open of the document
     /// in the session checks the same log against it.
     pub(super) pinned_inviters: HashMap<Id<Document>, FixedBytes<ambre_core::InviterPin>>,
+    /// The opens that wait for the pins of the account (`SYNC-433`).
+    pub(super) account_pins: account_pins::AccountPins,
     /// The roots of every Murmure open of the session (`SYNC-235`). They hold
     /// the inviter a Murmure link pinned (`SYNC-236`), and the members of
     /// each Murmure log an open accepted (`SYNC-237`). The set only grows.
@@ -376,6 +381,7 @@ impl SyncState {
             url_scheme,
             tokens: Rc::new(RefCell::new(None)),
             user_id: None,
+            profile: None,
             master_seed: None,
             signing_key: None,
             exchange_key: None,
@@ -441,6 +447,7 @@ impl SyncState {
             census_docs: HashSet::new(),
             census_signals: RefCell::new(Vec::new()),
             pinned_inviters: HashMap::new(),
+            account_pins: account_pins::AccountPins::default(),
             murmure_roots: HashSet::new(),
             typed_opens: HashSet::new(),
             pending_pre_session_updates: Vec::new(),

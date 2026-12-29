@@ -403,6 +403,15 @@ impl TrameView {
                     {
                         Consumed::No
                     }
+                    // Ctrl with an arrow goes to the edge of the block of
+                    // filled cells, and Shift extends to it (`TRAME-UI-397`).
+                    _ if crate::ui::block_jumps::of_chord(*key, *mods).is_some() => {
+                        if let Some((toward, mode)) = crate::ui::block_jumps::of_chord(*key, *mods)
+                        {
+                            self.ask_content_end(crate::message::EndOf::Block(toward), mode);
+                        }
+                        Consumed::Yes
+                    }
                     Key::ArrowUp => {
                         self.nav_move(Delta::<Row>::new(-1), Delta::<Col>::ZERO, ext);
                         Consumed::Yes
@@ -467,24 +476,17 @@ impl TrameView {
                         self.nav_goto(CellPos::new(row, Pos::<Col>::ZERO), ext);
                         Consumed::Yes
                     }
-                    // End: last cell with content in the row; Ctrl+End: bottom-right
-                    // of the used (cached) range. With Shift the range grows to that
-                    // target (Shift+Ctrl+End = select to the last non-empty cell).
-                    // Best-effort -- the UI thread has no used-range model, so it
-                    // scans its local cache (`trame-grid-viewport`).
-                    Key::End if mods.contains(ModifierKeys::PRIMARY) => {
-                        let at = self
-                            .state
-                            .last_content_cell()
-                            .unwrap_or(self.state.selection.lead(ext));
-                        self.nav_goto(at, ext);
-                        Consumed::Yes
-                    }
+                    // End: last cell with content in the row; Ctrl+End: the last
+                    // one of the sheet. Shift extends the range to it. The Logic
+                    // thread alone holds every cell, so the cursor moves at its
+                    // answer (`TRAME-UI-388`).
                     Key::End => {
-                        let lead = self.state.selection.lead(ext);
-                        let col = self.state.last_content_col(lead.row).unwrap_or(lead.col);
-                        let row = lead.row;
-                        self.nav_goto(CellPos::new(row, col), ext);
+                        let within = if mods.contains(ModifierKeys::PRIMARY) {
+                            crate::message::EndOf::Sheet
+                        } else {
+                            crate::message::EndOf::Row
+                        };
+                        self.ask_content_end(within, ext);
                         Consumed::Yes
                     }
                     // Escape clears the marching-ants clipboard marquee (`trame-clipboard`),

@@ -88,7 +88,8 @@ pub use app::murmure::{
     AnswerOutcome, Authored, ChannelActivity, ChannelDocument, ChannelMeta, ChannelName,
     ChannelPlace, ChannelTopic, Consent, ContentHash, DirectAnswer, DirectMember, DirectPeers,
     DirectRequest, DocumentActivity, Emoji, InitialsRefused, LinkReceipt, MediaType, MemberChannel,
-    Mentions, Messages, Octets, SealedChannelKey, SpaceColour, SpaceInitials, SpaceMark, Unread,
+    Mentions, Messages, Octets, SealedChannelKey, SpaceColour, SpaceInitials, SpaceMark,
+    TOPIC_MAX_CHARS, Unread,
 };
 // The grid coordinates Trame and Prose share.
 /// The side of the square an avatar picture is encoded at (`PROFILE-012`).
@@ -106,8 +107,8 @@ pub use content::{Embed, Mutation, Traffic};
 pub use deletion::{DeletionAsk, DeletionPlan, DeletionStep, Departures, Holding};
 pub use event::{
     ApiRequest, AuthFailure, ChannelRemoval, FoldAnswer, KeptLog, KeptLogRow, LeaseAnswer,
-    LogicEvent, OpenFailure, PassphraseVerdict, SignedDelta, SnapshotPurpose, SnapshotVerdict,
-    Successor,
+    LogicEvent, OpenFailure, PassphraseVerdict, ProofReach, SignedDelta, SnapshotPurpose,
+    SnapshotVerdict, Successor,
 };
 pub use logic::{CopyRead, LogicCommand, StoreOutcome, StoreRoom};
 pub use lossy::{LossyOutcome, is_lossy_class};

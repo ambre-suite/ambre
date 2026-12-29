@@ -21,7 +21,7 @@ impl Wired {
     }
 
     /// Run a command of the chrome, as the view reads it at its next frame.
-    fn run(&mut self, id: StaticKey<Commands>) {
+    pub(super) fn run(&mut self, id: StaticKey<Commands>) {
         self.rig.view.run_view_command(id);
         self.pump();
     }
@@ -309,6 +309,8 @@ fn the_bar_of_a_chart_follows_it() {
         let bar = wired.rig.view.range_bar_anchor().expect("a bar");
         assert!((f64::from(bar.at.x.get()) - x).abs() < 0.01, "{bar:?}, {x}");
         assert!((f64::from(bar.at.y.get()) - y).abs() < 0.01, "{bar:?}, {y}");
+        let canvas = wired.rig.view.state.canvas_width.get();
+        assert!((f64::from(bar.right.get()) - canvas).abs() < 0.01);
         bar.over
     };
     wired.drag(Grip::BODY, (0.0, 200.0), ModifierKeys::NONE);
@@ -800,7 +802,12 @@ fn a_chart_is_cut_copied_and_pasted() {
 /// the cells and leave the chart, so the user sees what changed.
 #[test]
 fn a_paste_that_is_no_chart_goes_to_the_cells() {
-    for form in [ambre_core::PasteForm::Rich, ambre_core::PasteForm::Plain] {
+    let values = ambre_core::PasteForm::Cells(ambre_core::CellsPart::Values);
+    for form in [
+        ambre_core::PasteForm::Rich,
+        ambre_core::PasteForm::Plain,
+        values,
+    ] {
         let mut wired = Wired::charted();
         let blob = ambre_bus::ClipboardBlob {
             form,
@@ -808,7 +815,7 @@ fn a_paste_that_is_no_chart_goes_to_the_cells() {
         };
         let from = match form {
             ambre_core::PasteForm::Rich => PasteSource::Foreign,
-            ambre_core::PasteForm::Plain => PasteSource::Own,
+            ambre_core::PasteForm::Plain | ambre_core::PasteForm::Cells(_) => PasteSource::Own,
         };
         wired.paste(&blob, from);
         assert_eq!(wired.charts().len(), 1);

@@ -26,6 +26,8 @@ pub mod render;
 pub mod shift;
 /// The engine path of the three text forms, and the case fold of a comparison.
 pub mod text;
+/// The rewrite of a formula whose block turns its rows into columns.
+pub mod turn;
 /// The value, reference, error and tree types the formula stack shares.
 pub mod types;
 /// The stack machine that evaluates bytecode.

@@ -228,9 +228,22 @@ impl FormatControl {
     }
 }
 
+/// The sides a floating bar stays between, on the page.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BarSides {
+    /// The left side.
+    pub left: Px<Css>,
+    /// The right side.
+    pub right: Px<Css>,
+}
+
 /// The format bar over a selection, centred on `anchor` in the viewport
 /// (`CHROME-105`). Near an edge of the window it moves inward, and a window
 /// narrower than the bar wraps it, so each control stays whole (`CHROME-705`).
+/// The anchor is a signal: a bar follows its selection and keeps its controls
+/// (`CHROME-753`).
+/// A host with a panel beside its canvas gives the `sides` of the canvas, and
+/// the bar covers no panel.
 /// A press keeps the selection: the bar never takes the focus.
 /// `children` follow the controls: a list or a colour, which a press button
 /// cannot hold (`CHROME-246`).
@@ -239,22 +252,47 @@ impl FormatControl {
 /// above the selection, so a fit frames clear of it (`CHROME-171`).
 #[component]
 pub fn FormatBar(
-    anchor: Point<Px<Css>>,
+    #[prop(into)] anchor: Signal<Point<Px<Css>>>,
     #[prop(optional)] controls: Vec<FormatControl>,
     #[prop(optional)] children: Option<Children>,
     #[prop(optional)] cover: Option<RwSignal<ambre_client_core::cover::Cover>>,
+    #[prop(optional)] sides: Option<Signal<BarSides>>,
 ) -> impl IntoView {
     let node = NodeRef::<leptos::html::Div>::new();
     if let Some(cover) = cover {
-        crate::cover::watch_above(node, move || Some(anchor.y), cover);
+        crate::cover::watch_above(node, move || Some(anchor.get().y), cover);
     }
-    let left = format!("{}px", anchor.x.get());
-    // A percentage of the shift is of the width of the bar.
-    let shift = format!("translateX(clamp(8px - {left}, -50%, 100vw - {left} - 100% - 8px))");
-    let top = format!(
-        "{}px",
-        (anchor.y - FORMAT_BAR_LIFT).max(Px::<Css>::ZERO).get()
-    );
+    let left = move || format!("{}px", anchor.get().x.get());
+    let top = move || {
+        let top = (anchor.get().y - FORMAT_BAR_LIFT).max(Px::<Css>::ZERO);
+        format!("{}px", top.get())
+    };
+    let edges = move || {
+        sides.map_or_else(
+            || ("0px".to_owned(), "100vw".to_owned()),
+            |sides| {
+                let BarSides { left, right } = sides.get();
+                (
+                    format!("{}px", left.get()),
+                    format!("min(100vw, {}px)", right.get()),
+                )
+            },
+        )
+    };
+    let widest = move || {
+        let (start, end) = edges();
+        format!("calc({end} - {start} - 16px)")
+    };
+    // A percentage of the shift is of the box of the bar: its width across, its
+    // height down.
+    let shift = move || {
+        let (left, top) = (left(), top());
+        let (start, end) = edges();
+        format!(
+            "translate(clamp({start} + 8px - {left}, -50%, {end} - {left} - 100% - 8px), \
+             min(0px, 100dvh - {top} - 100% - 8px))"
+        )
+    };
     // An icon control is the one icon button of the toolkit. The bar then
     // shows the glyphs of the context panel, at the size of a bar. It draws
     // no frame until the pointer comes, the look of a floating bar.
@@ -302,7 +340,7 @@ pub fn FormatBar(
             style:left=left
             style:top=top
             style:width="max-content"
-            style:max-width="calc(100vw - 16px)"
+            style:max-width=widest
             style:flex-wrap="wrap"
             style:transform=shift
             style:z-index="62"

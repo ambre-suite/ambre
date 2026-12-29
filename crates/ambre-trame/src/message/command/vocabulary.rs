@@ -10,6 +10,26 @@ use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
 use ambre_core::index::Pos;
 use ambre_core::{Authored, Instant, ThreadState, Validated};
 
+/// What a jump goes to the end of.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EndOf {
+    /// The content of one row.
+    Row,
+    /// The content of the sheet.
+    Sheet,
+    /// The block of filled cells, on one side of the cell (`TRAME-UI-397`).
+    Block(Toward),
+}
+
+/// The side an arrow key goes to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Toward {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
 /// Commands sent from the UI Thread to the Trame logic for an open document.
 #[derive(Clone)]
 pub enum TrameCommand {
@@ -292,6 +312,17 @@ pub enum TrameCommand {
     /// with [`TrameEvent::UsedRange`](super::super::TrameEvent::UsedRange). A
     /// read-only query: no CRDT delta.
     RequestUsedRange,
+    /// Where the content of the row of `from`, or of the sheet, ends: the keys
+    /// `End` and `Ctrl+End` (`TRAME-UI-388`). For a block, where `Ctrl` with an
+    /// arrow goes (`TRAME-UI-397`). The page holds the loaded cells
+    /// alone. Replies with
+    /// [`TrameEvent::ContentEnd`](super::super::TrameEvent::ContentEnd), which
+    /// hands back `from` and `mode`. A read-only query: no CRDT delta.
+    RequestContentEnd {
+        within: EndOf,
+        from: CellPos,
+        mode: ambre_commands::SelectionMode,
+    },
     /// Every non-empty cell of grid column `col`, all rows, for a column
     /// auto-fit (`TRAME-UI-128`). The canvas caches the loaded window only. A
     /// column is measured whole or not resized. Replies with
@@ -336,6 +367,14 @@ pub enum TrameCommand {
     PasteRange {
         target_row: Pos<Row>,
         target_col: Pos<Col>,
+        payload: ClipboardPayload,
+    },
+
+    /// Paste one part of `payload` with its top-left on `target`, as one undo
+    /// item (`TRAME-UI-390`). It is always a copy: a cut keeps its block.
+    PastePart {
+        part: ambre_core::CellsPart,
+        target: CellPos,
         payload: ClipboardPayload,
     },
 

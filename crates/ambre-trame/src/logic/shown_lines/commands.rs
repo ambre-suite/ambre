@@ -114,6 +114,19 @@ impl Then<'_> {
                 target_col,
                 payload,
             } => self.block(target_row, target_col, (payload.rows, payload.cols)),
+            C::PastePart {
+                part,
+                target,
+                payload,
+            } => {
+                let extent = match part {
+                    ambre_core::CellsPart::Turned => {
+                        crate::message::turned_extent(payload.rows, payload.cols)
+                    }
+                    _ => (payload.rows, payload.cols),
+                };
+                self.block(&mut target.row, &mut target.col, extent)
+            }
             // The Logic thread holds the source by its lines, so the target
             // alone is a position.
             C::PasteCut {
@@ -184,6 +197,7 @@ impl Then<'_> {
                 criterion,
             } if self.here(sheet_id) => self.criterion(criterion),
             C::RequestColumnContent { col } => self.col(col),
+            C::RequestContentEnd { from, .. } => self.cell(from),
             C::GoTo(crate::message::GoTo::Cells(rect)) => self.rect(rect),
             // They act on the selection the Logic thread tracks.
             C::ClearSelection
@@ -356,6 +370,7 @@ pub(super) const fn others_count_on(cmd: &TrameCommand) -> bool {
             | C::SortSheetDesc
             | C::SortSelectionMulti { .. }
             | C::PasteRange { .. }
+            | C::PastePart { .. }
             | C::PasteCut { .. }
     )
 }

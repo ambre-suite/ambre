@@ -312,13 +312,28 @@ impl ProseState {
         if targets.is_empty() {
             return Self::err_bad_range();
         }
-        match edit {
-            ListEdit::On { .. } => {
+        // The document says whether the press gives the list or takes it off
+        // (`PROSE-UI-761`).
+        let on = match edit {
+            ListEdit::On { style, marker } => Some((style, marker)),
+            ListEdit::Off => None,
+            ListEdit::Toggle(style) => {
+                let is_one = |(id, _): &(TreeID, _)| {
+                    matches!(
+                        self.paragraph_kind_of(&block_id(*id)),
+                        Some(ParagraphKind::List(held)) if held.is_kind_of(style)
+                    )
+                };
+                (!targets.iter().all(is_one)).then_some((style, None))
+            }
+        };
+        match on {
+            Some(_) => {
                 if let Err(refused) = Self::check_nesting(&tree, &targets, BlockType::ListItem) {
                     return refused;
                 }
             }
-            ListEdit::Off => {
+            None => {
                 targets.retain(|(id, _)| {
                     document::block_type_of(&tree, id) == Some(BlockType::ListItem)
                 });
@@ -330,11 +345,9 @@ impl ProseState {
         let sheet = self.sheet();
         for (id, _) in &targets {
             let was = self.space_before_change(id, &sheet);
-            let written = match edit {
-                ListEdit::On { style, marker } => {
-                    Self::enter_list(&tree, id, &sheet, style, marker)
-                }
-                ListEdit::Off => Self::leave_list(&tree, id, &sheet),
+            let written = match on {
+                Some((style, marker)) => Self::enter_list(&tree, id, &sheet, style, marker),
+                None => Self::leave_list(&tree, id, &sheet),
             };
             if let Err(e) = written.and_then(|()| self.settle_space(id, &sheet, was)) {
                 return Self::err_write(e);

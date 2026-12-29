@@ -6,7 +6,7 @@ use super::records::{identity_of, read_message, segment_entries};
 use crate::ChannelState;
 use crate::logic::document::schema::{self, Fields, PinKey, Root};
 use crate::logic::error::MurmureError;
-use crate::message::{Deletion, Pin, Pins};
+use crate::message::{Deletion, MessageView, Pin, Pins};
 use ambre_bus::{Authored, Instant, Messages};
 use ambre_core::Count;
 use ambre_core::crdt::CrdtName as _;
@@ -170,8 +170,11 @@ impl ChannelState {
         self.pin_places.forget_past(&wanted);
         self.locate(&wanted);
         pins.retain(|pin| {
-            !self.holds(pin.segment.document_id())
-                || self.read_place(pin.segment, pin.message) == Some(Deletion::Live)
+            if self.doc(pin.segment.document_id()).is_some() {
+                self.read_place(pin.segment, pin.message) == Some(Deletion::Live)
+            } else {
+                !self.pin_reads.is_gone(pin.segment, pin.message)
+            }
         });
         // The identifier orders two pins of one instant alike on every client.
         pins.sort_by_key(|pin| std::cmp::Reverse((pin.pinned_at, *pin.message.as_bytes())));
@@ -213,6 +216,28 @@ impl ChannelState {
             let missed = sought.into_iter().map(|message| ((segment, message), held));
             self.pin_places.missed.extend(missed);
         }
+    }
+
+    /// The message at a located place as its list shows it, an amendment
+    /// included. `None` for a segment the channel does not hold.
+    pub(super) fn pin_message(
+        &self,
+        segment: Id<Segment>,
+        message: Id<Message>,
+    ) -> Option<MessageView> {
+        let map = self.pin_places.maps.get(&(segment, message))?;
+        let item = self
+            .doc(segment.document_id())?
+            .get_container(map.clone())?;
+        let mut view = [read_message(
+            ValueOrContainer::Container(item),
+            self.channel_id,
+        )?];
+        if let Some(held) = self.amendments.get(&segment) {
+            amending::overlay(&held.doc, &mut view, self.channel_id);
+        }
+        let [view] = view;
+        Some(view)
     }
 
     /// Whether the message at a located place still shows, as the messages of

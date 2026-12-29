@@ -19,7 +19,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-062` | `INV` | A message sent live, and younger than the grace period, MUST NOT be in a final segment. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_murmure::logic::finalizing_tests::a_closing_segment_asks_for_its_lease_as_the_relay_says` -- the client asks no earlier than the relay's deferral, which holds the grace period (`SRV-199`); `ambre_logic::channels::tests::a_closing_segment_finalizes_once_its_horizon_is_in` -- the ticks within the deferral ask nothing | none | verified |
 | `MURMURE-063` | `INV` | A final snapshot MUST be shallow: it MUST hold no text deleted before the finalization. | this spec section 3 | `ambre_murmure::logic::finalizing_tests::the_lease_holder_seals_a_shallow_snapshot_at_the_horizon` -- a body deleted before the seal is in the full export, never in the snapshot | none | verified |
 | `MURMURE-222` | `INV` | An active segment MUST NOT hold more deltas past its latest snapshot than the budget register allows. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-038` | `ambre_server::compaction::tests::a_segment_is_asked_before_its_250th_delta` -- a segment past its snapshot is asked for a compaction before its 250th delta | none | verified |
-| `MURMURE-239` | `OBS` | A dropped snapshot MUST be shown to the members of the channel, with its author and its reporter. | this spec section 3; `AUTHOR-023` | `ambre_logic::channels::tests::a_dropped_final_snapshot_is_shown_and_sealed_again` -- the view is told the segment, the author and the reporter; `ambre_sync::updates::tests::a_dropped_snapshot_names_its_author_and_reporter` -- both keys of the relay's push resolve to users | none | verified |
+| `MURMURE-239` | `OBS` | A dropped snapshot MUST write one console line that names no member and no document, and no page MUST say it. | this spec section 3; `AUTHOR-023` | `ambre_sync::updates::tests::a_dropped_snapshot_leaves_one_line_that_names_nobody` -- one warning; `ambre_logic::channels::tests::a_dropped_final_snapshot_is_sealed_again_and_told_to_no_page` -- the view receives no event | none | verified |
 | `MURMURE-435` | `INV` | Every Murmure document MUST take the delta order and the quarantine of the document plane. | this spec section 3; `ambre-spec-delta-order.md` | `ambre_sync::updates::tests::a_murmure_document_takes_the_quarantine_and_the_delta_order` -- the deltas of a Murmure document wait for their parent snapshot, then leave in clock order | none | verified |
 
 ### 1.2 Close the active segment
@@ -52,7 +52,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-883` | `FRAME` | The snapshot check MUST NOT count the operations of a delta this copy refused or holds pending among those a snapshot owes. | this spec section 3; `MURMURE-072` | `ambre_murmure::logic::channel::confirming::tests::a_range_this_copy_never_imported_vetoes_no_snapshot` -- a range far past what the copy imported leaves the honest snapshot a match | none | verified |
 | `MURMURE-952` | `FRAME` | A snapshot of a channel or a space document a client seals for the relay MUST NOT hold an operation of its own session that the relay has not numbered. | this spec section 3; `MURMURE-072`, `AUTHOR-017` | `ambre_logic::channels::tests::a_snapshot_sealed_while_a_message_leaves_is_confirmed` -- a member holding the same deltas confirms a snapshot sealed while a message leaves, and the next one holds that message once it has a number; `ambre_logic::spaces::tests::a_member_confirms_the_space_snapshot_another_sealed` -- the edit of a space that has no number stays out, and no reader loses it once it has one | none | verified |
 | `MURMURE-954` | `POST` | A member who holds every delta a snapshot of a channel `meta` or of a space document covers MUST confirm it when it holds each one, and nothing this member never read. | this spec section 3; `AUTHOR-016`, `SRV-494` | `ambre_logic::spaces::tests::a_member_confirms_the_space_snapshot_another_sealed` -- the author of the first snapshot left, two members read on from it, and one confirms the snapshot the other seals, while one short of a numbered entry is a mismatch, and an unknown entry or a missing number leaves it unchecked; `ambre_logic::spaces::tests::a_refused_space_delta_stops_no_snapshot` -- a delta every client refuses is covered and stops neither the seal nor the check; `ambre_logic::channels::tests::a_member_confirms_the_meta_snapshot_another_sealed` -- the same for two pins of a `meta`, before and after a reopen from the local copy; `ambre_belt::murmure::tests::cold_open::a_newcomer_opens_a_channel_whose_founder_left` | none | verified |
-| `MURMURE-238` | `POST` | A dropped final snapshot MUST let another member client finalize the segment again. | this spec section 3; `SRV-133`, `SRV-200` | `ambre_murmure::logic::finalizing_tests::a_dropped_final_snapshot_is_sealed_again_by_another_member` -- a member holding the final segment takes the lease, seals it at the horizon and writes no `meta`, and stops once refused; `ambre_logic::channels::tests::a_dropped_final_snapshot_is_shown_and_sealed_again` -- the drop asks the lease and the commit again; `ambre_sync::updates::tests::a_dropped_snapshot_names_its_author_and_reporter` -- the author leaves it to another member | none | verified |
+| `MURMURE-238` | `POST` | A dropped final snapshot MUST let another member client finalize the segment again. | this spec section 3; `SRV-133`, `SRV-200` | `ambre_murmure::logic::finalizing_tests::a_dropped_final_snapshot_is_sealed_again_by_another_member` -- a member holding the final segment takes the lease, seals it at the horizon and writes no `meta`, and stops once refused; `ambre_logic::channels::tests::a_dropped_final_snapshot_is_sealed_again_and_told_to_no_page` -- the drop asks the lease and the commit again; `ambre_sync::updates::tests::a_dropped_snapshot_leaves_one_line_that_names_nobody` -- the author leaves it to another member | none | verified |
 | `MURMURE-153` | `FRAME` | Confirming a finalization MUST NOT change the snapshot or the deltas. | this spec section 3 | `ambre_murmure::logic::finalizing_tests::a_member_holding_the_deltas_confirms_the_final_snapshot` -- the check leaves the copy's version, its messages and the snapshot bytes as they were | none | verified |
 
 ### 1.5 Edit a message of a locked segment
@@ -177,8 +177,8 @@ until another member confirms it, as any snapshot does (`SRV-126`, `AUTHOR-016`)
 
 **A mismatch** drops the snapshot, and the deltas stay (`SRV-133`). A final snapshot takes its
 finalization with it, and the segment stays locked at its horizon (`SRV-200`). Another member
-finalizes again (`MURMURE-238`). Every member sees who sealed the snapshot and who refused it
-(`MURMURE-239`). A member who refuses honest snapshots is named just as plainly.
+finalizes again (`MURMURE-238`). No message is lost and no user can act on it, so no page says it.
+One console line keeps the trace (`MURMURE-239`).
 
 **A finalization again.** Every member holding the segment as a final one asks for its lease. The
 author of the dropped snapshot does not: it would seal the same state. The relay grants one lease
@@ -298,6 +298,10 @@ The segments have no control of their own. A user meets them only as a channel t
 | the grace period ends | a member client finalizes it in the background |
 | an edit of an old message | an amendment, shown as an edit |
 
+| Event | What the page shows |
+|---|---|
+| the relay drops a saved copy | nothing (`MURMURE-239`) |
+
 ---
 
 ## 5. REJECTED ALTERNATIVES
@@ -312,7 +316,7 @@ The segments have no control of their own. A user meets them only as a channel t
 | A full snapshot while the segment is active | a shallow snapshot at each compaction | a client that sends a change made before the snapshot could no longer merge it |
 | A compaction bounds the deltas past the snapshot | smaller segments instead | every close adds a lease, a final snapshot and a search index, and a smaller segment still replays its whole tail |
 | The deltas wait for a confirmation | purging them after a verification delay | a false snapshot nobody checked in time would become the only record of the segment |
-| Both names are shown | naming the author alone | a false report would then accuse an honest member, and nobody would see who made it |
+| No page says that a copy was dropped | a line that names its author and its reporter | nothing is lost and no user can act on it, so the line only worries them |
 
 ---
 

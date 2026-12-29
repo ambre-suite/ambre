@@ -46,6 +46,11 @@ pub enum MurmureCommand {
         /// about (`MURMURE-231`). [`Confirmation::Unconfirmed`] on a first send.
         confirmed: Confirmation,
     },
+    /// List the members of the channel afresh, checked against its signed log
+    /// (`SYNC-103`). The answer is the `DocumentMembers` of request `id`.
+    ListMembers {
+        id: ambre_core::Seq<ambre_bus::Request>,
+    },
     /// Load the final segment listed before `segment`, because the view
     /// scrolled past the oldest message it holds (`MURMURE-023`).
     LoadOlder { segment: Id<Segment> },
@@ -67,6 +72,21 @@ pub enum MurmureCommand {
     /// and every member reads it.
     Name {
         name: Option<ambre_core::Validated<ambre_core::Name>>,
+    },
+    /// Give an open private channel its topic and its category, in its `meta`
+    /// (`MURMURE-967`). What `placing` leaves out is cleared. The answer is
+    /// [`MurmureEvent::Placed`](super::MurmureEvent::Placed).
+    Place { placing: super::ChannelPlacing },
+    /// Leave a direct message. It writes a line for the members who stay, then
+    /// asks the relay (`MURMURE-989`). The answer is [`MurmureEvent::Left`], or
+    /// [`MurmureEvent::LeaveFailed`]. A channel of a space is left through
+    /// [`SpaceCommand::LeaveChannel`](crate::message::SpaceCommand::LeaveChannel).
+    ///
+    /// [`MurmureEvent::Left`]: crate::message::MurmureEvent::Left
+    /// [`MurmureEvent::LeaveFailed`]: crate::message::MurmureEvent::LeaveFailed
+    Leave {
+        /// When the user asked, stamped by the view.
+        now: Instant<Authored>,
     },
     /// React to `message` with `emoji`, under this session's user
     /// (`MURMURE-092`). A reaction already there writes nothing. A reply
@@ -144,6 +164,34 @@ pub enum MurmureCommand {
     ///
     /// [`MurmureEvent::RootFound`]: crate::message::MurmureEvent::RootFound
     SeekRoot { thread: Id<Document> },
+    /// Load the older segments down to `segment`, for the `message` a link
+    /// names (`MURMURE-351`). The answer is [`MurmureEvent::MessageReached`]
+    /// or [`MurmureEvent::MessageMissed`].
+    ///
+    /// [`MurmureEvent::MessageReached`]: crate::message::MurmureEvent::MessageReached
+    /// [`MurmureEvent::MessageMissed`]: crate::message::MurmureEvent::MessageMissed
+    SeekMessage {
+        segment: Id<Segment>,
+        message: Id<Message>,
+    },
+    /// Pin `message` of `segment` for every member of the channel
+    /// (`MURMURE-340`). The answer is [`MurmureEvent::PinAnswered`].
+    ///
+    /// [`MurmureEvent::PinAnswered`]: crate::message::MurmureEvent::PinAnswered
+    Pin {
+        segment: Id<Segment>,
+        message: Id<Message>,
+        /// The instant the member pinned, stamped by the view.
+        now: Instant<Authored>,
+    },
+    /// Take the pin of `message` away, whoever pinned it (`MURMURE-343`).
+    Unpin { message: Id<Message> },
+    /// The user opened the list of pins. The segments the channel does not
+    /// hold are read, each alone (`MURMURE-345`). The answer is
+    /// [`MurmureEvent::Pins`].
+    ///
+    /// [`MurmureEvent::Pins`]: crate::message::MurmureEvent::Pins
+    ListPins,
     /// Upload a file for the composer, under the channel's `meta`, through
     /// the shared media flow (`MURMURE-132`). The answer is the
     /// `MediaUploaded` of request `id`, or an `ApiError` naming it. The view
@@ -184,16 +232,22 @@ impl MurmureCommand {
             | Self::EndCall { .. }
             | Self::DeclineCall { .. }
             | Self::Name { .. }
+            | Self::Place { .. }
+            // It writes its line, then the log of the `meta`.
+            | Self::Leave { .. }
             | Self::React { .. }
             | Self::Unreact { .. }
             | Self::EditMessage { .. }
             | Self::DeleteMessage { .. }
             | Self::Reply { .. }
+            | Self::Pin { .. }
+            | Self::Unpin { .. }
             // A file uploads only for a message to carry it.
             | Self::UploadFile { .. }
             // The removal it runs again writes the log of the `meta`.
             | Self::EraseUnproven { .. } => true,
             Self::LoadOlder { .. }
+            | Self::ListMembers { .. }
             | Self::FetchFile { .. }
             | Self::ShowPicture { .. }
             | Self::MarkRead
@@ -202,7 +256,9 @@ impl MurmureCommand {
             | Self::Tick { .. }
             | Self::Typing { .. }
             | Self::Retry { .. }
-            | Self::SeekRoot { .. } => false,
+            | Self::SeekRoot { .. }
+            | Self::SeekMessage { .. }
+            | Self::ListPins => false,
             // An import writes and an export reads (`INTEROP-005`,
             // `INTEROP-006`).
             Self::Interop(command) => command.is_mutating(),
@@ -219,7 +275,7 @@ impl ambre_bus::Mutation for MurmureCommand {
     /// each tick period, and the typing indicator on the next key. Every
     /// other command carries intent the user gave once, or the view records
     /// it as asked before it leaves. A picture, a load of older messages, a
-    /// read mark, a retry and a fetch are such requests. The match is
+    /// list, a read mark, a retry and a fetch are such requests. The match is
     /// exhaustive, so a new command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
@@ -233,6 +289,8 @@ impl ambre_bus::Mutation for MurmureCommand {
             | Self::MarkUnread { .. }
             | Self::MarkThreadRead { .. }
             | Self::Name { .. }
+            | Self::Place { .. }
+            | Self::Leave { .. }
             | Self::React { .. }
             | Self::Unreact { .. }
             | Self::EditMessage { .. }
@@ -240,6 +298,11 @@ impl ambre_bus::Mutation for MurmureCommand {
             | Self::Reply { .. }
             | Self::Retry { .. }
             | Self::SeekRoot { .. }
+            | Self::SeekMessage { .. }
+            | Self::Pin { .. }
+            | Self::Unpin { .. }
+            | Self::ListPins
+            | Self::ListMembers { .. }
             | Self::UploadFile { .. }
             | Self::FetchFile { .. }
             | Self::ShowPicture { .. }

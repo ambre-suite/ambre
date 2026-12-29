@@ -94,6 +94,14 @@ fn an_authored_text_prints_its_length_alone() {
         ),
         format!(
             "{:?}",
+            TrameCommand::PastePart {
+                part: ambre_core::CellsPart::Values,
+                target: ambre_bus::CellPos::ORIGIN,
+                payload: payload.clone(),
+            }
+        ),
+        format!(
+            "{:?}",
             TrameCommand::PasteCut {
                 ticket: ambre_bus::CopyTicket::FIRST,
                 target: ambre_bus::CellPos::ORIGIN,

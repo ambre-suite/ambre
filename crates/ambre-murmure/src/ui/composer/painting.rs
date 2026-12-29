@@ -46,6 +46,23 @@ fn rounded(frame: Rect, radius: ambre_core::Px<ambre_core::Surface>) -> BezPath 
     path
 }
 
+/// The words of an empty composer on one line of `width`. The controls sit
+/// under it, so a longer name ends on an ellipsis (`MURMURE-1004`).
+pub(super) fn one_line<'a>(
+    font_cx: &mut ambre_draw::FontContext,
+    cache: &mut ambre_canvas::TextCache,
+    words: &'a str,
+    width: Px<View>,
+) -> std::borrow::Cow<'a, str> {
+    let weight = ambre_canvas::Weight::Regular;
+    let layout = shape(font_cx, cache, words, FONT_BODY, width, weight);
+    let first = layout.lines().next().map(|line| line.text_range());
+    match first.and_then(|first| words.get(first)) {
+        Some(first) if first.len() < words.len() => format!("{}\u{2026}", first.trim_end()).into(),
+        _ => words.into(),
+    }
+}
+
 /// The style of a draft: the face and the size of a message body.
 pub(super) fn body_style(color: Color) -> TextEditorStyle {
     TextEditorStyle {
@@ -332,10 +349,11 @@ impl Composer {
                 DraftOf::Channel(_) => hint.words,
                 DraftOf::Thread(..) => ambre_commands::shown(&REPLY_HINT),
             };
+            let words = one_line(font_cx, cache, words, right - left);
             let shaped = shape(
                 font_cx,
                 cache,
-                words,
+                &words,
                 FONT_BODY,
                 right - left,
                 ambre_canvas::Weight::Regular,
@@ -343,7 +361,7 @@ impl Composer {
             draw(
                 surface,
                 shaped,
-                words,
+                &words,
                 ambre_core::Point::new(left, inner.top),
                 hint.ink,
             );

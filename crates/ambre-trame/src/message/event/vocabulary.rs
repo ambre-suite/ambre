@@ -279,6 +279,16 @@ pub enum TrameEvent {
     /// while the sheet holds no line. Fit to window frames it (`CHROME-278`).
     UsedRange { range: Option<CellRect> },
 
+    /// The last cell with content of the row or of the sheet, or the edge of
+    /// the block, replying to
+    /// [`RequestContentEnd`](super::super::TrameCommand::RequestContentEnd).
+    /// The grid goes there while its cursor is still on `from`.
+    ContentEnd {
+        from: CellPos,
+        mode: ambre_commands::SelectionMode,
+        at: CellPos,
+    },
+
     /// Every non-empty cell of grid column `col`, all rows, replying to
     /// [`RequestColumnContent`](super::super::TrameCommand::RequestColumnContent). The
     /// canvas measures them for an auto-fit (`TRAME-UI-128`).

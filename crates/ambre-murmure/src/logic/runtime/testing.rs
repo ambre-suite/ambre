@@ -77,7 +77,8 @@ impl<D> Runtime<D> {
 
     /// Plant a delete of `channel_id` the relay has not answered.
     pub fn plant_delete(&mut self, channel_id: Id<Channel>, space_id: Id<Space>) {
-        self.deleting.insert(channel_id, space_id);
+        let now = ambre_bus::Instant::<ambre_bus::Authored>::new(0);
+        self.deleting.insert(channel_id, (space_id, now));
     }
 
     /// The members Sync listed for `channel_id`.

@@ -14,12 +14,16 @@ mod closing;
 mod command;
 /// The open of a channel, from its listing to its session.
 mod opening;
+/// The pins of a channel and the read of their messages.
+mod pinning;
 /// The members and watchers of an open channel.
 mod presence;
 /// The counts, unread marks, cues and search of the channels.
 mod reading;
 /// The deltas and snapshots the relay delivers.
 mod remote;
+/// The read of a whole channel again.
+mod rereading;
 /// The read cursors, the closed channels and the counts of the channels.
 mod state;
 

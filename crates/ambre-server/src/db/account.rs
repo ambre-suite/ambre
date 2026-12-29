@@ -71,6 +71,7 @@ pub async fn holdings(
             let standing = match channel {
                 Some(_) if pending => DeletionStanding::Decline,
                 None if !others || (trashed && sole_owner) => DeletionStanding::Goes,
+                Some(_) if trashed && sole_owner && public == Some(false) => DeletionStanding::Goes,
                 None if sole_owner => DeletionStanding::Settle,
                 // A private channel goes with the last member who leaves it,
                 // and a public one needs no owner (`SRV-142`, `SRV-174`).

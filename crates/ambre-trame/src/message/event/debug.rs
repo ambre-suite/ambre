@@ -119,6 +119,7 @@ impl std::fmt::Debug for TrameEvent {
             Self::SortComplete => f.write_str("SortComplete"),
             Self::SortRange { r1, c1, r2, c2 } => fields!("SortRange", r1, c1, r2, c2),
             Self::UsedRange { range } => fields!("UsedRange", range),
+            Self::ContentEnd { from, mode, at } => fields!("ContentEnd", from, mode, at),
             Self::ColumnContent { col, cells } => fields!("ColumnContent", col, cells),
             Self::FilterApplied {
                 hidden_row_count,

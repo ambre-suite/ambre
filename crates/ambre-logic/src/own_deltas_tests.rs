@@ -200,3 +200,46 @@ fn a_log_with_a_refused_delta_heals_from_the_copy_of_the_device() {
         assert!(reads_it_all(&reader, &copy), "{app:?}: a part is lost");
     }
 }
+
+/// `AUTHOR-057`: the same log, where the operations of the others stand in a
+/// snapshot of the relay alone. The member who joined from it cannot sign them
+/// again, and does not need to: the snapshot carries them.
+#[test]
+fn a_log_a_late_member_broke_heals_beside_the_snapshot() {
+    for app in APPS {
+        let (theirs, _) = left_behind(app);
+        let folded = theirs.export_snapshot();
+        let mut copy = DocState::new(app).expect("an engine");
+        assert!(copy.import_snapshot(&folded).is_ok());
+        let late = test_peer();
+        assert!(copy.adopt_session(late, test_entry(late)));
+        copy.crdt().commit();
+        let whole = copy
+            .crdt()
+            .export(loro::ExportMode::all_updates())
+            .expect("an export");
+        let mut kept = vec![(late, Payload::new(whole))];
+        let reads = |deltas: &[(PeerId, Payload<DeltaBytes>)], rig: &mut Rig| {
+            rig.serve(folded.clone(), 0);
+            let document_id = rig.document_id;
+            rig.event(LogicEvent::RemoteUpdateBatch {
+                document_id,
+                deltas: log(deltas),
+            });
+        };
+
+        let mut rig = Rig::open(app);
+        restore(&mut rig, &copy, &[late]);
+        reads(&kept, &mut rig);
+        rig.forget();
+        rig.ready();
+        kept.extend(left(&rig, &[late]));
+        assert!(kept.len() > 1, "{app:?}: nothing was sent again");
+
+        let mut reader = Rig::open(app);
+        reads(&kept, &mut reader);
+        reader.ready();
+        assert_eq!(reader.told(), (Vec::new(), Some(Role::Owner)), "{app:?}");
+        assert!(reads_it_all(&reader, &copy), "{app:?}: a part is lost");
+    }
+}

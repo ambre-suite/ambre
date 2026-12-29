@@ -41,21 +41,8 @@ pub(super) fn lists_row(
         };
         let pressed = Signal::derive(move || {
             let on = matches!(
-                (current_kind(), style),
-                (
-                    Reading::Uniform(Some(ParagraphKind::List(crate::message::ListStyle::Bullet))),
-                    crate::message::ListStyle::Bullet
-                ) | (
-                    Reading::Uniform(Some(ParagraphKind::List(
-                        crate::message::ListStyle::Ordered(_)
-                    ))),
-                    crate::message::ListStyle::Ordered(_)
-                ) | (
-                    Reading::Uniform(Some(ParagraphKind::List(crate::message::ListStyle::Todo(
-                        _
-                    )))),
-                    crate::message::ListStyle::Todo(_)
-                )
+                current_kind(),
+                Reading::Uniform(Some(ParagraphKind::List(held))) if held.is_kind_of(style)
             );
             Pressed::from_bool(on)
         });
@@ -68,12 +55,7 @@ pub(super) fn lists_row(
                 // A press on the list the selection already is takes
                 // the list off, and leaves the paragraphs their style.
                 on_press=Callback::new(move |()| {
-                    let edit = if pressed.get_untracked() == Pressed::On {
-                        ListEdit::Off
-                    } else {
-                        ListEdit::On { style, marker: None }
-                    };
-                    on_write.run(TextValue::List(edit));
+                    on_write.run(TextValue::List(ListEdit::Toggle(style)));
                 })
             />
         }

@@ -24,7 +24,7 @@
 | `duplicate` | A member who starts from an existing document asks for a copy of it. | implemented | 12 |  |
 | `fixtures` | Ambre documents in known states, built from a seed instead of by hand. | implemented | 37 |  |
 | `high-density` | A screen with two or more physical pixels per CSS pixel. | implemented | 12 |  |
-| `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 43 |  |
+| `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 46 |  |
 | `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | implemented | 25 |  |
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
@@ -49,26 +49,26 @@
 | `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 60 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 90 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 34 |  |
-| `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 16 |  |
-| `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 20 |  |
+| `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 17 |  |
+| `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 21 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 27 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
-| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 203 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 168 |  |
+| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 204 | 1 |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 184 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 71 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 41 |  |
-| `server` | The one process every client talks to. | partial | 228 | 1 |
-| `shell` | Where each command of a document page lives. | partial | 368 | 3 |
-| `sync` | The one part of the client that talks to the network. | partial | 119 |  |
+| `server` | The one process every client talks to. | partial | 231 | 1 |
+| `shell` | Where each command of a document page lives. | partial | 370 | 3 |
+| `sync` | The one part of the client that talks to the network. | partial | 121 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 23 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3079 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3108 contract rows, 19 loose.**

@@ -24,6 +24,8 @@
 use ambre_core::Count;
 use std::collections::{HashMap, HashSet};
 
+/// The inviter pins of the account, between the settings document and the opens.
+mod account_inviters;
 /// The closed sums of the content plane over every application's command and event.
 pub mod app;
 /// The host tests of Murmure's channels, driven through the dispatch.

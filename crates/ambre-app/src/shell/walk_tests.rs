@@ -28,12 +28,35 @@ pub(super) enum Width {
 pub(super) struct Styled(web_sys::Element);
 
 impl Styled {
+    /// The sheets of the shell, in whatever fonts the machine has.
     pub(super) fn of(width: Width) -> Self {
         let css = [
             include_str!("../../../ambre-canvas/src/theme.css"),
             include_str!("../../styles.css"),
         ]
         .join("\n");
+        Self::sheet(&css, width)
+    }
+
+    /// The sheets of the shell, with the style of the page around it and the
+    /// faces of [`super::faces`]. A measure then reads the same on each machine.
+    pub(super) async fn whole(width: Width) -> Self {
+        super::faces::load_faces().await;
+        let page = include_str!("../../index.html");
+        let (_, page) = page.split_once("<style>").unwrap();
+        let (page, _) = page.split_once("</style>").unwrap();
+        let css = [
+            page,
+            include_str!("../../../ambre-canvas/src/theme.css"),
+            include_str!("../../styles.css"),
+            // What the runner writes in the body stands before the page.
+            "body > :has(~ [data-page]) { display: none; }",
+        ]
+        .join("\n");
+        Self::sheet(&super::faces::faced(&css), width)
+    }
+
+    fn sheet(css: &str, width: Width) -> Self {
         let on_phone = |is: bool| {
             if is == (width == Width::Phone) {
                 "(grid: 0)"

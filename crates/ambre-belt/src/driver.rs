@@ -59,11 +59,16 @@ fn free_port() -> u16 {
 }
 
 /// What a failed wait reports of the page: where it is, what the live region
-/// and the toasts say, and which element holds the focus.
+/// and the toasts say, and which element holds the focus. It adds the text of
+/// each field shown, and the buttons that are off. A password stays out.
 const SNAPSHOT: &str = "const t = s => [...document.querySelectorAll(s)].map(e => e.textContent); \
     const f = document.activeElement; \
     return { url: location.href, isolated: self.crossOriginIsolated, live: t('.ambre-a11y-live'), toasts: t('[role=status]'), \
       focus: f ? f.tagName + '.' + f.className : null, \
+      fields: [...document.querySelectorAll('input:not([type=password])')].filter(e => e.offsetParent) \
+        .map(e => e.className + '=' + e.value), \
+      off: [...document.querySelectorAll('button:disabled')].filter(e => e.offsetParent) \
+        .map(e => e.textContent), \
       body: document.body.innerText.slice(0, 2000) };";
 
 /// The capabilities of a headless Chrome that downloads into `downloads`. `BELT_CHROME_ARGS`

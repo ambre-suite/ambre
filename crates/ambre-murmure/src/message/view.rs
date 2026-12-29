@@ -150,6 +150,23 @@ pub struct Pin {
     pub pinned_at: Instant<Authored>,
 }
 
+/// One pin as the list of pins shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PinView {
+    pub pin: Pin,
+    pub shown: PinShown,
+}
+
+/// What the list shows of a pinned message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PinShown {
+    /// Its segment is not read yet.
+    Loading,
+    /// Its segment could not be read.
+    Unreadable,
+    Message(Box<MessageView>),
+}
+
 /// How many segments a channel lists.
 pub enum Segments {}
 
@@ -183,6 +200,9 @@ pub enum Notice {
         /// The member who joins.
         member: Id<User>,
     },
+    /// The author of the message leaves a direct message (`MURMURE-989`). It
+    /// names nobody else, so no member can write that another one left.
+    MemberLeft,
 }
 
 impl MessageView {

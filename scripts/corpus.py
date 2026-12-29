@@ -92,7 +92,7 @@ FIELD = re.compile(r"^\*\*(?P<name>[A-Z][A-Za-z ]*):\*\*\s*(?P<value>.*?)\s*$")
 LABELLED = re.compile(r"^\*\s+\*\*(?P<label>[^*]+?)\.\*\*(?P<body>.*)$")
 # A contract row: an id cell, the cells, a status cell last.
 CONTRACT_ROW = re.compile(
-    r"^\|\s*`(?P<id>[A-Z][A-Z0-9-]*-\d{3})`\s*\|"
+    r"^\|\s*`(?P<id>[A-Z][A-Z0-9-]*-\d{3,4})`\s*\|"
     r"(?P<rest>.*)\|\s*(?P<status>[a-z-]+)\s*\|\s*$"
 )
 # The separator under a table header: dashes, colons, spaces and pipes only.
