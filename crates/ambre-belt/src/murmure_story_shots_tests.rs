@@ -187,6 +187,40 @@ async fn shoot_all(page: &Page, dir: &std::path::Path, name: &str) {
     }
 }
 
+/// Deletes the public channel `design` of `page`, and writes the trash that
+/// names it.
+async fn trash(page: &Page, dir: &std::path::Path) {
+    emulate(&page.browser, &DEVICES[0], "light").await;
+    open(page, "design").await;
+    channel_act(page, "delete").await;
+    page.wait_toast("is in the trash").await;
+    page.browser.goto(&format!("{}/", page.origin)).await;
+    private_channel::tap(page, "button.ambre-home-nav:last-of-type").await;
+    shoot_all(page, dir, "trash").await;
+}
+
+/// Writes the card that asks for an invite link, in place of a document.
+async fn link_card(dir: &std::path::Path) {
+    let owner = Page::new_document("prose").await;
+    let bob = user();
+    let page = Page::home(owner.relay()).await;
+    page.sign_in(&bob).await;
+    owner.share_with(&bob).await;
+    let link = owner.invite_link().await;
+    let address = link.split('#').next().expect("a path");
+    page.browser
+        .goto(&format!("{}{address}", page.origin))
+        .await;
+    page.browser
+        .wait_for(
+            "the card",
+            "return !!document.querySelector('.ambre-gone-card');",
+            STEP,
+        )
+        .await;
+    shoot_all(&page, dir, "link-card").await;
+}
+
 /// Writes the pictures of [`SCREENS`], then those of a direct message one side
 /// left, from each side.
 #[tokio::test(flavor = "multi_thread")]
@@ -244,8 +278,6 @@ async fn write_the_story_shots() {
     open(&other, "leadership").await;
     send(&other, CHANNEL, "I send it tonight.").await;
 
-    // The link of the last invite would cover the head of a phone.
-    click_shown(&page, ".murmure-invite-link-close").await;
     for theme in THEMES {
         emulate(&page.browser, &DEVICES[0], theme).await;
         app_theme(&page, theme).await;
@@ -276,5 +308,7 @@ async fn write_the_story_shots() {
             .await;
         shoot_all(side, &dir, name).await;
     }
+    trash(&page, &dir).await;
+    link_card(&dir).await;
     println!("MURMURE-STORY-SHOTS {}", dir.display());
 }
