@@ -66,6 +66,8 @@ mod frame;
 mod links;
 /// The page side of a Murmure message region.
 mod murmure;
+/// The input of a page while its document opens.
+mod opening;
 /// The pastes whose clipboard read is under way, and a paste that cannot be served.
 mod paste;
 /// The pictures a paste reads beside its text.
