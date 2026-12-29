@@ -97,9 +97,13 @@ pub(super) enum Restore {
     Shown,
     /// Applied under the session identity, and saved like any other state.
     Kept,
+    /// The same, for a copy the view shows already. The view hears of no
+    /// change of the text (`AUTHOR-053`).
+    Again,
 }
 
 /// A local restore held until the document has its session identity.
+#[derive(Clone)]
 pub(super) struct HeldRestore {
     pub(super) snapshot: Option<ambre_core::Payload<ambre_core::SnapshotBytes>>,
     pub(super) deltas: Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,

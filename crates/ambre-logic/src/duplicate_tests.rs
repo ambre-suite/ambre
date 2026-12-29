@@ -367,6 +367,7 @@ fn a_source_no_view_shows_leaves_memory_once_read() {
                 snapshot: None,
                 deltas: Vec::new(),
                 sessions: Vec::new(),
+                read: ambre_bus::CopyRead::AtBoot,
             });
         bench.state.grant_identity(source);
         bench.forget();

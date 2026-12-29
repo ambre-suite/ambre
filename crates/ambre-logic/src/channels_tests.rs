@@ -647,6 +647,7 @@ fn a_closed_channel_reopens_from_its_local_copy() {
         snapshot: Some(copies[&meta].clone()),
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     assert_eq!(sent(&sync), [Sent::Open(meta)]);
     // The relay holds nothing past the horizon: only its ready comes.
@@ -661,6 +662,7 @@ fn a_closed_channel_reopens_from_its_local_copy() {
         snapshot: None,
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     assert_eq!(
         sent(&sync),
@@ -790,6 +792,7 @@ fn a_revoke_on_a_closed_channel_opens_it_then_closes_it_again() {
         snapshot: Some(copy),
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     state.handle_logic_event(LogicEvent::DocumentReady {
         document_id: meta,
@@ -801,6 +804,7 @@ fn a_revoke_on_a_closed_channel_opens_it_then_closes_it_again() {
         snapshot: None,
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     drain(&sync);
     serve(&mut state, &stored, active);
@@ -1143,6 +1147,7 @@ fn a_channel_rooted_outside_its_space_erases_each_local_copy() {
         snapshot: stored.snapshot(meta).ok(),
         deltas: Vec::new(),
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     drain(&sync);
     drain(&ui);
@@ -5180,6 +5185,7 @@ fn a_member_confirms_the_meta_snapshot_another_sealed() {
             snapshot: copy.map(|(_, copy)| copy.clone()),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
         });
         ada.handle_logic_event(LogicEvent::DocumentReady {
             document_id,

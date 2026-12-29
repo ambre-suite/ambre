@@ -133,6 +133,7 @@ fn restored(writes: Vec<PersistWrite>) -> String {
         snapshot,
         deltas,
         sessions: Vec::new(),
+        read: ambre_bus::CopyRead::AtBoot,
     });
     state.grant_identity(document_id);
     text(&state.docs[&document_id].state)

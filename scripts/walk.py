@@ -19,7 +19,8 @@ import subprocess
 import sys
 import time
 
-CARGO = ("cargo", "test", "-q", "--target", "wasm32-unknown-unknown", "-p", "ambre-app", "--lib", "--")
+# No `-q`: cargo hands it on to the runner, which refuses it after `--list`.
+CARGO = ("cargo", "test", "--target", "wasm32-unknown-unknown", "-p", "ambre-app", "--lib", "--")
 # One walk takes 20 to 140 s on a slow machine.
 WALK_SECONDS = "300"
 
