@@ -6398,8 +6398,20 @@ async fn the_invite_link_takes_a_line_under_the_controls() {
         assert!(card.left() >= 0.0 && card.right() <= f64::from(width));
         assert!(edge(".ambre-content").top() >= card.bottom(), "at {width}");
         frame.relay.pane.set(MurmurePane::channel(acme.board));
+        let long = MurmureEvent::Named {
+            name: Some(name("the hiring of the year and its many interviews")),
+        };
+        frame
+            .absorb(UiEvent::Channel {
+                channel_id: acme.board,
+                event: long,
+            })
+            .await;
         leptos::task::tick().await;
-        leptos::task::tick().await;
+        assert!(
+            edge(".murmure-invite-toggle").top() < edge(header).bottom(),
+            "beside the name, at {width}"
+        );
         frame.click(".murmure-invite-toggle").await;
         let picker = edge(".murmure-invite-picker");
         let (x, y) = (picker.left() + 8.0, picker.bottom() - 4.0);
@@ -6931,6 +6943,10 @@ async fn the_page_of_a_left_direct_message_writes_to_the_same_person() {
             "You left the conversation",
             "Write to Bob again and a new one starts, with an empty history."
         ]
+    );
+    assert!(
+        frame.query(".murmure-pins-control").is_none(),
+        "no channel shows, so no pins"
     );
     assert!(
         !frame

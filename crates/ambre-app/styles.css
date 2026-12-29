@@ -5074,6 +5074,11 @@ button.ambre-code-name:focus-visible {
     flex-wrap: wrap;
 }
 
+/* The bar wraps before the link alone, so the header asks for no width. */
+.ambre-commandbar:has(.murmure-invite-link) > .murmure-channel-header {
+    flex-basis: 0;
+}
+
 .murmure-invite-link {
     display: flex;
     flex: 1 1 100%;

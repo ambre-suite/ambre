@@ -7833,3 +7833,5 @@ ambre-trame | src/ui/functions.rs | crate::ui::functions | function_named(name) 
 ambre-trame | src/ui/view/offering.rs | crate::ui::view::offering | Offering.name | field | String	free-text	the text of a formula as the user typed it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call() | ret | Option<(&str,Pos<Argument>)>	free-text	the name of a function, as a formula spells it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | one_line() | ret | std::borrow::Cow<'a,str>	free-text	the words of an empty composer, on one line
+ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | one_line(words) | param | &'a str	free-text	the words of an empty composer, on one line

@@ -159,7 +159,9 @@ pub fn ChannelHeader(
             <div class="murmure-channel-tools" hidden=move || ready.with(Option::is_some)>
                 {children.map(|children| children())}
                 <span class="murmure-channel-sep" aria-hidden="true"></span>
-                <PinsToggle relay=relay />
+                <Show when=move || pane.get().shown_channel().is_some()>
+                    <PinsToggle relay=relay />
+                </Show>
                 <Show when=move || has_members.get()>
                     <ambre_chrome::IconButton
                         icon=icondata::LuUsers
