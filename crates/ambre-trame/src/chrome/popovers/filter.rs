@@ -3,7 +3,8 @@
 
 use super::*;
 use crate::message::ViewCriterion;
-use ambre_chrome::{For, PageAccess, Show, Writing};
+use ambre_chrome::{ChoiceRow, ChoiceView, For, PageAccess, Show, Writing};
+use ambre_core::index::Pos;
 use ambre_core::{Commands, StaticKey};
 
 pub use crate::ui::commands::SheetFilter;
@@ -11,7 +12,7 @@ pub use crate::ui::filter_form_state::FilterPopoverState;
 use crate::ui::filter_form_state::{Ask, Audience, FilterMode, Msg, State};
 
 /// The condition operators offered by the popover, paired with their labels.
-/// The `<select>` index maps back to the [`FilterOp`] of a pick.
+/// The row of the list maps back to the [`FilterOp`] of a pick.
 const FILTER_OPS: &[(FilterOp, ambre_commands::TitleWords)] = &[
     (FilterOp::Eq, ambre_commands::words!("equals")),
     (FilterOp::Ne, ambre_commands::words!("not equals")),
@@ -28,6 +29,18 @@ const FILTER_OPS: &[(FilterOp, ambre_commands::TitleWords)] = &[
     (FilterOp::IsEmpty, ambre_commands::words!("is empty")),
     (FilterOp::IsNotEmpty, ambre_commands::words!("is not empty")),
 ];
+
+/// The operators as the rows of the list, in the language of the page.
+fn operators() -> Vec<ChoiceView> {
+    let shown = |(_, label): &(FilterOp, _)| ChoiceView::text(ambre_commands::shown(label));
+    FILTER_OPS.iter().map(shown).collect()
+}
+
+/// The row of `op` in the list.
+fn row_of(op: FilterOp) -> Option<Pos<ChoiceRow>> {
+    let at = FILTER_OPS.iter().position(|(one, _)| *one == op);
+    at.map(Pos::from_usize)
+}
 
 /// The shared filter popover (`trame-shared-filter`), anchored under the active
 /// column header. It offers a "by values" mode (a checkbox list of the column's
@@ -108,25 +121,17 @@ pub fn FilterPopover(
                     when=move || mode_is(FilterMode::Values)
                     fallback=move || view! {
                         <div class="ambre-filter-cond">
-                            <select aria-label=ambre_commands::tr!("Condition") on:change=move |ev| {
-                                let picked = event_target_value(&ev).parse::<usize>().ok();
-                                if let Some(&(op, _)) = picked.and_then(|i| FILTER_OPS.get(i)) {
-                                    send(Msg::OperatorPicked(op));
-                                }
-                            }>
-                                {FILTER_OPS
-                                    .iter()
-                                    .enumerate()
-                                    .map(|(i, &(op, label))| view! {
-                                        <option
-                                            value=i.to_string()
-                                            prop:selected=move || form.with(|form| form.op() == op)
-                                        >
-                                            {ambre_commands::shown(&label)}
-                                        </option>
-                                    })
-                                    .collect_view()}
-                            </select>
+                            <ambre_chrome::Select
+                                label=ambre_commands::tr!("Condition")
+                                choices=operators()
+                                selected=Signal::derive(move || form.with(|form| row_of(form.op())))
+                                on_pick=Callback::new(move |row: Pos<ChoiceRow>| {
+                                    let picked = row.to_index().and_then(|at| FILTER_OPS.get(at));
+                                    if let Some(&(op, _)) = picked {
+                                        send(Msg::OperatorPicked(op));
+                                    }
+                                })
+                            />
                             <input
                                 type="text"
                                 aria-label=ambre_commands::tr!("Value")
