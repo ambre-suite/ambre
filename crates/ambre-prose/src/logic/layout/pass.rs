@@ -56,6 +56,9 @@ pub struct PageLayout {
     /// One part per section break that opens one, in the order of the pages
     /// (`PROSE-FEAT-545`). Empty in a flow.
     pub later_parts: Arc<[PartLayout]>,
+    /// The sections of the document, in the order of the text, whether this
+    /// layout shows the pages or the flow. The context panel reads them.
+    pub sections: Arc<[document::section::Section]>,
     /// The two default fonts the layout was measured with (`PROSE-UI-261`).
     pub fonts: document::DocFonts,
     pub page_count: Len<Page>,
@@ -107,7 +110,7 @@ impl PageLayout {
     #[must_use]
     pub fn sheet_width(&self) -> Px<Doc> {
         self.flow.map_or_else(
-            || narrowest(self.parts().map(|part| part.sheet.page_width)),
+            || super::part::narrowest(self.parts().map(|part| part.sheet.page_width)),
             |flow| flow.sheet_width,
         )
     }
@@ -176,14 +179,10 @@ impl PageLayout {
             blocks,
             fonts: self.fonts.clone(),
             later_parts: Arc::clone(&self.later_parts),
+            sections: Arc::clone(&self.sections),
             ..*self
         }
     }
-}
-
-/// The least of `widths`, zero for none.
-pub(super) fn narrowest(widths: impl Iterator<Item = Px<Doc>>) -> Px<Doc> {
-    widths.reduce(Px::min).unwrap_or(Px::<Doc>::ZERO)
 }
 
 /// Lay the whole document out.
@@ -223,6 +222,7 @@ pub(crate) fn layout_of(parts: &Parts, placement: &Placement) -> PageLayout {
     PageLayout {
         first_part,
         later_parts: later_parts.into(),
+        sections: Arc::clone(&parts.sections),
         fonts: document::DocFonts::default(),
         page_count: placement.page_count,
         blocks: placement.blocks.clone(),

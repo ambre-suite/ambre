@@ -66,7 +66,7 @@ pub use annotation::{
     LinkSpan, RefGroup, RefTarget, ReplyOwner, ResolvedCrossRef, Resolver, Suggestion,
     SuggestionChange, SuggestionSpan,
 };
-pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
+pub use axes::{DocChar, Page, Part, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
 pub use block::{
     BlockId, BlockInit, BlockType, ListEdit, ListStyle, StyleId, TypedMarker, stored_code_lang,
@@ -97,7 +97,9 @@ pub use presence::{
     CaretAudience, CursorPosition, EncodedCursor, PresencePayload, RemoteCursor, SampledCaret,
 };
 pub use refusal::{LeftOut, ProseError, ProseRefusal, RefusedAction, TableValue};
-pub use section::{PageMargin, PageNumbering, PageStart, SectionBands, SectionEdit};
+pub use section::{
+    BreakKind, PageEdit, PageMargin, PageNumbering, PageStart, SectionBands, SectionEdit,
+};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
 pub use spelling::SpellingCommand;
 pub use style::{ParagraphField, StyleCommand, StyleEdit, StyleGone, StyleRefusal, StyleShown};

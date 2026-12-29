@@ -988,6 +988,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     // The table entry of Prose opens the size picker.
                     let slots = if boot_is_prose {
                         std::iter::once(ambre_prose::chrome::table_entry(prose_signals))
+                            .chain(ambre_prose::chrome::break_entries(on_command))
                             .chain(ambre_prose::chrome::band_entries(on_command))
                             .collect()
                     } else {
@@ -1343,6 +1344,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseRefPicker signals=prose_signals />
                 <ambre_prose::chrome::ProseSignPicker signals=prose_signals />
+                <ambre_prose::chrome::ProseSectionNames signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
                 <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />

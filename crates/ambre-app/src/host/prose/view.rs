@@ -367,17 +367,20 @@ impl ProseView {
         self.focus_for(id);
     }
 
-    /// Act on the page format a control of the context panel asked for: one
-    /// command for the whole format, one undo item (`PROSE-UI-252`). One that
-    /// waits behind a busy outbox stays in its signal for a later frame.
+    /// Act on a control of the page or of its section. The view knows which
+    /// command writes the page the user works on (`PROSE-UI-252`,
+    /// `PROSE-UI-764`). One that waits behind a busy outbox stays in its signal for a later frame.
     fn take_page(&mut self) {
         if self.fatal || self.outbox.is_busy() {
             return;
         }
-        let Some(command) = self.annotations.take_page_write() else {
-            return;
+        let commands = match self.annotations.take_page_write() {
+            Some(format) => self.state.page_commands(format),
+            None => self.take_section_pick().into_iter().collect(),
         };
-        self.ask(&ProseInput::Command(Box::new(command)));
+        for command in commands {
+            self.ask(&ProseInput::Command(Box::new(command)));
+        }
     }
 
     /// Act on the write a control of the text, paragraph or default styles
@@ -553,9 +556,9 @@ impl ProseView {
             self.annotations.caret.set(caret);
         }
         self.publish_table();
-        // The page the layout was measured on, for the context panel
+        // The page of the section the user works in, for the context panel
         // (`PROSE-UI-253`).
-        let page = Some(self.state.shaped.layout.first_part.sheet.format);
+        let page = Some(self.state.page_here());
         if self.annotations.page.with_untracked(|shown| *shown != page) {
             self.annotations.page.set(page);
         }
@@ -640,6 +643,7 @@ impl ProseView {
         // (`PROSE-FEAT-124`). A full channel drops it, and the next change
         // asks again.
         self.settle_text();
+        self.state.settle_reach();
         self.publish_bands();
         self.tell_caret();
         // The pages the canvas is about to show, asked for before a frame

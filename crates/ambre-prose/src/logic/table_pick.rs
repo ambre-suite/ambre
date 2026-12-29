@@ -34,7 +34,7 @@ impl ProseState {
             Ok(table) => table,
             Err(refused) => return refused,
         };
-        let share = self.text_column().get() / cols.get() as f32;
+        let share = self.text_column(&table).get() / cols.get() as f32;
         let tree = document::blocks(&self.doc);
         let Some(list) = document::col_widths_read(&tree, &table) else {
             return Self::err_write(WriteError::Refused(RefusalCause::NoWidthList));

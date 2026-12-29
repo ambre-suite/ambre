@@ -2,6 +2,7 @@
 //! the file entries of the Ambre menu (`UI-THREAD-019`).
 
 use super::blocks::*;
+use super::breaks::*;
 use super::cases::*;
 use super::cells::*;
 use super::headings::*;
@@ -220,6 +221,8 @@ pub const COMMANDS: &[Command] = &[
         home: Home::CreationBar,
         description: None,
     },
+    PAGE_BREAK_ENTRY,
+    SECTION_BREAK_ENTRY,
     FOOTNOTE_ENTRY,
     REFERENCE_ENTRY,
     SIGN_ENTRY,

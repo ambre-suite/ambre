@@ -189,7 +189,10 @@ pub struct ProseUiState {
     pub(crate) backed: Vec<ambre_core::Seq<crate::message::TextAck>>,
     /// The label of a page break, shaped in the interface language while the
     /// marks show (`PROSE-UI-434`).
-    pub(crate) break_label: Option<(String, crate::logic::layout::run::ShapedRun)>,
+    /// The section whose panel changes the page of the whole document, by the
+    /// break that opens it.
+    pub(crate) whole_from: Option<Option<loro::TreeID>>,
+    pub(crate) break_label: Option<super::paint_marks::BreakLabels>,
     /// The flow last asked of the Logic thread, `Some(None)` for the pages,
     /// so a frame does not ask twice for the same (`PROSE-UI-354`).
     pub(crate) asked_flow: Option<Option<ambre_core::Px<ambre_core::Doc>>>,

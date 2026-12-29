@@ -2040,6 +2040,14 @@ button.ambre-code-name:focus-visible {
     white-space: nowrap;
 }
 
+/* The name of a section stands in the gutter over its first page. */
+.ambre-prose-section-name {
+    position: absolute;
+    color: var(--text-muted);
+    font-size: var(--font-xs);
+    white-space: nowrap;
+}
+
 /* The hint lies on the paper, which no theme changes. */
 .ambre-prose-band-hint {
     position: absolute;

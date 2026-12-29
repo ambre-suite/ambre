@@ -71,6 +71,7 @@ pub(super) fn page_section(signals: ProseSignals) -> AnyView {
     // The paper is a list in text, and the orientation two icons
     // (`PROSE-UI-291`, `CHROME-398`, `CHROME-400`).
     view! {
+            {super::section::reach_choice(signals)}
             <Field label=ambre_commands::tr!("Format")>
                 <SelectField
                     property=prop(panel::PAPER)
@@ -103,7 +104,7 @@ pub(super) fn page_section(signals: ProseSignals) -> AnyView {
                 </div>
             </Field>
             {margins()}
-            {super::bands::band_switches(signals)}
+            {super::section::bands_and_numbers(signals)}
         }
         .into_any()
 }

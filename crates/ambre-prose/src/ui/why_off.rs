@@ -162,6 +162,8 @@ impl Place {
             | c::INSERT_PICTURE
             | c::INSERT_TABLE
             | c::INSERT_SEPARATOR
+            | c::INSERT_PAGE_BREAK
+            | c::INSERT_SECTION_BREAK
             | c::FOOTNOTE
                 if self.aside != Aside::None =>
             {

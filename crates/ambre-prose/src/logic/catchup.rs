@@ -15,6 +15,7 @@ use std::collections::VecDeque;
 
 use crate::message::{CountedSelection, DocChar};
 
+use crate::logic::bands;
 use crate::logic::document::rebase;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{
@@ -60,7 +61,8 @@ impl Prediction {
             | ProseCommand::SplitBlock { .. }
             | ProseCommand::JoinBlock { .. }
             | ProseCommand::DeleteRange { .. }
-            | ProseCommand::InsertBlock { .. } => Self::Barrier,
+            | ProseCommand::InsertBlock { .. }
+            | ProseCommand::InsertBreak { .. } => Self::Barrier,
             _ => Self::None,
         }
     }
@@ -238,20 +240,16 @@ impl ProseState {
             | ProseCommand::FollowCrossRef { block_id, pos } => {
                 (*block_id, *pos) = sync.position((*block_id, *pos));
             }
-            ProseCommand::InsertHeaderField { target, pos, .. } => {
-                let bands = self.bands();
-                let block = match target {
-                    crate::message::HfTarget::Regular => bands.header,
-                    crate::message::HfTarget::FirstPage => bands.header_first,
-                };
+            ProseCommand::InsertHeaderField {
+                part, target, pos, ..
+            } => {
+                let block = self.band_text(bands::Side::Header, *part, *target);
                 *pos = block.map_or(*pos, |block| sync.position((block, *pos)).1);
             }
-            ProseCommand::InsertFooterField { target, pos, .. } => {
-                let bands = self.bands();
-                let block = match target {
-                    crate::message::HfTarget::Regular => bands.footer,
-                    crate::message::HfTarget::FirstPage => bands.footer_first,
-                };
+            ProseCommand::InsertFooterField {
+                part, target, pos, ..
+            } => {
+                let block = self.band_text(bands::Side::Footer, *part, *target);
                 *pos = block.map_or(*pos, |block| sync.position((block, *pos)).1);
             }
             ProseCommand::ClearSelectionMarks { anchor, focus }
@@ -294,6 +292,7 @@ impl ProseState {
             | ProseCommand::DeleteText { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::SplitBlock { .. }
+            | ProseCommand::InsertBreak { .. }
             | ProseCommand::JoinBlock { .. }
             | ProseCommand::Typeset(..)
             | ProseCommand::ReadMarks { .. }
@@ -358,6 +357,7 @@ impl ProseState {
             | ProseCommand::SetDocumentLocale { .. }
             | ProseCommand::SeedDocumentLocale { .. }
             | ProseCommand::SetPageFormat { .. }
+            | ProseCommand::SetEveryPage { .. }
             | ProseCommand::SetDefaultFont { .. }
             | ProseCommand::SeedNewDocument
             | ProseCommand::Find(_)
@@ -500,6 +500,19 @@ impl ProseState {
                 sync.predicting = Prediction::Barrier;
                 let (block_id, pos) = sync.position((block_id, pos));
                 ProseCommand::SplitBlock { block_id, pos }
+            }
+            ProseCommand::InsertBreak {
+                block_id,
+                pos,
+                kind,
+            } => {
+                sync.predicting = Prediction::Barrier;
+                let (block_id, pos) = sync.position((block_id, pos));
+                ProseCommand::InsertBreak {
+                    block_id,
+                    pos,
+                    kind,
+                }
             }
             ProseCommand::JoinBlock {
                 block_id,

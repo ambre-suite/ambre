@@ -17,7 +17,7 @@ use super::tree::{
 use super::values::{read_bool, read_f32, read_i64, read_string};
 use crate::logic::Roots;
 use crate::message::{
-    BlockType, FirstPage, PageMargin, PageNumbering, PageStart, SectionBands, SectionEdit,
+    BlockType, FirstPage, PageEdit, PageMargin, PageNumbering, PageStart, SectionBands, SectionEdit,
 };
 use ambre_core::{Bounded, Flag as _, Mm, PrintLength};
 use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
@@ -40,6 +40,9 @@ pub struct Section {
     pub source: SectionBands,
     /// The bands the part draws.
     pub bands: Bands,
+    /// The break that holds those bands, `None` for the document. A part that
+    /// draws the bands of the part before names the break of that one.
+    pub bands_from: Option<TreeID>,
     pub numbers: PageNumbering,
 }
 
@@ -61,6 +64,7 @@ pub fn first_section(doc: &LoroDoc, roots: &Roots) -> Section {
         page: read_page_format(doc, roots),
         source: SectionBands::Own,
         bands: read_bands(doc, roots),
+        bands_from: None,
         numbers: PageNumbering::Continue,
     }
 }
@@ -91,6 +95,11 @@ pub(crate) fn section_after(tree: &LoroTree, id: &TreeID, before: &Section) -> S
             .map_or(before.page, |attrs| page_over(attrs, before.page)),
         source,
         bands,
+        bands_from: if source.as_bool() {
+            Some(*id)
+        } else {
+            before.bands_from
+        },
         numbers: attrs
             .as_ref()
             .and_then(|attrs| read_i64(attrs, AttrKey::NumStart))
@@ -127,6 +136,17 @@ pub(crate) fn sections_opened(
         }
     }
     sections
+}
+
+/// The bands the break `id` stores for its part, whether the part draws them
+/// or not. `None` for a block that opens no part.
+#[must_use]
+pub(crate) fn bands_of_break(tree: &LoroTree, id: &TreeID) -> Option<Bands> {
+    opens_part(tree, id).then(|| {
+        attrs_read(tree, id)
+            .map(|attrs| own_bands(tree, &attrs))
+            .unwrap_or_default()
+    })
 }
 
 /// The bands a break stores for its part, whether the part draws them or not.
@@ -187,15 +207,20 @@ fn parse_sheet(text: &str) -> Option<(PrintLength<Mm>, PrintLength<Mm>)> {
     Some((side(width)?, side(height)?))
 }
 
-/// Mint the four bands of a new break, each an empty paragraph its register
-/// names, with `space` below it. They come with the break: two members who write the header of one
-/// part at once then write in one paragraph (`PROSE-182`).
+/// Give a new break the page of the part it lands in, and mint its four bands
+/// with `space` below each. Every later change of a page then reaches its own
+/// part alone (`PROSE-200`).
+///
+/// A band is an empty paragraph its register names. The four come with the
+/// break: two members who write the header of one part at once then write in
+/// one paragraph (`PROSE-182`).
 ///
 /// # Errors
 /// The refusal of the engine, or of the tree.
 pub(crate) fn open_section(
     doc: &LoroDoc,
     node: &Fields<NodeKey>,
+    page: PageFormat,
     space: Option<PrintLength<ambre_core::Pt>>,
 ) -> Result<(), WriteError> {
     let attrs = attrs_at(node).ok_or(WriteError::Refused(RefusalCause::AttrMapRefused))?;
@@ -211,7 +236,51 @@ pub(crate) fn open_section(
         }
         band.insert(BandKey::Block, block.to_string())?;
     }
+    write_page(&attrs, page)
+}
+
+/// Write the whole page of a part, each setting under its key.
+fn write_page(attrs: &Fields<AttrKey>, page: PageFormat) -> Result<(), WriteError> {
+    attrs.insert(AttrKey::Sheet, sheet_value(page.width, page.height))?;
+    for (margin, to) in [
+        (PageMargin::Top, page.margin_top),
+        (PageMargin::Bottom, page.margin_bottom),
+        (PageMargin::Left, page.margin_left),
+        (PageMargin::Right, page.margin_right),
+    ] {
+        attrs.insert(margin_key(margin), f64::from(to.get()))?;
+    }
     Ok(())
+}
+
+/// The page `held` with one change.
+///
+/// # Errors
+/// [`RefusalCause::PageWithoutContent`] for a length that is no page, and for
+/// a page that leaves no room for text.
+pub(crate) fn page_with(held: PageFormat, edit: PageEdit) -> Result<PageFormat, WriteError> {
+    let positive = |side: PrintLength<Mm>| side.is_finite() && side > PrintLength::<Mm>::ZERO;
+    let mut page = held;
+    let allowed = match edit {
+        PageEdit::Sheet { width, height } => {
+            (page.width, page.height) = (width, height);
+            positive(width) && positive(height)
+        }
+        PageEdit::Margin { margin, to } => {
+            *match margin {
+                PageMargin::Top => &mut page.margin_top,
+                PageMargin::Bottom => &mut page.margin_bottom,
+                PageMargin::Left => &mut page.margin_left,
+                PageMargin::Right => &mut page.margin_right,
+            } = to;
+            to.is_finite() && to >= PrintLength::<Mm>::ZERO
+        }
+    };
+    if allowed && page.has_content_floor() {
+        Ok(page)
+    } else {
+        Err(WriteError::Refused(RefusalCause::PageWithoutContent))
+    }
 }
 
 /// Write one change of the part a break opens, and no other key
@@ -225,38 +294,17 @@ pub(crate) fn write_section(
     edit: SectionEdit,
     before: PageFormat,
 ) -> Result<(), WriteError> {
-    let positive = |side: PrintLength<Mm>| side.is_finite() && side > PrintLength::<Mm>::ZERO;
-    let held = page_over(attrs, before);
-    let roomy = |page: PageFormat| {
-        page.has_content_floor()
-            .then_some(())
-            .ok_or(WriteError::Refused(RefusalCause::PageWithoutContent))
-    };
     match edit {
-        SectionEdit::Sheet { width, height } => {
-            if !positive(width) || !positive(height) {
-                return Err(WriteError::Refused(RefusalCause::PageWithoutContent));
+        SectionEdit::Page(edit) => {
+            page_with(page_over(attrs, before), edit)?;
+            match edit {
+                PageEdit::Sheet { width, height } => {
+                    attrs.insert(AttrKey::Sheet, sheet_value(width, height))?;
+                }
+                PageEdit::Margin { margin, to } => {
+                    attrs.insert(margin_key(margin), f64::from(to.get()))?;
+                }
             }
-            roomy(PageFormat {
-                width,
-                height,
-                ..held
-            })?;
-            attrs.insert(AttrKey::Sheet, sheet_value(width, height))?;
-        }
-        SectionEdit::Margin { margin, to } => {
-            if !to.is_finite() || to < PrintLength::<Mm>::ZERO {
-                return Err(WriteError::Refused(RefusalCause::PageWithoutContent));
-            }
-            let mut page = held;
-            *match margin {
-                PageMargin::Top => &mut page.margin_top,
-                PageMargin::Bottom => &mut page.margin_bottom,
-                PageMargin::Left => &mut page.margin_left,
-                PageMargin::Right => &mut page.margin_right,
-            } = to;
-            roomy(page)?;
-            attrs.insert(margin_key(margin), f64::from(to.get()))?;
         }
         SectionEdit::Bands(bands) => attrs.insert(AttrKey::OwnBands, bands.as_bool())?,
         SectionEdit::Header(shown) => {

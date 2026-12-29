@@ -157,7 +157,7 @@ fn a_drag_stops_at_the_narrowest_column_and_at_the_margin() {
     board.pull(1, 500.0);
     assert_eq!(board.widths(), [1440 - least, least]);
     board.pull(2, 2000.0);
-    let text = board.logic.text_column().get() * 10.0;
+    let text = board.logic.text_column(&board.table).get() * 10.0;
     let whole: i32 = board.widths().iter().sum();
     assert!((whole as f32 - text).abs() <= 1.0, "{whole} against {text}");
 }

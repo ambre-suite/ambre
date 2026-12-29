@@ -110,6 +110,15 @@ impl ProseView {
         self.dirty = true;
     }
 
+    /// The command of a control of the section. A choice the view keeps for
+    /// itself sends none.
+    pub(super) fn take_section_pick(&mut self) -> Option<ProseCommand> {
+        let pick = self.annotations.section_pick.get_untracked()?;
+        self.annotations.section_pick.set(None);
+        self.dirty = true;
+        self.state.pick_section(pick)
+    }
+
     /// Act on the list of languages: one command, or the keys back to the page
     /// (`PROSE-UI-676`).
     fn take_code_ask(&mut self) {
@@ -170,9 +179,17 @@ impl ProseView {
         if shown.notes.with_untracked(|told| *told != notes) {
             shown.notes.set(notes);
         }
-        let bands = &self.state.shaped.layout.first_part.bands;
-        if shown.bands.with_untracked(|told| told != bands) {
-            shown.bands.set(*bands);
+        let bands = self.state.bands_here();
+        if shown.bands.with_untracked(|told| *told != bands) {
+            shown.bands.set(bands);
+        }
+        let section = self.state.section_shown();
+        if shown.section.get_untracked() != section {
+            shown.section.set(section);
+        }
+        let names = self.state.section_names();
+        if shown.section_names.with_untracked(|told| *told != names) {
+            shown.section_names.set(names);
         }
     }
 }

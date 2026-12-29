@@ -49,11 +49,10 @@ pub enum PageMargin {
     Right,
 }
 
-/// One change of the part a section break opens. Each writes its own key, so
-/// two members who change two settings at once keep both (`PROSE-183`).
+/// One change of a page. The two sides of the sheet give its orientation.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum SectionEdit {
-    /// The sheet: its two sides, which give its orientation.
+pub enum PageEdit {
+    /// The sheet: its two sides.
     Sheet {
         width: PrintLength<Mm>,
         height: PrintLength<Mm>,
@@ -62,6 +61,25 @@ pub enum SectionEdit {
         margin: PageMargin,
         to: PrintLength<Mm>,
     },
+}
+
+/// What a break of the text starts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BreakKind {
+    /// A new page of the same part.
+    Page,
+    /// A part with a page, bands and numbers of its own.
+    Section,
+}
+
+/// One change of the part a section break opens. Each writes its own key, so
+/// two members who change two settings at once keep both (`PROSE-183`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SectionEdit {
+    /// The page of the part.
+    Page(PageEdit),
+    /// Whose bands the part draws. The first turn to bands of its own copies
+    /// the text of those it drew (`PROSE-FEAT-555`).
     Bands(SectionBands),
     /// Whether the header of the part shows, under bands of its own.
     Header(BandState),

@@ -64,7 +64,7 @@ fn a_new_table_fills_the_text_column_in_equal_shares() {
     let (mut state, first) = two_paragraphs();
     pick(&mut state, first, 1, 4);
     let table = tree_id(state.root_blocks()[1]);
-    let share = state.text_column().get() / 4.0;
+    let share = state.text_column(&table).get() / 4.0;
     assert_eq!(
         state.column_widths(&table),
         vec![PrintLength::<Pt>::new(share); 4]

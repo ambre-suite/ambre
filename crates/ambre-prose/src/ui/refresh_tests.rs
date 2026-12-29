@@ -253,6 +253,7 @@ fn document() -> (ProseState, Ids) {
             shown: BandState::On,
         },
         ProseCommand::InsertFooterField {
+            part: None,
             field: HeaderField::PageCount,
             target: HfTarget::Regular,
             pos: at(0),
@@ -1017,7 +1018,19 @@ writes! { ids;
     },
     SetSection => ProseCommand::SetSection {
         block_id: ids.opened,
-        edit: crate::message::SectionEdit::Bands(crate::message::SectionBands::Own),
+        edit: crate::message::SectionEdit::Page(crate::message::PageEdit::Margin {
+            margin: crate::message::PageMargin::Left,
+            to: ambre_core::PrintLength::<ambre_core::Mm>::new(45.0),
+        }),
+    },
+    SetEveryPage => ProseCommand::SetEveryPage {
+        edit: crate::message::PageEdit::Margin {
+            margin: crate::message::PageMargin::Left,
+            to: ambre_core::PrintLength::<ambre_core::Mm>::new(41.0),
+        },
+    },
+    InsertBreak => ProseCommand::InsertBreak {
+        block_id: ids.first, pos: at(1), kind: crate::message::BreakKind::Section,
     },
     SetImageAlt => ProseCommand::SetImageAlt {
         block_id: ids.picture, alt: Validated::new("A lighthouse at dusk."),
@@ -1037,13 +1050,13 @@ writes! { ids;
     SetDifferentFirstPage => ProseCommand::SetDifferentFirstPage {
         first_page: FirstPage::OwnBands,
     },
-    InsertHeaderField => ProseCommand::InsertHeaderField {
+    InsertHeaderField => ProseCommand::InsertHeaderField { part: None,
         field: HeaderField::PageNumber, target: HfTarget::Regular, pos: at(0),
     },
-    InsertFooterField => ProseCommand::InsertFooterField {
+    InsertFooterField => ProseCommand::InsertFooterField { part: None,
         field: HeaderField::PageNumber, target: HfTarget::Regular, pos: at(0),
     },
-    InsertPageNumber => ProseCommand::InsertPageNumber { target: HfTarget::Regular },
+    InsertPageNumber => ProseCommand::InsertPageNumber { part: None, target: HfTarget::Regular },
     SetBandAlign => ProseCommand::SetBandAlign {
         block_id: ids.footer, align: Align::Right,
     },
@@ -1242,6 +1255,8 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetImageWrap { .. } => Covered::SetImageWrap,
         C::SetImageDistance { .. } => Covered::SetImageDistance,
         C::SetSection { .. } => Covered::SetSection,
+        C::SetEveryPage { .. } => Covered::SetEveryPage,
+        C::InsertBreak { .. } => Covered::InsertBreak,
         C::SetImageAlt { .. } => Covered::SetImageAlt,
         C::SetImageCaption { .. } => Covered::SetImageCaption,
         C::Paste { .. } => Covered::Paste,

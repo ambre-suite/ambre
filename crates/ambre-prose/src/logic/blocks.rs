@@ -227,7 +227,12 @@ impl ProseState {
                 Self::write_list_style(&map, *style)
             }
             BlockInit::SectionBreak => {
-                document::section::open_section(&self.doc, &node, self.tight_space())
+                // The break stands in the tree already, so it reads as a part
+                // that stores nothing: its page is the one it splits.
+                let sections = self.sections();
+                let part = sections.iter().find(|part| part.opened_by == Some(*id));
+                let page = part.map_or_else(|| self.page_format(), |part| part.page);
+                document::section::open_section(&self.doc, &node, page, self.tight_space())
             }
             // The three remaining types carry no attribute, so they carry no
             // attribute map either (`PROSE-096`).
