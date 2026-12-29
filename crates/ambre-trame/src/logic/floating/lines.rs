@@ -294,7 +294,7 @@ pub(super) fn source_of(range: CellRect, sheet: &ReadSheet<'_>) -> ChartSource {
             CellValue::Number(_) => {
                 held += 1;
                 corner_is_empty
-                    || crate::logic::number_format::ShownAs::of(&sheet.style(at).format)
+                    || crate::logic::number_format::shown_as(&sheet.style(at).format)
                         == crate::logic::number_format::ShownAs::Date
             }
             _ => false,

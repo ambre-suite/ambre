@@ -57,6 +57,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-539` | `OBS` | A diamond, a parallelogram, a cylinder and a hexagon MUST each paint inside its box and touch its four sides, with no hole in its fill. | this spec section 3 | `ambre_toile::message::flow_shape::tests::a_flow_shape_fills_its_box_with_no_hole` -- the box of the painted path, then its fill against its outline at 240 points | none | verified |
 | `TOILE-UI-454` | `OBS` | A rectangle MUST paint the corner radius its style stores, so a rectangle born with rounded corners reads rounded on the board. | this spec section 3; `TOILE-UI-439` | `ambre_toile::ui::render::tests::a_rectangle_paints_the_corner_radius_it_stores` -- the body of a rectangle at the radius of its birth holds one arc per corner, and a square one holds none | none | verified |
 | `TOILE-UI-455` | `OBS` | An arrow MUST paint a filled head at each end its caps mark, and none at a plain end. | this spec section 3, the head of an arrow; `features/ambre-spec-toile-connectors.md section 3` | `ambre_toile::ui::render::tests::an_arrow_paints_a_head_at_the_end_its_caps_mark` -- one head on a new arrow, at its end, of the length, the width and the overrun of the head, then a head at each end of an arrow capped at both, and none on a plain one | none | verified |
+| `TOILE-UI-605` | `OBS` | A chart MUST fill its box, on the card of the theme or on the fill the user picked, in the inks that read best on that ground. | this spec section 3, a chart; `1-Foundations/ambre-spec-charts.md section 3` | `ambre_toile::ui::walk::chart::tests::a_chart_fills_its_box_on_a_card_of_the_theme`; `ambre_toile::ui::walk::chart::tests::the_letters_follow_the_fill_of_the_card`; `ambre_toile::ui::walk::chart::tests::an_opacity_fades_the_whole_chart` | none | verified |
+| `TOILE-UI-604` | `OBS` | A chart that did not change MUST keep its drawing and its layout from one frame to the next. | this spec section 3, a chart | `ambre_toile::logic::state::charts::tests::a_chart_that_did_not_change_is_drawn_once` -- one allocation across a move; `ambre_toile::ui::walk::chart::tests::a_layout_is_kept_until_its_chart_changes` | none | verified |
 
 ### 1.2 Paint one frame
 
@@ -82,7 +84,7 @@ status values are normative in `ambre-spec-template.md`.
   a bench.
 * **Boundary.** none: the walk paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It reads no document and holds no key (`TOILE-UI-001`).
-* **Verification.** 43 `verified`. The walk paints into a recording surface with the shipped font,
+* **Verification.** 45 `verified`. The walk paints into a recording surface with the shipped font,
   so every glyph assertion reads real runs. The order, each arm, the overrides, the overlay and each
   preview are read back from the recorded ops. The repaint plan is driven through the view.
 
@@ -160,6 +162,7 @@ calls, with no GPU.
 | a cylinder | the same, then the front edge of its lid (`TOILE-UI-539`) |
 | a freehand stroke | the smoothed polyline stroked at its width, no fill; with no colour of its own, in the ink of the ground (`TOILE-UI-446`) |
 | a note | a soft shadow, then a coloured card; the body follows in the same walk, in a readable ink (`TOILE-UI-012`): the dark ink or white, whichever contrasts more with the card (`TOILE-UI-262`) |
+| a chart | a card, then its marks and its letters, through the painter a sheet uses (`TOILE-UI-605`) |
 | a text element | no card: the body alone, in its own colour (`TOILE-UI-356`) |
 | an image | its decoded pixels, or a placeholder box until they arrive (`TOILE-UI-013`) |
 | an embed, a nested document | a placeholder box; the child is composited outside this walk (`TOILE-UI-264`, `features/ambre-spec-toile-embeds.md section 3`) |
@@ -196,6 +199,13 @@ and at the weight its style names (`TOILE-315`), whatever the theme. Each holds 
 widths long and seven wide. Its tip runs a fifth of its length past the end of the line. The walk
 paints the same triangle, in the colour of the line, along the direction the path arrives in. The
 line then ends inside the head, where the head is wider than the line (`TOILE-UI-455`).
+
+**A chart.** The Logic thread reduces the values to a drawing, and each frame shares one copy of it. The view
+lays it out once per change and per size (`TOILE-UI-604`).
+
+With no fill, a chart stands on the card of the theme. A fill the user picks is its ground, and the inks
+of the light theme or of the dark one follow it, whichever contrasts more. A chart larger than 480 by 320
+units is laid out in a smaller box and scaled up. Its letters so grow with it on a slide.
 
 **The size of a note body.** A note with an automatic size takes a size that tracks its card
 (`TOILE-UI-263`). When the body laid out at that size is taller than the card less its padding, the

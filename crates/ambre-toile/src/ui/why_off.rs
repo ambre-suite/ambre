@@ -9,7 +9,7 @@ use ambre_commands::{TitleWords, words};
 use ambre_core::{Commands, Count, StaticKey};
 
 use super::combine::{self, Combinable};
-use super::menu::{self, ClickSite, CtxScope, FrameHeld, GroupHeld, NoteLines, Openable};
+use super::menu::{self, Charted, ClickSite, CtxScope, FrameHeld, GroupHeld, NoteLines, Openable};
 use super::{arrow, menu_bar};
 use crate::message::Elements;
 use crate::ui::marks::Votable;
@@ -26,6 +26,7 @@ const NO_ARROW: TitleWords = words!("Select an arrow first");
 const NO_FRAME: TitleWords = words!("Select a frame first");
 const NO_FRAME_AROUND: TitleWords = words!("No frame contains the selection");
 const IN_NO_FRAME: TitleWords = words!("The selection is in no frame");
+const NO_CHART: TitleWords = words!("Select a chart first");
 const NO_LINK: TitleWords = words!("The selection holds no link");
 const NO_TEXT: TitleWords = words!("Select one object that holds a text first");
 const LOCKED: TitleWords = words!("The selection is locked");
@@ -83,6 +84,9 @@ impl CtxScope {
             | menu_bar::ZOOM_TO_SELECTION => none.then_some(NOTHING),
             menu_bar::LINK_SET => free((!lone).then_some(NO_LONE)),
             menu_bar::LINK_CLEAR => free(self.marks.link.is_none().then_some(NO_LINK)),
+            id if menu_bar::CHART_PICTURES.contains(&id) => {
+                (self.chart == Charted::No).then_some(NO_CHART)
+            }
             id if combine::ALL.contains(&id) => {
                 (self.combines == Combinable::No).then_some(NO_SHAPES)
             }

@@ -53,6 +53,7 @@ fn reached(root: &web_sys::Element, id: StaticKey<Commands>) -> Option<web_sys::
 
 fn model() -> StyleModel {
     StyleModel {
+        chart: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: Default::default(),
         on: Styled::Arrows(Vec::new()),

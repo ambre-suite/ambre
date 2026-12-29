@@ -727,16 +727,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     });
     // A selected chart has the panel, in place of the cells (`TRAME-UI-332`).
     // Its controls read the chart, so a new value builds no section again.
+    let over = super::chart_panel::Over::new(data.chart, theme, on_data);
     // A pivot table being made has it before the chart.
     let parts = Memo::new(move |_| {
         if data.pivot.with(|pivot| pivot.draft().is_some()) {
             return None;
         }
-        data.chart.with(|chart| {
-            chart
-                .as_ref()
-                .map(crate::ui::chart_panel::ChartPanel::parts)
-        })
+        data.chart
+            .with(|chart| chart.as_ref().map(|chart| chart.facts.parts()))
     });
     let written = PanelContent {
         title: Signal::derive(move || match parts.get() {
@@ -751,9 +749,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             }
         }),
         sections: Signal::derive(move || match parts.get() {
-            Some(parts) => {
-                super::chart_panel::chart_sections(data, parts, theme, on_data, on_command)
-            }
+            Some(parts) => super::chart_panel::chart_sections(over, parts, on_command),
             None => sections.get(),
         }),
         aside: None,

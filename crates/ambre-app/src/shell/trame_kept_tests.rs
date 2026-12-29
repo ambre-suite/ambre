@@ -73,7 +73,7 @@ async fn the_controls_of_a_chart_stay_while_it_changes() {
     page.choose_in_palette("Insert a chart").await;
     page.settle().await;
     let bar = page.all(".ambre-chart-bar button");
-    let acts = page.all(".ambre-trame-rule-act");
+    let acts = page.all(".ambre-chart-act");
     page.press_key("ArrowRight", ModifierKeys::NONE).await;
     page.settle().await;
     kept(&bar, "a chart one step to the right");

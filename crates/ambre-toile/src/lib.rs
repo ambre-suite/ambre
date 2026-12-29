@@ -30,4 +30,4 @@ pub use logic::document::values::{
 };
 pub use logic::index::{ElementBounds, SpatialIndex, Viewport};
 pub use logic::interop::docfile::{export_ambre_plaintext, import_ambre_plaintext};
-pub use logic::state::ToileState;
+pub use logic::state::{ToileState, picture_stopped};

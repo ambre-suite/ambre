@@ -1025,3 +1025,7 @@ mod combine;
 /// A frame that lays out its content.
 #[path = "toile_layout_tests.rs"]
 mod layout;
+
+/// A chart of the board, from the Insert menu to its picture.
+#[path = "toile_charts_tests.rs"]
+mod charts;

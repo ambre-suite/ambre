@@ -17,6 +17,33 @@ use super::render::DecodedImage;
 use crate::logic::interop::SHARP_EDGE;
 use crate::message::{DisplayGeom, DisplayNode};
 
+/// The media addresses a display list names and the view cannot paint: not in
+/// the store, not already asked for, each listed once.
+///
+/// It is the culled list that is walked, so only what survived the viewport
+/// query is asked for. A board of two hundred photographs transfers the ones
+/// on screen (`toile-media`).
+pub fn missing_media(
+    nodes: &[DisplayNode],
+    images: &HashMap<Validated<ContentHash>, DecodedImage>,
+    requested: &HashSet<Validated<ContentHash>>,
+) -> Vec<Validated<ContentHash>> {
+    let mut out: Vec<Validated<ContentHash>> = Vec::new();
+    for node in nodes {
+        let DisplayNode::Element(de) = node else {
+            continue;
+        };
+        let DisplayGeom::Image(Some(hash)) = &de.geom else {
+            continue;
+        };
+        if images.contains_key(hash) || requested.contains(hash) || out.iter().any(|h| h == hash) {
+            continue;
+        }
+        out.push(hash.clone());
+    }
+    out
+}
+
 /// The textures the full pictures of one frame may hold, mip chains included
 /// (`TOILE-IO-209`, `ambre-spec-budgets.md section 6`). Two thirds of the
 /// texture budget of the renderer: the last third holds the thumbnails.

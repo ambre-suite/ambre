@@ -1,0 +1,28 @@
+[package]
+name = "ambre-chart-panel"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+description = "The panel over a selected chart, for a sheet and for a board"
+
+[dependencies]
+ambre-core = { path = "../ambre-core" }
+ambre-client-core = { path = "../ambre-client-core" }
+ambre-commands = { path = "../ambre-commands" }
+ambre-chart = { path = "../ambre-chart" }
+
+# The controls are Leptos, so a host build never links them. What they show and
+# what they ask for is plain data, tested on the host.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+ambre-canvas = { path = "../ambre-canvas" }
+ambre-chrome = { path = "../ambre-chrome" }
+ambre-draw = { path = "../ambre-draw" }
+icondata = { workspace = true }
+leptos = { workspace = true }
+
+# proptest pulls `wait-timeout`, which does not build on wasm32.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

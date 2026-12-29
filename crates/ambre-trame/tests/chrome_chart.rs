@@ -14,6 +14,7 @@ use ambre_chart::{
     LegendPlace, MarkerDots, SeriesLook, SeriesSetting, SeriesShape, Smoothing, Stacking,
     ValueLabels,
 };
+use ambre_chart_panel::{ChartFacts, DayLabels};
 use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
@@ -23,7 +24,7 @@ use ambre_trame::message::{
     CellPos, CellRect, ChartHeads, ChartSource, FloatingWrite, LineNames, SeriesChange, SeriesIn,
     SeriesShown, SeriesView, TrameCommand,
 };
-use ambre_trame::ui::chart_panel::{ChartPanel, DayLabels};
+use ambre_trame::ui::chart_panel::ChartPanel;
 use ambre_trame::ui::panel;
 use leptos::mount::mount_to;
 use leptos::prelude::*;
@@ -59,9 +60,19 @@ fn shown() -> ChartPanel {
         shown: SeriesShown::Shown,
     };
     ChartPanel {
+        facts: ChartFacts {
+            chart: Id::from_text("chart-1".to_owned()),
+            choices: ChartChoices::default(),
+            series: vec![line(1, "Units"), line(2, "Sales")],
+            description: String::new(),
+            built: "Columns. Units and Sales.".to_owned(),
+            forms: ambre_client_core::NumberForms::NEUTRAL,
+            currency: "$",
+            days: DayLabels::No,
+            crowding: None,
+        },
         sheet: Id::from_text("s0".to_owned()),
         id: Id::from_text("chart-1".to_owned()),
-        choices: ChartChoices::default(),
         source: Some(ChartSource {
             range: CellRect::spanning(CellPos::ORIGIN, CellPos::new(Pos::new(3), Pos::new(2))),
             series_in: SeriesIn::Columns,
@@ -70,14 +81,7 @@ fn shown() -> ChartPanel {
                 places: LineNames::Names,
             },
         }),
-        series: vec![line(1, "Units"), line(2, "Sales")],
-        description: String::new(),
-        built: "Columns. Units and Sales.".to_owned(),
-        forms: ambre_client_core::NumberForms::NEUTRAL,
-        currency: "$",
-        days: DayLabels::No,
         unread: None,
-        crowding: None,
     }
 }
 
@@ -264,10 +268,10 @@ async fn a_press_on_a_choice_writes_it() {
     ] {
         assert_eq!(page.press(name).await, set(setting), "{name}");
     }
-    page.edit(|chart| chart.choices.look.kind = ChartKind::Pie)
+    page.edit(|chart| chart.facts.choices.look.kind = ChartKind::Pie)
         .await;
     assert!(!page.shows("Stacked") && !page.shows("Axes"));
-    page.edit(|chart| chart.choices.look.kind = ChartKind::Columns)
+    page.edit(|chart| chart.facts.choices.look.kind = ChartKind::Columns)
         .await;
     assert!(page.shows("Stacked") && page.shows("Axes"));
 }
@@ -279,11 +283,12 @@ async fn the_line_of_a_series_keeps_its_buttons() {
     let page = Page::over(Some(shown())).await;
     let up = page.named("Move Units up");
     for kind in [ChartKind::Combined, ChartKind::Pie, ChartKind::Columns] {
-        page.edit(|chart| chart.choices.look.kind = kind).await;
+        page.edit(|chart| chart.facts.choices.look.kind = kind)
+            .await;
         assert!(up.is_connected(), "{kind:?} built the line again");
     }
     page.edit(|chart| {
-        let first = chart.series.first_mut().expect("a series");
+        let first = chart.facts.series.first_mut().expect("a series");
         first.name = Validated::new("Boxes".to_owned());
     })
     .await;
@@ -300,14 +305,15 @@ async fn the_line_of_a_series_keeps_its_buttons() {
 async fn the_order_of_the_bars_is_picked_over_horizontal_bars_alone() {
     let page = Page::over(Some(shown())).await;
     for kind in [ChartKind::Columns, ChartKind::Combined, ChartKind::Lines] {
-        page.edit(|chart| chart.choices.look.kind = kind).await;
+        page.edit(|chart| chart.facts.choices.look.kind = kind)
+            .await;
         assert!(!page.shows("Bottom"), "{kind:?}");
     }
-    page.edit(|chart| chart.choices.look.kind = ChartKind::Bars)
+    page.edit(|chart| chart.facts.choices.look.kind = ChartKind::Bars)
         .await;
     let order = |order| set(ChartSetting::Order(order));
     assert_eq!(page.press("Bottom").await, order(BarOrder::FromFoot));
-    page.edit(|chart| chart.choices.look.order = BarOrder::FromFoot)
+    page.edit(|chart| chart.facts.choices.look.order = BarOrder::FromFoot)
         .await;
     assert_eq!(page.press("Top").await, order(BarOrder::FromTop));
 }
@@ -318,15 +324,20 @@ async fn a_switch_turns_a_setting_on_and_off() {
     let page = Page::over(Some(shown())).await;
     let grid = |lines| set(ChartSetting::Axis(AxisRole::Main, AxisSetting::Grid(lines)));
     assert_eq!(page.press("Grid lines").await, grid(GridLines::Hidden));
-    page.edit(|chart| chart.choices.look.main.grid = GridLines::Hidden)
+    page.edit(|chart| chart.facts.choices.look.main.grid = GridLines::Hidden)
         .await;
     assert_eq!(page.press("Grid lines").await, grid(GridLines::Shown));
-    page.edit(|chart| chart.choices.look.kind = ChartKind::Lines)
+    page.edit(|chart| chart.facts.choices.look.kind = ChartKind::Lines)
         .await;
     let every = |setting| {
         vec![FloatingWrite::EverySeries {
             id: Id::from_text("chart-1".to_owned()),
-            series: shown().series.into_iter().map(|line| line.id).collect(),
+            series: shown()
+                .facts
+                .series
+                .into_iter()
+                .map(|line| line.id)
+                .collect(),
             setting,
         }]
     };
@@ -405,7 +416,7 @@ async fn the_buttons_of_a_series_raise_it_take_it_out_and_add_one() {
     let hide = SeriesChange::Shown(SeriesShown::Hidden);
     let sent = page.press("Take Units out of the chart").await;
     assert_eq!(sent, series(1, hide));
-    page.edit(|chart| chart.series.first_mut().unwrap().shown = SeriesShown::Hidden)
+    page.edit(|chart| chart.facts.series.first_mut().unwrap().shown = SeriesShown::Hidden)
         .await;
     assert!(!page.shows("Units"));
     let show = SeriesChange::Shown(SeriesShown::Shown);
@@ -420,7 +431,7 @@ async fn the_buttons_of_a_series_raise_it_take_it_out_and_add_one() {
 #[wasm_bindgen_test]
 async fn a_combined_chart_picks_the_shape_of_a_series() {
     let mut chart = shown();
-    chart.choices.look.kind = ChartKind::Combined;
+    chart.facts.choices.look.kind = ChartKind::Combined;
     let page = Page::over(Some(chart)).await;
     page.named("Shape of Units").click();
     settle().await;
@@ -437,7 +448,7 @@ async fn a_combined_chart_picks_the_shape_of_a_series() {
     assert_eq!(page.taken(), series(1, shape));
 }
 
-/// `TRAME-UI-320`: the ends of an axis are typed, refused with their reason,
+/// `CHART-063`: the ends of an axis are typed, refused with their reason,
 /// and automatic again once emptied.
 #[wasm_bindgen_test]
 async fn the_ends_of_an_axis_are_typed_and_emptied() {
@@ -446,7 +457,7 @@ async fn the_ends_of_an_axis_are_typed_and_emptied() {
     let ten = ambre_core::Bounded::new(10.0);
     let sent = page.write("Maximum", "10").await;
     assert_eq!(sent, main(AxisSetting::Highest(ten)));
-    page.edit(|chart| chart.choices.look.main.highest = ten)
+    page.edit(|chart| chart.facts.choices.look.main.highest = ten)
         .await;
     assert!(page.write("Minimum", "20").await.is_empty());
     assert!(page.shows("The minimum stays under the maximum."));
@@ -462,9 +473,9 @@ async fn a_new_value_keeps_the_controls_in_place() {
     let title = page.named("Title");
     title.focus().unwrap();
     page.edit(|chart| {
-        chart.choices.look.legend = LegendPlace::Right;
-        chart.choices.look.main.highest = ambre_core::Bounded::new(4.0);
-        chart.built = "Columns.".to_owned();
+        chart.facts.choices.look.legend = LegendPlace::Right;
+        chart.facts.choices.look.main.highest = ambre_core::Bounded::new(4.0);
+        chart.facts.built = "Columns.".to_owned();
     })
     .await;
     assert!(page.named("Title").is_same_node(Some(&title)));
@@ -486,14 +497,14 @@ async fn the_slider_of_the_gap_writes_its_place() {
     assert_eq!(page.taken(), set(ChartSetting::Gap(gap)));
 }
 
-/// `TRAME-UI-357`: the panel of a pie over two series names the one it draws.
+/// `CHART-064`: the panel of a pie over two series names the one it draws.
 #[wasm_bindgen_test]
 async fn the_panel_of_a_pie_says_what_it_draws() {
     let mut chart = shown();
     let page = Page::over(Some(chart.clone())).await;
     let words = "A pie draws one series: Units.";
     assert!(!page.shows(words));
-    chart.choices.look.kind = ChartKind::Pie;
+    chart.facts.choices.look.kind = ChartKind::Pie;
     page.data.chart.set(Some(chart));
     settle().await;
     assert!(page.shows(words));
@@ -513,7 +524,7 @@ async fn the_bar_of_the_kinds_has_a_line_between_two_kinds_alone() {
     let page = Page::over(Some(shown())).await;
     let kinds = page
         .root
-        .query_selector_all(".ambre-trame-kinds .ambre-segments > button")
+        .query_selector_all(".ambre-chart-kinds .ambre-segments > button")
         .unwrap();
     assert_eq!(kinds.length(), 8);
     for at in 0..8 {

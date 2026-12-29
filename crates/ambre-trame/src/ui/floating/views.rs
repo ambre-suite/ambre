@@ -1,5 +1,6 @@
 //! The objects the view holds, and the one the user selected.
 
+use ambre_canvas::TextCache;
 use ambre_chart::{Laid, Shaper};
 use ambre_core::id::{Floating, Id};
 use ambre_core::{Doc, Flag as _, Px, Size, Surface};
@@ -207,8 +208,15 @@ impl FloatingViews {
         held.laid.as_ref()
     }
 
-    /// Draw the object `id` for a box of `size`, unless it is drawn so.
-    pub fn lay(&mut self, id: &Id<Floating>, size: Size<Px<Doc>>, font_cx: &mut FontContext) {
+    /// Draw the object `id` for a box of `size`, unless it is drawn so. The
+    /// faces its letters lack are asked for (`CHART-061`).
+    pub fn lay(
+        &mut self,
+        id: &Id<Floating>,
+        size: Size<Px<Doc>>,
+        font_cx: &mut FontContext,
+        text_cache: &mut TextCache,
+    ) {
         let Some(held) = self.held.iter_mut().find(|held| held.view.id == *id) else {
             return;
         };
@@ -221,6 +229,15 @@ impl FloatingViews {
             font_cx,
             layout_cx: &mut self.layout_cx,
         };
-        held.laid = Some(lay_object(&held.view.body, size, &mut shaper));
+        let laid = lay_object(&held.view.body, size, &mut shaper);
+        text_cache.require_missing(laid.scripts());
+        held.laid = Some(laid);
+    }
+
+    /// Forget every drawing: a new face draws other letters (`CHART-061`).
+    pub fn forget_drawings(&mut self) {
+        for held in &mut self.held {
+            held.laid = None;
+        }
     }
 }

@@ -150,6 +150,8 @@ pub enum DisplayGeom {
         doc_type: DocType,
         focused: InputFocus,
     },
+    /// A chart, reduced from its values.
+    Chart(super::SharedChart),
 }
 
 impl DisplayGeom {
@@ -212,6 +214,10 @@ impl fmt::Debug for DisplayGeom {
                 .field("document_id", document_id)
                 .field("doc_type", doc_type)
                 .field("focused", focused)
+                .finish(),
+            Self::Chart(chart) => f
+                .debug_tuple("Chart")
+                .field(&chart.choices.look.kind)
                 .finish(),
         }
     }

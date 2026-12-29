@@ -106,7 +106,7 @@ impl Written {
 }
 
 impl Written {
-    pub(super) fn paint<S: DrawSurface>(&self, color: Color, surface: &mut S) {
+    pub(super) fn paint<S: DrawSurface + ?Sized>(&self, color: Color, surface: &mut S) {
         let brush = Brush::Solid(color);
         for line in self.layout.lines() {
             for item in line.items() {

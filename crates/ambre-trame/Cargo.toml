@@ -48,6 +48,8 @@ ambre-convert = { path = "../ambre-convert" }
 # The painter of a chart over the cells, and the names of what a chart of a
 # workbook loses.
 ambre-chart = { path = "../ambre-chart" }
+# The panel over a selected chart, shared by a sheet and a board.
+ambre-chart-panel = { path = "../ambre-chart-panel" }
 # The Excel model and its report, without the codec: the Office module reads
 # and writes the bytes, and Trame maps the model onto the workbook
 # (`trame-import-export`).

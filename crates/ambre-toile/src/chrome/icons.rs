@@ -82,6 +82,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "arrow-head-end" => icondata::LuArrowRight,
         "pencil-outline" => icondata::LuPenLine,
         "image-outline" => icondata::LuImage,
+        "image-down" => icondata::LuImageDown,
+        "chart-column" => icondata::LuChartColumn,
         "note-outline" => NOTE,
         "note-split" => icondata::LuLayoutGrid,
         "format-text" => icondata::LuType,

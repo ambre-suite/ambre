@@ -5,7 +5,7 @@ use super::*;
 use crate::message::TextEdit;
 use crate::ui::menu;
 use crate::ui::panel::{self, PanelKind};
-use crate::ui::text_press::{Held, held, press};
+use crate::ui::text_press::{Held, held};
 use ambre_commands::Reach;
 use ambre_core::Weight;
 
@@ -50,7 +50,7 @@ impl Wired {
     /// Press the Bold button of the panel.
     fn press_bold(&mut self) {
         let model = self.rig.view.panel_model().expect("a selection");
-        let edit = model.text_look(press(&model, &BOLD));
+        let edit = model.text_switch(BOLD);
         self.rig.view.apply_panel_edit(edit);
         self.settle();
     }
@@ -88,6 +88,26 @@ fn bold_over_a_group_reaches_each_text_inside() {
     wired.rig.answer(ToileEvent::BoardChanged);
     wired.settle();
     assert_eq!(wired.bold(), Held::Nowhere, "one undo takes both back");
+}
+
+/// `TOILE-UI-608`: two presses on Bold before the board answers the first give
+/// back what was there, and a third turns it on.
+#[test]
+fn two_presses_before_an_answer_undo_each_other() {
+    let mut wired = a_group_of_notes();
+    let press = |wired: &mut Wired| {
+        let model = wired.rig.view.panel_model().expect("a selection");
+        wired.rig.view.apply_panel_edit(model.text_switch(BOLD));
+    };
+    press(&mut wired);
+    press(&mut wired);
+    wired.settle();
+    assert_eq!(wired.bold_notes(), [false; 2]);
+    for _ in 0..3 {
+        press(&mut wired);
+    }
+    wired.settle();
+    assert_eq!(wired.bold_notes(), [true; 2]);
 }
 
 /// `TOILE-UI-589`: one note in bold beside a plain one in a group reads mixed,

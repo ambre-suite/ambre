@@ -14,8 +14,11 @@ impl ToileView {
     /// list holds only what survived the cull, so a board of two hundred
     /// photographs transfers the ones on screen.
     pub(super) fn request_missing_media(&mut self) {
-        let wanted =
-            render::missing_media(&self.display.nodes, &self.images, &self.media_requested);
+        let wanted = super::super::sharp::missing_media(
+            &self.display.nodes,
+            &self.images,
+            &self.media_requested,
+        );
         // Mark the requests in flight only once they left: a dropped request
         // that stayed marked is a picture nothing ever asks for again
         // (`BUS-024`). A dropped one goes out again on the next frame.

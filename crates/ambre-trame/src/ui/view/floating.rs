@@ -7,8 +7,9 @@ use ambre_core::id::Floating;
 use ambre_core::{Commands, Flag as _, Flags, Point, Px, StaticKey, StepDirection, View};
 use ambre_draw::{Consumed, Vec2};
 
-use crate::message::{FloatingWrite, PictureTarget, StackEnd};
+use crate::message::{FloatingWrite, StackEnd};
 use crate::ui::floating::{FloatingDrag, Grip, PointedNews, ShapeKept, Side};
+use ambre_bus::PictureTarget;
 
 /// How far an arrow moves an object, and how far with Shift, on the sheet.
 const NUDGE: f64 = 1.0;

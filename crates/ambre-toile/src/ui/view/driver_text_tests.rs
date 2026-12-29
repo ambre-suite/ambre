@@ -380,6 +380,32 @@ fn a_control_dresses_the_letters_selected_under_edit() {
     assert_eq!(body.text(), "one two\nmilk");
 }
 
+/// `TOILE-UI-608`: under edit, two presses between two paints give back what
+/// was there: twice the button, then the chord and the button.
+#[test]
+fn two_presses_under_edit_undo_each_other() {
+    let bold = TextEdit::Weight(Weight::Bold);
+    let mut rig = editing_rig("one".into());
+    rig.key(Key::Char(KeyChar::A), ModifierKeys::PRIMARY);
+    rig.paint();
+    let button = |rig: &mut Rig| {
+        let edit = model(rig).text_switch(bold.clone());
+        rig.view.apply_panel_edit(edit);
+    };
+    let is_bold = |rig: &Rig| model(rig).base.font.weight.is_bold();
+    button(&mut rig);
+    button(&mut rig);
+    rig.paint();
+    assert!(!is_bold(&rig));
+    rig.key(Key::Char(KeyChar::B), ModifierKeys::PRIMARY);
+    button(&mut rig);
+    rig.paint();
+    assert!(!is_bold(&rig));
+    button(&mut rig);
+    rig.paint();
+    assert!(is_bold(&rig));
+}
+
 /// `TOILE-UI-514`: the place in height belongs to the element, so under edit
 /// it is one command on it, and the editor stays open.
 #[test]

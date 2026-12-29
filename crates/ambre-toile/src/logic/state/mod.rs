@@ -23,6 +23,11 @@ mod bodies;
 mod boolean;
 /// The maintenance of the derived caches: bounds, spatial index and layers.
 mod caches;
+/// One chart as a picture.
+mod chart_picture;
+pub use chart_picture::picture_stopped;
+/// The writes on a chart, and the one drawing its frames share.
+mod charts;
 /// The pictures of a copy, and of a paste on another board.
 mod clip_pictures;
 /// Copy, paste and duplicate.
@@ -82,6 +87,9 @@ mod presentation_parts;
 mod reactions;
 /// The remote apply paths and the persistence of the board.
 mod remote;
+/// The chart of the frozen board, for both schema belts.
+#[cfg(test)]
+mod schema_chart;
 /// The schema reading belt (`SCHEMA-017`), frozen per `SCHEMA_VERSION`.
 #[cfg(test)]
 #[path = "schema_reading_tests.rs"]

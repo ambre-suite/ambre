@@ -392,7 +392,7 @@ impl TrameView {
             &*self.clock,
             &mut self.draw_stats,
         );
-        self.state.lay_floating(font_cx);
+        self.state.lay_floating(font_cx, text_cache);
         renderer::draw_floating(surface, &self.state, self.theme, strip);
     }
 
@@ -526,6 +526,8 @@ impl TrameView {
     pub fn resize(&mut self, size: ambre_core::Size<ambre_core::Px<ambre_core::CanvasCss>>) {
         self.state
             .resize(size.width.surface_length(), size.height.surface_length());
+        // The host also calls here once a face arrives (`CHART-061`).
+        self.state.floating.forget_drawings();
         self.needs_full = true;
     }
 

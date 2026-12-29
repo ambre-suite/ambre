@@ -60,6 +60,9 @@ pub enum ToileExport {
     /// The Logic thread records the page, and the converter thread
     /// rasterizes it (`TOILE-IO-017`).
     Png(PngScope),
+    /// One chart alone, as a PNG (`CHART-048`). It writes nothing to the
+    /// board, so a reader may ask too (`CHART-049`).
+    Picture(ChartPicture),
     /// The native `.ambre` file (`ambre-spec-docfile.md`). It drops nothing:
     /// the payload **is** the document (`DOCFILE-001`). It is also plaintext,
     /// which the surface that offers it must say (`DOCFILE-009`). The Logic
@@ -75,6 +78,15 @@ pub enum ToileExport {
         /// nothing on this path can reach a session (`DOCFILE-014`).
         passphrase: ambre_core::Confidential<ambre_core::Passphrase>,
     },
+}
+
+/// One chart as a picture (`CHART-048`).
+#[derive(Clone, Debug)]
+pub struct ChartPicture {
+    pub chart: Id<Element>,
+    pub to: ambre_bus::PictureTarget,
+    /// The language of the words a chart adds to its values.
+    pub language: ambre_commands::Locale,
 }
 
 /// What a PNG export rasterizes (`toile-import-export`).
@@ -96,6 +108,7 @@ pub enum ToileConstruct {
     Group,
     Frame,
     Embed,
+    Chart,
     EmbeddedDocument,
     FreehandStroke,
     Connector,
@@ -152,6 +165,7 @@ impl ambre_commands::interop::ConstructWords for ToileConstruct {
             Self::Group => ambre_commands::words!("group"),
             Self::Frame => ambre_commands::words!("frame"),
             Self::Embed => ambre_commands::words!("embed"),
+            Self::Chart => ambre_commands::words!("chart"),
             Self::EmbeddedDocument => {
                 ambre_commands::words!("embedded document")
             }

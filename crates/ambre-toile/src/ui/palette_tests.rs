@@ -60,7 +60,7 @@ fn each_tool_names_the_command_that_arms_it() {
 /// is armed; Insert never does.
 #[test]
 fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_insert() {
-    use crate::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE, NEW_SLIDE};
+    use crate::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_CHART, INSERT_PICTURE, NEW_SLIDE};
     assert_eq!(
         CreationMenu::ALL,
         [
@@ -74,7 +74,13 @@ fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_ins
     assert_eq!(CreationMenu::of(TOOL_LASER), Some(CreationMenu::Draw));
     assert_eq!(
         CreationMenu::Insert.members(),
-        [NEW_SLIDE, INSERT_PICTURE, EMBED_WEB, EMBED_DOC]
+        [
+            NEW_SLIDE,
+            INSERT_CHART,
+            INSERT_PICTURE,
+            EMBED_WEB,
+            EMBED_DOC
+        ]
     );
     for id in [TOOL_SELECT, TOOL_DRAW, TOOL_STICKY, TOOL_COMMENT] {
         assert_eq!(CreationMenu::of(id), None, "{id:?} keeps its own button");

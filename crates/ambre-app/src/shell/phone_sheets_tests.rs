@@ -507,6 +507,7 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         lead: None,
     }));
     let model = RwSignal::new(Some(ambre_toile::ui::style::StyleModel {
+        chart: None,
         wire: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: ambre_toile::ui::style::MixedFlags::default(),

@@ -3,12 +3,13 @@
 
 use super::*;
 use crate::message::{FloatingBody, SeriesChange, SeriesShown};
-use crate::ui::chart_panel::{AxisFormat, ChartPanel, written};
+use crate::ui::chart_panel::ChartPanel;
 use crate::ui::commands as cmd;
 use ambre_chart::{
     AxisRole, AxisSetting, BarOrder, ChartKind, ChartSetting, MarkerDots, SeriesSetting, Smoothing,
     Stacking,
 };
+use ambre_chart_panel::{AxisFormat, ChartAct, written};
 use ambre_core::{Bounded, UnitFraction};
 
 impl Wired {
@@ -35,6 +36,7 @@ impl Wired {
 
 fn names(panel: &ChartPanel) -> Vec<String> {
     panel
+        .facts
         .shown()
         .map(|line| line.name.clone().into_string())
         .collect()
@@ -62,7 +64,9 @@ fn a_frame_with_no_change_publishes_no_chart() {
     let floating = &mut wired.rig.view.state.floating;
     assert_eq!(floating.take_news(), PanelNews::Waiting);
     assert_eq!(floating.take_news(), PanelNews::None);
-    wired.ask(Some(panel.set(vec![ChartSetting::Kind(ChartKind::Lines)])));
+    wired.ask(Some(
+        panel.act(ChartAct::Set(vec![ChartSetting::Kind(ChartKind::Lines)])),
+    ));
     let floating = &mut wired.rig.view.state.floating;
     assert_eq!(floating.take_news(), PanelNews::Waiting);
 }
@@ -79,22 +83,22 @@ fn each_setting_of_a_chart_goes_and_comes_back() {
         ChartSetting::Axis(AxisRole::Main, AxisSetting::Title(written("Units"))),
     ];
     let back = [
-        ChartSetting::Kind(panel.choices.look.kind),
-        ChartSetting::Stacking(panel.choices.look.stacking),
+        ChartSetting::Kind(panel.facts.choices.look.kind),
+        ChartSetting::Stacking(panel.facts.choices.look.stacking),
         ChartSetting::Title(written("  ")),
         ChartSetting::Axis(AxisRole::Main, AxisSetting::Title(None)),
     ];
     let mut now = panel.clone();
     for setting in there {
-        now = wired.ask(Some(now.set(vec![setting])));
+        now = wired.ask(Some(now.act(ChartAct::Set(vec![setting]))));
     }
-    assert_eq!(now.choices.look.kind, ChartKind::Lines);
-    assert_eq!(now.choices.look.title, written("Sales"));
-    assert_eq!(now.choices.look.main.title, written("Units"));
+    assert_eq!(now.facts.choices.look.kind, ChartKind::Lines);
+    assert_eq!(now.facts.choices.look.title, written("Sales"));
+    assert_eq!(now.facts.choices.look.main.title, written("Units"));
     for setting in back {
-        now = wired.ask(Some(now.set(vec![setting])));
+        now = wired.ask(Some(now.act(ChartAct::Set(vec![setting]))));
     }
-    assert_eq!(now.choices, panel.choices);
+    assert_eq!(now.facts.choices, panel.facts.choices);
 }
 
 /// `TRAME-UI-387`, `CHART-052`: horizontal bars start from the bottom, then
@@ -102,16 +106,18 @@ fn each_setting_of_a_chart_goes_and_comes_back() {
 #[test]
 fn the_bars_start_from_the_bottom_and_from_the_top_again() {
     let (mut wired, panel) = Wired::paneled();
-    let bars = wired.ask(Some(panel.set(vec![ChartSetting::Kind(ChartKind::Bars)])));
-    assert_eq!(bars.choices.look.order, BarOrder::FromTop);
-    let order = |order| Some(bars.set(vec![ChartSetting::Order(order)]));
+    let bars = wired.ask(Some(
+        panel.act(ChartAct::Set(vec![ChartSetting::Kind(ChartKind::Bars)])),
+    ));
+    assert_eq!(bars.facts.choices.look.order, BarOrder::FromTop);
+    let order = |order| Some(bars.act(ChartAct::Set(vec![ChartSetting::Order(order)])));
     let turned = wired.ask(order(BarOrder::FromFoot));
-    assert_eq!(turned.choices.look.order, BarOrder::FromFoot);
+    assert_eq!(turned.facts.choices.look.order, BarOrder::FromFoot);
     let undone = wired.ask(Some(TrameCommand::Undo));
-    assert_eq!(undone.choices, bars.choices);
+    assert_eq!(undone.facts.choices, bars.facts.choices);
     wired.ask(Some(TrameCommand::Redo));
     let back = wired.ask(order(BarOrder::FromTop));
-    assert_eq!(back.choices, bars.choices);
+    assert_eq!(back.facts.choices, bars.facts.choices);
 }
 
 /// `TRAME-UI-333`: the chart reads the cells the user types, and the lines
@@ -120,18 +126,22 @@ fn the_bars_start_from_the_bottom_and_from_the_top_again() {
 fn a_chart_reads_other_cells_and_keeps_the_look_of_its_series() {
     let (mut wired, panel) = Wired::paneled();
     let panel = wired.ask(panel.over(rect(0, 0, 2, 1)));
-    let last = panel.shown().last().expect("a series").id.clone();
+    let last = panel.facts.shown().last().expect("a series").id.clone();
     let red = SeriesChange::Look(SeriesSetting::Colour(Some(ambre_core::Rgb::from_bits(
         0xff_0000,
     ))));
     let panel = wired.ask(Some(panel.change(&last, red)));
-    let count = panel.shown().count();
+    let count = panel.facts.shown().count();
     let wider = wired.ask(panel.over(rect(0, 0, 2, 2)));
-    assert_eq!(wider.shown().count(), count + 1);
-    let kept = wider.shown().find(|line| line.id == last).expect("kept");
+    assert_eq!(wider.facts.shown().count(), count + 1);
+    let kept = wider
+        .facts
+        .shown()
+        .find(|line| line.id == last)
+        .expect("kept");
     assert!(kept.look.colour.is_some());
     let narrow = wired.ask(wider.over(rect(0, 0, 2, 1)));
-    assert_eq!(narrow.shown().count(), count);
+    assert_eq!(narrow.facts.shown().count(), count);
 }
 
 /// `TRAME-UI-333`: rows and columns change hands, and come back.
@@ -195,22 +205,25 @@ fn a_series_goes_up_leaves_and_comes_back() {
     });
     let panel = wired.panel();
     let before = names(&panel);
-    let last = panel.shown().last().expect("a series").id.clone();
-    let first = panel.shown().next().expect("a series").id.clone();
-    assert!(panel.raised(&first).is_none(), "the first one stays first");
-    let panel = wired.ask(panel.raised(&last));
+    let last = panel.facts.shown().last().expect("a series").id.clone();
+    let first = panel.facts.shown().next().expect("a series").id.clone();
+    assert!(
+        panel.facts.raised(&first).is_none(),
+        "the first one stays first"
+    );
+    let panel = wired.ask(panel.facts.raised(&last).map(|act| panel.act(act)));
     let mut raised = before.clone();
     let end = raised.len();
     raised.swap(end - 1, end - 2);
     assert_eq!(names(&panel), raised);
     let panel = wired.ask(panel.without(&last));
-    assert_eq!(panel.shown().count(), end - 1);
+    assert_eq!(panel.facts.shown().count(), end - 1);
     let hidden = |line: &&crate::message::SeriesView| line.shown == SeriesShown::Hidden;
-    assert_eq!(panel.series.iter().filter(hidden).count(), 1);
+    assert_eq!(panel.facts.series.iter().filter(hidden).count(), 1);
     let panel = wired.ask(panel.with_one_more());
     assert_eq!(names(&panel), raised, "it comes back where it stood");
     let panel = wired.ask(panel.with_one_more());
-    assert_eq!(panel.shown().count(), end + 1, "then the next line");
+    assert_eq!(panel.facts.shown().count(), end + 1, "then the next line");
 }
 
 /// `TRAME-UI-321`: the last series of a chart stays.
@@ -218,13 +231,13 @@ fn a_series_goes_up_leaves_and_comes_back() {
 fn the_last_series_of_a_chart_stays() {
     let (mut wired, mut panel) = Wired::paneled();
     loop {
-        let first = panel.shown().next().expect("a series").id.clone();
+        let first = panel.facts.shown().next().expect("a series").id.clone();
         let Some(command) = panel.without(&first) else {
             break;
         };
         panel = wired.ask(Some(command));
     }
-    assert_eq!(panel.shown().count(), 1);
+    assert_eq!(panel.facts.shown().count(), 1);
 }
 
 /// `TRAME-UI-332`: markers and curves go to each series in one undo step.
@@ -233,17 +246,23 @@ fn markers_and_curves_go_to_each_series_at_once() {
     let (mut wired, panel) = Wired::paneled();
     let panel = wired.ask(panel.over(rect(0, 0, 2, 3)));
     let plain = panel.clone();
-    let dots = SeriesSetting::Markers(match plain.markers() {
+    let dots = SeriesSetting::Markers(match plain.facts.markers() {
         MarkerDots::Shown => MarkerDots::Hidden,
         MarkerDots::Hidden => MarkerDots::Shown,
     });
-    let panel = wired.ask(panel.change_every(dots));
-    assert_ne!(panel.markers(), plain.markers());
-    let panel = wired.ask(panel.change_every(SeriesSetting::Smoothing(Smoothing::Smooth)));
-    assert_eq!(panel.smoothing(), Smoothing::Smooth);
+    let panel = wired.ask(panel.facts.change_every(dots).map(|act| panel.act(act)));
+    assert_ne!(panel.facts.markers(), plain.facts.markers());
+    let panel = wired.ask(
+        panel
+            .facts
+            .change_every(SeriesSetting::Smoothing(Smoothing::Smooth))
+            .map(|act| panel.act(act)),
+    );
+    assert_eq!(panel.facts.smoothing(), Smoothing::Smooth);
     assert!(wired.send(TrameCommand::Undo));
     let looks = |panel: &ChartPanel| -> Vec<_> {
         panel
+            .facts
             .series
             .iter()
             .map(|line| line.look.smoothing)
@@ -252,15 +271,20 @@ fn markers_and_curves_go_to_each_series_at_once() {
     assert_eq!(looks(&wired.panel()), looks(&plain), "one step for all");
 }
 
-/// `TRAME-UI-320`: a format of the panel is stored as its code, and the
+/// `CHART-063`: a format of the panel is stored as its code, and the
 /// panel knows it again.
 #[test]
 fn a_format_of_the_panel_reads_back() {
     let (mut wired, mut panel) = Wired::paneled();
-    assert_eq!(panel.format(AxisRole::Main), Some(AxisFormat::Automatic));
+    assert_eq!(
+        panel.facts.format(AxisRole::Main),
+        Some(AxisFormat::Automatic)
+    );
     for format in AxisFormat::ALL.into_iter().rev() {
-        panel = wired.ask(Some(panel.set_format(AxisRole::Main, format)));
-        assert_eq!(panel.format(AxisRole::Main), Some(format));
+        panel = wired.ask(Some(
+            panel.act(panel.facts.set_format(AxisRole::Main, format)),
+        ));
+        assert_eq!(panel.facts.format(AxisRole::Main), Some(format));
     }
 }
 
@@ -271,9 +295,9 @@ fn the_gap_goes_from_none_to_its_most() {
     let widest = Bounded::<ambre_chart::BarGap>::MAX.get();
     for (place, gap) in [(1.0, widest), (0.0, 0), (0.5, widest / 2)] {
         let place = Bounded::<UnitFraction>::new(place).expect("a fraction");
-        panel = wired.ask(Some(panel.set_gap(place)));
-        assert_eq!(panel.choices.look.gap.get(), gap);
-        let shown = panel.gap_place().expect("a place").get();
+        panel = wired.ask(Some(panel.act(panel.facts.set_gap(place))));
+        assert_eq!(panel.facts.choices.look.gap.get(), gap);
+        let shown = panel.facts.gap_place().expect("a place").get();
         assert!((shown - place.get()).abs() < 0.01, "the thumb stays put");
     }
 }
@@ -283,10 +307,11 @@ fn the_gap_goes_from_none_to_its_most() {
 #[test]
 fn a_description_replaces_the_built_one() {
     let (mut wired, panel) = Wired::paneled();
-    assert!(!panel.built.is_empty());
-    let said = wired.ask(Some(panel.describe(" Sales fell ")));
-    assert_eq!(said.description, "Sales fell");
-    assert_eq!(wired.ask(Some(said.describe(" "))).description, "");
+    assert!(!panel.facts.built.is_empty());
+    let said = wired.ask(Some(panel.act(ChartAct::Describe("Sales fell".to_owned()))));
+    assert_eq!(said.facts.description, "Sales fell");
+    let again = wired.ask(Some(said.act(ChartAct::Describe(String::new()))));
+    assert_eq!(again.facts.description, "");
 }
 
 /// `CHART-014`: the panel names the first cell that is a missing point.
@@ -301,36 +326,36 @@ fn the_panel_names_the_cell_that_holds_no_number() {
     assert!(words.contains("B3"), "{words}");
 }
 
-/// `TRAME-UI-357`: over several series, the panel names the one a pie draws,
+/// `CHART-064`: over several series, the panel names the one a pie draws,
 /// and the rings of a doughnut in their order. Over one, it has no more to say.
 #[test]
 fn the_panel_names_the_series_of_a_round_chart() {
     let (mut wired, panel) = Wired::paneled();
-    assert_eq!(panel.notes(), Vec::<String>::new());
+    assert_eq!(panel.facts.notes(), Vec::<String>::new());
     let kind = |kind| vec![ChartSetting::Kind(kind)];
-    let round = wired.ask(Some(panel.set(kind(ChartKind::Doughnut))));
+    let round = wired.ask(Some(panel.act(ChartAct::Set(kind(ChartKind::Doughnut)))));
     let all = names(&round).join(", ");
     assert_eq!(
-        round.notes(),
+        round.facts.notes(),
         [format!("One ring per series, from the inside: {all}.")]
     );
-    wired.ask(Some(panel.set(kind(ChartKind::Pie))));
+    wired.ask(Some(panel.act(ChartAct::Set(kind(ChartKind::Pie)))));
     let mut left = names(&wired.panel());
     while left.len() > 1 {
         let round = wired.panel();
         assert_eq!(
-            round.notes(),
+            round.facts.notes(),
             [format!("A pie draws one series: {}.", left[0])]
         );
-        let line = round.shown().next().expect("a series").id.clone();
+        let line = round.facts.shown().next().expect("a series").id.clone();
         let out = SeriesChange::Shown(SeriesShown::Hidden);
         wired.ask(Some(round.change(&line, out)));
         left.remove(0);
     }
-    assert_eq!(wired.panel().notes(), Vec::<String>::new());
+    assert_eq!(wired.panel().facts.notes(), Vec::<String>::new());
 }
 
-/// `TRAME-UI-358`: the panel says that slices are pooled, and that bars are
+/// `CHART-065`: the panel says that slices are pooled, and that bars are
 /// left out.
 #[test]
 fn the_panel_says_what_the_drawing_leaves_out() {
@@ -341,7 +366,11 @@ fn the_panel_says_what_the_drawing_leaves_out() {
         (Crowding::Bars, "Too many bars"),
         (Crowding::Slices { share }, "Others"),
     ] {
-        panel.crowding = Some(crowding);
-        assert!(panel.notes()[0].contains(word), "{:?}", panel.notes());
+        panel.facts.crowding = Some(crowding);
+        assert!(
+            panel.facts.notes()[0].contains(word),
+            "{:?}",
+            panel.facts.notes()
+        );
     }
 }

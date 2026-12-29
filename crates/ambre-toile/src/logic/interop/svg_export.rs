@@ -102,6 +102,7 @@ const fn kind_construct(kind: ElementKind) -> ToileConstruct {
         ElementKind::Group => ToileConstruct::Group,
         ElementKind::Frame => ToileConstruct::Frame,
         ElementKind::Embed => ToileConstruct::Embed,
+        ElementKind::Chart => ToileConstruct::Chart,
         ElementKind::DocEmbed => ToileConstruct::EmbeddedDocument,
         ElementKind::Drawing => ToileConstruct::FreehandStroke,
         ElementKind::Image => ToileConstruct::Picture,

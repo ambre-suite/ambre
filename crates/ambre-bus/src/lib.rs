@@ -100,7 +100,7 @@ pub use app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use call::{CallMembers, CallSignal, PageDescription};
 pub use clipboard::{
     ClipToken, ClipboardBlob, CopyOutcome, CopyRequest, CopyTicket, CopyTurn, KeptCopy,
-    PasteIntake, PasteSource, PictureStep,
+    PasteIntake, PasteSource, PictureStep, PictureTarget,
 };
 pub use command::{CataloguedName, SyncCommand};
 pub use content::{Embed, Mutation, Traffic};

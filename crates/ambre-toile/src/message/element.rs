@@ -18,6 +18,8 @@ pub enum ElementKind {
     Drawing,
     Embed,
     DocEmbed,
+    /// A chart that draws values of its own (`ambre-spec-charts.md`).
+    Chart,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -87,6 +89,7 @@ impl ElementKind {
             ElementKind::Drawing => "drawing",
             ElementKind::Embed => "embed",
             ElementKind::DocEmbed => "doc_embed",
+            ElementKind::Chart => "chart",
         }
     }
 }

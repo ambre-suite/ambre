@@ -1,12 +1,13 @@
 //! The bar above the selected chart, wasm-only (`TRAME-UI-376`): the format
 //! bar every application shares, with the kinds, the picture and the delete.
 
+use ambre_chart_panel::view::kind_picker;
 use ambre_chrome::{FORMAT_BAR_LIFT, FormatBar};
 use ambre_core::{Commands, Css, Point, Px, StaticKey};
 use leptos::prelude::*;
 
 use super::DataSignals;
-use super::chart_panel::{Wires, kind_picker};
+use super::chart_panel::Over;
 use super::range_bar::{canvas_sides, command_button, held};
 use crate::message::TrameCommand;
 use crate::ui::commands::{COPY_CHART_PICTURE, DELETE_CHART};
@@ -26,11 +27,7 @@ pub fn ChartBar(
     /// The shared command sink.
     on_command: Callback<StaticKey<Commands>>,
 ) -> impl IntoView {
-    let wires = Wires {
-        chart: data.chart,
-        theme,
-        on_data,
-    };
+    let wires = Over::new(data.chart, theme, on_data).wires;
     let at = Memo::new(move |_| {
         let bar = anchor.get()?;
         let edge = super::handler::client_anchor(Some(bar.at));

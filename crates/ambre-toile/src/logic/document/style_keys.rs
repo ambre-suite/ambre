@@ -131,6 +131,12 @@ impl Styled for ElementKey {
                 }
                 look.font.size = FontSizeChoice::AUTO;
             }
+            // The ground under a chart is the board, until the user paints one.
+            (Some("chart"), _) => {
+                look.fill = None;
+                look.stroke = None;
+                look.stroke_w = Px::<StoredBoard>::ZERO;
+            }
             _ => {}
         }
         look

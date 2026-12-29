@@ -416,6 +416,10 @@ fn a_locked_group_holds_each_member_it_has() {
             ids: named(&[&note]),
             edit: crate::message::TextEdit::Slant(ambre_core::Slant::Italic),
         },
+        ToileCommand::SwitchText {
+            ids: named(&[&note]),
+            edit: crate::message::TextEdit::Weight(ambre_core::Weight::Bold),
+        },
         ToileCommand::SetText {
             id: note.clone(),
             base: String::new().into(),

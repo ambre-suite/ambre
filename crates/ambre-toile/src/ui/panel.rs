@@ -16,9 +16,16 @@ use ambre_core::id::{Element, Id};
 use ambre_core::{Count, PanelSections, Properties, Radians, StaticKey};
 
 use crate::message::{
-    ElementKind, Elements, FlowShape, LayoutEdit, LookEdit, PlaceField, ShapeKind, TextEdit,
+    ChartWrite, ElementKind, Elements, FlowShape, LayoutEdit, LookEdit, PlaceField, ShapeKind,
+    TextEdit,
 };
 
+use super::chart_panel::{
+    CHART_AXES, CHART_AXIS, CHART_AXIS_FORMAT, CHART_DAYS, CHART_DESCRIPTION, CHART_EMPTY,
+    CHART_GAP, CHART_GRID, CHART_KIND, CHART_LABELS, CHART_LEGEND, CHART_MARKERS, CHART_ORDER,
+    CHART_SECTIONS, CHART_SERIES, CHART_SMOOTH, CHART_STACKING, CHART_SWITCH, CHART_TABLE,
+    CHART_TITLE,
+};
 use super::menu;
 use super::style::{StyleModel, Styled};
 
@@ -187,6 +194,24 @@ properties! {
     ROTATION: ROTATION, words!("Rotation");
     CORNERS: CORNERS, words!("Corners");
     BACKGROUND: BACKGROUND, words!("Background");
+    CHART_KIND: CHART_KIND, words!("Kind");
+    CHART_STACKING: CHART_STACKING, words!("Series");
+    CHART_TABLE: CHART_TABLE, words!("Values");
+    CHART_SWITCH: CHART_SWITCH, words!("Switch rows and columns");
+    CHART_SERIES: CHART_SERIES, words!("Series of the chart");
+    CHART_EMPTY: CHART_EMPTY, words!("Empty cells");
+    CHART_TITLE: CHART_TITLE, words!("Title");
+    CHART_LEGEND: CHART_LEGEND, words!("Legend");
+    CHART_LABELS: CHART_LABELS, words!("Labels");
+    CHART_GAP: CHART_GAP, words!("Bar gap");
+    CHART_MARKERS: CHART_MARKERS, words!("Markers");
+    CHART_SMOOTH: CHART_SMOOTH, words!("Smoothed line");
+    CHART_AXIS: CHART_AXIS, words!("Axis");
+    CHART_AXIS_FORMAT: CHART_AXIS_FORMAT, words!("Format of the axis");
+    CHART_GRID: CHART_GRID, words!("Grid lines");
+    CHART_DAYS: CHART_DAYS, words!("True intervals");
+    CHART_ORDER: CHART_ORDER, words!("Bars from");
+    CHART_DESCRIPTION: CHART_DESCRIPTION, words!("Description");
 }
 
 /// The box and the rotation of a lone selected shape, as the board stores
@@ -215,11 +240,16 @@ pub enum PanelEdit {
     /// One change of the look of the letters under edit or of the whole texts
     /// selected (`TOILE-UI-514`).
     Text(Styled, TextEdit),
+    /// A press on the switch of a look of the same letters. Who holds them
+    /// decides whether it goes on or off (`TOILE-UI-608`).
+    Switch(Styled, TextEdit),
     /// One field of the place of the shape the panel shows (`CHROME-248`).
     Place(Id<Element>, PlaceField),
     /// One field of the layout rule of the frame the panel shows
     /// (`TOILE-UI-572`).
     Layout(Id<Element>, LayoutEdit),
+    /// One write on the chart the panel shows (`TOILE-UI-609`).
+    Chart(Id<Element>, ChartWrite),
 }
 
 /// The title of a property no table describes.
@@ -291,6 +321,7 @@ pub fn kind_name(kind: ElementKind) -> &'static str {
         ElementKind::Group => tr!("Group"),
         ElementKind::Drawing => tr!("Drawing"),
         ElementKind::Embed => tr!("Web page"),
+        ElementKind::Chart => tr!("Chart"),
         ElementKind::DocEmbed => tr!("Document"),
     }
 }
@@ -411,7 +442,9 @@ impl PanelKind {
 
     /// The sections the panel shows for the selection `model` describes. A
     /// lone frame shows its speaker notes first (`TOILE-UI-491`), then its
-    /// layout unless a lock holds it, then the sections of its kind.
+    /// layout unless a lock holds it, then the sections of its kind. A lone
+    /// chart shows its own first (`TOILE-UI-609`), with no axes for a round
+    /// one.
     #[must_use]
     pub fn sections_for(model: Option<&StyleModel>) -> Vec<StaticKey<PanelSections>> {
         let lone_frame = model
@@ -419,9 +452,15 @@ impl PanelKind {
             .is_some_and(|lone| lone.kind == ElementKind::Frame);
         let notes = lone_frame.then_some(NOTES);
         let laid = model.is_some_and(|m| m.layout.is_some());
+        let chart = model.and_then(|m| m.chart.as_ref());
+        let axes = chart.is_some_and(|chart| chart.parts().has_axes());
+        let charted = CHART_SECTIONS
+            .into_iter()
+            .filter(|key| chart.is_some() && (axes || *key != CHART_AXES));
         notes
             .into_iter()
             .chain(laid.then_some(LAYOUT_RULE))
+            .chain(charted)
             .chain(Self::of(model).sections().iter().copied())
             // A frame alone, a picture or a line holds no text (`TOILE-UI-590`).
             .filter(|&key| key != TEXT || model.is_some_and(|m| m.text.is_some()))

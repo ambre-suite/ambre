@@ -1,5 +1,6 @@
 //! Where the objects stand on the grid, and what a pointer meets.
 
+use ambre_canvas::TextCache;
 use ambre_core::id::{Floating, Id};
 use ambre_core::index::Len;
 use ambre_core::{Doc, Point, Px, Size, Surface, View};
@@ -120,7 +121,7 @@ impl TrameUiState {
     }
 
     /// Draw each object the grid shows, unless it is drawn already.
-    pub(crate) fn lay_floating(&mut self, font_cx: &mut FontContext) {
+    pub(crate) fn lay_floating(&mut self, font_cx: &mut FontContext, text_cache: &mut TextCache) {
         let shown: Vec<(Id<Floating>, Size<Px<Doc>>)> = self
             .floating
             .all()
@@ -132,7 +133,7 @@ impl TrameUiState {
             })
             .collect();
         for (id, size) in shown {
-            self.floating.lay(&id, size, font_cx);
+            self.floating.lay(&id, size, font_cx, text_cache);
         }
     }
 

@@ -17,8 +17,14 @@
 pub mod a11y;
 /// The selection of an arrow, which is no element.
 pub mod arrow;
+/// The entries of the floating bar, as plain values.
+pub mod bar_entries;
 /// The changes a burst of the style panel holds back.
 pub mod burst_form_state;
+/// The chart the panel shows, and the write each press makes.
+pub mod chart_panel;
+/// The form state of the table of values of a chart.
+pub mod chart_table_form_state;
 /// The three ways to make one shape of several.
 pub mod combine;
 /// The command registry: one command per affordance.

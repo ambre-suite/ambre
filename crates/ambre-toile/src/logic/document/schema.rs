@@ -31,7 +31,7 @@ use ambre_core::schema::{
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(5);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(6);
 
 /// Write the current version into a board's `meta` register.
 ///
@@ -73,6 +73,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(4),
         to: Version::new(5),
         apply: flow_shapes_v5,
+    },
+    SchemaMigration {
+        from: Version::new(5),
+        to: Version::new(6),
+        apply: charts_v6,
     },
 ];
 
@@ -126,6 +131,19 @@ fn body_looks_v4(doc: &LoroDoc) -> Result<(), String> {
 /// board holds none of the four tags, and no message of it states a time of
 /// correction, so each reads as never corrected.
 fn flow_shapes_v5(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 5 to 6: an element may be a chart, with a table of its own values
+/// (`TOILE-386`).
+///
+/// The step rewrites nothing but the register: a version-5 board holds no
+/// chart. A client at version 5 refuses the board whole. It would draw a
+/// chart as a rectangle, and a copy of one would lose its values
+/// (`SCHEMA-008`).
+fn charts_v6(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

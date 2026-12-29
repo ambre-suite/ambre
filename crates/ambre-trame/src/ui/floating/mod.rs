@@ -17,8 +17,7 @@ pub(crate) use tip::{Pointed, PointedNews};
 
 /// What a screen reader says of an object.
 mod spoken;
-pub(crate) use spoken::built;
-pub use spoken::{kind_name, spoken};
+pub use spoken::spoken;
 
 /// The unit tests of the gestures.
 #[cfg(test)]
