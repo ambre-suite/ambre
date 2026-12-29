@@ -723,6 +723,19 @@ impl Switchboard {
                     });
                 }
             }
+            // This build shows nothing of the document, so its page says so in
+            // place of the content, until it opens again (`CHROME-753`).
+            UiEvent::DocumentRefused {
+                document_id,
+                refusal,
+            } if shown.current == Some(*document_id) => {
+                effects.push(Effect::Status(ChromeStatus {
+                    // Nothing of it will ever be shown.
+                    hydrating: Hydration::Idle,
+                    refused: Some(*refusal),
+                    ..shown.status
+                }));
+            }
             // The page of a document in the trash says so in place of the
             // content, until a restore opens it again (`CHROME-662`).
             UiEvent::DocumentTrash { document_id, state }
@@ -736,6 +749,7 @@ impl Switchboard {
                         Hydration::Idle
                     },
                     gone: (!restored).then_some(*state),
+                    refused: shown.status.refused.filter(|_| !restored),
                     ..shown.status
                 }));
             }

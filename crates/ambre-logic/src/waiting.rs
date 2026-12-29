@@ -79,6 +79,33 @@ impl Waiting {
         self.reported = true;
         true
     }
+
+    /// Who wrote what the waiting deltas lack. A session that lost a delta
+    /// signed another one of them. A scaffolding or a migration of a newer
+    /// build is under a PeerID that signed none (`SCHEMA-020`).
+    pub(crate) fn lacks(&self) -> Lacks {
+        let signed = |peer| {
+            self.deps.values().any(|held| {
+                LoroDoc::decode_import_blob_meta(held.payload.as_bytes(), false)
+                    .is_ok_and(|meta| meta.partial_end_vv.contains_key(&peer))
+            })
+        };
+        let mut missing = self.deps.values().flat_map(|held| &held.missing);
+        if missing.any(|id| !signed(id.peer)) {
+            Lacks::NewerBuild
+        } else {
+            Lacks::Delta
+        }
+    }
+}
+
+/// What the deltas that wait for good lack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Lacks {
+    /// What a newer build writes as it opens or migrates a document.
+    NewerBuild,
+    /// A delta of a session, which was lost.
+    Delta,
 }
 
 /// The dependencies of a delta the document does not hold.

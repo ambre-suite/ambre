@@ -198,28 +198,6 @@ impl DocState {
         }
     }
 
-    /// The refusal, as the display event the owning application surfaces
-    /// (`SCHEMA-008`). The gate is shared; the wording and the toast are the
-    /// app's, so the event is minted here rather than in the dispatcher.
-    pub(super) fn refusal_event(&self, error: &SchemaError) -> AppEvent {
-        tracing::warn!("Logic: the schema gate refused a document: {error}");
-        match self {
-            DocState::Trame(_) => {
-                AppEvent::Trame(ambre_trame::message::TrameEvent::DocumentRefused {
-                    refusal: error.refusal(),
-                })
-            }
-            DocState::Toile(_) => AppEvent::Toile(
-                ambre_toile::message::ToileEvent::DocumentRefused(error.refusal()),
-            ),
-            DocState::Prose(_) => {
-                AppEvent::Prose(ambre_prose::message::ProseEvent::DocumentRefused {
-                    refusal: error.refusal(),
-                })
-            }
-        }
-    }
-
     /// The whole document as a native `.ambre` file, as the display event the
     /// owning application surfaces (`DOCFILE-001`, `DOCFILE-007`).
     ///

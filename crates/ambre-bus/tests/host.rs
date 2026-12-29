@@ -1052,7 +1052,7 @@ fn every_error_of_the_bus_is_a_closed_set() {
     closed(ambre_bus::sync_warning::SyncWarningCode::KeyNotHeld);
     closed(ambre_core::ConverterRefusal::DigestMismatch);
     closed(ambre_bus::FatalCause::DoorbellTaken);
-    closed(ambre_core::SchemaRefusal::VersionUnreadable);
+    closed(ambre_core::SchemaRefusal::Unreadable);
     closed(ambre_bus::interop::InteropError::Stopped(
         ambre_core::StopCause::UploadFailed(ambre_bus::ApiFailure::NoAnswer),
     ));

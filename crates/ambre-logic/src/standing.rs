@@ -10,6 +10,8 @@
 // ============================================================================
 
 use super::*;
+use crate::waiting::Lacks;
+use ambre_core::SchemaRefusal;
 
 /// Whether this build reads an open document.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -19,7 +21,7 @@ pub(crate) enum Standing {
     Readable,
     /// It refused the copy of the device. The relay may still serve one it
     /// reads (`RESID-012`).
-    CopyRefused,
+    CopyRefused(SchemaRefusal),
     /// It does not, until the document reopens.
     Sealed,
 }
@@ -43,7 +45,7 @@ impl LiveDoc {
     pub(crate) fn edits(&self) -> Edits {
         match self.standing {
             Standing::Readable if self.role.can_write_document() => Edits::Taken,
-            Standing::Readable | Standing::CopyRefused | Standing::Sealed => Edits::Refused,
+            Standing::Readable | Standing::CopyRefused(_) | Standing::Sealed => Edits::Refused,
         }
     }
 
@@ -52,7 +54,7 @@ impl LiveDoc {
     pub(crate) fn told_role(&self) -> Role {
         match self.standing {
             Standing::Readable => self.role,
-            Standing::CopyRefused | Standing::Sealed => Role::Viewer,
+            Standing::CopyRefused(_) | Standing::Sealed => Role::Viewer,
         }
     }
 
@@ -84,17 +86,17 @@ impl LogicState {
 
     /// The gate refused the copy of the device. What the relay sent already,
     /// or sends next, may be readable, so the document waits for it.
-    pub(crate) fn copy_refused(&mut self, document_id: Id<Document>) {
+    pub(crate) fn copy_refused(&mut self, document_id: Id<Document>, refusal: SchemaRefusal) {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
         if doc.standing != Standing::Readable || doc.served() == Served::Shown {
             return;
         }
-        doc.standing = Standing::CopyRefused;
+        doc.standing = Standing::CopyRefused(refusal);
         if doc.ready == Readiness::Ready {
             // The relay answered already, and it holds nothing.
-            self.seal(document_id);
+            self.seal(document_id, refusal);
         }
     }
 
@@ -104,18 +106,14 @@ impl LogicState {
         document_id: Id<Document>,
         error: &ambre_core::schema::SchemaError,
     ) {
-        let Some(doc) = self.docs.get(&document_id) else {
-            return;
-        };
-        let event = doc.state.refusal_event(error);
-        self.tell_view(document_id, UiEvent::Viewport { document_id, event });
-        self.seal(document_id);
+        tracing::warn!("Logic: doc {document_id} is refused as the relay serves it: {error}");
+        self.seal(document_id, error.refusal());
     }
 
     /// The document takes and gives nothing more until it reopens. What the
     /// user wrote while it was readable reaches the device first. It leaves for
     /// the relay at an open that reads the document (`AUTHOR-028`).
-    fn seal(&mut self, document_id: Id<Document>) {
+    fn seal(&mut self, document_id: Id<Document>, refusal: SchemaRefusal) {
         self.drop_sends(document_id);
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
@@ -129,10 +127,19 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
+        if doc.standing == Standing::Sealed {
+            return;
+        }
         doc.standing = Standing::Sealed;
         tracing::warn!("Logic: doc {document_id} is closed to edits: this build cannot read it");
-        if doc.ready == Readiness::Ready {
-            let role = doc.told_role();
+        let told = (doc.ready == Readiness::Ready).then(|| doc.told_role());
+        // The refusal goes first: the page then says it in place of the
+        // document, and the role that falls with it says nothing more.
+        self.send_to_ui(UiEvent::DocumentRefused {
+            document_id,
+            refusal,
+        });
+        if let Some(role) = told {
             self.send_to_ui(UiEvent::DocumentRole { document_id, role });
         }
     }
@@ -152,11 +159,17 @@ impl LogicState {
             {
                 // Nothing of this document reached the state, so none of what
                 // the pass owes is saved.
-                doc.standing = Standing::CopyRefused;
-                self.seal(document_id);
+                let refusal = match doc.waiting.lacks() {
+                    Lacks::NewerBuild => SchemaRefusal::Newer,
+                    Lacks::Delta => SchemaRefusal::Unreadable,
+                };
+                doc.standing = Standing::CopyRefused(refusal);
+                self.seal(document_id, refusal);
             }
-            Standing::CopyRefused if served == Served::Shown => doc.standing = Standing::Readable,
-            Standing::CopyRefused => self.seal(document_id),
+            Standing::CopyRefused(_) if served == Served::Shown => {
+                doc.standing = Standing::Readable;
+            }
+            Standing::CopyRefused(refusal) => self.seal(document_id, refusal),
             Standing::Readable | Standing::Sealed => {}
         }
     }
