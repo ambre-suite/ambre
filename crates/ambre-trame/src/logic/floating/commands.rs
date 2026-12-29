@@ -1,11 +1,11 @@
 //! What a user does to an object. Each command is one step of the history.
 
 use ambre_chart::ChartSetting;
-use ambre_core::id::{ChartLine, Floating, Id};
+use ambre_core::id::{ChartLine, Floating, Id, Sheet};
 use loro::{Container, LoroMap, LoroResult, ValueOrContainer};
 
 use super::place::sound_size;
-use super::record::{ChartRecord, FLOATING_MAX, FloatingRecord, LineRecord};
+use super::record::{Body, ChartRecord, FLOATING_MAX, FloatingRecord, LineRecord};
 use super::write::{
     put_description, put_order, put_register, put_series, put_setting, put_shown, put_source,
 };
@@ -14,7 +14,6 @@ use crate::logic::document::Uid;
 use crate::logic::document::schema::{Fields, FloatingKey, SheetRoot};
 use crate::logic::following::FollowingRange;
 use crate::logic::hash::HashMap;
-use crate::logic::unwritten::ids_exhausted;
 use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{
     CellRect, ChartSource, CornerTie, FloatingPlace, FloatingWrite, SeriesChange, StackEnd,
@@ -31,6 +30,14 @@ impl TrameState {
                     return TrameOutcome::display_only(Vec::new());
                 };
                 return self.add_floating(&record);
+            }
+            FloatingWrite::AddPictures { at, files } => {
+                let place = self.new_place(at);
+                return self.store_pictures(&place, files);
+            }
+            FloatingWrite::PastePicture { at, html } => {
+                let place = self.new_place(at);
+                return self.ask_pasted_picture(place, html);
             }
             FloatingWrite::Duplicate { id } => {
                 let Some(record) = self.copied(&id) else {
@@ -123,26 +130,42 @@ impl TrameState {
 
     /// Add `record` in front of every other object, under a fresh id.
     fn add_floating(&mut self, record: &FloatingRecord) -> TrameOutcome {
-        let held = self.sheet_map(SheetRoot::Floating, &self.active_sheet);
-        if held.len() >= FLOATING_MAX {
-            return TrameOutcome::display_only(vec![TrameEvent::Error {
-                refusal: TrameRefusal::TooManyFloating,
-            }]);
+        match self.put_new_floating(&self.active_sheet.clone(), record) {
+            Ok(()) => self.commit_floating(),
+            Err(refusal) => TrameOutcome::display_only(vec![TrameEvent::Error { refusal }]),
         }
-        let Some(uid) = self.mint_uid() else {
-            return TrameOutcome::display_only(vec![ids_exhausted()]);
-        };
+    }
+
+    /// Write `record` under a fresh id on `sheet`, uncommitted. The view
+    /// selects the last one written on the sheet it shows.
+    pub(super) fn put_new_floating(
+        &mut self,
+        sheet: &Id<Sheet>,
+        record: &FloatingRecord,
+    ) -> Result<(), TrameRefusal> {
+        let held = self.sheet_map(SheetRoot::Floating, sheet);
+        if held.len() >= FLOATING_MAX {
+            return Err(TrameRefusal::TooManyFloating);
+        }
+        let uid = self.mint_uid().ok_or(TrameRefusal::LineIdsExhausted)?;
         let id = Id::<Floating>::mint_from(uid.peer, uid.counter);
-        if let Err(e) = self.create_floating(&self.active_sheet, &id, record) {
+        if let Err(e) = self.create_floating(sheet, &id, record) {
             tracing::warn!("Trame: a new object of the sheet was refused: {e}");
         }
-        self.floating.made = Some(id);
-        self.commit_floating()
+        if *sheet == self.active_sheet {
+            self.floating.made = Some(id);
+        }
+        Ok(())
     }
 
     /// The place past every other object of the active sheet, at `end`.
     pub(super) fn stack_end(&self, end: StackEnd) -> f64 {
-        let held = self.floating_records(&self.active_sheet);
+        self.stack_end_of(&self.active_sheet, end)
+    }
+
+    /// The place past every other object of `sheet`, at `end`.
+    pub(super) fn stack_end_of(&self, sheet: &Id<Sheet>, end: StackEnd) -> f64 {
+        let held = self.floating_records(sheet);
         match end {
             StackEnd::Front => held.last().map_or(0.0, |(_, top)| top.stack + 1.0),
             StackEnd::Back => held.first().map_or(0.0, |(_, foot)| foot.stack - 1.0),
@@ -166,7 +189,7 @@ impl TrameState {
             tie: CornerTie::Moves,
             stack: self.stack_end(StackEnd::Front),
             description: String::new(),
-            chart: Some(Box::new(ChartRecord {
+            body: Body::Chart(Box::new(ChartRecord {
                 range: Some(FollowingRange::on(
                     &self.active_sheet,
                     source.range,
@@ -187,7 +210,9 @@ impl TrameState {
     fn copied(&self, id: &Id<Floating>) -> Option<FloatingRecord> {
         let held = self.floating_records(&self.active_sheet);
         let (_, mut record) = held.into_iter().find(|(held, _)| held == id)?;
-        record.chart.as_ref()?;
+        if matches!(record.body, Body::Later) {
+            return None;
+        }
         let place = self.beside(&self.floating_place(&record));
         record.corner = Some(self.corner_of(&place));
         record.stack = self.stack_end(StackEnd::Front);
@@ -233,7 +258,10 @@ impl TrameState {
     /// settings of a series stay with its line, so a line both ranges hold
     /// keeps its colour.
     fn put_chart_source(&self, id: &Id<Floating>, source: &ChartSource) -> LoroResult<()> {
-        let Some(mut chart) = self.record_of(id).and_then(|record| record.chart) else {
+        let Some(mut chart) = self
+            .record_of(id)
+            .and_then(|record| record.body.into_chart())
+        else {
             return Ok(());
         };
         let read = chart.range.as_ref().and_then(FollowingRange::sheet);

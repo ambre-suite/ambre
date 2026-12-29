@@ -3372,6 +3372,14 @@ fn each_command_keeps_the_rules_of_its_home() {
         INSERT_PIVOT,
         FILTER_VIEW_SAVE,
         FILTER_VIEW_LEAVE,
+        // It asks for a file, and the picture is written once it is stored
+        // (`TRAME-UI-403`). The others act on a selected picture, and
+        // `pictures_tests.rs` runs each of them (`TRAME-UI-411`).
+        INSERT_PICTURE,
+        PICTURE_FRONT,
+        PICTURE_BACK,
+        DUPLICATE_PICTURE,
+        DELETE_PICTURE,
     ];
     let mut writers = Vec::new();
     for command in crate::ui::commands::COMMANDS {

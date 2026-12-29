@@ -93,7 +93,7 @@ async fn a_chart_is_made_changed_and_deleted() {
                 .some(i => i.getAttribute('aria-label') === 'Cells');";
     page.browser.wait_for("the cells", gone, STEP).await;
     page.wait_announced("C4, 41").await;
-    page.command("Select the next chart").await;
+    page.command("Select the next chart or picture").await;
     page.browser
         .wait_for("the kind", &picked("Lines"), STEP)
         .await;
@@ -101,7 +101,7 @@ async fn a_chart_is_made_changed_and_deleted() {
     press(&page, &[DELETE]).await;
     page.browser.wait_for("the cells", gone, STEP).await;
     chord(&page, CONTROL, "z").await;
-    page.command("Select the next chart").await;
+    page.command("Select the next chart or picture").await;
     page.browser
         .wait_for("the kind", &picked("Lines"), STEP)
         .await;

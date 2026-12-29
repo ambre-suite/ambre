@@ -36,6 +36,11 @@ fn read(state: &mut TrameState, row: u32) -> String {
 }
 
 fn copy_of(source: &TrameState) -> TrameState {
+    copy_with(source, &Pictures::default())
+}
+
+/// The copy of `source`, each picture under the address `pictures` gives it.
+fn copy_with(source: &TrameState, pictures: &Pictures) -> TrameState {
     let copy = signed_in(3, CAROL, "Carol");
     let mut read = TrameState::new();
     read.import_snapshot(&source.export_snapshot())
@@ -47,7 +52,7 @@ fn copy_of(source: &TrameState) -> TrameState {
         FixedBytes::from_array([0; 16]),
     );
     read.clean_for_copy(signers);
-    read.write_copy(&copy.doc, CAROL)
+    read.write_copy(&copy.doc, CAROL, pictures)
         .expect("the copy is written");
     copy.doc.commit();
     // A client shows the copy as it opens it, from its snapshot.
@@ -130,4 +135,19 @@ fn what_was_deleted_is_not_copied() {
     assert!(!holds(&copy, b"SECRETWORD"));
     assert_eq!(read(&mut copy, 1), "21");
     assert_eq!(read(&mut copy, 2), "");
+}
+
+/// `TRAME-UI-407`: the key of a workbook makes the addresses of its files, so
+/// a copy shows each picture under the address its own key made.
+#[test]
+fn a_copy_names_its_own_picture_files() {
+    use crate::logic::floating::media::tests::{add_picture, address};
+
+    let mut source = signed_in(1, ALICE, "Alice");
+    add_picture(&mut source, 'a');
+    assert_eq!(source.picture_addresses(), [address('a')]);
+    let mut pictures = Pictures::default();
+    pictures.moved(address('a'), address('b'));
+    let copy = copy_with(&source, &pictures);
+    assert_eq!(copy.picture_addresses(), [address('b')]);
 }

@@ -1,5 +1,5 @@
-//! The panel over a selected chart in a real page: each control sends its
-//! command, from the press or the key a user makes. What a command does to
+//! The panel over a selected chart or picture in a real page. Each control
+//! sends its command, from the press or the key a user makes. What a command does to
 //! the document is a host test (`ui::view::view_tests::chart_panel`).
 #![cfg(target_arch = "wasm32")]
 #![expect(
@@ -18,7 +18,7 @@ use ambre_chart_panel::{ChartFacts, DayLabels};
 use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
-use ambre_core::{Count, Validated};
+use ambre_core::{Count, Doc, Px, Size, Validated};
 use ambre_trame::chrome::{self, StyleState};
 use ambre_trame::message::{
     CellPos, CellRect, ChartHeads, ChartSource, FloatingWrite, LineNames, SeriesChange, SeriesIn,
@@ -26,6 +26,7 @@ use ambre_trame::message::{
 };
 use ambre_trame::ui::chart_panel::ChartPanel;
 use ambre_trame::ui::panel;
+use ambre_trame::ui::picture_panel::{ObjectPanel, PICTURE_ACTS, PICTURE_BAR, PicturePanel};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
@@ -85,7 +86,22 @@ fn shown() -> ChartPanel {
     }
 }
 
-/// A mounted panel over a selected chart, and what its controls sent.
+/// `chart`, as the view publishes the selected one.
+fn chart(chart: ChartPanel) -> Option<ObjectPanel> {
+    Some(ObjectPanel::Chart(Box::new(chart)))
+}
+
+/// A selected picture of 300 by 200.
+fn picture(description: &str) -> ObjectPanel {
+    ObjectPanel::Picture(PicturePanel {
+        sheet: Id::from_text("s0".to_owned()),
+        id: Id::from_text("picture-1".to_owned()),
+        size: Size::new(Px::<Doc>::new(300.0), Px::<Doc>::new(200.4)),
+        description: description.to_owned(),
+    })
+}
+
+/// A mounted panel over a selected chart or picture, and what its controls sent.
 struct Page {
     owner: Owner,
     root: web_sys::Element,
@@ -96,10 +112,14 @@ struct Page {
 
 impl Page {
     async fn over(chart: Option<ChartPanel>) -> Self {
+        Self::showing(chart.map(|chart| ObjectPanel::Chart(Box::new(chart)))).await
+    }
+
+    async fn showing(object: Option<ObjectPanel>) -> Self {
         let owner = Owner::new();
         owner.set();
         let data = chrome::DataSignals::new();
-        data.chart.set(chart);
+        data.object.set(object);
         let sent = RwSignal::new(Vec::new());
         let ran = RwSignal::new(Vec::new());
         let doc = web_sys::window().unwrap().document().unwrap();
@@ -210,9 +230,10 @@ impl Page {
     }
 
     async fn edit(&self, edit: impl FnOnce(&mut ChartPanel)) {
-        self.data
-            .chart
-            .update(|chart| edit(chart.as_mut().expect("a chart")));
+        self.data.object.update(|object| match object {
+            Some(ObjectPanel::Chart(chart)) => edit(chart),
+            _ => panic!("a chart"),
+        });
         settle().await;
     }
 }
@@ -245,10 +266,10 @@ fn series(at: u32, change: SeriesChange) -> Vec<FloatingWrite> {
 async fn a_selected_chart_takes_the_panel_and_gives_it_back() {
     let page = Page::over(None).await;
     assert!(page.shows("B2") && !page.shows("Legend"));
-    page.data.chart.set(Some(shown()));
+    page.data.object.set(chart(shown()));
     settle().await;
     assert!(page.shows("Legend") && !page.shows("B2"));
-    page.data.chart.set(None);
+    page.data.object.set(None);
     settle().await;
     assert!(page.shows("B2") && !page.shows("Legend"));
 }
@@ -505,7 +526,9 @@ async fn the_panel_of_a_pie_says_what_it_draws() {
     let words = "A pie draws one series: Units.";
     assert!(!page.shows(words));
     chart.facts.choices.look.kind = ChartKind::Pie;
-    page.data.chart.set(Some(chart));
+    page.data
+        .object
+        .set(Some(ObjectPanel::Chart(Box::new(chart))));
     settle().await;
     assert!(page.shows(words));
 }
@@ -648,13 +671,13 @@ fn the_quick_sheet_of_a_chart_names_no_cell() {
         chrome::selection_held(lone, data),
         ambre_chrome::Selection::Empty
     );
-    data.chart.set(Some(shown()));
+    data.object.set(chart(shown()));
     assert_eq!(
         chrome::selection_held(lone, data),
         ambre_chrome::Selection::Held
     );
     assert_eq!(reaches(), ambre_trame::ui::chart_commands::CHART_BAR);
-    data.chart.set(None);
+    data.object.set(None);
     assert_eq!(reaches(), cells);
     owner.cleanup();
 }
@@ -669,4 +692,50 @@ async fn each_row_of_the_chart_menu_is_a_control_of_the_panel() {
         let row = ambre_chrome::commands::Reach::Command(id);
         assert!(markers.iter().any(|m| row.matches_marker(m)), "{id:?}");
     }
+}
+
+/// `TRAME-UI-412`: the panel of a picture shows its two sides, which nobody
+/// types, and writes its description. A new size keeps the field in place.
+#[wasm_bindgen_test]
+async fn the_panel_of_a_picture_writes_its_description() {
+    let page = Page::showing(Some(picture(""))).await;
+    let field = |name: &str| -> web_sys::HtmlInputElement { page.named(name).dyn_into().unwrap() };
+    let (width, height) = (field("Width"), field("Height"));
+    assert_eq!(
+        (width.value(), height.value()),
+        ("300 px".into(), "200 px".into())
+    );
+    assert!(width.read_only() && height.read_only());
+    let described = vec![FloatingWrite::Describe {
+        id: Id::from_text("picture-1".to_owned()),
+        text: "The front of the shop".to_owned(),
+    }];
+    let sent = page.write("Description", " The front of the shop ").await;
+    assert_eq!(sent, described);
+
+    let said = field("Description");
+    let ObjectPanel::Picture(mut wider) = picture("The front of the shop") else {
+        panic!("a picture");
+    };
+    wider.size.width = Px::<Doc>::new(420.0);
+    page.data.object.set(Some(ObjectPanel::Picture(wider)));
+    settle().await;
+    assert_eq!(width.value(), "420 px");
+    assert!(said.is_same_node(Some(&field("Description"))));
+    assert_eq!(said.value(), "The front of the shop");
+}
+
+/// `TRAME-UI-411`: each command of a picture is a button of its panel, so the
+/// foot of the menu says the truth. The quick sheet of a phone shows its bar.
+#[wasm_bindgen_test]
+async fn each_command_of_a_picture_is_a_control_of_its_panel() {
+    let page = Page::showing(Some(picture(""))).await;
+    let markers = ambre_chrome::reach_markers(&page.root);
+    for &id in PICTURE_ACTS {
+        let row = ambre_chrome::commands::Reach::Command(id);
+        assert!(markers.iter().any(|m| row.matches_marker(m)), "{id:?}");
+    }
+    let entries = chrome::quick_entries(StyleState::new(), page.data);
+    let reaches: Vec<_> = entries.get_untracked().iter().map(|e| e.reach).collect();
+    assert_eq!(reaches, PICTURE_BAR);
 }

@@ -210,6 +210,8 @@ pub struct TrameState {
     /// The PDF export between two slices, or `None` when none runs
     /// (`features/ambre-spec-trame-pdf-export.md section 3`).
     pub(super) print_job: Option<Box<print::PrintJob>>,
+    /// The PDF exports whose picture files came, in the order they came.
+    pub(super) prints: std::collections::VecDeque<(print::PrintAsk, floating::PrintedFiles)>,
     /// Whether a sweep of the hidden lines runs, one slice per pass
     /// (`TRAME-305`).
     pub(super) sweep: sweep::Sweeping,
@@ -224,6 +226,8 @@ pub struct TrameState {
     pub(super) owe_greeting: sweep::Greeting,
     /// What the view last heard of the objects of the active sheet.
     pub(super) floating: floating::ToldFloating,
+    /// The files and the samples of the pictures over the cells.
+    pub(super) pictures: floating::PictureFlow,
     /// The pivot tables, worked out on the document of now.
     pub(super) pivots: pivot::LivePivots,
     /// The block of the last cut, until its paste moves it (`TRAME-391`).
@@ -483,7 +487,9 @@ impl TrameState {
             write_warning: None,
             xlsx_job: None,
             file_jobs: interop::FileJobs::default(),
+            pictures: floating::PictureFlow::default(),
             print_job: None,
+            prints: std::collections::VecDeque::new(),
             sweep: sweep::Sweeping::Idle,
             sweep_record: HashMap::default(),
             live: HashSet::default(),

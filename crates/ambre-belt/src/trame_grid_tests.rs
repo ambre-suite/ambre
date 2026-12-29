@@ -1230,3 +1230,6 @@ async fn a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold() {
 
 #[path = "trame_charts_tests.rs"]
 mod charts;
+
+#[path = "trame_pictures_tests.rs"]
+mod pictures;

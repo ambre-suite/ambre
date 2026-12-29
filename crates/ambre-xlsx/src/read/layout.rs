@@ -9,6 +9,7 @@ use crate::XlsxError;
 use crate::cellref::{CellRef, Col, LAST_COL, LAST_ROW, Row};
 use crate::model::{ColumnWidth, FrozenPane, Link, Sheet};
 use crate::opc::{Package, PartName, RelTarget, Relationship};
+use crate::picture::CitedMedia;
 use crate::read::package::is_kind;
 use crate::read::sheet::SheetLink;
 use crate::report::{Occurrences, Outcome, Report, XlsxConstruct};
@@ -81,14 +82,15 @@ pub(super) fn read_col(
 }
 
 /// Read the notes of a sheet's comments part, and the addresses of its
-/// `links`, into `out`. Read the charts of its
-/// drawing and its pivot tables, and report the tables, which Trame drops.
+/// `links`, into `out`. Read the charts and the pictures of its drawing
+/// and its pivot tables, and report the tables, which Trame drops.
 /// Answers how many pivot tables use what Ambre lacks.
 pub(super) fn read_sheet_parts(
     package: &mut Package<'_>,
     sheet: &PartName,
     links: Vec<SheetLink>,
     palette: &Palette,
+    media: &mut CitedMedia,
     out: &mut Sheet,
     report: &mut Report,
 ) -> Result<Count<Occurrences>, XlsxError> {
@@ -101,7 +103,7 @@ pub(super) fn read_sheet_parts(
             continue;
         };
         if is_kind(&rel, "drawing") {
-            crate::drawing::read(package, part, palette, out_floating, report)?;
+            crate::drawing::read(package, part, palette, media, out_floating, report)?;
         } else if is_kind(&rel, "comments") {
             if let Some(data) = crate::read::package::part(package, part)? {
                 let read = crate::notes::read_notes(data.as_bytes())

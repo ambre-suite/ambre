@@ -6,19 +6,22 @@
 //! the relay (`ZK-001`).
 
 use super::cells::SheetLines;
+use super::floating::{BookExport, Export};
 use super::styles::StyleRecord;
-use super::xlsx::{SheetFile, failed};
+use super::xlsx::SheetFile;
 use super::xlsx_cells::{break_dangling, verbatim_formula};
 use super::*;
 use crate::logic::formula::text::CellText;
 use crate::logic::formula::types::FormulaError;
 use crate::message::{TrameConstruct, TrameReport};
 use ambre_bus::interop::{Direction, Outcome};
+use ambre_core::ContentHash;
 use ambre_core::Payload;
 use ambre_core::id::{Id, Sheet};
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{IdxVec, Len, Pos};
 use ambre_xlsx::book::{Book, BookCell, BookContent, BookSheet};
 use ambre_xlsx::model as xl;
+use ambre_xlsx::picture::MediaSlot;
 use ambre_xlsx::report::XlsxConstruct;
 
 /// The Excel value of an evaluated Trame value. A circular reference, which
@@ -75,49 +78,44 @@ struct ExportSheet<'a, 'l> {
 }
 
 impl TrameState {
-    /// The request that writes the workbook in `file` through the Office
-    /// module, the name the file leaves under, and the report the walk
-    /// counted. Every sheet leaves, hidden ones hidden. Each formula leaves in
-    /// its display form: each reference at its position, each sheet by its
-    /// name (`TRAME-IO-017`, `TRAME-IO-048`). A reference to a deleted line
-    /// or sheet leaves as `#REF!` (`TRAME-IO-018`). The export writes nothing
-    /// (`TRAME-IO-047`).
+    /// Owe the converter thread the write of the workbook in `file`, once the
+    /// files of its pictures came. The walk of the workbook runs now.
     ///
-    /// # Errors
-    ///
-    /// The answer of an export whose form does not encode.
-    pub(super) fn workbook_write_request(
-        &self,
-        file: SheetFile,
-    ) -> Result<
-        (
-            ambre_convert::Conversion,
-            ambre_client_core::ExportFilename,
-            TrameReport,
-        ),
-        TrameOutcome,
-    > {
+    /// Every sheet leaves, hidden ones hidden. Each formula leaves in its display
+    /// form: each reference at its position, each sheet by its name
+    /// (`TRAME-IO-017`, `TRAME-IO-048`). A reference to a deleted line or
+    /// sheet leaves as `#REF!` (`TRAME-IO-018`). The export writes nothing
+    /// (`TRAME-IO-047`). A form that does not encode fails.
+    pub(super) fn ask_workbook_write(&mut self, file: SheetFile) -> TrameOutcome {
         let mut report = TrameReport::new(Direction::Export, file.format());
-        let (workbook, title) = self.excel_workbook(&mut report);
+        let (book, title, media) = self.excel_workbook(&mut report);
         let filename = ambre_client_core::ExportFilename::from_title(
             title.as_ref().map_or("", SheetName::as_str),
             "workbook",
             file.extension(),
         );
-        match ambre_convert::encode_workbook(&workbook) {
-            Ok(bytes) => Ok((file.write(bytes), filename, report)),
-            Err(error) => Err(failed(
-                Direction::Export,
-                super::interop::converter_error(Direction::Export, &error),
-            )),
-        }
+        let export = BookExport {
+            book,
+            file,
+            filename,
+            report,
+        };
+        self.fetch_files(media, Export::Book(Box::new(export)))
     }
 
     /// Trame's form of the whole workbook, and the name of its first sheet,
     /// which titles the file. The module brings each name to Excel's rule
-    /// and orders the cells and the sizes. An untouched default sheet beside
+    /// and orders the cells and the sizes. The addresses name the file of each
+    /// picture, which the form does not hold yet. An untouched default sheet beside
     /// other sheets is left out.
-    pub(super) fn excel_workbook(&self, report: &mut TrameReport) -> (Book, Option<SheetName>) {
+    pub(super) fn excel_workbook(
+        &self,
+        report: &mut TrameReport,
+    ) -> (
+        Book,
+        Option<SheetName>,
+        IdxVec<MediaSlot, Validated<ContentHash>>,
+    ) {
         let names = self.sheet_names();
         let hidden = self.hidden_sheet_ids();
         let live: HashSet<Id<Sheet>> = self.all_sheet_ids().into_iter().collect();
@@ -125,7 +123,9 @@ impl TrameState {
         let mut book = Book {
             sheets: Vec::new(),
             styles: vec![Payload::new(Vec::new())],
+            media: ambre_core::index::IdxVec::new(),
         };
+        let mut media = IdxVec::new();
         let mut title = None;
         // The default sheet of a new workbook, left empty beside imported
         // ones, is no part of the user's work. Writing it would add a sheet
@@ -260,11 +260,11 @@ impl TrameState {
                 },
                 notes: self.excel_notes(&id, &index),
                 links: self.excel_links(&id, &index),
-                charts: self.exported_charts(&id, &index, &lines, report),
+                floating: self.exported_objects(&id, &index, &lines, &mut media, report),
                 pivots,
             });
         }
-        (book, title)
+        (book, title, media)
     }
 
     /// The data validations of `id` as Excel states them (`TRAME-IO-118`).

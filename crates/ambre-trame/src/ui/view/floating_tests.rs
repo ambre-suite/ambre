@@ -865,3 +865,6 @@ fn a_chart_asks_for_the_face_of_its_title() {
     assert!(drawn(&wired));
     assert_eq!(asked(&wired), once);
 }
+/// What a press, a key and a paste do to a picture over the cells.
+#[path = "pictures_tests.rs"]
+mod pictures;

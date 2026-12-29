@@ -30,8 +30,9 @@ pub struct TrameSignals {
     /// Where the range bar sits over a selection of two cells or more, in
     /// view pixels. `None` hides the bar (`CHROME-246`).
     pub range_bar: RwSignal<Option<crate::ui::panel::RangeBarAnchor>>,
-    /// The chart the user selected, which the context panel shows.
-    pub chart: RwSignal<Option<crate::ui::chart_panel::ChartPanel>>,
+    /// The chart or the picture the user selected, which the context panel
+    /// shows.
+    pub object: RwSignal<Option<crate::ui::picture_panel::ObjectPanel>>,
     /// The page setup and the frozen pane of the active sheet, which the
     /// context panel shows. `None` before the first sheet list.
     pub sheet_setup: RwSignal<Option<crate::ui::panel::ActiveSheet>>,
@@ -61,6 +62,8 @@ pub struct TrameSignals {
     pub find: ambre_chrome::FindPort,
     /// A command the view performs itself, set by the command handler.
     pub view_cmd: RwSignal<Option<ambre_core::StaticKey<ambre_core::Commands>>>,
+    /// The pictures the user dropped on the grid, which the view takes once.
+    pub dropped: RwSignal<Option<super::DroppedPictures>>,
     /// What the shell's floating surfaces cover, as each one measures
     /// itself. A zoom to the selection reads it (`ZOOM-011`).
     pub cover: RwSignal<ambre_client_core::cover::Cover>,

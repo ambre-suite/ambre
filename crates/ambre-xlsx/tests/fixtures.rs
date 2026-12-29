@@ -256,8 +256,7 @@ fn a_hidden_sheet_stays_hidden_and_a_chart_sheet_is_reported() {
 #[test]
 fn every_construct_trame_lacks_is_reported_never_dropped_in_silence() {
     // `TRAME-IO-012`, the codec's half: each ignored feature is an entry.
-    let cases: [(&str, XlsxConstruct, u32); 4] = [
-        ("calamine/picture.xlsx", XlsxConstruct::Picture, 2),
+    let cases: [(&str, XlsxConstruct, u32); 3] = [
         ("calamine/table-multiple.xlsx", XlsxConstruct::Table, 4),
         (
             "calamine/rich_text_shared_strings.xlsx",
@@ -554,6 +553,7 @@ fn sample() -> Workbook {
     Workbook {
         sheets: vec![data, notes],
         styles: vec![CellStyle::default(), bold, money],
+        media: ambre_core::index::IdxVec::new(),
     }
 }
 
@@ -922,7 +922,9 @@ fn the_charts_write_where_asked() {
 fn charts_of(book: &Imported) -> Vec<(ChartKind, Option<String>, Vec<Option<String>>)> {
     let floating = book.workbook.sheets.iter().flat_map(|s| &s.floating);
     let charts = floating.map(|one| {
-        let FloatingKind::Chart(chart) = &one.kind;
+        let FloatingKind::Chart(chart) = &one.kind else {
+            panic!("a chart");
+        };
         let cells = chart
             .series
             .iter()

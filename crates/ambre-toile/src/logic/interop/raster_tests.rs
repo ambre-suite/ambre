@@ -138,10 +138,11 @@ fn garbage_bytes_fail_to_decode() {
 }
 
 /// `TOILE-IO-206`, audit `W472`: a JPEG leaves its EXIF block and its
-/// comment behind at insert, and keeps JFIF and every byte of its picture.
-/// A file whose markers do not read is kept whole.
+/// comment behind at insert. It keeps JFIF, its orientation and every byte of
+/// its picture. A PNG leaves its words. A file whose markers do not read is
+/// stored nowhere.
 #[test]
-fn a_jpeg_keeps_its_picture_and_drops_its_camera_blocks() {
+fn a_picture_keeps_its_samples_and_drops_its_metadata() {
     let picture = image::RgbImage::from_pixel(8, 8, image::Rgb([200, 40, 10]));
     let mut jpeg = Vec::new();
     image::DynamicImage::ImageRgb8(picture)
@@ -160,16 +161,36 @@ fn a_jpeg_keeps_its_picture_and_drops_its_camera_blocks() {
     tagged.extend_from_slice(&jpeg[2..]);
 
     let strip = |bytes: &[u8]| {
-        jpeg_without_metadata(&Payload::new(bytes.to_vec()))
-            .as_bytes()
-            .to_vec()
+        let kept = without_metadata(&Payload::new(bytes.to_vec()));
+        kept.map(|kept| kept.as_bytes().to_vec())
     };
-    let kept = strip(&tagged);
+    let kept = strip(&tagged).expect("it reads");
     let holds = |bytes: &[u8], needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
     assert!(!holds(&kept, b"GPS") && !holds(&kept, b"taken at home"));
-    assert_eq!(kept, strip(&jpeg), "the same picture is left");
+    assert_eq!(
+        Some(&kept),
+        strip(&jpeg).as_ref(),
+        "the same picture is left"
+    );
     assert!(holds(&kept, b"JFIF"), "the JFIF block stays");
     let decoded = |bytes: &[u8]| image::load_from_memory(bytes).expect("a JPEG").to_rgb8();
     assert_eq!(decoded(&kept), decoded(&jpeg));
-    assert_eq!(strip(b"\xFF\xD8\xFF"), b"\xFF\xD8\xFF".to_vec());
+    assert_eq!(strip(b"\xFF\xD8\xFF"), None);
+
+    let turn = ambre_convert::jpeg::Orientation::Rotate90;
+    let mut turned = jpeg[..2].to_vec();
+    turned.extend(ambre_convert::picture::orientation_segment(turn));
+    turned.extend_from_slice(&tagged[2..]);
+    let kept = strip(&turned).expect("it reads");
+    let kept = Payload::<ambre_core::MediaBytes>::new(kept);
+    assert_eq!(ambre_convert::picture::orientation_of(&kept), turn);
+
+    // The words of a PNG stand after its header, thirty-three bytes in.
+    let plain = solid_png(8, 8);
+    let words = b"\0\0\0\x0ctEXtAuthor\0Alice0000";
+    let mut named = plain[..33].to_vec();
+    named.extend_from_slice(words);
+    named.extend_from_slice(&plain[33..]);
+    assert!(holds(&named, b"Alice"));
+    assert_eq!(strip(&named), Some(plain));
 }

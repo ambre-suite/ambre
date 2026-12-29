@@ -4,7 +4,10 @@
 use super::*;
 
 impl LogicState {
-    pub(super) fn dispatch_trame_outcome(
+    /// Fan out what a workbook answered, then send the files it owes: its
+    /// media requests, its decodes, its file reads and writes. One way out for
+    /// every answer, since a command may owe a file and write nothing yet.
+    pub(crate) fn dispatch_trame_outcome(
         &mut self,
         document_id: Id<Document>,
         outcome: ambre_trame::TrameOutcome,
@@ -14,8 +17,10 @@ impl LogicState {
             outcome.display.into_iter().map(AppEvent::Trame).collect(),
             outcome.update,
             outcome.ephemeral,
+            // Trame issues no service-plane requests of its own.
             Vec::new(),
         );
+        self.flush_trame_media(document_id);
     }
 
     pub(super) fn dispatch_toile_outcome(

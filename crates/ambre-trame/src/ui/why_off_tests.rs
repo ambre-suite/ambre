@@ -113,22 +113,22 @@ fn a_chart_command_asks_for_a_chart() {
     .into_iter()
     .chain(orders)
     {
-        assert_eq!(on(Charts::None, id), Some(NO_CHART));
-        assert_eq!(on(Charts::Loose, id), Some(NO_SELECTED_CHART));
-        assert_eq!(on(Charts::Selected, id), None);
+        assert_eq!(on(Standing::None, id), Some(NO_CHART));
+        assert_eq!(on(Standing::Loose, id), Some(NO_SELECTED_CHART));
+        assert_eq!(on(Standing::Selected, id), None);
     }
-    assert_eq!(on(Charts::Lone, c::DELETE_CHART), None);
+    assert_eq!(on(Standing::Lone, c::DELETE_CHART), None);
     let cut = Place {
-        charts: Charts::Lone,
+        charts: Standing::Lone,
         chart_cells: ChartCells::Gone,
         ..Place::default()
     };
     assert_eq!(cut.why_off(c::SWITCH_CHART), Some(NO_CHART_CELLS));
     assert_eq!(cut.why_off(c::COPY_CHART_PICTURE), None);
     for id in orders.into_iter().chain([c::NEXT_CHART]) {
-        assert_eq!(on(Charts::Lone, id), Some(NO_OTHER_CHART));
+        assert_eq!(on(Standing::Lone, id), Some(NO_OTHER_OBJECT));
     }
-    assert_eq!(on(Charts::None, c::NEXT_CHART), Some(NO_CHART));
-    assert_eq!(on(Charts::Loose, c::NEXT_CHART), None);
-    assert_eq!(on(Charts::Selected, c::NEXT_CHART), None);
+    assert_eq!(on(Standing::None, c::NEXT_CHART), Some(NO_OBJECT));
+    assert_eq!(on(Standing::Loose, c::NEXT_CHART), None);
+    assert_eq!(on(Standing::Selected, c::NEXT_CHART), None);
 }

@@ -2,7 +2,8 @@
 //! Prose says what each becomes (`ARCH-018`).
 
 use ambre_chrome::Writing;
-use ambre_core::{Css, Point, Px, View};
+use ambre_client_core::FileBytes;
+use ambre_core::{Css, Payload, Point, Px, View};
 use ambre_prose::chrome::{self, DroppedFiles, ProseSignals};
 use ambre_prose::ui::file_drag::FileDrag;
 use leptos::prelude::*;
@@ -66,16 +67,7 @@ pub(super) fn install_page_file_drop(commands: CommandPath, prose: ProseSignals)
 /// Read each picture of a drop, then hand them to the view together.
 fn read_pictures(files: Vec<web_sys::File>, prose: ProseSignals, toasts: ambre_chrome::Toasts) {
     wasm_bindgen_futures::spawn_local(async move {
-        let mut read = Vec::with_capacity(files.len());
-        for file in &files {
-            match file_bytes(file).await {
-                Some(data) => read.push(data),
-                None => toasts.raise_once(
-                    ambre_chrome::ToastKind::Warning,
-                    ambre_chrome::commands::tr!("Could not read the picture"),
-                ),
-            }
-        }
+        let read = picture_files(&files, toasts).await;
         let step = if read.is_empty() {
             FileDrag::Left
         } else {
@@ -85,15 +77,34 @@ fn read_pictures(files: Vec<web_sys::File>, prose: ProseSignals, toasts: ambre_c
     });
 }
 
-/// The region of the pages `target` lies in, `None` over a bar or a panel.
-fn page_under(target: Option<web_sys::EventTarget>) -> Option<web_sys::Element> {
+/// The bytes of each picture of a drop. One the browser cannot read is left
+/// out, and the user hears of it.
+pub(super) async fn picture_files(
+    files: &[web_sys::File],
+    toasts: ambre_chrome::Toasts,
+) -> Vec<Payload<FileBytes>> {
+    let mut read = Vec::with_capacity(files.len());
+    for file in files {
+        match file_bytes(file).await {
+            Some(data) => read.push(data),
+            None => toasts.raise_once(
+                ambre_chrome::ToastKind::Warning,
+                ambre_chrome::commands::tr!("Could not read the picture"),
+            ),
+        }
+    }
+    read
+}
+
+/// The region of the document `target` lies in, `None` over a bar or a panel.
+pub(super) fn page_under(target: Option<web_sys::EventTarget>) -> Option<web_sys::Element> {
     let target = target?.dyn_into::<web_sys::Element>().ok()?;
     target.closest(".ambre-content").ok().flatten()
 }
 
 /// The point of the canvas under the pointer. A canvas pixel is a CSS pixel in
 /// size (`CANVAS-032`).
-fn on_canvas(e: &web_sys::DragEvent, origin: Point<Px<Css>>) -> Point<Px<View>> {
+pub(super) fn on_canvas(e: &web_sys::DragEvent, origin: Point<Px<Css>>) -> Point<Px<View>> {
     Point::new(
         Px::<View>::new(e.client_x() as f32 - origin.x.get()),
         Px::<View>::new(e.client_y() as f32 - origin.y.get()),

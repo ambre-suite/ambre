@@ -399,6 +399,12 @@ pub enum TrameEvent {
     /// when one of them or a value one reads changed.
     Floating(Box<super::super::FloatingSheet>),
 
+    /// What the view shows for the file at `address` now.
+    MediaShown {
+        address: ambre_core::Validated<ambre_core::ContentHash>,
+        shown: super::super::PictureShown,
+    },
+
     /// The pivot tables of the active sheet (`trame-pivot-tables`), sent when
     /// what the panel shows of one changed.
     Pivots(Box<super::super::PivotSheet>),

@@ -6458,6 +6458,15 @@ button.ambre-code-name:focus-visible {
 .ambre-chart-acts:has(> :nth-child(4)) {
     justify-content: space-between;
 }
+.ambre-trame-sides {
+    grid-column: 1 / -1;
+}
+.ambre-trame-side {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
 
 /* The hairline of a joined group, on two rows: one over the second row, and
    none at the left edge of it. */
@@ -14993,6 +15002,7 @@ button.ambre-code-name:focus-visible {
 }
 
 /* Two fields side by side, as the grid2 of the mockup. */
+.ambre-trame-sides,
 .toile-pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

@@ -389,6 +389,14 @@ impl TrameState {
                 self.content_end_query(within, from, mode)
             }
             TrameCommand::RequestColumnContent { col } => self.column_content(col),
+            TrameCommand::InsertPictures(files) => {
+                let at = crate::message::PictureSpot {
+                    cell: self.active,
+                    inset: ambre_core::Point::default(),
+                };
+                self.write_floating(crate::message::FloatingWrite::AddPictures { at, files })
+            }
+            TrameCommand::WantPictures(files) => self.want_pictures(&files),
             TrameCommand::RequestSelectionStats => self.selection_stats(),
             // Authoritative copy: serialize the tracked selection from the
             // document (never viewport-culled), replied via `Clipboard`.

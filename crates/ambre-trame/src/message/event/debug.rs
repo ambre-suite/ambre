@@ -179,6 +179,7 @@ impl std::fmt::Debug for TrameEvent {
                 .field("changed", &sheet.changed.len())
                 .field("made", &sheet.made)
                 .finish(),
+            Self::MediaShown { address, shown } => fields!("MediaShown", address, shown),
             // The titles and the labels are document content, and their types
             // print none.
             Self::Pivots(sheet) => f.debug_tuple("Pivots").field(sheet).finish(),

@@ -8,6 +8,7 @@ use super::schema_reading::{Stored, cell, ordinal};
 use crate::logic::TrameState;
 use crate::logic::document::Uid;
 use crate::logic::document::schema::FloatingKey;
+use crate::logic::floating::Body;
 
 /// The reading of one key of an object that floats over the cells.
 pub(super) fn floating_reading(
@@ -22,7 +23,16 @@ pub(super) fn floating_reading(
         .floating_records(sheet)
         .into_iter()
         .find(|(held, _)| held.as_str() == id)?;
-    let chart = record.chart.as_deref()?;
+    if let Body::Picture(picture) = &record.body {
+        match FloatingKey::parse(key) {
+            Some(FloatingKey::Kind) => return Some("a picture".to_owned()),
+            Some(FloatingKey::Media) => {
+                return Some(format!("the file {}", picture.address.as_ref()?.as_str()));
+            }
+            _ => {}
+        }
+    }
+    let chart = record.body.chart();
     let value = match &stored.value {
         LoroValue::String(text) => Some(ambre_chart::Stored::Text(text.to_string())),
         LoroValue::Double(number) => Some(ambre_chart::Stored::Number(*number)),
@@ -57,29 +67,31 @@ pub(super) fn floating_reading(
         FloatingKey::Stack => format!("stands at {}", record.stack),
         FloatingKey::Description => format!("described as {:?}", record.description),
         FloatingKey::Range => {
-            let range = chart.range.as_ref()?.place(&reader.index)?;
+            let range = chart?.range.as_ref()?.place(&reader.index)?;
             format!(
                 "reads {}:{}",
                 cell(range.top_left),
                 cell(range.bottom_right)
             )
         }
-        FloatingKey::SeriesIn => format!("a series in {:?}", chart.series_in),
-        FloatingKey::SeriesNames => format!("the series hold {:?}", chart.heads.series),
-        FloatingKey::PlaceNames => format!("the places hold {:?}", chart.heads.places),
+        FloatingKey::SeriesIn => format!("a series in {:?}", chart?.series_in),
+        FloatingKey::SeriesNames => format!("the series hold {:?}", chart?.heads.series),
+        FloatingKey::PlaceNames => format!("the places hold {:?}", chart?.heads.places),
         FloatingKey::SeriesOrder => {
             let row = |uid: &Uid| reader.index.row_pos(uid).map(|row| ordinal(row.get()));
             format!(
                 "the rows {:?}",
-                chart.order.iter().filter_map(row).collect::<Vec<_>>()
+                chart?.order.iter().filter_map(row).collect::<Vec<_>>()
             )
         }
-        FloatingKey::Solid => format!("{:?}", chart.solid?),
+        // Of a picture alone, which the match above reads.
+        FloatingKey::Media => return None,
+        FloatingKey::Solid => format!("{:?}", chart?.solid?),
         FloatingKey::Series => {
             let (line, setting) = rest.first()?.split_once('/')?;
             let uid = Uid::parse(line)?;
             let row = ordinal(reader.index.row_pos(&uid)?.get());
-            let held = chart.lines.get(&uid)?;
+            let held = chart?.lines.get(&uid)?;
             match ambre_chart::SeriesKey::parse(setting) {
                 Some(key) => format!(
                     "row {row} draws {:?}",

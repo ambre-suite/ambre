@@ -106,7 +106,7 @@ a chart passes under a frozen band.
 | the pointer over a mark | a bubble with the series, the label and the value (`TRAME-UI-379`, `CHART-060`) |
 | a drag of the chart, or of a handle | moves or resizes it; Shift keeps the line or the shape (`TRAME-UI-323`, `TRAME-UI-324`) |
 | an arrow, with Shift | moves it one pixel of the sheet, or ten (`TRAME-UI-325`) |
-| Tab, Shift+Tab | the next chart, the one before, brought into view (`TRAME-UI-325`, `TRAME-UI-359`) |
+| Tab, Shift+Tab | the next chart or picture, the one before, brought into view (`TRAME-UI-325`, `TRAME-UI-359`) |
 | Delete, Backspace | deletes it (`TRAME-UI-325`) |
 | Ctrl+X, Ctrl+C, Ctrl+V | cuts it, copies it, brings it back (`TRAME-UI-380`); elsewhere the paste writes its cells (`TRAME-UI-381`) |
 | Escape, or a press on a cell | leaves the chart, and the cells show their selection again (`TRAME-UI-335`) |

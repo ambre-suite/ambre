@@ -154,6 +154,16 @@ impl TrameView {
         // The cells take the rest, and the user sees which: a chart selected
         // over them would hide the change (`TRAME-UI-335`).
         self.select_floating(None);
+        // A lone picture of the clipboard comes as a page with no text.
+        if blob.text.is_empty()
+            && blob.ambre.is_none()
+            && blob.form == PasteForm::Rich
+            && from != PasteSource::Own
+            && let Some(html) = blob.html
+        {
+            self.paste_picture(html);
+            return;
+        }
         // The kept copy serves on this tab's token, whatever the asynchronous
         // OS write did; otherwise the OS blob does (`UI-THREAD-053`).
         let source = ambre_bus::ClipboardBlob::source(self.copies.kept(), &blob, from);

@@ -132,6 +132,14 @@ pub(crate) fn needs_converter(command: &AppCommand) -> Option<ConverterFamily> {
     }
 }
 
+/// What a picture shows for a decode that failed.
+const fn media_failure(failure: JobFailure) -> ambre_convert::picture::MediaFailure {
+    match failure {
+        JobFailure::Unavailable => ambre_convert::picture::MediaFailure::Unavailable,
+        JobFailure::Refused => ambre_convert::picture::MediaFailure::Undecodable,
+    }
+}
+
 impl LogicState {
     /// Serve a command that needs the module of `family`: at once when it is
     /// loaded, otherwise after the Sync worker brought it. The first such
@@ -354,6 +362,16 @@ impl LogicState {
                 media_ref,
             } => self.previewed(channel_id, media_ref, answer),
             JobOwner::Face { user_id, avatar } => self.faced(user_id, avatar, pixels(answer)),
+            JobOwner::Trame(document_id) => {
+                let Some(DocState::Trame(state)) =
+                    self.docs.get_mut(&document_id).map(|d| &mut d.state)
+                else {
+                    return;
+                };
+                if let Some(outcome) = state.handle_decoded(ticket, answer.map_err(media_failure)) {
+                    self.dispatch_trame_outcome(document_id, outcome);
+                }
+            }
             JobOwner::Prose(document_id) => {
                 let Some(DocState::Prose(state)) =
                     self.docs.get_mut(&document_id).map(|d| &mut d.state)
@@ -366,11 +384,7 @@ impl LogicState {
                 if let Some(outcome) = state.handle_spelled(ticket, &answer) {
                     return self.dispatch_prose_media(document_id, outcome);
                 }
-                let decoded = answer.map_err(|failure| match failure {
-                    JobFailure::Unavailable => ambre_prose::message::MediaFailure::Unavailable,
-                    JobFailure::Refused => ambre_prose::message::MediaFailure::Undecodable,
-                });
-                if let Some(outcome) = state.handle_decoded(ticket, decoded) {
+                if let Some(outcome) = state.handle_decoded(ticket, answer.map_err(media_failure)) {
                     self.dispatch_prose_media(document_id, outcome);
                 }
             }
@@ -465,13 +479,7 @@ impl LogicState {
         let Some(outcome) = state.handle_file_converted(ticket, answer) else {
             return;
         };
-        self.dispatch_outcome(
-            document_id,
-            outcome.display.into_iter().map(AppEvent::Trame).collect(),
-            outcome.update,
-            outcome.ephemeral,
-            Vec::new(),
-        );
+        self.dispatch_trame_outcome(document_id, outcome);
     }
 
     /// Hand over the file the PDF module wrote for a deck's export, or why
@@ -575,14 +583,7 @@ impl LogicState {
         match (state, command) {
             (DocState::Trame(state), AppCommand::Trame(cmd)) => {
                 let outcome = state.handle_conversion(cmd);
-                self.dispatch_outcome(
-                    document_id,
-                    outcome.display.into_iter().map(AppEvent::Trame).collect(),
-                    outcome.update,
-                    outcome.ephemeral,
-                    Vec::new(),
-                );
-                self.offload_trame_files(document_id);
+                self.dispatch_trame_outcome(document_id, outcome);
             }
             (DocState::Toile(state), AppCommand::Toile(cmd)) => {
                 let outcome = state.handle_conversion(cmd);

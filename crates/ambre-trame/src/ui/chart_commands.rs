@@ -45,6 +45,12 @@ pub const CHART_COMMANDS: &[StaticKey<Commands>] = &[
     DELETE_CHART,
 ];
 
+/// Whether the view runs `id` on the charts and the pictures it holds.
+#[must_use]
+pub fn runs_on_objects(id: StaticKey<Commands>) -> bool {
+    CHART_COMMANDS.contains(&id) || super::picture_panel::PICTURE_ACTS.contains(&id)
+}
+
 /// The entries of the bar above the selected chart, in order. Each one is a
 /// control of the panel over a chart (`CHROME-208`).
 pub const CHART_BAR: [Reach; 3] = [

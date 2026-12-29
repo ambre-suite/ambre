@@ -15,6 +15,7 @@ pub fn spoken(view: &FloatingView) -> String {
     }
     match &view.body {
         FloatingBody::Chart(chart) => built(&chart.drawing, &ChartFigures::new(&chart.styles)),
+        FloatingBody::Picture(_) => tr!("Picture without a description").to_owned(),
         FloatingBody::Later => tr!("A newer version of Ambre draws this object").to_owned(),
     }
 }

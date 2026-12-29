@@ -12,10 +12,11 @@ use crate::model::{FrozenPane, SheetName, Workbook};
 use crate::ods::formula::excel_range;
 use crate::ods::pivot::read_pilots;
 use crate::ods::read::content::{ContentError, ReadContent, read_content};
-use crate::ods::read::drawing::NamedChart;
+use crate::ods::read::drawing::NamedKind;
 use crate::ods::{Node, tree};
 use crate::opc::odf::{self, OdfPackage, OdfType};
 use crate::opc::{OpcError, PartName};
+use crate::picture::CitedMedia;
 use crate::pivot::OWN_PART;
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::xml::XmlError;
@@ -60,15 +61,33 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
     )?;
     let ReadContent {
         mut sheets,
-        charts,
+        objects,
         pilots,
         styles,
     } = sheets;
-    for (sheet, mut charts) in sheets.iter_mut().zip(charts) {
-        charts.sort_by_key(|chart| chart.stacked);
-        for chart in charts {
-            let floating = read_chart(&mut package, chart, &mut report)?;
-            sheet.floating.extend(floating);
+    let mut media = CitedMedia::default();
+    for (sheet, mut objects) in sheets.iter_mut().zip(objects) {
+        objects.sort_by_key(|object| object.stacked);
+        for object in objects {
+            let kind = match object.kind {
+                NamedKind::Chart(part) => read_chart(&mut package, &part, &mut report)?,
+                NamedKind::Picture(part, turn) => {
+                    let outcome = match turn {
+                        Some(_) => Outcome::Carried,
+                        None => Outcome::Approximated,
+                    };
+                    report.record(XlsxConstruct::Picture, outcome);
+                    Some(FloatingKind::Picture(
+                        media.slot(part, turn.unwrap_or_default()),
+                    ))
+                }
+            };
+            let anchor = sheet.settled(object.anchor);
+            sheet.floating.extend(kind.map(|kind| Floating {
+                anchor,
+                description: object.description,
+                kind,
+            }));
         }
     }
     if sheets.is_empty() {
@@ -103,20 +122,24 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         Count::of(styles.len().saturating_sub(1)),
     );
     Ok(Imported {
-        workbook: Workbook { sheets, styles },
+        workbook: Workbook {
+            sheets,
+            styles,
+            media: media.read(|name| package.part(name)),
+        },
         report,
     })
 }
 
-/// The chart `named` cites, its ranges in the spelling of Excel, which the
+/// The chart of the document `part`, its ranges in the spelling of Excel, which the
 /// whole model takes. One broken chart costs itself, and never the workbook.
 fn read_chart(
     package: &mut OdfPackage<'_>,
-    named: NamedChart,
+    part: &PartName,
     report: &mut Report,
-) -> Result<Option<Floating>, XlsxError> {
+) -> Result<Option<FloatingKind>, XlsxError> {
     let reading = package
-        .part(&named.part)
+        .part(part)
         .map_err(XlsxError::Package)?
         .and_then(|bytes| ambre_chart_codec::odf::read(&bytes).ok());
     let Some(mut chart) = kept(reading, report) else {
@@ -130,11 +153,7 @@ fn read_chart(
                 .map(Validated::new);
         }
     }
-    Ok(Some(Floating {
-        anchor: named.anchor,
-        description: named.description,
-        kind: FloatingKind::Chart(chart),
-    }))
+    Ok(Some(FloatingKind::Chart(chart)))
 }
 
 fn malformed(part: &PartName, e: XmlError) -> XlsxError {

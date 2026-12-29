@@ -5,7 +5,7 @@
 use ambre_core::id::{Floating, Id};
 use ambre_draw::{Point, Rect, Vec2};
 
-use crate::message::FLOATING_SIDES;
+use crate::message::{FLOATING_SIDES, FloatingBody};
 use crate::ui::renderer::Pane;
 
 /// Which part of one axis of an object a gesture holds.
@@ -46,6 +46,34 @@ impl Grip {
         Self::new(Side::Start, Side::End),
         Self::new(Side::Start, Side::Middle),
     ];
+
+    /// The handles of a picture: its corners. A drag of one side alone would
+    /// lose its shape.
+    const CORNERS: [Self; 4] = [
+        Self::new(Side::Start, Side::Start),
+        Self::new(Side::End, Side::Start),
+        Self::new(Side::End, Side::End),
+        Self::new(Side::Start, Side::End),
+    ];
+
+    /// The handles of an object that holds `body`.
+    #[must_use]
+    pub const fn handles_of(body: &FloatingBody) -> &'static [Self] {
+        match body {
+            FloatingBody::Picture(_) => &Self::CORNERS,
+            FloatingBody::Chart(_) | FloatingBody::Later => &Self::HANDLES,
+        }
+    }
+
+    /// What a drag by this grip keeps of an object that holds `body`, where
+    /// the keys ask for `asked`. A picture always keeps its shape.
+    #[must_use]
+    pub fn kept(self, body: &FloatingBody, asked: ShapeKept) -> ShapeKept {
+        match body {
+            FloatingBody::Picture(_) if self != Self::BODY => ShapeKept::Kept,
+            _ => asked,
+        }
+    }
 
     const fn new(across: Side, down: Side) -> Self {
         Self { across, down }

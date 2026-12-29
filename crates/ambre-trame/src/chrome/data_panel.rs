@@ -47,9 +47,9 @@ pub struct DataSignals {
     /// themselves. The section names the sheet of a source from them.
     pub sheets: RwSignal<Vec<SheetTab>>,
     pub hidden_sheets: RwSignal<Vec<SheetTab>>,
-    /// The selected chart, which the view publishes. The panel shows it in
-    /// place of the cells (`TRAME-UI-332`).
-    pub chart: RwSignal<Option<crate::ui::chart_panel::ChartPanel>>,
+    /// The selected chart or picture, which the view publishes. The panel shows
+    /// it in place of the cells (`TRAME-UI-332`).
+    pub object: RwSignal<Option<crate::ui::picture_panel::ObjectPanel>>,
 }
 
 impl DataSignals {
@@ -66,7 +66,7 @@ impl DataSignals {
             pivot_asks: RwSignal::new(Vec::new()),
             sheets: RwSignal::new(Vec::new()),
             hidden_sheets: RwSignal::new(Vec::new()),
-            chart: RwSignal::new(None),
+            object: RwSignal::new(None),
         }
     }
 

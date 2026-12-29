@@ -40,6 +40,8 @@ mod ods;
 /// The notes of a sheet: its comments part and its VML drawing.
 #[cfg(feature = "codec")]
 mod notes;
+/// The pictures of a workbook: their files, each held once.
+pub mod picture;
 /// The pivot tables of a workbook, in both formats.
 pub mod pivot;
 /// The reader of an xlsx package.

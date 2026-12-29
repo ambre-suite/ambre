@@ -35,7 +35,7 @@ impl TrameView {
             formula_ref,
             selection_ref,
             range_bar,
-            chart,
+            object,
             sheet_setup,
             formula_text,
             formula_action,
@@ -49,6 +49,7 @@ impl TrameView {
             place,
             find,
             view_cmd,
+            dropped,
             cover,
             followed,
         } = signals;
@@ -90,7 +91,7 @@ impl TrameView {
             #[cfg(target_arch = "wasm32")]
             range_bar,
             #[cfg(target_arch = "wasm32")]
-            chart_panel: chart,
+            object_panel: object,
             #[cfg(target_arch = "wasm32")]
             sheet_setup,
             #[cfg(target_arch = "wasm32")]
@@ -106,6 +107,8 @@ impl TrameView {
             look_sig,
             #[cfg(target_arch = "wasm32")]
             view_cmd,
+            #[cfg(target_arch = "wasm32")]
+            dropped,
             #[cfg(target_arch = "wasm32")]
             cover,
             #[cfg(target_arch = "wasm32")]
@@ -357,6 +360,7 @@ impl TrameView {
             link: self.menu_link(),
             frozen: self.state.frozen,
             charts: self.state.floating.charts(),
+            pictures: self.state.floating.pictures(),
             chart_cells: self.state.floating.chart_cells(),
         }
     }
