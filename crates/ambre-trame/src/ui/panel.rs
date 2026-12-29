@@ -16,8 +16,8 @@
 
 use super::chart_sections::{
     CHART_AXIS, CHART_AXIS_FORMAT, CHART_DAYS, CHART_DESCRIPTION, CHART_EMPTY, CHART_GAP,
-    CHART_GRID, CHART_KIND, CHART_LABELS, CHART_LEGEND, CHART_MARKERS, CHART_RANGE, CHART_SERIES,
-    CHART_SMOOTH, CHART_STACKING, CHART_TITLE,
+    CHART_GRID, CHART_KIND, CHART_LABELS, CHART_LEGEND, CHART_MARKERS, CHART_ORDER, CHART_RANGE,
+    CHART_SERIES, CHART_SMOOTH, CHART_STACKING, CHART_TITLE,
 };
 use ambre_commands::{Property, Reach, Reading, words};
 use ambre_core::Flag as _;
@@ -157,6 +157,7 @@ properties! {
     CHART_AXIS_FORMAT: CHART_AXIS_FORMAT, words!("Format of the axis");
     CHART_GRID: CHART_GRID, words!("Grid lines");
     CHART_DAYS: CHART_DAYS, words!("True intervals");
+    CHART_ORDER: CHART_ORDER, words!("Bars from");
     CHART_DESCRIPTION: CHART_DESCRIPTION, words!("Description");
     VALIDATION_ON_INVALID: VALIDATION_ON_INVALID, words!("On an invalid entry");
     COND_FORMAT_RULES: COND_FORMAT_RULES, words!("Conditional formats");

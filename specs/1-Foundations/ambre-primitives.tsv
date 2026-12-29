@@ -7420,6 +7420,7 @@ ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::notes() | ret | Vec<String>	free-text	sentences of the interface, translated
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisFormat as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisSide as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <BarOrder as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <EmptyCells as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <LegendPlace as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <SeriesShape as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
@@ -7436,6 +7437,7 @@ ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_b
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::has_lines() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::measures_across() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::mixes() | ret | bool	generic	predicate result: whether the panel offers a control
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::orders_bars() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::stacks() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartParts::tints_series() | ret | bool	generic	predicate result: whether the panel offers a control
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | Named::name() | ret | &'static str	free-text	the name of a choice in the locale of the user

@@ -12196,6 +12196,10 @@ msgstr "Le pas est supérieur à zéro."
 msgid "True intervals"
 msgstr "Vrais intervalles"
 
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Bars from"
+msgstr "Barres du"
+
 #: crates/ambre-trame/src/chrome/chart_panel.rs
 msgid "Write a number, or nothing."
 msgstr "Écrivez un nombre, ou rien."
