@@ -47,6 +47,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-371` | `OBS` | A justified line MUST keep a word that stands past its end when a quarter of the width of its spaces takes the overflow back and the overflow is at most a third of the word plus a twelfth of the size of its text; a piece of a word that follows a hyphen MUST stand past by a third of itself at most. Each span of the line MUST count once, whatever its colour. The last line of the paragraph, and a line that ends in a line break, MUST show its spaces whole. A line aligned otherwise MUST set its spaces as they are. | this spec section 3 | `ambre_prose::logic::layout::measure::tests::a_justified_line_tightens_its_spaces_to_hold_a_word_as_word_does`; `::the_last_line_of_a_justified_paragraph_keeps_its_spaces_whole`; `::a_coloured_span_leaves_a_justified_line_where_it_breaks`; `::a_piece_after_a_hyphen_stands_past_the_end_by_a_third_of_itself_at_most` | none | verified |
 | `PROSE-FEAT-372` | `OBS` | A run MUST be set with no pair of its letters kerned, as Word sets a run that asks for no kerning, its default. | this spec section 3 | `ambre_prose::logic::layout::measure::tests::a_kerned_pair_is_set_at_the_sum_of_its_advances` | none | verified |
 | `PROSE-FEAT-466` | `CONC` | A source that a peer deletes after the take MUST still give its format, and a style deleted since MUST be named by no target. | this spec section 3, the copy of a format | `ambre_prose::logic::format_copy::tests::a_source_a_peer_deletes_still_gives_its_format` -- two peers, the same marks on both; `ambre_prose::logic::format_copy::tests::a_style_deleted_after_the_take_is_not_named` | none | verified |
+| `PROSE-FEAT-524` | `OBS` | Text entered with marks held MUST be drawn with them before the document answers. | this spec section 3, the marks held; `PROSE-UI-002` | `ambre_prose::ui::input_tests::held::the_letter_is_drawn_bold_at_once` -- the text of an input method, then the letters | none | verified |
+| `PROSE-FEAT-525` | `INV` | The text and the marks held for it MUST be one undo item. | this spec section 3, the marks held | `ambre_prose::ui::input_tests::held::an_undo_takes_the_letters_with_their_mark` | none | verified |
 
 ### 1.2 Apply a mark to a range
 
@@ -94,12 +96,20 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-467` | `PRE` | A lay whose paragraph kind the tree cannot hold at one target MUST be refused whole. | `PROSE-095`; `PROSE-UI-264` | `ambre_prose::logic::format_copy::tests::a_kind_one_target_cannot_hold_refuses_the_whole_lay` | none | verified |
 | `PROSE-FEAT-468` | `PRE` | A lay MUST be refused while suggesting, and to a viewer; a take MUST pass. | `PROSE-FEAT-301`; `ambre-spec-architecture.md section 2` | `ambre_prose::logic::format_copy::tests::a_lay_is_refused_while_suggesting` -- the refusal, and the class the role gate reads for each step | none | verified |
 
+### 1.7 Press a mark with no letter selected
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-FEAT-522` | `POST` | Bold, italic, underline, strikethrough, inline code, superscript or subscript, pressed at a caret or over empty cells, MUST be written on the text entered next: typed, composed or pasted as plain text. | this spec section 3, the marks held; `PROSE-FEAT-007` | `ambre_prose::ui::input_tests::held::each_mark_pressed_at_a_caret_marks_the_next_letters`; `ambre_prose::ui::input_tests::held::a_mark_let_go_leaves_the_letters_plain`; `ambre_prose::ui::input_tests::held::every_way_to_enter_text_takes_the_mark`; `ambre_prose::ui::input_tests::held::a_mark_holds_in_a_cell_a_header_and_a_footnote`; `ambre_prose::ui::input_tests::held::a_letter_is_never_above_and_under_the_line`; `ambre_prose::ui::input_tests::held::a_suggested_letter_takes_the_mark`; `ambre_app::shell::prose_held::a_mark_pressed_at_a_caret_marks_what_is_typed` -- wasm tier, from the chord, the button and the palette; `ambre_app::shell::prose_held::a_mark_pressed_over_empty_cells_marks_what_is_typed` -- wasm tier | none | verified |
+| `PROSE-FEAT-523` | `POST` | An undo, or a move of the caret that no change of the text makes, MUST drop the marks held. | this spec section 3, the marks held | `ambre_prose::ui::input_tests::held::a_move_of_the_caret_drops_the_marks_held`; `ambre_prose::ui::input_tests::held::a_jump_drops_the_marks_held` | none | verified |
+| `PROSE-FEAT-526` | `FRAME` | A mark held MUST NOT write anything before the text. | this spec section 3, the marks held | `ambre_prose::ui::input_tests::held::each_mark_pressed_at_a_caret_marks_the_next_letters` | none | verified |
+
 * **Budget.** the resolution of the effective style for a block, a row of
   `ambre-spec-budgets.md section 1`. It runs once per block per layout, so it is on the
   pagination path rather than beside it.
 * **Boundary.** none of its own: a mark is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 51 `verified`. `PROSE-FEAT-311` holds the three levels of the cascade it was
+* **Verification.** 56 `verified`. `PROSE-FEAT-311` holds the three levels of the cascade it was
   written for, and `PROSE-FEAT-020` and `PROSE-FEAT-362` the two named levels. `PROSE-FEAT-310` is
   the hanging indent. A positive first-line indent is a box ahead of the text. A negative one is a
   text indent, which sets the first line out and breaks it over the room it gains.
@@ -288,6 +298,15 @@ A to-do item arrives not ticked. The drop cap and the level of a list item stay 
 The first belongs to one paragraph, and the second to a place in a list. A suggestion never
 travels, since it is no formatting key of the registry.
 
+**The marks held.** A mark pressed at a caret has no letter to cover, so the view holds it. The
+command that carries the next text carries the marks too, and the engine writes both in one commit.
+The letters after that one follow the registry (`PROSE-FEAT-007`).
+
+A second press before any letter lets the mark go. Backspace, Delete and Enter keep it, as Word
+does. The hold stays in the view: no peer sees it, and the document stores nothing new.
+
+**The marks held, in code:** `crates/ambre-prose/src/ui/held.rs`.
+
 **The copy, in code:** `crates/ambre-prose/src/logic/format_copy.rs`.
 
 **Code:** `crates/ambre-prose/src/logic/document/style.rs` for the cascade,
@@ -302,6 +321,7 @@ travels, since it is no formatting key of the registry.
 | Trigger | Behaviour |
 |---|---|
 | the format bar, over a selection | applies or removes one mark on the selected range (`PROSE-UI-056`, `PROSE-UI-102`) |
+| a mark pressed with no letter selected | holds for the text entered next (`PROSE-FEAT-522`) |
 | a formatting chord | the same, from the keyboard (`PROSE-UI-056`) |
 | the colour and size controls | applies the mark whose value the control produced, refused if malformed (`PROSE-UI-190`) |
 | the paragraph controls: alignment, spacing, line height | writes the properties that changed (`PROSE-UI-259`) |
@@ -326,6 +346,7 @@ Which control sits where, and what the format bar shows for the current selectio
 | A colour has one canonical spelling | accepting any spelling as written | it makes `#3366cc` and `#3366ccff` two racing values, and last-writer-wins then arbitrates between two spellings of one colour while the document flickers between them. Canonical, the eight-digit form carries alpha and the shorter one wins whenever alpha is full |
 | Paragraph settings are stored per property | one opaque settings value per paragraph | it loses the half that did not conflict. Two authors changing the alignment and the spacing of one paragraph is an ordinary collision, and per-key storage merges it automatically, leaving only same-property collisions to arbitrate |
 | A take reads values into the session | keeping the place of the source, and reading it at the lay | a peer that edits or deletes the source between the two gestures would change what the lay writes, or leave it with nothing |
+| The view holds a mark pressed at a caret | writing it on an empty range | the document stores no mark over no character, so the press would be lost, or a new kind of stored data would travel to every peer for a letter nobody typed yet |
 | Clearing formatting spares annotations | clearing every mark on the range | it deletes comments nobody asked to delete. A comment, a suggestion and a footnote are content and carry an identity a second store points at, so a formatting reset -- a gesture users reach for often -- would break that link silently |
 
 ---

@@ -35,6 +35,7 @@ pub(super) fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
         }
         SettingChange::ProseMarks(marks) => settings.prose_marks = *marks,
         SettingChange::ProsePunctuation(typed) => settings.prose_punctuation = *typed,
+        SettingChange::ProseSigns(signs) => settings.prose_signs = *signs,
         SettingChange::AccountEnd(end) => settings.account_end = *end,
     }
 }

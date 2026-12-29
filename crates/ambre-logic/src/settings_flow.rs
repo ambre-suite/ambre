@@ -296,7 +296,9 @@ impl LogicState {
             if let Some(settings) = settings {
                 self.adopt_dictionary(&settings.dictionary);
                 self.adopt_punctuation(settings.prose_punctuation);
-                self.send_to_ui(UiEvent::SettingsChanged { settings });
+                self.send_to_ui(UiEvent::SettingsChanged {
+                    settings: Box::new(settings),
+                });
             }
             if let Some(snapshot) = copy {
                 self.send_to_persist(document_id, PersistWrite::Snapshot(snapshot));

@@ -9,6 +9,7 @@
 //! structural command moves its positions through them and draws nothing
 //! ahead: the view waits for [`ProseEvent::Synced`] before it edits again.
 
+use ambre_core::index::Pos;
 use ambre_core::index::{Delta, Span};
 use std::collections::VecDeque;
 
@@ -53,6 +54,7 @@ impl Prediction {
     pub(super) fn drawn_by(command: &ProseCommand) -> Self {
         match command {
             ProseCommand::InsertText { .. }
+            | ProseCommand::InsertHeld { .. }
             | ProseCommand::DeleteText { .. }
             | ProseCommand::Typeset(_)
             | ProseCommand::SplitBlock { .. }
@@ -81,6 +83,24 @@ pub(super) struct CatchUp {
 }
 
 impl CatchUp {
+    /// Where the text of an insertion drawn at `at` goes now. `None` when its
+    /// block is gone.
+    fn insertion(
+        &mut self,
+        at: (BlockId, Pos<DocChar>),
+        text: &str,
+    ) -> Option<(BlockId, Pos<DocChar>)> {
+        self.acked = self.acked.next();
+        let n = ambre_core::char_len(text).as_axis::<DocChar>();
+        let edit = self.rebase(TextEdit {
+            block_id: at.0,
+            at: at.1,
+            delta: Delta::<DocChar>::from_len(n),
+        })?;
+        self.predicting = Prediction::Text(if n.is_zero() { Vec::new() } else { vec![edit] });
+        Some((edit.block_id, edit.at))
+    }
+
     /// `edit` rewritten to apply after every change the view had not seen,
     /// and those rewritten to apply after it. `None` when nothing is left.
     fn rebase(&mut self, edit: TextEdit) -> Option<TextEdit> {
@@ -241,6 +261,7 @@ impl ProseState {
             | ProseCommand::MarkSelection { anchor, focus, .. }
             | ProseCommand::SetSelectionParagraph { anchor, focus, .. }
             | ProseCommand::SetSelectionDropCap { anchor, focus, .. }
+            | ProseCommand::SetSelectionCase { anchor, focus, .. }
             | ProseCommand::SetSelectionKind { anchor, focus, .. }
             | ProseCommand::ToggleSelectionHeading { anchor, focus, .. }
             | ProseCommand::SetSelectionList { anchor, focus, .. }
@@ -268,6 +289,7 @@ impl ProseState {
             // `catch_up` answers for the place these name.
             ProseCommand::Sync { .. }
             | ProseCommand::InsertText { .. }
+            | ProseCommand::InsertHeld { .. }
             | ProseCommand::DeleteText { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::SplitBlock { .. }
@@ -393,22 +415,29 @@ impl ProseState {
                 pos,
                 text,
             } => {
-                sync.acked = sync.acked.next();
-                let n = ambre_core::char_len(&text).as_axis::<DocChar>();
-                let drawn = TextEdit {
-                    block_id,
-                    at: pos,
-                    delta: Delta::<DocChar>::from_len(n),
-                };
-                let Some(edit) = sync.rebase(drawn) else {
+                let Some((block_id, pos)) = sync.insertion((block_id, pos), &text) else {
                     return Err(self.nothing_left());
                 };
-                sync.predicting =
-                    Prediction::Text(if n.is_zero() { Vec::new() } else { vec![edit] });
                 ProseCommand::InsertText {
-                    block_id: edit.block_id,
-                    pos: edit.at,
+                    block_id,
+                    pos,
                     text,
+                }
+            }
+            ProseCommand::InsertHeld {
+                block_id,
+                pos,
+                text,
+                held,
+            } => {
+                let Some((block_id, pos)) = sync.insertion((block_id, pos), &text) else {
+                    return Err(self.nothing_left());
+                };
+                ProseCommand::InsertHeld {
+                    block_id,
+                    pos,
+                    text,
+                    held,
                 }
             }
             ProseCommand::DeleteText { block_id, range } => {

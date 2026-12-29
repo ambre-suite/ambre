@@ -282,11 +282,12 @@ impl ProseUiState {
 }
 ```
 
-**The five commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md section 3`):
+**The text commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md section 3`):
 
 | Shape | Carries | Rule it serves |
 |---|---|---|
 | `InsertText { block_id, pos, text }` | one committed run of text | `PROSE-UI-004`, `PROSE-UI-029` |
+| `InsertHeld { block_id, pos, text, held }` | the same run, with the marks pressed at the caret | `PROSE-FEAT-522` |
 | `Typeset(Typeset)` | the typographic form of characters just typed, drawn as two edits and answered as one change | `PROSE-FEAT-479`, `PROSE-UI-546` |
 | `DeleteText { block_id, range }` | a range inside one block | -- |
 | `DeleteRange { anchor, focus }` | the two ends of a selection, in either order | `PROSE-037`, `PROSE-039` |

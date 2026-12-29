@@ -39,7 +39,7 @@ impl ProseUiState {
     /// the caret collapses beside it (`PROSE-UI-178`).
     ///
     /// `carry` moves a caret with nothing selected. It says on which side of a
-    /// text put in at the caret the caret stays (`PROSE-UI-730`).
+    /// text put in at the caret the caret stays (`PROSE-UI-708`).
     pub(super) fn take_text_change(
         &mut self,
         origin: ChangeOrigin,

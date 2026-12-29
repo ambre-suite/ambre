@@ -156,6 +156,11 @@ impl ProseState {
         self.spelling.stale.extend(blocks.iter().copied());
     }
 
+    /// The language of the text: the document's, else the reader's.
+    pub(in crate::logic) fn text_language(&self) -> Option<Validated<LangTag>> {
+        document::read_locale(&self.doc, &self.roots).or_else(|| self.spelling.reader.clone())
+    }
+
     /// Take the reader's own language, the fallback of a document that names
     /// none.
     pub fn set_spelling_reader(&mut self, reader: Option<Validated<LangTag>>) {
@@ -196,8 +201,7 @@ impl ProseState {
     /// The dictionary the document's language names, else the reader's
     /// (`PROSE-FEAT-111`).
     fn spelling_dictionary(&self) -> Option<Dictionary> {
-        document::read_locale(&self.doc, &self.roots)
-            .or_else(|| self.spelling.reader.clone())
+        self.text_language()
             .and_then(|tag| Dictionary::of_language(&tag))
     }
 

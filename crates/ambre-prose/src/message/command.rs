@@ -18,7 +18,7 @@ use super::table::{CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBord
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, MoveStep, ParagraphKind};
 use super::typeset::Typeset;
-use super::{CodeLang, HeadingLevel, MarkKey};
+use super::{CodeLang, HeadingLevel, HeldMarks, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
@@ -47,6 +47,14 @@ pub enum ProseCommand {
         block_id: BlockId,
         pos: Pos<DocChar>,
         text: String,
+    },
+    /// The same run, written with the marks pressed at the caret, as one step
+    /// of the history (`PROSE-FEAT-522`).
+    InsertHeld {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+        text: String,
+        held: HeldMarks,
     },
     /// A range inside one block.
     DeleteText {
@@ -402,6 +410,8 @@ pub enum ProseCommand {
         text: String,
         html: Option<String>,
         payload: Option<ambre_core::Payload<ambre_core::ClipboardBytes>>,
+        /// The marks pressed at the caret, which plain text takes.
+        held: HeldMarks,
     },
     /// Apply one presence mark over a whole selection, or remove it. Every
     /// block the selection covers changes in one commit, so one undo takes
@@ -504,6 +514,13 @@ pub enum ProseCommand {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
         edit: crate::message::DropCapEdit,
+    },
+    /// Write the letters a selection covers in another case, in one commit
+    /// (`PROSE-FEAT-527`). With no selection, the word around the caret.
+    SetSelectionCase {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        step: crate::message::CaseStep,
     },
     /// Make every block a selection covers a body paragraph, a heading, a
     /// quote or a list item, in one commit (`PROSE-UI-189`).
