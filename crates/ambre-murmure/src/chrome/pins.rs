@@ -124,7 +124,7 @@ fn pin_row(
         }
     };
     view! {
-        <li class="murmure-pin">
+        <li class="murmure-pinned">
             {head}
             <p class="murmure-pin-text">{words}</p>
             <div class="murmure-pin-acts">

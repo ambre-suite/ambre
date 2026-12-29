@@ -6109,7 +6109,7 @@ async fn the_menu_of_the_channel_opens_an_empty_list_of_pins() {
     frame.click(".murmure-channel-act[data-act=\"pins\"]").await;
     leptos::task::tick().await;
     assert_eq!(frame.texts(".murmure-pins-empty b"), ["Nothing is pinned"]);
-    assert!(frame.query(".murmure-pin").is_none());
+    assert!(frame.query(".murmure-pinned").is_none());
 }
 
 /// `MURMURE-343`: an editor unpins one message from the list,

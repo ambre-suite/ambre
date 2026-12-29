@@ -68,7 +68,7 @@ async fn a_message_pinned_from_its_menu_shows_to_every_member() {
 
     tap(&ada_page, ".murmure-pins-toggle").await;
     wait_pins(&ada_page, &["At nine", "Room 4"]).await;
-    tap(&ada_page, ".murmure-pin .murmure-pin-unpin").await;
+    tap(&ada_page, ".murmure-pinned .murmure-pin-unpin").await;
     wait_pins(&ada_page, &["Room 4"]).await;
     wait_pins(&bob_page, &["Room 4"]).await;
 }

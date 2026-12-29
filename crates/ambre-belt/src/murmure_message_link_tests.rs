@@ -7,7 +7,8 @@ use super::*;
 /// Presses the row `label` in the menu of the newest message, which holds
 /// `text`. The keyboard opens the menu, and the mouse presses its row.
 pub(super) async fn menu_row(page: &Page, text: &str, label: &str) {
-    read_latest(page, CHANNEL, text).await;
+    // The focus may rest on the message before it, from the last menu.
+    read_until_after(page, text, |h| h.contains(text), STEP, &[UP, DOWN]).await;
     // The read may be the news of the message, with the focus still on the one
     // before it. From the newest, Down stays.
     press(page, &[DOWN]).await;
