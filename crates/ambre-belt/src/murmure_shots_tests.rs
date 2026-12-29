@@ -969,7 +969,7 @@ pub(crate) struct Device {
 }
 
 /// The desktop of the story, and the inner screen of the mockup's phone frame.
-const DEVICES: [Device; 2] = [
+pub(crate) const DEVICES: [Device; 2] = [
     Device {
         name: "desktop",
         width: 1440,
@@ -985,7 +985,7 @@ const DEVICES: [Device; 2] = [
 ];
 
 /// The themes of the mockup's `#seg-theme` the shots take.
-const THEMES: [&str; 2] = ["light", "dark"];
+pub(crate) const THEMES: [&str; 2] = ["light", "dark"];
 
 /// The states of the mockup's `#seg-state`, in the order the user's page reaches them.
 const STATES: [&str; 6] = ["channel", "band", "fill", "scene", "bubble", "present"];
@@ -1473,7 +1473,7 @@ async fn close_overlays(page: &Page) {
 }
 
 /// Brings a phone back to its channel list: each back control pops one view.
-async fn to_list(page: &Page) {
+pub(crate) async fn to_list(page: &Page) {
     page.browser
         .wait_for(
             "the channel list of the phone",

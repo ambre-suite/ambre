@@ -33,6 +33,10 @@ mod pins;
 #[path = "murmure_private_channel_tests.rs"]
 mod private_channel;
 
+/// The pictures of the channel screens, for a person.
+#[path = "murmure_story_shots_tests.rs"]
+mod story_shots;
+
 /// The bar of the main actions over a message, under a real mouse.
 #[path = "murmure_row_bar_tests.rs"]
 mod row_bar;
@@ -391,16 +395,21 @@ pub(crate) async fn send(page: &Page, selector: &str, text: &str) {
         .await;
 }
 
-/// Presses the list of the canvas `selector`, then `Up` until the live
+/// Presses the list of the canvas `selector`, then walks it until the live
 /// region reads a message that holds `text`, and answers what it read.
-/// The press gives the keys to the list, and `Up` focuses its latest
+/// The press gives the keys to the list, and the first `Up` focuses its latest
 /// message, which a screen reader hears with its author.
+///
+/// The walk turns round where the list ends. A message that arrives after the
+/// focus landed lies below it, where `Up` alone never goes.
 async fn read_latest(page: &Page, selector: &str, text: &str) -> String {
     let deadline = std::time::Instant::now() + STEP;
+    let (mut step, mut back) = (UP, DOWN);
+    let mut before = None;
     loop {
         let at = reachable(page, selector, false).await;
         page.browser.perform(json!([drag(at, at, 0)])).await;
-        press(page, &[UP]).await;
+        press(page, &[step]).await;
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         let heard = page.announced().await;
         if heard.contains(text) {
@@ -408,8 +417,12 @@ async fn read_latest(page: &Page, selector: &str, text: &str) -> String {
         }
         assert!(
             std::time::Instant::now() < deadline,
-            "the latest message read {heard:?}, not {text:?}"
+            "the list read {heard:?}, not {text:?}"
         );
+        if before.as_ref() == Some(&heard) {
+            std::mem::swap(&mut step, &mut back);
+        }
+        before = Some(heard);
     }
 }
 
