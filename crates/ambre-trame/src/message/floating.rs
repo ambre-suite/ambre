@@ -4,13 +4,11 @@
 //! A chart is the one kind this build makes. A picture takes the same place,
 //! the same order and the same commands.
 
-use ambre_chart::{
-    ChartChoices, ChartSetting, ChartText, Drawing, SeriesLook, SeriesSetting, SeriesSlot,
-};
+use ambre_chart::{ChartChoices, ChartSetting, Drawing, SeriesSetting};
+pub use ambre_chart::{SeriesChange, SeriesIn, SeriesShown, SeriesView};
 use ambre_client_core::NumberForms;
 use ambre_core::id::{ChartLine, Floating, Id, Sheet};
-use ambre_core::index::Pos;
-use ambre_core::{Doc, Point, Px, Size, Validated};
+use ambre_core::{Doc, Point, Px, Size};
 
 use super::{CellPos, CellRect, CellStyle};
 
@@ -28,25 +26,11 @@ pub struct FloatingPlace {
     pub size: Size<Px<Doc>>,
 }
 
-/// Which lines of a range are the series of its chart.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum SeriesIn {
-    #[default]
-    Columns,
-    Rows,
-}
-
 ambre_core::define_flag! {
     /// Whether an end line of a range holds names, or values as any other.
     pub enum LineNames {
         Values,
         Names,
-    }
-
-    /// Whether a chart shows a line of its range.
-    pub enum SeriesShown {
-        Hidden,
-        Shown,
     }
 }
 
@@ -84,13 +68,6 @@ pub enum CornerTie {
 pub enum StackEnd {
     Front,
     Back,
-}
-
-/// One change to a series.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SeriesChange {
-    Look(SeriesSetting),
-    Shown(SeriesShown),
 }
 
 /// What a user does to the objects of a sheet.
@@ -193,17 +170,6 @@ impl std::fmt::Debug for FloatingWrite {
 pub struct SourceView {
     pub sheet: Id<Sheet>,
     pub source: ChartSource,
-}
-
-/// One line of the range, as the panel lists it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct SeriesView {
-    pub id: Id<ChartLine>,
-    pub name: Validated<ChartText>,
-    /// Its line in the range, which picks the colour the theme gives it.
-    pub slot: Pos<SeriesSlot>,
-    pub look: SeriesLook,
-    pub shown: SeriesShown,
 }
 
 /// The formats the figures of a chart follow, each taken from the first

@@ -21,6 +21,14 @@ pub use look::{
 mod table;
 pub use table::{Across, ChartCell, ChartSeries, ChartTable, Place};
 
+/// What places the points from left to right.
+mod across;
+pub use across::{AcrossValues, LabelDays, across_values, placing};
+
+/// The series, as the panel lists and changes them.
+mod series;
+pub use series::{SeriesChange, SeriesIn, SeriesShown, SeriesView};
+
 /// The scale of an axis and its ticks.
 mod scale;
 pub use scale::{Baseline, Extent, ValueScale};
