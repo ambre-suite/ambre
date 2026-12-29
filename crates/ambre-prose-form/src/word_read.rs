@@ -33,7 +33,7 @@ use crate::{
     Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
     IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrImageWrap, IrListStyle, IrLook, IrMeta,
     IrOrderedStyle, IrReply, IrRun, IrStyles, IrSuggestion, IrThread, OwnStyle, Paging, ProseIr,
-    StoredLevel, Subscript, SuggestionKind, Superscript, UnsupportedFeature,
+    StoredLevel, Subscript, SuggestionKind, Superscript, TodoMark, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Count, NarrowCount};
@@ -306,8 +306,12 @@ impl Reader<'_> {
 
     fn list_item(&mut self, paragraph: &Paragraph) -> Option<(Bounded<ListDepth>, IrBlock)> {
         let list = paragraph.list?;
+        // A bullet that is a box reads as a to-do item (`PROSE-IO-211`).
+        let ticked = (list.kind == ListKind::Bullet)
+            .then(|| list.marker?.before.and_then(TodoMark::of_glyph))
+            .flatten();
         let style = match list.kind {
-            ListKind::Bullet => IrListStyle::Bullet,
+            ListKind::Bullet => ticked.map_or(IrListStyle::Bullet, IrListStyle::Todo),
             ListKind::Numbered(format) => IrListStyle::Ordered(match format {
                 NumberFormat::Decimal => IrOrderedStyle::Decimal,
                 NumberFormat::LowerLetter => IrOrderedStyle::LowerAlpha,
@@ -332,7 +336,7 @@ impl Reader<'_> {
                 runs,
                 children: images,
                 format: self.word_lines(paragraph),
-                marker: list.marker,
+                marker: list.marker.filter(|_| ticked.is_none()),
                 // The item keeps the style its paragraph names
                 // (`PROSE-STYLE-082`).
                 paragraph_style: paragraph.style.clone(),

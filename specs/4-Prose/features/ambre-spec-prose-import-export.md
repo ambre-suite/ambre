@@ -45,6 +45,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-159` | `OBS` | A Word header or footer that reaches past its margin, from its distance to the edge of the paper, MUST land as a margin that ends the body where Word ends it. | this spec section 3 | `ambre_docx::fixtures::a_band_taller_than_its_margin_pushes_the_body`; `ambre_docx::roundtrip::a_written_document_reads_back_whole` | none | verified |
 | `PROSE-IO-160` | `OBS` | The contextual spacing of a Word or an OpenDocument paragraph, its own or that of its style, MUST land as the setting that closes the space to its own style, and an export MUST write the setting back. | this spec section 3; `PROSE-UI-752` | `ambre_docx::fixtures::contextual_spacing_reads_as_a_setting_of_the_style_or_the_paragraph`; `ambre_docx::roundtrip::a_document_with_its_own_styles_reads_back_whole`; `ambre_prose::logic::interop::apply::style_files_tests::the_items_of_a_new_document_leave_under_the_list_style` -- both formats | none | verified |
 | `PROSE-IO-209` | `IO` | An OpenDocument export MUST write the spaces a paragraph or a style derives beside its contextual spacing, and an import MUST read them back as derived. | this spec section 3; `PROSE-IO-160` | `ambre_odt::styles::a_contextual_spacing_travels_with_the_spaces_it_derives` -- LibreOffice holds the three as one value, and reads an absent space as zero | none | verified |
+| `PROSE-IO-210` | `IO` | A Word or an OpenDocument export MUST set each list item where the page sets it: one step per level under the bullet of the level, or at the indents the item or its style names. | this spec section 3; `PROSE-FEAT-375`; `PROSE-FEAT-379` | `ambre_odt::styles::each_level_of_a_list_is_written_with_its_step_and_its_bullet` -- in the two formats, and both readers take the step off again; `ambre_prose::logic::interop::apply::style_files_tests::an_item_placed_by_its_indents_leaves_where_the_page_sets_it` | none | verified |
+| `PROSE-IO-211` | `IO` | A to-do item MUST leave under a bullet that is its box, and a bullet that is a box MUST land as a to-do item. | this spec section 3; `PROSE-IO-006` | `ambre_prose_form::word_write::tests::a_box_travels_as_the_bullet_of_its_item` -- open and ticked, nested under a number | none | verified |
+| `PROSE-IO-212` | `IO` | A numbered item MUST leave in a list that counts it as the page numbers it. | this spec section 3; `PROSE-FEAT-374` | `ambre_prose_form::word_write::tests::a_number_leaves_in_the_list_that_counts_it` -- past a child of another kind, after a bullet that cuts the run, and under a second parent | none | verified |
 | `PROSE-IO-161` | `OBS` | A run that turns off the bold, the italic, the underline or the strike-through of its style MUST keep it off through a Word or OpenDocument import and export. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::interop::apply::tests::word::a_run_that_turns_off_the_bold_of_its_style_is_set_regular`; `::a_text_that_turns_off_its_style_goes_through_a_file` -- the four, in both formats | none | verified |
 | `PROSE-IO-162` | `OBS` | A Word heading MUST land with the alignment, the indents, the spacing and the line spacing it sets of its own, as a paragraph does, and a Word export MUST write them back. An own indent of zero that replaces no indent of its style sets nothing. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::word::a_word_heading_keeps_its_own_alignment_and_indent` | none | verified |
 | `PROSE-IO-163` | `OBS` | A Word picture alone in its paragraph MUST land with the room its line sets above it, as Word for Windows draws it: what the line spacing adds to a single line of the paragraph's text, or the floor of an at-least line over the picture's height, plus the paragraph's own space before, kept to the twip. A Word export MUST write that room back as the space before the picture's paragraph, and space that paragraph single when the document spaces its lines otherwise. | this spec section 3 | `ambre_prose_form::word_read::tests::a_picture_line_takes_what_the_spacing_adds_to_a_line_of_text`; `ambre_prose::logic::office_fixture_tests::every_text_fixture_lands_the_same_document_after_an_export_and_an_import` | none | verified |
@@ -246,7 +249,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 155 `verified`. The native file, the Markdown pair, the Word pair and the HTML
+* **Verification.** 158 `verified`. The native file, the Markdown pair, the Word pair and the HTML
   pair are built, and each runs in slices. The browser tier holds the download and the open from the
   home screen.
 
@@ -852,6 +855,20 @@ draws a structure the model holds, a link or a note call, stays off the run too.
 
 A page break and a horizontal rule are distinct in Word, and both survive.
 
+**The place of a list item.** A file holds the indents and the bullet of each level of a list. The
+export writes the step of the page there: 22 pt per level, the marker hanging in the last step
+(`PROSE-IO-210`). The bullet changes with the level, as on the page. An import sets that step
+aside, so the item lands with no indent of its own. It does the same with the half inch Word gives
+a new list.
+
+An item may name an indent, or its style may. It then leaves with both of its indents, because a
+file would take the missing one from the level.
+
+A level of a list draws one bullet. So the two boxes of a to-do list stand in two lists where they
+meet at one level (`PROSE-IO-211`). A number stays in its list whatever its children are. A run that
+starts again on the page takes a new list, or the list of its parent, which counts again there
+(`PROSE-IO-212`).
+
 **What the mapping carries today.** The form holds a flag where a style, a colour or a page holds
 values. So the mapping writes and reads the structures below, and the report names the rest:
 
@@ -861,7 +878,7 @@ values. So the mapping writes and reads the structures below, and the report nam
 | a footnote | carried | carried; an endnote reads as a footnote, approximated |
 | a comment thread, a suggestion | carried, when the user asks for the review (`PROSE-IO-081`) | carried as a thread and a suggestion (`PROSE-IO-060`) |
 | the page | approximated: an A4 page | the flag alone |
-| a to-do item, inline code, merged cells, a list past nine levels | approximated: a bullet, a monospace run, single cells, the ninth level (`PROSE-IO-006`) | -- |
+| a to-do item, inline code, merged cells, a list past nine levels | approximated: a bullet that is the box, a monospace run, single cells, the ninth level (`PROSE-IO-006`, `PROSE-IO-211`) | -- |
 | a style, a colour, a size, a family, a cell format, a header and a footer | dropped | the flag alone |
 | a picture | carried, with its bytes, its size, its alignment and the text beside it (`PROSE-IO-108`, `PROSE-IO-203`) | carried: stored through the media flow, then written as a picture block (`PROSE-FEAT-319`) |
 | a code language, a rule, a table of contents, a cross reference | dropped | -- |

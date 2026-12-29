@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use ambre_core::{Bounded, Payload};
 
 use crate::model::{
-    Alignment, Block, ListDepth, ListInstance, ListKind, NumberFormat, Paragraph, ParagraphFormat,
-    ParagraphRole, RunFormat, WordDocument, WordId, WordStyleKind,
+    Alignment, Block, LIST_STEP, ListDepth, ListInstance, ListKind, MarkerText, NumberFormat,
+    Paragraph, ParagraphFormat, ParagraphRole, RunFormat, WordDocument, WordId, WordStyleKind,
 };
 use crate::opc::PartBytes;
 use crate::write::inlines::run_properties;
@@ -472,15 +472,12 @@ pub(super) fn numbering(
                 },
                 None,
             ));
+            let depth =
+                Bounded::<ListDepth>::new(level).unwrap_or(Bounded::<ListDepth>::of_u8::<0>());
             let level = u32::from(level);
+            let marker = marker.unwrap_or(MarkerText::plain(kind, depth));
             let (format, text) = match kind {
-                ListKind::Bullet => (
-                    "bullet",
-                    marker.map_or_else(
-                        || "\u{2022}".to_owned(),
-                        |m| m.level_text(kind, Bounded::<ListDepth>::of_u8::<0>()),
-                    ),
-                ),
+                ListKind::Bullet => ("bullet", marker.level_text(kind, depth)),
                 ListKind::Numbered(format) => (
                     match format {
                         NumberFormat::Decimal => "decimal",
@@ -489,18 +486,7 @@ pub(super) fn numbering(
                         NumberFormat::LowerRoman => "lowerRoman",
                         NumberFormat::UpperRoman => "upperRoman",
                     },
-                    marker.map_or_else(
-                        || format!("%{}.", level + 1),
-                        |m| {
-                            m.level_text(
-                                kind,
-                                u8::try_from(level)
-                                    .ok()
-                                    .and_then(Bounded::<ListDepth>::new)
-                                    .unwrap_or(Bounded::<ListDepth>::of_u8::<0>()),
-                            )
-                        },
-                    ),
+                    marker.level_text(kind, depth),
                 ),
             };
             xml.open("w:lvl", &[("w:ilvl", &level.to_string())]);
@@ -509,8 +495,11 @@ pub(super) fn numbering(
             xml.empty("w:lvlText", &[("w:val", &text)]);
             xml.empty("w:lvlJc", &[("w:val", "left")]);
             xml.open("w:pPr", &[]);
-            let indent = (720 * (level + 1)).to_string();
-            xml.empty("w:ind", &[("w:left", &indent), ("w:hanging", "360")]);
+            // The step the page draws, which the reader sets aside
+            // (`is_stepped`).
+            let indent = twips(LIST_STEP * f32::from(depth.get() + 1)).to_string();
+            let hanging = twips(LIST_STEP).to_string();
+            xml.empty("w:ind", &[("w:left", &indent), ("w:hanging", &hanging)]);
             xml.close("w:pPr");
             xml.close("w:lvl");
         }

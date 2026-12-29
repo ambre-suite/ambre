@@ -301,3 +301,98 @@ fn a_contextual_spacing_travels_with_the_spaces_it_derives() {
     };
     assert_eq!(own.format, contextual);
 }
+
+/// `PROSE-IO-210`: each level of a list is written with its step and its
+/// bullet, in Word and in OpenDocument. LibreOffice sets a level of no indent
+/// flush. Both readers take the step and the bullet of a level off again.
+#[test]
+fn each_level_of_a_list_is_written_with_its_step_and_its_bullet() {
+    use ambre_core::Bounded;
+    use ambre_docx::model::{
+        ListDepth, ListKind, ListMembership, MarkerText, NumberFormat, WordId,
+    };
+    let boxed = Some(MarkerText {
+        before: Some('\u{2610}'),
+        after: None,
+    });
+    let item = |list, level, kind, marker| {
+        Block::Paragraph(Paragraph {
+            list: Some(ListMembership {
+                list: WordId::new(list),
+                level: Bounded::<ListDepth>::saturating_from(level),
+                kind,
+                marker,
+            }),
+            inlines: vec![Inline::Run(Run::plain("item"))],
+            ..Paragraph::default()
+        })
+    };
+    let document = WordDocument {
+        body: vec![
+            item(1, 0, ListKind::Bullet, None),
+            item(1, 1, ListKind::Bullet, None),
+            item(1, 2, ListKind::Bullet, None),
+            item(2, 0, ListKind::Numbered(NumberFormat::Decimal), None),
+            item(2, 1, ListKind::Numbered(NumberFormat::LowerLetter), None),
+            item(3, 1, ListKind::Bullet, boxed),
+        ],
+        ..WordDocument::default()
+    };
+    let part = |bytes: &[u8], name: &str, word: bool| {
+        let name = ambre_opc::PartName::new(name).expect("a part name");
+        let xml = if word {
+            let mut package = ambre_opc::Package::open(bytes).expect("a package");
+            package.part(&name).expect("reads").expect("the part")
+        } else {
+            let mut package =
+                ambre_opc::odf::open(bytes, ambre_opc::odf::OdfType::TEXT).expect("a package");
+            package.part(&name).expect("reads").expect("the part")
+        };
+        String::from_utf8_lossy(xml.as_ref()).into_owned()
+    };
+
+    let odt = ambre_odt::write(&document).expect("writes");
+    let xml = part(odt.as_bytes(), "content.xml", false);
+    for (left, bullet) in [
+        ("22pt", '\u{2022}'),
+        ("44pt", '\u{25E6}'),
+        ("66pt", '\u{25AA}'),
+    ] {
+        let level = format!(
+            "text:bullet-char=\"{bullet}\"><style:list-level-properties \
+             text:list-level-position-and-space-mode=\"label-alignment\">\
+             <style:list-level-label-alignment text:label-followed-by=\"listtab\" \
+             text:list-tab-stop-position=\"{left}\" fo:text-indent=\"-22pt\" \
+             fo:margin-left=\"{left}\"/>"
+        );
+        assert!(xml.contains(&level), "{left}: {xml}");
+    }
+    let word = ambre_docx::write(&document).expect("writes");
+    let xml = part(word.as_bytes(), "word/numbering.xml", true);
+    for (left, bullet) in [
+        ("440", '\u{2022}'),
+        ("880", '\u{25E6}'),
+        ("1320", '\u{25AA}'),
+    ] {
+        let level = format!(
+            "<w:lvlText w:val=\"{bullet}\"/><w:lvlJc w:val=\"left\"/><w:pPr>\
+             <w:ind w:left=\"{left}\" w:hanging=\"440\"/>"
+        );
+        assert!(xml.contains(&level), "{left}: {xml}");
+    }
+
+    for again in [
+        ambre_odt::read(odt.as_bytes()).expect("reads").document,
+        ambre_docx::read(word.as_bytes()).expect("reads").document,
+    ] {
+        assert_eq!(again.body.len(), document.body.len());
+        for (read, left) in again.body.iter().zip(&document.body) {
+            let (Block::Paragraph(read), Block::Paragraph(left)) = (read, left) else {
+                panic!("a paragraph");
+            };
+            let place = |p: &Paragraph| p.list.map(|l| (l.level, l.kind, l.marker));
+            assert_eq!(place(read), place(left));
+            assert_eq!(read.format, ParagraphFormat::default());
+        }
+    }
+}

@@ -16,11 +16,11 @@ use super::place::MeasuredBlock;
 use super::run::Flow;
 use crate::logic::document;
 use crate::logic::document::numbering::{ListDepth, ListItem};
-use crate::message::{ListMarker, ListStyle, TodoMark};
+use crate::message::{ListMarker, ListStyle};
 
 /// The width of one level of a list: the room of the marker, before the
-/// text.
-pub(crate) const LIST_STEP: PrintLength<Pt> = PrintLength::<Pt>::new(22.0);
+/// text. A file is written with the same step (`PROSE-IO-210`).
+pub(crate) const LIST_STEP: PrintLength<Pt> = ambre_prose_form::LIST_STEP;
 
 /// The style and the depth of a list item, as its measure read them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -189,8 +189,7 @@ fn marker_plain(mark: ListMark, number: Ordinal<ListItem>) -> String {
     match mark.style {
         ListStyle::Bullet => ambre_core::bullet_at(mark.depth).to_string(),
         ListStyle::Ordered(style) => format!("{}.", style.spell(number)),
-        ListStyle::Todo(TodoMark::Open) => "\u{2610}".to_owned(),
-        ListStyle::Todo(TodoMark::Done) => "\u{2611}".to_owned(),
+        ListStyle::Todo(mark) => mark.glyph().to_string(),
     }
 }
 

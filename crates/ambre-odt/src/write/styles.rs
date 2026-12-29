@@ -2,12 +2,12 @@
 //! the values the format spells.
 
 use ambre_core::Flag as _;
-use ambre_core::{PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
+use ambre_core::{Bounded, PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
 use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
-    Alignment, BreakKind, DropCap, LineSpacing, ListKind, MarkerText, NumberFormat, Orientation,
-    ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop, VerticalPosition, WordDocument,
-    WordStyleKind,
+    Alignment, BreakKind, DropCap, LIST_STEP, LineSpacing, ListDepth, ListKind, MarkerText,
+    NumberFormat, Orientation, ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop,
+    VerticalPosition, WordDocument, WordStyleKind,
 };
 
 use crate::read::COLON;
@@ -285,14 +285,15 @@ impl Styles {
 /// holds, the plain bullet where it holds nothing.
 fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Option<MarkerText>)>]) {
     xml.open("text:list-style", &[("style:name", name)]);
-    for (level, held) in levels.iter().enumerate() {
-        let number = (level + 1).to_string();
+    for (at, held) in (0_u8..).zip(levels.iter()) {
+        let depth = Bounded::<ListDepth>::saturating_from(i64::from(at));
+        let number = (at + 1).to_string();
         // A list of no marker of its own draws the plain one
         // (`ambre-spec-prose-import-export.md section 3`).
         let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
         let marker = held
             .and_then(|(_, marker)| marker)
-            .unwrap_or(MarkerText::plain(kind));
+            .unwrap_or(MarkerText::plain(kind, depth));
         let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
         match kind {
             ListKind::Numbered(format) => {
@@ -307,18 +308,44 @@ fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Optio
                 if !suffix.is_empty() {
                     attrs.push(("style:num-suffix", &suffix));
                 }
-                xml.empty("text:list-level-style-number", &attrs);
+                xml.open("text:list-level-style-number", &attrs);
+                level_indents(xml, depth);
+                xml.close("text:list-level-style-number");
             }
             ListKind::Bullet => {
                 let bullet = marker.before.unwrap_or('\u{2022}').to_string();
-                xml.empty(
+                xml.open(
                     "text:list-level-style-bullet",
                     &[("text:level", &number), ("text:bullet-char", &bullet)],
                 );
+                level_indents(xml, depth);
+                xml.close("text:list-level-style-bullet");
             }
         }
     }
     xml.close("text:list-style");
+}
+
+/// The indent of one level: its text one step past the level above, its
+/// marker hanging in that step. LibreOffice sets a level of none flush, its
+/// bullet against the text.
+fn level_indents(xml: &mut XmlWriter, depth: Bounded<ListDepth>) {
+    let left = length(LIST_STEP * f32::from(depth.get() + 1));
+    let hanging = length(-LIST_STEP);
+    xml.open(
+        "style:list-level-properties",
+        &[("text:list-level-position-and-space-mode", "label-alignment")],
+    );
+    xml.empty(
+        "style:list-level-label-alignment",
+        &[
+            ("text:label-followed-by", "listtab"),
+            ("text:list-tab-stop-position", &left),
+            ("fo:text-indent", &hanging),
+            ("fo:margin-left", &left),
+        ],
+    );
+    xml.close("style:list-level-properties");
 }
 
 /// The ODF name of the style a model names by `id`. A Word role id becomes

@@ -222,6 +222,30 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
     }
 }
 
+/// The format an item leaves with: its own, and the indents that place it.
+///
+/// A file puts the step of the level over the indents of a named style. It
+/// also takes the indent an item does not name from its level. So the item
+/// writes both as soon as it or its style names one (`PROSE-IO-210`).
+fn item_format(
+    tree: &loro::LoroTree,
+    sheet: &document::sheet::StyleSheet,
+    id: &TreeID,
+) -> ambre_prose_form::style_model::ParagraphFormat {
+    let own = document::read_paragraph_style(tree, id);
+    let styled = document::sheet::style_of_block(tree, id)
+        .map(|style| sheet.paragraph_of(&style))
+        .unwrap_or_default();
+    let left = own.indent_left.or(styled.indent_left);
+    let first = own.indent_first.or(styled.indent_first);
+    let mut format = super::styles::format_of(&own);
+    if left.is_some() || first.is_some() {
+        format.indent_left = Some(left.unwrap_or_default());
+        format.indent_first = Some(first.unwrap_or_default());
+    }
+    format
+}
+
 /// The stored style the block `id` names, as the form names it. A deleted
 /// style leaves as the live style it resolves to (`PROSE-STYLE-077`,
 /// `PROSE-STYLE-078`). An entry in the place of a built-in leaves under
@@ -622,7 +646,7 @@ impl ProseState {
                 ),
                 runs: runs(),
                 children: self.walk_children(tree, Some(id), maps, depth),
-                format: Default::default(),
+                format: item_format(tree, &maps.sheet, &id),
                 marker: document::read_paragraph_style(tree, &id).list_marker,
                 // A stored style leaves named, as a paragraph's does
                 // (`PROSE-STYLE-082`).

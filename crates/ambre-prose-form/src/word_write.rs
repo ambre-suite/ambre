@@ -19,9 +19,9 @@ use ambre_docx::WordDocument;
 use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
     Alignment, Block, BreakKind, Comment, CommentMarker, CommentState, HeadingDepth, Image, Inline,
-    Link, LinkTarget, ListDepth, ListInstance, ListKind, ListMembership, Margins, Note, NoteKind,
-    NumberFormat, Orientation, PageSetup, Paragraph, ParagraphRole, Revision, RevisionKind, Run,
-    RunFormat, Table, TableCell, TableRow, VerticalPosition, WordDate, WordId,
+    Link, LinkTarget, ListDepth, ListInstance, ListKind, ListMembership, Margins, MarkerText, Note,
+    NoteKind, NumberFormat, Orientation, PageSetup, Paragraph, ParagraphRole, Revision,
+    RevisionKind, Run, RunFormat, Table, TableCell, TableRow, VerticalPosition, WordDate, WordId,
 };
 
 use crate::zone::Zone;
@@ -137,42 +137,6 @@ struct Writer<'a> {
     next_list: WordId<ListInstance>,
 }
 
-/// One level of a list, and the kind its paragraphs show.
-#[derive(Clone, Copy)]
-struct LevelKind {
-    level: Bounded<ListDepth>,
-    kind: ListKind,
-}
-
-/// The level and kind of each paragraph of `blocks` in the list `list`.
-fn level_kinds(blocks: &[Block], list: WordId<ListInstance>) -> Vec<LevelKind> {
-    blocks
-        .iter()
-        .filter_map(|block| match block {
-            Block::Paragraph(Paragraph {
-                list: Some(member), ..
-            }) if member.list == list => Some(LevelKind {
-                level: member.level,
-                kind: member.kind,
-            }),
-            _ => None,
-        })
-        .collect()
-}
-
-/// Move each paragraph of `blocks` in the list `from` to the list `to`.
-fn relist(blocks: &mut [Block], from: WordId<ListInstance>, to: WordId<ListInstance>) {
-    for block in blocks {
-        if let Block::Paragraph(Paragraph {
-            list: Some(member), ..
-        }) = block
-            && member.list == from
-        {
-            member.list = to;
-        }
-    }
-}
-
 /// The Word comment id of a thread: its place in the form.
 fn thread_id(at: Pos<IrThread>) -> WordId<CommentMarker> {
     WordId::new(at.get())
@@ -196,47 +160,28 @@ impl Writer<'_> {
         id
     }
 
-    /// The blocks of one container. Consecutive items share one list while
-    /// each level keeps one kind. An item whose subtree gives a level
-    /// another kind starts a new list. Word holds one kind per level of a
-    /// list, so a shared list would read back with the first kind.
+    /// The blocks of one container. The items of one run take their lists
+    /// together, once every one of them is written.
     fn blocks(&mut self, blocks: &[IrBlock]) -> Vec<Block> {
         let mut out = Vec::new();
-        let mut list: Option<(WordId<ListInstance>, Vec<LevelKind>)> = None;
+        // Where the run of items being written starts.
+        let mut run: Option<usize> = None;
         // The picture the next paragraph runs beside.
         let mut floating: Option<Image> = None;
         for (at, block) in blocks.iter().enumerate() {
             if let IrBlock::Image(image) = block
                 && let Some(image) = beside_next(image, blocks.get(at + 1))
             {
-                list = None;
+                self.end_run(run.take().and_then(|start| out.get_mut(start..)));
                 floating = Some(image);
                 continue;
             }
             let first = out.len();
             if let IrBlock::ListItem { .. } = block {
-                let start = out.len();
-                let (mut id, mut kinds) = match list.take() {
-                    Some(open) => open,
-                    None => (self.mint_list(), Vec::new()),
-                };
-                self.list_item(block, id, Count::ZERO, &mut out);
-                let fresh = level_kinds(out.get(start..).unwrap_or_default(), id);
-                let clash = fresh.iter().any(|new| {
-                    kinds
-                        .iter()
-                        .any(|old| old.level == new.level && old.kind != new.kind)
-                });
-                if clash {
-                    let moved = self.mint_list();
-                    relist(out.get_mut(start..).unwrap_or_default(), id, moved);
-                    id = moved;
-                    kinds.clear();
-                }
-                kinds.extend(fresh);
-                list = Some((id, kinds));
+                run.get_or_insert(first);
+                self.list_item(block, Count::ZERO, &mut out);
             } else {
-                list = None;
+                self.end_run(run.take().and_then(|start| out.get_mut(start..)));
                 self.block(block, &mut out);
             }
             if let Some(image) = floating.take()
@@ -245,24 +190,26 @@ impl Writer<'_> {
                 paragraph.inlines.insert(0, Inline::Image(image));
             }
         }
+        self.end_run(run.and_then(|start| out.get_mut(start..)));
         out
+    }
+
+    /// Give their lists to the items of a run that ends.
+    fn end_run(&mut self, run: Option<&mut [Block]>) {
+        if let Some(run) = run {
+            crate::word_lists::place(run, || self.mint_list());
+        }
     }
 
     /// One item and the items nested in it, each a paragraph of the list one
     /// level deeper. A block other than an item follows the item, outside
     /// the list: Word nests no block in a paragraph.
-    fn list_item(
-        &mut self,
-        block: &IrBlock,
-        list: WordId<ListInstance>,
-        depth: Count<ItemDepth>,
-        out: &mut Vec<Block>,
-    ) {
+    fn list_item(&mut self, block: &IrBlock, depth: Count<ItemDepth>, out: &mut Vec<Block>) {
         let IrBlock::ListItem {
             style,
             runs,
             children,
-            format: _,
+            format,
             marker,
             paragraph_style,
         } = block
@@ -276,10 +223,17 @@ impl Writer<'_> {
         if u32::from(level.get()) < depth.get() {
             self.warnings.approximated(UnsupportedFeature::ListDepth);
         }
+        let mut marker = *marker;
         let kind = match style {
             IrListStyle::Bullet => ListKind::Bullet,
-            IrListStyle::Todo(_) => {
+            // The box is drawn as the bullet of a list, which no reader of
+            // the file can tick (`PROSE-IO-211`).
+            IrListStyle::Todo(mark) => {
                 self.warnings.approximated(UnsupportedFeature::TodoItem);
+                marker = Some(MarkerText {
+                    before: Some(mark.glyph()),
+                    after: None,
+                });
                 ListKind::Bullet
             }
             IrListStyle::Ordered(ordered) => ListKind::Numbered(match ordered {
@@ -292,19 +246,22 @@ impl Writer<'_> {
         };
         out.push(Block::Paragraph(Paragraph {
             list: Some(ListMembership {
-                list,
+                // The run gives each item its list once it is whole.
+                list: WordId::new(0),
                 level,
                 kind,
-                marker: *marker,
+                marker,
             }),
             inlines: self.inlines(runs),
+            align: format.align,
+            format: *format,
             // The numbered paragraph names the item's style: `w:pStyle` in
             // Word, `text:style-name` in OpenDocument (`PROSE-STYLE-082`).
             style: paragraph_style.clone(),
             ..Paragraph::default()
         }));
         for child in children {
-            self.list_item(child, list, depth.incremented(), out);
+            self.list_item(child, depth.incremented(), out);
         }
     }
 
@@ -421,8 +378,9 @@ impl Writer<'_> {
                 }));
             }
             IrBlock::ListItem { .. } => {
-                let list = self.mint_list();
-                self.list_item(block, list, Count::ZERO, out);
+                let start = out.len();
+                self.list_item(block, Count::ZERO, out);
+                self.end_run(out.get_mut(start..));
             }
             IrBlock::Table {
                 merged,
