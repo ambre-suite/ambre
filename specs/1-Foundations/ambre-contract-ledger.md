@@ -315,7 +315,7 @@
 | `ambre-spec-prose-pdf-export.md` | PROSE-IO-029,031..033,035,037..039,103..104,130..131 |
 | `ambre-spec-prose-ruler.md` | PROSE-UI-063..065,075..076,228..230,257,284,307..308,346,375..390,413..415,453..463 |
 | `ambre-spec-prose-schema.md` | PROSE-002,007..008,027..028,030..032,085..097,118..122,144..146,150..153,160..162,172..173,180..189,191 |
-| `ambre-spec-prose-sections.md` | PROSE-FEAT-545..550; PROSE-IO-207; PROSE-UI-750..751 |
+| `ambre-spec-prose-sections.md` | PROSE-FEAT-545..550; PROSE-IO-207; PROSE-UI-750..751,755 |
 | `ambre-spec-prose-selection.md` | PROSE-UI-008..009,031..039,070..072,151..171,186..187,233,416..424,576..578,685,698 |
 | `ambre-spec-prose-slash-command.md` | PROSE-UI-058..062,087..095,174..175,193..196,499 |
 | `ambre-spec-prose-special-characters.md` | PROSE-FEAT-533..536; PROSE-UI-707..708,731..736 |

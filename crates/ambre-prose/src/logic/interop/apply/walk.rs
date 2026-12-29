@@ -224,8 +224,8 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
 
 /// The format an item leaves with: its own, and the indents that place it.
 ///
-/// A file puts the step of the level over the indents of a named style, and
-/// takes one indent of an item with the other of its level. So the item
+/// A file puts the step of the level over the indents of a named style. It
+/// also takes the indent an item does not name from its level. So the item
 /// writes both as soon as it or its style names one (`PROSE-IO-210`).
 fn item_format(
     tree: &loro::LoroTree,

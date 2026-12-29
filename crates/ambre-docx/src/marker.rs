@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::{ListDepth, ListKind};
 
-/// The width of one level of a list that names no indent: its text starts
-/// one step past the level above, its marker in the step before.
+/// The width of one level of a list that names no indent. The text starts one
+/// step past the level above, and the marker stands in the step before.
 pub const LIST_STEP: PrintLength<Pt> = PrintLength::<Pt>::new(22.0);
 
 /// The levels an item stands under: the marker of its count.
@@ -18,8 +18,8 @@ impl NarrowCount for ItemLevel {
         ambre_core::StaticKey::new("WordItemLevel");
 }
 
-/// Whether the indents of a level are those of a list that names none: the
-/// step a writer gives it, or the half inch Word gives a new list.
+/// Whether the indents of a level are those of a list that names none. That is
+/// the step a writer gives it, or the half inch Word gives a new list.
 #[must_use]
 pub fn is_stepped(
     level: Bounded<ListDepth>,

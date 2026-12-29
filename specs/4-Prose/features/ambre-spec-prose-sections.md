@@ -29,7 +29,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-749` | `OBS` | The pages of two formats MUST stand one under the other, each on the middle of the widest, and a press on any of them lands in its text. | this spec section 4 | `ambre_prose::ui::sheet::tests::each_sheet_stands_on_the_middle_of_the_widest`; `::a_press_on_any_sheet_lands_in_its_text`; `ambre_app::shell::prose_section::a_wheel_and_a_press_reach_the_page_of_the_second_part` -- wasm tier | none | verified |
+| `PROSE-UI-755` | `OBS` | The pages of two formats MUST stand one under the other, each on the middle of the widest, and a press on any of them lands in its text. | this spec section 4 | `ambre_prose::ui::sheet::tests::each_sheet_stands_on_the_middle_of_the_widest`; `::a_press_on_any_sheet_lands_in_its_text`; `ambre_app::shell::prose_section::a_wheel_and_a_press_reach_the_page_of_the_second_part` -- wasm tier | none | verified |
 | `PROSE-IO-207` | `IO` | Each page of a PDF MUST have the size of the page the screen shows. | this spec section 3; `PROSE-IO-029` | `ambre_prose::logic::print::tests::a_pdf_gives_each_page_the_sheet_of_its_part` | none | verified |
 
 ### 1.3 Drag a margin of one part
@@ -112,7 +112,7 @@ the screen, `crates/ambre-draw/src/list.rs` for the sizes of a file.
 
 | Trigger | What happens |
 |---|---|
-| a scroll | the pages go by, each in its format, on one middle line (`PROSE-UI-749`) |
+| a scroll | the pages go by, each in its format, on one middle line (`PROSE-UI-755`) |
 | Fit to window | the widest page fills the canvas (`PROSE-UI-298`) |
 | the edge of a margin dragged on the ruler | changes that margin of the part (`PROSE-UI-750`, `PROSE-UI-751`) |
 

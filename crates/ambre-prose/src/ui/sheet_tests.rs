@@ -42,7 +42,7 @@ fn two_sheets() -> (ProseState, ProseUiState, [BlockId; 3]) {
     (state, ui, [first, opened, second])
 }
 
-/// `PROSE-UI-749`: the sheets stand one under the other, each on the middle
+/// `PROSE-UI-755`: the sheets stand one under the other, each on the middle
 /// of the widest, and a gutter parts them whatever their heights.
 #[test]
 fn each_sheet_stands_on_the_middle_of_the_widest() {
@@ -57,7 +57,7 @@ fn each_sheet_stands_on_the_middle_of_the_widest() {
     assert!((end - wide.y1 - f64::from(ui.column.inset.get())).abs() < 0.01);
 }
 
-/// `PROSE-UI-749`: a press on the text of any sheet lands in that text, and a
+/// `PROSE-UI-755`: a press on the text of any sheet lands in that text, and a
 /// caret drawn there stands over the same place.
 #[test]
 fn a_press_on_any_sheet_lands_in_its_text() {

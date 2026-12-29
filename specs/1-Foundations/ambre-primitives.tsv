@@ -253,6 +253,13 @@ ambre-client-core | src/locale/forms.rs | crate::locale::forms | US_MEASURE_REGI
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/word_table.rs | crate::word_table | <GridSpan as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-docx | src/marker.rs | crate::marker | MarkerText.after | field | Option<char>	free-text	the character a list level draws after its number, which a person picks
+ambre-docx | src/marker.rs | crate::marker | MarkerText.before | field | Option<char>	free-text	the character a list level draws before its number, or its bullet, which a person picks
+ambre-docx | src/marker.rs | crate::marker | MarkerText::level_text() | ret | String	generic	the codec of a struct that is no newtype: the w:lvlText a writer spells and of_numbered reads back
+ambre-docx | src/marker.rs | crate::marker | MarkerText::of_bullet(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a bullet level, as the file spells it
+ambre-docx | src/marker.rs | crate::marker | MarkerText::of_numbered(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a numbered level, as the file spells it
+ambre-docx | src/marker.rs | crate::marker | MarkerText::spelled_numbered(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a numbered level, as the file spells it
+ambre-docx | src/marker.rs | crate::marker | is_stepped() | ret | bool	generic	predicate result: whether the indents of a level name none of its own
 ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <HeadingDepth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
@@ -282,12 +289,6 @@ ambre-docx | src/model.rs | crate::model | Run.style | field | Option<Redacted<S
 ambre-docx | src/model.rs | crate::model | Field.shown | field | String	free-text	the value a field showed when the file was written, which a reader that cannot resolve it draws
 ambre-docx | src/model.rs | crate::model | FieldKind::instruction() | ret | &'static str	newtype-inner	the instruction word a fieldless enum spells, its own representation in the package
 ambre-docx | src/model.rs | crate::model | FieldKind::of_instruction(instruction) | param | &str	newtype-inner	the instruction word a fieldless enum spells, its own representation in the package
-ambre-docx | src/model.rs | crate::model | MarkerText.after | field | Option<char>	free-text	the character a list level draws after its number, which a person picks
-ambre-docx | src/model.rs | crate::model | MarkerText.before | field | Option<char>	free-text	the character a list level draws before its number, or its bullet, which a person picks
-ambre-docx | src/model.rs | crate::model | MarkerText::level_text() | ret | String	generic	the codec of a struct that is no newtype: the w:lvlText a writer spells and of_numbered reads back
-ambre-docx | src/model.rs | crate::model | MarkerText::of_bullet(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a bullet level, as the file spells it
-ambre-docx | src/model.rs | crate::model | MarkerText::of_numbered(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a numbered level, as the file spells it
-ambre-docx | src/model.rs | crate::model | MarkerText::spelled_numbered(text) | param | &str	generic	the codec of a struct that is no newtype: the w:lvlText of a numbered level, as the file spells it
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.based_on | field | Option<String>	foreign-api	the style id of the parent, as the file spells it
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.id | field | String	foreign-api	the style id the file spells, which paragraphs and runs name
 ambre-docx | src/word_style.rs | crate::word_style | WordStyle.linked | field | Option<String>	foreign-api	the style id of the linked style, as the file spells it
@@ -4170,6 +4171,8 @@ ambre-prose-form | src/kinds.rs | crate::kinds | <TimeZoneName as Refuses>::Raw 
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone.0 | field | std::borrow::Cow<'static,str>	newtype-inner	the IANA name the newtype holds, borrowed for the const UTC
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone::name() | ret | &str	foreign-api	the IANA name the time-zone database is queried by
 ambre-prose-form | src/kinds.rs | crate::kinds | TimeZone::named(name) | param | impl Into<String>	foreign-api	an IANA zone name, as the browser's Intl resolves it
+ambre-prose-form | src/kinds.rs | crate::kinds | TodoMark::glyph() | ret | char	newtype-inner	the box a fieldless enum draws, which of_glyph reads back
+ambre-prose-form | src/kinds.rs | crate::kinds | TodoMark::of_glyph(glyph) | param | char	newtype-inner	the bullet of a file, read as the box a fieldless enum draws
 ambre-prose | src/message/mark.rs | crate::message::mark | <MarkRoot as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-server | src/db/segment_leases.rs | crate::db::segment_leases | <LeaseClock as sqlx::Type>::compatible() | ret | bool	trait	the sqlx Type signature that define_flag! writes for the BOOLEAN column
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | REQUEST_NONCE | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock

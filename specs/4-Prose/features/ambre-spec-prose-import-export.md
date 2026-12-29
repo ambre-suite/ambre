@@ -859,8 +859,10 @@ A page break and a horizontal rule are distinct in Word, and both survive.
 export writes the step of the page there: 22 pt per level, the marker hanging in the last step
 (`PROSE-IO-210`). The bullet changes with the level, as on the page. An import sets that step
 aside, so the item lands with no indent of its own. It does the same with the half inch Word gives
-a new list. An item that names an indent, or whose style names one, leaves with both of its
-indents: a file would take the missing one from the level.
+a new list.
+
+An item may name an indent, or its style may. It then leaves with both of its indents, because a
+file would take the missing one from the level.
 
 A level of a list draws one bullet. So the two boxes of a to-do list stand in two lists where they
 meet at one level (`PROSE-IO-211`). A number stays in its list whatever its children are. A run that

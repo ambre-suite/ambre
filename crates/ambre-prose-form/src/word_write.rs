@@ -172,7 +172,7 @@ impl Writer<'_> {
             if let IrBlock::Image(image) = block
                 && let Some(image) = beside_next(image, blocks.get(at + 1))
             {
-                self.end_run(run.take(), &mut out);
+                self.end_run(run.take().and_then(|start| out.get_mut(start..)));
                 floating = Some(image);
                 continue;
             }
@@ -181,7 +181,7 @@ impl Writer<'_> {
                 run.get_or_insert(first);
                 self.list_item(block, Count::ZERO, &mut out);
             } else {
-                self.end_run(run.take(), &mut out);
+                self.end_run(run.take().and_then(|start| out.get_mut(start..)));
                 self.block(block, &mut out);
             }
             if let Some(image) = floating.take()
@@ -190,13 +190,13 @@ impl Writer<'_> {
                 paragraph.inlines.insert(0, Inline::Image(image));
             }
         }
-        self.end_run(run, &mut out);
+        self.end_run(run.and_then(|start| out.get_mut(start..)));
         out
     }
 
-    /// Give their lists to the items written from `start` on.
-    fn end_run(&mut self, start: Option<usize>, out: &mut [Block]) {
-        if let Some(run) = start.and_then(|start| out.get_mut(start..)) {
+    /// Give their lists to the items of a run that ends.
+    fn end_run(&mut self, run: Option<&mut [Block]>) {
+        if let Some(run) = run {
             crate::word_lists::place(run, || self.mint_list());
         }
     }
@@ -380,7 +380,7 @@ impl Writer<'_> {
             IrBlock::ListItem { .. } => {
                 let start = out.len();
                 self.list_item(block, Count::ZERO, out);
-                self.end_run(Some(start), out);
+                self.end_run(out.get_mut(start..));
             }
             IrBlock::Table {
                 merged,
