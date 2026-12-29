@@ -90,7 +90,7 @@ pub use pivot::{
 pub use style::{
     BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CELL_FONT_SIZE_MAX,
     CELL_FONT_SIZE_MIN, CellFormat, CellGround, CellHAlign, CellStyle, CellVAlign, Decimals,
-    DecimalsStep, FilterKind, FilterOp, Grouping, Slant, Strikethrough, StylePatch, Underline,
-    Weight, Wrapping,
+    DecimalsStep, FilterKind, FilterOp, Grouping, Slant, Strikethrough, StylePatch, StyleToggle,
+    Underline, Weight, Wrapping,
 };
 pub use text::{CellText, DisplayForm, SourceForm, StoredForm, TextForm, literal_of};

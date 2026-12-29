@@ -15,7 +15,7 @@
 // shared crate.
 // ============================================================================
 
-use crate::message::TrameCommand;
+use crate::message::{StyleToggle, TrameCommand};
 use ambre_commands::{
     Command, ExportGlyph, FunctionKey, Home, Key, KeyBinding, KeyChar, Keymap, Locale,
     ModifierKeys, shared, words,
@@ -440,11 +440,20 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         // parameterless, and also served by the Logic thread -- there because
         // the container's header carries the document's identity.
         SAVE_FILE => TrameCommand::export(crate::message::TrameExport::Ambre),
-        // BOLD / ITALIC / GROUPING (style toggles), FILTER_COLUMN, FIND / REPLACE and the
-        // clipboard commands are UI-only intents the handler resolves first.
-        // BOLD/ITALIC become a `SetCellStyle` patch toggled against the tracked
-        // style state, FILTER_COLUMN opens the popover, and FIND/REPLACE open
-        // the find/replace panel. None has a direct command here.
+        // The Logic thread reads which way each toggle turns (`TRAME-438`).
+        BOLD => TrameCommand::ToggleCellStyle {
+            toggle: StyleToggle::Bold,
+        },
+        ITALIC => TrameCommand::ToggleCellStyle {
+            toggle: StyleToggle::Italic,
+        },
+        GROUPING => TrameCommand::ToggleCellStyle {
+            toggle: StyleToggle::Grouping,
+        },
+        // FILTER_COLUMN, FIND / REPLACE and the clipboard commands are UI-only
+        // intents the handler resolves first. FILTER_COLUMN opens the popover,
+        // and FIND/REPLACE open the find/replace panel. None has a direct
+        // command here.
         _ => return None,
     };
     Some(cmd)

@@ -83,6 +83,7 @@ impl TrameState {
             | C::SetCellsBatch { .. }
             | C::ClearSelection
             | C::SetCellStyle { .. }
+            | C::ToggleCellStyle { .. }
             | C::PasteRange { .. }
             | C::PasteCut { .. }
             | C::FillRange { .. }

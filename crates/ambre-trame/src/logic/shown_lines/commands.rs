@@ -187,6 +187,7 @@ impl Then<'_> {
             // They act on the selection the Logic thread tracks.
             C::ClearSelection
             | C::SetCellStyle { .. }
+            | C::ToggleCellStyle { .. }
             | C::SetCellLink { .. }
             | C::InsertRowAbove
             | C::InsertRowBelow

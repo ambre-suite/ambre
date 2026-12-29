@@ -387,6 +387,16 @@ pub struct StylePatch {
     pub border: Option<BorderEdit>,
 }
 
+/// The style a toggle turns: the Logic thread reads which way from the active
+/// cell (`TRAME-438`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StyleToggle {
+    Bold,
+    Italic,
+    /// The grouping of the thousands.
+    Grouping,
+}
+
 /// A border edit emitted by the toolbar's borders popover. It applies the chosen
 /// `pen` to the edges named by `preset`, or clears every edge for
 /// [`BorderPreset::None`]. Resolved per cell, merge-aware, by the Logic thread

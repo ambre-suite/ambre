@@ -210,7 +210,7 @@ fn the_format_row_sets_the_currency_then_the_percent() {
 /// General takes both, and a word in General takes neither.
 #[test]
 fn the_steps_and_the_grouping_take_a_number_in_general() {
-    use crate::message::{CellFormat, CellValueKind, Grouping};
+    use crate::message::{CellFormat, CellValueKind};
     use ambre_core::Availability::{Disabled, Enabled};
     let families = [
         (CellFormat::General, [Disabled, Disabled]),
@@ -240,19 +240,12 @@ fn the_steps_and_the_grouping_take_a_number_in_general() {
             );
         }
     }
-    // A press flips the grouping shown; a number in General groups.
-    assert_eq!(grouping_press(None), Grouping::Grouped);
-    assert_eq!(grouping_press(Some(Grouping::Ungrouped)), Grouping::Grouped);
-    assert_eq!(grouping_press(Some(Grouping::Grouped)), Grouping::Ungrouped);
     // The toggle is a command of the table, homed in the panel, with
     // its icon: the palette lists it from there.
     let grouping = ambre_commands::find(cmd::COMMANDS, cmd::GROUPING).expect("declared");
     assert_eq!(grouping.home, ambre_commands::Home::ContextPanel);
     assert!(grouping.icon.is_some());
-    assert!(
-        cmd::command_to_app(cmd::GROUPING).is_none(),
-        "the handler toggles it"
-    );
+    assert!(cmd::command_to_app(cmd::GROUPING).is_some());
 }
 
 /// `CHROME-437`, `CHROME-316`, `CHROME-315`, `CHROME-317`, `CHROME-318`:

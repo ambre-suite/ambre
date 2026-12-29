@@ -78,33 +78,6 @@ impl TrameHandler {
             .try_update(|list| list.ask(at))
             .unwrap_or(TrameCommand::RequestCellList)
     }
-
-    /// Flip bold or italic against the tracked style (`trame-cell-styles`).
-    fn toggle_style(&self, style: StyleToggle) -> TrameCommand {
-        let mut patch = StylePatch::default();
-        match style {
-            StyleToggle::Bold => {
-                patch.bold = Some(self.style.bold.get_untracked().flipped());
-            }
-            StyleToggle::Italic => {
-                patch.italic = Some(self.style.italic.get_untracked().flipped());
-            }
-            StyleToggle::Grouping => {
-                patch.grouping = Some(crate::ui::panel::grouping_press(
-                    self.style.grouping.get_untracked(),
-                ));
-            }
-        }
-        TrameCommand::SetCellStyle { patch }
-    }
-}
-
-/// The style a toolbar toggle flips.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StyleToggle {
-    Bold,
-    Italic,
-    Grouping,
 }
 
 impl CommandHandler for TrameHandler {
@@ -188,9 +161,6 @@ impl CommandHandler for TrameHandler {
                 self.sheets
                     .with_untracked(|tabs| crate::ui::commands::add_sheet_command(tabs)),
             ),
-            BOLD => ShellAction::Send(self.toggle_style(StyleToggle::Bold)),
-            ITALIC => ShellAction::Send(self.toggle_style(StyleToggle::Italic)),
-            GROUPING => ShellAction::Send(self.toggle_style(StyleToggle::Grouping)),
             COPY => ShellAction::Copy(ClipboardWrite::Copy),
             CUT => ShellAction::Copy(ClipboardWrite::Cut),
             PASTE => ShellAction::Paste(PasteForm::Rich),

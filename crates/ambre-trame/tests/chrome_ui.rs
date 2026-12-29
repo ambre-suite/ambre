@@ -203,9 +203,11 @@ fn command_to_app_maps_intents() {
         chrome::command_to_app(REDO),
         Some(TrameCommand::Redo)
     ));
-    // BOLD is intercepted into a SetCellStyle patch by the launcher; no direct
-    // AppCommand here.
-    assert!(chrome::command_to_app(BOLD).is_none());
+    // The Logic thread reads which way a toggle turns (`TRAME-438`).
+    assert!(matches!(
+        chrome::command_to_app(BOLD),
+        Some(TrameCommand::ToggleCellStyle { .. })
+    ));
     // "Sort range..." is a UI-only intent the launcher intercepts to open the
     // SortDialog (the dialog emits SortSelectionMulti itself); no direct mapping.
     assert!(chrome::command_to_app(chrome::SORT_RANGE_MULTI).is_none());

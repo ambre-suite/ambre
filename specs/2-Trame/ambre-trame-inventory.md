@@ -30,7 +30,7 @@
 | `trame-cell-editing` | A user types into a cell. | partial | 110 |  |
 | `trame-cell-merges` | A user joins a rectangle of cells into one block. | partial | 49 |  |
 | `trame-cell-rendering` | A label wider than its column runs over the empty cells beside it. | partial | 21 |  |
-| `trame-cell-styles` | A user selects a range and presses Bold. | partial | 57 |  |
+| `trame-cell-styles` | A user selects a range and presses Bold. | partial | 58 |  |
 | `trame-clipboard` | A user selects a thousand rows, scrolls past them and copies. | partial | 22 |  |
 | `trame-engine` | A user types into a cell, and every value that depended on it changes before the next frame. | partial | 30 |  |
 | `trame-formula-engine` | A user types `=SUM(A1:A3)*2`. | partial | 59 |  |
@@ -45,4 +45,4 @@
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 16 |  |
 
-**29 features: 12 implemented, 17 partial, 0 design-only. 1012 contract rows, 0 loose.**
+**29 features: 12 implemented, 17 partial, 0 design-only. 1013 contract rows, 0 loose.**

@@ -142,6 +142,11 @@ pub enum TrameCommand {
     /// [`DataReset`]: super::super::TrameEvent::DataReset
     SetCellStyle { patch: StylePatch },
 
+    /// Turn `toggle` over the selection, to the opposite of what the active
+    /// cell holds when the command runs (`TRAME-438`). It writes and replies as
+    /// [`SetCellStyle`](TrameCommand::SetCellStyle) does.
+    ToggleCellStyle { toggle: StyleToggle },
+
     /// Set the link of the active cell to `link`, or take it off with `None`
     /// (`trame-cell-links`). A merged block's master carries it. The cell
     /// keeps its text: the link lives in its own map. A cell with no text

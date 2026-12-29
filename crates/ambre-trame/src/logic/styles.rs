@@ -8,6 +8,7 @@
 use super::pivot::Face;
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
+use crate::message::{Grouping, StyleToggle};
 use ambre_client_core::NumberForms;
 use ambre_core::CellEdges;
 use ambre_core::Flag as _;
@@ -97,6 +98,31 @@ impl TrameState {
     // -------------------------------------------------------------------------
     // Rich manual formatting (`trame-cell-styles`)
     // -------------------------------------------------------------------------
+
+    /// Turn `toggle` over the selection, to the opposite of what the active
+    /// cell holds now. The page sends no value: the one it last heard of may
+    /// be of the cell the selection left (`TRAME-438`). A number in General
+    /// shows no grouping, and groups (`TRAME-331`).
+    pub(super) fn toggle_cell_style(&mut self, toggle: StyleToggle) -> TrameOutcome {
+        let shown = self.merge_master(self.active);
+        let mut patch = StylePatch::default();
+        match toggle {
+            StyleToggle::Bold => {
+                patch.bold = Some(Weight::from_bool(!self.bold.contains(&shown)));
+            }
+            StyleToggle::Italic => {
+                patch.italic = Some(Slant::from_bool(!self.italic.contains(&shown)));
+            }
+            StyleToggle::Grouping => {
+                let style = self.styles.get(&shown).unwrap_or(&self.style_base);
+                patch.grouping = Some(match style.shown_grouping() {
+                    Some(Grouping::Grouped) => Grouping::Ungrouped,
+                    Some(Grouping::Ungrouped) | None => Grouping::Grouped,
+                });
+            }
+        }
+        self.set_cell_style(patch)
+    }
 
     /// Apply a [`StylePatch`] to every cell of the tracked selection, then persist
     /// the merged styles in the CRDT. Reports the active cell's resulting style so

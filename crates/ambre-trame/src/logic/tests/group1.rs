@@ -1051,3 +1051,51 @@ fn a_cell_size_outside_the_range_is_refused_at_the_command() {
     let evts = state.handle_command(sized(409.0));
     assert!(evts.update.is_some(), "the cap is kept");
 }
+
+/// `TRAME-438`: a toggle turns what the cell holds when it runs. The page hears
+/// of the style of a cell after it left, so it sends no value of its own.
+#[test]
+fn a_toggle_pressed_right_after_a_move_reads_the_new_cell() {
+    use crate::ui::commands::{BOLD, GROUPING, ITALIC, command_to_app};
+    let at = |st: &mut TrameState, col| {
+        st.handle_command(TrameCommand::SetActiveCell {
+            row: Pos::<Row>::ZERO,
+            col: Pos::<Col>::new(col),
+            corner_row: Pos::<Row>::ZERO,
+            corner_col: Pos::<Col>::new(col),
+            extra: vec![],
+            kind: crate::SelectionKind::Cells,
+        });
+    };
+    let on = |st: &TrameState| match st.style_state_event() {
+        TrameEvent::StyleApplied {
+            style,
+            bold,
+            italic,
+            ..
+        } => (
+            bold == ambre_core::Weight::Bold,
+            italic == ambre_core::Slant::Italic,
+            style.shown_grouping() == Some(crate::message::Grouping::Grouped),
+        ),
+        other => panic!("{other:?}"),
+    };
+    let mut st = TrameState::new();
+    for col in 0..2 {
+        st.enter_text(Pos::<Row>::ZERO, Pos::<Col>::new(col), "1234");
+    }
+    let press = |st: &mut TrameState| {
+        for id in [BOLD, ITALIC, GROUPING] {
+            st.handle_command(command_to_app(id).expect("a toggle is one command"));
+        }
+    };
+    at(&mut st, 0);
+    press(&mut st);
+    assert_eq!(on(&st), (true, true, true));
+    // No event is read between the move and the presses.
+    at(&mut st, 1);
+    press(&mut st);
+    assert_eq!(on(&st), (true, true, true), "the second cell was plain");
+    press(&mut st);
+    assert_eq!(on(&st), (false, false, false));
+}

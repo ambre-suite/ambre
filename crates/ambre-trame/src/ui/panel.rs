@@ -721,18 +721,6 @@ fn offered(
     }
 }
 
-/// The grouping a press of the toggle sets: the opposite of the one the
-/// active cell shows. A number in General shows none, and groups
-/// (`TRAME-331`).
-#[must_use]
-pub fn grouping_press(shown: Option<crate::message::Grouping>) -> crate::message::Grouping {
-    use crate::message::Grouping;
-    match shown {
-        Some(Grouping::Grouped) => Grouping::Ungrouped,
-        Some(Grouping::Ungrouped) | None => Grouping::Grouped,
-    }
-}
-
 /// The entries of the range bar over a selection of two cells or more, in
 /// order: those of the mockup's range bar (`CHROME-246`). Each one is a
 /// control of the context panel (`CHROME-208`). The bar shows unmerge in

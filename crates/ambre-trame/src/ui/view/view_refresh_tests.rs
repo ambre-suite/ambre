@@ -795,6 +795,9 @@ writes! { ids;
             ..StylePatch::default()
         },
     },
+    ToggleCellStyle => TrameCommand::ToggleCellStyle {
+        toggle: crate::message::StyleToggle::Bold,
+    },
     SetCellLink => TrameCommand::SetCellLink {
         link: Some(ambre_core::LinkUrl::new("https://example.com".to_owned())),
     },
@@ -1026,6 +1029,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::SetCellsBatch { .. } => Case::SetCellsBatch,
         C::ClearSelection => Case::ClearSelection,
         C::SetCellStyle { .. } => Case::SetCellStyle,
+        C::ToggleCellStyle { .. } => Case::ToggleCellStyle,
         C::SetCellLink { .. } => Case::SetCellLink,
         C::MoveRow { .. } => Case::MoveRow,
         C::MoveColumn { .. } => Case::MoveColumn,

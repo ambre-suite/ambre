@@ -223,6 +223,7 @@ impl TrameState {
                 self.write_cells(cells.map(|at| (at, String::new())).collect())
             }
             TrameCommand::SetCellStyle { patch } => self.set_cell_style(patch),
+            TrameCommand::ToggleCellStyle { toggle } => self.toggle_cell_style(toggle),
             TrameCommand::SetCellLink { link } => self.set_cell_link(link),
             TrameCommand::ScrollViewport {
                 version,

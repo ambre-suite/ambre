@@ -491,7 +491,7 @@ fn command_to_app_maps_the_logic_thread_commands() {
         ))
     ));
     // A UI-only intent the launcher intercepts: no bus payload.
-    assert!(command_to_app(BOLD).is_none());
+    assert!(command_to_app(FIND).is_none());
     assert!(command_to_app(StaticKey::<Commands>::new("trame.unknown")).is_none());
 }
 

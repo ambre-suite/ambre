@@ -212,7 +212,7 @@ is stored as `#,##0.00`.
 | decrease decimals | removes one place from each selected cell's count, down to zero (`TRAME-105`) |
 | increase decimals | adds one place to each selected cell's count, from its family default (`TRAME-105`) |
 | both decimal buttons | disabled unless the active cell's family renders decimals, or it holds a number in General (`TRAME-104`) |
-| `1 000`, beside the decimal buttons | sets the opposite of the grouping the active cell shows on each selected cell whose family groups (`TRAME-331`); pressed while the active cell groups (`TRAME-336`), and disabled unless its family groups or it holds a number in General (`TRAME-333`) |
+| `1 000`, beside the decimal buttons | sets the opposite of the grouping the active cell shows on each selected cell whose family groups (`TRAME-331`, `TRAME-438`); pressed while the active cell groups (`TRAME-336`), and disabled unless its family groups or it holds a number in General (`TRAME-333`) |
 | a step or `1 000` on a number in General | turns the cell to Number with the places it shows first (`TRAME-332`) |
 
 The grouping is the command `trame.format.grouping`, homed in the context panel. The palette lists
