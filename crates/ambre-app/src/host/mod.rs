@@ -62,6 +62,8 @@ mod copied_picture;
 mod dom;
 /// The frame host: one view driven across the GPU and the rAF loop.
 mod frame;
+/// The letters typed while the document of the view opens.
+mod letters;
 /// The opening of a web address in a fresh tab.
 mod links;
 /// The page side of a Murmure message region.

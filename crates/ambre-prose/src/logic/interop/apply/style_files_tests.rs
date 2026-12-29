@@ -411,7 +411,7 @@ fn a_new_document_reads_back_with_its_space_in_body() {
     let row = |text: &str, own, shown| (text.to_owned(), own, shown);
     let wanted = [
         row("", None, Some(9.0)),
-        row("title", Some(10.5), Some(10.5)),
+        row("title", None, Some(10.5)),
         row("body", None, Some(9.0)),
         row("", Some(0.0), Some(0.0)),
         row("", Some(0.0), Some(0.0)),

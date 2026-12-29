@@ -57,9 +57,9 @@ pub(in crate::logic) struct ImportWriter {
     /// The document defaults the last slice replaced, so a take-back puts
     /// them back (`PROSE-IO-113`).
     defaults_before: Option<document::HeldDefaults>,
-    /// The space of Body the last slice took away, so a take-back puts it
+    /// The spaces of the styles the last slice took away, so a take-back puts them
     /// back (`PROSE-IO-113`).
-    body_space_before: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+    style_spaces_before: Vec<crate::logic::spacing::StyleSpace>,
 }
 
 impl ImportWriter {
@@ -97,7 +97,7 @@ impl ImportWriter {
             styles_written: false,
             notes_written: false,
             defaults_before: None,
-            body_space_before: None,
+            style_spaces_before: Vec::new(),
         }
     }
 
@@ -432,8 +432,8 @@ impl ProseState {
         // A file that gives its page states the spacing of each paragraph
         // itself, so Body gives none of Ambre's (`PROSE-IO-158`).
         if writer.hidden.is_some() && writer.styles.page.is_some() {
-            match self.take_body_space() {
-                Ok(space) => writer.body_space_before = space,
+            match self.take_style_spaces() {
+                Ok(spaces) => writer.style_spaces_before = spaces,
                 Err(e) => return Err(Self::err_write(e)),
             }
         }
@@ -555,9 +555,7 @@ impl ProseState {
         if let Some(held) = &writer.defaults_before {
             document::restore_defaults(&self.doc, held)?;
         }
-        if let Some(space) = writer.body_space_before {
-            self.write_body_space(space)?;
-        }
+        self.write_style_spaces(writer.style_spaces_before.iter().copied())?;
         if writer.styles_written {
             for (id, _) in &writer.styles.written {
                 document::sheet::remove_named_style(&self.doc, id)?;

@@ -117,6 +117,7 @@ impl Inheritable {
             Self::Size => marks(&[MarkRoot::FontSize]),
             Self::Marks => marks(&[
                 MarkRoot::Bold,
+                MarkRoot::Regular,
                 MarkRoot::Italic,
                 MarkRoot::Underline,
                 MarkRoot::Strike,

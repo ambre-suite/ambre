@@ -946,8 +946,7 @@ async fn a_list_at_the_bottom_of_the_window_opens_upward() {
         );
         assert!((trigger.top() - 4.0 - list.bottom()).abs() < 1.0, "{more}");
         assert!(list.top() >= 0.0 && list.height() > 80.0, "{more}");
-        let middle = |of: &web_sys::DomRect| of.left() + of.width() / 2.0;
-        assert!((middle(&trigger) - middle(&list)).abs() < 1.0, "{more}");
+        assert!((trigger.left() - list.left()).abs() < 1.0, "{more}");
         root.remove();
     }
 }

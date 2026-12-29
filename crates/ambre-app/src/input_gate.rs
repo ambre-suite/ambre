@@ -23,6 +23,13 @@ pub(crate) enum Typed {
     Kept,
 }
 
+/// Whether a closed gate holds anything.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Held {
+    Some,
+    None,
+}
+
 /// Whether the input of the page reaches its view.
 #[derive(Default)]
 pub(crate) enum InputGate {
@@ -79,8 +86,16 @@ impl InputGate {
 
     /// The document will not open: drop what waits, and answer whether
     /// anything did.
-    pub(crate) fn give_up(&mut self) -> bool {
-        matches!(std::mem::replace(self, Self::Closed), Self::Holding(held) if !held.is_empty())
+    pub(crate) fn give_up(&mut self) -> Held {
+        std::mem::replace(self, Self::Closed).letters()
+    }
+
+    /// Whether letters wait for the new document.
+    pub(crate) fn letters(&self) -> Held {
+        match self {
+            Self::Holding(held) if !held.is_empty() => Held::Some,
+            Self::Holding(_) | Self::Open | Self::Closed => Held::None,
+        }
     }
 
     /// Whether an input is stopped now.

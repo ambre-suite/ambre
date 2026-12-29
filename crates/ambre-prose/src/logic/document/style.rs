@@ -58,6 +58,22 @@ pub struct BlockContext {
     pub heading_level: Option<HeadingLevel>,
 }
 
+impl BlockContext {
+    /// The block a built-in style names, and a paragraph for any other style.
+    #[must_use]
+    pub const fn of_built_in(built_in: Option<BuiltInStyle>) -> Self {
+        let (block_type, heading_level) = match built_in {
+            Some(BuiltInStyle::Heading(level)) => (BlockType::Heading, Some(level)),
+            Some(BuiltInStyle::Code) => (BlockType::CodeBlock, None),
+            _ => (BlockType::Paragraph, None),
+        };
+        Self {
+            block_type,
+            heading_level,
+        }
+    }
+}
+
 /// The result of the cascade for one run of text.
 ///
 /// Every field is decided: a flag is on or off, and the two colours are a
@@ -158,8 +174,12 @@ pub fn resolve(
     let mut resolved = block_defaults(context, defaults);
     let has = |root: MarkRoot| marks.contains_key(root.as_str());
     let get = |root: MarkRoot| marks.get(root.as_str()).map(Opaque::as_str);
+    // A bold mark wins over a regular one, and a regular one over the weight
+    // of the block (`PROSE-IO-161`).
     if has(MarkRoot::Bold) {
         resolved.bold = Weight::Bold;
+    } else if has(MarkRoot::Regular) {
+        resolved.bold = Weight::Regular;
     }
     if has(MarkRoot::Italic) {
         resolved.italic = Slant::Italic;

@@ -141,7 +141,7 @@ where
             // `pre_frame` is the route-independent relay: Logic<->Sync, the
             // dispatcher, the SPA route poll. It must run EVERY frame, even when
             // the canvas is frozen behind a modal or the landing overlay. So
-            // `drive_frame` gates only the render on `raf_c`.
+            // `drive_frame` gates only the view on `raf_c`.
             // A hidden page gets no frame, so a timer relays for it: the
             // threads keep hearing the relay, and a notification can rise
             // (`CANVAS-075`). One relay serves both, never at once.
@@ -156,6 +156,7 @@ where
                     drive_frame(
                         &raf_c,
                         || (pre_frame.borrow_mut())(),
+                        || host_c.borrow_mut().view.hear(),
                         || host_c.borrow_mut().render(now),
                     )
                 },

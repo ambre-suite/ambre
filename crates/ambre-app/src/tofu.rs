@@ -302,7 +302,7 @@ pub(crate) fn TofuDialog(
                                     </button>
                                     <button
                                         r#type="button"
-                                        class="ambre-tofu-confirm"
+                                        class="ambre-tofu-confirm ambre-btn-primary"
                                         on:click=move |_| {
                                             confirmed.set(Some(confirm_p.clone()));
                                             prompt.set(None);

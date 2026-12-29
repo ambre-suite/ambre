@@ -46,10 +46,9 @@ pub(super) fn held_span(held: HeldMarks, mut span: MarkedSpan) -> MarkedSpan {
     for (root, action) in held.iter() {
         let on = action == MarkAction::Apply;
         match root {
-            MarkRoot::Bold if on => span.bold = Some(ambre_core::Weight::Bold),
-            MarkRoot::Bold => {
-                span.bold = span.bold.filter(|bold| *bold != ambre_core::Weight::Bold);
-            }
+            // The block may give the bold, so off names the regular weight
+            // (`PROSE-FEAT-544`).
+            MarkRoot::Bold => span.bold = Some(ambre_core::Weight::from_bool(on)),
             MarkRoot::Italic => span.italic = ambre_core::Slant::from_bool(on),
             MarkRoot::Underline => span.underline = ambre_core::Underline::from_bool(on),
             MarkRoot::Strike => span.strike = ambre_core::Strikethrough::from_bool(on),

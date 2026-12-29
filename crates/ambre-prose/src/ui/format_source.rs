@@ -25,6 +25,7 @@ pub fn property_words(property: &SourceProperty) -> &'static str {
             Some(MarkRoot::FontFamily) => tr!("Font"),
             Some(MarkRoot::FontSize) => tr!("Size"),
             Some(MarkRoot::Bold) => tr!("Bold"),
+            Some(MarkRoot::Regular) => tr!("Regular weight"),
             Some(MarkRoot::Italic) => tr!("Italic"),
             Some(MarkRoot::Underline) => tr!("Underline"),
             Some(MarkRoot::Strike) => tr!("Strike-through"),

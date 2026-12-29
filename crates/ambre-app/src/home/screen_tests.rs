@@ -1204,6 +1204,37 @@ async fn a_home_with_no_document_shows_the_kinds_the_file_and_the_guarantee() {
     home.root.remove();
 }
 
+/// `CHROME-748`: on a phone, no control of a home with no document covers a
+/// text, at the top of the page or at its end.
+#[wasm_bindgen_test]
+async fn nothing_covers_the_guarantee_of_an_empty_home_on_a_phone() {
+    let owner = Owner::new();
+    owner.set();
+    let phone = Frame::new(390, ambre_canvas::Theme::Light, Vec::new()).await;
+    let main = phone.find(".ambre-home-main");
+    let words = phone.find(".ambre-home-zk > span");
+    // The heights of the phones in use, less the bars of their browser.
+    for tall in (560..=900).step_by(20) {
+        let size = format!("width:390px;height:{tall}px;border:0");
+        phone.frame.set_attribute("style", &size).unwrap();
+        for end in [0, main.scroll_height()] {
+            main.set_scroll_top(end);
+            let at = words.get_bounding_client_rect();
+            let within = main.get_bounding_client_rect();
+            for step in 0..32 {
+                let x = at.left() + at.width() * (f64::from(step % 8) + 0.5) / 8.0;
+                let y = at.top() + at.height() * (f64::from(step / 8) + 0.5) / 4.0;
+                if y >= within.bottom() {
+                    continue;
+                }
+                let seen = phone.inner.element_from_point(x as f32, y as f32);
+                let covered = seen.is_some_and(|seen| seen.closest("button").unwrap().is_some());
+                assert!(!covered, "a button covers the words at {tall} px");
+            }
+        }
+    }
+}
+
 /// `CHROME-520`: until the first listing arrives, the list shows
 /// placeholder rows, and the creation controls work.
 #[wasm_bindgen_test]

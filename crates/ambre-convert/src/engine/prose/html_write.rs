@@ -477,8 +477,13 @@ impl Writer<'_> {
                 let _ = write!(self.out, "<span data-comment=\"{}\">", ids.join(" "));
                 close.push("</span>");
             }
-            let flags: [(bool, &'static str, &'static str); 7] = [
+            let flags: [(bool, &'static str, &'static str); 8] = [
                 (run.bold == Some(Weight::Bold), "<strong>", "</strong>"),
+                (
+                    run.bold == Some(Weight::Regular),
+                    "<span style=\"font-weight:normal\">",
+                    "</span>",
+                ),
                 (run.italic == Slant::Italic, "<em>", "</em>"),
                 (run.underline == Underline::Underlined, "<u>", "</u>"),
                 (run.strikethrough == Strikethrough::Struck, "<s>", "</s>"),

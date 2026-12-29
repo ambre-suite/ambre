@@ -84,6 +84,7 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-014` | `POST` | A status-bar chip MUST start collapsed, and a press on it MUST open it. | this spec section 2 | `ambre_chrome::chrome_ui::zoom_chip_renders_readout_from_signal_and_starts_collapsed`; `::perf_chip_renders_fps_from_signal_and_starts_collapsed` -- the menu element is absent on mount, and two presses on the perf chip open and close its detail | none | verified |
 | `CHROME-086` | `POST` | A control MUST follow its signal when the value changes, not only when it mounts. | this spec section 2 | `ambre_chrome::chrome_ui::the_zoom_readout_follows_its_signal`; `::the_fps_readout_follows_its_signal` -- each changes the signal after the mount and reads the DOM after a reactive tick | none | verified |
 | `CHROME-087` | `FRAME` | A control MUST NOT change the state it displays: the click leaves as a report and the value comes back from the Logic thread. | this spec section 2; `ambre-spec-commands.md` | `ambre_chrome::chrome_ui::a_toggle_reports_its_click_and_waits_for_the_value` -- the click is reported and the pressed state stays put until the test writes the answer | none | verified |
+| `CHROME-753` | `FRAME` | A control MUST keep its element in the page for as long as it shows, and a change of its state or its label MUST update that element. | `ambre-spec-ui.md section 2` (`UI-THREAD-001`) | not built | unbuilt -- lands with the `A control keeps its element while it shows` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.5 A modal opens, and closes
 
@@ -159,7 +160,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 88 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 88 `verified`, 2 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.
@@ -365,9 +366,6 @@ without a blur, and it is lighter than the scrim of a dialog.
   it gets the focus trap and misses the pause of `CHROME-011`. It is harmless where it sits, because
   the loop is already paused behind the launcher. It is the counter-example that shows nothing
   enforces the rule.
-* **An answer that lands behind the open palette shows at its next opening.** The palette is a
-  modal, so it holds the view (`CHROME-011`), and the reasons of the view stay as they were. An undo
-  sent just before the palette opens is the one case seen.
 * **Nothing rules on what the palette does beyond the label.** The palette matches a substring of
   the label, in declaration order. It searches neither a command's category nor its identity, and it
   keeps no list of recent commands. No rule asks for any of the three.

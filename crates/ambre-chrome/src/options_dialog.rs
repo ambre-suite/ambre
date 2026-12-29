@@ -103,7 +103,7 @@ let rows = Len::<ChoiceRow>::of(choices.len());
                 <button class="ambre-options-cancel" on:click=move |_| drop_ask()>
                     {crate::commands::tr!("Cancel")}
                 </button>
-                <button class="ambre-options-export" on:click=export>
+                <button class="ambre-options-export ambre-btn-primary" on:click=export>
                     {crate::commands::tr!("Export")}
                 </button>
             </div>

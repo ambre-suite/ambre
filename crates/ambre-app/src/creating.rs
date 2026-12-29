@@ -17,7 +17,7 @@ use wasm_bindgen::closure::Closure;
 
 use leptos::prelude::{RwSignal, Set};
 
-use crate::input_gate::Typed;
+use crate::input_gate::{Held, Typed};
 use crate::outbox::ShellOutbox;
 
 /// How long the launcher waits for the first state of a new document.
@@ -53,6 +53,30 @@ thread_local! {
 
     /// The document this page created last, until its open reads it.
     static FRESH: Cell<Option<Id<Document>>> = const { Cell::new(None) };
+
+    /// Where the letters typed for that document stand.
+    static LETTERS: Cell<Letters> = const { Cell::new(Letters::Here) };
+}
+
+/// sessionStorage key of the document the last page of this tab created and
+/// left for. It never holds a letter: the storage would keep it in clear text.
+const FRESH_KEY: ambre_core::StaticKey<ambre_core::StorageKeys> =
+    ambre_core::StaticKey::new("ambre.create.fresh");
+
+/// sessionStorage key of the same document, once a letter was typed for it on
+/// the page that left.
+const LOST_KEY: ambre_core::StaticKey<ambre_core::StorageKeys> =
+    ambre_core::StaticKey::new("ambre.create.lost");
+
+/// Where the letters typed for a document just created stand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Letters {
+    /// This page opens the document, and holds them.
+    Here,
+    /// This page leaves for the one that opens it, and takes none across.
+    Leaving,
+    /// The page that left took some with it.
+    Lost,
 }
 
 /// Ask the Logic thread for a document of `doc_type`, and run `open` once
@@ -158,6 +182,52 @@ pub(crate) fn typed_into(doc_type: DocType, document_id: Id<Document>) -> Typed 
     }
 }
 
+/// The browser loads the page again to open `document_id`. When this page just
+/// created it, the next one is told, so it holds the first letters
+/// (`CHROME-750`).
+pub(crate) fn leave_for(document_id: Id<Document>) {
+    if FRESH.get() == Some(document_id) {
+        LETTERS.set(Letters::Leaving);
+        crate::signin::keep_document(&FRESH_KEY, document_id);
+    }
+}
+
+/// A letter was typed for the new document. On a page that leaves, it is lost,
+/// and the next page is told (`CHROME-751`).
+pub(crate) fn typed(held: Held) {
+    if held == Held::Some
+        && LETTERS.get() == Letters::Leaving
+        && let Some(document_id) = FRESH.get()
+    {
+        crate::signin::keep_document(&LOST_KEY, document_id);
+    }
+}
+
+/// This page boots on `routed`. Reads what the page before it left, once: a
+/// later load of the same address opens a document its user has seen.
+pub(crate) fn arrive(routed: Option<Id<Document>>) {
+    let take = crate::signin::take_document;
+    let (fresh, lost) = (take(&FRESH_KEY), take(&LOST_KEY));
+    if routed.is_some() && fresh == routed {
+        FRESH.set(routed);
+        LETTERS.set(if lost == routed {
+            Letters::Lost
+        } else {
+            Letters::Here
+        });
+    }
+}
+
+/// Where the letters of the new document stand. A loss is read once, for one
+/// notice. A page that leaves keeps its mark, since it may still lose one.
+pub(crate) fn take_letters() -> Letters {
+    let letters = LETTERS.get();
+    if letters == Letters::Lost {
+        LETTERS.set(Letters::Here);
+    }
+    letters
+}
+
 /// The create failed: the page waits for it no more, its control shows
 /// idle again, and the switchboard shows the error (`CHROME-592`).
 pub(crate) fn failed() {
@@ -178,3 +248,8 @@ fn give_up(toasts: Toasts) {
     let notice = crate::switchboard::create_failure();
     toasts.raise(notice.kind, notice.voice, notice.text);
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "creating_tests.rs"]
+mod tests;

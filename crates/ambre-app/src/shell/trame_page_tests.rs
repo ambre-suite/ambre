@@ -408,6 +408,15 @@ impl Page {
         self.settle().await;
     }
 
+    /// Tell the page that another device moved its document to the trash, as
+    /// the switchboard does.
+    pub(super) async fn move_to_trash(&mut self) {
+        self.commands
+            .chrome_status
+            .update(|status| status.gone = Some(ambre_bus::TrashState::InTrash));
+        self.settle().await;
+    }
+
     /// Let what waits for a frame or a file of the browser happen.
     pub(super) async fn settle_later(&mut self) {
         for _ in 0..10 {

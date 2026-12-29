@@ -94,6 +94,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-238` | `OBS` | Under the filter controls, a sheet filtered for everyone MUST offer to save its filter as a view, and an open view MUST offer to close it. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_filter_views_offer_to_save_and_to_close` | none | verified |
 | `TRAME-UI-241` | `OBS` | The sort and filter section MUST list each view of the sheet on one line that opens it, or leaves it when open. A name typed under the list MUST save what the sheet shows, and a blank one MUST save nothing. | this spec section 3 | `ambre_trame::ui::data_forms::tests::the_view_list_opens_leaves_and_saves`; `ambre_trame::ui::view_form_state::tests::a_press_opens_or_leaves_and_a_name_saves` | none | verified |
 | `TRAME-UI-244` | `OBS` | While this reader has a filter view open, a bar over the grid MUST name the view, act on it, and offer a labelled Leave that shows the shared filter again. With no view open, no bar MUST show. | this spec section 4; `TRAME-FEAT-087` | `ambre_trame::ui::data_forms::tests::the_bar_names_the_open_view_and_leaves_it`; `ambre_trame::tests::chrome_ui::the_view_bar_names_the_open_view_and_leaves_it` -- wasm tier, a saved view, its menu, Leave, then no view; `ambre_app::shell::trame_entries::a_user_filters_for_their_eyes_alone` -- wasm tier, a temporary one saved for everyone | none | verified |
+| `TRAME-UI-382` | `OBS` | The bar of an open filter view MUST show in a row of its own, over the grid, in an edit and out of one. On a phone, its name, its note and its buttons MUST stay inside the window. | this spec section 4; `TRAME-UI-244`; `TRAME-UI-208` | `ambre_app::shell::trame_entries::the_bar_of_a_view_fits_a_phone` -- wasm tier under the stylesheets of the shell, at 390 px, a view of one's own out of an edit and in one, then a saved one | none | verified |
 | `TRAME-UI-328` | `OBS` | The filter popover MUST offer the filter for everyone, or for this user alone. A user who cannot write MUST see the second alone. | this spec section 4; `TRAME-FEAT-098` | `ambre_trame::ui::filter_form_state::tests::a_filter_goes_to_everyone_or_to_this_user`; `ambre_app::shell::trame_entries::a_user_filters_for_their_eyes_alone` -- wasm tier, a writer then a reader | none | verified |
 | `TRAME-UI-356` | `OBS` | The operators of a condition MUST read in the language of the interface. | this spec section 4; `SETTINGS-074` | `ambre_trame::tests::chrome_forms::the_operators_of_a_condition_speak_the_language_of_the_page` -- wasm tier, the page in French | none | verified |
 | `TRAME-UI-329` | `OBS` | The list of views MUST rename a view in its place. A blank name, or a view deleted meanwhile, MUST keep the field open and say so. | this spec section 4; `TRAME-FEAT-090`; `CHROME-695` | `ambre_trame::ui::view_form_state::tests::a_view_is_renamed_in_its_place`; `::a_blank_name_keeps_the_field_open`; `::a_deleted_view_keeps_what_the_user_typed`; `ambre_app::shell::trame_entries::a_user_filters_for_their_eyes_alone` -- wasm tier | none | verified |
@@ -103,7 +104,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 50 `verified`, 4 `unimplemented`. The definition is one register, so a
+* **Verification.** 51 `verified`, 4 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.
@@ -279,7 +280,8 @@ The list arrives through a read-only round trip -- `RequestActiveColumnValues`, 
 **An open filter view** shows a slim bar under the formula bar. The bar names the view, says that
 nobody else sees it, and offers a labelled Leave (`TRAME-UI-244`). Its menu deletes a saved view. On a
 temporary one, "Save for everyone" keeps it under the first free name `View N`. The panel lists the
-saved views, and renames one in its place (`TRAME-UI-329`).
+saved views, and renames one in its place (`TRAME-UI-329`). A phone hides the formula bar out of an
+edit, and never this one, whose buttons go to a second line (`TRAME-UI-382`).
 
 The header strips draw on the grey of the grid
 lines, a neutral token. The headers of the active cell stay the only accent ones

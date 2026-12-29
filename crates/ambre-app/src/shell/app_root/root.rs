@@ -259,6 +259,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
         }
     });
 
+    // The dialog is modal, so it would cover the card of a document in the
+    // trash and its Restore (`CHROME-749`).
+    let gone = Memo::new(move |_| chrome_status.with(|status| status.gone.is_some()));
+    Effect::new(move |_| {
+        if gone.get() {
+            share_open.set(ambre_chrome::Openness::Closed);
+        }
+    });
+
     // Follow the outbound half of a link the board handed back (`toile-links`).
     // The board decided; this only performs, which is why nothing here reads a
     // target or writes one.
@@ -1013,14 +1022,19 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         locale=trame_locale
                         live=live_edit
                     />
-                    // The bar of the view this reader has open, under the
-                    // formula bar and over the grid (`trame-shared-filter`).
+                })}
+            </FormulaBar>
+            // The bar of the view this reader has open, under the formula bar
+            // and over the grid (`trame-shared-filter`). A phone hides the
+            // formula bar outside an edit, and never this one.
+            <ContentBar slot>
+                {boot_is_trame.then(|| view! {
                     <trame_chrome::FilterViewBar
                         views=trame_relay.data.views
                         on_data=on_view_data
                     />
                 })}
-            </FormulaBar>
+            </ContentBar>
             <StatusBar slot>
                 {if boot_is_prose {
                     // The five figures of the Prose document
