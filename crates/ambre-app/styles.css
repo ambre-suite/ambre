@@ -3178,7 +3178,7 @@ button.ambre-code-name:focus-visible {
     height: var(--control-sm);
     border-radius: var(--radius);
     background: var(--mark-amber);
-    color: var(--on-accent);
+    color: var(--on-identity);
     font-size: var(--font-small);
     font-weight: 700;
     letter-spacing: 0;
@@ -4024,6 +4024,12 @@ button.ambre-code-name:focus-visible {
     cursor: pointer;
 }
 
+/* The `+` lies over the right end of the head, past the count of the hidden
+   entries. */
+.murmure-section-head:has(> .murmure-section-add) > .murmure-section-title {
+    padding-right: calc(20px + 2 * var(--space-3));
+}
+
 .murmure-section-title:hover {
     color: var(--text);
 }
@@ -4501,6 +4507,11 @@ button.ambre-code-name:focus-visible {
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+}
+
+.murmure-channel-header .murmure-call-join[aria-disabled] {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .murmure-channel-header .murmure-call-join > svg {
@@ -5069,6 +5080,31 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-xs);
 }
 
+/* A phone lays each notice of a call on a line of its own under the header, so
+   the name of the channel keeps its room. */
+@media (max-width: 599px) {
+    .murmure-channel-header:has(.murmure-call > [role="alert"], .murmure-call > [role="status"]) {
+        flex-wrap: wrap;
+    }
+
+    .murmure-channel-header:has(.murmure-call > [role="alert"], .murmure-call > [role="status"])
+        :is(.murmure-channel-tools:not([hidden]), .murmure-call) {
+        display: contents;
+    }
+
+    .murmure-channel-header:has(.murmure-call > [role="alert"], .murmure-call > [role="status"])
+        .murmure-channel-title {
+        flex-basis: 0;
+    }
+
+    .murmure-call > :is([role="alert"], [role="status"]) {
+        order: 1;
+        flex: 1 1 100%;
+        padding: 0 var(--space-3) var(--space-3);
+        font-size: var(--font-small);
+    }
+}
+
 /* The invite control of a private channel or a direct message, its member
    list under it. */
 .murmure-invite {
@@ -5092,10 +5128,6 @@ button.ambre-code-name:focus-visible {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-mid);
-}
-
-.murmure-invite-filter {
-    margin: 0 var(--space-4);
 }
 
 .murmure-invite-picker ul {
@@ -5481,8 +5513,11 @@ button.ambre-code-name:focus-visible {
     padding: var(--space-4) 0;
 }
 
-.murmure-members-filter {
-    margin: 0 var(--space-4);
+.murmure-members-filter,
+.murmure-invite-filter,
+.murmure-search-field,
+.murmure-emoji-search {
+    box-sizing: border-box;
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -5492,7 +5527,12 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
-.murmure-members-filter:focus {
+.murmure-members-filter,
+.murmure-invite-filter {
+    margin: 0 var(--space-4);
+}
+
+:is(.murmure-members-filter, .murmure-invite-filter, .murmure-search-field, .murmure-emoji-search):focus {
     outline: var(--focus-width) solid var(--accent);
     outline-offset: -1px;
     border-color: transparent;
