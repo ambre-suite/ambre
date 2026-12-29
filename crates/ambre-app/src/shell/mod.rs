@@ -205,6 +205,10 @@ mod toile_walk;
 #[cfg(test)]
 #[path = "trame_entries_tests.rs"]
 mod trame_entries;
+/// The controls of a sheet that keep their element.
+#[cfg(test)]
+#[path = "trame_kept_tests.rs"]
+mod trame_kept;
 /// The commands of a sheet that cannot run on the selection.
 #[cfg(test)]
 #[path = "trame_off_tests.rs"]

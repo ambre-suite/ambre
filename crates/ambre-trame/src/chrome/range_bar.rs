@@ -42,12 +42,14 @@ pub fn RangeBar(
     on_style: Callback<StylePatch>,
 ) -> impl IntoView {
     let command = move |id, pressed| command_button(id, pressed, on_command);
-    move || {
-        // The bar ends 10 px above the range, as the mockup hangs it
-        // (`CHROME-326`).
-        let anchor = anchor.get().filter(|bar| bar.over == BarOver::Range)?;
-        let at = super::handler::client_anchor(Some(anchor.at));
-        let at = ambre_core::Point::new(at.x, at.y - RANGE_BAR_GAP);
+    // The bar ends 10 px above the range, as the mockup hangs it
+    // (`CHROME-326`).
+    let at = Memo::new(move |_| {
+        let bar = anchor.get().filter(|bar| bar.over == BarOver::Range)?;
+        let at = super::handler::client_anchor(Some(bar.at));
+        Some(ambre_core::Point::new(at.x, at.y - RANGE_BAR_GAP))
+    });
+    let controls = move || {
         let merge = move || command(registry::merge_command(style.merged.get()), None);
         // One list of erased views: the bar adds no nested view type of its
         // own (`CHROME-246`).
@@ -64,14 +66,25 @@ pub fn RangeBar(
             merge.into_any(),
             command(registry::SORT_RANGE_ASC, None).into_any(),
         ];
-        // The wrapper lets a phone hide the bar: the quick sheet carries its
-        // entries there (`CHROME-477`).
-        Some(view! {
+        controls
+    };
+    // The wrapper lets a phone hide the bar: the quick sheet carries its
+    // entries there (`CHROME-477`).
+    view! {
+        <ambre_chrome::Show when=move || at.get().is_some()>
             <div class="ambre-range-bar">
-                <FormatBar anchor=at>{controls}</FormatBar>
+                <FormatBar anchor=held(at)>{controls()}</FormatBar>
             </div>
-        })
+        </ambre_chrome::Show>
     }
+}
+
+/// The point of a bar that shows. The bar leaves the page when `at` holds
+/// none, so the point of then is never drawn.
+pub(super) fn held(
+    at: Memo<Option<ambre_core::Point<ambre_core::Px<ambre_core::Css>>>>,
+) -> Signal<ambre_core::Point<ambre_core::Px<ambre_core::Css>>> {
+    Signal::derive(move || at.get().unwrap_or_default())
 }
 
 /// A command button with the glyph, the name and the chord its command

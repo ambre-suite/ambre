@@ -66,6 +66,8 @@ pub(super) struct Page {
     /// What the last frame drew on the canvas.
     drawn: String,
     pub(super) trame: ambre_trame::ui::TrameSignals,
+    /// The list of the sheets, as the shell holds it.
+    pub(super) sheets: RwSignal<Vec<SheetTab>>,
 }
 
 impl Drop for Page {
@@ -184,6 +186,7 @@ impl Page {
             idle: 0,
             drawn: String::new(),
             trame,
+            sheets,
         };
         let whole = page.state.whole_state();
         page.answer(whole);

@@ -272,6 +272,25 @@ async fn a_press_on_a_choice_writes_it() {
     assert!(page.shows("Stacked") && page.shows("Axes"));
 }
 
+/// Another kind of chart and another name update the line of a
+/// series, and its buttons stay the elements they were.
+#[wasm_bindgen_test]
+async fn the_line_of_a_series_keeps_its_buttons() {
+    let page = Page::over(Some(shown())).await;
+    let up = page.named("Move Units up");
+    for kind in [ChartKind::Combined, ChartKind::Pie, ChartKind::Columns] {
+        page.edit(|chart| chart.choices.look.kind = kind).await;
+        assert!(up.is_connected(), "{kind:?} built the line again");
+    }
+    page.edit(|chart| chart.series[0].name = Validated::new("Boxes".to_owned()))
+        .await;
+    assert!(up.is_connected(), "another name built the line again");
+    assert_eq!(
+        up.get_attribute("aria-label").as_deref(),
+        Some("Move Boxes up")
+    );
+}
+
 /// `TRAME-UI-387`: the panel offers the order of the bars over horizontal
 /// ones, and a press writes it, each way.
 #[wasm_bindgen_test]
