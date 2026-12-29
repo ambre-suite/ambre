@@ -48,8 +48,16 @@ impl Walked for Page {
         self.view(|view| {
             let s = view.state();
             format!(
-                "{:?} {:?} {:?} {:?} {:?} {:?}",
-                s.cursor, s.cell_pick, s.viewport, s.formatting_marks, s.ruler_shown, s.page_breaks
+                "{:?} {:?} {:?} {:?} {:?} {:?} {:?}",
+                s.cursor,
+                s.cell_pick,
+                s.viewport,
+                s.formatting_marks,
+                s.ruler_shown,
+                s.page_breaks,
+                // What the style buttons read, the style held for the next
+                // letter among it.
+                s.toolbar().active
             )
         })
     }
@@ -61,14 +69,19 @@ impl Walked for Page {
             Stir::Member => self.member(|peer| {
                 append(peer, BlockInit::Paragraph, "late");
             }),
-            Stir::MemberHere => self.member(|peer| {
-                let block_id = peer.root_blocks()[1];
-                let _ = peer.handle_command(ProseCommand::InsertText {
-                    block_id,
-                    pos: Pos::ZERO,
-                    text: "so ".to_owned(),
+            Stir::MemberHere => {
+                let block_id = self.state.root_blocks()[1];
+                self.member(|peer| {
+                    let _ = peer.handle_command(ProseCommand::InsertText {
+                        block_id,
+                        pos: Pos::ZERO,
+                        text: "so ".to_owned(),
+                    });
                 });
-            }),
+                self.settle().await;
+                // The view draws the write: the line is longer by these.
+                let _ = self.point_of(block_id, FIRST_LINE.len() as u32 + 1);
+            }
         }
     }
 }
@@ -117,10 +130,13 @@ enum State {
     Phone,
 }
 
+/// The paragraph each page starts with.
+const FIRST_LINE: &str = "one two three";
+
 /// Write one paragraph, then the block `kind` stands in. That block is a table
 /// for a kind with none of its own.
 fn fill(state: &mut ProseState, kind: Kind) {
-    append(state, BlockInit::Paragraph, "one two three");
+    append(state, BlockInit::Paragraph, FIRST_LINE);
     let after_id = state.root_blocks().last().copied();
     match kind {
         Kind::Code => {

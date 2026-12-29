@@ -324,11 +324,28 @@ const contrast = (el, ink) => {
 // The texts the page shows, each with the element that sets it.
 const texts = [];
 const fields = [];
+// A text with no ground of its own over a canvas belongs to the document the
+// canvas paints: it takes the size of that text, goes where it scrolls, and no
+// style tells its ground.
+const canvases = [...document.querySelectorAll('canvas')]
+  .filter((el) => shown(el) && !silent(el)).map((el) => el.getBoundingClientRect());
+const drawn = (el) => {
+  for (let at = el; at && at !== document.body; at = at.parentElement) {
+    if (colour(style(at).backgroundColor)[3] > 0.99) {
+      // A canvas in the same box paints over its ground.
+      if (!at.querySelector('canvas')) return false;
+      break;
+    }
+  }
+  const box = el.getBoundingClientRect();
+  const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+  return canvases.some((at) => x >= at.left && x <= at.right && y >= at.top && y <= at.bottom);
+};
 for (const top of page) {
   const nodes = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   while (nodes.nextNode()) {
     const el = nodes.currentNode.parentElement;
-    if (!nodes.currentNode.data.trim() || !shown(el) || silent(el)) continue;
+    if (!nodes.currentNode.data.trim() || !shown(el) || silent(el) || drawn(el)) continue;
     texts.push([nodes.currentNode, el]);
   }
   const controls = 'input, select, textarea';
@@ -391,7 +408,7 @@ const name = (el) => el.getAttribute('aria-label') || el.labels?.[0]?.textConten
 for (const el of fields) fonts(el, name(el));
 for (const top of page) {
   for (const el of top.querySelectorAll('button, a[href], input, select, textarea, [role=slider]')) {
-    if (!shown(el) || silent(el)) continue;
+    if (!shown(el) || silent(el) || drawn(el)) continue;
     const read = past(el.getBoundingClientRect(), el, false);
     const by = Math.max(read.hidden, read.left);
     if (by > 1) add('out', el, name(el) || el.textContent, `${by.toFixed(0)} px past ${read.by}`);
@@ -589,6 +606,26 @@ async fn a_text_too_pale_is_a_flaw_in_its_theme() {
             None,
         ),
         (off, None),
+    ])
+    .await;
+}
+
+/// A text over a canvas is a part of the document: neither its ground nor its
+/// size is of the chrome. A box of the chrome over the canvas is read.
+#[wasm_bindgen_test::wasm_bindgen_test]
+async fn a_text_over_a_canvas_is_no_text_of_the_chrome() {
+    let page = |more: &str| {
+        format!(
+            "<canvas style=\"position: absolute; inset: 0; width: 100%; height: 100%\"></canvas>\
+             <p class=\"a\" style=\"position: absolute; margin: 0; color: #f3efe8; {more}\">Add</p>"
+        )
+    };
+    hold(&[
+        (&page("font-size: 14.66px"), None),
+        (
+            &page("background: var(--surface)"),
+            Some(("pale", "a", "light rgb(243, 239, 232)")),
+        ),
     ])
     .await;
 }
