@@ -251,7 +251,7 @@ async fn the_dialog_shows_the_last_invite_link_of_its_document() {
 /// filled.
 #[wasm_bindgen_test]
 async fn close_is_plain_beside_the_action_of_a_dialog() {
-    let _styled = crate::shell::walk::Styled::whole(crate::shell::walk::Width::Desktop).await;
+    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Desktop);
     let mut page = crate::shell::trame_page::Page::open().await;
     page.press_on(".ambre-header-end .ambre-primary-button")
         .await;
