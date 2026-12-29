@@ -16,6 +16,8 @@ mod inlines;
 mod package;
 /// The notes and the comments.
 mod parts;
+/// The sections of the body, with their settings.
+mod sections;
 /// The reader and what it resolves.
 mod state;
 /// The styles and the numbering.

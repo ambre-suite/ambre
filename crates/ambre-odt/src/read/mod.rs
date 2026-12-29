@@ -14,10 +14,12 @@ mod blocks;
 mod borders;
 /// How a frame lets the text run around it.
 mod floating;
-/// The frames, tables and master pages.
+/// The frames and tables.
 mod frames;
 /// The runs of a paragraph.
 mod inlines;
+/// The master pages, and the sections they open.
+mod masters;
 /// The parts the reader walks and the bounds of the walk.
 mod parts;
 /// The reader and the styles and scopes it holds.

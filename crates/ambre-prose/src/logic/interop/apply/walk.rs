@@ -51,31 +51,6 @@ pub(in crate::logic) const fn form_align(
     }
 }
 
-/// The Word page of the document's page format (`PROSE-IO-155`), to the
-/// twentieth of a point Word counts in. A page read from a file leaves as the
-/// file gave it, not as its millimetres round back.
-fn page_setup(page: &document::PageFormat) -> ambre_prose_form::style_model::PageSetup {
-    let pt = |length: ambre_core::PrintLength<ambre_core::Mm>| {
-        let twips = (length.in_unit::<ambre_core::Pt>().get() * 20.0).round();
-        ambre_core::PrintLength::<ambre_core::Pt>::new(twips / 20.0)
-    };
-    ambre_prose_form::style_model::PageSetup {
-        width: pt(page.width),
-        height: pt(page.height),
-        margins: ambre_prose_form::style_model::Margins {
-            top: pt(page.margin_top),
-            bottom: pt(page.margin_bottom),
-            left: pt(page.margin_left),
-            right: pt(page.margin_right),
-        },
-        orientation: if page.width > page.height {
-            ambre_prose_form::style_model::Orientation::Landscape
-        } else {
-            ambre_prose_form::style_model::Orientation::Portrait
-        },
-    }
-}
-
 /// A picture of the document as the form holds it, with the bytes the
 /// export fetched. One the media flow did not answer goes out without, and
 /// the writer puts a placeholder in its place (`PROSE-IO-008`).
@@ -184,6 +159,9 @@ pub(in crate::logic) struct Walk {
     roots: std::vec::IntoIter<TreeID>,
     /// How many top-level blocks the walk read.
     walked: Count<Steps>,
+    /// The section the walk stands in, which the next one reads what it does
+    /// not set from.
+    section: document::section::Section,
 }
 
 impl Walk {
@@ -436,23 +414,6 @@ impl ProseState {
 
     /// Start the walk: the annotations, the footnotes and the meta, then the
     /// top-level blocks left to walk.
-    /// The line of a band as the form carries it, with the height Prose
-    /// draws it at. A Word export gives that height back to the margin
-    /// (`PROSE-IO-166`).
-    fn walked_band(
-        &self,
-        shown: crate::message::BandState,
-        band: &document::Band,
-    ) -> Option<ambre_prose_form::IrBand> {
-        let mut ir =
-            document::band::ir_band(&self.doc, &self.roots, band, self.document_name.as_ref())
-                .filter(|_| shown == crate::message::BandState::On)?;
-        if let Some(id) = &band.block {
-            ir.height = self.band_line(id);
-        }
-        Some(ir)
-    }
-
     pub(in crate::logic) fn walk_start(&self) -> Walk {
         let tree = document::blocks(&self.doc);
         let (comments, suggestions, mut maps) = self.walk_annotations();
@@ -460,7 +421,8 @@ impl ProseState {
         maps.notes = crate::logic::document::note::ordinals(&self.doc, &self.roots)
             .into_iter()
             .collect();
-        let bands = document::read_bands(&self.doc, &self.roots);
+        let section = document::section::first_section(&self.doc, &self.roots);
+        let bands = section.bands;
         let mut footnotes = Vec::new();
         for (id, ordinal) in crate::logic::document::note::ordinals(&self.doc, &self.roots) {
             if let Some(body) = crate::logic::document::note::body(&self.doc, &self.roots, &id) {
@@ -485,10 +447,7 @@ impl ProseState {
                     bands: Banding::from_bool(
                         bands.header_enabled.is_on() || bands.footer_enabled.is_on(),
                     ),
-                    page: Some(page_setup(&document::read_page_format(
-                        &self.doc,
-                        &self.roots,
-                    ))),
+                    page: Some(super::sections::page_setup(&section.page)),
                     // The line of each side that shows (`PROSE-IO-165`).
                     header: self.walked_band(bands.header_enabled, &bands.header),
                     footer: self.walked_band(bands.footer_enabled, &bands.footer),
@@ -511,6 +470,7 @@ impl ProseState {
             maps,
             roots: roots.into_iter(),
             walked: Count::ZERO,
+            section,
         }
     }
 
@@ -523,12 +483,16 @@ impl ProseState {
             maps,
             roots,
             walked,
+            section,
         } = walk;
         let ids: Vec<TreeID> = roots.by_ref().take(room.get() as usize).collect();
-        ir.blocks.extend(
-            ids.iter()
-                .filter_map(|id| self.walk_block(&tree, *id, maps, Count::ZERO)),
-        );
+        ir.blocks.extend(ids.iter().filter_map(|id| {
+            // A section break is no block of text, so the walk of a block
+            // answers none. A document holds few of them, and the other blocks
+            // read their type once.
+            self.walk_block(&tree, *id, maps, Count::ZERO)
+                .or_else(|| self.walk_section(&tree, id, section))
+        }));
         let taken = Count::<Steps>::of(ids.len());
         *walked = walked.plus(taken);
         taken
@@ -727,11 +691,8 @@ impl ProseState {
                 &document::read_paragraph_style(tree, &id),
             ))),
             BlockType::PageBreak => IrBlock::PageBreak,
-            // The form holds no part yet: the pages after it start where they
-            // did, in the format of the first.
-            BlockType::SectionBreak if document::section::opens_part(tree, &id) => {
-                IrBlock::PageBreak
-            }
+            // A break at the root of the body opens a section, which
+            // [`Self::walk_roots`] reads. One anywhere else opens none.
             BlockType::SectionBreak => return None,
             BlockType::HRule => IrBlock::HRule,
             BlockType::Toc => IrBlock::Toc,

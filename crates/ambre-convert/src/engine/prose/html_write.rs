@@ -267,6 +267,12 @@ impl Writer<'_> {
             }
             IrBlock::Image(image) => self.image(image),
             IrBlock::PageBreak => self.out.push_str("<hr class=\"page-break\">\n"),
+            // The section starts a new page, in the format of the first
+            // (`PROSE-IO-214`).
+            IrBlock::SectionBreak(_) => {
+                self.report.approximated(UnsupportedFeature::Section);
+                self.out.push_str("<hr class=\"page-break\">\n");
+            }
             IrBlock::HRule => self.out.push_str("<hr>\n"),
             IrBlock::Toc => {
                 // A list of the headings as they stand: it does not follow
