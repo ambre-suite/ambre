@@ -61,6 +61,14 @@ textarea {
     font: inherit;
 }
 
+/* The hint of an empty field takes the faint ink of the theme, not the one
+   grey of the browser (`UI-THREAD-099`). Firefox fades a hint on its own, so
+   the rule sets the opacity as well. */
+::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+}
+
 /* Native form controls: tint the checked fill with the accent. Global (every
    app chrome that uses checkboxes). */
 input[type="checkbox"],
@@ -3399,10 +3407,6 @@ button.ambre-code-name:focus-visible {
     color: var(--text);
     font: inherit;
     font-size: var(--font-body);
-}
-
-.murmure-field input::placeholder {
-    color: var(--text-faint);
 }
 
 .murmure-field input:focus {
@@ -12388,10 +12392,6 @@ button.ambre-code-name:focus-visible {
     border: none;
     border-bottom: 1px solid var(--border);
     outline: none;
-}
-
-.ambre-palette-query::placeholder {
-    color: var(--text-faint);
 }
 
 .ambre-palette-list {

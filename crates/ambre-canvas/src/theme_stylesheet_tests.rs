@@ -690,6 +690,29 @@ fn the_chrome_colours_are_the_mockup_values_but_the_light_strong_border() {
     }
 }
 
+/// `UI-THREAD-099`: the hint of an empty field takes a grey of the chrome in
+/// each field. The browser paints its own otherwise, in one grey for both
+/// themes.
+#[test]
+fn the_hint_of_an_empty_field_takes_a_grey_of_the_chrome() {
+    let hint = rule_body(SHELL_CSS, "::placeholder");
+    assert_eq!(value_of(&hint, "color"), Some("var(--text-faint)"));
+    assert_eq!(
+        value_of(&hint, "opacity"),
+        Some("1"),
+        "Firefox fades a hint on its own"
+    );
+    for (selector, body) in rules(SHELL_CSS) {
+        if selector.contains("::placeholder") {
+            let ink = value_of(&body, "color");
+            assert!(
+                matches!(ink, Some("var(--text-faint)" | "var(--text-dim)")),
+                "`{selector}` takes {ink:?}"
+            );
+        }
+    }
+}
+
 /// `CHROME-282`: the tag of each home region in the palette reads the
 /// colour the mockup gives the role of that region, in both themes. The
 /// context panel reads the accent, as the mockup's selection role does.
