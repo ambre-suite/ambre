@@ -7,10 +7,9 @@
 
 use std::cmp::Ordering;
 
-use icu_normalizer::DecomposingNormalizerBorrowed;
-
 use super::settings::{LabelKey, Part};
 use super::total::is_empty;
+use crate::logic::formula::collation::{decomposed, letters};
 use crate::logic::formula::text::fold_char;
 use crate::logic::formula::types::{CellValue, FormulaError};
 use crate::message::{DateParts, SortOrder};
@@ -113,13 +112,8 @@ impl Rank {
         let key = label.key();
         let (letters, accents) = match &key {
             LabelKey::Text(folded) => {
-                let accents: String = decomposed(folded).collect();
-                let letters = accents
-                    .chars()
-                    .filter(|ch| !is_accent(*ch))
-                    .flat_map(base_letters)
-                    .collect();
-                (letters, accents)
+                let accents: String = decomposed(folded.chars()).collect();
+                (letters(accents.chars()).collect(), accents)
             }
             _ => Default::default(),
         };
@@ -177,42 +171,6 @@ const fn kind(key: &LabelKey) -> Kind {
         LabelKey::Error(_) => Kind::Error,
         LabelKey::Empty => Kind::Empty,
     }
-}
-
-/// `text` with each accent after its letter, by the table of Unicode.
-fn decomposed(text: &str) -> impl Iterator<Item = char> {
-    const NFD: DecomposingNormalizerBorrowed<'static> = DecomposingNormalizerBorrowed::new_nfd();
-    NFD.normalize_iter(text.chars())
-}
-
-/// Whether `ch` is an accent on the letter before it, in the blocks Unicode
-/// keeps for them.
-const fn is_accent(ch: char) -> bool {
-    matches!(
-        ch,
-        '\u{300}'..='\u{36F}'
-            | '\u{1AB0}'..='\u{1AFF}'
-            | '\u{1DC0}'..='\u{1DFF}'
-            | '\u{20D0}'..='\u{20FF}'
-            | '\u{FE20}'..='\u{FE2F}'
-    )
-}
-
-/// The plain letters a folded letter sorts with, for the ones Unicode gives
-/// no accent of their own.
-fn base_letters(ch: char) -> impl Iterator<Item = char> {
-    let (first, second) = match ch {
-        'œ' => ('o', Some('e')),
-        'æ' => ('a', Some('e')),
-        'ß' => ('s', Some('s')),
-        'ø' => ('o', None),
-        'ł' => ('l', None),
-        'đ' | 'ð' => ('d', None),
-        'þ' => ('t', Some('h')),
-        'ı' => ('i', None),
-        other => (other, None),
-    };
-    std::iter::once(first).chain(second)
 }
 
 /// Whether a filter can leave `value` out of a pivot table by its key.

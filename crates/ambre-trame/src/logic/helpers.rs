@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::logic::formula::FormulaError;
+use crate::logic::formula::collation::{case_order, collate};
 use crate::logic::formula::text::{fold_char, fold_cmp};
 
 /// Convert a resolved name-definition expression into a [`NameTarget`]. A
@@ -20,9 +21,9 @@ pub(crate) fn expr_to_name_target(expr: Expr) -> Option<NameTarget> {
 }
 
 /// Order two cell values for sorting (`trame-sort`). Within a type the natural
-/// order applies; text reads whatever its case, through the fold the formula
-/// operators share (`TRAME-255`). Two texts that fold equal compare equal, so
-/// a stable sort keeps their order. Across types the precedence is `Number < Text < Boolean <
+/// order applies; text reads its letters, then its accents, whatever its case
+/// (`TRAME-441`). [`compare_cases`] breaks the tie of two texts that differ in
+/// case alone. Across types the precedence is `Number < Text < Boolean <
 /// Error < Empty`, so blanks sink to the bottom. Errors group just above them,
 /// matching the spec. `Range` only ever appears on the VM stack, never in the
 /// cache, so it is treated as `Empty` defensively.
@@ -53,9 +54,18 @@ pub(crate) fn compare_cell_values(a: &CellValue, b: &CellValue) -> std::cmp::Ord
         (CellValue::Number(x), CellValue::Number(y)) if !x.is_nan() && !y.is_nan() => {
             x.partial_cmp(y).unwrap_or(Equal)
         }
-        (CellValue::Text(x), CellValue::Text(y)) => fold_cmp(x, y),
+        (CellValue::Text(x), CellValue::Text(y)) => collate(x, y),
         (CellValue::Boolean(x), CellValue::Boolean(y)) => x.cmp(y),
         _ => rank(a).cmp(&rank(b)),
+    }
+}
+
+/// The order of two values [`compare_cell_values`] finds equal: a small letter
+/// before its capital (`TRAME-255`).
+pub(crate) fn compare_cases(a: &CellValue, b: &CellValue) -> std::cmp::Ordering {
+    match (a, b) {
+        (CellValue::Text(x), CellValue::Text(y)) => case_order(x, y),
+        _ => std::cmp::Ordering::Equal,
     }
 }
 

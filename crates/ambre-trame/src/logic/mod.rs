@@ -259,7 +259,9 @@ pub(super) use document::schema::{
 use formula_ctx::TrameCtx;
 #[cfg(test)]
 pub(super) use helpers::condition_pass;
-pub(super) use helpers::{clear_loro_map, compare_cell_values, expr_to_name_target, filter_pass};
+pub(super) use helpers::{
+    clear_loro_map, compare_cases, compare_cell_values, expr_to_name_target, filter_pass,
+};
 pub use outcome::TrameOutcome;
 #[cfg(test)]
 pub(super) use packing::col_to_alpha;

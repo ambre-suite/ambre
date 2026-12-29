@@ -94,10 +94,9 @@ impl TrameState {
             })
             .collect();
         // Ordered as the column reads, numbers numerically, by the comparator
-        // a sort uses (`TRAME-FEAT-041`). That comparator ties texts that
-        // differ only in case, and their display text breaks the tie. Each
-        // spelling lands next to its twin for the dedup, in one order
-        // whatever the column order (`TRAME-257`).
+        // a sort uses (`TRAME-FEAT-041`, `TRAME-441`). The case, then the
+        // display text, break its ties. Each spelling lands next to its twin
+        // for the dedup, in one order whatever the column order (`TRAME-257`).
         let mut keyed: Vec<(CellValue, String)> = cells
             .into_iter()
             .map(|value| {
@@ -105,7 +104,11 @@ impl TrameState {
                 (value, text)
             })
             .collect();
-        keyed.sort_by(|(a, at), (b, bt)| compare_cell_values(a, b).then_with(|| at.cmp(bt)));
+        keyed.sort_by(|(a, at), (b, bt)| {
+            compare_cell_values(a, b)
+                .then_with(|| compare_cases(a, b))
+                .then_with(|| at.cmp(bt))
+        });
         let mut values: Vec<String> = keyed.into_iter().map(|(_, text)| text).collect();
         values.dedup();
         TrameOutcome::display_only(vec![TrameEvent::ColumnValues { col, values }])
