@@ -13359,3 +13359,35 @@ msgstr "Coller les lignes en colonnes"
 
 msgid "the clipboard holds no cells of a sheet; copy cells first"
 msgstr "le presse-papiers ne contient aucune cellule d'une feuille ; copiez d'abord des cellules"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Go to the edge of the block, up"
+msgstr "Aller au bord du bloc, vers le haut"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Go to the edge of the block, down"
+msgstr "Aller au bord du bloc, vers le bas"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Go to the edge of the block, left"
+msgstr "Aller au bord du bloc, vers la gauche"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Go to the edge of the block, right"
+msgstr "Aller au bord du bloc, vers la droite"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select to the edge of the block, up"
+msgstr "Sélectionner jusqu’au bord du bloc, vers le haut"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select to the edge of the block, down"
+msgstr "Sélectionner jusqu’au bord du bloc, vers le bas"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select to the edge of the block, left"
+msgstr "Sélectionner jusqu’au bord du bloc, vers la gauche"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select to the edge of the block, right"
+msgstr "Sélectionner jusqu’au bord du bloc, vers la droite"

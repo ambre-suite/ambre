@@ -7955,3 +7955,4 @@ ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | parses(shown) |
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardCell.value | field | Option<String>	free-text	the text that writes what a formula shows, as raw is the text of the cell
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::covers_none() | ret | bool	generic	predicate result: whether the payload covers no cell
 ambre-trame | src/ui/view/clipboard.rs | crate::ui::view::clipboard | TrameView::grid_paste_part(text) | param | &str	free-text	the plain text of the clipboard, which a paste reads when no copy of a sheet made it
+ambre-trame | src/logic/content_end.rs | crate::logic::content_end | TrameState::holds_something() | ret | bool	generic	predicate result: whether a cell, or the merged block over it, holds something

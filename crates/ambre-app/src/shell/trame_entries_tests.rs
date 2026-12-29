@@ -675,6 +675,25 @@ async fn each_special_paste_brings_its_own_part() {
     );
 }
 
+/// `TRAME-UI-397`, `TRAME-UI-398`: the keys and the entry of the palette each
+/// go to the edge of the block, one jump at a time.
+#[wasm_bindgen_test]
+async fn the_jumps_reach_the_edge_of_the_block() {
+    let mut page = Page::with(&[(0, 0, "1"), (1, 0, "2"), (2, 0, "3"), (400, 0, "4")]).await;
+    page.press_point(cell(0, 0)).await;
+    page.press_key("ArrowDown", PRIMARY).await;
+    assert_eq!(page.range(), "A3");
+    page.press_key("ArrowDown", PRIMARY).await;
+    assert_eq!(page.range(), "A401", "a row the page never loaded");
+    page.press_key("ArrowUp", ModifierKeys::PRIMARY_SHIFT).await;
+    assert_eq!(page.range(), "A3:A401");
+    page.press_key("Home", PRIMARY).await;
+    page.choose_in_palette("Go to the edge of the block, down")
+        .await;
+    page.settle_later().await;
+    assert_eq!(page.range(), "A3");
+}
+
 /// `TRAME-UI-029`: each freeze entry, and the entry that takes the bands off.
 #[wasm_bindgen_test]
 async fn the_freeze_entries_store_the_pane() {

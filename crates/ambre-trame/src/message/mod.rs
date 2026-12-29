@@ -56,7 +56,7 @@ pub use command::{
     MergeLines, NameEntry, NamePlace, PageMargins, PageOrientation, PageSetup, PageSetupPatch,
     PaperSize, PdfExport, PictureTarget, PrintFit, PrintRange, ProtectionEntry, ProtectionHold,
     ProtectionTerms, ProtectionWrite, Selected, SelectionKind, SheetName, SheetNameKey,
-    SheetNameRefusal, SheetProtections, SizeRefusal, TitleRow, TrameCommand, TrameExport,
+    SheetNameRefusal, SheetProtections, SizeRefusal, TitleRow, Toward, TrameCommand, TrameExport,
     TrameImport, TrameInterop, WorkbookImport, export_stopped, inserted_lines,
 };
 pub use comments::{CellReply, CellThread, ReplyId, ReplyOwner};

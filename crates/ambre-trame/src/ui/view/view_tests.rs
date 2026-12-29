@@ -387,16 +387,13 @@ fn a_text_typed_before_the_commit_frame_reaches_the_next_cell() {
 fn a_grid_chord_pressed_before_the_commit_frame_follows_the_commit() {
     let primary = ModifierKeys::PRIMARY;
     for commit in [Key::Tab, Key::Enter] {
+        // Where the commit lands. A jump to an edge is asked from there, and
+        // the answer of the Logic thread moves the cursor (`TRAME-UI-397`).
+        let landed = if commit == Key::Tab { (2, 3) } else { (3, 2) };
         for (chord, wanted) in [
             (Key::Home, (0, 0)),
-            (
-                Key::ArrowUp,
-                if commit == Key::Tab { (1, 3) } else { (2, 2) },
-            ),
-            (
-                Key::ArrowLeft,
-                if commit == Key::Tab { (2, 2) } else { (3, 1) },
-            ),
+            (Key::ArrowUp, landed),
+            (Key::ArrowLeft, landed),
         ] {
             let mut rig = Rig::new();
             rig.view.select_cell(CellPos::new(Pos::new(2), Pos::new(2)));
@@ -406,8 +403,17 @@ fn a_grid_chord_pressed_before_the_commit_frame_follows_the_commit() {
             rig.key(commit);
             assert!(rig.chord(chord, primary), "{chord:?} is the grid's");
             rig.frame();
-            assert_eq!(committed(&rig.sent()), Some("21"));
+            let sent = rig.sent();
+            assert_eq!(committed(&sent), Some("21"));
             assert_eq!(rig.active(), wanted, "{commit:?} then {chord:?}");
+            let asked = sent.iter().find_map(|command| match command {
+                TrameCommand::RequestContentEnd { from, .. } => {
+                    Some((from.row.get(), from.col.get()))
+                }
+                _ => None,
+            });
+            let jumps = chord != Key::Home;
+            assert_eq!(asked, jumps.then_some(landed), "{commit:?} then {chord:?}");
         }
         // The fill is no longer the answer to a session that ends.
         let mut rig = Rig::new();
@@ -3295,7 +3301,8 @@ fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> 
         BOLD, GROUPING, INSERT_FUNCTION, ITALIC, OPEN_LINK, ZOOM_TO_SELECTION,
     };
     let of_view = [ZOOM_TO_SELECTION, INSERT_FUNCTION, OPEN_LINK].contains(&id);
-    if of_view || crate::ui::chart_commands::CHART_COMMANDS.contains(&id) {
+    let jumps = crate::ui::block_jumps::of_command(id).is_some();
+    if of_view || jumps || crate::ui::chart_commands::CHART_COMMANDS.contains(&id) {
         wired.rig.view.run_view_command(id);
         return Some(wired.pump());
     }

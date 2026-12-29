@@ -43,6 +43,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-298` | `POST` | With no session open, each jump key MUST land on the cell that section 4 names for it. | this spec section 4 | `ambre_trame::ui::view::view_tests::entries::each_jump_key_lands_where_the_table_says` -- `Enter` and `Tab` with `Shift`, the page keys, `Home` and `End`, each with the jump modifier | none | verified |
 | `TRAME-UI-388` | `POST` | `End` and its jump MUST reach the last cell with content of the whole row and of the whole sheet, the rows the page never loaded included. | this spec section 4 | `ambre_trame::logic::tests::group4::the_end_of_the_content_is_read_on_the_whole_sheet`; `ambre_trame::ui::view::view_tests::entries::each_jump_key_lands_where_the_table_says` -- the last cell is a thousand rows below the page | none | verified |
 | `TRAME-UI-389` | `FRAME` | A jump whose answer comes after the cursor moved, or after an editor opened, MUST move nothing. | this spec section 4 | `ambre_trame::ui::view::view_tests::entries::a_late_jump_leaves_the_cursor_where_the_user_put_it` | none | verified |
+| `TRAME-UI-397` | `POST` | `Ctrl` with an arrow MUST land on the last filled cell of the block, else on the next filled cell, else on the last line of the sheet. | this spec section 4, ruled by the owner on 2026-12-29 | `ambre_trame::logic::content_end::tests::a_jump_stops_at_each_edge_of_a_block` -- each way, from inside a block, from its edge and from an empty cell; `ambre_trame::logic::content_end::tests::a_jump_reads_what_the_sheet_holds_now`; `ambre_trame::ui::view::view_tests::entries::ctrl_and_an_arrow_go_to_the_edge_of_the_block` -- from the key and from the palette, four hundred rows below the page | none | verified |
+| `TRAME-UI-398` | `POST` | `Ctrl+Shift` with an arrow MUST extend the selection to where the line of the active cell sends the jump. | this spec section 4, ruled by the owner on 2026-12-29 | `ambre_trame::logic::content_end::tests::an_extension_reads_the_line_of_the_active_cell` -- a blank in the column of the far corner stops nothing; `ambre_trame::ui::view::view_tests::entries::ctrl_and_an_arrow_go_to_the_edge_of_the_block` | none | verified |
+| `TRAME-UI-399` | `FRAME` | `Ctrl` with an arrow in an open editor MUST NOT move the active cell. | this spec section 4, ruled by the owner on 2026-12-29; `TRAME-UI-298` | `ambre_trame::ui::view::view_tests::entries::ctrl_and_an_arrow_stay_in_an_open_editor` | none | verified |
+| `TRAME-UI-400` | `POST` | A jump MUST read the rows that show alone, as if no hidden row stood between them. | this spec section 4, ruled by the owner on 2026-12-29 | `ambre_trame::logic::content_end::tests::a_jump_passes_over_the_rows_a_filter_hides` -- a block goes on across the hidden rows, and a hidden cell is no stop | none | verified |
+| `TRAME-UI-401` | `POST` | A jump MUST count a merged block as one cell, filled on each line it covers. | this spec section 4, ruled by the owner on 2026-12-29; `TRAME-UI-009` | `ambre_trame::logic::content_end::tests::a_jump_takes_a_merged_block_as_one_cell` | none | verified |
 
 ### 1.3 Take a whole column or row from its header
 
@@ -82,7 +87,7 @@ status values are normative in `ambre-spec-template.md`.
   ephemeral, which `ZK-005` seals with the `DocumentKey`. The relay is left `document_id`,
   `pub_key` and `counter` alone. The local selection stops at the Logic thread, which holds it in
   memory to resolve the parameterless intents (`TRAME-UI-032`).
-* **Verification.** 29 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
+* **Verification.** 34 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
   rules declared elsewhere and cited here. A merged block selects whole, a hidden row is stepped
   over, and hit-testing inverts the drawn geometry. A disjoint selection and a whole-axis band both
   reach the Logic thread whole, and no selection leaves the peer. What is loose is the `CellAnchor`
@@ -258,15 +263,22 @@ modifier.
 | Key | Effect |
 |---|---|
 | arrows | move one cell, extending with `Shift` (`TRAME-UI-182`, `TRAME-UI-030`) |
+| `Ctrl` with an arrow | the edge of the block of filled cells; from an edge or an empty cell, the next filled cell; with none ahead, the last line of the sheet. `Shift` extends (`TRAME-UI-397`, `TRAME-UI-398`) |
 | `Tab`, `Enter` | move one column right, one row down; `Shift` reverses the direction and never extends (`TRAME-UI-298`, `TRAME-UI-182`) |
 | `PageUp`, `PageDown` | move by the number of rows on screen (`TRAME-UI-298`) |
 | `Home` | first column of the row; with the jump modifier, the top-left cell of the sheet (`TRAME-UI-298`) |
 | `End` | last cell of the row that carries content; with the jump modifier, the last such cell of the sheet (`TRAME-UI-298`) |
 | `Delete`, `Backspace` | clear every selected cell. `Shift` with `Delete` is left to the host, which serves the cut (`TRAME-UI-032`) |
 
-The page holds the loaded cells alone, so `End` asks the Logic thread and the cursor moves at the
-answer (`TRAME-UI-388`). A row a filter hides counts for nothing. A cursor that moved since, or an
-editor opened since, keeps its place (`TRAME-UI-389`).
+The page holds the loaded cells alone, so `End` and `Ctrl` with an arrow ask the Logic thread. The
+cursor moves at the answer (`TRAME-UI-388`, `TRAME-UI-397`). A row a filter hides counts for
+nothing. A cursor that moved since, or an editor opened since, keeps its place (`TRAME-UI-389`).
+
+A block goes on across the hidden rows (`TRAME-UI-400`), and a merged block is one filled cell
+(`TRAME-UI-401`). An extension reads the line of the active cell, as Excel does. A table then
+selects whole with `Ctrl+Shift+Right`, `Ctrl+Shift+Down`, even when its last column has blanks. In an
+open editor the arrows move the caret by a word (`TRAME-UI-399`). The palette lists the eight jumps, and
+so does the list of the keyboard shortcuts (`CHROME-371`).
 
 **Rendering** (`ui/renderer/overlay.rs`):
 

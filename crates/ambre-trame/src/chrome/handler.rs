@@ -144,6 +144,11 @@ impl CommandHandler for TrameHandler {
                 self.view_cmd.set(Some(id));
                 return Vec::new();
             }
+            // The view holds the cursor.
+            id if crate::ui::block_jumps::of_command(id).is_some() => {
+                self.view_cmd.set(Some(id));
+                return Vec::new();
+            }
             // The view holds the charts and the selected one.
             id if crate::ui::chart_commands::CHART_COMMANDS.contains(&id) => {
                 self.view_cmd.set(Some(id));
@@ -236,6 +241,11 @@ impl CommandHandler for TrameHandler {
         id: StaticKey<Commands>,
         target: ambre_chrome::KeyTarget,
     ) -> KeyRoute<TrameCommand> {
+        // The grid ran the chord already, and a text field moves its caret by a
+        // word (`TRAME-UI-399`).
+        if crate::ui::block_jumps::of_command(id).is_some() {
+            return KeyRoute::Yield;
+        }
         if target == ambre_chrome::KeyTarget::TextField {
             match id {
                 // `Alt+S` types a character on some keyboards, so a text field

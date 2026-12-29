@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::ui::grid::{AxisPos, HeaderHit};
+use ambre_commands::SelectionMode;
 
 impl Rig {
     /// Hold the primary button from `from` to `to`, and stay there.
@@ -198,10 +199,13 @@ fn sheet_of(cells: &[(u32, u32)]) -> crate::logic::TrameState {
     logic
 }
 
-/// Hand `logic` what the view asked, and the view its answer.
+/// Hand `logic` what the view asked and where its cursor is, and the view the
+/// answer.
 fn hear_the_end(rig: &mut Rig, logic: &mut crate::logic::TrameState) {
     for command in rig.sent() {
-        if matches!(command, TrameCommand::RequestContentEnd { .. }) {
+        if matches!(command, TrameCommand::SetActiveCell { .. }) {
+            logic.handle_command(command);
+        } else if matches!(command, TrameCommand::RequestContentEnd { .. }) {
             for event in logic.handle_command(command).display {
                 rig.answer(event);
             }
@@ -270,6 +274,78 @@ fn each_jump_key_lands_where_the_table_says() {
         assert_eq!(rig.active(), lands, "{key:?} with {mods:?}");
         assert!(!rig.view.state.selection.is_multi(), "{key:?} extended");
     }
+}
+
+/// `TRAME-UI-397`, `TRAME-UI-398`: `Ctrl` with an arrow, and with `Shift`,
+/// from the key and from the command of the palette.
+#[test]
+fn ctrl_and_an_arrow_go_to_the_edge_of_the_block() {
+    use crate::ui::block_jumps::BLOCK_JUMPS;
+    let keys = [
+        Key::ArrowUp,
+        Key::ArrowDown,
+        Key::ArrowLeft,
+        Key::ArrowRight,
+    ];
+    let lands = [(1, 2), (400, 2), (3, 0), (3, 5)];
+    for ((place, (id, _, mode)), pressed) in BLOCK_JUMPS
+        .into_iter()
+        .enumerate()
+        .flat_map(|jump| [(jump, true), (jump, false)])
+    {
+        let mut rig = Rig::new();
+        let mut logic = sheet_of(&[(1, 2), (3, 0), (3, 5), (400, 2)]);
+        rig.frame();
+        let (x, y) = rig.cell_mid(3, 2);
+        rig.click(x, y);
+        if pressed {
+            let mods = match mode {
+                SelectionMode::Move => ModifierKeys::PRIMARY,
+                SelectionMode::Extend => ModifierKeys::PRIMARY_SHIFT,
+            };
+            assert!(rig.chord(keys[place % 4], mods), "{id:?} is consumed");
+        } else {
+            rig.view.run_view_command(id);
+        }
+        hear_the_end(&mut rig, &mut logic);
+        let to = lands[place % 4];
+        let selection = &rig.view.state.selection;
+        match mode {
+            SelectionMode::Move => {
+                assert_eq!(rig.active(), to, "{id:?}");
+                assert!(!selection.is_multi(), "{id:?} extended");
+            }
+            SelectionMode::Extend => {
+                assert_eq!(rig.active(), (3, 2), "{id:?}");
+                assert_eq!(selection.corner, at(to.0, to.1), "{id:?}");
+            }
+        }
+    }
+}
+
+/// `TRAME-UI-399`: `Ctrl` with an arrow in an open editor moves the caret, and
+/// the cell stays under edit.
+#[test]
+fn ctrl_and_an_arrow_stay_in_an_open_editor() {
+    let mut rig = Rig::new();
+    let mut logic = sheet_of(&[(400, 2)]);
+    rig.frame();
+    let (x, y) = rig.cell_mid(3, 2);
+    rig.click(x, y);
+    rig.type_text("one two");
+    rig.frame();
+    for key in [Key::ArrowLeft, Key::ArrowDown] {
+        rig.chord(key, ModifierKeys::PRIMARY);
+        rig.frame();
+    }
+    let asked = rig
+        .sent()
+        .iter()
+        .any(|command| matches!(command, TrameCommand::RequestContentEnd { .. }));
+    assert!(!asked, "a jump was asked under an open editor");
+    hear_the_end(&mut rig, &mut logic);
+    assert!(rig.view.editor.is_some());
+    assert_eq!(rig.active(), (3, 2));
 }
 
 /// `TRAME-UI-030`: Shift with a navigation key moves the far corner alone.

@@ -12,6 +12,8 @@
 // the grid dimensions live in the crate root (`crate::TOTAL_ROWS` / `TOTAL_COLS`).
 // ============================================================================
 
+/// The jumps to the edge of a block of filled cells, and their chords.
+pub mod block_jumps;
 /// The dropdown of a list cell: closed, asked, or shown with its values.
 pub mod cell_list;
 /// The ends and the step of an axis of a chart, as the user types them.
