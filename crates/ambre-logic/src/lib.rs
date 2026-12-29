@@ -161,6 +161,11 @@ mod authorship_tests;
 #[path = "rebuilt_tests.rs"]
 mod rebuilt_tests;
 
+/// The tests of what a reopened document sends.
+#[cfg(test)]
+#[path = "own_deltas_tests.rs"]
+mod own_deltas_tests;
+
 /// The tests of a document this build cannot read.
 #[cfg(test)]
 #[path = "standing_tests.rs"]

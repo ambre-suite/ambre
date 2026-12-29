@@ -9,7 +9,7 @@ use crate::prose::tests::leave::click_shown;
 use crate::prose::tests::{chord, click_page, type_text, wait_counted, wait_markdown};
 use crate::reader::tests::{PAST_THE_MARK, member};
 use crate::relay::Relay;
-use crate::toile::tests::open_board_of;
+use crate::toile::tests::{deselect, draw_rect, open_board_of};
 
 /// What the page says while the relay fails to take the edits.
 const RETRIES: &str = "Ambre sends them as soon as the server takes them.";
@@ -329,4 +329,50 @@ async fn a_large_import_reaches_the_other_member() {
             STEP,
         )
         .await;
+}
+
+/// Waits until the status bar of `page` counts `items` items on its board.
+async fn wait_items(page: &Page, items: u32) {
+    page.browser
+        .wait_for(
+            &format!("a board of {items} items"),
+            &format!("return /\\b{items} items?\\b/.test(document.body.innerText);"),
+            STEP,
+        )
+        .await;
+}
+
+/// Draws a rectangle whose left edge is at `left`, then drops the selection.
+/// The status bar counts the items of the board only without one.
+async fn draw_at(page: &Page, left: f64) {
+    draw_rect(page, (left, 150.0), (left + 100.0, 230.0)).await;
+    deselect(page).await;
+}
+
+/// `AUTHOR-057`: Ada creates a board from the home and draws on it
+/// before the relay answered for it. The launcher wrote the board in the page
+/// before, so two sessions wrote it. Bob opens it and sees the shape, and the
+/// one she draws after.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_board_drawn_on_as_it_was_made_opens_for_every_member() {
+    let ada = Page::home(Arc::new(Relay::start().await)).await;
+    ada.sign_in(&format!("belt-{}", uuid::Uuid::new_v4())).await;
+    ada.link.cut();
+    ada.create_new("toile").await;
+    draw_at(&ada, 200.0).await;
+    wait_items(&ada, 1).await;
+    ada.link.mend();
+    wait_synced(&ada).await;
+    draw_at(&ada, 420.0).await;
+    wait_items(&ada, 2).await;
+
+    let bob = member(&ada, "editor").await.0;
+    open_board_of(&bob, &ada).await;
+    wait_items(&bob, 2).await;
+    draw_at(&bob, 560.0).await;
+    wait_items(&ada, 3).await;
 }
