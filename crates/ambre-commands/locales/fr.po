@@ -714,6 +714,10 @@ msgstr "Cette note a trop de lignes. La limite est de 200 notes à la fois."
 msgid "This picture is too large to paste."
 msgstr "Cette image est trop grande pour être collée."
 
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "This section"
+msgstr "Cette section"
+
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "This text is too long for one note. The limit is 20,000 characters."
 msgstr "Ce texte est trop long pour une note. La limite est de 20 000 caractères."
@@ -1850,6 +1854,10 @@ msgstr "Marge basse"
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Break the line"
 msgstr "Aller à la ligne"
+
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "Breaks"
+msgstr "Sauts"
 
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Brick"
@@ -4167,6 +4175,10 @@ msgstr "en-têtes ou pieds de première page ou de page paire"
 msgid "first page"
 msgstr "première page"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "First page number"
+msgstr "Premier numéro de page"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "First row"
 msgstr "Première ligne"
@@ -4305,6 +4317,10 @@ msgstr "Format"
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Format cells if"
 msgstr "Mettre en forme si"
+
+#: crates/ambre-prose/src/message/interop.rs
+msgid "format of a section"
+msgstr "format d'une section"
 
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_format_source.rs
 msgid "Format source"
@@ -6747,6 +6763,10 @@ msgstr "format de page"
 msgid "Page number"
 msgstr "Numéro de page"
 
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "Page numbers"
+msgstr "Numéros de page"
+
 #: crates/ambre-prose/src/ui/commands/table.rs
 msgid "Page setup..."
 msgstr "Mise en page..."
@@ -7806,6 +7826,10 @@ msgctxt "emoji"
 msgid "saluting face"
 msgstr "visage qui fait le salut"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Same as the section before"
+msgstr "Comme la section précédente"
+
 #: crates/ambre-prose/src/chrome/panel_style_edit.rs
 msgid "Same style"
 msgstr "Même style"
@@ -7918,10 +7942,30 @@ msgstr "{covered} sur {listed} parcourus dans {open}"
 msgid "section"
 msgstr "section"
 
+#: crates/ambre-prose/src/ui/a11y.rs
+msgid "Section break"
+msgstr "Saut de section"
+
+#: crates/ambre-prose/src/message/interop.rs
+msgid "section break"
+msgstr "saut de section"
+
+#: crates/ambre-prose/src/ui/object.rs
+msgid "Section break selected"
+msgstr "Saut de section sélectionné"
+
 #: crates/ambre-prose/src/ui/signs/marks.rs
 msgctxt "sign"
 msgid "Section sign"
 msgstr "Signe paragraphe"
+
+#: crates/ambre-prose/src/ui/section.rs
+msgid "section {} of {}"
+msgstr "section {} sur {}"
+
+#: crates/ambre-prose/src/ui/section.rs
+msgid "Section {}: {}, {}"
+msgstr "Section {} : {}, {}"
 
 #: crates/ambre-prose/src/message/interop.rs
 msgid "sections"
@@ -9027,6 +9071,10 @@ msgstr "visage aux yeux étoilés"
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Start a call"
 msgstr "Lancer un appel"
+
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "Start at"
+msgstr "Commencer à"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Start presentation"
@@ -10749,6 +10797,10 @@ msgstr "tableau blanc"
 msgid "Whole cell"
 msgstr "Cellule entière"
 
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "Whole document"
+msgstr "Tout le document"
+
 #: crates/ambre-trame/src/ui/data_tools.rs
 msgid "Whole number between"
 msgstr "Nombre entier compris entre"
@@ -10991,6 +11043,10 @@ msgstr "Vos dernières modifications sont conservées sur cet appareil et ne son
 #: crates/ambre-app/src/shell/unsaved.rs crates/ambre-app/src/switchboard.rs
 msgid "Your last changes are kept on this device. Ambre sends them as soon as the server takes them."
 msgstr "Vos dernières modifications sont conservées sur cet appareil. Ambre les envoie dès que le serveur les accepte."
+
+#: crates/ambre-chrome/src/access.rs
+msgid "Your last changes are not sent. Reload the page to send them and to go on."
+msgstr "Vos dernières modifications ne sont pas envoyées. Rechargez la page pour les envoyer et continuer."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "your member entry was not found"
@@ -11255,6 +11311,10 @@ msgstr "il y a {} min"
 #: crates/ambre-app/src/home/row.rs
 msgid "{} mo ago"
 msgstr "il y a {} mois"
+
+#: crates/ambre-prose/src/ui/band.rs
+msgid "{} of section {}"
+msgstr "{} de la section {}"
 
 #: crates/ambre-prose/src/ui/status.rs
 msgid "{} of {}"
@@ -13249,6 +13309,10 @@ msgstr "taux, périodes, paiement, [actuelle], [type]"
 msgctxt "sheet function"
 msgid "The future value of regular payments."
 msgstr "La valeur future de paiements réguliers."
+
+#: crates/ambre-prose/src/chrome/section.rs
+msgid "The header and the footer of section {}"
+msgstr "L’en-tête et le pied de page de la section {}"
 
 msgctxt "sheet function"
 msgid "key, table, row, [near]"

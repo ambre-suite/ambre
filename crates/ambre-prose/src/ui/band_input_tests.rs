@@ -79,7 +79,7 @@ fn a_double_press_in_a_margin_shows_the_band_and_enters_it() {
         rig.press(at, false, Instant::<PageLoad>::new(0.0));
         assert!(rig.sent.is_empty(), "{side:?}: one press writes nothing");
         rig.double(at);
-        assert_eq!(rig.sent, [side.shown(BandState::On)]);
+        assert_eq!(rig.sent, [side.shown(None, BandState::On)]);
         rig.settle();
         assert_eq!(focus(&rig), Some((side, HfTarget::Regular)));
         let bands = rig.bands();
@@ -113,7 +113,7 @@ fn the_commands_enter_the_band_of_the_page_in_view() {
     ] {
         let mut rig = Rig::new(&["the body of the page"]);
         rig.input(ProseInput::Format(id));
-        assert_eq!(rig.sent, [side.shown(BandState::On)]);
+        assert_eq!(rig.sent, [side.shown(None, BandState::On)]);
         rig.settle();
         assert_eq!(focus(&rig), Some((side, HfTarget::Regular)));
         assert_eq!(rig.ui.band.page, Some(Pos::<Page>::ZERO));
@@ -192,7 +192,7 @@ fn the_band_is_framed_and_the_body_is_veiled() {
     assert!((body.y - end).get().abs() < 1.0 && tall.get() > 0.0);
     assert_eq!(
         (frame.focus.label(), frame.focus.hint()),
-        ("Header", "Header")
+        ("Header".to_owned(), "Header")
     );
     let crate::ui::note::LineHint { at, tall, .. } =
         frame.hint.expect("an empty band shows its hint");

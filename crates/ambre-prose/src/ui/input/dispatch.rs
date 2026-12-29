@@ -385,6 +385,8 @@ impl ProseUiState {
                     self.delete_blocks(send);
                 } else if let Some(side) = crate::ui::commands::band_side(*id) {
                     self.enter_band(side, None, send);
+                } else if let Some(kind) = crate::ui::commands::break_kind(*id) {
+                    self.insert_break(kind, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
                     self.number_pages(send);
                 } else if *id == crate::ui::commands::PICTURE_DELETE {
@@ -691,6 +693,26 @@ impl ProseUiState {
         };
         self.move_cursor(direction, SelectionMode::from_mods(mods));
         Consumed::Yes
+    }
+
+    /// Set a break at the caret, in the place of what is selected
+    /// (`PROSE-UI-770`). A header, a footer and a note hold none
+    /// (`PROSE-UI-610`). The Logic thread answers where the caret goes.
+    pub(super) fn insert_break(
+        &mut self,
+        kind: crate::message::BreakKind,
+        send: &mut dyn FnMut(ProseCommand) -> SendResult,
+    ) {
+        if self.cursor.is_none_or(|c| self.is_band(c.block_id)) || !self.take_selection(send) {
+            return;
+        }
+        if let Some(cursor) = self.cursor {
+            send(ProseCommand::InsertBreak {
+                block_id: cursor.block_id,
+                pos: cursor.offset,
+                kind,
+            });
+        }
     }
 
     /// Enter: the selection goes, then the paragraph parts at the caret. The

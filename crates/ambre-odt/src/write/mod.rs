@@ -10,6 +10,8 @@
 mod inlines;
 /// The parts the writer writes.
 mod parts;
+/// The master page of each section.
+mod sections;
 /// The writer and its walk of the blocks.
 mod state;
 /// The automatic styles and the values the format spells.

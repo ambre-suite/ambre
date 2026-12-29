@@ -1,46 +1,24 @@
-//! The frames, tables and master pages of the document.
+//! The frames and tables of the document.
 
 use ambre_core::{Bounded, PrintLength};
 use ambre_docx::WordConstruct;
 use ambre_docx::floating::Fit;
 use ambre_docx::model::{
     GridSpan, Image, ImageFormat, Inline, RowRole, Table, TableCell, TableRow, TableRules,
-    VerticalMerge, WordDocument,
+    VerticalMerge,
 };
 use ambre_docx::report::Outcome;
 
 use crate::OdtError;
 use crate::read::parts::MAX_REPEAT;
 use crate::read::state::{Family, Grid, Reader, Scope};
-use crate::read::values::{page_setup, repeat};
+use crate::read::values::repeat;
 use crate::read::{Pictures, points};
 
 use crate::xml::{Element, Ns};
 
 /// A width past any page: 200 inches.
 const WIDER_THAN_A_PAGE: PrintLength<ambre_core::Pt> = PrintLength::new(14_400.0);
-
-/// The page layout `master` names.
-fn page_layout<'a>(styles: &'a Element, master: &Element) -> Option<&'a Element> {
-    let name = master.attr(Ns::Style, "page-layout-name")?;
-    styles
-        .child(Ns::Office, "automatic-styles")
-        .into_iter()
-        .chain(styles.child(Ns::Office, "styles"))
-        .flat_map(Element::elements)
-        .find(|e| e.is(Ns::Style, "page-layout") && e.attr(Ns::Style, "name") == Some(name))
-}
-
-/// The width of the text of the first master page of `styles`.
-pub(super) fn text_width(styles: &Element) -> Option<PrintLength<ambre_core::Pt>> {
-    let master = styles
-        .child(Ns::Office, "master-styles")
-        .and_then(|m| m.child(Ns::Style, "master-page"))?;
-    let page = page_layout(styles, master)?
-        .child(Ns::Style, "page-layout-properties")
-        .and_then(page_setup)?;
-    Some(page.text_width())
-}
 
 impl Reader {
     /// A frame or a shape: a picture in the text, or a construct the model
@@ -347,81 +325,5 @@ impl Reader {
             }
         }
         Ok(row)
-    }
-
-    /// The page, the header and the footer of the first master page.
-    pub(super) fn master_page(
-        &mut self,
-        styles: &Element,
-        document: &mut WordDocument,
-        pictures: &mut dyn Pictures,
-    ) -> Result<(), OdtError> {
-        let master = styles
-            .child(Ns::Office, "master-styles")
-            .and_then(|m| m.child(Ns::Style, "master-page"));
-        let Some(master) = master else {
-            return Ok(());
-        };
-        let layout = page_layout(styles, master);
-        document.page = layout
-            .and_then(|l| l.child(Ns::Style, "page-layout-properties"))
-            .and_then(page_setup);
-        // The body stands inside the header and the footer: Word counts them
-        // in the page margin, OpenDocument beside it. A band the master page
-        // shows adds its height to its margin, so a page reads as its Word
-        // twin does.
-        let shown = |name: &str| {
-            master.elements().any(|band| {
-                band.is(Ns::Style, name) && band.attr(Ns::Style, "display") != Some("false")
-            })
-        };
-        let band_height = |name: &str| {
-            layout
-                .and_then(|l| l.child(Ns::Style, name))
-                .and_then(|band| band.child(Ns::Style, "header-footer-properties"))
-                .and_then(|p| {
-                    p.attr(Ns::Fo, "min-height")
-                        .or_else(|| p.attr(Ns::Svg, "height"))
-                })
-                .and_then(points)
-                .map(|height| PrintLength::new((height.get() * 20.0).round() / 20.0))
-        };
-        if let Some(page) = document.page.as_mut() {
-            if shown("header")
-                && let Some(height) = band_height("header-style")
-            {
-                page.margins.top += height;
-            }
-            if shown("footer")
-                && let Some(height) = band_height("footer-style")
-            {
-                page.margins.bottom += height;
-            }
-        }
-        for band in master.elements() {
-            let shown = band.attr(Ns::Style, "display") != Some("false");
-            match band.name() {
-                "header" | "footer" if shown => {
-                    // The form holds no band, so a style named there alone
-                    // stays out of the list.
-                    let listed = self.unlisted.clone();
-                    self.unlisted.extend([Family::Paragraph, Family::Text]);
-                    let blocks = self.blocks(band, &mut Scope::default(), pictures);
-                    self.unlisted = listed;
-                    let blocks = blocks?;
-                    if band.name() == "header" {
-                        document.header = Some(blocks);
-                    } else {
-                        document.footer = Some(blocks);
-                    }
-                }
-                "header-left" | "footer-left" | "header-first" | "footer-first" if shown => {
-                    self.report
-                        .record(WordConstruct::PageBand, Outcome::Dropped);
-                }
-                _ => {}
-            }
-        }
-        Ok(())
     }
 }

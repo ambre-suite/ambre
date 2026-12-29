@@ -90,17 +90,22 @@ pub fn orientation_of(format: &PageFormat) -> crate::logic::document::Orientatio
     }
 }
 
+/// The orientation of a page, inside a sentence.
+pub(super) fn orientation_words(format: &PageFormat) -> &'static str {
+    use crate::logic::document::Orientation;
+    match orientation_of(format) {
+        Orientation::Portrait => ambre_commands::tr!("portrait"),
+        Orientation::Landscape => ambre_commands::tr!("landscape"),
+    }
+}
+
 /// The page in words, for a reader who gets no control: its paper, its
 /// orientation and its margins (`CHROME-698`). Four margins of one length
 /// read once. Others read in the order top, bottom, left, right.
 #[must_use]
 pub fn page_words(format: &PageFormat, measure: ambre_client_core::MeasureSystem) -> String {
-    use crate::logic::document::Orientation;
     let paper = Paper::of(format).label();
-    let orientation = match orientation_of(format) {
-        Orientation::Portrait => ambre_commands::tr!("portrait"),
-        Orientation::Landscape => ambre_commands::tr!("landscape"),
-    };
+    let orientation = orientation_words(format);
     let all = [
         format.margin_top,
         format.margin_bottom,

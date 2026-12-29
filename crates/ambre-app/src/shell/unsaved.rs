@@ -2,7 +2,7 @@
 //! the edits leave again or the user closes it (`CHROME-757`).
 
 use ambre_chrome::commands::tr;
-use ambre_chrome::{RaisedToast, ToastAction, ToastKind, Toasts};
+use ambre_chrome::{PageAccess, RaisedToast, ToastAction, ToastKind, Toasts, WhyReads};
 use leptos::prelude::*;
 
 use super::super::ChromeStatus;
@@ -10,7 +10,8 @@ use crate::chrome_status::{Saves, Shows};
 
 /// Raise the notice as the edits of the open document stop, and take it off
 /// the page once they leave again. A card in place of the document says enough.
-pub(super) fn follow(chrome_status: RwSignal<ChromeStatus>, toasts: Toasts) {
+/// `access` hears why the page of a writer reads only.
+pub(super) fn follow(chrome_status: RwSignal<ChromeStatus>, toasts: Toasts, access: PageAccess) {
     let saves = Memo::new(move |_| {
         chrome_status.with(|status| match status.shows() {
             Shows::Document => status.saves,
@@ -24,6 +25,11 @@ pub(super) fn follow(chrome_status: RwSignal<ChromeStatus>, toasts: Toasts) {
             standing.dismiss();
         }
         let now = saves.get();
+        access.set_why(if now == Saves::Stopped {
+            WhyReads::Unsent
+        } else {
+            WhyReads::Role
+        });
         let _ = raise(now, toasts);
         now
     });

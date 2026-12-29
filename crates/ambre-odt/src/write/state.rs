@@ -29,6 +29,8 @@ pub(super) struct Writer<'a> {
     pub(super) pictures: Vec<(String, &'static str, Payload<PartBytes>)>,
     /// Each list written, with the Word list it holds and its `xml:id`.
     lists: Vec<(WordId<ambre_docx::model::ListInstance>, String)>,
+    /// The section the next paragraph or table starts.
+    pub(super) opening: Option<crate::write::sections::Opening>,
     /// What the format holds no place for, written as the nearest thing it
     /// holds.
     pub(super) report: WordReport,
@@ -58,6 +60,7 @@ impl<'a> Writer<'a> {
             next_note: (0, 0),
             pictures: Vec::new(),
             lists: Vec::new(),
+            opening: None,
             report: WordReport::default(),
         }
     }
@@ -227,6 +230,7 @@ impl<'a> Writer<'a> {
                 // The letter opens the first piece alone.
                 drop_cap: drop_cap.clone().filter(|_| at == 0),
                 before,
+                opening: self.opening.take(),
             });
             let mut xml = XmlWriter::fragment();
             match paragraph.role {
@@ -286,7 +290,10 @@ impl<'a> Writer<'a> {
                 heights.push(height);
             }
         }
+        let opening = self.opening.take();
+        let opens = opening.is_some();
         self.styles.tables.push(TableStyles {
+            opening,
             place: table.place,
             columns: table.columns.clone(),
             heights: heights.clone(),
@@ -295,7 +302,9 @@ impl<'a> Writer<'a> {
         let name = format!("Table{}", self.styles.tables.len());
         let mut xml = XmlWriter::fragment();
         let mut attrs = vec![("table:name", name.as_str())];
-        if table.place != ambre_docx::model::TablePlace::Left && !table.columns.is_empty() {
+        let placed =
+            table.place != ambre_docx::model::TablePlace::Left && !table.columns.is_empty();
+        if placed || opens {
             attrs.push(("table:style-name", name.as_str()));
         }
         xml.open("table:table", &attrs);

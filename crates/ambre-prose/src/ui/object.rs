@@ -7,9 +7,9 @@
 use ambre_core::{Doc, Point, Px, Size, StepDirection, Surface};
 use ambre_draw::{Consumed, DrawSurface};
 
-use super::paint_marks::{BreakLine, paint_break};
+use super::paint_marks::{BreakLine, kind_of, paint_break};
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::{BlockId, BlockType, ProseCommand};
+use crate::message::{BlockId, BlockType, BreakKind, ProseCommand};
 use crate::ui::picture_handles::PictureBox;
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::walk::{PageItem, PagePalette};
@@ -22,7 +22,8 @@ const RULE_ROOM: f64 = 4.0;
 pub(crate) enum ObjectSelected {
     Picture(BlockId),
     Rule(BlockId),
-    PageBreak(BlockId),
+    /// A page break or a section break.
+    Break(BlockId, BreakKind),
 }
 
 impl ObjectSelected {
@@ -30,14 +31,16 @@ impl ObjectSelected {
         match kind {
             BlockType::Image => Some(Self::Picture(block)),
             BlockType::HRule => Some(Self::Rule(block)),
-            BlockType::PageBreak => Some(Self::PageBreak(block)),
+            BlockType::PageBreak | BlockType::SectionBreak => {
+                Some(Self::Break(block, kind_of(kind)))
+            }
             _ => None,
         }
     }
 
     pub(crate) fn block(self) -> BlockId {
         match self {
-            Self::Picture(block) | Self::Rule(block) | Self::PageBreak(block) => block,
+            Self::Picture(block) | Self::Rule(block) | Self::Break(block, _) => block,
         }
     }
 
@@ -46,7 +49,8 @@ impl ObjectSelected {
         match self {
             Self::Picture(_) => ambre_commands::tr!("Image selected"),
             Self::Rule(_) => ambre_commands::tr!("Separator selected"),
-            Self::PageBreak(_) => ambre_commands::tr!("Page break selected"),
+            Self::Break(_, BreakKind::Page) => ambre_commands::tr!("Page break selected"),
+            Self::Break(_, BreakKind::Section) => ambre_commands::tr!("Section break selected"),
         }
     }
 }
@@ -56,7 +60,7 @@ impl ProseUiState {
     pub(crate) fn picture_selected(&self) -> Option<BlockId> {
         match self.object_selected? {
             ObjectSelected::Picture(block) => Some(block),
-            ObjectSelected::Rule(_) | ObjectSelected::PageBreak(_) => None,
+            ObjectSelected::Rule(_) | ObjectSelected::Break(..) => None,
         }
     }
 
@@ -91,6 +95,12 @@ impl ProseUiState {
         let Some((block, kind)) = self.block_beside(here, direction) else {
             return Consumed::No;
         };
+        if kind == BlockType::SectionBreak {
+            // The text joins the section before it and takes its page
+            // (`PROSE-UI-769`).
+            let _ = send(ProseCommand::DeleteBlock { block_id: block });
+            return Consumed::Yes;
+        }
         if let Some(object) = ObjectSelected::of(block, kind) {
             self.object_selected = Some(object);
             if let Some(frame) = self.object_box(block) {
@@ -171,7 +181,7 @@ impl ProseUiState {
     /// Whether the page shows the words of a page break.
     pub(super) fn names_break(&self) -> bool {
         self.formatting_marks == ambre_client_core::FormattingMarks::Shown
-            || matches!(self.object_selected, Some(ObjectSelected::PageBreak(_)))
+            || matches!(self.object_selected, Some(ObjectSelected::Break(..)))
     }
 
     /// Draw what says a rule or a page break is selected (`PROSE-UI-704`). A
@@ -195,14 +205,15 @@ impl ProseUiState {
                 let around = rect.inflate(RULE_ROOM, RULE_ROOM);
                 surface.stroke_rect(around, palette.accent, Px::<Surface>::new(1.0));
             }
-            ObjectSelected::PageBreak(_) => {
+            ObjectSelected::Break(_, kind) => {
                 let at = BreakLine {
                     onto: ambre_draw::Affine::IDENTITY,
                     x0: rect.x0,
                     x1: rect.x1,
                     y: rect.y0,
+                    kind,
                 };
-                let label = self.break_label.as_ref().map(|(_, run)| run);
+                let label = self.break_label.as_ref().map(|labels| labels.of(at.kind));
                 paint_break(surface, palette.accent, at, label);
             }
         }

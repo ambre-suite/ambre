@@ -33,9 +33,9 @@ impl WordDocument {
         self.styles.clear();
         self.default_run = RunFormat::default();
         self.default_paragraph = ParagraphFormat::default();
-        clear(&mut self.body);
-        self.header.iter_mut().for_each(|band| clear(band));
-        self.footer.iter_mut().for_each(|band| clear(band));
+        for blocks in self.section_blocks_mut() {
+            clear(blocks);
+        }
         for note in self.footnotes.iter_mut().chain(self.endnotes.iter_mut()) {
             clear(&mut note.blocks);
         }

@@ -76,6 +76,7 @@ impl Sent {
             | ProseCommand::JoinBlock { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::InsertBlock { .. }
+            | ProseCommand::InsertBreak { .. }
             | ProseCommand::DeleteBlock { .. }
             | ProseCommand::DeleteBlocks { .. }
             | ProseCommand::InsertTable { .. }
@@ -151,6 +152,7 @@ impl Sent {
             | ProseCommand::SeedNewDocument
             | ProseCommand::SetDifferentFirstPage { .. }
             | ProseCommand::SetPageFormat { .. }
+            | ProseCommand::SetEveryPage { .. }
             | ProseCommand::SetDocumentLocale { .. }
             | ProseCommand::SeedDocumentLocale { .. }
             | ProseCommand::StampModified { .. }

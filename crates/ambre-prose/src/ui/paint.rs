@@ -33,7 +33,7 @@ use super::paint_code::{code_ground, fill_code};
 #[cfg(test)]
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
-use super::paint_marks::{BreakLine, GhostCaret};
+use super::paint_marks::{BreakLine, GhostCaret, kind_of};
 use table::HeadOnly;
 
 /// The cells of a table, and the header rows a fragment draws again.
@@ -582,11 +582,16 @@ impl ProseUiState {
             // column where it stands (`PROSE-UI-434`).
             let y = body_top + f64::from(fragment.top.get());
             if block.block_type.ends_page() {
+                let kind = kind_of(block.block_type);
+                if self.draws_section_line(kind) {
+                    items.push(rule_item((left, right), y, fragment.height));
+                }
                 frame.breaks.push(BreakLine {
                     onto,
                     x0: left,
                     x1: right,
                     y,
+                    kind,
                 });
                 continue;
             }

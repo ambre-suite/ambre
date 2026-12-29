@@ -280,3 +280,40 @@ async fn edits_that_do_not_leave_read_not_saved() {
     );
     container.remove();
 }
+
+/// `CHROME-759`: the header of a document drops its sync state on a phone, but
+/// not the one that reads Not saved.
+#[wasm_bindgen_test]
+async fn a_phone_still_reads_not_saved() {
+    let frame: web_sys::HtmlIFrameElement = document()
+        .create_element("iframe")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    frame
+        .set_attribute("style", "width:390px;height:200px;border:0")
+        .unwrap();
+    document().body().unwrap().append_child(&frame).unwrap();
+    let inner = frame.content_document().unwrap();
+    let sheet = inner.create_element("style").unwrap();
+    sheet.set_text_content(Some(STYLES));
+    inner.head().unwrap().append_child(&sheet).unwrap();
+    let status = RwSignal::new(ChromeStatus::default());
+    StoredValue::new_local(mount_to(inner.body().unwrap(), move || {
+        view! {
+            <header class="ambre-header">
+                <span class="ambre-doc-name">"Untitled"</span>
+                <SyncBadge status=status.into() shown=SyncShown::Always />
+            </header>
+        }
+    }));
+    let width = |selector: &str| {
+        let badge = inner.query_selector(selector).unwrap().unwrap();
+        badge.get_bounding_client_rect().width()
+    };
+    assert!(width(".ambre-sync") < 1.0, "Synced takes no room");
+    status.update(|status| status.saves = crate::chrome_status::Saves::Stopped);
+    leptos::task::tick().await;
+    assert!(width(".ambre-sync-held") > 40.0, "Not saved shows");
+    frame.remove();
+}

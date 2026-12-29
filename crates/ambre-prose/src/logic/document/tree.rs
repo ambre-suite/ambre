@@ -428,6 +428,17 @@ pub(crate) fn roots(tree: &LoroTree) -> Vec<TreeID> {
     roots
 }
 
+/// The block of the body that holds `id`, itself included.
+pub(crate) fn body_root(tree: &LoroTree, mut id: TreeID) -> Option<TreeID> {
+    loop {
+        match tree.parent(id)? {
+            TreeParentId::Root => return Some(id),
+            TreeParentId::Node(parent) => id = parent,
+            _ => return None,
+        }
+    }
+}
+
 /// The root blocks a peer grew for want of any, still empty and still childless,
 /// sorted by `TreeID` (`PROSE-094`).
 ///

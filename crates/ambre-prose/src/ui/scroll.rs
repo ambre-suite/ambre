@@ -67,6 +67,7 @@ impl ProseUiState {
         self.settle_note();
         self.settle_picture();
         self.settle_column_edge();
+        self.settle_placed();
         // A request lost on a full channel is made again from here.
         self.asked_pages = None;
         if let Some(block) = self.awaited_reveal
@@ -81,6 +82,31 @@ impl ProseUiState {
             }
         }
         true
+    }
+
+    /// Bring a caret the document placed in `block` into the window, now and
+    /// in the layout its command brings (`PROSE-UI-773`).
+    pub(super) fn follow_placed(&mut self, block: BlockId) {
+        if self.holds(block) {
+            self.reveal_caret();
+        }
+        self.placed_reveal = Some(block);
+    }
+
+    /// Follow a caret the document placed, once a layout came. A page the
+    /// layout does not carry is asked for.
+    fn settle_placed(&mut self) {
+        let Some(block) = self.placed_reveal.take() else {
+            return;
+        };
+        if self.cursor.is_none_or(|caret| caret.block_id != block) {
+            return;
+        }
+        if self.holds(block) {
+            self.reveal_caret();
+        } else {
+            self.awaited_reveal = Some(block);
+        }
     }
 
     /// What to ask the Logic thread so the next frames find their pages laid
@@ -130,6 +156,8 @@ impl ProseUiState {
         if scrolled != self.viewport.scroll_y {
             self.go_to = None;
         }
+        // The user looks elsewhere, so no later layout moves them back.
+        self.placed_reveal = None;
         self.viewport.scroll_y = scrolled;
     }
 

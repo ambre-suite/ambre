@@ -422,6 +422,8 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "contents-numbers" => icondata::LuListOrdered,
         "table-remove" => icondata::LuTrash2,
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
+        "page-break" => icondata::LuFilePlus,
+        "section-break" => icondata::LuBookOpen,
         "footnote" => icondata::LuAsterisk,
         "reference" => icondata::LuCornerDownRight,
         "omega" => icondata::LuOmega,

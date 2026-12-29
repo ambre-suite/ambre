@@ -5,6 +5,7 @@ use super::prose_page::{Page, append};
 use super::prose_phone::styled_frame;
 use super::walk::{Styled, Width};
 use ambre_bus::app::grid::{Col, Row};
+use ambre_chrome::PanelWidth;
 use ambre_chrome::commands::{Locale, ModifierKeys};
 use ambre_core::index::Len;
 use ambre_core::{OpCounter, PeerId, Point, Px};
@@ -144,6 +145,46 @@ fn cut(page: &web_sys::Document, selector: &str) -> Vec<String> {
     found
 }
 
+/// Each control of a section of the panel past the room of its content, and each value of
+/// Format source its row writes over.
+fn past_its_section(page: &web_sys::Document) -> Vec<String> {
+    let mut found = Vec::new();
+    for section in all(page, ".ambre-ctx-section-body") {
+        let pad = |name| -> f64 {
+            let size = style(&section, None, name);
+            size.trim_end_matches("px").parse().unwrap()
+        };
+        let [left, _, right, _] = sides(&section);
+        let (x0, x1) = (left + pad("padding-left"), right - pad("padding-right"));
+        for el in all(
+            page,
+            ".ambre-ctx-section-body :is(button, input, .ambre-prose-source *)",
+        ) {
+            let [left, _, right, _] = sides(&el);
+            let seen = right > left && el.closest(".ambre-tip").unwrap().is_none();
+            if seen && section.contains(Some(&el)) && (left < x0 - 0.5 || right > x1 + 0.5) {
+                let words = el.text_content().unwrap_or_default();
+                found.push(format!(
+                    "past its section: {words} {left} {right} of {x0} {x1}"
+                ));
+            }
+        }
+    }
+    for value in all(page, ".ambre-prose-source-value") {
+        let Some(next) = value.next_element_sibling() else {
+            continue;
+        };
+        let text = f64::from(value.scroll_width());
+        let [left, top, _, _] = sides(&value);
+        let beside = (sides(&next)[1] - top).abs() < 12.0;
+        if beside && left + text > sides(&next)[0] + 0.5 {
+            let words = value.text_content().unwrap_or_default();
+            found.push(format!("under its level: {words}"));
+        }
+    }
+    found
+}
+
 /// Open every fold of the panel.
 fn unfold(page: &Page) {
     for head in page.all(".ambre-ctx-section[data-folded='true'] .ambre-ctx-section-head") {
@@ -181,19 +222,28 @@ async fn edit_style(page: &mut Page) {
         .await;
 }
 
-/// `PROSE-UI-758`: at the width it opens with, the panel cuts no text over a
-/// caret, over a style under edit and over cells. The bar over the cells shows
-/// its six entries, each in its button.
+/// `PROSE-UI-758`: the panel cuts no text, at the width it opens with and at
+/// the least. It shows a caret, a style under edit, the name of a new style,
+/// then cells. The bar over the cells shows its six entries, each in its
+/// button.
 #[wasm_bindgen_test]
 async fn the_panel_and_the_bar_over_cells_cut_no_text() {
     let mut found = Vec::new();
     for locale in Locale::ALL {
         ambre_chrome::set_language(locale);
         let _styled = Styled::whole(Width::Desktop).await;
-        for case in ["caret", "style", "cells"] {
+        for case in ["caret", "style", "new style", "cells"] {
             let mut page = page_with_a_table().await;
             match case {
                 "style" => edit_style(&mut page).await,
+                "new style" => {
+                    let name = match locale {
+                        Locale::En => "New style from selection",
+                        Locale::Fr => "Nouveau style à partir de la sélection",
+                    };
+                    page.press_on(&format!(".ambre-ctx-panel button[aria-label='{name}']"))
+                        .await;
+                }
                 "cells" => {
                     page.press_key("ArrowDown", NONE).await;
                     page.press_key("ArrowRight", SHIFT).await;
@@ -209,12 +259,26 @@ async fn the_panel_and_the_bar_over_cells_cut_no_text() {
             unfold(&page);
             page.settle().await;
             let document = super::page::document();
-            for part in [".ambre-ctx-panel", CELL_BAR] {
-                let cuts = cut(&document, part);
-                found.extend(
-                    cuts.into_iter()
-                        .map(|cut| format!("{locale:?} {case} {cut}")),
-                );
+            // The width it opens with, then the least a user drags it to.
+            for width in [PanelWidth::default(), PanelWidth::MIN] {
+                let panel = page.el(".ambre-ctx-panel");
+                let at = format!("--ctx-panel-w: {}px", width.get().get());
+                panel.set_attribute("style", &at).unwrap();
+                for part in [".ambre-ctx-panel", CELL_BAR] {
+                    let mut cuts = cut(&document, part);
+                    if width == PanelWidth::MIN {
+                        // The list that opens holds the value whole.
+                        let lists = all(&document, ".ambre-ctx-panel .ambre-select-value");
+                        let values = lists.iter().filter_map(|el| el.text_content());
+                        let values: Vec<_> = values.map(|value| format!("cut: {value}")).collect();
+                        cuts.retain(|cut| !values.contains(cut));
+                    }
+                    cuts.extend(past_its_section(&document));
+                    found.extend(
+                        cuts.into_iter()
+                            .map(|cut| format!("{locale:?} {case} {at} {cut}")),
+                    );
+                }
             }
         }
     }

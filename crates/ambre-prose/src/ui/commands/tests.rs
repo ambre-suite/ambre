@@ -169,6 +169,8 @@ fn the_creation_bar_offers_a_comment_after_the_four_inserts() {
             INSERT_PICTURE,
             INSERT_TABLE,
             INSERT_SEPARATOR,
+            INSERT_PAGE_BREAK,
+            INSERT_SECTION_BREAK,
             FOOTNOTE,
             INSERT_REFERENCE,
             INSERT_SIGN,

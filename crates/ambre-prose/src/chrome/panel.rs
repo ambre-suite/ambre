@@ -38,6 +38,11 @@ use crate::ui::toolbar::state_of;
 pub(super) enum Pick {
     Paper(Paper),
     Orientation(Orientation),
+    /// What the controls of the page change.
+    Reach(crate::ui::section::PageReach),
+    Numbers(crate::message::PageNumbering),
+    /// A section starts its page numbers at a number of its own.
+    StartAt,
     /// How many levels a table of contents lists.
     Depth(crate::message::HeadingLevel),
     Align(Align),
@@ -562,11 +567,22 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         }),
         subtitle: Signal::derive(move || match editing.get() {
             Some(style) => super::panel_style_edit::name_of(signals, &style),
-            None => kind.get().subtitle(
-                signals.selection_count.get().map(|count| count.words),
-                signals.caret.get(),
-                signals.table_focus.get(),
-            ),
+            None => {
+                let kind = kind.get();
+                // The page is the one of a section, which the head names
+                // (`PROSE-UI-763`).
+                let section = signals.section.get().filter(|_| kind.names_section());
+                section.map_or_else(
+                    || {
+                        kind.subtitle(
+                            signals.selection_count.get().map(|count| count.words),
+                            signals.caret.get(),
+                            signals.table_focus.get(),
+                        )
+                    },
+                    |section| section.subtitle(),
+                )
+            }
         }),
         sections,
         aside: None,

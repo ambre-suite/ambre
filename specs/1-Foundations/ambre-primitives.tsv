@@ -435,7 +435,6 @@ ambre-docx | src/write/values.rs | crate::write::values | paragraph_id() | ret |
 ambre-docx | src/write/values.rs | crate::write::values | paragraph_id(number) | param | u32	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/write/package.rs | crate::write::package | part(name) | param | &str	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/write/values.rs | crate::write::values | twips() | ret | String	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
-ambre-docx | src/write/values.rs | crate::write::values | distance() | ret | String	foreign-api	a part name, a content type or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-docx | src/write/package.rs | crate::write::package | NS_W16DU | const | &str	foreign-api	the namespace URI of Word's w16du part, which carries a date's UTC instant
 ambre-docx | src/write/inlines.rs | crate::write::inlines | date_attrs() | ret | Vec<(&'static str,String)>	foreign-api	the date attributes of an annotation, by qualified name, in the text Word reads
 ambre-docx | src/write/inlines.rs | crate::write::inlines | run_properties(style) | param | Option<&str>	foreign-api	the character style id the run names, written as the file spelled it
@@ -2318,7 +2317,18 @@ ambre-prose | src/ui/cache.rs | crate::ui::cache | RunCache::is_empty() | ret | 
 ambre-prose | src/ui/caret.rs | crate::ui::caret | ProseUiState::end_drag() | ret | bool	generic	whether a drag was in flight when the pointer was released
 ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::joins() | ret | bool	generic	whether a selection may run between two spots without crossing a band's edge
 ambre-prose | src/ui/band.rs | crate::ui::band | BandFocus::hint() | ret | &'static str	free-text	the hint of an empty band, the words of the interface, in its language
-ambre-prose | src/ui/band.rs | crate::ui::band | BandFocus::label() | ret | &'static str	free-text	the label of the frame, the words of the interface, in its language
+ambre-prose | src/chrome/section.rs | crate::chrome::section | same_as_before(repeats) | param | Memo<bool>	generic	whether the switch of the section stands on, as the shared switch reads it
+ambre-prose | src/chrome/section.rs | crate::chrome::section | two_ways(choices) | param | [(Pick,&'static str);2]	free-text	the words of the two choices, which a person reads
+ambre-prose | src/logic/breaks.rs | crate::logic::breaks | holds_text() | ret | bool	generic	predicate: whether a block has a text a break may part
+ambre-prose | src/logic/layout/reflow.rs | crate::logic::layout::reflow | Known<'a>::may_open_part() | ret | bool	generic	predicate: whether a root block may be a section break
+ambre-prose | src/ui/band.rs | crate::ui::band | BandFocus::label() | ret | String	free-text	the words of the frame of a header or a footer, which a person reads
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BreakLabels.words | field | [&'static str;2]	free-text	the words drawn on the line of each break, which a person reads
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | ProseUiState::draws_section_line() | ret | bool	generic	predicate: whether a flow draws the line where a section starts
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::names_section() | ret | bool	generic	predicate: whether the head of the panel names the section
+ambre-prose | src/ui/panel_paper.rs | crate::ui::panel_paper | orientation_words() | ret | &'static str	free-text	the name of an orientation, which a person reads
+ambre-prose | src/ui/section.rs | crate::ui::section | SectionName.words | field | String	free-text	the name of a section over its first page, which a person reads
+ambre-prose | src/ui/section.rs | crate::ui::section | SectionShown::is_first() | ret | bool	generic	predicate: whether the section stands first
+ambre-prose | src/ui/section.rs | crate::ui::section | SectionShown::subtitle() | ret | String	free-text	the head of the panel, which a person reads
 ambre-prose | src/ui/band.rs | crate::ui::band | BandSide::title() | ret | &'static str	free-text	the name of the band, the words of the interface, in its language
 ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::awaits_band() | ret | bool	generic	predicate result
 ambre-prose | src/ui/band.rs | crate::ui::band | ProseUiState::band_open() | ret | bool	generic	predicate result
@@ -6115,7 +6125,6 @@ ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BreakLine.y | fie
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | LABEL_ROOM | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | MarkKind::of(c) | param | char	free-text	a character of the text a person typed, matched against the few that take a formatting mark
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | SIGN_WIDTH | const | f64	generic	a ratio of the line height that sets the width of a pilcrow, handed to the surface as a kurbo coordinate
-ambre-prose | src/ui/state.rs | crate::ui::state | ProseUiState.break_label | field | Option<(String,crate::logic::layout::run::ShapedRun)>	free-text	the label of a page break in the interface language, with the run it was shaped into, kept while the language is the same
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_side() | ret | Option<&'static str>	foreign-api	the data-handle attribute the stylesheet reads to tell the keys apart
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | edge_side() | ret | &'static str	foreign-api	the data-edge attribute the stylesheet reads to tell the margin edges apart
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | side_marks() | ret | String	foreign-api	the SVG markup of the vertical scale the DOM parses
@@ -6586,6 +6595,18 @@ ambre-prose | src/message/paragraph.rs | crate::message::paragraph | DropCapEdit
 ambre-docx | src/drop_cap.rs | crate::drop_cap | QUOTES | const | [char;7]	free-text	the quotation marks a letter takes along, characters of the document text
 ambre-docx | src/drop_cap.rs | crate::drop_cap | letter() | ret | &str	free-text	the letter of a paragraph, a slice of its document text
 ambre-docx | src/drop_cap.rs | crate::drop_cap | letter(text) | param | &str	free-text	the document text of a paragraph, walked by grapheme
+ambre-docx | src/read/sections.rs | crate::read::sections | SectionEnd.at | field | usize	local	a count of blocks or of sections, private to the walk that cuts the body
+ambre-docx | src/read/sections.rs | crate::read::sections | continues() | ret | bool	generic	predicate: whether a section starts on the page the one before ends on
+ambre-docx | src/read/sections.rs | crate::read::sections | starts_on_any_page() | ret | bool	generic	predicate: whether a section starts on the next page of any side
+ambre-docx | src/section.rs | crate::section | <PageStart as Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/section.rs | crate::section | <PageStart as Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/section.rs | crate::section | <PageStart as Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
+ambre-docx | src/section.rs | crate::section | is_carrier() | ret | bool	generic	predicate: whether a paragraph is one a writer added to hold a section
+ambre-docx | src/write/sections.rs | crate::write::sections | Settings::is_empty() | ret | bool	generic	predicate: whether a section has no setting to write
+ambre-docx | src/write/sections.rs | crate::write::sections | distance() | ret | String	foreign-api	a tag or an attribute value of WordprocessingML, as the writer spells it into the package
+ambre-docx | src/write/sections.rs | crate::write::sections | distance::TWIPS_PER_PT | const | f32	math	a conversion factor between two units of length
+ambre-docx | src/write/sections.rs | crate::write::sections | empty(attrs) | param | &[(&str,String)]	foreign-api	a tag or an attribute value of WordprocessingML, as the writer spells it into the package
+ambre-docx | src/write/sections.rs | crate::write::sections | empty(tag) | param | &str	foreign-api	a tag or an attribute value of WordprocessingML, as the writer spells it into the package
 ambre-prose | src/chrome/panel_drop_cap.rs | crate::chrome::panel_drop_cap | cap_choices(font) | param | impl Fn(usize)->P	generic	the maker of a pick of the panel from an index into the const table of letter fonts
 ambre-prose | src/chrome/panel_drop_cap.rs | crate::chrome::panel_drop_cap | cap_choices(lines) | param | impl Fn(u8)->P	generic	the maker of a pick of the panel from the lines a choice names
 ambre-prose-form | src/word_drop_cap.rs | crate::word_drop_cap | takes_a_letter() | ret | bool	generic	predicate result
@@ -7579,9 +7600,6 @@ ambre-prose | src/logic/layout/ref_texts.rs | crate::logic::layout::ref_texts | 
 ambre-prose | src/logic/layout/ref_texts.rs | crate::logic::layout::ref_texts | RefTexts::shown(value) | param | &str	foreign-api	the value a Loro mark stores, which xref::decode reads
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ParleyRunData::drawn_text() | ret | &str	free-text	the text the glyphs were shaped from, with what each reference shows
 ambre-prose | src/message/block.rs | crate::message::block | BlockType::ends_page() | ret | bool	generic	predicate result: whether the block ends its page
-ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
-ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
-ambre-prose | src/message/section.rs | crate::message::section | <PageStart as Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
 ambre-chrome | src/typed_key.rs | crate::typed_key | ENTER_CODE | const | u32	foreign-api	key code the DOM reports for a key an input method took
 ambre-chrome | src/typed_key.rs | crate::typed_key | INPUT_METHOD_CODE | const | u32	foreign-api	key code the DOM reports for a key an input method took
 ambre-chrome | src/typed_key.rs | crate::typed_key | typed_key() | ret | String	foreign-api	the name of a key as the DOM spells it
@@ -8047,6 +8065,27 @@ ambre-prose | src/logic/layout/pass.rs | crate::logic::layout::pass | PageLayout
 ambre-prose | src/message/axes.rs | crate::message::axes | <Page as RankKind>::Repr | assoc | u32	newtype-inner	the number a page shows, the inside of Rank, zero included
 ambre-prose | src/ui/column.rs | crate::ui::column | PageColumn::sheets_before(starts) | param | impl Fn(&Sheets)->bool	generic	the predicate over the sheets of a part: which ones start before a page or a height
 ambre-odt | src/write/styles.rs | crate::write::styles | with_spaces(parent) | param | Option<&str>	foreign-api	a style name of ODF, as the file spells it
+ambre-odt | src/read/masters.rs | crate::read::masters | BodyWalk.columns | field | BTreeMap<String,Option<PrintLength<Pt>>>	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/read/masters.rs | crate::read::masters | Opening.master | field | Option<String>	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/read/masters.rs | crate::read::masters | Pages.layouts | field | BTreeMap<&'a str,&'a Element>	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/read/masters.rs | crate::read::masters | Pages.masters | field | BTreeMap<&'a str,&'a Element>	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/read/masters.rs | crate::read::masters | Reader::master(name) | param | Option<&str>	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/read/masters.rs | crate::read::masters | Reader::open_section() | ret | bool	generic	predicate: whether a block starts a section
+ambre-odt | src/read/masters.rs | crate::read::masters | Reader::open_section(at) | param | usize	local	a count of blocks or of sections, private to the walk that cuts the body
+ambre-odt | src/read/masters.rs | crate::read::masters | Reader::open_section(name) | param | Option<&str>	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/read/masters.rs | crate::read::masters | SectionStart.at | field | usize	local	a count of blocks or of sections, private to the walk that cuts the body
+ambre-odt | src/read/masters.rs | crate::read::masters | SectionStart.master | field | String	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/write/sections.rs | crate::write::sections | Master.footer | field | Option<String>	foreign-api	the XML of a band, written once and copied to each master page that draws it
+ambre-odt | src/write/sections.rs | crate::write::sections | Master.header | field | Option<String>	foreign-api	the XML of a band, written once and copied to each master page that draws it
+ambre-odt | src/write/sections.rs | crate::write::sections | Master::write(at) | param | usize	local	a count of blocks or of sections, private to the walk that cuts the body
+ambre-odt | src/write/sections.rs | crate::write::sections | Opening.master | field | String	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/write/sections.rs | crate::write::sections | Opening::number() | ret | String	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/write/sections.rs | crate::write::sections | is_blank() | ret | bool	generic	predicate: whether a band shows nothing
+ambre-odt | src/write/sections.rs | crate::write::sections | layout_name() | ret | String	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/write/sections.rs | crate::write::sections | layout_name(at) | param | usize	local	a count of blocks or of sections, private to the walk that cuts the body
+ambre-odt | src/write/sections.rs | crate::write::sections | master_name() | ret | String	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
+ambre-odt | src/write/sections.rs | crate::write::sections | master_name(at) | param | usize	local	a count of blocks or of sections, private to the walk that cuts the body
+ambre-odt | src/write/styles.rs | crate::write::styles | page_layout(name) | param | &str	foreign-api	a master page, a page layout or an attribute value of ODF, as the file spells it
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::item(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | list_by_name(name) | param | &str	foreign-api	the name of a style of a file, as the file spells it
 ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle.0 | field | Option<u64>	newtype-inner	the hash of a style id, read for equality alone

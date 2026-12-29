@@ -93,6 +93,7 @@ pub(crate) fn merge(
     doc: &loro::LoroDoc,
     deltas: Vec<Payload<DeltaBytes>>,
 ) -> Vec<Payload<DeltaBytes>> {
+    let deltas = own_alone(doc, deltas);
     // A lone delta the relay takes leaves as it is, with no second export.
     if let [] | [_] = deltas.as_slice()
         && deltas.iter().all(|delta| delta.len() <= DELTA_GOAL)
@@ -109,6 +110,38 @@ pub(crate) fn merge(
             deltas
         }
     }
+}
+
+/// The same deltas, with the operations of this session alone (`AUTHOR-057`).
+///
+/// The Sync worker signs them for this session. Every member would refuse a
+/// delta that holds an operation of another one, and wait for what it lost. An engine writes none, so what is taken out here is a defect to
+/// repair, and the console names it.
+fn own_alone(doc: &loro::LoroDoc, deltas: Vec<Payload<DeltaBytes>>) -> Vec<Payload<DeltaBytes>> {
+    let own = ambre_core::PeerId::new(doc.peer_id());
+    if deltas.iter().all(|delta| crate::authored_by(delta, own)) {
+        return deltas;
+    }
+    tracing::error!("Logic: a delta held operations of another session, they stay");
+    deltas
+        .into_iter()
+        .flat_map(|delta| {
+            if crate::authored_by(&delta, own) {
+                return vec![delta];
+            }
+            own_run(&delta, own)
+                .and_then(|run| cut(doc, run).ok())
+                .unwrap_or_default()
+        })
+        .collect()
+}
+
+/// The operations of `own` that `delta` carries, `None` when it carries none.
+fn own_run(delta: &Payload<DeltaBytes>, own: ambre_core::PeerId) -> Option<loro::IdSpan> {
+    let meta = loro::LoroDoc::decode_import_blob_meta(delta.as_bytes(), false).ok()?;
+    let end = *meta.partial_end_vv.get(&own.get())?;
+    let start = meta.partial_start_vv.get(&own.get()).copied().unwrap_or(0);
+    (start < end).then(|| loro::IdSpan::new(own.get(), start, end))
 }
 
 /// The one run of one peer's operations the deltas carry, end to end. It is

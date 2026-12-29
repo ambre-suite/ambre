@@ -87,7 +87,7 @@ pub use text_cache::{
 };
 pub use text_fit::FitRange;
 pub use text_input::{
-    Composition, ContentKind, Embedding, FocusRequests, TYPING_ATTR, TextInput, Typing,
+    Composition, ContentKind, Embedding, FocusRequests, TYPING_ATTR, TextInput, Typing, pipe_spot,
 };
 pub use text_shape::{SpanShape, alignment, paragraph_start};
 pub use theme::{Palette, Theme, ThemeControl};

@@ -3,13 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::construct::WordConstruct;
 use crate::model::{NoteKind, ParagraphFormat, RunFormat, WordDocument, WordStyle};
 use crate::opc::{self, Package, PartName, RelId, RelKind, RelTarget, Relationship};
 use crate::read::state::{Fields, Reader};
 use crate::read::styles::{read_defaults, read_numbering, read_styles, word_styles};
-use crate::read::values::page_setup;
-use crate::report::{Outcome, WordReport};
+use crate::report::WordReport;
 use crate::xml::{self, Element, Ns};
 use crate::{DocxError, rel};
 
@@ -45,6 +43,8 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
         fields: Fields::default(),
         pending_starts: Vec::new(),
         column: None,
+        columns: Vec::new(),
+        ends: None,
     };
     reader.note_macros(&mut package)?;
     let main_rels = package.relationships(&main)?;
@@ -115,39 +115,9 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
         .child(Ns::W, "body")
         .ok_or(DocxError::MissingPart("word/document.xml body"))?;
     let context = PartContext::new(&main_rels);
-    reader.column = body
-        .child(Ns::W, "sectPr")
-        .and_then(page_setup)
-        .map(|page| page.text_width());
-    document.body = reader.blocks(&mut package, &context, body)?;
-    if let Some(section) = body.child(Ns::W, "sectPr") {
-        document.page = page_setup(section);
-        for reference in section.elements() {
-            let band = match reference.name() {
-                "headerReference" => rel::HEADER,
-                "footerReference" => rel::FOOTER,
-                _ => continue,
-            };
-            if !matches!(reference.w_attr("type"), None | Some("default")) {
-                reader
-                    .report
-                    .record(WordConstruct::PageBand, Outcome::Dropped);
-                continue;
-            }
-            let Some(part) = reference
-                .attr(Ns::R, "id")
-                .and_then(|id| context.part(id, band))
-            else {
-                continue;
-            };
-            let blocks = reader.part_blocks(&mut package, &part)?;
-            match band {
-                rel::HEADER => document.header = Some(blocks),
-                _ => document.footer = Some(blocks),
-            }
-        }
-        push_margins(&mut document, section);
-    }
+    let (blocks, ends) = reader.body(&mut package, &context, body)?;
+    let last = body.child(Ns::W, "sectPr");
+    reader.sections(&mut package, &context, &mut document, blocks, ends, last)?;
     if let Some(part) = find(&main_rels, rel::FOOTNOTES) {
         document.footnotes = reader.notes(&mut package, &part, NoteKind::Footnote)?;
     }
@@ -256,41 +226,5 @@ impl PartContext {
             }) if found.is(kind) => Some(name.clone()),
             _ => None,
         }
-    }
-}
-
-/// Count in the margins the bands that reach past them, as Word ends the
-/// body short of its header and its footer (`ambre-spec-prose-import-export.md section 3`).
-fn push_margins(document: &mut WordDocument, section: &Element) {
-    let distance = |name: &str| {
-        section
-            .child(Ns::W, "pgMar")
-            .and_then(|margins| crate::read::values::twips(margins.w_attr(name)))
-    };
-    let header = distance("header").zip(
-        document
-            .header
-            .as_deref()
-            .map(|blocks| crate::bands::band_height(document, blocks)),
-    );
-    let footer = distance("footer").zip(
-        document
-            .footer
-            .as_deref()
-            .map(|blocks| crate::bands::band_height(document, blocks)),
-    );
-    let Some(page) = document.page.as_mut() else {
-        return;
-    };
-    // A margin of the file is a whole number of twips, and so is the one
-    // written back.
-    let twips = |length: ambre_core::PrintLength<ambre_core::Pt>| {
-        ambre_core::PrintLength::new((length.get() * 20.0).round() / 20.0)
-    };
-    if let Some((from_edge, height)) = header {
-        page.margins.top = page.margins.top.max(twips(from_edge + height));
-    }
-    if let Some((from_edge, height)) = footer {
-        page.margins.bottom = page.margins.bottom.max(twips(from_edge + height));
     }
 }

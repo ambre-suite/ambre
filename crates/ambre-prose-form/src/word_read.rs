@@ -28,15 +28,17 @@ use ambre_docx::{WordDocument, WordReport};
 
 use crate::word_band::band;
 use crate::word_format::{empty_line, style_formats};
+use crate::word_section::read_bands;
 use crate::zone::Zone;
 use crate::{
-    Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBlock, IrChange, IrComment,
-    IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrImageWrap, IrListStyle, IrLook, IrMeta,
-    IrOrderedStyle, IrReply, IrRun, IrStyles, IrSuggestion, IrThread, OwnStyle, Paging, ProseIr,
-    StoredLevel, Subscript, SuggestionKind, Superscript, TodoMark, UnsupportedFeature,
+    Banding, FootnoteCall, FormConstruct, FormOutcome, FormReport, IrBand, IrBlock, IrChange,
+    IrComment, IrFootnote, IrImage, IrImageAlign, IrImageBytes, IrImageWrap, IrListStyle, IrLook,
+    IrMeta, IrOrderedStyle, IrReply, IrRun, IrSection, IrStyles, IrSuggestion, IrThread, OwnStyle,
+    Paging, ProseIr, StoredLevel, Subscript, SuggestionKind, Superscript, TodoMark,
+    UnsupportedFeature,
 };
 use ambre_core::Flag as _;
-use ambre_core::{Count, NarrowCount};
+use ambre_core::{Count, NarrowCount, PrintLength, Pt};
 
 /// The comment threads open at one place of the walk, counted.
 enum OpenThreads {}
@@ -77,15 +79,31 @@ pub fn read_document(
         open: Vec::new(),
         default_line: document.default_paragraph.line,
         style_formats: style_formats(&document.styles),
-        text_width: document
-            .page
-            .map(|page| page.width - page.margins.left - page.margins.right)
-            .filter(|width| width.is_finite() && *width > ambre_core::PrintLength::ZERO),
+        text_width: text_width(document.page),
     };
     reader.number_notes(document);
     let comments = reader.threads(document);
-    let blocks = reader.blocks(&document.body);
+    let mut blocks = reader.blocks(&document.body);
     let footnotes = reader.footnotes(document);
+    let first = (
+        reader.band(document.header.as_deref()),
+        reader.band(document.footer.as_deref()),
+    );
+    // Each later section, its break ahead of its text (`PROSE-IO-215`).
+    let mut drawn = first.clone();
+    for section in &document.sections {
+        let bands = (
+            reader.band(section.header.as_deref()),
+            reader.band(section.footer.as_deref()),
+        );
+        blocks.push(IrBlock::SectionBreak(Box::new(IrSection {
+            page: section.page,
+            bands: read_bands(bands, &mut drawn),
+            numbers: section.numbers,
+        })));
+        reader.text_width = text_width(section.page);
+        blocks.extend(reader.blocks(&section.body));
+    }
     let ir = ProseIr {
         meta: IrMeta {
             title: document.title.clone(),
@@ -100,14 +118,8 @@ pub fn read_document(
                 Banding::Bare
             },
             page: document.page,
-            header: document
-                .header
-                .as_deref()
-                .map(|blocks| band(blocks, &mut reader.warnings)),
-            footer: document
-                .footer
-                .as_deref()
-                .map(|blocks| band(blocks, &mut reader.warnings)),
+            header: first.0,
+            footer: first.1,
         },
         blocks,
         footnotes,
@@ -120,6 +132,12 @@ pub fn read_document(
         },
     };
     (ir, reader.warnings)
+}
+
+/// The width between the margins of `page`, `None` for a page with none.
+fn text_width(page: Option<ambre_docx::model::PageSetup>) -> Option<PrintLength<Pt>> {
+    page.map(|page| page.text_width())
+        .filter(|width| width.is_finite() && *width > PrintLength::ZERO)
 }
 
 /// The note a call names: its ordinal, and whether Word calls it an endnote.
@@ -154,7 +172,7 @@ pub(super) struct Reader<'a> {
     pub(super) style_formats: BTreeMap<String, ambre_docx::model::ParagraphFormat>,
     /// The width between the margins of the page, which a table wider than
     /// it is fitted to.
-    pub(super) text_width: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+    pub(super) text_width: Option<PrintLength<Pt>>,
 }
 
 /// The first ancestor of `id`, each comment on the way remembered in
@@ -202,6 +220,11 @@ const fn note_key(kind: NoteKind) -> NoteKindKey {
 }
 
 impl Reader<'_> {
+    /// The line of a header or a footer the file gives.
+    fn band(&mut self, blocks: Option<&[Block]>) -> Option<IrBand> {
+        blocks.map(|blocks| band(blocks, &mut self.warnings))
+    }
+
     fn number_notes(&mut self, document: &WordDocument) {
         let notes = document
             .footnotes
