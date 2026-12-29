@@ -17,21 +17,21 @@ use loro::ExportMode;
 /// The version of a build that does not exist yet.
 const NEWER: i64 = 999;
 
-const APPS: [DocType; 3] = [DocType::Prose, DocType::Trame, DocType::Toile];
+pub(super) const APPS: [DocType; 3] = [DocType::Prose, DocType::Trame, DocType::Toile];
 
 /// One document of `doc_type` open under its session identity, before the
 /// relay answered, and the outboxes of the thread.
-struct Rig {
-    state: LogicState,
-    document_id: Id<Document>,
-    doc_type: DocType,
-    sync: Receiver<SyncCommand>,
-    persist: Receiver<(Id<Document>, PersistWrite)>,
-    ui: Receiver<UiEvent>,
+pub(super) struct Rig {
+    pub(super) state: LogicState,
+    pub(super) document_id: Id<Document>,
+    pub(super) doc_type: DocType,
+    pub(super) sync: Receiver<SyncCommand>,
+    pub(super) persist: Receiver<(Id<Document>, PersistWrite)>,
+    pub(super) ui: Receiver<UiEvent>,
 }
 
 /// What a page does to a document: the first edit of each application.
-fn edit_of(state: &DocState) -> AppCommand {
+pub(super) fn edit_of(state: &DocState) -> AppCommand {
     match state {
         DocState::Prose(prose) => AppCommand::Prose(ambre_prose::ProseCommand::InsertText {
             block_id: prose.root_blocks()[0],
@@ -63,7 +63,7 @@ fn edit_of(state: &DocState) -> AppCommand {
 }
 
 /// A peer that holds a document of `doc_type` under a session of its own.
-fn author(doc_type: DocType) -> DocState {
+pub(super) fn author(doc_type: DocType) -> DocState {
     let peer = test_peer();
     let mut state = DocState::new(doc_type).expect("an engine");
     assert!(state.adopt_session(peer, test_entry(peer)));
@@ -130,7 +130,7 @@ fn on_foreign_scaffold() -> Payload<DeltaBytes> {
 }
 
 impl Rig {
-    fn open(doc_type: DocType) -> Self {
+    pub(super) fn open(doc_type: DocType) -> Self {
         let (to_ui, ui) = test_link();
         let (to_sync, sync) = test_link();
         let (to_persist, persist) = test_link();
@@ -150,23 +150,23 @@ impl Rig {
     }
 
     /// Drop what every outbox holds.
-    fn forget(&self) {
+    pub(super) fn forget(&self) {
         self.sync.try_iter().for_each(drop);
         self.persist.try_iter().for_each(drop);
         self.ui.try_iter().for_each(drop);
     }
 
-    fn event(&mut self, event: LogicEvent) {
+    pub(super) fn event(&mut self, event: LogicEvent) {
         self.state.handle_logic_event(event);
         self.state.answer_pass();
     }
 
-    fn command(&mut self, command: LogicCommand) {
+    pub(super) fn command(&mut self, command: LogicCommand) {
         self.state.handle_logic_command(command);
         self.state.answer_pass();
     }
 
-    fn serve(&mut self, payload: Payload<SnapshotBytes>, covered: u64) {
+    pub(super) fn serve(&mut self, payload: Payload<SnapshotBytes>, covered: u64) {
         let document_id = self.document_id;
         self.event(LogicEvent::RemoteSnapshot {
             document_id,
@@ -175,7 +175,7 @@ impl Rig {
         });
     }
 
-    fn receive(&mut self, payload: Payload<DeltaBytes>, seq: u64) {
+    pub(super) fn receive(&mut self, payload: Payload<DeltaBytes>, seq: u64) {
         let document_id = self.document_id;
         self.event(LogicEvent::RemoteUpdate {
             document_id,
@@ -183,7 +183,7 @@ impl Rig {
         });
     }
 
-    fn ready(&mut self) {
+    pub(super) fn ready(&mut self) {
         let document_id = self.document_id;
         self.event(LogicEvent::DocumentReady {
             document_id,
@@ -191,7 +191,7 @@ impl Rig {
         });
     }
 
-    fn restore(&mut self, snapshot: Payload<SnapshotBytes>) {
+    pub(super) fn restore(&mut self, snapshot: Payload<SnapshotBytes>) {
         let (document_id, doc_type) = (self.document_id, self.doc_type);
         self.command(LogicCommand::RestoreLocalSnapshot {
             document_id,
@@ -203,12 +203,12 @@ impl Rig {
         });
     }
 
-    fn doc(&self) -> &DocState {
+    pub(super) fn doc(&self) -> &DocState {
         &self.state.docs[&self.document_id].state
     }
 
     /// The user edits the page, and every window ends.
-    fn edit(&mut self) {
+    pub(super) fn edit(&mut self) {
         let command = edit_of(self.doc());
         self.command(LogicCommand::App {
             document_id: self.document_id,
@@ -218,7 +218,7 @@ impl Rig {
     }
 
     /// Whether an edit of the user leaves for the relay.
-    fn edit_travels(&mut self) -> bool {
+    pub(super) fn edit_travels(&mut self) -> bool {
         self.sync.try_iter().for_each(drop);
         self.edit();
         self.sync
@@ -227,14 +227,14 @@ impl Rig {
     }
 
     /// Whether anything was saved over the copy of the device.
-    fn saved(&self) -> bool {
+    pub(super) fn saved(&self) -> bool {
         self.persist
             .try_iter()
             .any(|(_, write)| matches!(write, PersistWrite::Snapshot(_) | PersistWrite::Delta(_)))
     }
 
     /// The refusals the page heard of, and the last role it was told.
-    fn told(&self) -> (Vec<SchemaRefusal>, Option<Role>) {
+    pub(super) fn told(&self) -> (Vec<SchemaRefusal>, Option<Role>) {
         let mut refusals = Vec::new();
         let mut role = None;
         for event in self.ui.try_iter() {
@@ -251,7 +251,7 @@ impl Rig {
     /// Nothing of the document leaves, up to its close. That is no edit, no
     /// snapshot for the relay and no verdict on the one of a peer. Nor does
     /// anything write over the copy of the device.
-    fn assert_sealed(&mut self) {
+    pub(super) fn assert_sealed(&mut self) {
         let (document_id, app) = (self.document_id, self.doc_type);
         let before = self.doc().crdt().oplog_vv();
         assert!(!self.edit_travels(), "{app:?}: an edit left");

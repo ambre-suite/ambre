@@ -18,6 +18,14 @@ ambre_core::define_flag! {
         /// They can write it.
         Allowed,
     }
+
+    /// Why a page reads only.
+    pub enum WhyReads {
+        /// The role of the user allows no more.
+        Role,
+        /// The edits of the user no longer leave, and a reload sends them.
+        Unsent,
+    }
 }
 
 /// What the page of a document lets its user do.
@@ -25,6 +33,7 @@ ambre_core::define_flag! {
 pub struct PageAccess {
     /// `None` on a page that binds no document: it hides nothing.
     writing: Option<RwSignal<Writing>>,
+    why: Option<RwSignal<WhyReads>>,
     reads: &'static [StaticKey<Commands>],
     off: Option<WhyOff>,
     current: Option<IsCurrent>,
@@ -45,6 +54,7 @@ impl PageAccess {
     pub fn new(reads: &'static [StaticKey<Commands>]) -> Self {
         Self {
             writing: Some(RwSignal::new(Writing::Allowed)),
+            why: Some(RwSignal::new(WhyReads::Role)),
             reads,
             off: None,
             current: None,
@@ -101,6 +111,13 @@ impl PageAccess {
         }
     }
 
+    /// Take why the page reads only now, which its panel says.
+    pub fn set_why(self, why: WhyReads) {
+        if let Some(held) = self.why {
+            held.set(why);
+        }
+    }
+
     /// Whether the user can write. It tracks the role.
     #[must_use]
     pub fn writing(self) -> Writing {
@@ -139,10 +156,15 @@ impl PageAccess {
                     ACCESS,
                     ambre_commands::tr!("Your access"),
                     icondata::LuEye,
-                    || {
-                        let words = ambre_commands::tr!(
-                            "You can read this document. Ask its owner to change it."
-                        );
+                    move || {
+                        let words = move || match self.why.map(|held| held.get()) {
+                            Some(WhyReads::Unsent) => ambre_commands::tr!(
+                                "Your last changes are not sent. Reload the page to send them and to go on."
+                            ),
+                            Some(WhyReads::Role) | None => ambre_commands::tr!(
+                                "You can read this document. Ask its owner to change it."
+                            ),
+                        };
                         view! { <p class="ambre-read-only">{words}</p> }.into_any()
                     },
                 ));

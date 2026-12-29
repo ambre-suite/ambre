@@ -8360,6 +8360,61 @@ async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
     );
 }
 
+/// `SYNC-438`: a document made while the relay is out of reach keeps its edits.
+/// Its creation is asked again with no edit of the user. The page hears of
+/// a fault that lasts, then that the edits leave. A refusal by name asks
+/// nothing again.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_creation_the_relay_failed_is_asked_again() {
+    let local = tokio::task::LocalSet::new();
+    let _spawns = local.enter();
+    let (mut state, rx, doc, key, sk, _snap) = setup();
+    let exchange = x25519_dalek::StaticSecret::from([7; 32]);
+    state.member_keys = Some(crate::sharing::test_member_keys(
+        &crate::sharing::own_exchange_key(&exchange),
+    ));
+    state.exchange_key = Some(exchange);
+    state.signing_key = Some(sk);
+    state.user_id = Some(Id::<User>::mint());
+    let (event_tx, _events) = ambre_bus::conduit::unbounded();
+    state.event_tx = Some(event_tx);
+    let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx);
+    state.documents.get_mut(&doc).expect("open").existence = crate::Existence::LocalOnly;
+    let fail = |state: &mut SyncState, failure| {
+        state.handle_sync_event(SyncEvent::DocumentCreateFailed {
+            document_id: doc,
+            failure: crate::http::Failed { failure },
+        });
+        state.documents[&doc].creating
+    };
+
+    state.handle_send_update(doc, b"a".to_vec());
+    for _ in 0..=RESEND_RETRY_LIMIT.get() {
+        assert!(state.documents[&doc].creating == LazyCreate::InFlight);
+        assert!(fail(&mut state, ambre_core::ApiFailure::NoAnswer) == LazyCreate::Waits);
+        state.handle_send_update(doc, b"b".to_vec());
+        assert!(state.documents[&doc].creating == LazyCreate::Waits);
+        state.handle_sync_event(SyncEvent::CreateRetry { document_id: doc });
+    }
+    assert_eq!(sendings(&drain(&rx)), [Sending::Retries], "told once");
+    state.handle_sync_event(SyncEvent::DocumentMaterialized { document_id: doc });
+    assert_eq!(sendings(&drain(&rx)), [Sending::Flows]);
+    let left = opened_updates(drain_ws(&ws_rx), &[&key]);
+    assert_eq!(left.len(), 7, "each edit left once");
+    assert_eq!(left[0].2, b"a".to_vec());
+
+    let state_of = state.documents.get_mut(&doc).expect("open");
+    state_of.existence = crate::Existence::LocalOnly;
+    state.handle_send_update(doc, b"c".to_vec());
+    let refused = ambre_core::ApiFailure::Relay {
+        status: ambre_core::HttpStatus::new(403),
+        code: Some(ambre_core::RefusalCode::Forbidden),
+    };
+    assert!(fail(&mut state, refused) == LazyCreate::Idle);
+}
+
 /// `trigger_lazy_create` sends one creation however many updates ask for it.
 /// Each task it spawns holds the tokens of the session, so their count is the
 /// count of tasks. The set is never run: no request leaves.
