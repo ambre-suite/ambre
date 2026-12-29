@@ -1008,7 +1008,7 @@ def("Context panel","doc",[["validate","check","Data validation…","","Limits w
  ["fvdelete","trash","Delete the view","","Removes it from the workbook for every member; undo brings it back"],["fvdup","dup","Duplicate the view"],
  ["fvmenu","chev","View options","","Rename, duplicate or delete the view"],["fvclose","x","Close the view","","Shows the sheet as the others see it; nothing changes for them"],["vrange","grid","Pick a range","","Selects the cells the list reads its values from"]]);
 def("Ambre menu","file",[["undo","undo","Undo","Ctrl+Z"],["redo","redo","Redo","Ctrl+Y"]]);
-def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
+def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["paperA4","check","Page setup: A4 paper"],["paperA3","square","Page setup: A3 paper"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
 def("Creation bar","modes",[["ptext","type","Write text","","The default mode: the keyboard writes into the page"],["pimage","image","Insert a picture","/image"],["ptable","table","Insert a table","/table"],
  ["psep","sep","Insert a separator","/separator","A line between two sections"],["addcomment","comment","Add a comment","","Pins a comment where you click"],
  ["fx","sigma","Insert a function","=","Sum, average, lookup… in the active cell"],["chart","chart","Insert a chart","","Plots a chart from the selected range"],
@@ -1402,12 +1402,14 @@ function styleAct(a,id){
    then the rows of the shell, the same in the three applications */
 const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
 const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste","newstyle","updstyle","editstyle","renstyle","delstyle","fmtsource"],
- trame:["bold","italic","merge","sort","sortd","filter","validate","condfmt","fvsave","fvtemp","fvleave","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
+ trame:["bold","italic","merge","sort","sortd","filter","validate","condfmt","fvsave","fvtemp","fvleave","copy","cut","paste","import","export","pageformat","paperA4","paperA3","margins","zsel","fx"],
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment","present"]};
 /* a command that cannot run now stays in the list, off, with its reason in place of its chord;
    Enter on it runs nothing and says the reason under the list */
 const palOff=id=>S.app==="prose"&&!S.sel&&["link","comment"].includes(id)?"Select some text first":"";
-const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>({...CMD[id],off:palOff(id)}));
+/* a command that gives a choice the document already holds shows a check mark in the slot of its icon */
+const palNow=id=>id==="paperA4";
+const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>({...CMD[id],off:palOff(id),now:palNow(id)}));
 
 /* ---------- Prose tables (features/ambre-spec-prose-table-configuration.md) ----------
    The Cell and the Rows and columns sections are the shared cell controls of Trame
@@ -1851,7 +1853,7 @@ function paletteHTML(){
   const list=paletteList();
   return `<div class="scrim" data-act="closepal"><div class="palette" role="dialog" aria-label="Command palette">
     <input id="palq" placeholder="Search for a command or a setting…" value="${S.q.replace(/"/g,"&quot;")}" autocomplete="off">
-    <ul>${list.length?list.map((c,k)=>`<li class="${k===S.hl?"hl":""} ${c.off?"off":""}" ${c.off?'aria-disabled="true"':""} style="--rc:var(--role-${c.role})">${ic(c.icon)}${c.name}${c.off?`<span class="why">${c.off}</span>`:c.chord?`<span class="kbd" style="margin-left:auto">${c.chord}</span>`:""}<span class="tag" style="color:var(--role-${c.role});${c.off||c.chord?"margin-left:8px":""}">${c.home}</span></li>`).join(""):`${q?"":`<li style="color:var(--faint)">No command matches “${S.q}”.</li>`}`}${q&&!q.startsWith(">")?`<li class="${list.length?"":"hl"}">${ic("search")}Find “${S.q.trim().replace(/[<&]/g,"")}” in the document</li>`:""}</ul>
+    <ul>${list.length?list.map((c,k)=>`<li class="${k===S.hl?"hl":""} ${c.off?"off":""}" ${c.off?'aria-disabled="true"':""} ${c.now?'aria-checked="true"':""} style="--rc:var(--role-${c.role})">${ic(c.icon)}${c.name}${c.off?`<span class="why">${c.off}</span>`:c.chord?`<span class="kbd" style="margin-left:auto">${c.chord}</span>`:""}<span class="tag" style="color:var(--role-${c.role});${c.off||c.chord?"margin-left:8px":""}">${c.home}</span></li>`).join(""):`${q?"":`<li style="color:var(--faint)">No command matches “${S.q}”.</li>`}`}${q&&!q.startsWith(">")?`<li class="${list.length?"":"hl"}">${ic("search")}Find “${S.q.trim().replace(/[<&]/g,"")}” in the document</li>`:""}</ul>
     <div class="foot"><span><span class="kbd">↑</span> <span class="kbd">↓</span> navigate</span><span><span class="kbd">Enter</span> run</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">The tag says where the command lives outside the palette.</span></div>
   </div></div>`;
 }

@@ -151,9 +151,7 @@ fn an_import_writes_and_an_export_reads_in_every_application() {
         AppCommand::Toile(ToileCommand::export(ambre_toile::message::ToileExport::Pdf)),
         AppCommand::Prose(ambre_prose::message::ProseCommand::Interop(
             ambre_bus::interop::InteropRequest::Export(
-                ambre_prose::message::ExportFormat::Markdown(
-                    ambre_prose::message::MarkdownFlavor::Gfm,
-                ),
+                ambre_prose::message::ExportFormat::Markdown,
             ),
         )),
     ];

@@ -557,8 +557,9 @@ test-wasm:
 
     just walk-branch
 
-# Walk over every control of the pages of `app` (`prose`), for each state of
-# the user and each kind of selection (`CHROME-726`). About half an hour.
+# Walk over every control of the pages of `app` (`prose`, `trame` or `toile`),
+# for each state of the user and each kind of selection (`CHROME-726`). About
+# half an hour.
 walk app:
     {{wasm_test_env}} python3 scripts/walk.py ::{{app}}_walk::
 

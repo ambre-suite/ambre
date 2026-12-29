@@ -34,7 +34,7 @@ pub(super) struct LiveDoc {
     /// The edits made before the identity, applied under it once it lands
     /// (`AUTHOR-026`). None reaches the document before (`AUTHOR-029`). The
     /// commands that set where they land stand among them (`AUTHOR-054`).
-    pub(super) held_edits: Vec<AppCommand>,
+    pub(super) held_edits: Vec<HeldEdit>,
     /// The relay's number of each delta applied since the last snapshot, and
     /// what it carries. A snapshot check reads it (`AUTHOR-016`).
     pub(super) ledger: ambre_crdt::ledger::SeqLedger,
@@ -97,9 +97,13 @@ pub(super) enum Restore {
     Shown,
     /// Applied under the session identity, and saved like any other state.
     Kept,
+    /// The same, for a copy the view shows already. The view hears of no
+    /// change of the text (`AUTHOR-053`).
+    Again,
 }
 
 /// A local restore held until the document has its session identity.
+#[derive(Clone)]
 pub(super) struct HeldRestore {
     pub(super) snapshot: Option<ambre_core::Payload<ambre_core::SnapshotBytes>>,
     pub(super) deltas: Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
@@ -125,20 +129,6 @@ impl LiveDoc {
             deck_export: None,
             window: send_window::SendWindow::default(),
             peers_told: Vec::new(),
-        }
-    }
-
-    /// Hold `place`, which sets where the next held edits land. It takes the
-    /// place of a move of the active cell held right before it. A full list
-    /// takes no later edit either, so nothing lands elsewhere.
-    pub(super) fn hold_place(&mut self, place: AppCommand) {
-        use ambre_trame::TrameCommand::SetActiveCell;
-        let moves = |held: &AppCommand| matches!(held, AppCommand::Trame(SetActiveCell { .. }));
-        if moves(&place) && self.held_edits.last().is_some_and(moves) {
-            self.held_edits.pop();
-        }
-        if ambre_core::Count::of(self.held_edits.len()) < HELD_EDITS_LIMIT {
-            self.held_edits.push(place);
         }
     }
 
@@ -176,18 +166,3 @@ mod logged {
 }
 
 pub(super) use logged::LoggedDeltas;
-
-/// How many edits a document holds while it waits for its session identity
-/// (`ambre-spec-budgets.md` section 6). The wait is one message from the Sync
-/// worker, or the unlock of a session opened before it. Past the cap a new
-/// edit is dropped and logged, so the ones held keep the order they were made
-/// in.
-pub(super) const HELD_EDITS_LIMIT: ambre_core::Count<HeldEdits> = ambre_core::Count::new(256);
-
-/// The edits a document holds while it waits for its session identity.
-pub(super) enum HeldEdits {}
-
-impl ambre_core::NarrowCount for HeldEdits {
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("HeldEdits");
-}

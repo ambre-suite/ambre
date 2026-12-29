@@ -146,6 +146,7 @@ pub(super) fn trame_signals(
         look: RwSignal::new(Default::default()),
         active_sheet: RwSignal::new(Id::<Sheet>::from_text(String::new())),
         filter_active: RwSignal::new(Default::default()),
+        place: RwSignal::new(Default::default()),
         find: ambre_trame::chrome::find_port(),
         view_cmd: RwSignal::new(None),
         cover,

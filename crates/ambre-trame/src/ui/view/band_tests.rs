@@ -115,7 +115,7 @@ fn a_rule_on_a_column_covers_the_rows_to_come() {
     let me = Id::from_bytes([7; 16]);
     table.state.set_user_id(me);
     table.press_col(2);
-    let sheet_id = table.state.shown_sheet();
+    let sheet_id = table.state.shown_sheet().clone();
     let range = table.offered();
     table.view_sends(TrameCommand::Protection(ProtectionWrite::Add {
         sheet_id,
@@ -259,7 +259,7 @@ fn a_protected_column_is_closed_on_every_row() {
     let mut table = Table::numbered();
     table.state.set_user_id(Id::from_bytes([7; 16]));
     table.press_col(2);
-    let sheet_id = table.state.shown_sheet();
+    let sheet_id = table.state.shown_sheet().clone();
     let range = table.offered();
     table.view_sends(TrameCommand::Protection(ProtectionWrite::Add {
         sheet_id,

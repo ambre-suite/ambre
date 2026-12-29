@@ -211,6 +211,8 @@ pub struct TrameView {
     #[cfg(target_arch = "wasm32")]
     pub(super) filter_active: RwSignal<crate::chrome::SheetFilter>,
     #[cfg(target_arch = "wasm32")]
+    pub(super) place: RwSignal<crate::ui::why_off::Place>,
+    #[cfg(target_arch = "wasm32")]
     pub(super) find: ambre_chrome::FindPort,
     /// The address of a followed link, for the shell to open (`TRAME-UI-217`).
     /// The view writes it and never reads it back. Browser-only.
@@ -249,7 +251,7 @@ pub struct TrameView {
     /// caret (`TRAME-UI-214`). `F2` turns one into the other.
     pub(super) edit_mode: EditMode,
     /// The reference the last press or arrow wrote in the open formula. The
-    /// next one replaces it (`TRAME-UI-359`).
+    /// next one replaces it (`TRAME-UI-367`).
     pub(super) pick: Option<Pick>,
     /// Where the last paint drew the edit field.
     pub(super) editor_field: Option<ambre_draw::Rect>,

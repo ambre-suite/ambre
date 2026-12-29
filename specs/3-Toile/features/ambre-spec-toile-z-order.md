@@ -34,9 +34,9 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-124` | `POST` | A node sent to the back MUST become the first entry of the order. | this spec section 3 | `ambre_toile::logic::convergence_tests::reorder_to_back_moves_node` -- it reads the whole order back after sending the top node of two to the back | none | verified |
-| `TOILE-125` | `POST` | The four other targets MUST resolve against the list: front is the last place, forward and backward one step from where the node sits, and an index past the end clamps to the last place. | this spec section 3 | `ambre_toile::logic::structure_tests::each_target_resolves_and_the_others_keep_their_order` -- front, forward, backward, an index past the end and an index inside the list, each read back on four nodes | none | verified |
+| `TOILE-125` | `POST` | The three other targets MUST resolve against the list: front is the last place, forward and backward one step from where the node sits, clamped to the list. | this spec section 3 | `ambre_toile::logic::structure_tests::each_target_resolves_and_the_others_keep_their_order` -- front, back, forward and backward, each read back on four nodes | none | verified |
 | `TOILE-126` | `FRAME` | A reorder MUST NOT change the relative order of the nodes it does not name. | this spec section 3 | `ambre_toile::logic::structure_tests::each_target_resolves_and_the_others_keep_their_order` -- the whole list of four read back after each move, where a swap would give another list | none | verified |
-| `TOILE-127` | `FRAME` | A reorder whose target is the place the node already holds MUST write nothing and broadcast nothing. | this spec section 3 | `ambre_toile::logic::structure_tests::a_reorder_to_its_own_place_writes_nothing` -- each of the five targets aimed at the place the node holds: no change and no event | none | verified |
+| `TOILE-127` | `FRAME` | A reorder whose target is the place the node already holds MUST write nothing and broadcast nothing. | this spec section 3 | `ambre_toile::logic::structure_tests::a_reorder_to_its_own_place_writes_nothing` -- each of the four targets aimed at the place the node holds: no change and no event | none | verified |
 | `TOILE-128` | `FAIL` | A reorder naming a node the order does not hold MUST do nothing, and MUST NOT report an error. | this spec section 3 | `ambre_toile::logic::structure_tests::a_reorder_of_an_unknown_node_does_nothing_quietly` -- an id the order does not hold: no change, no event, the order as it was | none | verified |
 
 ### 1.3 Remove a node
@@ -81,7 +81,7 @@ the whole selection is one undo item
 
 ```rust
 #[derive(Clone, Copy, Debug)]
-pub enum ZTarget { Front, Back, Forward, Backward, Index(Pos<ZOrder>) }
+pub enum ZTarget { Front, Back, Forward, Backward }
 ```
 
 **Steps, when a node is reordered:**
@@ -130,8 +130,7 @@ its own, no layer list and no depth read-out. A selection of several elements is
 at a time. The four entries produce one command per element and one undo item per command.
 
 **What no surface offers.** Reordering a connector, because no connector can be selected
-(`TOILE-UI-035`), and placing a node at an absolute index, which the command accepts and nothing
-sends.
+(`TOILE-UI-035`).
 
 ---
 

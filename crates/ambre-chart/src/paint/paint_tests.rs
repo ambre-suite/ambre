@@ -4,7 +4,7 @@ use ambre_client_core::CellFloat;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Bounded, Px, Rgb, Size, Surface, Validated};
 use ambre_draw::testing::{DrawOp, RecordingSurface, shipped_font_context};
-use ambre_draw::{Color, LayoutContext, Point, Rect};
+use ambre_draw::{BezPath, Color, LayoutContext, Point, Rect};
 
 use super::inks::{ChartInks, Ink};
 use super::laid::{Laid, Reach};
@@ -139,7 +139,9 @@ fn each_kind_draws_its_marks() {
         let wanted = match kind {
             ChartKind::Columns | ChartKind::Bars => (6, 0, 0),
             ChartKind::Lines | ChartKind::Area | ChartKind::Scatter => (0, 6, 0),
-            ChartKind::Pie | ChartKind::Doughnut => (0, 0, 3),
+            ChartKind::Pie => (0, 0, 3),
+            // One ring per series.
+            ChartKind::Doughnut => (0, 0, 6),
             ChartKind::Combined => (3, 3, 0),
         };
         assert_eq!(met, wanted, "{kind:?}");
@@ -522,4 +524,50 @@ fn the_six_colours_stay_apart_for_a_colour_blind_reader() {
             }
         }
     }
+}
+
+/// `CHART-059`: a doughnut draws one ring per series, the first inside. A label
+/// keeps its colour from ring to ring, where one series leaves it out too.
+#[test]
+fn a_doughnut_draws_a_ring_per_series() {
+    let mut chart = Chart::of(ChartKind::Doughnut, &[&[1.0, 0.0, 3.0], &[2.0, 2.0, 4.0]]);
+    chart.look.labels = Some(ValueLabels::Value);
+    let laid = chart.laid();
+    let slices: Vec<_> = laid
+        .targets
+        .iter()
+        .map(|target| {
+            let mark = target.hit.mark.expect("a value");
+            let Reach::Slice(path) = &target.reach else {
+                panic!("a slice");
+            };
+            (target.hit.series.to_usize(), mark.place.to_usize(), path)
+        })
+        .collect();
+    let ranks: Vec<_> = slices.iter().map(|(ring, at, _)| (*ring, *at)).collect();
+    assert_eq!(ranks, [(0, 0), (0, 2), (1, 0), (1, 1), (1, 2)]);
+    // The last slice of each ring holds the left end of its circle.
+    let reach = |at: usize| kurbo::Shape::bounding_box(slices[at].2).x0;
+    assert!(reach(4) < reach(1), "the first series is the inner ring");
+
+    let ink = |path: &BezPath| {
+        let fill = |shape: &&Shaped| shape.path == *path && matches!(shape.ink, Ink::Series(_));
+        laid.above.iter().find(fill).expect("a fill").ink
+    };
+    assert_eq!(ink(slices[0].2), ink(slices[2].2));
+    assert_eq!(ink(slices[1].2), ink(slices[4].2));
+    assert_ne!(ink(slices[3].2), ink(slices[4].2));
+    let said = texts(&laid);
+    let legend = ["Label 0", "Label 1", "Label 2"];
+    assert_eq!(said.iter().filter(|text| legend.contains(text)).count(), 3);
+    // A label stands in its own slice, and one with no room is left out.
+    for text in &laid.texts {
+        if !legend.contains(&text.text.as_str()) {
+            let centre = text.bounds().center();
+            let hit = laid.hit(centre).and_then(|hit| hit.mark);
+            let value = hit.expect("a slice under the label").value.get();
+            assert_eq!(text.text.as_str(), value.to_string());
+        }
+    }
+    assert!(said.contains(&"3") && said.contains(&"4"), "{said:?}");
 }

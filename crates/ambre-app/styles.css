@@ -2442,7 +2442,7 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The text of a formula, its references in the colours the grid frames their
-   cells in (`TRAME-UI-358`). It stands under the field, letter for letter. */
+   cells in (`TRAME-UI-366`). It stands under the field, letter for letter. */
 .ambre-formulabar .formula-ink {
     position: absolute;
     inset: 0;
@@ -5283,6 +5283,16 @@ button.ambre-code-name:focus-visible {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     width: 100%;
+}
+
+/* The hairline of a joined group, on two rows: one over the second row, and
+   none at the left edge of it. */
+.ambre-trame-kinds > .ambre-segments > button:nth-child(n + 5) {
+    border-top: 1px solid var(--border);
+}
+
+.ambre-trame-kinds > .ambre-segments > button:nth-child(4n + 1) {
+    border-left: 0;
 }
 
 /* The kit: a label before a control, controls side by side. A field lays
@@ -9879,6 +9889,7 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius);
     background: transparent;
     color: var(--text);
+    font-family: inherit;
     font-size: var(--font-body);
     cursor: pointer;
 }
@@ -9893,6 +9904,7 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius);
     background: var(--error);
     color: var(--bg);
+    font-family: inherit;
     font-size: var(--font-body);
     cursor: pointer;
 }

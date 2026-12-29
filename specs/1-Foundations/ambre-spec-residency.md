@@ -114,12 +114,13 @@ An owner may delete a document that this device shows, holds or edited while off
 | `RESID-048` | `FRAME` | The trash MUST NOT drop a change the local store lacks. | this spec section 3; `RESID-019` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- the edit that waited in the send window reaches the store and not the relay, and the restore reads it back | none | verified |
 | `RESID-049` | `FAIL` | Given a picture upload in flight, the trash MUST end it and write none of it later. | this spec section 3; `RESID-046` | `ambre_logic::dispatch::tests::the_trash_ends_a_picture_upload_in_flight` -- the import answers its failure, and the upload that lands after it leaves the document unchanged | none | verified |
 | `RESID-050` | `FAIL` | Given a user removed from an open document, the client MUST take no edit of it and send none. | this spec section 3; `RESID-046`; `ambre-spec-sync.md`, `SYNC-160` | `ambre_logic::authorship_tests::a_removed_member_writes_no_more_of_an_open_document` -- an edit after the removal leaves the document unchanged and reaches no socket, and the removal of another member refuses nothing | none | verified |
+| `RESID-052` | `FAIL` | Given a boot copy that lands after its document closed, the client MUST join it to the newer copy and never bring the document back from it. | this spec section 3; `RESID-006`; `RESID-010` | `ambre_logic::rebuilt_tests::a_late_boot_copy_takes_nothing_from_a_page_that_closed` -- a copy that lands before and during the reopen, each with a change no other copy has | none | verified |
 
 * **Budget.** three rows of `ambre-spec-budgets.md section 6`: the documents in memory, the local
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 51 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 52 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
@@ -222,6 +223,9 @@ counters with the counts it holds (`RESID-010`, `RESID-011`). Sync skips the rel
 it folds in nothing past the horizon. A copy that is missing or refused drops the light
 subscription, and the open fetches the whole document (`RESID-012`).
 
+**A boot copy that lands late** is older than the one the close wrote, so it never brings the
+document back. It may hold a change never sent, so it joins the newer copy (`RESID-052`).
+
 **A document in the trash.** The relay takes no write of it, so the client takes no edit of it
 (`RESID-046`). A picture still on its way ends as a failed upload. The local copy stays, with each
 change the relay lacks. A restore starts the open over from that copy, and the changes travel as
@@ -257,7 +261,7 @@ accepted cost of a key never stored.
 document or its contact, never the identifier (`RESID-036`). A draft is keyed by the tag of the
 composer's key, which names a channel and a thread. A record a boot reads back seals its document
 into its plaintext. Such are the ledger row, the inviter (`SYNC-238`), the log (`SYNC-290`) and
-the settings document. The Main thread keeps each tag for the page, and a write waits for its tag
+the settings. The Main thread keeps each tag for the page, and a write waits for its tag
 behind every write before it.
 
 A session row keeps a PeerID and a nonce. A PeerID is a lasting pseudonym, so the row is sealed

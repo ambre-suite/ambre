@@ -184,11 +184,6 @@ impl TrameState {
         self.data_rules_event()
     }
 
-    /// The sheet on screen.
-    pub(crate) fn shown_sheet(&self) -> ambre_core::Id<ambre_core::id::Sheet> {
-        self.active_sheet.clone()
-    }
-
     /// The active cell and the far corner of the tracked selection.
     pub(crate) fn selection_corners(&self) -> (ambre_bus::CellPos, ambre_bus::CellPos) {
         (self.active, self.selection.corner)

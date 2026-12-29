@@ -3,7 +3,7 @@ use super::*;
 use crate::logic::FileWork;
 use crate::logic::conversion::host_converter;
 use crate::message::ProseCommand;
-use crate::message::{DocChar, ImportFormat, MarkdownFlavor, Page, ProseImport};
+use crate::message::{DocChar, ImportFormat, Page, ProseImport};
 use ambre_bus::interop::InteropRequest;
 use ambre_convert::{Conversion, ConvertError};
 use ambre_core::index::Pos;
@@ -31,9 +31,7 @@ fn import(data: Vec<u8>) -> ProseCommand {
 }
 
 fn export() -> ProseCommand {
-    ProseCommand::Interop(InteropRequest::Export(ExportFormat::Markdown(
-        MarkdownFlavor::Gfm,
-    )))
+    ProseCommand::Interop(InteropRequest::Export(ExportFormat::Markdown))
 }
 
 fn progress_of(outcome: &ProseOutcome) -> Option<ConversionProgress> {
@@ -273,10 +271,9 @@ fn an_edit_lands_the_import_first_and_undo_removes_it_whole() {
 fn a_large_export_walks_one_slice_at_a_time() {
     let mut state = imported(200);
     let converter = host_converter();
-    let whole =
-        crate::logic::interop::markdown::write(&state.walk(), MarkdownFlavor::Gfm, &converter)
-            .map(|(file, _)| String::from_utf8_lossy(file.as_bytes()).into_owned())
-            .expect("the whole walk writes");
+    let whole = crate::logic::interop::markdown::write(&state.walk(), &converter)
+        .map(|(file, _)| String::from_utf8_lossy(file.as_bytes()).into_owned())
+        .expect("the whole walk writes");
     let vv = state.doc.oplog_vv();
     let first = state.convert_in_place(export(), Ok(&converter));
     let started = progress_of(&first).expect("the first slice reports");

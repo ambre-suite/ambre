@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// `TRAME-UI-358`: one reference, one colour. The same cells keep theirs
+/// `TRAME-UI-366`: one reference, one colour. The same cells keep theirs
 /// whatever the `$` marks and the case, and the seventh takes the first.
 #[test]
 fn a_reference_keeps_one_colour() {
@@ -19,7 +19,7 @@ fn a_reference_keeps_one_colour() {
     assert_eq!(inks("=B2&\"A1"), [RefInk::First]);
 }
 
-/// `TRAME-UI-358`: the bar draws the text whole, cut where a colour changes.
+/// `TRAME-UI-366`: the bar draws the text whole, cut where a colour changes.
 #[test]
 fn the_ink_of_the_bar_holds_the_whole_text() {
     let cut = inked("=SUM(é, 'Bob''s'!B2:$C$4)*2");

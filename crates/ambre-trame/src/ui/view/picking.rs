@@ -91,7 +91,7 @@ impl TrameView {
 
     /// Whether `ev` must wait for the paint flush, which writes the typed keys
     /// into the buffer. A press or an arrow reads the formula, so it waits
-    /// for the keys before it (`TRAME-UI-359`).
+    /// for the keys before it (`TRAME-UI-367`).
     pub(super) fn waits_for_text(&self, ev: &InputEvent) -> bool {
         let Some(editor) = self.editor.as_ref() else {
             return false;

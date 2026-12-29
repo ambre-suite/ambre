@@ -1,4 +1,4 @@
-//! The frames of the cells an open formula reads (`TRAME-UI-358`).
+//! The frames of the cells an open formula reads (`TRAME-UI-366`).
 
 use super::*;
 

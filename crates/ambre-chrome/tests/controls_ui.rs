@@ -670,7 +670,7 @@ async fn a_screen_reader_hears_the_name_the_chord_and_the_description_of_an_icon
     root.remove();
 }
 
-/// `CHROME-733`: the list of a trigger at the foot of the window opens over it.
+/// `CHROME-741`: the list of a trigger at the foot of the window opens over it.
 #[wasm_bindgen_test]
 async fn a_list_at_the_foot_of_the_window_stays_whole_in_it() {
     with_styles();

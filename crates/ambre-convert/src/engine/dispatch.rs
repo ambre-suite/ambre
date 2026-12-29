@@ -82,10 +82,10 @@ pub fn convert(conversion: Conversion) -> Answer {
             .map(Converted::Form)
             .map_err(|_| FileRefusal::Unwritable),
         #[cfg(feature = "markup")]
-        Conversion::WriteMarkdown { form, flavor } => {
+        Conversion::WriteMarkdown { form } => {
             let ir: ambre_prose_form::ProseIr =
                 ambre_prose_form::decode(&form).map_err(|_| FileRefusal::Request)?;
-            let (text, report) = prose::md_write::write(&ir, flavor);
+            let (text, report) = prose::md_write::write(&ir);
             let report = ambre_prose_form::encode(&report).map_err(|_| FileRefusal::Unwritable)?;
             Ok(Converted::Written {
                 file: Payload::new(text.into_bytes()),

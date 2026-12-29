@@ -3,7 +3,7 @@
 
 /// A chart ready for the painter.
 mod drawing;
-pub use drawing::{Crowding, Drawing, DrawnSeries, Mark, PeakAt, PlaceLabel};
+pub use drawing::{Blank, Crowding, Drawing, DrawnSeries, Mark, PeakAt, PlaceLabel};
 
 /// The one door of the reduction, with the labels and the peaks.
 mod entry;

@@ -4373,6 +4373,7 @@ impl Grid {
                     look: RwSignal::new(ambre_trame::ui::grid::GridLook::default()),
                     active_sheet: RwSignal::new(Id::<Sheet>::from_text(String::new())),
                     filter_active: RwSignal::new(ambre_trame::chrome::SheetFilter::default()),
+                    place: RwSignal::new(ambre_trame::ui::why_off::Place::default()),
                     find: chrome::find_port(),
                     view_cmd,
                     cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
@@ -4614,7 +4615,7 @@ async fn formula_bar_over(
     (container, input)
 }
 
-/// `TRAME-UI-358`: the letters under the field are the formula, each reference
+/// `TRAME-UI-366`: the letters under the field are the formula, each reference
 /// in its colour. The two that name one cell share it.
 #[wasm_bindgen_test]
 async fn the_bar_colours_the_references_of_a_formula() {

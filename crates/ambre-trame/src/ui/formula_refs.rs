@@ -2,7 +2,7 @@
 //! colour, and the text a gesture on the grid writes for it.
 //!
 //! Pure for the host tier. The formula bar and the grid read the same list,
-//! so a reference has one colour in both (`TRAME-UI-358`).
+//! so a reference has one colour in both (`TRAME-UI-366`).
 
 use ambre_bus::{CellPos, CellRect};
 use ambre_core::index::Span;

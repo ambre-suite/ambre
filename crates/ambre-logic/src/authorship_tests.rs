@@ -905,6 +905,7 @@ fn a_cached_document_shows_before_the_identity_and_is_rebuilt_under_it() {
                 snapshot: Some(cached.into()),
                 deltas,
                 sessions: Vec::new(),
+                read: ambre_bus::CopyRead::AtBoot,
             });
         assert!(
             rig.ui
@@ -986,6 +987,7 @@ fn reopened_as(
             snapshot: Some(snapshot_of(&hers).into()),
             deltas: Vec::new(),
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::AtBoot,
         });
     let peer = rig.state.grant_identity(rig.document_id);
     for (seq, delta) in hers.iter().take(relayed).enumerate() {
@@ -1134,6 +1136,7 @@ fn an_edit_the_trash_caught_travels_after_the_restore() {
             snapshot,
             deltas,
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::ToReopen,
         });
     identify(&mut rig, ambre_core::PeerId::new(0xA2), 8);
     ready(&mut rig);
@@ -1331,6 +1334,7 @@ fn a_right_given_back_after_a_refusal_reopens_the_document_first() {
             snapshot,
             deltas,
             sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+            read: ambre_bus::CopyRead::ToReopen,
         });
     identify(&mut rig, ambre_core::PeerId::new(0xA2), 8);
     ready(&mut rig);
@@ -1472,6 +1476,7 @@ fn a_copy_restored_after_the_ready_has_its_entries_checked() {
             snapshot: Some(snapshot_of(&[written_by(MALLORY, "folded")]).into()),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
         });
     let checked = rig.sync.try_iter().find_map(|cmd| match cmd {
         SyncCommand::CheckPeers { entries, .. } => Some(entries),
@@ -1519,6 +1524,7 @@ fn a_board_rebuilt_under_the_identity_goes_on_from_its_view() {
             snapshot: Some(author.export_snapshot().as_bytes().to_vec().into()),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
         });
     let look = |rig: &mut Rig, center| {
         rig.state.handle_logic_command(LogicCommand::App {
@@ -1557,6 +1563,8 @@ struct Workbook {
     cells: Vec<String>,
     changed: Vec<ambre_core::Seq<ambre_bus::ViewportVersion>>,
     moved: usize,
+    refused: Vec<ambre_trame::message::TrameRefusal>,
+    given_back: Vec<Option<String>>,
 }
 
 /// Every answer sent to the view since the last call.
@@ -1578,6 +1586,8 @@ fn workbook(rig: &Rig) -> Workbook {
             }
             TrameEvent::CellsChanged { version, .. } => seen.changed.push(version),
             TrameEvent::LinesMoved { .. } => seen.moved += 1,
+            TrameEvent::Error { refusal } => seen.refused.push(refusal),
+            TrameEvent::EditTargetGone { text, .. } => seen.given_back.push(text),
             _ => {}
         }
     }
@@ -1644,6 +1654,7 @@ fn a_workbook_rebuilt_under_the_identity_goes_on_from_its_view() {
             snapshot: Some(author.export_snapshot().as_bytes().to_vec().into()),
             deltas: Vec::new(),
             sessions: Vec::new(),
+            read: ambre_bus::CopyRead::AtBoot,
         });
     look(&mut rig);
     let last = look(&mut rig);
@@ -1673,4 +1684,86 @@ fn a_workbook_rebuilt_under_the_identity_goes_on_from_its_view() {
     look(&mut rig);
     let shown = workbook(&rig).cells;
     assert_eq!(shown, ["on the first", "cached"]);
+}
+
+/// `AUTHOR-056`: an edit whose sheet is gone at the replay lands on no other
+/// sheet. The user is told once, and the text of a cell edit goes back to the
+/// editor.
+#[test]
+fn a_held_edit_whose_sheet_is_gone_writes_nothing_and_says_so() {
+    let mut author = TrameState::new();
+    assert!(author.adopt_session(ALICE, crate::test_entry(ALICE)));
+    let made = author.handle_command(TrameCommand::CreateSheet {
+        name: ambre_trame::message::SheetName::new("Second").expect("a name"),
+    });
+    let second = made.display.into_iter().find_map(|event| match event {
+        TrameEvent::SheetList { sheets, .. } => sheets.last().map(|sheet| sheet.id.clone()),
+        _ => None,
+    });
+    let second = second.expect("the second sheet");
+    let whole = author.export_snapshot();
+    author.handle_command(TrameCommand::DeleteSheet {
+        sheet_id: second.clone(),
+    });
+    let without = author.export_snapshot();
+
+    let (mut rig, _persist) = unidentified(DocType::Trame);
+    let restore = |rig: &mut Rig, snapshot: &ambre_core::Payload<ambre_core::SnapshotBytes>| {
+        rig.state
+            .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+                document_id: rig.document_id,
+                doc_type: DocType::Trame,
+                snapshot: Some(snapshot.clone()),
+                deltas: Vec::new(),
+                sessions: Vec::new(),
+                read: ambre_bus::CopyRead::AtBoot,
+            });
+    };
+    restore(&mut rig, &whole);
+    let session = ambre_bus::Token::FIRST;
+    let at = ambre_bus::CellPos::ORIGIN;
+    let batch = |text: &str| TrameCommand::SetCellsBatch {
+        cells: vec![(at, text.to_owned())],
+    };
+    for command in [
+        TrameCommand::ActivateSheet { sheet_id: second },
+        batch("lost"),
+        batch("lost too"),
+        TrameCommand::BeginCellEdit {
+            session,
+            row: at.row,
+            col: at.col,
+            seen: None,
+        },
+        TrameCommand::CommitCellEdit {
+            session,
+            text: "typed".to_owned(),
+        },
+    ] {
+        rig.state.handle_logic_command(LogicCommand::App {
+            document_id: rig.document_id,
+            command: AppCommand::Trame(command),
+        });
+    }
+    restore(&mut rig, &without);
+    workbook(&rig);
+
+    rig.state.grant_identity(rig.document_id);
+    let told = workbook(&rig);
+    assert_eq!(
+        told.refused,
+        [ambre_trame::message::TrameRefusal::SheetGone]
+    );
+    assert_eq!(told.given_back, [Some("typed".to_owned())]);
+    rig.state.handle_logic_command(LogicCommand::App {
+        document_id: rig.document_id,
+        command: AppCommand::Trame(TrameCommand::ScrollViewport {
+            version: ambre_core::Seq::ZERO.next(),
+            row_start: Pos::ZERO,
+            row_end: Pos::new(5),
+            col_start: Pos::ZERO,
+            col_end: Pos::new(5),
+        }),
+    });
+    assert_eq!(workbook(&rig).cells, Vec::<String>::new());
 }

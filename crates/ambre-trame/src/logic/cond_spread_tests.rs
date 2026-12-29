@@ -77,7 +77,7 @@ fn a_scale_colours_each_number_by_its_place() {
     assert_eq!(fills(&none, 1), [None]);
 }
 
-/// `TRAME-435`: the second of three colours stands on the median, not halfway
+/// `TRAME-437`: the second of three colours stands on the median, not halfway
 /// between the two ends.
 #[test]
 fn the_middle_colour_stands_on_the_median() {
@@ -209,7 +209,7 @@ fn the_largest_numbers_have_a_place() {
 
 #[cfg(not(target_arch = "wasm32"))]
 proptest! {
-    /// `TRAME-433`, `TRAME-435`: the selections agree with a sort.
+    /// `TRAME-433`, `TRAME-437`: the selections agree with a sort.
     #[test]
     fn a_selection_agrees_with_a_sort(
         numbers in proptest::collection::vec(-1.0e9..1.0e9_f64, 1..40),

@@ -46,6 +46,7 @@ impl TrameView {
             look: look_sig,
             active_sheet,
             filter_active,
+            place,
             find,
             view_cmd,
             cover,
@@ -111,6 +112,8 @@ impl TrameView {
             active_sheet,
             #[cfg(target_arch = "wasm32")]
             filter_active,
+            #[cfg(target_arch = "wasm32")]
+            place,
             #[cfg(target_arch = "wasm32")]
             find,
             #[cfg(target_arch = "wasm32")]
@@ -333,6 +336,23 @@ impl TrameView {
         };
         if self.filter_active.get_untracked() != shown {
             self.filter_active.set(shown);
+        }
+    }
+
+    /// What the commands of the sheet depend on now (`CHROME-727`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn place(&self) -> crate::ui::why_off::Place {
+        let selection = &self.state.selection;
+        let live = selection.selected().every_cell();
+        let sorted = (selection.rects()).fold(live, CellRect::union);
+        crate::ui::why_off::Place {
+            rows: live.row_count(),
+            cols: live.col_count(),
+            sorted: sorted.row_count(),
+            merged: self.active_merge(),
+            link: self.menu_link(),
+            frozen: self.state.frozen,
+            charts: self.state.floating.charts(),
         }
     }
 

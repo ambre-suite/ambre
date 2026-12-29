@@ -69,6 +69,31 @@ impl TrameView {
         self.announce_floating();
     }
 
+    /// Select the object one `step` from the selected one, and show it.
+    fn select_beside(&mut self, step: StepDirection) {
+        let next = self.state.floating.beside(step);
+        self.select_floating(next);
+        self.reveal_floating();
+    }
+
+    /// Scroll the sheet to the selected object when it is out of view
+    /// (`TRAME-UI-359`).
+    fn reveal_floating(&mut self) {
+        let Some(view) = self.state.floating.selected() else {
+            return;
+        };
+        let shown = crate::ui::renderer::Pane::SCROLLED.region(&self.state);
+        if shown.union(self.state.floating_rect(view)) == shown {
+            return;
+        }
+        let cells = self.state.floating_cells(view);
+        if let Some(scroll) = self.state.scroll_to_rect(cells) {
+            self.pending_viewport.coalesce(scroll);
+            self.needs_full = true;
+            self.viewport_changed = true;
+        }
+    }
+
     /// Take the objects the Logic thread answers with. A new one is selected,
     /// and a deleted one gives the cells back, so each is said.
     pub(super) fn take_floating(&mut self, sheet: crate::message::FloatingSheet) {
@@ -77,6 +102,7 @@ impl TrameView {
         self.needs_full = true;
         if self.state.floating.selected().map(|view| &view.id) != before.as_ref() {
             self.announce_floating();
+            self.reveal_floating();
         }
     }
 
@@ -238,8 +264,7 @@ impl TrameView {
                 } else {
                     StepDirection::Forward
                 };
-                let next = self.state.floating.beside(step);
-                self.select_floating(next);
+                self.select_beside(step);
             }
             // They name a cell to edit, and no cell is selected.
             (Key::Enter | Key::F(ambre_commands::FunctionKey::F2), _) => {}
@@ -290,8 +315,7 @@ impl TrameView {
                 return Consumed::Yes;
             }
             (NEXT_CHART, _) => {
-                let next = self.state.floating.beside(StepDirection::Forward);
-                self.select_floating(next);
+                self.select_beside(StepDirection::Forward);
                 return Consumed::Yes;
             }
             (CHART_FRONT, Some(id)) => FloatingWrite::Stack {

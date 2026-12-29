@@ -442,11 +442,18 @@ impl LocalStore {
                 .await
                 .and_then(|tags| tags.first().copied());
             let (snapshot, deltas, sessions) = match tag {
-                Some(tag) => (
-                    store.load_snapshot(&tag).await.ok().flatten(),
-                    store.load_deltas(&tag).await.unwrap_or_default(),
-                    store.load_sessions(&tag).await.unwrap_or_default(),
-                ),
+                Some(tag) => {
+                    // The three reads start together. A snapshot written
+                    // between two of them would sweep the deltas unread.
+                    let snapshot = store.load_snapshot(&tag);
+                    let deltas = store.load_deltas(&tag);
+                    let sessions = store.load_sessions(&tag);
+                    (
+                        snapshot.await.ok().flatten(),
+                        deltas.await.unwrap_or_default(),
+                        sessions.await.unwrap_or_default(),
+                    )
+                }
                 None => (None, Vec::new(), Vec::new()),
             };
             let has_snapshot = snapshot.is_some();
@@ -527,6 +534,10 @@ impl LocalStore {
                         snapshot: snapshot.map(Into::into),
                         deltas: deltas.into_iter().map(Into::into).collect(),
                         sessions,
+                        read: match moment {
+                            ReadBack::Boot => ambre_bus::CopyRead::AtBoot,
+                            ReadBack::Requested => ambre_bus::CopyRead::ToReopen,
+                        },
                     });
             });
         });

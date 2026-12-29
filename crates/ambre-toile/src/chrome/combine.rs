@@ -1,4 +1,4 @@
-//! The three combinations of shapes, as the bar and the panel show them
+//! The four combinations of shapes, as the bar and the panel show them
 //! (`TOILE-FEAT-018`). Below two closed shapes they show disabled, with the
 //! reason (`TOILE-UI-573`).
 
@@ -14,7 +14,7 @@ use crate::ui::commands::COMMANDS;
 use crate::ui::panel;
 use crate::ui::style::StyleModel;
 
-/// The three entries, and why they are out of reach when they are.
+/// The four entries, and why they are out of reach when they are.
 pub(super) fn entries(
     model: RwSignal<Option<StyleModel>>,
     on_command: Callback<StaticKey<Commands>>,
@@ -50,7 +50,7 @@ pub(super) fn entries(
     .into_any()
 }
 
-/// The Combine entry of the bar: a button that opens the three.
+/// The Combine entry of the bar: a button that opens the four.
 pub(super) fn combine_button(
     model: RwSignal<Option<StyleModel>>,
     on_command: Callback<StaticKey<Commands>>,

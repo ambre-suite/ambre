@@ -96,6 +96,10 @@ impl ToileView {
         if scope.wire.is_some() {
             scope.site = super::menu::ClickSite::Selection;
         }
+        scope.arrows = ambre_core::Count::of(self.arrows.len());
+        let opens = super::arrow::lone(&self.selection, &self.arrows).is_some()
+            || self.single_editable_selection().is_some();
+        scope.text = <super::menu::Openable as ambre_core::Flag>::from_bool(opens);
         scope
     }
 
@@ -272,6 +276,7 @@ impl ToileView {
             ground: self.display.ground,
             asked: None,
             kept: None,
+            pointer: self.pointer_mode,
         }
     }
 
@@ -358,6 +363,7 @@ impl ToileView {
             } else {
                 let mut model =
                     super::style::style_scope_for(&self.selection, &self.selection_data)?;
+                model.hold_texts(&self.selection_texts);
                 model.marks = self.marks();
                 Some(model)
             }

@@ -169,6 +169,7 @@ pub fn CommentsPanel(
                                     <input
                                         type="text"
                                         class="ambre-comments-input"
+                                        aria-label=ambre_commands::tr!("Reply")
                                         placeholder=ambre_commands::tr!("Reply")
                                         prop:value=move || reply.get()
                                         on:input=move |ev| reply.set(event_target_value(&ev))
@@ -358,6 +359,7 @@ pub fn CommentComposer(
                     <input
                         type="text"
                         class="ambre-comment-composer-input"
+                        aria-label=ambre_commands::tr!("Comment")
                         placeholder=ambre_commands::tr!("Comment")
                         node_ref=field
                         prop:value=move || body.get()

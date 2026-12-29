@@ -11,7 +11,7 @@ use ambre_core::index::{Len, Pos};
 /// All mutable UI state for the Trame grid on the UI Thread.
 pub struct TrameUiState {
     /// The references of the open formula that read the active sheet, framed
-    /// in their colours (`TRAME-UI-358`).
+    /// in their colours (`TRAME-UI-366`).
     pub(crate) formula_refs: Vec<crate::ui::formula_refs::ShownRef>,
     /// Top-left visible row (0-based).
     pub top_row: Pos<Row>,

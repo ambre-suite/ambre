@@ -88,7 +88,7 @@ pub fn FormulaBar(
     });
 
     // The colours of the references stand under the text of the field, which
-    // draws its caret and its selection alone (`TRAME-UI-358`). An input
+    // draws its caret and its selection alone (`TRAME-UI-366`). An input
     // holds one colour, so the layer under it draws the letters.
     let ink_ref = NodeRef::<html::Div>::new();
     let ink = move || {
@@ -188,6 +188,7 @@ pub fn FormulaBar(
                 type="text"
                 id="ambre-formula-input"
                 class="formula-input"
+                aria-label=ambre_commands::tr!("Content of the cell")
                 node_ref=input_ref
                 readonly=move || access.writing() == ambre_chrome::Writing::ReadOnly
                 on:input=on_input

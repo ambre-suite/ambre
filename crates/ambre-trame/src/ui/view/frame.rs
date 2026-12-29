@@ -198,6 +198,10 @@ impl TrameView {
             if self.selection_ref.get_untracked() != selection {
                 self.selection_ref.set(selection);
             }
+            let place = self.place();
+            if self.place.get_untracked() != place {
+                self.place.set(place);
+            }
             let bar = self.range_bar_anchor();
             if self.range_bar.get_untracked() != bar {
                 self.range_bar.set(bar);
@@ -678,7 +682,7 @@ impl TrameView {
             return ambre_draw::Consumed::Yes;
         }
         // A press on the grid acts on the formula as it reads once each typed
-        // key is in it (`TRAME-UI-359`).
+        // key is in it (`TRAME-UI-367`).
         if self.pending_commit.is_none() && self.waits_for_text(ev) {
             self.deferred_input.push(ev.clone());
             self.edit_dirty = true;

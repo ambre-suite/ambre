@@ -70,7 +70,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-422` | `FAIL` | A save of a conditional format a peer removed meanwhile MUST write it again, last. | this spec section 3; `CHROME-695` | `ambre_trame::logic::cond_formats::tests::a_save_brings_back_a_format_a_peer_removed` -- and one still there keeps its place | none | verified |
 | `TRAME-423` | `POST` | A move of a conditional format MUST put it just before or just after the one named, in one undo item. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_formats::tests::a_format_moves_beside_another_one`; `::a_move_settles_on_ranks_that_keep_the_order` -- any ranks, the two ends of the scale included | none | verified |
 | `TRAME-431` | `POST` | A colour scale MUST fill each number of its range with the colour of its place between the lowest number and the highest one. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_scale_colours_each_number_by_its_place` -- a word and an empty cell take none; `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer` | none | verified |
-| `TRAME-435` | `POST` | The middle colour of a scale of three MUST stand on the median of the range. | this spec section 3; `TRAME-431` | `ambre_trame::logic::cond_spread::tests::the_middle_colour_stands_on_the_median`; `::a_selection_agrees_with_a_sort` -- a property over any numbers | none | verified |
+| `TRAME-437` | `POST` | The middle colour of a scale of three MUST stand on the median of the range. | this spec section 3; `TRAME-431` | `ambre_trame::logic::cond_spread::tests::the_middle_colour_stands_on_the_median`; `::a_selection_agrees_with_a_sort` -- a property over any numbers | none | verified |
 | `TRAME-432` | `POST` | A bar rule MUST give each number a bar from zero to its place, between the lowest and the highest of zero and the numbers. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_bar_starts_at_zero`; `::the_largest_numbers_have_a_place` | none | verified |
 | `TRAME-433` | `POST` | A ranking MUST mark as many numbers as it names, and every number equal to the last one marked. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_spread::tests::a_ranking_marks_its_numbers_and_their_ties` -- in cells and in percent; `::a_selection_agrees_with_a_sort` | none | verified |
 | `TRAME-434` | `POST` | After any change of a value or of a line, a rule MUST draw what a new pass over its range finds. | this spec section 3; `TRAME-431` | `ambre_trame::logic::cond_spread::tests::the_kept_result_follows_every_change` -- a formula, a deleted row, an undo, a redo and a sort. Each read of a test build checks it again | none | verified |
@@ -249,7 +249,7 @@ cell reads: no bytecode kept, no dependency noted, no value cached.
 
 **The rules over a range.** One pass reads the numbers of the range, up to the last line of the sheet.
 It keeps the two ends of a scale (`TRAME-431`) or of a bar, and the median of a scale of three
-(`TRAME-435`). For a ranking it keeps the last number marked (`TRAME-433`). A ranking in percent rounds
+(`TRAME-437`). For a ranking it keeps the last number marked (`TRAME-433`). A ranking in percent rounds
 its count down, and marks one number at least. A bar starts at zero, so one below zero goes the other
 way (`TRAME-432`).
 

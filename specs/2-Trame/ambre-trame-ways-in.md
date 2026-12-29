@@ -110,6 +110,7 @@ The palette lists none of these values.
 | Value | Where |
 | :--- | :--- |
 | Axis | Context panel |
+| Bar gap | Context panel |
 | Borders | Context panel |
 | Cells | Context panel |
 | Column width | Context panel |
@@ -125,7 +126,6 @@ The palette lists none of these values.
 | Format of the axis | Context panel |
 | Frozen columns | Context panel |
 | Frozen rows | Context panel |
-| Gap between bars | Context panel |
 | Grid lines | Context panel |
 | Horizontal alignment | Context panel |
 | Kind | Context panel |

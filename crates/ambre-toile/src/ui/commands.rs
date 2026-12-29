@@ -175,6 +175,7 @@ describe! {
     UNITE: combine::UNITE, words!("Unite"), Some(StaticKey::<Icons>::new("vector-union")), &[], OBJECT, ContextPanel => words!("Makes one shape of the selected shapes");
     INTERSECT: combine::INTERSECT, words!("Intersect"), Some(StaticKey::<Icons>::new("vector-intersection")), &[], OBJECT, ContextPanel => words!("Keeps the part that all the selected shapes cover");
     SUBTRACT: combine::SUBTRACT, words!("Subtract the top shapes"), Some(StaticKey::<Icons>::new("vector-difference")), &[], OBJECT, ContextPanel => words!("Cuts the bottom shape by the shapes above it");
+    EXCLUDE: combine::EXCLUDE, words!("Exclude"), Some(StaticKey::<Icons>::new("vector-exclude")), &[], OBJECT, ContextPanel => words!("Drops the parts that the selected shapes share");
     SPLIT_LINES: menu::SPLIT_LINES, words!("One note per line"), Some(StaticKey::<Icons>::new("note-split")), &[], OBJECT, ContextPanel => words!("Makes one note of each line");
     SELECT_ALL: menu::SELECT_ALL, words!("Select all"), Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
     REACT_THUMBSUP: menu::REACT_THUMBSUP, words!("React: thumbs up"), Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;

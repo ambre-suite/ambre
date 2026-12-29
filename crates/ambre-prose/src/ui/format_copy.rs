@@ -64,6 +64,7 @@ impl ProseUiState {
         });
         if taken.accepted() {
             self.format_copy = FormatCopy::Once(source);
+            self.format_taken = crate::ui::why_off::FormatTaken::Yes;
         }
     }
 

@@ -84,7 +84,7 @@ fn tabs(active: &str) -> TrameEvent {
     }
 }
 
-/// `TRAME-UI-359`: a press writes the cell where a reference may stand, and
+/// `TRAME-UI-367`: a press writes the cell where a reference may stand, and
 /// the next one replaces it. The selection of the grid does not move.
 #[test]
 fn a_press_writes_the_cell_where_a_reference_may_stand() {
@@ -108,7 +108,7 @@ fn a_press_writes_the_cell_where_a_reference_may_stand() {
     }
 }
 
-/// `TRAME-UI-359`: a drag writes the range it sweeps, whichever way it goes,
+/// `TRAME-UI-367`: a drag writes the range it sweeps, whichever way it goes,
 /// and a press with Shift stretches the reference just picked.
 #[test]
 fn a_drag_writes_the_range_and_shift_stretches_it() {
@@ -122,7 +122,7 @@ fn a_drag_writes_the_range_and_shift_stretches_it() {
     assert_eq!(rig.text().as_deref(), Some("=SUM(A4:C6"));
 }
 
-/// `TRAME-UI-359`: a press on a header writes the whole line.
+/// `TRAME-UI-367`: a press on a header writes the whole line.
 #[test]
 fn a_press_on_a_header_writes_the_whole_line() {
     let mut rig = Rig::formula("=SUM(");
@@ -147,7 +147,7 @@ fn a_press_elsewhere_ends_the_formula() {
     assert_eq!(rig.view.state.active_cell(), at(1, 1));
 }
 
-/// `TRAME-UI-359`: a press right after a key, before any paint, reads the
+/// `TRAME-UI-367`: a press right after a key, before any paint, reads the
 /// formula with that key in it.
 #[test]
 fn a_press_before_the_paint_waits_for_the_typed_key() {
@@ -284,7 +284,7 @@ fn the_field_of_a_formula_is_shown_whole() {
     assert!(wrapped.height() > field.height() * 1.5, "{wrapped:?}");
 }
 
-/// `TRAME-UI-358`: the grid frames the cells each reference reads, and two
+/// `TRAME-UI-366`: the grid frames the cells each reference reads, and two
 /// that name the same cells share one colour.
 #[test]
 fn the_grid_frames_the_cells_a_formula_reads() {

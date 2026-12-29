@@ -46,6 +46,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-044` | `INV` | Every command and property title MUST carry its words in each interface language that ships. | this spec section 3, the catalogue | type-level -- `ambre_commands::TitleWords` holds one field per language, so a table that omits one does not compile; `ambre_commands::tests::a_table_names_each_missing_part_of_a_description` -- a blank language is a defect | none | verified |
 | `SETTINGS-074` | `INV` | Every French word of the interface MUST come from the catalogue `fr.po`, under its English words. | this spec section 3, the catalogue of words; `SETTINGS-044` | type-level -- `ambre_commands::tr!`, `trf!`, `trn!` and `words!` read the French from the catalogue at compile time, so a word with no French does not compile; `ambre_commands::catalogue::tests::the_catalogue_reads_every_form_of_an_entry`; `ambre_commands::catalogue::tests::a_key_held_twice_and_an_unknown_line_are_refused`; `ambre_commands::catalogue::tests::the_french_must_name_the_values_of_the_english`; `ambre_commands::locale::tests::a_counted_sentence_reads_its_plural_from_the_catalogue` | none | verified |
 | `SETTINGS-076` | `INV` | The catalogue MUST hold no entry that no word of the interface reads, and no word in the two-language form. | this spec section 3, the catalogue of words | ci-gate -- `just po-check` runs `scripts/po_catalogue.py`, which `scripts/test_po_catalogue.py` holds | none | verified |
+| `SETTINGS-084` | `INV` | A constant that holds words of the interface MUST read them from the catalogue. | this spec section 3, the catalogue of words; `SETTINGS-074` | ci-gate -- `just po-check` runs `scripts/po_catalogue.py`, which `scripts/test_po_catalogue.py` holds | none | verified |
 | `SETTINGS-025` | `INV` | The side of the context panel MUST be a setting of the account. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-026` | `INV` | The fold of the context panel MUST be a setting of the account, one value per application. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-027` | `INV` | The number convention of a reader and their own locale MUST be settings of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
@@ -130,7 +131,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 83 `verified`.
+* **Verification.** 84 `verified`.
 
 ---
 
@@ -328,7 +329,8 @@ count (`SETTINGS-075`). The plural rule of each language is written in Rust, and
 catalogue whose `Plural-Forms` header states another. The build also refuses a French that names
 other values than its English, so a translated sentence never loses a value. The catalogue gate
 refuses an entry no word reads, and a word that still carries its French in the code
-(`SETTINGS-076`).
+(`SETTINGS-076`). It refuses too a table of labels in plain text, which would stay in English
+(`SETTINGS-084`).
 
 Every other word reads the language once, where the view draws it: in Prose (`SETTINGS-047`),
 Trame (`SETTINGS-051`), Toile (`SETTINGS-052`), Murmure (`SETTINGS-053`) and the shell

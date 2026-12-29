@@ -4,7 +4,7 @@ use ambre_client_core::CellFloat;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Bounded, Px, Size, Surface, Validated};
 
-use super::{Crowding, Drawing, Mark, PLACES_OF_A_PIE, reduce};
+use super::{Blank, Crowding, Drawing, Mark, PLACES_OF_A_PIE, reduce};
 use crate::look::{
     AxisSide, BarGap, ChartKind, ChartLook, ChartText, EmptyCells, SeriesLook, SeriesShape,
     Stacking,
@@ -170,9 +170,34 @@ fn a_pie_leaves_out_what_is_below_zero() {
     for kind in [ChartKind::Pie, ChartKind::Doughnut] {
         let series = [cells(&[3.0, -2.0, 0.0, 1.0]), cells(&[9.0; 4])];
         let drawn = drawing(&look(kind), Across::Labels, &series);
-        assert_eq!(drawn.series.len(), 1);
+        let rings = if kind == ChartKind::Pie { 1 } else { 2 };
+        assert_eq!(drawn.series.len(), rings);
         assert_eq!(ends(&drawn, 0), [(0.0, 0.75), (0.75, 1.0)]);
     }
+}
+
+/// `CHART-040`, `CHART-059`: the rings of a doughnut pool the same places, the
+/// ones of the smallest shares over every ring.
+#[test]
+fn the_rings_pool_the_same_places() {
+    let places = PLACES_OF_A_PIE + 5;
+    let mut first = vec![1.0; places];
+    let mut second = vec![1.0; places];
+    // Small in one ring and large in the other, so it keeps its slice.
+    first[3] = 0.5;
+    second[3] = 50.0;
+    first[7] = 0.1;
+    second[7] = 0.1;
+    let series = [cells(&first), cells(&second)];
+    let drawn = drawing(&look(ChartKind::Doughnut), Across::Labels, &series);
+    let kept = |at| -> Vec<usize> {
+        let kept = marks(&drawn, at);
+        kept.iter().map(|mark| mark.place.to_usize()).collect()
+    };
+    assert_eq!(kept(0), kept(1));
+    assert_eq!(kept(0).len(), PLACES_OF_A_PIE - 1);
+    assert!(kept(0).contains(&3) && !kept(0).contains(&7));
+    assert!(matches!(drawn.crowding, Some(Crowding::Slices { .. })));
 }
 
 /// `CHART-040`: past the bound, the smallest slices are one.
@@ -433,8 +458,10 @@ mod properties {
             let two = two[..one.len()].to_vec();
             let series = [cells(&one), cells(&two)];
             let drawn = drawing(&look, Across::Labels, &series);
-            for (at, series) in drawn.series.iter().enumerate() {
-                let source = if at == 0 { &one } else { &two };
+            // A ring with nothing above zero is not drawn, so the rank would
+            // name the wrong source.
+            for series in &drawn.series {
+                let source = if series.slot == Pos::ZERO { &one } else { &two };
                 for run in &series.runs {
                     for mark in run {
                         let cell = source[mark.place.to_usize()];
@@ -450,5 +477,30 @@ mod properties {
                 }
             }
         }
+    }
+}
+
+/// `CHART-057`: a chart with no mark says which of its values are missing, and
+/// one with a mark says nothing.
+#[test]
+fn a_chart_with_no_mark_says_why() {
+    let texts = [cells(&[f64::INFINITY, f64::INFINITY])];
+    let below = [cells(&[-1.0, 0.0])];
+    let blank = |kind, across, series: &[_]| drawing(&look(kind), across, series).blank();
+    for kind in [ChartKind::Columns, ChartKind::Pie, ChartKind::Scatter] {
+        let why = blank(kind, Across::Labels, &texts);
+        assert_eq!(why, Some(Blank::NoNumber), "{kind:?}");
+    }
+    for kind in [ChartKind::Pie, ChartKind::Doughnut] {
+        let why = blank(kind, Across::Labels, &below);
+        assert_eq!(why, Some(Blank::NothingAboveZero), "{kind:?}");
+    }
+    // The one X stands beside the empty cell.
+    let shared = [Some(figure(1.0)), None];
+    let apart = [cells(&[f64::NAN, 4.0])];
+    let why = blank(ChartKind::Scatter, Across::Numbers(&shared), &apart);
+    assert_eq!(why, Some(Blank::NoPoint));
+    for kind in [ChartKind::Columns, ChartKind::Lines, ChartKind::Area] {
+        assert_eq!(blank(kind, Across::Labels, &below), None, "{kind:?}");
     }
 }

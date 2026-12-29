@@ -36,11 +36,6 @@ fn a_file_past_the_memory_bound_fails_typed() {
 fn a_text_reads_and_writes_back_through_the_module() {
     let (ir, report) = read_bytes(b"# Title\n\nSome **bold**.\n").expect("reads");
     assert!(report.entries().is_empty(), "{report:?}");
-    let (file, _) = write(
-        &ir,
-        MarkdownFlavor::Gfm,
-        &crate::logic::conversion::host_converter(),
-    )
-    .expect("writes");
+    let (file, _) = write(&ir, &crate::logic::conversion::host_converter()).expect("writes");
     assert_eq!(file.as_bytes(), b"# Title\n\nSome **bold**.\n");
 }

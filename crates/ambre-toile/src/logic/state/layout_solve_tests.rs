@@ -7,7 +7,7 @@ use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::logic::state::ToileState;
 use crate::message::{
     Align, AlignOp, AutoLayout, BoolOp, CrossAlign, Direction, LockState, Padding, PlaceField,
-    Sizing, Sources,
+    Sizing,
 };
 
 /// A row with a padding of 10 and a gap of 5.
@@ -330,7 +330,6 @@ fn a_combination_inside_a_card_lands_where_the_shapes_are() {
     let made = born(&st.handle_command(ToileCommand::BooleanOp {
         op: BoolOp::Union,
         ids: vec![a, b],
-        sources: Sources::Consume,
         correlate: None,
     }));
     assert_eq!(at(&st, &made), (10.0, 10.0, 40.0, 20.0));
