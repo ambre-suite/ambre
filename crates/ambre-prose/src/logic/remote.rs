@@ -22,22 +22,63 @@ impl ProseState {
         &mut self,
         payload: &ambre_core::Payload<ambre_core::DeltaBytes>,
     ) -> Vec<ProseEvent> {
-        self.import_remote(ambre_core::LoroPayloadRef::Delta(payload))
+        self.import_remote(ambre_core::LoroPayloadRef::Delta(payload), None)
     }
 
-    /// Apply a snapshot whose contents are trusted the way a remote delta is
-    /// applied: [`apply_remote`](Self::apply_remote) and this share one path.
+    /// A snapshot the relay serves, merged once the schema gate passed it
+    /// (`SCHEMA-006`). A newer document is refused, an older one is migrated,
+    /// and a refusal leaves this one as it was (`SCHEMA-012`).
+    ///
+    /// # Errors
+    /// Every refusal of the schema gate.
+    pub fn apply_served_snapshot(
+        &mut self,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> Result<Vec<ProseEvent>, SchemaError> {
+        let payload = schema::gate(payload)?;
+        // Every build of one version writes the same paragraph on opening, and
+        // a document of an older one brings its own beside it.
+        let grown = self.grown_beside(&payload);
+        Ok(self.import_remote(ambre_core::LoroPayloadRef::Snapshot(&payload), grown))
+    }
+
+    /// The paragraph this build grew on opening, when it is still empty, still
+    /// the only root, and `payload` does not carry it.
+    fn grown_beside(
+        &self,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> Option<loro::TreeID> {
+        let carried = LoroDoc::decode_import_blob_meta(payload.as_bytes(), false)
+            .map(|meta| meta.partial_end_vv)
+            .unwrap_or_default();
+        let tree = document::blocks(&self.doc);
+        let roots = document::roots(&tree);
+        let [root] = roots[..] else {
+            return None;
+        };
+        (document::grown_empty_roots(&self.doc, &tree) == roots && !carried.includes_id(root.id()))
+            .then_some(root)
+    }
+
+    /// Merge a snapshot of this build the way [`apply_remote`](Self::apply_remote)
+    /// merges a delta. It runs no schema gate: a snapshot of the relay goes
+    /// through [`apply_served_snapshot`](Self::apply_served_snapshot).
     pub fn apply_remote_snapshot(
         &mut self,
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
     ) -> Vec<ProseEvent> {
-        self.import_remote(ambre_core::LoroPayloadRef::Snapshot(payload))
+        self.import_remote(ambre_core::LoroPayloadRef::Snapshot(payload), None)
     }
 
     /// The path [`apply_remote`](Self::apply_remote) and
     /// [`apply_remote_snapshot`](Self::apply_remote_snapshot) share: the CRDT
-    /// engine imports a delta and a snapshot alike.
-    fn import_remote(&mut self, payload: ambre_core::LoroPayloadRef<'_>) -> Vec<ProseEvent> {
+    /// engine imports a delta and a snapshot alike. `grown` is a paragraph the
+    /// payload replaces.
+    fn import_remote(
+        &mut self,
+        payload: ambre_core::LoroPayloadRef<'_>,
+        grown: Option<loro::TreeID>,
+    ) -> Vec<ProseEvent> {
         let known = self.doc.oplog_vv();
         let before = self.doc.state_frontiers();
         if let Err(e) = self.doc.import(payload.as_bytes()) {
@@ -51,6 +92,16 @@ impl ProseState {
             return Vec::new();
         }
         self.absorb_imported();
+        // Past the export cursor, so the write travels: a later edit of this
+        // session depends on it.
+        if let Some(root) = grown {
+            if let Err(e) = document::blocks(&self.doc).delete(root) {
+                tracing::warn!("Prose: the scaffolding paragraph could not be dropped: {e:?}");
+            }
+            self.doc.commit_with(
+                loro::CommitOptions::new().origin(ambre_core::crdt::CommitOrigin::Load.as_str()),
+            );
+        }
         let mut events = vec![ProseEvent::DocUpdated {
             payload: payload.to_payload(),
         }];
@@ -193,15 +244,8 @@ impl ProseState {
         // merges rather than overwrites and losing a local edit is the worse
         // answer. A paragraph the payload carries is not this peer's: it is
         // the shared scaffolding, the author's own (`PROSE-129`).
-        let carried = LoroDoc::decode_import_blob_meta(payload.as_bytes(), false)
-            .map(|meta| meta.partial_end_vv)
-            .unwrap_or_default();
-        let tree = document::blocks(&self.doc);
-        let roots = document::roots(&tree);
-        if let [root] = roots[..]
-            && document::grown_empty_roots(&self.doc, &tree) == roots
-            && !carried.includes_id(root.id())
-            && let Err(e) = tree.delete(root)
+        if let Some(root) = self.grown_beside(&payload)
+            && let Err(e) = document::blocks(&self.doc).delete(root)
         {
             tracing::warn!("Prose: the scaffolding paragraph could not be dropped: {e:?}");
         }

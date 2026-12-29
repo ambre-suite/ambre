@@ -85,6 +85,8 @@ mod snapshot_check;
 /// The host tests of Murmure's spaces, driven through the dispatch.
 #[cfg(test)]
 mod spaces;
+/// Whether this build reads an open document (`RESID-053`).
+mod standing;
 /// The Logic thread's state and what one pass owes each document.
 mod state;
 /// What the local store holds, and which copies leave it (`RESID-002`).
@@ -134,6 +136,7 @@ use live_doc::{
     DELTAS_PER_SNAPSHOT, HeldReady, HeldRestore, LiveDoc, LoggedDeltas, Readiness, Restore,
 };
 pub use persist_write::{PersistWrite, SealedWrite};
+use standing::{Edits, Standing};
 use state::{AnswerFor, Creation, LogicState, PendingSeal, SendClock};
 #[cfg(test)]
 use test_support::{
@@ -155,3 +158,8 @@ mod authorship_tests;
 #[cfg(test)]
 #[path = "rebuilt_tests.rs"]
 mod rebuilt_tests;
+
+/// The tests of a document this build cannot read.
+#[cfg(test)]
+#[path = "standing_tests.rs"]
+mod standing_tests;

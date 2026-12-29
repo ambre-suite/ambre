@@ -50,7 +50,8 @@ prefix is `RESID`, and it belongs to this document alone.
 |---|---|---|---|---|---|---|
 | `RESID-010` | `POST` | A reopened document MUST start from its local snapshot and replay only the deltas after it. | this spec section 3; `ambre-spec-sequencer.md` | `ambre_logic::residency::tests::a_reopen_starts_from_the_local_copy` -- Sync opens only once the local copy landed, and the ledger resumes at the horizon; `ambre_sync::light::tests::a_reopen_resumes_after_the_horizon_it_holds` -- the open skips a relay snapshot that folds in nothing past the horizon | none | verified |
 | `RESID-011` | `POST` | A reopened document MUST replace the counters its summaries produced with the counts it holds. | this spec section 3 | `ambre_logic::residency::tests::a_reopen_starts_from_the_local_copy` -- the reopen sends the badge back to empty counters | none | verified |
-| `RESID-012` | `FAIL` | Given a local snapshot that fails to open, the client MUST fetch the document from the relay. | this spec section 3; `SYNC-012` | `ambre_logic::residency::tests::a_reopen_with_no_usable_copy_fetches_from_the_relay` -- a missing copy and a refused one each drop the light subscription before the open | none | verified |
+| `RESID-012` | `FAIL` | Given a local snapshot that fails to open, the client MUST fetch the document from the relay. | this spec section 3; `SYNC-012` | `ambre_logic::residency::tests::a_reopen_with_no_usable_copy_fetches_from_the_relay` -- a missing copy and a refused one each drop the light subscription before the open; `ambre_logic::standing_tests::a_refused_copy_gives_way_to_what_the_relay_serves` -- a boot copy, and a relay that serves a snapshot or deltas alone | none | verified |
+| `RESID-053` | `FAIL` | Given a document this build cannot read, the client MUST take no edit of it, send nothing of it and leave the local copy as it was. | this spec section 3; `SCHEMA-008`; `SCHEMA-012`; `AUTHOR-025` | `ambre_logic::standing_tests::a_newer_document_the_relay_serves_is_refused_in_every_application` -- no edit, no snapshot, no verdict and no save leaves it, up to its close; `ambre_logic::standing_tests::bytes_no_engine_reads_from_the_relay_seal_the_document`; `ambre_logic::standing_tests::a_document_of_foreign_deltas_alone_is_sealed`; `ambre_logic::standing_tests::a_newer_copy_the_relay_knows_nothing_of_is_kept`; `ambre_logic::standing_tests::a_peer_that_moves_to_a_newer_version_seals_the_older_one` -- the edits made before stay on the device; `ambre_logic::standing_tests::a_refused_copy_gives_way_to_what_the_relay_serves`; `ambre_logic::standing_tests::a_sealed_document_reopens_once_it_can_be_read`; `ambre_logic::duplicate::tests::a_source_this_build_cannot_read_makes_no_copy` | none | verified |
 | `RESID-013` | `FRAME` | Reopening a document MUST NOT move its read cursor. | this spec section 3 | `ambre_logic::channels::tests::reopening_a_channel_leaves_its_read_cursor_where_it_was` -- a closed channel reopens with the cursors it had, and nothing marks it read | none | verified |
 
 ### 1.4 Count activity in the background
@@ -120,7 +121,7 @@ An owner may delete a document that this device shows, holds or edited while off
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 52 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 53 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
@@ -222,6 +223,17 @@ else, so it is never evicted (`RESID-019`).
 counters with the counts it holds (`RESID-010`, `RESID-011`). Sync skips the relay's snapshot when
 it folds in nothing past the horizon. A copy that is missing or refused drops the light
 subscription, and the open fetches the whole document (`RESID-012`).
+
+**A document this build cannot read** is sealed (`RESID-053`). What memory holds is then a blank page
+or an older state, and not the document. An edit, a snapshot or a save would replace the good one
+with it.
+
+* A snapshot of the relay the schema gate refuses seals the document.
+* A refused local copy waits for the relay. It seals the document when the relay brings nothing to
+  show.
+* So does a replay whose every delta waits on another build (`AUTHOR-025`).
+* The page hears of a role that only reads. What the user wrote before stays on the device.
+* A close keeps no horizon. The reopen reads the local copy, then the relay from its first delta.
 
 **A boot copy that lands late** is older than the one the close wrote, so it never brings the
 document back. It may hold a change never sent, so it joins the newer copy (`RESID-052`).

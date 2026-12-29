@@ -431,6 +431,11 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
+        if doc.standing != Standing::Readable {
+            // Nothing leaves a document this build cannot read (`RESID-053`).
+            doc.window.flush();
+            return;
+        }
         let leaving = match end {
             WindowEnd::Due(now) => doc.window.offer(now, sends),
             WindowEnd::Flush => {
@@ -485,6 +490,11 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
+        // The state is not the document, so the copy of the device stays
+        // (`RESID-053`).
+        if doc.standing != Standing::Readable {
+            return;
+        }
         let logged = doc
             .logged
             .map(|n| n.plus(Count::<LoggedDeltas>::of(owed.deltas.len())));
