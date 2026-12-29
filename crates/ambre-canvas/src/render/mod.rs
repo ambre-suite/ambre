@@ -45,6 +45,8 @@ mod mipmap;
 mod pipelines;
 /// The renderer: its state, the batches it pushes and the dirty-rect flush.
 mod renderer;
+/// The strata of a layer: what covers the letters drawn before it.
+mod strata;
 /// The trim of a glyph or a picture to the clip.
 mod trim;
 /// The vertex layouts, the quad counts and the runs of a picture or a video.
@@ -62,7 +64,7 @@ pub use renderer::{ContentRepaint, LayerRepaint, QuadRenderer, VideosDrawn};
 pub use surface::WgpuSurface;
 
 use ambre_core::VideoSlots;
-use ambre_core::index::{Len, Pos, Span};
+use ambre_core::index::{Pos, Span};
 use ambre_draw::ImageKey;
 
 pub use batches::Layer;

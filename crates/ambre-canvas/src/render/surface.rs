@@ -581,6 +581,10 @@ impl DrawSurface for WgpuSurface<'_> {
         self.clip_stack.pop();
     }
 
+    fn raise(&mut self) {
+        self.renderer.raise();
+    }
+
     fn push_transform(&mut self, transform: Affine) {
         // Compose onto the current transform so nested pushes accumulate
         // (for example a Toile pan/zoom outer transform with a per-shape inner one).

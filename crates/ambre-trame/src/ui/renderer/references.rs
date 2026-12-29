@@ -1,5 +1,6 @@
 //! The frames of the cells an open formula reads (`TRAME-UI-366`).
 
+use super::covered::Covers;
 use super::*;
 
 /// The side of the grip on the corner of a frame, before the zoom.
@@ -15,6 +16,7 @@ pub(crate) fn draw_references<S: DrawSurface>(
     inks: &ambre_canvas::theme::ChromePalette,
 ) {
     let refs = &state.formula_refs;
+    let covers = Covers::of(state);
     for (nth, found) in refs.iter().enumerate() {
         // Two that name the same cells share one frame, and one tint.
         if refs
@@ -28,8 +30,10 @@ pub(crate) fn draw_references<S: DrawSurface>(
             continue;
         };
         let ink = found.ink.on_canvas(inks);
-        surface.fill_rect(rect, ink.with_alpha(0.13));
-        surface.stroke_rect(rect, ink, Px::<Surface>::new(2.0));
+        covers.show(surface, rect.inflate(1.0, 1.0), |surface| {
+            surface.fill_rect(rect, ink.with_alpha(0.13));
+            surface.stroke_rect(rect, ink, Px::<Surface>::new(2.0));
+        });
         // The grip shows with the last cell alone: a frame cut by the edge
         // has no corner to hold.
         if state.cell_pixel_rect(found.cells.bottom_right).is_some() {
@@ -40,8 +44,10 @@ pub(crate) fn draw_references<S: DrawSurface>(
                 rect.x1 + half,
                 rect.y1 + half,
             );
-            surface.fill_rect(grip, ink);
-            surface.stroke_rect(grip, palette.content_bg, Px::<Surface>::new(1.0));
+            covers.show(surface, grip.inflate(1.0, 1.0), |surface| {
+                surface.fill_rect(grip, ink);
+                surface.stroke_rect(grip, palette.content_bg, Px::<Surface>::new(1.0));
+            });
         }
     }
 }

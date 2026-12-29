@@ -108,6 +108,8 @@ pub enum DrawOp {
         transform: Affine,
     },
     PopTransform,
+    /// What follows covers what came before, its letters included.
+    Raise,
 }
 
 /// Solid colour behind a `Brush`, or `None` for gradient/image brushes (which
@@ -274,6 +276,10 @@ impl DrawSurface for RecordingSurface {
             size: image.size,
             dest,
         });
+    }
+
+    fn raise(&mut self) {
+        self.ops.push(DrawOp::Raise);
     }
 
     fn push_transform(&mut self, transform: Affine) {
