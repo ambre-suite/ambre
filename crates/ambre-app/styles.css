@@ -4607,29 +4607,27 @@ button.ambre-code-name:focus-visible {
    never from the box: the box moves along the bar, and a list anchored on it
    crossed the left edge of the window at 1440 px. The bar wraps on a phone:
    wider than the window, it let the open field scroll the page sideways. */
-.ambre-commandbar:has(.murmure-search, .murmure-invite-link) {
+.ambre-commandbar:has(.murmure-search) {
     position: relative;
     flex-wrap: wrap;
 }
 
-/* The link of the last invite (`SYNC-245`), a card under the bar of the
-   channel, as the results of the search are. */
+/* The link of the last invite (`SYNC-245`), on a line of its own under the
+   controls of the channel. It pushes the list down, so it covers no message
+   and no list the bar opens. */
+.ambre-commandbar:has(.murmure-invite-link) {
+    flex-wrap: wrap;
+}
+
 .murmure-invite-link {
-    position: absolute;
-    top: 100%;
-    right: var(--space-2);
-    z-index: 20;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
     box-sizing: border-box;
-    width: min(28rem, calc(100% - 2 * var(--space-2)));
-    padding: var(--space-6);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    box-shadow: var(--shadow-mid);
+    min-width: 0;
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--border);
     color: var(--text);
     font-size: var(--font-small);
 }
@@ -4654,6 +4652,7 @@ button.ambre-code-name:focus-visible {
     font: inherit;
 }
 
+    flex: 1 1 100%;
 .ambre-share-link-outcome {
     flex: 1 1 0;
     color: var(--text-dim);

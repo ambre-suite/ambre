@@ -138,6 +138,12 @@ async fn a_copied_link_opens_its_channel_for_its_members_alone() {
     wait_page(&bob_page, "You have not joined #random").await;
     tap(&bob_page, ".murmure-link-join").await;
     wait_channel(&bob_page, "random").await;
+    // The offer covers the list until the relay takes the join.
+    let gone = "return !document.querySelector('.murmure-link-page');";
+    bob_page
+        .browser
+        .wait_for("the offer gone", gone, STEP)
+        .await;
     read_latest(&bob_page, CHANNEL, "Join us").await;
 
     create_private(&ada_page, "budget").await;

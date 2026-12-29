@@ -6240,10 +6240,11 @@ async fn a_refused_pin_says_why() {
     host.remove();
 }
 
-/// The link of the last invite is a card under the bar, on a desktop and on a
-/// phone. It takes no room from the controls of the channel.
+/// The link of the last invite takes a line under the controls of the channel, on
+/// a desktop and on a phone. It pushes the list down, so it covers no message,
+/// and it lets the list of the members to invite show whole.
 #[wasm_bindgen_test]
-async fn the_invite_link_floats_under_the_bar_of_the_channel() {
+async fn the_invite_link_takes_a_line_under_the_controls() {
     let acme = Acme::new();
     for width in [1280, 390] {
         let frame = acme.frame_at(width).await;
@@ -6264,6 +6265,20 @@ async fn the_invite_link_floats_under_the_bar_of_the_channel() {
         assert!(card.top() >= edge(header).bottom() - 1.0, "at {width}");
         assert!(card.left() >= 0.0 && card.right() <= f64::from(width));
         frame.click(".murmure-invite-link-close").await;
+        assert!(edge(".ambre-content").top() >= card.bottom(), "at {width}");
+        frame.relay.pane.set(MurmurePane::channel(acme.board));
+        leptos::task::tick().await;
+        leptos::task::tick().await;
+        frame.click(".murmure-invite-toggle").await;
+        let picker = edge(".murmure-invite-picker");
+        let (x, y) = (picker.left() + 8.0, picker.bottom() - 4.0);
+        let page = frame.frame.content_document().unwrap();
+        let over = page.element_from_point(x as f32, y as f32);
+        assert!(
+            over.is_some_and(|el| el.closest(".murmure-invite-picker").unwrap().is_some()),
+            "nothing covers the list, at {width}"
+        );
+        frame.click(".murmure-invite-toggle").await;
         assert!(frame.query(".murmure-invite-link").is_none());
     }
 }
