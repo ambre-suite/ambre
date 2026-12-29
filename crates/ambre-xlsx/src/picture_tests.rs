@@ -194,7 +194,7 @@ fn a_cropped_picture_shows_whole_and_is_named() {
 }
 
 /// A picture whose file is outside of the workbook, or is none Ambre stores,
-/// costs itself: the book the sheet takes holds none, and the report says so.
+/// costs itself. The book the sheet takes holds none, and the report says so.
 #[test]
 fn a_picture_that_does_not_come_in_is_named() {
     for file in [None, Some(&b"GIF89a"[..]), Some(b""), Some(b"\x89PN")] {

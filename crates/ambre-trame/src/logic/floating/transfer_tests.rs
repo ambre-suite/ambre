@@ -117,7 +117,7 @@ fn described(state: &mut TrameState, words: &str) {
     state.handle_command(TrameCommand::Floating { sheet_id, write });
 }
 
-/// `TRAME-IO-133`, `TRAME-IO-135`: each picture leaves in both files, and comes
+/// `TRAME-IO-135`, `TRAME-IO-137`: each picture leaves in both files, and comes
 /// back on its cells with its size, its words and its file.
 #[test]
 fn a_picture_comes_back_from_a_workbook_file() {
@@ -145,7 +145,7 @@ fn a_picture_comes_back_from_a_workbook_file() {
     }
 }
 
-/// `TRAME-IO-133`: the cells leave as the command found them, whatever the user
+/// `TRAME-IO-139`: the cells leave as the command found them, whatever the user
 /// edits while the files come. A file is asked once, however many pictures show
 /// it.
 #[test]
@@ -171,7 +171,7 @@ fn an_export_waits_for_its_pictures_and_keeps_its_cells() {
     assert_eq!(cells[0].content, ambre_xlsx::model::Content::Value(before));
 }
 
-/// `TRAME-IO-134`: a picture whose file does not come costs itself in each of
+/// `TRAME-IO-136`: a picture whose file does not come costs itself in each of
 /// the three files, and the report counts it.
 #[test]
 fn a_picture_whose_file_is_gone_is_counted() {
@@ -190,7 +190,7 @@ fn a_picture_whose_file_is_gone_is_counted() {
     assert_eq!(dropped, 1);
 }
 
-/// `TRAME-IO-134`: the files one export holds stay under their bound.
+/// `TRAME-IO-136`: the files one export holds stay under their bound.
 #[test]
 fn an_export_holds_its_files_under_a_bound() {
     let mut state = TrameState::with_peer(PeerId::new(1));
@@ -209,7 +209,7 @@ fn an_export_holds_its_files_under_a_bound() {
     assert_eq!(pictures(&report, Outcome::Dropped), 1);
 }
 
-/// `TRAME-IO-135`: nothing is written before each file is stored. The import is
+/// `TRAME-IO-137`: nothing is written before each file is stored. The import is
 /// then one step, and one file that was not stored costs its picture.
 #[test]
 fn an_import_lands_whole_once_its_pictures_are_stored() {
@@ -293,7 +293,7 @@ fn images(page: &[DrawOp]) -> usize {
     page.iter().filter(drawn).count()
 }
 
-/// `TRAME-IO-136`: a page draws the stored file of each picture, over its
+/// `TRAME-IO-138`: a page draws the stored file of each picture, over its
 /// cells. A sheet with no text prints for its picture alone.
 #[test]
 fn a_page_draws_the_file_of_a_picture() {
@@ -309,7 +309,7 @@ fn a_page_draws_the_file_of_a_picture() {
     assert_eq!((images(&pages[0]), dropped), (2, 0));
 }
 
-/// `TRAME-IO-136`: the export keeps its sheet when the user opens another one
+/// `TRAME-IO-140`: the export keeps its sheet when the user opens another one
 /// before the files came, and the view keeps the other. A sheet deleted since
 /// answers that there is nothing to print.
 #[test]

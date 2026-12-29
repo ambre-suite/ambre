@@ -14,7 +14,15 @@ pub const PICTURE: StaticKey<PanelSections> = StaticKey::new("trame.picture");
 /// The words a screen reader says of a picture.
 pub const PICTURE_DESCRIPTION: StaticKey<Properties> = StaticKey::new("trame.picture.description");
 
-/// The commands of the picture under the pointer, and the icons of its panel.
+/// The commands of the menu of the picture under the pointer.
+pub const PICTURE_MENU: &[StaticKey<Commands>] = &[
+    DUPLICATE_PICTURE,
+    PICTURE_FRONT,
+    PICTURE_BACK,
+    DELETE_PICTURE,
+];
+
+/// The commands the panel shows as icons over a selected picture.
 pub const PICTURE_ACTS: &[StaticKey<Commands>] = &[
     DUPLICATE_PICTURE,
     PICTURE_FRONT,

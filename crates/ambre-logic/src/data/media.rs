@@ -127,8 +127,7 @@ impl LogicState {
     }
 
     /// Land what a workbook still runs before the answer of the request `id`
-    /// writes it: a replay, an import or the pages of a PDF, as before any
-    /// import.
+    /// writes it. That is a replay, an import or the pages of a PDF.
     pub(crate) fn settle_before_media(&mut self, document_id: Id<Document>, id: Seq<Request>) {
         let state = self.docs.get(&document_id).map(|d| &d.state);
         if matches!(state, Some(DocState::Trame(state)) if state.media_lands(id)) {

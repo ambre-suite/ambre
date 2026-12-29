@@ -131,6 +131,7 @@ crates/ambre-trame/src/chrome/names_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/number_pattern_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/protection_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/views_panel.rs	button	Context panel
+crates/ambre-trame/src/chrome/picture_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/pivot_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/popovers/filter.rs	button	Filter window
 crates/ambre-trame/src/chrome/range_bar.rs	button	Range bar
@@ -215,11 +216,16 @@ in ContextMenu	menu	Cell menu
 in ContextMenu	menu	Chart menu
 in ContextMenu	menu	Column menu
 in ContextMenu	menu	Corner menu
+in ContextMenu	menu	Picture menu
 in ContextMenu	menu	Row menu
 in StatusBar	menu	Zoom menu
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_ACTS	button	Context panel
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_BAR	button	Chart bar
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_COMMANDS	nothing	the commands the view runs on a chart
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_MENU	menu	Chart menu
+crates/ambre-trame/src/ui/picture_panel.rs#PICTURE_ACTS	button	Context panel
+crates/ambre-trame/src/ui/picture_panel.rs#PICTURE_BAR	button	Picture bar
+crates/ambre-trame/src/ui/picture_panel.rs#PICTURE_MENU	menu	Picture menu
+crates/ambre-app/src/shell/trame_file_drop.rs	nothing	the command a dropped file runs
 crates/ambre-trame/src/chrome/chart_bar.rs	button	Chart bar
 crates/ambre-trame/src/ui/why_off.rs#why_off	nothing	why a command cannot run

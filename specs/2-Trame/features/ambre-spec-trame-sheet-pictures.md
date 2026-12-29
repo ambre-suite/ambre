@@ -19,7 +19,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-404` | `OBS` | A picture MUST leave the device without the metadata of its file. | this spec section 3; `ZK-001` | `ambre_trame::logic::floating::media::tests::a_stored_picture_loses_its_metadata` | none | verified |
+| `TRAME-UI-404` | `OBS` | A picture MUST leave the device without the metadata of its file. | this spec section 3; `ZK-001` | `ambre_trame::logic::floating::media::tests::a_stored_picture_loses_its_metadata`; `ambre_trame::logic::floating::transfer::tests::an_imported_picture_loses_its_metadata` | none | verified |
 | `TRAME-UI-407` | `OBS` | A copy of a workbook MUST name each picture by the address the key of the copy made. | this spec section 3; `DUP-008` | `ambre_trame::logic::duplicate::tests::a_copy_names_its_own_picture_files` | none | verified |
 | `TRAME-UI-408` | `OBS` | The grid MUST draw a picture once its file came, and a box in its place until then. | this spec section 3 | `ambre_trame::logic::floating::media::tests::a_picture_in_view_is_fetched_once`; `ambre_trame::logic::floating::media::tests::a_picture_that_failed_is_asked_again_when_it_may_come`; `ambre_trame::ui::view::view_tests::floating::pictures::the_view_asks_for_the_pictures_it_shows`; `ambre_trame::ui::view::view_tests::floating::pictures::a_picture_draws_its_samples_or_says_it_has_none` | none | verified |
 
@@ -52,6 +52,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
+| exports a sheet with a picture to Excel | opens the file in Ambre | the file under a new address, sealed for Bob's workbook | the same picture on the same cell | `logic::floating::transfer::tests` |
 | drops a picture on C4 | inserts a row above it | the corner on its cell, one line lower | the picture on C5 | `logic::floating::convergence_tests` |
 | inserts a picture | looks at the sheet | nothing, until the file is stored | the picture on both screens at once | `logic::floating::media::tests` |
 
@@ -68,6 +69,9 @@ and follows each edit of the lines meanwhile (`TRAME-UI-405`).
 
 **The view asks for what it shows.** The Logic thread fetches each file once, and the converter
 thread decodes it. The cache lets go of the pictures out of view.
+
+**Files.** Excel, OpenDocument and PDF carry a picture (`TRAME-IO-135`, `TRAME-IO-137`,
+`TRAME-IO-138`).
 
 **Code:** `ambre_trame::logic::floating::media`, `ambre_convert::picture` for the shared rules, and
 `ambre_trame::ui::view::pictures`.
@@ -89,7 +93,7 @@ thread decodes it. The cache lets go of the pictures out of view.
 
 **A new picture** takes its own size, or the largest one of its shape inside 480 pixels.
 
-**Text beside a picture goes to the cells.** A copy of cells often holds a picture of them too.
+**Text beside a picture goes to the cells**: a copy of cells often holds their picture.
 
 ---
 
@@ -105,5 +109,3 @@ thread decodes it. The cache lets go of the pictures out of view.
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **A picture inside a cell.** V1, ruled by the owner on 2026-12-28.
-* **Files.** An export to Excel, OpenDocument or PDF leaves a picture out and says so
-  (`ambre-spec-trame-import-export.md`).

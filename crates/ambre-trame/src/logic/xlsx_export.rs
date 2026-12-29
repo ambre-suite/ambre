@@ -77,8 +77,9 @@ struct ExportSheet<'a, 'l> {
 
 impl TrameState {
     /// Owe the converter thread the write of the workbook in `file`, once the
-    /// files of its pictures came. The walk of the workbook runs now. Every
-    /// sheet leaves, hidden ones hidden. Each formula leaves in its display
+    /// files of its pictures came. The walk of the workbook runs now.
+    ///
+    /// Every sheet leaves, hidden ones hidden. Each formula leaves in its display
     /// form: each reference at its position, each sheet by its name
     /// (`TRAME-IO-017`, `TRAME-IO-048`). A reference to a deleted line or
     /// sheet leaves as `#REF!` (`TRAME-IO-018`). The export writes nothing

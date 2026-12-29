@@ -189,7 +189,7 @@ pub fn context_layout(
         CtxScope::Picture => {
             group(&mut rows, &[CUT, COPY, PASTE]);
             rows.push(MenuRow::Separator);
-            group(&mut rows, super::picture_panel::PICTURE_ACTS);
+            group(&mut rows, super::picture_panel::PICTURE_MENU);
         }
         CtxScope::Corner => {
             // The corner selects the whole sheet: only whole-sheet ops apply.
