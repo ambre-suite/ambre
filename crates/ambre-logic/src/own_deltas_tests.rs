@@ -1,5 +1,5 @@
-//! What a reopened document sends, and who can read it (`AUTHOR-057`,
-//! `TOILE-245`). Each test runs in Prose, Trame and Toile alike.
+//! What a reopened document sends, and who can read it (`AUTHOR-057`).
+//! Each test runs in Prose, Trame and Toile alike.
 
 use super::*;
 use crate::standing_tests::{APPS, Rig, author, edit_of};
