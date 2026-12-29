@@ -1916,6 +1916,7 @@ ambre-murmure | src/ui/view/page_reads.rs | crate::ui::view::page_reads | PageRe
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | AT_FRACTION | const | f32	math	a scalar multiplier: a ratio, where in the viewport a named message rests, a fraction of the list height
 ambre-murmure | src/ui/view/input.rs | crate::ui::view::input | MurmureView::clipboard() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::close_thread() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::keeps_place() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::copy() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::drags_text() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::finger_down() | ret | bool	generic	state flag/predicate

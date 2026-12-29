@@ -2196,6 +2196,38 @@ fn the_menu_key_acts_on_the_focused_message_after_the_list_shifts() {
     assert_eq!(target.message, rows[2].id);
 }
 
+/// `MURMURE-988`: the user reads older messages. The members, the pins and a
+/// thread open, and close: the list stays on the row it showed.
+#[test]
+fn a_panel_beside_the_channel_leaves_its_list_where_it_was() {
+    let mut page = page();
+    let channel = Id::<Channel>::mint();
+    let messages = segment(&page, channel, 1_000, 200);
+    page.pane.set(MurmurePane::channel(channel));
+    assert!(frame(&mut page.view));
+    wheel(&mut page, -900.0, 0, Instant::<PageLoad>::new(10.0));
+    frame(&mut page.view);
+    let read = page.view.resting_on();
+    assert!(read.is_some(), "older messages show");
+    let root = MessageRef {
+        segment: Id::<Segment>::mint(),
+        message: messages.first().expect("a message").id,
+    };
+    for pane in [
+        MurmurePane::Members { channel },
+        MurmurePane::Pins { channel },
+        MurmurePane::channel(channel),
+        MurmurePane::Thread { channel, root },
+    ] {
+        page.pane.set(pane);
+        frame(&mut page.view);
+        assert_eq!(page.view.resting_on(), read, "{pane:?}");
+    }
+    page.pane.set(MurmurePane::channel(Id::<Channel>::mint()));
+    frame(&mut page.view);
+    assert_eq!(page.view.resting_on(), None, "another channel");
+}
+
 /// The pane that names a message rests the list on it, a quarter down,
 /// once the message is in the list (`MURMURE-150`).
 #[test]

@@ -560,6 +560,23 @@ impl MurmureView {
         self.jump.is_some_and(|rect| rect.contains(at))
     }
 
+    /// Whether the list of the channel stays where the user reads it. A thread,
+    /// the members and the pins open beside the channel, or over it. Neither
+    /// opening one nor closing it moves the list (`MURMURE-988`). A way back
+    /// that names a message brings the list to it.
+    pub(super) fn keeps_place(&self, before: MurmurePane, now: MurmurePane) -> bool {
+        let beside = |pane| {
+            matches!(
+                pane,
+                MurmurePane::Thread { .. } | MurmurePane::Members { .. } | MurmurePane::Pins { .. }
+            )
+        };
+        self.region == Region::Channel
+            && before.shown_channel() == now.shown_channel()
+            && (beside(now)
+                || (beside(before) && matches!(now, MurmurePane::Channel { at: None, .. })))
+    }
+
     /// Rest the list where the pane shows it: at the message it names, a
     /// quarter down, or on the latest row (`MURMURE-150`).
     pub(super) fn rest_on(&mut self, pane: MurmurePane) {

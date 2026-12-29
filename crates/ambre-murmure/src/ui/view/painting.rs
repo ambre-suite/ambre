@@ -29,7 +29,7 @@ impl MurmureView {
         }
         let shown = ((self.reads.pane)(), self.lists.borrow().revision);
         let moved = shown.0 != self.painted.0;
-        if moved {
+        if moved && !self.keeps_place(self.painted.0, shown.0) {
             // Another list looks for the message of the link again.
             self.linked = None;
             self.rest_on(shown.0);
