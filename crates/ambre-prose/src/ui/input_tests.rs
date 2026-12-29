@@ -2337,11 +2337,10 @@ fn a_mixed_control_applies_its_mark_to_the_whole_selection() {
     let sent = rig.format(crate::ui::commands::BOLD);
     assert_eq!(
         sent,
-        Some(ProseCommand::FormatSelection {
+        Some(ProseCommand::ToggleSelectionMark {
             anchor: (first, Pos::<DocChar>::ZERO),
             focus: (second, Pos::<DocChar>::new(6)),
             key: "b".into(),
-            action: crate::message::MarkAction::Apply,
         })
     );
     assert!(rig.all_marked(first, "b") && rig.all_marked(second, "b"));
@@ -2350,10 +2349,7 @@ fn a_mixed_control_applies_its_mark_to_the_whole_selection() {
     let sent = rig.format(crate::ui::commands::BOLD);
     assert!(matches!(
         sent,
-        Some(ProseCommand::FormatSelection {
-            action: crate::message::MarkAction::Remove,
-            ..
-        })
+        Some(ProseCommand::ToggleSelectionMark { .. })
     ));
     rig.read_marks();
     assert_eq!(rig.ui.toolbar().active.map(|m| m.bold), Some(TriState::Off));

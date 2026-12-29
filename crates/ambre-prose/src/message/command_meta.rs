@@ -216,12 +216,9 @@ impl fmt::Debug for ProseCommand {
                 .field("payload", payload)
                 .field("held", held)
                 .finish(),
-            Self::FormatSelection {
-                anchor,
-                focus,
-                key,
-                action,
-            } => fields!("FormatSelection", anchor, focus, key, action),
+            Self::ToggleSelectionMark { anchor, focus, key } => {
+                fields!("ToggleSelectionMark", anchor, focus, key)
+            }
             Self::SetHeaderEnabled { shown } => fields!("SetHeaderEnabled", shown),
             Self::SetFooterEnabled { shown } => fields!("SetFooterEnabled", shown),
             Self::SetDifferentFirstPage { first_page } => {
@@ -422,7 +419,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::CopyRange { .. }
             | Self::CopyPicture(..)
             | Self::Paste { .. }
-            | Self::FormatSelection { .. }
+            | Self::ToggleSelectionMark { .. }
             | Self::SetHeaderEnabled { .. }
             | Self::SetFooterEnabled { .. }
             | Self::SetDifferentFirstPage { .. }
@@ -599,7 +596,7 @@ impl ProseCommand {
             Self::ShowBlock { .. } => "showing the block",
             Self::FlowWidth { .. } => "reflowing the view",
             Self::ReadMarks { .. } => "reading the styles",
-            Self::FormatSelection { .. } => "formatting the selection",
+            Self::ToggleSelectionMark { .. } => "formatting the selection",
             Self::SetHeaderEnabled { .. } => "showing or hiding the header",
             Self::SetFooterEnabled { .. } => "showing or hiding the footer",
             Self::SetDifferentFirstPage { .. } => "changing the first page's bands",

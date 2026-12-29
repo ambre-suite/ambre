@@ -61,11 +61,10 @@ fn clearing_a_selection_over_two_blocks_is_one_undo_item() {
         crate::logic::document::mark::MarkRoot::Bold,
         crate::logic::document::mark::MarkRoot::Italic,
     ] {
-        state.handle_command(ProseCommand::FormatSelection {
+        state.handle_command(ProseCommand::ToggleSelectionMark {
             anchor,
             focus,
             key: key.key(),
-            action: crate::message::MarkAction::Apply,
         });
     }
     let out = state.handle_command(ProseCommand::ClearSelectionMarks { anchor, focus });
@@ -89,11 +88,10 @@ fn superscript_from_the_panel_applies_and_reads_back_on() {
     let (mut state, block) = document_with_text("x2");
     let anchor = (block, Pos::<DocChar>::new(1));
     let focus = (block, Pos::<DocChar>::new(2));
-    let out = state.handle_command(ProseCommand::FormatSelection {
+    let out = state.handle_command(ProseCommand::ToggleSelectionMark {
         anchor,
         focus,
         key: crate::logic::document::mark::MarkRoot::Superscript.key(),
-        action: crate::message::MarkAction::Apply,
     });
     assert!(out.update.is_some(), "the panel's mark is accepted");
     let read = state.handle_command(ProseCommand::ReadMarks { anchor, focus });

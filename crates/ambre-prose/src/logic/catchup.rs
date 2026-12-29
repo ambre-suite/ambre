@@ -257,7 +257,7 @@ impl ProseState {
             ProseCommand::ClearSelectionMarks { anchor, focus }
             | ProseCommand::Style(StyleCommand::ClearSourceProperty { anchor, focus, .. })
             | ProseCommand::CopyRange { anchor, focus, .. }
-            | ProseCommand::FormatSelection { anchor, focus, .. }
+            | ProseCommand::ToggleSelectionMark { anchor, focus, .. }
             | ProseCommand::MarkSelection { anchor, focus, .. }
             | ProseCommand::SetSelectionParagraph { anchor, focus, .. }
             | ProseCommand::SetSelectionDropCap { anchor, focus, .. }

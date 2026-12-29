@@ -106,6 +106,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-102` | `POST` | A control MUST apply or remove its formatting over the whole selection. | this spec section 4 | `ambre_prose::ui::input_tests::a_mixed_control_applies_its_mark_to_the_whole_selection` | none | verified |
 | `PROSE-UI-103` | `POST` | A control reporting mixed MUST apply its formatting to the whole selection rather than remove it. | this spec section 3 | `ambre_prose::ui::input_tests::a_mixed_control_applies_its_mark_to_the_whole_selection` | none | verified |
 | `PROSE-UI-104` | `FRAME` | A control MUST NOT change the text of the selection, its extent, or any formatting the control does not name. | derived | `ambre_prose::ui::input_tests::a_control_leaves_the_text_the_selection_and_other_marks` | none | verified |
+| `PROSE-UI-760` | `POST` | A mark pressed over a selection MUST be taken off when the document gives it to the whole selection, and applied when it does not, whatever the page last heard. | this spec section 3, the document says which way; `PROSE-UI-103` | `ambre_prose::ui::input_tests::held::a_mark_pressed_before_the_answer_turns_what_the_document_holds` -- the seven marks, after a move and twice at once; `ambre_app::shell::prose_held::a_chord_pressed_faster_than_the_answers_turns_the_text_it_lands_on` -- wasm tier, the real keys | none | verified |
+| `PROSE-UI-761` | `POST` | A list button MUST take the list off when each paragraph of the selection is an item of that kind in the document, and give it when one is not. | this spec section 3, the document says which way; `PROSE-UI-260` | `ambre_prose::logic::selection::tests::a_list_button_reads_the_document_it_writes`; `ambre_app::shell::prose_held::a_list_button_pressed_before_the_answer_turns_the_list_of_the_caret` -- wasm tier | none | verified |
+| `PROSE-UI-762` | `POST` | A mark pressed at a caret before the answer of the document MUST turn the mark of the text the page draws before the caret. | this spec section 3, the document says which way; `PROSE-FEAT-522` | `ambre_prose::ui::input_tests::held::a_mark_pressed_at_a_caret_before_the_answer_reads_the_text_drawn` -- the five marks the page draws; `ambre_app::shell::prose_held::a_chord_pressed_faster_than_the_answers_turns_the_text_it_lands_on` -- wasm tier | none | verified |
 | `PROSE-UI-188` | `POST` | The link control MUST apply a link to the whole selection, or remove the one it carries. | this spec section 3 | `ambre_prose::logic::selection::tests::a_link_covers_the_selection_and_none_takes_it_off`; `ambre_prose::ui::input_tests::each_panel_write_is_one_command_over_the_selection_and_one_undo_item` -- an address of blanks takes the link off; `ambre_prose::tests::chrome_ui::the_format_bar_follows_the_mockup_and_opens_its_fields` -- wasm tier, the field of the bar hands the address to the view | none | verified |
 | `PROSE-UI-189` | `POST` | A heading or quote control MUST set its style on every block the selection covers. | this spec section 3; `PROSE-UI-102` | `ambre_prose::logic::selection::tests::a_heading_a_quote_and_the_body_land_on_every_block`; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the quote chip hands its kind to the view | none | verified |
 | `PROSE-UI-398` | `POST` | A pick of a style of the document MUST give it to every paragraph, heading and list item of the selection, in one commit. | this spec section 3; `PROSE-UI-189`; `PROSE-UI-397` | `ambre_prose::logic::selection::tests::a_style_of_the_document_lands_on_every_block_of_the_selection` -- both blocks, and one undo takes them back | none | verified |
@@ -172,7 +175,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-340` | `POST` | A mark or the link of the text bar MUST hand the view the command id its chord hands it. | this spec section 3, the phone text bar; `PROSE-UI-056` | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, each press hands back its id | none | verified |
-| `PROSE-UI-341` | `POST` | The bulleted list of the text bar MUST write a bulleted list over the selection or the paragraph of the caret. | this spec section 3, the phone text bar; `PROSE-UI-260` | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, the press hands the view one write of the bulleted list | none | verified |
+| `PROSE-UI-341` | `POST` | The bulleted list of the text bar MUST turn the bulleted list of the selection or of the paragraph of the caret on or off. | this spec section 3, the phone text bar; `PROSE-UI-260` | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, the press hands the view one turn of the bulleted list | none | verified |
 | `PROSE-UI-342` | `FRAME` | A press on a control of the text bar MUST NOT take the keyboard focus from the text. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, each button holds the default of its `mousedown` | none | verified |
 
 ### 1.10 Open the sheet or hide the keyboard from the text bar
@@ -267,6 +270,13 @@ off. Reporting it as either makes the next click do the opposite of what the aut
 (`PROSE-UI-096`). `Mixed` is what a control shows, and a click on a mixed control applies the mark
 to the whole range rather than removing it (`PROSE-UI-103`).
 
+**The document says which way.** What the bar shows is the last answer of the Logic thread. A user
+who moves and presses a button at once is ahead of that answer. So a button sends a turn, and no
+direction. The Logic thread reads the selection as the command runs (`PROSE-UI-760`,
+`PROSE-UI-761`). At a caret the view holds the mark itself, so it reads the text it draws
+(`PROSE-UI-762`). The box of a checklist needs neither: the input after a press waits for its answer
+(`PROSE-UI-570`).
+
 **Steps, on every selection change:**
 
 1. the view reads the new selection; an empty one hides the bar and stops (`PROSE-UI-053`);
@@ -283,14 +293,15 @@ keyboard chord invokes. That id resolves to one command of the plane
 
 | Control | Command |
 |---|---|
-| bold, italic, underline, strikethrough, inline code | `FormatSelection`, on the selected range, in one commit |
+| bold, italic, underline, strikethrough, inline code | `ToggleSelectionMark`, on the selected range, in one commit |
 | the link control | opens the address field; Enter sends `MarkSelection` with the `a` key, or with no value to take the link off |
 | the font, size, colour and highlight controls of the panel | `MarkSelection`, with the `ff`, `fs`, `fg` or `bg` key |
 | the alignment, line spacing, space and indent controls of the panel | `SetSelectionParagraph`, naming the one property |
 | the check boxes of the page breaks, and the height of a line | `SetSelectionParagraph`, naming the one property |
 | a line of the tab stops | `SetTabStop`, on the block of the caret |
 | the cross of a field | `ClearSourceProperty` over the selection, or `EditStyle` with a reset in the edit view |
-| the paragraph style list, the heading, quote, body and list chips | `SetSelectionKind`, on every paragraph, heading and list item the selection covers |
+| the paragraph style list, the heading, quote and body chips | `SetSelectionKind`, on every paragraph, heading and list item the selection covers |
+| the three list buttons, and the one of the phone text bar | `SetSelectionList` with a turn of that kind of list, on the same blocks |
 | the chord of a heading level | `ToggleSelectionHeading`, on the same blocks (`PROSE-UI-588`) |
 | the two indent steps of the panel | `IndentSelection`: a list item changes level, another block moves 36 pt of left indent (`PROSE-UI-267`) |
 | the comment of the creation bar | opens the comment field under the bar, over a selection alone; Enter sends `AddComment` over the part of the selection in its first block |

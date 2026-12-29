@@ -14,7 +14,7 @@ use ambre_core::{Doc, Point, Px, View};
 use crate::logic::document::mark::MarkRoot;
 use crate::logic::document::rebase;
 use crate::logic::layout::run::RunChar;
-use crate::message::{ActiveMarks, MarkAction, ProseCommand, StyleCommand, TriState};
+use crate::message::{ActiveMarks, ProseCommand, StyleCommand, TriState};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
 
@@ -281,11 +281,12 @@ impl ProseUiState {
         BarPrompt::of(id).filter(|_| self.toolbar().visible())
     }
 
-    /// Apply or remove one control's formatting over the whole selection
+    /// Turn one control's formatting over the whole selection
     /// (`PROSE-UI-102`).
     ///
-    /// A control reporting on removes the mark. Off and mixed apply it
-    /// (`PROSE-UI-103`), and so does a state not read yet. Only a command the
+    /// The Logic thread says which way, from the document (`PROSE-UI-103`,
+    /// `PROSE-UI-760`): the marks this view shows may be those of the text
+    /// before the last edit. Only a command the
     /// plane declares leaves (`PROSE-UI-098`): one, whatever the number of
     /// blocks, so one undo takes the gesture back (`PROSE-UI-192`). An insert
     /// of the creation bar resolves at the caret, with no selection.
@@ -353,19 +354,10 @@ impl ProseUiState {
             return Some(ProseCommand::ClearSelectionMarks { anchor, focus });
         }
         let key = crate::ui::commands::mark_key(id)?;
-        let on = self
-            .toolbar()
-            .active
-            .is_some_and(|m| state_of(&m, key) == TriState::On);
-        Some(ProseCommand::FormatSelection {
+        Some(ProseCommand::ToggleSelectionMark {
             anchor,
             focus,
             key: key.key(),
-            action: if on {
-                MarkAction::Remove
-            } else {
-                MarkAction::Apply
-            },
         })
     }
 

@@ -114,7 +114,7 @@ impl Sent {
             // (`PROSE-UI-570`).
             ProseCommand::SetListStyle { .. } => Self::Question,
             // They write marks, styles or attributes over blocks that stay.
-            ProseCommand::FormatSelection { .. }
+            ProseCommand::ToggleSelectionMark { .. }
             | ProseCommand::ClearSelectionMarks { .. }
             | ProseCommand::MarkSelection { .. }
             | ProseCommand::Style(StyleCommand::ClearSourceProperty { .. })

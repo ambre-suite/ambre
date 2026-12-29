@@ -254,7 +254,7 @@ paragraph at once (`PROSE-FEAT-176`).
 
 | Shape | Carries |
 |---|---|
-| `FormatSelection { anchor, focus, key, action }` | one key of the format bar, applied or removed over the selection. It takes no value (`PROSE-FEAT-178`, `PROSE-FEAT-180`) |
+| `ToggleSelectionMark { anchor, focus, key }` | one key of the format bar, turned over the selection. It takes no value (`PROSE-FEAT-178`, `PROSE-FEAT-180`) |
 | `MarkSelection { anchor, focus, key, value }` | one key that takes a value, and its value checked by the grammar (`PROSE-FEAT-178`). `None` removes it (`PROSE-FEAT-180`) |
 | `SetParagraphStyle { block_id, style }` | the whole set, diffed by the handler (`PROSE-FEAT-025`) |
 | `CopyFormat { anchor, focus, step }` | the selection a format is taken from, or laid on (`PROSE-FEAT-461`) |

@@ -1138,3 +1138,36 @@ fn a_list_keeps_the_style_its_writer_picked() {
     });
     assert_eq!(state.style_of(&first), None);
 }
+
+/// `PROSE-UI-761`: the button of a list gives the list to a selection that is
+/// not one whole list of its kind, and takes it off one that is. Numbers and
+/// ticks make no other kind.
+#[test]
+fn a_list_button_reads_the_document_it_writes() {
+    use crate::message::{ListEdit, ListStyle, OrderedStyle, TodoMark};
+    let mut state = ProseState::new().expect("a document is built");
+    let (first, second, anchor, focus) = two_paragraphs(&mut state);
+    let mut press = |state: &mut ProseState, focus, style| {
+        state.handle_command(ProseCommand::SetSelectionList {
+            anchor,
+            focus,
+            edit: ListEdit::Toggle(style),
+        });
+        [first, second].map(|block| state.list_style_of(&block))
+    };
+    let roman = ListStyle::Ordered(OrderedStyle::LowerRoman);
+    let decimal = ListStyle::Ordered(OrderedStyle::Decimal);
+    let bullet = ListStyle::Bullet;
+    assert_eq!(press(&mut state, anchor, roman), [Some(roman), None]);
+    assert_eq!(press(&mut state, focus, bullet), [Some(bullet); 2]);
+    assert_eq!(
+        press(&mut state, anchor, roman),
+        [Some(roman), Some(bullet)]
+    );
+    assert_eq!(press(&mut state, anchor, decimal), [None, Some(bullet)]);
+    assert_eq!(press(&mut state, focus, bullet), [Some(bullet); 2]);
+    assert_eq!(press(&mut state, focus, bullet), [None; 2]);
+    let open = ListStyle::Todo(TodoMark::Open);
+    assert_eq!(press(&mut state, focus, open), [Some(open); 2]);
+    assert_eq!(press(&mut state, focus, open), [None; 2]);
+}

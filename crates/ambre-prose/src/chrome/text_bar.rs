@@ -132,10 +132,7 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
             }
             let list = move |()| {
                 signals.pick_text_write(crate::ui::panel::TextValue::List(
-                    crate::message::ListEdit::On {
-                        style: ListStyle::Bullet,
-                        marker: None,
-                    },
+                    crate::message::ListEdit::Toggle(ListStyle::Bullet),
                 ));
             };
             let open_sheet = move |()| {
