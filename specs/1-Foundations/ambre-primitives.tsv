@@ -7949,3 +7949,9 @@ ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation 
 ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | AxisId<Pos<L>>::words() | ret | (u64,u32,u64)	generic	the three words a hash reads of an axis: two of its line or one of its place, and which of the two it is
 ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | text_order(a) | param | &str	generic	one of the two cell texts a comparison orders
 ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | text_order(b) | param | &str	generic	the other cell text a comparison orders
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | TrameState::holds_format() | ret | bool	generic	predicate result: whether a cell has a format of its own
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | parses() | ret | bool	generic	predicate result: whether a formula can write the text of an error
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | parses(shown) | param | &str	free-text	the shown text of a formula error, handed to the parser
+ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardCell.value | field | Option<String>	free-text	the text that writes what a formula shows, as raw is the text of the cell
+ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::covers_none() | ret | bool	generic	predicate result: whether the payload covers no cell
+ambre-trame | src/ui/view/clipboard.rs | crate::ui::view::clipboard | TrameView::grid_paste_part(text) | param | &str	free-text	the plain text of the clipboard, which a paste reads when no copy of a sheet made it
