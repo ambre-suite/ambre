@@ -12,6 +12,7 @@ owner crates/ambre-app/src/host/frame.rs TOILE-UI-097
 owner crates/ambre-app/src/host/frame_tests.rs TOILE-UI-097
 owner crates/ambre-app/src/host/frame.rs TOILE-UI-320
 owner crates/ambre-app/src/host/frame_tests.rs TOILE-UI-320
+owner crates/ambre-app/src/host/frame.rs TOILE-UI-328
 owner crates/ambre-app/src/host/frame_tests.rs TOILE-UI-328
 owner crates/ambre-app/src/host/view.rs TOILE-088
 owner crates/ambre-app/src/host/view.rs TOILE-UI-097
