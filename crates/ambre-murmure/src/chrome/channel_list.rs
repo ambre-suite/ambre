@@ -390,6 +390,21 @@ where
     }
 }
 
+/// The avatar of who calls, in the ring alert. A page that shows a document knows no member of
+/// a space, so it shows the initials alone.
+pub fn caller_face(
+    relay: MurmureRelay,
+    caller: &Validated<ambre_core::Name>,
+) -> impl IntoView + use<> {
+    let (named, coloured) = (caller.clone(), caller.clone());
+    avatar_view(
+        caller.as_str(),
+        Signal::derive(move || relay.user_of_name(&named)),
+        move || relay.colour_of_name(&coloured),
+        StaticKey::new("murmure-ring-face"),
+    )
+}
+
 fn entry_view(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,

@@ -11164,10 +11164,6 @@ msgstr "{} éléments sélectionnés"
 msgid "{} h ago"
 msgstr "il y a {} h"
 
-#: crates/ambre-murmure/src/ui/call_ring.rs
-msgid "{} is calling"
-msgstr "{} appelle"
-
 #: crates/ambre-murmure/src/ui/list/row.rs
 msgid "{} joined the conversation"
 msgstr "{} a rejoint la conversation"
@@ -13845,3 +13841,21 @@ msgstr "Sélectionner jusqu’au bord du bloc, vers la droite"
 
 msgid "You have a new invitation in Murmure"
 msgstr "Vous avez une nouvelle invitation dans Murmure"
+
+msgid "is calling you"
+msgstr "vous appelle"
+
+msgid "{} called you at {}."
+msgstr "{} vous a appelé à {}."
+
+msgid "{} called you during this call."
+msgstr "{} vous a appelé pendant cet appel."
+
+msgid "You missed a call at {}."
+msgstr "Vous avez manqué un appel à {}."
+
+msgid "You missed a call during this one."
+msgstr "Vous avez manqué un appel pendant celui-ci."
+
+msgid "Write back"
+msgstr "Lui écrire"

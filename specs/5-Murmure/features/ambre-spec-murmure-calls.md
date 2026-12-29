@@ -159,7 +159,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-641` | `POST` | Given a call message that another member posts in a direct message, each open page of Murmure of the member MUST ring, with an accept and a decline, whatever channel it shows. | this spec section 3, the ring; `1-Foundations/ambre-spec-residency.md section 3` | `ambre_sync::light::tests::a_call_cue_of_a_light_document_reaches_logic_with_no_document_loaded` -- a channel the page does not hold cues its call with no document loaded; `ambre_logic::channels::tests::a_cue_of_a_closed_channel_names_its_channel_to_the_view`; `ambre_logic::channels::tests::a_call_message_of_another_member_cues_a_ring_and_the_last_leave_cues_its_end` -- an open channel cues the call message of another member; `ambre_murmure::ui::call_ring::tests::a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout`; `ambre_app::shell::murmure_regions::the_ring_alert_names_the_caller_and_offers_accept_and_decline` -- wasm tier: the cue of the direct message shows the alert, with its accept and its decline | none | verified |
+| `MURMURE-641` | `POST` | Given a call message that another member posts in a direct message, each open page of the member MUST ring, with an accept and a decline, whatever application it shows. | this spec section 3, the ring; `1-Foundations/ambre-spec-residency.md section 3` | `ambre_sync::light::tests::a_call_cue_of_a_light_document_reaches_logic_with_no_document_loaded` -- a channel the page does not hold cues its call with no document loaded; `ambre_logic::channels::tests::a_cue_of_a_closed_channel_names_its_channel_to_the_view`; `ambre_logic::channels::tests::a_call_message_of_another_member_cues_a_ring_and_the_last_leave_cues_its_end` -- an open channel cues the call message of another member; `ambre_murmure::ui::call_ring::tests::a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout`; `ambre_app::shell::murmure_regions::the_ring_alert_names_the_caller_and_offers_accept_and_decline` -- wasm tier: the cue of the direct message shows the alert, with its accept and its decline; `ambre_belt::murmure::tests::ring::a_call_rings_a_document_and_opens_in_a_new_tab` -- browser tier: the header button of Ada rings the Prose page of Bob | none | verified |
 | `MURMURE-642` | `POST` | Accept MUST join the call as Join call does, the microphone first, and decline MUST write the end of the member into the call message. | this spec section 3, the ring; `MURMURE-411`; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-076`) | `ambre_murmure::ui::call_ring::tests::accept_joins_the_call_and_decline_writes_the_decline`; structural -- the join of a ring runs `crate::call::join`, the path of Join call; `ambre_logic::channels::tests::a_decline_opens_the_channel_and_writes_its_end_once_open` -- a channel the page does not hold opens, and the end leaves once its segment may be written; `ambre_app::shell::murmure_regions::the_ring_alert_names_the_caller_and_offers_accept_and_decline` -- wasm tier: a press of decline sends the decline of the call to the Logic thread | none | verified |
 | `MURMURE-643` | `POST` | A ring with no answer MUST stop on the page of the member once the ring timeout of `ambre-spec-budgets.md section 1` has passed since the call message, and MUST write nothing. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout` -- the tick at the timeout stops the ring, and asks the page to do nothing | none | verified |
 | `MURMURE-644` | `POST` | On the page of the caller, a decline or the ring timeout with no answer MUST end the ring and hang up the call, and another member admitted into the call MUST end the ring with no hang-up. | this spec section 3, the ring; `MURMURE-604` | `ambre_murmure::ui::call_ring::tests::a_decline_or_the_timeout_ends_the_ring_of_the_caller`; `ambre_logic::channels::tests::a_decline_opens_the_channel_and_writes_its_end_once_open` -- the end of a decline leaves under a decline cue | none | verified |
@@ -168,6 +168,12 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-912` | `FAIL` | Given a ring cue dated past the clock of the page, the page MUST ring no longer than the ring timeout of `ambre-spec-budgets.md section 1` from its own clock, and a cue dated past one timeout ahead MUST ring nothing. | this spec section 3, the ring; `MURMURE-643` | `ambre_murmure::ui::call_ring::tests::a_ring_cue_dated_ahead_rings_one_timeout_at_most` | none | verified |
 | `MURMURE-649` | `FRAME` | A call of a channel that is no direct message MUST ring no page. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout` -- the cue of a channel rings nothing; `ambre_app::shell::murmure_regions::the_ring_alert_names_the_caller_and_offers_accept_and_decline` -- wasm tier: the cue of a public channel shows no alert | none | verified |
 | `MURMURE-650` | `POST` | A decline or an end written into the call message MUST stop its ring on each page that hears it. | this spec section 3, the ring; `MURMURE-591` | `ambre_murmure::ui::call_ring::tests::a_decline_or_an_end_of_the_call_stops_its_ring`; `ambre_logic::channels::tests::a_call_message_of_another_member_cues_a_ring_and_the_last_leave_cues_its_end` -- the last leave writes its end under an end cue | none | verified |
+| `MURMURE-1008` | `FRAME` | A page that shows a document MUST ask for the segments of the direct messages of its user alone, and MUST NOT open a channel. | this spec section 3, the ring; `MURMURE-641` | `ambre_logic::unopened::tests::a_page_that_shows_no_channel_watches_the_direct_messages_alone` -- the channel of a space is not watched, and nothing is opened | none | verified |
+| `MURMURE-1009` | `POST` | Accept on a page that shows a document MUST open Murmure in a new tab, which shows the direct message and joins the call, and the document MUST stay. | this spec section 3, the ring; `MURMURE-642` | `ambre_app::shell::murmure_regions::a_document_page_answers_in_a_new_tab_of_murmure` -- wasm tier: the press opens the tab, and the page joins nothing; `ambre_belt::murmure::tests::ring::a_call_rings_a_document_and_opens_in_a_new_tab` -- browser tier: the new tab is in the call, and the document keeps its address and its text | none | verified |
+| `MURMURE-1010` | `POST` | An accept or a decline on one page MUST end the ring on every other page of the same browser, with no word. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::an_answer_on_another_page_ends_the_ring_with_no_word`; `ambre_app::shell::murmure_regions::a_missed_call_leaves_one_line_and_an_answered_one_none` -- wasm tier: the word of another tab takes the alert away, and no line shows | none | verified |
+| `MURMURE-1011` | `INV` | No address of Ambre MUST make a page join a call. | this spec section 3, the ring; `ZK-074` | `ambre_app::shell::murmure_regions::a_document_page_answers_in_a_new_tab_of_murmure` -- wasm tier: the new tab opens the bare address of Murmure, and the storage of the tab names the call; `ambre_app::call_ring::arrival::tests::a_new_tab_takes_its_call_once` -- wasm tier: a tab no page opened joins nothing, and a reload joins nothing | none | verified |
+| `MURMURE-1012` | `POST` | A ring that ends with no answer, and a call that reaches a page in another call, MUST leave one line that names the caller and offers to write back. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::a_call_nobody_answered_is_told`; `ambre_murmure::ui::call_ring::tests::the_line_of_a_missed_call_names_who_called`; `ambre_app::shell::murmure_regions::a_missed_call_leaves_one_line_and_an_answered_one_none` -- wasm tier: one page alone says it, and its press shows the direct message; `ambre_belt::murmure::tests::ring::a_document_declines_a_call_and_says_the_one_it_missed` -- browser tier | none | verified |
+| `MURMURE-1013` | `INV` | At most one page of a browser MUST sound for a ring. | this spec section 3, the ring | `ambre_app::call_ring::tone::tests::a_page_sounds_only_while_it_holds_the_turn` -- wasm tier: a page waits while another holds the lock, and sounds once it is free | none | verified |
 
 ### 1.13 Page through the participants and pin one
 
@@ -272,7 +278,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 139 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 145 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -295,6 +301,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | leaves | leaves last | the message and its end | the call ended, and no join (`MURMURE-591`, `MURMURE-412`) | `ambre_belt::murmure::tests::a_call_message_shows_who_is_in_the_call_until_it_ended` |
 | is alone in the call, and her browser dies | nothing | the message, no end | the call ended, one time to live later at most (`MURMURE-592`) | `ambre_belt::murmure::tests::a_call_whose_last_participant_crashed_reads_ended` |
 | calls Bob from the header of their direct message | reads another channel | a call message | Bob's page rings, with an accept and a decline (`MURMURE-641`) | `ambre_app::shell::murmure_regions::the_ring_alert_names_the_caller_and_offers_accept_and_decline` |
+| calls Bob from the header of their direct message | writes in a Prose document, then accepts | a call message | Murmure opens in the call in a new tab, and the document stays (`MURMURE-1009`) | `ambre_belt::murmure::tests::ring::a_call_rings_a_document_and_opens_in_a_new_tab` |
+| calls, then hangs up | writes in a Prose document | the message and Ada's end | Bob reads that Ada called, with the way to write back (`MURMURE-1012`) | `ambre_belt::murmure::tests::ring::a_document_declines_a_call_and_says_the_one_it_missed` |
 | waits | declines | the message and Bob's end | Ada's call ends, and her header says the call was declined (`MURMURE-644`, `MURMURE-645`) | `ambre_murmure::ui::call_ring::tests::a_decline_or_the_timeout_ends_the_ring_of_the_caller` |
 | waits | does not answer | the message and Ada's end | the ring stops on both pages at the timeout, and Ada's header says no answer (`MURMURE-643`, `MURMURE-644`) | `ambre_murmure::ui::call_ring::tests::a_decline_or_the_timeout_ends_the_ring_of_the_caller` |
 | starts a call | starts a call at the same instant | one call message | one call that holds both (`MURMURE-594`) | `ambre_server::ws::handler::call::tests::two_starts_at_once_make_one_call_that_holds_both_starters` |
@@ -435,9 +443,11 @@ not hold the channel reads the cue from the summary alone, as it counts a badge 
 
 1. The caller starts the call from the header, and posts the call message once seated
    (`MURMURE-408`). Its header says that it waits for an answer.
-2. Each open page of Murmure of the other member hears the cue. A free page rings: an alert
-   names the caller, and a tone sounds. The alert offers accept and decline.
-3. Accept joins the call as Join call does, the microphone first (`MURMURE-642`).
+2. Each open page of the other member hears the cue, whatever application it shows. A free page
+   rings: an alert names the caller, and offers accept and decline. One page alone sounds
+   (`MURMURE-1013`).
+3. Accept joins the call as Join call does, the microphone first (`MURMURE-642`). A page that
+   shows a document opens Murmure in a new tab, which joins (`MURMURE-1009`).
 4. Decline writes the end of the member into the call message, under a decline cue. A page
    that does not hold the channel opens it to write the end (`MURMURE-642`).
 
@@ -461,6 +471,21 @@ clocks moves the end of the ring on the page of the member. The ring timeout is 
 `ambre-spec-budgets.md section 1`. The caller dates the cue, so the clock of the reader bounds it.
 A cue ahead of that clock rings one timeout from now at most. A cue dated past one timeout ahead
 rings nothing, replayed or not (`MURMURE-912`).
+
+**A page that shows a document** holds no channel. It asks for the list of the channels, then for
+the segments of the direct messages alone, and hears their cues (`MURMURE-1008`). Its document opens
+first, so the ring never delays it. The new tab of an accept opens the bare address of Murmure. The
+page leaves the call in the storage of its own tab, and the browser copies it into the new one. An
+address that named a call would open the microphone of whoever follows a link (`MURMURE-1011`).
+
+**The pages of one browser** tell each other that the user answered, so the others stop at once
+(`MURMURE-1010`). They share one lock, and the page that holds it sounds. Nothing of this leaves the
+browser.
+
+**A call nobody answered** leaves one line on the page the user looks at, or on the next one
+(`MURMURE-1012`). It names the caller and the hour, or says that the call came during another one.
+Its button opens the direct message. A page that shows that direct message says nothing, since its
+call message is on screen.
 
 The title of the alert reads as an alert, so a screen reader reads it when it shows. Accept and
 decline are buttons with an accessible name, each in the order of the keyboard (`MURMURE-646`).
@@ -847,7 +872,8 @@ sync, under its own key (`MURMURE-709`).
 | `crates/ambre-murmure/src/ui/call_volumes.rs` | the volume of each slot, the stored volumes, the gain and the level of the meter |
 | `crates/ambre-app/src/call_volumes.rs` | the volume of each element, the graph of the gain and the meter of the page |
 | `crates/ambre-murmure/src/ui/call_ring.rs` | the steps of a ring, on the page of the member and on the page of the caller |
-| `crates/ambre-app/src/call_ring.rs` | the ring of the page: its alert, its tone, its timer, and the join, the decline or the hang-up a step asks for |
+| `crates/ambre-app/src/call_ring.rs` | the ring of the page: its timer, and the join, the decline or the hang-up a step asks for |
+| `crates/ambre-app/src/call_ring/` | the words between the pages of a browser, the tone and its lock, the call a new tab joins, and the line of a missed call |
 | `crates/ambre-murmure/src/ui/call_videos/layout.rs`, `crates/ambre-murmure/src/ui/call_videos/placing.rs` | the band, the grid and the tiles of the video region, the screen included, and who speaks |
 | `crates/ambre-murmure/src/ui/call_float.rs` | when the bubble and the pill show, the corner of the bubble, its clock, its cover and the choice of its mini video |
 | `crates/ambre-app/src/call_stage.rs` | what the page shows of its call: the participants, the video of each, the level of each audio slot, and the mini video of the bubble |
@@ -879,7 +905,7 @@ sync, under its own key (`MURMURE-709`).
 | a refused camera | the call goes on with its audio, and the header shows why (`MURMURE-623`) |
 | a video received | the video region shows it in the tile of its member, above the message list (`MURMURE-620`) |
 | a call message of another member, in a direct message | the page rings, with an accept and a decline (`MURMURE-641`) |
-| accept, on the ring alert | the member joins the call (`MURMURE-642`) |
+| accept, on the ring alert | the member joins the call, in a new tab from a document (`MURMURE-642`, `MURMURE-1009`) |
 | decline, on the ring alert | the end of the member goes into the call message, and the caller hangs up (`MURMURE-642`) |
 | the fill button, during a call | the call takes the whole channel region above the composer, or its band again (`MURMURE-657`) |
 | the participants button, during a call | the list of every participant opens, with a pin button for each (`MURMURE-668`) |
@@ -895,6 +921,7 @@ sync, under its own key (`MURMURE-709`).
 |---|---|
 | the tick of a channel the view shows | each live call of the held segments is asked for, once per interval (`MURMURE-595`) |
 | the ring timeout | the ring stops, and the caller hangs up (`MURMURE-643`, `MURMURE-644`) |
+| a ring that ended with no answer | one line names the caller, with the way to write back (`MURMURE-1012`) |
 | a call joined or started | the video region shows a tile for each participant, and the member's own tile (`MURMURE-651`) |
 | a participant who speaks | its tile is outlined (`MURMURE-653`) |
 | the camera of the member goes into the call, or out of it | the member's own tile draws the camera mirrored, or its initials (`MURMURE-656`) |
@@ -946,6 +973,7 @@ sync, under its own key (`MURMURE-709`).
 | The ring rides the sealed summary of the call message | a ring frame the relay forwards to the members of the direct message | the relay would learn whom a call rings and who declines it, beyond the call it already holds |
 | A decline writes the end of the member | a decline that writes nothing | the caller would wait the whole timeout for a member who already said no |
 | A call of a direct message rings | every call of a channel rings | each member of a large channel would ring for each call |
+| Accept opens a new tab from a document | the call joins in the page of the document | the document would show no participant and no control of the call |
 | The alert takes no focus | the alert takes the focus | a member who types would accept or decline with the next key |
 | The tone is synthesized by the page | a sound file | the page would ship and fetch a file for one tone |
 
@@ -957,7 +985,10 @@ sync, under its own key (`MURMURE-709`).
   read, and reads it again only when a join names a member that log does not hold.
 * **A page with every tab closed rings nothing.** A ring then needs a push, which lands with the
   `A call rings with every tab closed` Story (`ambre-roadmap.md` V1).
-* **A page of Prose, Trame or Toile rings nothing.** The alert sits in the shell of Murmure.
+* **Another device rings until the timeout after an accept.** The pages of one browser alone tell
+  each other of an answer. The other device then says that the call was missed.
+* **A dialog that holds the page hides the alert.** The tone still sounds.
+* **A second call during a ring shows nothing.** Its call message stays in its direct message.
 * **A long-hidden tab may ring late or stop late.** A browser may slow the timers of a hidden
   tab, which delays the timeout.
 * **No key turns the page of the call.** Page Up and Page Down scroll the message list, a key of

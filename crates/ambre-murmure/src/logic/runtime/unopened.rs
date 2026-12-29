@@ -30,6 +30,18 @@ struct Sealed {
 /// Written out at its uses, the type fails `clippy::type_complexity`.
 type Segments = Vec<(Id<Document>, Option<Seq<Relay>>)>;
 
+/// Which channels never opened this page watches.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum WatchScope {
+    /// Every channel: the page counts what each holds.
+    #[default]
+    Every,
+    /// The direct messages alone, for the calls that ring there. A page that
+    /// shows no channel counts nothing, and its user may be in hundreds
+    /// (`MURMURE-1008`).
+    Direct,
+}
+
 /// What the Logic thread knows of the channels it may watch unopened.
 #[derive(Debug, Default)]
 pub(crate) struct ListedChannels {
@@ -45,6 +57,8 @@ pub(crate) struct ListedChannels {
     segments: Option<HashMap<Id<Channel>, Segments>>,
     /// The channels watched unopened, so a listing that drops one ends it.
     watched: HashSet<Id<Channel>>,
+    /// Which channels of the listing are watched.
+    scope: WatchScope,
     /// What is sealed beside the `meta` of each channel of the latest listing,
     /// nothing for a channel whose seal did not open. It is a hint: a seal
     /// that failed, or two renames racing, leave an older one.
@@ -59,6 +73,14 @@ impl ListedChannels {
     /// named it.
     pub(crate) fn place(&self, channel_id: Id<Channel>) -> Option<ChannelPlace> {
         self.places.get(&channel_id).copied()
+    }
+
+    /// Whether the scope of the page watches `channel_id`.
+    fn watches(&self, channel_id: Id<Channel>) -> bool {
+        match self.scope {
+            WatchScope::Every => true,
+            WatchScope::Direct => self.place(channel_id) == Some(ChannelPlace::Direct),
+        }
     }
 
     /// Forget a channel the user no longer reads, deleted or left, so no
@@ -87,6 +109,20 @@ impl ListedChannels {
 }
 
 impl<D> Runtime<D> {
+    /// The page shows the channels of the user, so each one listed is watched.
+    pub fn watch_every_channel(&mut self) {
+        self.listed_channels.scope = WatchScope::Every;
+    }
+
+    /// The page shows no channel, so a direct message alone is watched, for
+    /// its calls (`MURMURE-1008`). A page that listed every channel first
+    /// keeps them.
+    pub fn watch_calls_alone(&mut self) {
+        if !self.listed_channels.listed {
+            self.listed_channels.scope = WatchScope::Direct;
+        }
+    }
+
     /// The relay listed the user's channels, with the `meta` of each whose
     /// key opened. A channel the listing drops is no longer the user's, and
     /// its watch ends. A channel joined since the last listing has segments
@@ -250,7 +286,8 @@ impl<D> Runtime<D> {
             .metas
             .iter()
             .filter(|(c, _)| {
-                !self.channels.contains_key(c)
+                self.listed_channels.watches(**c)
+                    && !self.channels.contains_key(c)
                     && !self.opening.contains_key(c)
                     && !self.closed_channels.contains_key(c)
             })

@@ -3113,7 +3113,7 @@ button.ambre-code-name:focus-visible {
 /* Under the phone width the switcher row heads the channel list, so a
    command bar that holds the header of the list alone takes no row. A ring,
    an open search or an invite link brings it back (`MURMURE-873`). */
-.ambre-commandbar:has(> .murmure-channel-header[data-pane="list"]):not(:has(.murmure-ring, .murmure-search, .murmure-invite-link)) {
+.ambre-commandbar:has(> .murmure-channel-header[data-pane="list"]):not(:has(.murmure-search, .murmure-invite-link)) {
     display: none;
 }
 
@@ -3129,7 +3129,7 @@ button.ambre-code-name:focus-visible {
 }
 
 @media (min-width: 600px) {
-    .ambre-commandbar:has(> .murmure-channel-header[data-pane="list"]):not(:has(.murmure-ring, .murmure-search, .murmure-invite-link)) {
+    .ambre-commandbar:has(> .murmure-channel-header[data-pane="list"]):not(:has(.murmure-search, .murmure-invite-link)) {
         display: flex;
     }
 }
@@ -5006,27 +5006,76 @@ button.ambre-code-name:focus-visible {
    over the top of the page, so the page underneath keeps its layout. */
 .murmure-ring {
     position: fixed;
-    top: var(--space-4);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 50;
+    top: calc(var(--header-h) + var(--space-4));
+    right: var(--space-5);
+    left: var(--space-5);
+    z-index: 1900;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
+    gap: var(--space-6);
+    padding: var(--space-6);
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-mid);
+    border: thin solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-high);
 }
 
 .murmure-ring-title {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
 }
 
-.ambre-icon-button.murmure-ring-decline,
-.ambre-icon-button.murmure-ring-decline:hover {
-    color: var(--error);
+.murmure-ring-title > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.murmure-ring-title > small {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-avatar.murmure-ring-face {
+    flex: none;
+    width: calc(var(--space-10) * 2);
+    height: calc(var(--space-10) * 2);
+}
+
+/* A finger presses these with the phone in one hand, so they are the largest controls of the
+   suite. */
+.murmure-ring .ambre-icon-button {
+    flex: none;
+    width: calc(var(--space-10) * 2.3);
+    height: calc(var(--space-10) * 2.3);
+    border-radius: 50%;
+    color: var(--photo-text);
+}
+
+.murmure-ring .ambre-icon-button.murmure-ring-accept,
+.murmure-ring .ambre-icon-button.murmure-ring-accept:hover {
+    background: var(--success);
+}
+
+.murmure-ring .ambre-icon-button.murmure-ring-decline,
+.murmure-ring .ambre-icon-button.murmure-ring-decline:hover {
+    background: var(--error);
+}
+
+@media (min-width: 600px) {
+    .murmure-ring {
+        top: calc(var(--header-h) + var(--space-5));
+        right: var(--space-8);
+        left: auto;
+        width: calc(var(--space-10) * 17);
+    }
+
+    .murmure-ring .ambre-icon-button {
+        width: calc(var(--space-10) * 2);
+        height: calc(var(--space-10) * 2);
+    }
 }
 
 /* The device panel of a call, beside the call controls (the Murmure calls spec, the

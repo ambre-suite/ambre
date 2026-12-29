@@ -312,3 +312,31 @@ async fn write_the_story_shots() {
     link_card(&dir).await;
     println!("MURMURE-STORY-SHOTS {}", dir.display());
 }
+
+/// Writes the alert of a call over a Prose document, under a short name and under a long one,
+/// then the line of the call nobody answered.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "writes the pictures of a ring for a person; run just murmure-story-shots"]
+async fn write_the_ring_shots() {
+    let dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/murmure-story-shots");
+    std::fs::create_dir_all(&dir).expect("a directory for the pictures");
+    let tag = uuid::Uuid::new_v4().simple().to_string();
+    let sfu = crate::call::Sfu::start(None).await;
+    for (name, caller) in [
+        ("ring", "L\u{e9}a Martin"),
+        (
+            "ring-long",
+            "Maximilien-Alexandre de la Rochefoucauld-Montbel",
+        ),
+    ] {
+        let relay = Arc::new(Relay::start_with(&sfu.relay_env()).await);
+        let ada = format!("{caller} {}", &tag[..4]);
+        let (ada_page, bob_page) = ring::the_document_of(relay, &ada, &user()).await;
+        ring::ring(&ada_page, &bob_page, &ada).await;
+        shoot_all(&bob_page, &dir, name).await;
+        private_channel::tap(&ada_page, ".murmure-channel-header .murmure-call-hang-up").await;
+        bob_page.wait_toast("called you at").await;
+        shoot_all(&bob_page, &dir, &format!("{name}-missed")).await;
+    }
+}

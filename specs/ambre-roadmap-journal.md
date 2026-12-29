@@ -1341,6 +1341,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Pinned messages | MVP | messages pinned to a channel for every member, in the `pinned` map of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |
 | `[x]` A user names and leaves a direct message | MVP | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
 | `[x]` A channel has a topic and a category | MVP | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
+| `[x]` A ring reaches every page of the suite | MVP | the ring alert sits in the Murmure shell, so a Prose, Trame or Toile page rings nothing. Done when any open page of the user rings for a call of a direct message, and rows read `verified` |
 
 ### Import and export
 

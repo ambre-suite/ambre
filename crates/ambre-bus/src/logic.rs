@@ -317,6 +317,12 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
     /// [`crate::UiEvent::MemberChannels`].
     ListMemberChannels,
 
+    /// Watch the direct messages of this user for a call, on a page that shows
+    /// no channel (the Murmure calls spec, the ring). Opens nothing, and leaves
+    /// every other channel alone. A page that already listed them all keeps
+    /// watching them all.
+    WatchCalls,
+
     /// Mark every channel read (the Murmure unread spec).
     MarkAllRead,
 
@@ -497,6 +503,7 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
             Self::CloseSpace { space_id } => LogicCommand::CloseSpace { space_id },
             Self::FetchActivity => LogicCommand::FetchActivity,
             Self::ListMemberChannels => LogicCommand::ListMemberChannels,
+            Self::WatchCalls => LogicCommand::WatchCalls,
             Self::MarkAllRead => LogicCommand::MarkAllRead,
             Self::SearchMessages { query } => LogicCommand::SearchMessages { query },
             Self::LoadFonts { faces } => LogicCommand::LoadFonts { faces },

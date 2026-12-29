@@ -19,6 +19,33 @@ use wasm_bindgen::prelude::*;
 use crate::notify;
 use crate::outbox::ShellOutbox;
 
+/// What this page asks of the channels of its user.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Reach {
+    /// The page shows channels, or marks the spaces that hold something new.
+    Channels,
+    /// The page shows a document. It listens to the direct messages alone, for
+    /// a call that rings there (the Murmure calls spec, the ring).
+    Calls,
+}
+
+impl Reach {
+    /// What `command` becomes on this page. The events of a page that shows a
+    /// document still call for the commands of a sidebar: it lists its calls
+    /// again, and opens nothing.
+    fn lets(
+        self,
+        command: ambre_murmure::message::LogicCommand,
+    ) -> Option<ambre_murmure::message::LogicCommand> {
+        use ambre_murmure::message::LogicCommand;
+        match (self, command) {
+            (Self::Channels, command) => Some(command),
+            (Self::Calls, LogicCommand::ListMemberChannels) => Some(LogicCommand::WatchCalls),
+            (Self::Calls, _) => None,
+        }
+    }
+}
+
 /// The Murmure chrome, the outbox its commands leave by, and the state of
 /// its system notifications.
 pub(crate) struct MurmureMirror {
@@ -26,6 +53,8 @@ pub(crate) struct MurmureMirror {
     to_logic: ShellOutbox,
     /// Where the answer to a pin shows.
     toasts: ambre_chrome::Toasts,
+    /// What the page asks of the channels.
+    reach: Rc<Cell<Reach>>,
     /// Whether the page asked for the notification permission. The
     /// permission is asked once per page.
     notice_asked: Rc<Cell<notify::Question>>,
@@ -53,6 +82,7 @@ impl MurmureMirror {
             chrome,
             to_logic,
             toasts,
+            reach: Rc::new(Cell::new(Reach::Calls)),
             notice_asked: Rc::new(Cell::new(notify::Question::Unasked)),
             open_noticed,
         }
@@ -66,10 +96,34 @@ impl MurmureMirror {
         })
     }
 
-    /// Let a call of a direct message ring this page. Only a Murmure page shows the ring
-    /// alert, so only a Murmure page rings (the Murmure calls spec, the ring).
-    pub(crate) fn ring_here(&self) {
-        crate::call_ring::install(self.to_logic.clone(), self.chrome);
+    /// Let a call of a direct message ring this page, as it rings each open page of the user
+    /// (the Murmure calls spec, the ring). `answers` says where an accept takes the call.
+    pub(crate) fn ring_here(&self, answers: crate::call_ring::Answers) {
+        crate::call_ring::install(self.to_logic.clone(), self.chrome, self.toasts, answers);
+    }
+
+    /// What the page asks of the channels, which the launcher sets once it knows the page.
+    pub(crate) fn reach(&self) -> Rc<Cell<Reach>> {
+        Rc::clone(&self.reach)
+    }
+
+    /// Do what the page that opened this tab asked: show the direct message, and join its call
+    /// (the Murmure calls spec, the ring). The sidebar names the channel first, so nothing opens before it.
+    fn arrive(&self) {
+        let known = |channel| {
+            leptos::prelude::WithUntracked::with_untracked(&self.chrome.sidebar, |s| {
+                s.is_direct(channel)
+            })
+        };
+        let Some(arrival) = crate::call_ring::arrival::take_if(known) else {
+            return;
+        };
+        if let Some(command) = self.chrome.open_at(arrival.channel, None) {
+            self.to_logic.send(command.map(AppCommand::embed));
+        }
+        if let Some(call) = arrival.call {
+            crate::call::join(call, arrival.channel);
+        }
     }
 
     /// Refresh this user's presence on each space once per refresh period
@@ -100,8 +154,14 @@ impl MurmureMirror {
     /// Fill the Murmure pane and sidebar from one event, send the commands
     /// it calls for, and raise its system notification, if any.
     pub(crate) fn mirror(&self, ev: &UiEvent) {
+        let reach = self.reach.get();
         for command in self.chrome.absorb(ev) {
-            self.to_logic.send(command.map(AppCommand::embed));
+            if let Some(command) = reach.lets(command) {
+                self.to_logic.send(command.map(AppCommand::embed));
+            }
+        }
+        if reach == Reach::Channels && matches!(ev, UiEvent::MemberChannels { .. }) {
+            self.arrive();
         }
         ambre_murmure::chrome::notify_pin(self.toasts, self.chrome, self.send(), ev);
         ambre_murmure::chrome::notify_placed(self.toasts, self.chrome, ev);
@@ -110,6 +170,11 @@ impl MurmureMirror {
         // ring).
         if let UiEvent::CallCue { channel_id, cue } = ev {
             crate::call_ring::heard(&self.chrome, *channel_id, *cue);
+        }
+        // A page that shows a document hears a direct message for its calls. The message itself
+        // notifies on the pages of Murmure, and by a push once none is open.
+        if reach == Reach::Calls {
+            return;
         }
         if let Some(notice) = self.chrome.notice(
             ev,

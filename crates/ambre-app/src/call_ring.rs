@@ -4,10 +4,14 @@
 //! That is the ring the alert reads, the timer of its timeout and the tone. It also holds what
 //! the caller reads once a ring ends with no answer. A step asks the page to join, to write a decline, or to
 //! hang up, and this module does it.
+//!
+//! Every open page of the user rings, so three things pass between the tabs: the word that a
+//! page answered ([`tabs`]), the turn to sound ([`tone`]) and the call a new tab joins
+//! ([`arrival`]).
 
 use std::cell::RefCell;
 
-use ambre_bus::{Authored, CallCue, Embed, Instant};
+use ambre_bus::{Authored, CallCue, CueKind, Embed, Instant};
 use ambre_core::id::{Call, Channel, Id, User};
 use ambre_core::{Ms, TimeSpan};
 use ambre_logic::app::AppCommand;
@@ -22,16 +26,45 @@ use wasm_bindgen::prelude::*;
 
 use crate::outbox::ShellOutbox;
 
+/// The call a page hands to the tab it opens.
+pub(crate) mod arrival;
+/// The line of a call nobody answered.
+mod missed;
+/// The words the tabs of the user say of a ring.
+mod tabs;
+/// The tone of a ring, on one page alone.
+mod tone;
+
+/// Where an accept of this page takes the call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Answers {
+    /// A Murmure page joins the call itself.
+    Here,
+    /// Any other page keeps its document, and Murmure opens in a new tab
+    /// (the Murmure calls spec, the ring).
+    InNewTab,
+}
+
+/// What the ring needs of the page it shows on.
+#[derive(Clone)]
+struct Installed {
+    /// The outbox a decline leaves by.
+    outbox: ShellOutbox,
+    /// The Murmure chrome, which names this user and each caller.
+    relay: MurmureRelay,
+    /// Where the line of a missed call shows.
+    toasts: ambre_chrome::Toasts,
+    /// Where an accept takes the call.
+    answers: Answers,
+}
+
 thread_local! {
     /// The ring of the page, which the alert and the header read.
     static RING: ArcRwSignal<Ring> = ArcRwSignal::new(Ring::Quiet);
     /// Why the last call this page started ended with no answer, until the next call gesture.
     static UNANSWERED: ArcRwSignal<Option<Unanswered>> = ArcRwSignal::new(None);
-    /// The outbox a decline leaves by, and the Murmure chrome that names this user, once the
-    /// Murmure mirror installs them.
-    static OUTBOX: RefCell<Option<(ShellOutbox, MurmureRelay)>> = const { RefCell::new(None) };
-    /// The tone of a ring on this page, while it sounds.
-    static TONE: RefCell<Option<web_sys::AudioContext>> = const { RefCell::new(None) };
+    /// What the ring needs of the page, once the Murmure mirror installs it.
+    static PAGE: RefCell<Option<Installed>> = const { RefCell::new(None) };
 }
 
 /// The ring of the page, for the alert and the header.
@@ -44,9 +77,34 @@ pub(crate) fn unanswered() -> ArcRwSignal<Option<Unanswered>> {
     UNANSWERED.with(ArcRwSignal::clone)
 }
 
-/// Gives the ring the outbox a decline leaves by, and the chrome that names this user.
-pub(crate) fn install(outbox: ShellOutbox, relay: MurmureRelay) {
-    OUTBOX.with(|slot| *slot.borrow_mut() = Some((outbox, relay)));
+/// Lets a call ring this page: it gives the ring what it needs of the page, and hears the other
+/// tabs of the user.
+pub(crate) fn install(
+    outbox: ShellOutbox,
+    relay: MurmureRelay,
+    toasts: ambre_chrome::Toasts,
+    answers: Answers,
+) {
+    PAGE.with(|slot| {
+        *slot.borrow_mut() = Some(Installed {
+            outbox,
+            relay,
+            toasts,
+            answers,
+        });
+    });
+    tabs::listen(|word| match word {
+        tabs::Word::Answered(call) => {
+            let next = ring().get_untracked().answered_elsewhere(call);
+            apply((next, None));
+        }
+        tabs::Word::Told(call) => missed::told(call),
+    });
+}
+
+/// What the page installed, if a call may ring it.
+fn page() -> Option<Installed> {
+    PAGE.with(|slot| slot.borrow().clone())
 }
 
 /// The clock of the page, on the base of the instants a writer stamps.
@@ -65,8 +123,13 @@ fn line() -> Line {
 /// The page heard the cue `cue` of `channel` (the Murmure calls spec, the ring). The sidebar tells whether the
 /// channel is a direct message, and the name of the other member.
 pub(crate) fn heard(relay: &MurmureRelay, channel: Id<Channel>, cue: CallCue) {
-    // A page that shows no ring alert rings nothing: the Murmure page alone installs the ring.
-    if OUTBOX.with(|slot| slot.borrow().is_none()) {
+    if page().is_none() {
+        return;
+    }
+    // The call this page is in rings here no more, if its ring lands again. The caller still
+    // hears the decline of the other member.
+    let mine = crate::call::where_from().get_untracked();
+    if cue.kind == CueKind::Ring && mine.is_some_and(|(at, _)| at == channel) {
         return;
     }
     let (conversation, caller) = relay.sidebar.with_untracked(|sidebar| {
@@ -98,7 +161,7 @@ pub(crate) fn started(relay: &MurmureRelay, call: Id<Call>, channel: Id<Channel>
 
 /// The call of the page admitted `member`: another member answered (the Murmure calls spec, the ring).
 pub(crate) fn admitted(member: Id<User>) {
-    let me = OUTBOX.with(|slot| slot.borrow().as_ref().and_then(|(_, relay)| relay.me()));
+    let me = page().and_then(|page| page.relay.me());
     let next = ring().get_untracked().admitted(member, me);
     apply((next, None));
 }
@@ -134,8 +197,21 @@ fn apply((next, act): (Ring, Option<RingAct>)) {
     }
     match act {
         None => {}
-        Some(RingAct::Join { call, channel }) => crate::call::join(call, channel),
-        Some(RingAct::Decline { call, channel }) => send_decline(call, channel),
+        Some(RingAct::Join { call, channel }) => {
+            tabs::say(tabs::Word::Answered(call));
+            match page().map(|page| page.answers) {
+                Some(Answers::InNewTab) => arrival::open_murmure(arrival::Arrival {
+                    channel,
+                    call: Some(call),
+                }),
+                Some(Answers::Here) | None => crate::call::join(call, channel),
+            }
+        }
+        Some(RingAct::Decline { call, channel }) => {
+            tabs::say(tabs::Word::Answered(call));
+            send_decline(call, channel);
+        }
+        Some(RingAct::Tell(call)) => missed::tell(call),
         Some(RingAct::HangUp(why)) => {
             UNANSWERED.with(|unanswered| unanswered.set(Some(why)));
             crate::call::leave_call();
@@ -143,9 +219,9 @@ fn apply((next, act): (Ring, Option<RingAct>)) {
     }
     if next.rings_here() != rang.rings_here() {
         if next.rings_here() {
-            sound(next.deadline());
+            tone::sound(next.deadline());
         } else {
-            silence();
+            tone::silence();
         }
     }
     if next.deadline() != rang.deadline() {
@@ -157,11 +233,9 @@ fn apply((next, act): (Ring, Option<RingAct>)) {
 /// when it is not open (the Murmure calls spec, the ring).
 fn send_decline(call: Id<Call>, channel: Id<Channel>) {
     let command = decline_command(call, channel, now());
-    OUTBOX.with(|slot| {
-        if let Some((outbox, _)) = slot.borrow().as_ref() {
-            outbox.send(command.map(AppCommand::embed));
-        }
-    });
+    if let Some(page) = page() {
+        page.outbox.send(command.map(AppCommand::embed));
+    }
 }
 
 /// The time a timer waits past the deadline of a ring. A browser timer may fire a little before
@@ -186,48 +260,13 @@ fn arm(deadline: Option<Instant<Authored>>) {
     );
 }
 
-/// Sounds the tone of a ring until `deadline`: two tones together, one second on and two off,
-/// as a telephone rings. The tone is synthesized, so the page ships no sound file. A browser
-/// that holds the audio until a gesture keeps the tone silent, and the alert still shows.
-fn sound(deadline: Option<Instant<Authored>>) {
-    silence();
-    let Some(deadline) = deadline else {
-        return;
-    };
-    let Ok(context) = web_sys::AudioContext::new() else {
-        return;
-    };
-    let Ok(gain) = context.create_gain() else {
-        return;
-    };
-    let start = context.current_time();
-    let span = deadline.since(now()).get() as f64 / 1_000.0;
-    let level = gain.gain();
-    level.set_value(0.0);
-    // One ring each three seconds, for the span of the ring.
-    let mut at = start;
-    while at < start + span {
-        let _ = level.set_value_at_time(0.2, at);
-        let _ = level.set_value_at_time(0.0, at + 1.0);
-        at += 3.0;
-    }
-    let _ = gain.connect_with_audio_node(&context.destination());
-    for pitch in [440.0, 480.0] {
-        if let Ok(tone) = context.create_oscillator() {
-            tone.frequency().set_value(pitch);
-            let _ = tone.connect_with_audio_node(&gain);
-            let _ = tone.start();
+/// Waits for the words and the locks of the other tabs, which come in later tasks of the page.
+#[cfg(test)]
+pub(crate) async fn a_moment() {
+    let wait = js_sys::Promise::new(&mut |resolve, _| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, 100);
         }
-    }
-    // A context made outside a gesture may start suspended: ask once, and stay silent on a
-    // refusal.
-    let _ = context.resume();
-    TONE.with(|slot| *slot.borrow_mut() = Some(context));
-}
-
-/// Stops the tone, if one sounds.
-fn silence() {
-    if let Some(context) = TONE.with(|slot| slot.borrow_mut().take()) {
-        let _ = context.close();
-    }
+    });
+    let _ = wasm_bindgen_futures::JsFuture::from(wait).await;
 }

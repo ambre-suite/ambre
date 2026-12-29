@@ -459,13 +459,14 @@ murmure-shots:
     SHOTS_DATABASE_URL="postgres://ambre:ambre@localhost:5432/ambre_shots" S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" cargo test -p ambre-belt -- --ignored --exact --nocapture murmure_shots::tests::write_the_murmure_shots
 
 # The pictures of the screens of a channel in the real app, on a desktop and a phone, light and
-# dark: pins, topic and category, departures, hidden group, direct message left. No CI job runs
+# dark: pins, topic and category, departures, hidden group, direct message left, a ring. No CI job runs
 # it. A person looks at them beside `research/mockups/murmure-spaces.html`. It writes them into
 # `target/murmure-story-shots`.
 murmure-story-shots:
     trunk build --features dev-login,chrome-gallery
     cargo build -p ambre-server
-    S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" cargo test -p ambre-belt -- --ignored --exact --nocapture murmure::tests::story_shots::write_the_story_shots
+    cargo build -p ambre-sfu
+    S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" cargo test -p ambre-belt -- --ignored --exact --nocapture --test-threads=1 murmure::tests::story_shots::write_the_story_shots murmure::tests::story_shots::write_the_ring_shots
 
 # The shared chrome screenshots beside the mockup (`crates/ambre-belt/src/chrome_shots.rs`). No
 # CI job runs them. Three members seed the Prose letter, the Trame workbook and the Toile board of
