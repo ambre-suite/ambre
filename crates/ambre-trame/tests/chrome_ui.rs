@@ -2591,6 +2591,7 @@ async fn the_formula_bar_takes_the_row_of_the_mockup() {
                         content=RwSignal::new("2400".to_owned())
                         on_action=Callback::new(|_| {})
                         locale=RwSignal::new(None)
+                        live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
                     />
                 </FormulaBar>
             </AppShell>
@@ -2818,16 +2819,23 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
     container.remove();
 }
 
-/// The rule the owner replaced. Under the shell sheets, a frame of a phone shows no
-/// formula bar, and a desktop frame shows it.
+/// `TRAME-UI-208`: under the shell sheets, a frame of a phone shows the formula
+/// bar while a cell is edited alone. A desktop frame always shows it.
 #[wasm_bindgen_test]
-async fn a_phone_shows_no_formula_bar() {
+async fn a_phone_shows_the_formula_bar_while_a_cell_is_edited() {
     use ambre_chrome::{AppShell, FormulaBar, Header, Toolbar};
     use leptos::mount::mount_to;
     /// The shell and token sheets, as the page loads them.
     const STYLES: &str = include_str!("../../ambre-app/styles.css");
     const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
-    for (width, shown) in [(400, false), (1280, true)] {
+    use ambre_trame::render::LiveEdit;
+    for (width, live, shown) in [
+        (400, LiveEdit::Closed, false),
+        (400, LiveEdit::Text, true),
+        (400, LiveEdit::Formula, true),
+        (1280, LiveEdit::Closed, true),
+        (1280, LiveEdit::Formula, true),
+    ] {
         let frame: web_sys::HtmlIFrameElement = document()
             .create_element("iframe")
             .unwrap()
@@ -2857,6 +2865,7 @@ async fn a_phone_shows_no_formula_bar() {
                             content=RwSignal::new("2400".to_owned())
                             on_action=Callback::new(|_| {})
                             locale=RwSignal::new(None)
+                            live=RwSignal::new(live)
                         />
                     </FormulaBar>
                 </AppShell>
@@ -2869,7 +2878,11 @@ async fn a_phone_shows_no_formula_bar() {
             .unwrap()
             .expect("the shell lays the row out");
         let height = bar.get_bounding_client_rect().height();
-        assert_eq!(height > 0.0, shown, "a frame of {width} px: {height} px");
+        assert_eq!(
+            height > 0.0,
+            shown,
+            "a frame of {width} px, {live:?}: {height} px"
+        );
         drop(handle);
         frame.remove();
     }
@@ -3536,12 +3549,126 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
     ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
 }
 
+/// The context panel over the cell of `selection`, holding `threads`. What
+/// its comments section asks lands in `sent`.
+fn comments_panel(
+    threads: RwSignal<Vec<ambre_trame::message::CellThread>>,
+    selection: RwSignal<ambre_trame::ui::panel::PanelSelection>,
+    sent: RwSignal<Vec<ambre_trame::ui::comments::CommentIntent>>,
+) -> web_sys::Element {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
+            on_rename: Callback::new(|_| {}),
+            threads,
+            on_comment: Callback::new(move |intent| sent.update(|all| all.push(intent))),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    })
+}
+
+/// `TRAME-UI-344`: a reply of another user lands in an open thread. The reply
+/// and the correction under way keep their words, and the field its focus.
+#[wasm_bindgen_test]
+async fn a_reply_of_a_peer_leaves_what_the_user_types() {
+    use ambre_core::id::{Thread, User};
+    use ambre_core::{Authored, Instant, PeerId, ThreadState};
+    use ambre_trame::message::{CellPos, CellReply, CellThread, ReplyId, ReplyOwner};
+    use ambre_trame::ui::comments::CommentIntent;
+    let at = CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1));
+    let reply = |n: u64, owner: ReplyOwner, text: &str| CellReply {
+        id: ReplyId {
+            peer: PeerId::new(n),
+            counter: ambre_core::OpCounter::new(0),
+        },
+        author: None,
+        user: Id::<User>::mint(),
+        owner,
+        created_at: Instant::<Authored>::new(0),
+        edited_at: None,
+        text: text.to_owned(),
+    };
+    let mine = reply(1, ReplyOwner::Me, "tipo");
+    let thread = CellThread {
+        id: Id::<Thread>::mint_from(PeerId::new(1), ambre_core::IdCounter::ZERO),
+        at: Some(at),
+        state: ThreadState::Open,
+        replies: vec![mine.clone()],
+    };
+    let threads = RwSignal::new(vec![thread.clone()]);
+    let selection = RwSignal::new(ambre_trame::ui::panel::PanelSelection {
+        active: at,
+        ..Default::default()
+    });
+    let sent = RwSignal::new(Vec::<CommentIntent>::new());
+    let container = comments_panel(threads, selection, sent);
+    leptos::task::tick().await;
+    let answer: web_sys::HtmlInputElement = container
+        .query_selector(".ambre-trame-comment-answer")
+        .unwrap()
+        .expect("the reply field")
+        .dyn_into()
+        .unwrap();
+    answer.set_value("half a rep");
+    let input = web_sys::Event::new("input").unwrap();
+    answer.dispatch_event(&input).unwrap();
+    button(&container, ".ambre-trame-comment-edit").click();
+    leptos::task::tick().await;
+    let field: web_sys::HtmlTextAreaElement = container
+        .query_selector(".ambre-trame-comment-correction")
+        .unwrap()
+        .expect("the field of the correction")
+        .dyn_into()
+        .unwrap();
+    assert_eq!(field.value(), "tipo");
+    field.set_value("typ");
+    field
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+
+    threads.update(|all| all[0].replies.push(reply(2, ReplyOwner::Another, "ok")));
+    leptos::task::tick().await;
+    let edits = container
+        .query_selector_all(".ambre-trame-comment-edit")
+        .unwrap();
+    assert_eq!(edits.length(), 1, "the reply of another user has no Edit");
+    assert!(field.is_connected() && answer.is_connected());
+    assert_eq!(field.value(), "typ");
+    assert_eq!(answer.value(), "half a rep");
+    assert!(
+        field.matches(":focus").unwrap(),
+        "the field keeps the caret"
+    );
+
+    button(&container, ".ambre-trame-comment-save").click();
+    assert!(
+        sent.get_untracked()
+            == [CommentIntent::Edit {
+                thread: thread.id,
+                reply: mine.id,
+                text: "typ".to_owned(),
+            }]
+    );
+}
+
 /// `TRAME-UI-222`: the comments section shows the threads of the active
 /// cell under their names, and no other. Its field opens a thread, and a
 /// thread's buttons resolve it and delete it.
 #[wasm_bindgen_test]
 async fn the_comments_section_shows_the_threads_of_the_active_cell() {
-    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     use ambre_core::id::{Thread, User};
     use ambre_core::{Authored, DisplayName, Instant, ThreadState, Validated};
     use ambre_trame::message::{CellPos, CellReply, CellThread, ReplyId, ReplyOwner};
@@ -3574,27 +3701,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
         ..panel::PanelSelection::default()
     });
     let sent = RwSignal::new(Vec::<CommentIntent>::new());
-    let container = mount_in_container(move || {
-        let content = chrome::trame_panel(chrome::TramePanelSignals {
-            style: StyleState::new(),
-            theme: RwSignal::new(ambre_canvas::Theme::Light),
-            on_command: Callback::new(|_| {}),
-            on_style: Callback::new(|_| {}),
-            on_link: Callback::new(|_| {}),
-            selection,
-            sheet: RwSignal::new(None),
-            sheets: RwSignal::new(Vec::new()),
-            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
-            on_size: Callback::new(|_| {}),
-            on_rename: Callback::new(|_| {}),
-            threads,
-            on_comment: Callback::new(move |intent| sent.update(|all| all.push(intent))),
-            data: chrome::DataSignals::new(),
-            on_data: Callback::new(|_| {}),
-        });
-        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
-        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
-    });
+    let container = comments_panel(threads, selection, sent);
     leptos::task::tick().await;
     let section = format!(
         ".ambre-ctx-section[data-section=\"{}\"]",
@@ -3985,6 +4092,71 @@ async fn a_merge_option_of_the_panel_runs_the_one_command_of_its_gesture() {
     container.remove();
 }
 
+/// `TRAME-UI-233`: a row that grows leaves the section the user opened, with
+/// the words of its field. A move of the selection closes it.
+#[wasm_bindgen_test]
+async fn an_opened_section_outlives_the_size_of_a_row() {
+    use ambre_bus::CellPos;
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    use ambre_trame::ui::panel;
+    let data = chrome::DataSignals::new();
+    let selection = RwSignal::new(panel::PanelSelection::default());
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
+            on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
+            data,
+            on_data: Callback::new(|_| {}),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    leptos::task::tick().await;
+    let field = || {
+        container
+            .query_selector(".ambre-trame-comment-field")
+            .unwrap()
+            .map(|f| f.unchecked_into::<web_sys::HtmlTextAreaElement>())
+    };
+    container
+        .query_selector(&format!(
+            "[data-reach=\"{}\"]",
+            ambre_commands::Reach::Command(ambre_trame::ui::commands::COMMENT).marker()
+        ))
+        .unwrap()
+        .expect("the comments of the \"+\" row")
+        .unchecked_into::<web_sys::HtmlElement>()
+        .click();
+    leptos::task::tick().await;
+    let typed = field().expect("the opened section");
+    typed.set_value("Chek");
+    typed
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    leptos::task::tick().await;
+    selection.update(|s| s.height = ambre_commands::Reading::Uniform(ambre_core::Px::new(40.0)));
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(field().expect("the section stays").value(), "Chek");
+    selection.update(|s| s.active = CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(1)));
+    // The effect closes the section, then the list drops it.
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert!(field().is_none(), "a move closes it");
+    container.remove();
+}
+
 /// `TRAME-UI-233`, `TRAME-UI-234`, `TRAME-UI-239`, `CHROME-436`: over a
 /// selection that holds a rule, the validation section shows the rule and
 /// its save writes the form. The "+" row opens the comments the selection
@@ -4355,6 +4527,7 @@ impl Grid {
                     sheet_setup: RwSignal::new(None),
                     formula_text,
                     formula_action,
+                    live_edit: RwSignal::new(ambre_trame::render::LiveEdit::Closed),
                     sel_stats: RwSignal::new(None),
                     ctx_scope: RwSignal::new(ambre_trame::ui::grid::MenuScope::default()),
                     zoom: RwSignal::new(ambre_core::Scale::ONE),
@@ -4498,6 +4671,7 @@ async fn a_composition_in_the_bar_keeps_its_keys() {
                 content=RwSignal::new(String::new())
                 on_action=Callback::new(move |a| action.set(Some(a)))
                 locale=RwSignal::new(None)
+                live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
             />
         }
     });
@@ -4539,6 +4713,7 @@ async fn insert_function_in_the_bar_keeps_its_caret() {
                     content=content
                     on_action=Callback::new(move |a| action.set(Some(a)))
                     locale=RwSignal::new(None)
+                    live=RwSignal::new(ambre_trame::render::LiveEdit::Closed)
                 />
             }
         });
@@ -4577,6 +4752,88 @@ async fn insert_function_in_the_bar_keeps_its_caret() {
         assert_eq!(grid.commits(), [wanted]);
         container.remove();
     }
+}
+
+/// The formula bar over `text`, while a formula is edited.
+async fn formula_bar_over(
+    text: &str,
+    action: RwSignal<Option<ambre_trame::render::FormulaAction>>,
+) -> (web_sys::Element, web_sys::HtmlInputElement) {
+    let content = RwSignal::new(text.to_owned());
+    let container = mount_in_container(move || {
+        view! {
+            <chrome::FormulaBar
+                content=content
+                on_action=Callback::new(move |a| action.set(Some(a)))
+                locale=RwSignal::new(None)
+                live=RwSignal::new(ambre_trame::render::LiveEdit::Formula)
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let input = container.query_selector("input").unwrap();
+    let input = input.expect("the content field").dyn_into().unwrap();
+    (container, input)
+}
+
+/// `TRAME-UI-366`: the letters under the field are the formula, each reference
+/// in its colour. The two that name one cell share it.
+#[wasm_bindgen_test]
+async fn the_bar_colours_the_references_of_a_formula() {
+    let (container, input) = formula_bar_over("=A1+B2+$A$1", RwSignal::new(None)).await;
+    let layer = container.query_selector(".formula-ink").unwrap();
+    let layer = layer.expect("the layer under the field");
+    assert_eq!(layer.text_content().as_deref(), Some("=A1+B2+$A$1"));
+    assert_eq!(input.value(), "=A1+B2+$A$1");
+    let spans = layer.query_selector_all("span[style]").unwrap();
+    let styles: Vec<_> = (0..spans.length())
+        .filter_map(|i| spans.get(i)?.dyn_into::<web_sys::Element>().ok())
+        .map(|el| (el.text_content(), el.get_attribute("style")))
+        .collect();
+    let inks: Vec<_> = styles
+        .iter()
+        .filter_map(|(_, ink)| ink.clone())
+        .filter(|ink| ink.contains("--ref-"))
+        .collect();
+    assert_eq!(inks.len(), 3, "{styles:?}");
+    assert_eq!(inks[0], inks[2]);
+    assert_ne!(inks[0], inks[1]);
+    container.remove();
+}
+
+/// `TRAME-UI-364`: with the focus in the bar the `$` button turns the
+/// reference at its caret, and the focus stays. With the focus elsewhere it
+/// asks the grid.
+#[wasm_bindgen_test]
+async fn the_anchor_button_turns_the_reference_in_the_bar() {
+    let action = RwSignal::new(None);
+    let (container, input) = formula_bar_over("=A1+B2", action).await;
+    let button = container.query_selector(".formula-anchors").unwrap();
+    let button: web_sys::HtmlElement = button.expect("the button").dyn_into().unwrap();
+    button.click();
+    assert_eq!(
+        action.get_untracked(),
+        Some(ambre_trame::render::FormulaAction::TurnAnchors)
+    );
+    action.set(None);
+    input.focus().unwrap();
+    input.set_selection_range(3, 3).unwrap();
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let press = web_sys::PointerEvent::new_with_event_init_dict("mousedown", &init).unwrap();
+    button.dispatch_event(&press).unwrap();
+    assert!(press.default_prevented(), "the press takes no focus");
+    button.click();
+    leptos::task::tick().await;
+    assert_eq!(input.value(), "=$A$1+B2");
+    assert_eq!(action.get_untracked(), None);
+    assert_eq!(
+        document().active_element().as_ref(),
+        Some(input.as_ref()),
+        "the bar lost the focus"
+    );
+    container.remove();
 }
 
 /// `CHROME-720`: no control of the panel leaves it sideways, over one cell

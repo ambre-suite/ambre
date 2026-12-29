@@ -201,6 +201,10 @@ pub enum TrameEvent {
         /// The frozen pane of the active sheet, which the freeze control of
         /// the context panel shows.
         frozen: super::super::FrozenPane,
+        /// The edit session that holds a cell, on whatever sheet. A view
+        /// whose session is not this one sent its opening after the switch,
+        /// so the session is of the sheet shown now (`TRAME-UI-361`).
+        editing: Option<ambre_bus::Token<crate::EditSession>>,
     },
 
     /// The workbook's locale and the reader's half it is read under. Sent on
@@ -571,6 +575,8 @@ pub struct DisplayCell {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).
     pub bg: Option<Rgb>,
+    /// The bar a conditional format draws behind the text (`TRAME-432`).
+    pub bar: Option<CellBar>,
     /// Font family (`None` = grid default).
     pub font: Option<ambre_core::FontFamily>,
     /// Font size (`None` = grid default).
@@ -616,6 +622,7 @@ impl Default for DisplayCell {
             wrap: Default::default(),
             fg: Default::default(),
             bg: Default::default(),
+            bar: Default::default(),
             font: Default::default(),
             size: Default::default(),
             borders: Default::default(),
@@ -625,6 +632,14 @@ impl Default for DisplayCell {
             link: Default::default(),
         }
     }
+}
+
+/// A bar behind the text of a cell, between two fractions of its width.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CellBar {
+    pub from: ambre_core::Bounded<ambre_core::UnitFraction>,
+    pub to: ambre_core::Bounded<ambre_core::UnitFraction>,
+    pub color: Rgb,
 }
 
 /// What a cell shows when its room cannot hold its text on one line. The Logic
@@ -662,6 +677,7 @@ impl std::fmt::Debug for DisplayCell {
             .field("wrap", &self.wrap)
             .field("fg", &self.fg)
             .field("bg", &self.bg)
+            .field("bar", &self.bar)
             .field("font", &self.font)
             .field("size", &self.size)
             .field("borders", &self.borders)

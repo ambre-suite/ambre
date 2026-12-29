@@ -1744,9 +1744,9 @@ async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
 }
 
 /// `PROSE-UI-300`: a document spacing that is no choice of the list reads
-/// as the default, never as a mixed one. A Word file may hold 1.08.
+/// as itself, never as a mixed one. A Word file may hold 1.08.
 #[wasm_bindgen_test]
-async fn a_document_spacing_no_choice_offers_reads_as_the_default() {
+async fn a_document_spacing_no_choice_offers_reads_as_itself() {
     use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
     signals
@@ -1767,7 +1767,7 @@ async fn a_document_spacing_no_choice_offers_reads_as_the_default() {
         .unwrap()
         .and_then(|e| e.text_content())
         .unwrap_or_default();
-    assert_eq!(shown, "Default");
+    assert_eq!(shown, "1.08");
     root.remove();
 }
 

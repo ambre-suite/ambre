@@ -155,6 +155,13 @@ pub(super) fn kind_of(sheet: &StyleSheet, id: &StyleId) -> Option<StyleKind> {
         .map(|style| style.kind)
 }
 
+/// The key Ambre stores its own entry of a built-in under. A style of a file
+/// in the place of the same built-in has a lower id, so it wins
+/// (`PROSE-FEAT-361`).
+pub(super) fn override_key(built_in: BuiltInStyle) -> StyleId {
+    StyleId::new(format!("o:{}", built_in.name()))
+}
+
 /// The stored entry an edit of `style` writes into, and the built-in it must
 /// name when the edit mints it (`PROSE-STYLE-053`). A built-in with no live
 /// override writes into the key `o:` and its name. Two peers that edit it at
@@ -166,10 +173,7 @@ fn edit_target(
     if let Some(built_in) = BuiltInStyle::of(style) {
         return Ok(match sheet.override_entry(built_in) {
             Some((id, _)) => (id.clone(), None),
-            None => (
-                StyleId::new(format!("o:{}", built_in.name())),
-                Some(built_in),
-            ),
+            None => (override_key(built_in), Some(built_in)),
         });
     }
     match sheet.get(style) {
@@ -383,7 +387,6 @@ impl ProseState {
         let canonical;
         let write = match edit {
             StyleEdit::SetParagraph(paragraph) => EntryWrite::Paragraph(paragraph),
-            StyleEdit::ResetParagraph(field) => EntryWrite::ResetParagraph(*field),
             StyleEdit::SetMark { key, value } => {
                 if !is_style_mark(key) {
                     return refused(StyleRefusal::NotAFormat);
@@ -400,7 +403,7 @@ impl ProseState {
                 }
                 EntryWrite::Mark(key, &canonical)
             }
-            StyleEdit::ResetMark(key) => EntryWrite::ResetMark(key),
+            StyleEdit::Reset(properties) => EntryWrite::Reset(properties),
             StyleEdit::SetParent(parent) => {
                 if kind_of(&sheet, parent) != Some(kind) {
                     return refused(StyleRefusal::OtherKind);
@@ -629,7 +632,11 @@ impl ProseState {
         let mut fold = super::marks::MarkFold::default();
         fold.take_block(
             &paragraph,
-            paragraph.lone_lines.unwrap_or_default(),
+            super::marks::PageBreaks {
+                lone_lines: paragraph.lone_lines.unwrap_or_default(),
+                keep_together: paragraph.keep_together.unwrap_or_default(),
+                keep_with_next: paragraph.keep_with_next.unwrap_or_default(),
+            },
             None,
             Some(style.clone()),
         );

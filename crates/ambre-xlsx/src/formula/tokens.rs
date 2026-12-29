@@ -39,50 +39,64 @@ fn is_word_char(c: char) -> bool {
 /// The tokens of `text`, or `None` for a text no formula lexes: an open
 /// string, an open bracket.
 pub(crate) fn tokenize(text: &str) -> Option<Vec<Token<'_>>> {
+    let (tokens, rest) = tokenize_start(text);
+    rest.is_empty().then_some(tokens)
+}
+
+/// The tokens at the start of `text`, and the rest that does not lex. That
+/// rest is the open string or bracket a person is still typing.
+pub(crate) fn tokenize_start(text: &str) -> (Vec<Token<'_>>, &str) {
     let mut tokens = Vec::new();
     let mut rest = text;
-    while let Some(c) = rest.chars().next() {
-        let (kind, len) = match c {
-            '"' => (Kind::Str, quoted_len(rest, '"')?),
-            '\'' => {
-                let len = quoted_len(rest, '\'')?;
-                if rest.get(len..)?.starts_with('!') {
-                    (Kind::Sheet, len + 1)
-                } else {
-                    return None;
-                }
-            }
-            '#' => error_len(rest).map_or((Kind::Op, 1), |len| (Kind::Error, len)),
-            '[' => (Kind::Bracket, bracket_len(rest, '[', ']')?),
-            '{' => (Kind::Brace, bracket_len(rest, '{', '}')?),
-            '(' => (Kind::Open, 1),
-            ')' => (Kind::Close, 1),
-            ',' => (Kind::Comma, 1),
-            c if c.is_whitespace() => (
-                Kind::Space,
-                rest.find(|ch: char| !ch.is_whitespace())
-                    .unwrap_or(rest.len()),
-            ),
-            c if c.is_ascii_digit() || (c == '.' && next_is_digit(rest)) => {
-                (Kind::Number, number_len(rest))
-            }
-            c if is_word_char(c) => {
-                let len = rest
-                    .find(|ch: char| !is_word_char(ch))
-                    .unwrap_or(rest.len());
-                if rest.get(len..)?.starts_with('!') {
-                    (Kind::Sheet, len + 1)
-                } else {
-                    (Kind::Word, len)
-                }
-            }
-            c => (Kind::Op, c.len_utf8()),
-        };
-        let (head, tail) = rest.split_at(len);
-        tokens.push(Token { kind, text: head });
+    while let Some((token, tail)) = first_token(rest) {
+        tokens.push(token);
         rest = tail;
     }
-    Some(tokens)
+    (tokens, rest)
+}
+
+/// The first token of `rest` and what follows it. `None` for an empty text
+/// and for one that opens on no token.
+fn first_token(rest: &str) -> Option<(Token<'_>, &str)> {
+    let c = rest.chars().next()?;
+    let (kind, len) = match c {
+        '"' => (Kind::Str, quoted_len(rest, '"')?),
+        '\'' => {
+            let len = quoted_len(rest, '\'')?;
+            if rest.get(len..)?.starts_with('!') {
+                (Kind::Sheet, len + 1)
+            } else {
+                return None;
+            }
+        }
+        '#' => error_len(rest).map_or((Kind::Op, 1), |len| (Kind::Error, len)),
+        '[' => (Kind::Bracket, bracket_len(rest, '[', ']')?),
+        '{' => (Kind::Brace, bracket_len(rest, '{', '}')?),
+        '(' => (Kind::Open, 1),
+        ')' => (Kind::Close, 1),
+        ',' => (Kind::Comma, 1),
+        c if c.is_whitespace() => (
+            Kind::Space,
+            rest.find(|ch: char| !ch.is_whitespace())
+                .unwrap_or(rest.len()),
+        ),
+        c if c.is_ascii_digit() || (c == '.' && next_is_digit(rest)) => {
+            (Kind::Number, number_len(rest))
+        }
+        c if is_word_char(c) => {
+            let len = rest
+                .find(|ch: char| !is_word_char(ch))
+                .unwrap_or(rest.len());
+            if rest.get(len..)?.starts_with('!') {
+                (Kind::Sheet, len + 1)
+            } else {
+                (Kind::Word, len)
+            }
+        }
+        c => (Kind::Op, c.len_utf8()),
+    };
+    let (head, tail) = rest.split_at(len);
+    Some((Token { kind, text: head }, tail))
 }
 
 fn next_is_digit(text: &str) -> bool {

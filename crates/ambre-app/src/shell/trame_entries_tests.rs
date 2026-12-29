@@ -492,6 +492,46 @@ async fn a_thread_lives_from_its_entry_to_its_deletion() {
     assert_eq!(page.text(1, 0), "a");
 }
 
+/// `TRAME-UI-341`, `TRAME-UI-342`, `TRAME-UI-343`: from Comment, the author
+/// corrects their reply, and it says so. A blank text cannot be saved, and
+/// Escape gives the correction up.
+#[wasm_bindgen_test]
+async fn the_author_corrects_their_reply() {
+    const TEXT: &str = ".ambre-trame-comment-text";
+    const FIELD: &str = ".ambre-trame-comment-correction";
+    const EDIT: &str = ".ambre-trame-comment-edit";
+    const EDITED: &str = ".ambre-trame-comment-edited";
+    let mut page = Page::with(&[(1, 0, "a")]).await;
+    page.press_point(cell(1, 0)).await;
+    page.choose_in_palette("Comment").await;
+    page.settle_later().await;
+    page.type_in(".ambre-trame-comment-field", "tipo").await;
+    let new = page.el(".ambre-trame-comment-field");
+    page.press_key_on(&new, "Enter", NONE).await;
+    assert!(page.all(EDITED).is_empty());
+
+    page.press_on(EDIT).await;
+    assert!(page.el(FIELD).matches(":focus").unwrap());
+    page.type_in(FIELD, " ").await;
+    assert!(
+        page.el(".ambre-trame-comment-save")
+            .has_attribute("disabled")
+    );
+    let field = page.el(FIELD);
+    page.press_key_on(&field, "Escape", NONE).await;
+    assert_eq!(page.texts(TEXT), ["tipo"]);
+    page.settle_later().await;
+    assert!(page.el(EDIT).matches(":focus").unwrap());
+
+    page.press_on(EDIT).await;
+    page.type_in(FIELD, "typo").await;
+    let field = page.el(FIELD);
+    page.press_key_on(&field, "Enter", NONE).await;
+    assert_eq!(page.texts(TEXT), ["typo"]);
+    assert_eq!(page.texts(EDITED), ["edited"]);
+    assert_eq!(page.text(1, 0), "a");
+}
+
 /// `TRAME-UI-227` and `TRAME-FEAT-078`: the Link field of the panel sets a
 /// link, refuses a text that is none, and Remove link takes it off.
 #[wasm_bindgen_test]
@@ -913,7 +953,8 @@ async fn each_page_setup_row_of_the_palette_stores_its_field() {
 }
 
 /// `TRAME-UI-295`: a validation, a conditional format and a filter view are
-/// each set and taken back by the controls of the page.
+/// each set and taken back by the controls of the page. So is a scale
+/// (`TRAME-UI-345`).
 #[wasm_bindgen_test]
 async fn each_data_rule_leaves_by_the_button_of_its_section() {
     const RULE_FIELD: &str = "[data-section=\"trame.validation\"] input.ambre-kit-text";
@@ -963,6 +1004,28 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     assert_eq!(page.all(LINE).len(), 1, "one format left");
     page.press_on("[aria-label=\"Remove the format\"]").await;
     assert!(page.all(LINE).is_empty(), "the format is gone");
+
+    // A scale takes its colours in the place of a style (`TRAME-UI-345`).
+    const FORM: &str = "[data-section=\"trame.cond_formats\"]";
+    page.press_on(ADD).await;
+    page.press_on(&format!(
+        "{FORM} .ambre-select-trigger[aria-label=\"New conditional format\"]"
+    ))
+    .await;
+    page.press_labelled(
+        &format!("{FORM} .ambre-select-option"),
+        "Scale of three colours",
+    )
+    .await;
+    assert!(
+        page.all(&format!("{FORM} [aria-label=\"Style\"]"))
+            .is_empty()
+    );
+    assert_eq!(page.all(&format!("{FORM} .ambre-trame-cf-custom")).len(), 3);
+    page.press_on(SAVE).await;
+    let scale = lines(&page);
+    assert!(scale[0].starts_with("Scale of three colours"), "{scale:?}");
+    page.press_on("[aria-label=\"Remove the format\"]").await;
 
     page.choose_at(cell(1, 0), "Filter the column").await;
     page.press_labelled(".ambre-filter-popover .mode", "By values")

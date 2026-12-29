@@ -12,8 +12,8 @@
 // ones a user types that could show no number.
 
 use crate::logic::formula::text::LiteralText;
-use crate::message::{CellFormat, DateParts, PatternRefusal};
-use ambre_client_core::{Decimal, DecimalPlace, Grouping, MonthDay, NumberForms};
+use crate::message::{CellFormat, DateParts, PatternMarks, PatternRefusal};
+use ambre_client_core::{Decimal, DecimalPlace, MonthDay, NumberForms};
 use ambre_core::index::{Delta, Len};
 use ambre_core::{Bounded, Bounds, Instant, Refusal, SheetDateTime};
 
@@ -69,36 +69,6 @@ pub(crate) fn format_date(serial: Instant<SheetDateTime>, forms: &NumberForms) -
         // A day a calendar count never yields: the ISO digits, unpadded past
         // their width, rather than a wrong date.
         None => format!("{:04}-{:02}-{:02}", y.get(), m.get(), d.get()),
-    }
-}
-
-/// The marks a pattern's point and thousands comma print as, in one locale.
-#[derive(Clone, Copy)]
-struct Marks {
-    /// What the pattern's `.` prints as.
-    decimal: char,
-    /// What the pattern's thousands `,` prints as.
-    group: char,
-}
-
-impl Marks {
-    /// The marks of `forms`. The neutral forms group nothing on their own,
-    /// and a pattern that asks for a group gets the comma it wrote.
-    fn of(forms: &NumberForms) -> Self {
-        // Five digits, which every locale groups whatever its minimum.
-        let probe = forms.localize("10000.5", Grouping::Grouped);
-        let mut marks = probe.chars().filter(|c| !c.is_ascii_digit());
-        match (marks.next(), marks.next()) {
-            (Some(group), Some(decimal)) => Self { decimal, group },
-            (Some(decimal), None) => Self {
-                decimal,
-                group: ',',
-            },
-            _ => Self {
-                decimal: '.',
-                group: ',',
-            },
-        }
     }
 }
 
@@ -235,7 +205,7 @@ pub(crate) fn format_custom(value: f64, pattern: &str, forms: &NumberForms) -> S
     if tokens.iter().any(|t| matches!(t, Token::Date(..))) {
         render_date(&tokens, Instant::<SheetDateTime>::new(value), forms)
     } else {
-        render_number(&tokens, value, Marks::of(forms))
+        render_number(&tokens, value, PatternMarks::of(forms))
     }
 }
 
@@ -392,7 +362,7 @@ fn lex(section: &str) -> Vec<Token> {
 
 /// Render a numeric section: the placeholders take the digits, the literals
 /// stay where they are.
-fn render_number(tokens: &[Token], value: f64, marks: Marks) -> String {
+fn render_number(tokens: &[Token], value: f64, marks: PatternMarks) -> String {
     let percents = tokens.iter().filter(|t| **t == Token::Percent).count();
     let point = tokens.iter().position(|t| *t == Token::Point);
     let (int_tokens, frac_tokens) = match point {
@@ -443,7 +413,12 @@ enum Thousands {
 /// placeholders stay in place, which is how `(000) 000-0000` renders a phone
 /// number. The thousands comma groups the digits when no literal sits among
 /// the placeholders.
-fn place_integer(tokens: &[Token], digits: &str, thousands: Thousands, marks: Marks) -> String {
+fn place_integer(
+    tokens: &[Token],
+    digits: &str,
+    thousands: Thousands,
+    marks: PatternMarks,
+) -> String {
     let placeholders = tokens
         .iter()
         .filter(|t| matches!(t, Token::Zero | Token::Hash))
@@ -521,7 +496,7 @@ fn group_thousands(text: &str, mark: char) -> String {
 
 /// Fill the fraction placeholders from the left. A `#` drops a trailing zero
 /// that a `0` would print.
-fn place_fraction(tokens: &[Token], digits: &str, marks: Marks) -> String {
+fn place_fraction(tokens: &[Token], digits: &str, marks: PatternMarks) -> String {
     let digits: Vec<char> = digits.chars().collect();
     // The digits a `#` may drop: the trailing zeros after the last `0`.
     let last_zero = tokens

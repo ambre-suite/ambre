@@ -39,6 +39,7 @@ impl TrameView {
             sheet_setup,
             formula_text,
             formula_action,
+            live_edit,
             sel_stats,
             ctx_scope,
             zoom: zoom_sig,
@@ -98,6 +99,8 @@ impl TrameView {
             #[cfg(target_arch = "wasm32")]
             formula_action,
             #[cfg(target_arch = "wasm32")]
+            live_edit,
+            #[cfg(target_arch = "wasm32")]
             zoom_sig,
             #[cfg(target_arch = "wasm32")]
             look_sig,
@@ -125,6 +128,8 @@ impl TrameView {
             deferred_input: Vec::new(),
             editor_text_drag: false,
             edit_mode: EditMode::Edit,
+            pick: None,
+            editor_field: None,
             selecting_drag: false,
             axis_drag: None,
             resize_drag: None,

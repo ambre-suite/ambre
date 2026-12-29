@@ -3,10 +3,11 @@
 //! (`2-Trame/features/ambre-spec-trame-import-export.md`).
 //!
 //! The model keeps the tests Trame draws: a comparison of the cell's value,
-//! a text search, a formula, and the blank and error tests. A reader drops
-//! the scales, the bars, the icon sets and the rankings, and counts each.
+//! a text search, a formula, and the blank and error tests. It keeps the
+//! colour scales, the bars and the rankings too. A reader drops the icon sets
+//! and counts each.
 
-use ambre_core::{Rgb, Weight};
+use ambre_core::{Count, NarrowCount, Rgb, Weight};
 use serde::{Deserialize, Serialize};
 
 use crate::cellref::{CellRange, CellRef};
@@ -49,6 +50,44 @@ pub enum Condition {
     NotBlank,
     /// The cell holds an error.
     Error,
+    /// A `colorScale` rule: a colour on the lowest number, one on the highest,
+    /// and one on the median for a scale of three.
+    Scale {
+        low: Rgb,
+        middle: Option<Rgb>,
+        high: Rgb,
+    },
+    /// A `dataBar` rule: a bar from zero to the number.
+    Bar(Rgb),
+    /// A `top10` rule: the highest or the lowest numbers.
+    Ranking {
+        end: RankEnd,
+        unit: RankUnit,
+        rank: Count<ExcelRanks>,
+    },
+}
+
+/// The numbers a ranking marks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RankEnd {
+    Highest,
+    Lowest,
+}
+
+/// What the rank of a ranking counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RankUnit {
+    Cells,
+    /// A share of the numbers, in percent.
+    Percent,
+}
+
+/// The rank of a `top10` rule, in the unit of the rule.
+pub enum ExcelRanks {}
+
+impl NarrowCount for ExcelRanks {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("ExcelRanks");
 }
 
 /// The operators of a `cellIs` rule.
@@ -129,7 +168,11 @@ impl Condition {
             Self::Blank => format!("LEN(TRIM({at}))=0"),
             Self::NotBlank => format!("LEN(TRIM({at}))>0"),
             Self::Error => format!("ISERROR({at})"),
-            Self::Compare { .. } | Self::Expression(_) => return None,
+            Self::Compare { .. }
+            | Self::Expression(_)
+            | Self::Scale { .. }
+            | Self::Bar(_)
+            | Self::Ranking { .. } => return None,
         })
     }
 }

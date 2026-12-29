@@ -79,3 +79,16 @@ fn an_unreadable_pattern_formats_nothing() {
     ));
     assert_eq!(state.displayed_text(A1, &state.shown_forms()), "5.0");
 }
+
+/// `TRAME-436`: in a French workbook, `# ##0,00` groups the thousands and
+/// shows two places. Read in the stored marks, it shows something else.
+#[test]
+fn a_pattern_typed_in_french_reads_as_it_is_written() {
+    let mut state = over("1234.5");
+    let french = ambre_client_core::DocumentLocale::parse("fr").expect("a language");
+    let marks = crate::message::PatternMarks::of(&french.forms());
+    state.handle_command(TrameCommand::SetDocumentLocale { locale: french });
+    let shown = PatternShown::Number(Redacted::new("1\u{202f}234,50".to_owned()));
+    assert_eq!(tried(&mut state, &marks.stored("# ##0,00")), shown);
+    assert_ne!(tried(&mut state, "# ##0,00"), shown);
+}

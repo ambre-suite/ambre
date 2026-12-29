@@ -20,6 +20,7 @@ fn a_sheet_past_its_room_is_refused_before_the_next_cell() {
         styles: &[],
         dates: DateSystem::From1900,
         dxfs: &[],
+        palette: palette(),
     };
     let name = Validated::<crate::model::SheetName>::parse("S".to_owned());
     let Ok(name) = name else {
@@ -70,7 +71,14 @@ fn sheet_context() -> SheetContext<'static> {
         styles: &[],
         dates: DateSystem::From1900,
         dxfs: &[],
+        palette: palette(),
     }
+}
+
+/// The palette of a workbook that names no colour.
+fn palette() -> &'static crate::styles::Palette {
+    static PALETTE: std::sync::OnceLock<crate::styles::Palette> = std::sync::OnceLock::new();
+    PALETTE.get_or_init(|| crate::styles::Palette::new(crate::styles::Theme::default(), None))
 }
 
 fn empty_sheet() -> Sheet {
@@ -92,6 +100,7 @@ fn a_shared_string_copied_past_the_text_room_is_refused() {
         styles: &[],
         dates: DateSystem::From1900,
         dxfs: &[],
+        palette: palette(),
     };
     let rows: String = (1..=20)
         .map(|r| format!("<row r=\"{r}\"><c r=\"A{r}\" t=\"s\"><v>0</v></c></row>"))
@@ -342,16 +351,16 @@ fn links_round_trip_through_the_package() {
 }
 
 /// A sheet's conditional formats read with the style each
-/// `dxfId` names. A ranking, a scale and a rule of an extension, which
-/// states its ranges in a child, are dropped and counted. A style that loses
-/// its italic is counted approximated.
+/// `dxfId` names. An icon set and a scale without its colours are dropped and
+/// counted. So is a rule of an extension alone, which states its ranges in a
+/// child. A style that loses its italic is counted approximated.
 #[test]
 fn a_conditional_format_reads_or_is_counted_dropped() {
     use crate::conditional::{CellIs, Condition, Highlight};
     let xml = b"<worksheet><sheetData/>\
         <conditionalFormatting sqref=\"A1:A9 C1\"><cfRule type=\"cellIs\" dxfId=\"0\" \
         priority=\"2\" operator=\"between\"><formula>1</formula><formula>$B$1</formula>\
-        </cfRule><cfRule type=\"top10\" dxfId=\"0\" priority=\"3\" rank=\"5\"/>\
+        </cfRule><cfRule type=\"iconSet\" priority=\"3\"/>\
         </conditionalFormatting><conditionalFormatting sqref=\"B1\"><cfRule \
         type=\"containsText\" dxfId=\"1\" priority=\"1\" operator=\"containsText\" \
         text=\"a&amp;b\"><formula>NOT(ISERROR(SEARCH(\"a&amp;b\",B1)))</formula></cfRule>\
@@ -400,4 +409,104 @@ fn a_conditional_format_reads_or_is_counted_dropped() {
     assert_eq!(count(crate::report::Outcome::Carried), 1);
     assert_eq!(count(crate::report::Outcome::Approximated), 1);
     assert_eq!(count(crate::report::Outcome::Dropped), 3);
+}
+
+/// A scale, a bar and a ranking read from Excel's own words. An
+/// end Trame does not keep, a gradient and a rule over two ranges are counted
+/// approximated. The two halves of a bar count once.
+#[test]
+fn a_rule_over_a_range_says_what_it_lost() {
+    use crate::conditional::{Condition, RankEnd, RankUnit};
+    use crate::report::Outcome;
+    let read = |rules: &str, extension: &str| {
+        let xml = format!("<worksheet><sheetData/>{rules}<extLst>{extension}</extLst></worksheet>");
+        let (mut sheet, mut report) = (empty_sheet(), Report::default());
+        let context = sheet_context();
+        let read = read_sheet(xml.as_bytes(), &context, WHOLE, &mut sheet, &mut report);
+        assert!(read.is_ok());
+        let count = |outcome| {
+            report
+                .count(crate::report::XlsxConstruct::ConditionalFormat, outcome)
+                .get()
+        };
+        let counts = [
+            count(Outcome::Carried),
+            count(Outcome::Approximated),
+            count(Outcome::Dropped),
+        ];
+        let tests: Vec<Condition> = sheet
+            .conditional_formats
+            .into_iter()
+            .map(|c| c.test)
+            .collect();
+        (tests, counts)
+    };
+    let over = |sqref: &str, rule: &str| {
+        format!("<conditionalFormatting sqref=\"{sqref}\">{rule}</conditionalFormatting>")
+    };
+    let (red, green) = (
+        ambre_core::Rgb::from_bits(0xF8_69_6B),
+        ambre_core::Rgb::from_bits(0x63_BE_7B),
+    );
+    let scale = |middle: &str| {
+        format!(
+            "<cfRule type=\"colorScale\" priority=\"1\"><colorScale><cfvo type=\"min\"/>{middle}\
+             <cfvo type=\"max\"/><color rgb=\"FFF8696B\"/><color rgb=\"FF63BE7B\"/>\
+             <color rgb=\"FFF8696B\"/></colorScale></cfRule>"
+        )
+    };
+    let three = Condition::Scale {
+        low: red,
+        middle: Some(green),
+        high: red,
+    };
+    let median = scale("<cfvo type=\"percentile\" val=\"50\"/>");
+    assert_eq!(
+        read(&over("A1:A9", &median), ""),
+        (vec![three.clone()], [1, 0, 0])
+    );
+    assert_eq!(
+        read(&over("A1:A9 C1:C9", &median), ""),
+        (vec![three.clone()], [0, 1, 0])
+    );
+    let number = scale("<cfvo type=\"num\" val=\"3\"/>");
+    assert_eq!(read(&over("A1:A9", &number), ""), (vec![three], [0, 1, 0]));
+
+    let bar = over(
+        "B1:B9",
+        "<cfRule type=\"dataBar\" priority=\"2\"><dataBar><cfvo type=\"min\"/>\
+         <cfvo type=\"max\"/><color rgb=\"FF63BE7B\"/></dataBar><extLst><ext>\
+         <x14:id>{A}</x14:id></ext></extLst></cfRule>",
+    );
+    let half = |id: &str, look: &str| {
+        format!(
+            "<x14:conditionalFormatting><x14:cfRule type=\"dataBar\" id=\"{id}\"><x14:dataBar \
+             {look}><x14:cfvo type=\"autoMin\"/><x14:cfvo type=\"autoMax\"/></x14:dataBar>\
+             </x14:cfRule><xm:sqref>B1:B9</xm:sqref></x14:conditionalFormatting>"
+        )
+    };
+    let solid = "gradient=\"0\" negativeBarColorSameAsPositive=\"1\"";
+    let kept = vec![Condition::Bar(green)];
+    assert_eq!(read(&bar, &half("{A}", solid)), (kept.clone(), [1, 0, 0]));
+    let below = |rgb: &str| {
+        let plain = half("{A}", "gradient=\"0\"");
+        let colour = format!("<x14:negativeFillColor rgb=\"{rgb}\"/></x14:dataBar>");
+        plain.replace("</x14:dataBar>", &colour)
+    };
+    assert_eq!(read(&bar, &below("FF63BE7B")), (kept.clone(), [1, 0, 0]));
+    assert_eq!(read(&bar, &below("FFFF0000")), (kept.clone(), [0, 1, 0]));
+    assert_eq!(read(&bar, &half("{A}", "")), (kept.clone(), [0, 1, 0]));
+    assert_eq!(read(&bar, ""), (kept.clone(), [0, 1, 0]), "no other half");
+    assert_eq!(read(&bar, &half("{B}", solid)), (kept, [0, 1, 1]));
+
+    let top = over(
+        "C1:C9",
+        "<cfRule type=\"top10\" priority=\"3\" percent=\"1\" bottom=\"1\" rank=\"20\"/>",
+    );
+    let lowest = Condition::Ranking {
+        end: RankEnd::Lowest,
+        unit: RankUnit::Percent,
+        rank: ambre_core::Count::new(20),
+    };
+    assert_eq!(read(&top, ""), (vec![lowest], [1, 0, 0]));
 }

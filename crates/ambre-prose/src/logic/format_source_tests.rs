@@ -178,7 +178,7 @@ fn a_clear_takes_one_direct_property_off_the_selection() {
         let out = state.handle_command(ProseCommand::Style(StyleCommand::ClearSourceProperty {
             anchor: at(first, 0),
             focus: at(second, 5),
-            property,
+            properties: vec![property],
         }));
         assert!(out.update.is_some(), "one commit");
     };

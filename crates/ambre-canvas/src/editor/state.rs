@@ -9,6 +9,7 @@ use ambre_draw::{
     Alignment, BoundingBox, Brush, FontContext, FontStyle, FontWeight, LayoutContext, PlainEditor,
     StyleProperty,
 };
+use parley::style::OverflowWrap;
 use parley::{Cursor, Layout, Selection};
 
 use crate::registered_face;
@@ -55,6 +56,8 @@ pub struct TextEditor {
     wrap_w: Px<View>,
     zoom: Scale<Doc, View>,
     align: Alignment,
+    /// Whether a word wider than the wrap width breaks inside.
+    word_break: ambre_core::WordBreak,
     /// The column a run of line moves over the spans keeps (`CANVAS-080`).
     line_goal: Option<LineGoal>,
 }
@@ -78,6 +81,7 @@ impl TextEditor {
             wrap_w: Px::<View>::new(1.0),
             zoom: Scale::<Doc, View>::ONE,
             align: Alignment::Start,
+            word_break: ambre_core::WordBreak::Whole,
             line_goal: None,
         }
     }
@@ -102,6 +106,12 @@ impl TextEditor {
     /// [`flush`](Self::flush).
     pub fn set_base_size(&mut self, size: ambre_core::Px<ambre_core::Doc>) {
         self.style.base_size = size;
+    }
+
+    /// Break a word wider than the wrap width, or leave it whole, which is the
+    /// default. Applied at the next [`flush`](Self::flush).
+    pub fn set_word_break(&mut self, word_break: ambre_core::WordBreak) {
+        self.word_break = word_break;
     }
 
     /// The pinned style, for the host and for tests.
@@ -505,7 +515,7 @@ impl TextEditor {
     /// The pinned style as layout properties, with the zoom baked into the
     /// size. The family resolves to the registered face the static render
     /// uses, so the in-edit body matches its committed look.
-    fn base_styles(&self, zoom: Scale<Doc, View>) -> [StyleProperty<'static, Brush>; 6] {
+    fn base_styles(&self, zoom: Scale<Doc, View>) -> [StyleProperty<'static, Brush>; 7] {
         let face = registered_face(Some(&self.style.family));
         [
             StyleProperty::FontSize(self.style.base_size.get() * zoom.get() as f32),
@@ -518,6 +528,10 @@ impl TextEditor {
             StyleProperty::FontFamily(ambre_draw::family_stack(face)),
             StyleProperty::Brush(Brush::Solid(self.style.color)),
             StyleProperty::LineHeight(self.style.line_height.parley()),
+            StyleProperty::OverflowWrap(match self.word_break {
+                ambre_core::WordBreak::Whole => OverflowWrap::Normal,
+                ambre_core::WordBreak::Anywhere => OverflowWrap::BreakWord,
+            }),
         ]
     }
 

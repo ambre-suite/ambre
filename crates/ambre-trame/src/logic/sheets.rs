@@ -194,6 +194,7 @@ impl TrameState {
             active: self.active_sheet.clone(),
             page: self.stored_page_setup(&self.active_sheet),
             frozen: self.stored_frozen_pane(&self.active_sheet),
+            editing: self.edit_anchor.as_ref().map(|anchor| anchor.session),
         }
     }
 

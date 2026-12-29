@@ -9,9 +9,12 @@
 
 use ambre_core::{Availability, Redacted};
 
-use crate::message::{CellFormat, CellPos, PatternShown, PatternTry, StylePatch, TrameCommand};
+use crate::message::{
+    CellFormat, CellPos, PatternMarks, PatternShown, PatternTry, StylePatch, TrameCommand,
+};
 
-/// The patterns that fill the field, in the order of their buttons.
+/// The patterns that fill the field, in the order of their buttons and in the
+/// stored form.
 pub const READY: [&str; 5] = [
     "#,##0.00",
     "0.0%",
@@ -24,7 +27,10 @@ pub const READY: [&str; 5] = [
 #[derive(Clone, Default, PartialEq)]
 #[cfg_attr(test, derive(Debug))]
 pub struct State {
-    /// The pattern of the active cell, empty for another family.
+    /// The marks of the document, which the field takes and shows
+    /// (`TRAME-436`).
+    marks: PatternMarks,
+    /// The stored pattern of the active cell, empty for another family.
     cell: String,
     /// What the user wrote and did not apply yet.
     typed: Option<String>,
@@ -35,12 +41,16 @@ pub struct State {
 #[derive(Clone, PartialEq)]
 #[cfg_attr(test, derive(Debug))]
 pub enum Msg {
+    /// The document took another locale, whose marks these are.
+    MarksShown(PatternMarks),
     /// The active cell moved, or took another format.
     CellShown(CellFormat),
     /// The Logic thread tried a pattern.
     Tried(PatternTry),
-    /// A key in the field, or a ready pattern.
+    /// A key in the field.
     Typed(String),
+    /// A ready pattern, in the stored form.
+    ReadyPressed(&'static str),
     ApplyPressed,
     /// Back to no format.
     GeneralPressed,
@@ -50,6 +60,11 @@ impl State {
     /// Take `msg` in, and answer the command it asks for.
     pub fn update(&mut self, msg: Msg) -> Option<TrameCommand> {
         match msg {
+            // What the user wrote keeps its text, and reads in the new marks.
+            Msg::MarksShown(marks) => {
+                self.marks = marks;
+                self.ask()
+            }
             Msg::CellShown(format) => {
                 self.cell = match format {
                     CellFormat::Custom(pattern) => pattern,
@@ -57,7 +72,7 @@ impl State {
                 };
                 // The cell took what the user applied. Any other change keeps
                 // what they wrote (`CHROME-695`).
-                if self.typed.as_deref() == Some(self.cell.as_str()) {
+                if self.typed.is_some() && self.stored() == self.cell {
                     self.typed = None;
                 }
                 self.ask()
@@ -70,11 +85,15 @@ impl State {
                 self.typed = Some(text);
                 self.ask()
             }
+            Msg::ReadyPressed(pattern) => {
+                self.typed = Some(self.marks.shown(pattern));
+                self.ask()
+            }
             Msg::ApplyPressed => {
                 if self.apply() == Availability::Disabled {
                     return None;
                 }
-                let pattern = self.pattern().to_owned();
+                let pattern = self.stored();
                 // The active cell has it already, so no new format tells the
                 // form that the others took it.
                 if pattern == self.cell {
@@ -91,25 +110,37 @@ impl State {
 
     /// The question the pattern of the field asks, none while it is blank.
     fn ask(&self) -> Option<TrameCommand> {
-        let pattern = self.pattern();
+        let pattern = self.stored();
         (!pattern.trim().is_empty()).then(|| TrameCommand::TryPattern {
-            pattern: Redacted::new(pattern.to_owned()),
+            pattern: Redacted::new(pattern),
         })
     }
 
     /// The text of the field.
     #[must_use]
-    pub fn pattern(&self) -> &str {
-        self.typed.as_deref().unwrap_or(&self.cell)
+    pub fn pattern(&self) -> String {
+        match &self.typed {
+            Some(typed) => typed.clone(),
+            None => self.marks.shown(&self.cell),
+        }
+    }
+
+    /// The pattern of the field in the form a cell stores.
+    fn stored(&self) -> String {
+        match &self.typed {
+            Some(typed) => self.marks.stored(typed),
+            None => self.cell.clone(),
+        }
     }
 
     /// What the active cell would show under the pattern of the field. `None`
     /// while the field is blank or the answer is on its way.
     #[must_use]
     pub fn result(&self) -> Option<(CellPos, &PatternShown)> {
+        let asked = self.stored();
         self.answer
             .as_ref()
-            .filter(|answer| answer.pattern.as_str() == self.pattern())
+            .filter(|answer| answer.pattern.as_str() == asked)
             .map(|answer| (answer.at, &answer.shown))
     }
 

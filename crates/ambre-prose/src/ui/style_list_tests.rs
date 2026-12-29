@@ -155,7 +155,9 @@ fn a_control_of_the_edit_view_writes_into_its_style() {
         write(TextValue::Size(None)),
         Some(ProseCommand::Style(StyleCommand::EditStyle {
             style: style.clone(),
-            edit: StyleEdit::ResetMark(MarkRoot::FontSize.key()),
+            edit: StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(
+                MarkRoot::FontSize.key()
+            )]),
         }))
     );
     assert_eq!(write(TextValue::UpdateStyle), None);
@@ -168,7 +170,9 @@ fn a_control_of_the_edit_view_writes_into_its_style() {
     );
     assert_eq!(
         super::mark_toggle_of(MarkRoot::Bold, crate::message::TriState::On),
-        StyleEdit::ResetMark(MarkRoot::Bold.key())
+        StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(
+            MarkRoot::Bold.key()
+        )])
     );
 }
 

@@ -62,6 +62,8 @@ mod link;
 mod nav;
 /// The marks and the measures on the page performance timeline.
 mod perf;
+/// The cells an open formula reads, picked on the grid.
+mod picking;
 /// The outbound queue: the viewport requests it coalesces, and a refused send.
 mod queue;
 /// The scroll motion, folded into whole-cell pans of the viewport.
@@ -92,6 +94,7 @@ pub(crate) use browser::{GridCursor, cell_announcement};
 pub(crate) use formula_bar::{BarFocus, FormulaBar, FormulaBarSync};
 use geometry::{fill_dest, view_point};
 use perf::{PerfMark, PerfMeasure, performance_mark, performance_measure};
+use picking::Pick;
 pub(crate) use queue::SendError;
 use queue::ViewportQueue;
 use state::BLINK_PERIOD;

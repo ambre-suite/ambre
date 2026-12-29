@@ -314,6 +314,9 @@ impl ProseState {
                 document::RefusalCause::TreeRefusedBandBlock,
             )));
         };
+        if let Err(e) = super::spacing::write_tight(&self.doc, &id, self.tight_space()) {
+            return Err(Self::err_write(e));
+        }
         let tree = document::blocks(&self.doc);
         let marked = document::node_of(&tree, &id)
             .and_then(|node| node.insert(document::NodeKey::Band, true).ok());
@@ -414,6 +417,7 @@ impl ProseState {
             return named;
         }
         let id = document::create_block(&self.doc, None, BlockType::Paragraph)?;
+        super::spacing::write_tight(&self.doc, &id, self.tight_space()).ok()?;
         let tree = document::blocks(&self.doc);
         document::node_of(&tree, &id)
             .and_then(|node| node.insert(document::NodeKey::Band, true).ok())?;

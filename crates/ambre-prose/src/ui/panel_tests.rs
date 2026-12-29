@@ -186,12 +186,22 @@ fn the_suggestion_comes_first_and_no_section_holds_the_mode() {
     assert_eq!(command.home, ambre_commands::Home::StatusBar);
 }
 
-/// `PROSE-UI-294`: the paragraph style list offers Body, Heading 1,
-/// Heading 2, Quote and List, in that order.
+/// `PROSE-UI-294`: the paragraph style list offers the body, the six headings,
+/// the quote and the list, in that order.
 #[test]
-fn the_paragraph_style_list_offers_five_styles() {
+fn the_paragraph_style_list_offers_the_six_headings() {
     let labels: Vec<&str> = KINDS.iter().map(|(_, words)| words.en).collect();
-    assert_eq!(labels, ["Body", "Heading 1", "Heading 2", "Quote", "List"]);
+    let [body, headings @ .., quote, list] = labels.as_slice() else {
+        panic!("{labels:?}");
+    };
+    assert_eq!([*body, *quote, *list], ["Body", "Quote", "List"]);
+    assert_eq!(
+        headings.join(", "),
+        (1..=6)
+            .map(|n| format!("Heading {n}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
 }
 
 /// `PROSE-UI-290`: the trigger of the bar list names the style of the

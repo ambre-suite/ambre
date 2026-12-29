@@ -62,31 +62,34 @@ pub(crate) struct EditSeed {
 pub(crate) enum EditMode {
     /// The session opened on a typed character: an arrow commits and moves.
     Enter,
-    /// The session opened on `F2`, a double-click, the formula bar or a
-    /// formula: an arrow moves the caret.
+    /// The session opened on `F2`, a double-click or the formula bar: an
+    /// arrow moves the caret.
     #[default]
     Edit,
+    /// The session opened on a typed formula: an arrow picks a cell where a
+    /// reference may stand, and moves the caret elsewhere (`TRAME-UI-363`).
+    Formula,
 }
 
 impl EditMode {
-    /// The mode a session opened by typing `first` starts in. A formula
-    /// starts in Edit mode: an arrow there would commit a half-typed formula,
-    /// where Excel enters a reference, which Trame does not build.
+    /// The mode a session opened by typing `first` starts in. An arrow in a
+    /// formula never commits it half typed.
     #[must_use]
     pub(crate) fn typed(first: &str) -> Self {
         if first.starts_with('=') {
-            Self::Edit
+            Self::Formula
         } else {
             Self::Enter
         }
     }
 
-    /// The other mode: `F2` inside a session toggles it.
+    /// The other mode of a session that holds `text`: `F2` inside a session
+    /// toggles it.
     #[must_use]
-    pub(crate) const fn toggled(self) -> Self {
+    pub(crate) fn toggled(self, text: &str) -> Self {
         match self {
-            Self::Enter => Self::Edit,
-            Self::Edit => Self::Enter,
+            Self::Enter | Self::Formula => Self::Edit,
+            Self::Edit => Self::typed(text),
         }
     }
 }
@@ -182,6 +185,9 @@ pub struct TrameView {
     pub(super) formula: FormulaBar,
     #[cfg(target_arch = "wasm32")]
     pub(super) formula_action: RwSignal<Option<FormulaAction>>,
+    /// What the open session holds, published for the formula bar.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) live_edit: RwSignal<crate::render::LiveEdit>,
     /// Grid zoom factor (`1.0` = 100%) shared with the status-bar zoom menu
     /// (`trame-status-bar`). The menu writes it, and the view polls it each frame
     /// and applies it via [`set_zoom`](Self::set_zoom). Browser-only, like the
@@ -244,6 +250,11 @@ pub struct TrameView {
     /// What an arrow does in the open session: commit and move, or move the
     /// caret (`TRAME-UI-214`). `F2` turns one into the other.
     pub(super) edit_mode: EditMode,
+    /// The reference the last press or arrow wrote in the open formula. The
+    /// next one replaces it (`TRAME-UI-367`).
+    pub(super) pick: Option<Pick>,
+    /// Where the last paint drew the edit field.
+    pub(super) editor_field: Option<ambre_draw::Rect>,
     /// True while the pointer is dragging out a grid cell-range selection in
     /// navigation mode (between a press on a cell and its release). Pointer
     /// moves while set extend the live selection rectangle.

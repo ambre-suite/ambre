@@ -28,6 +28,8 @@ mod reference;
 mod text;
 /// The tokens of a formula.
 mod tokens;
+/// The references of a formula a person is typing.
+mod typed;
 
 pub(crate) use functions::{FUTURE_FUNCTIONS, WORKSHEET_FUNCTIONS};
 pub(crate) use reference::reference_parts;
@@ -35,7 +37,8 @@ pub(crate) use reference::reference_parts;
 pub(crate) use reference::{RefPart, parse_cell, parse_col, parse_row};
 pub use reference::{cycle_anchors, shift};
 pub use text::{AmbreFormula, ExcelFormula, Formula, FormulaError};
-pub(crate) use tokens::{Kind, Token, tokenize};
+pub(crate) use tokens::{Kind, Token, tokenize, tokenize_start};
+pub use typed::{TypedRef, reference_place, typed_references};
 
 /// The tests of the two dialects and their translation.
 #[cfg(test)]

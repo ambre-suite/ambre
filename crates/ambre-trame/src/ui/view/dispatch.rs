@@ -56,10 +56,12 @@ impl TrameView {
             // sheet. The tab strip reads it from here (`UI-THREAD-003`). A
             // separate DataReset re-fetches the viewport.
             TrameEvent::SheetList {
+                sheets,
+                hidden,
                 active,
                 page,
                 frozen,
-                ..
+                editing,
             } => {
                 #[cfg(target_arch = "wasm32")]
                 {
@@ -78,7 +80,16 @@ impl TrameView {
                     self.state.view_open = crate::ui::data_tools::ViewOpen::Closed;
                     self.state.floating.clear();
                 }
+                let moved = self.state.active_sheet != active;
                 self.state.active_sheet = active;
+                self.state.active_name = sheets
+                    .into_iter()
+                    .chain(hidden)
+                    .find(|tab| tab.id == self.state.active_sheet)
+                    .map(|tab| tab.name);
+                if moved {
+                    self.leave_sheet_of_edit(editing);
+                }
                 self.needs_full = true;
             }
             // A rejected lifecycle op (for example deleting the last sheet). The chrome

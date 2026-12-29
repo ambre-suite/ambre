@@ -1,7 +1,9 @@
 //! The formula bar as the view sees it for one frame (`trame-cell-editing`).
 
 use super::TrameView;
-use crate::render::FormulaAction;
+use crate::render::{FormulaAction, LiveEdit};
+use ambre_core::index::Span;
+use ambre_core::text_offset::Byte;
 #[cfg(target_arch = "wasm32")]
 use leptos::prelude::{GetUntracked, Set};
 
@@ -35,6 +37,8 @@ pub(crate) struct FormulaBar {
     pub(crate) action: Option<FormulaAction>,
     /// Whether the bar holds the keyboard focus.
     pub(crate) focused: BarFocus,
+    /// The bytes its caret or its selection holds, while it has the focus.
+    pub(crate) held: Option<Span<Byte>>,
 }
 
 ambre_core::define_flag! {
@@ -96,6 +100,19 @@ ambre_core::define_flag! {
 }
 
 impl TrameView {
+    /// What the open session holds, for the chrome.
+    #[cfg_attr(
+        all(not(target_arch = "wasm32"), not(test)),
+        expect(dead_code, reason = "the browser frame alone publishes it")
+    )]
+    pub(crate) fn live_edit(&self) -> LiveEdit {
+        match self.editor.as_ref() {
+            None => LiveEdit::Closed,
+            Some(editor) if editor.text().starts_with('=') => LiveEdit::Formula,
+            Some(_) => LiveEdit::Text,
+        }
+    }
+
     /// Copy the bar of the page in, sync it with the grid, and copy the text
     /// and the served action back out.
     pub(super) fn exchange_formula_bar(&mut self) {
@@ -105,6 +122,10 @@ impl TrameView {
         {
             if self.formula_text.get_untracked() != self.formula.text {
                 self.formula_text.set(self.formula.text.clone());
+            }
+            let live = self.live_edit();
+            if self.live_edit.get_untracked() != live {
+                self.live_edit.set(live);
             }
             if self.formula.action.is_none() && self.formula_action.get_untracked().is_some() {
                 self.formula_action.set(None);
@@ -132,6 +153,7 @@ impl TrameView {
         self.formula.action = self.formula_action.get_untracked();
         self.formula.focused =
             <BarFocus as ambre_core::Flag>::from_bool(super::formula_input_focused());
+        self.formula.held = super::browser::formula_input_held();
     }
 
     /// The host build mounts no chrome: a test sets the fields itself.

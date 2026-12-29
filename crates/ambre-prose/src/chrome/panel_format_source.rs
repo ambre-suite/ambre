@@ -63,7 +63,7 @@ fn source_row(signals: ProseSignals, row: SourceRow, styles: &[StyleChoice]) -> 
                 icon=icondata::LuX
                 label=label
                 on_press=Callback::new(move |()| {
-                    signals.pick_text_write(TextValue::ClearSource(property.clone()));
+                    signals.pick_text_write(TextValue::ClearSource(vec![property.clone()]));
                 })
                 size=ambre_chrome::ControlSize::Small
                 look=ambre_chrome::IconLook::Ghost

@@ -271,6 +271,7 @@ impl ProseState {
             | ProseCommand::Style(StyleCommand::UpdateStyleToMatch { anchor, focus })
             | ProseCommand::IndentSelection { anchor, focus, .. }
             | ProseCommand::MoveSelection { anchor, focus, .. }
+            | ProseCommand::DeleteBlocks { anchor, focus }
             // A paste over a selection takes the place of the deletion of it.
             | ProseCommand::Paste {
                 at: anchor,

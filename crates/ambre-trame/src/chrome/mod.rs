@@ -105,6 +105,7 @@ pub use cond_format_panel::cond_formats_section;
 pub use data_panel::DataSignals;
 pub use find::find_port;
 pub use formula_bar::FormulaBar;
+pub(crate) use formula_bar::held_bytes;
 pub use handler::TrameHandler;
 pub use icons::{Reads, icon_of, page_access};
 pub use name_box::NameBox;

@@ -850,7 +850,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     min-height: var(--commandbar-h);
 }
 
-.ambre-commandbar button:where(:not(.ambre-icon-button)) {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger)) {
     appearance: none;
     border: 1px solid transparent;
     background: transparent;
@@ -863,24 +863,24 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     cursor: pointer;
 }
 
-.ambre-commandbar button:where(:not(.ambre-icon-button)) svg {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger)) svg {
     width: var(--icon-lg);
     height: var(--icon-lg);
     display: block;
 }
 
-.ambre-commandbar button:where(:not(.ambre-icon-button)):hover:not(:disabled) {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger)):hover:not(:disabled) {
     background: var(--surface-hover);
 }
 
 /* Inactionable controls (e.g. Undo/Redo with an empty history stack, or the
    decimals steppers on a non-decimal format) are greyed out and inert. */
-.ambre-commandbar button:where(:not(.ambre-icon-button)):disabled {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger)):disabled {
     opacity: 0.4;
     cursor: default;
 }
 
-.ambre-commandbar button:where(:not(.ambre-icon-button))[aria-pressed="true"] {
+.ambre-commandbar button:where(:not(.ambre-icon-button, .ambre-select-trigger))[aria-pressed="true"] {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
@@ -900,11 +900,11 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
    alone carries the bubble: a floating menu the bar opens keeps its own fixed
    position (`CHROME-200`). An icon button draws its own tooltip, with the
    chord, so this bubble leaves it alone (`CHROME-185`). */
-.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button) {
+.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button, .ambre-select-trigger) {
     position: relative;
 }
 
-.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button)::after {
+.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button, .ambre-select-trigger)::after {
     content: attr(aria-label);
     position: absolute;
     top: calc(100% + 6px);
@@ -926,7 +926,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     transition: opacity 0.1s ease 0.45s;
 }
 
-.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button):hover::after {
+.ambre-commandbar :is(button, select)[aria-label]:not(.ambre-ctx-menu *, .ambre-icon-button, .ambre-select-trigger):hover::after {
     opacity: 1;
 }
 
@@ -1666,6 +1666,65 @@ button.ambre-code-name:focus-visible {
 .ambre-code-name svg {
     width: 1em;
     height: 1em;
+}
+
+/* The handle beside the block under the pointer (`PROSE-UI-724`). It lies on
+   the paper, which no theme changes. A finger has no pointer to rest, so a
+   touch screen shows none: its panel holds the same moves. */
+.ambre-block-handle {
+    position: fixed;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--prose-ink);
+    opacity: 0.7;
+    cursor: grab;
+    touch-action: none;
+}
+
+.ambre-block-handle:hover,
+.ambre-block-handle:active {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    opacity: 1;
+}
+
+.ambre-block-handle:active {
+    cursor: grabbing;
+}
+
+.ambre-block-handle svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* The picture of a dragged block beside the pointer (`PROSE-UI-726`). The
+   pointer passes through it, and the paper has one colour in both themes. */
+.ambre-block-ghost {
+    position: absolute;
+    max-width: 300px;
+    padding: var(--space-3) var(--space-4);
+    overflow: hidden;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--prose-sheet);
+    color: var(--prose-ink);
+    box-shadow: var(--shadow-mid);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.95;
+}
+
+@media (hover: none) {
+    .ambre-block-handle {
+        display: none;
+    }
 }
 
 .ambre-code-list {
@@ -2577,7 +2636,57 @@ button.ambre-code-name:focus-visible {
     user-select: none;
 }
 
+.ambre-formulabar .formula-field {
+    position: relative;
+    flex: 1;
+    align-self: stretch;
+    display: flex;
+    min-width: 0;
+}
+
+/* The text of a formula, its references in the colours the grid frames their
+   cells in (`TRAME-UI-366`). It stands under the field, letter for letter. */
+.ambre-formulabar .formula-ink {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: pre;
+    color: var(--text);
+    pointer-events: none;
+}
+
+.ambre-formulabar .formula-ink > span {
+    flex-shrink: 0;
+}
+
+.ambre-formulabar .formula-field[data-live="formula"] > .formula-input {
+    color: transparent;
+    caret-color: var(--text);
+}
+
+/* The `$` button turns the anchors of the reference at the caret. A phone has
+   no `F4` (`TRAME-UI-364`). */
+.ambre-formulabar .formula-anchors {
+    flex-shrink: 0;
+    min-width: var(--control-sm);
+    height: var(--control-sm);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ambre-formulabar .formula-anchors:hover {
+    background: var(--surface-hover);
+}
+
 .ambre-formulabar .formula-input {
+    position: relative;
     flex: 1;
     align-self: stretch;
     border: none;
@@ -2600,15 +2709,15 @@ button.ambre-code-name:focus-visible {
 .ambre-shell > .ambre-tabstrip { grid-row: 5; }
 .ambre-shell > .ambre-statusbar { grid-row: 6; }
 
-/* A phone shows no formula bar, as the phone mockup draws none: the cell
-   edits in place, and its row of the shell collapses (TRAME-UI-208). The
-   narrow layout is the base, and a wider window adds the bar. */
-.ambre-shell > .ambre-formulabar {
+/* A phone shows the formula bar while a cell is edited, and its row of the
+   shell collapses otherwise (TRAME-UI-208). The narrow layout is the base,
+   and a wider window keeps the bar. */
+.ambre-shell > .ambre-formulabar:not(:has([data-live])) {
     display: none;
 }
 
 @media (min-width: 600px) {
-    .ambre-shell > .ambre-formulabar {
+    .ambre-shell > .ambre-formulabar:not(:has([data-live])) {
         display: flex;
     }
 }
@@ -5248,13 +5357,35 @@ button.ambre-code-name:focus-visible {
 
 .ambre-btn-secondary.ambre-trame-protect-add {
     padding: var(--space-2) var(--space-4);
+    font-family: inherit;
     font-size: var(--font-small);
+}
+
+/* A form of the panel: each label above its field, both as wide as the
+   section (`TRAME-UI-330`, `TRAME-UI-345`). */
+.ambre-trame-form {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+/* The colours of a scale, side by side from the lowest to the highest. */
+.ambre-trame-stops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+}
+
+.ambre-trame-stops > .ambre-kit-field {
+    display: grid;
+    gap: var(--space-2);
 }
 
 /* The number pattern of the panel, its result and its buttons
    (`TRAME-UI-330`). The line of the result keeps its height while the answer
    is on its way. */
-.ambre-trame-pattern {
+.ambre-kit-text.ambre-trame-pattern {
     font-family: ui-monospace, monospace;
 }
 
@@ -5271,7 +5402,113 @@ button.ambre-code-name:focus-visible {
 
 .ambre-trame-pattern-row button {
     padding: var(--space-2) var(--space-3);
+    font-family: inherit;
     font-size: var(--font-small);
+}
+
+/* A text button of the comments of a cell. The one that sends is filled. */
+.ambre-kit-button {
+    box-sizing: border-box;
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    cursor: pointer;
+}
+
+.ambre-kit-button:hover {
+    border-color: var(--border-strong);
+}
+
+.ambre-kit-button:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: 0;
+}
+
+.ambre-kit-button.ambre-trame-comment-save,
+.ambre-kit-button.ambre-trame-comment-post {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.ambre-kit-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.ambre-trame-comment-new > .ambre-kit-button {
+    justify-self: start;
+}
+
+.ambre-trame-comments {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-comments textarea.ambre-kit-text {
+    height: auto;
+    min-height: 60px;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-ui);
+    resize: vertical;
+}
+
+@media (hover: none) {
+    .ambre-kit-button {
+        min-height: 44px;
+    }
+}
+
+/* The replies of a cell: the name, the day, the word that says a reply was
+   corrected, and the button of its author (`TRAME-UI-341`, `TRAME-UI-343`). */
+.ambre-trame-comments,
+.ambre-trame-comment-thread,
+.ambre-trame-comment-new,
+.ambre-trame-comment-reply {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.ambre-trame-comment-reply {
+    gap: var(--space-1);
+}
+
+.ambre-trame-comment-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: var(--font-small);
+}
+
+.ambre-trame-comment-author {
+    font-weight: 600;
+}
+
+.ambre-trame-comment-day,
+.ambre-trame-comment-edited {
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+}
+
+.ambre-trame-comment-edit {
+    margin-inline-start: auto;
+}
+
+.ambre-trame-comment-text {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.ambre-trame-comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
 /* A name of the panel: the press that goes to its cells (`TRAME-UI-313`). */
@@ -6054,6 +6291,9 @@ button.ambre-code-name:focus-visible {
 
 .ambre-select-list {
     position: fixed;
+    /* The height the list measures is the one it is cut to, frame included
+       (`CHROME-740`). */
+    box-sizing: border-box;
     z-index: 900;
     min-width: 160px;
     max-height: 280px;
@@ -6334,6 +6574,136 @@ button.ambre-code-name:focus-visible {
     padding-left: var(--space-2);
     color: var(--text);
     font-size: var(--font-ui);
+}
+
+/* What sets a value here, with the cross that clears it (`PROSE-UI-722`). The
+   line goes with its cross. */
+.ambre-prose-set {
+    grid-column: 1 / -1;
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+}
+
+.ambre-prose-set:not(:has(button)) {
+    display: none;
+}
+
+/* The fold of the paragraph section: the seldom settings, under a head that
+   names what it hides (`PROSE-UI-719`). */
+.ambre-prose-more {
+    grid-column: 1 / -1;
+    margin: 0 calc(-1 * var(--space-7)) calc(-1 * var(--space-6));
+    border-top: 1px solid var(--border);
+}
+
+.ambre-prose-more > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control);
+    padding: var(--space-3) var(--space-7);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+
+.ambre-prose-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.ambre-prose-more > summary::before {
+    content: "\203a";
+    color: var(--text-faint);
+}
+
+.ambre-prose-more[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.ambre-prose-more > summary:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--focus-width));
+}
+
+.ambre-prose-more > summary > small {
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ambre-prose-more-body {
+    display: grid;
+    grid-template-columns: var(--ctx-label-w) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    padding: 0 var(--space-7) var(--space-6);
+}
+
+.ambre-prose-more-body > b {
+    grid-column: 1 / -1;
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.ambre-prose-check {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 24px;
+}
+
+.ambre-prose-check > label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.ambre-prose-stop {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.ambre-prose-stop .ambre-stepper {
+    width: 100%;
+    min-width: 0;
+}
+
+.ambre-prose-stop .ambre-select-trigger {
+    gap: var(--space-1);
+    padding: 0 var(--space-3);
+}
+
+.ambre-prose-stop .ambre-stepper-step {
+    display: none;
+}
+
+.ambre-prose-stop-add {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+@media (hover: none) {
+    .ambre-prose-more > summary,
+    .ambre-prose-check > label,
+    .ambre-prose-stop-add {
+        min-height: 44px;
+    }
 }
 
 /* A list that stands alone in a section, as the paragraph style, takes the
@@ -8482,6 +8852,11 @@ button.ambre-code-name:focus-visible {
 
 .ambre-home button {
     font: inherit;
+}
+
+/* The ink yields to any class: a filled button keeps the ink of its fill
+   (`CHROME-742`). */
+:where(.ambre-home) button {
     color: inherit;
 }
 
@@ -12606,6 +12981,14 @@ button.ambre-code-name:focus-visible {
     flex-direction: column;
     gap: var(--space-3);
     margin-top: var(--space-6);
+}
+
+/* Settings lines the lists of the devices up, at the size of its other lists. */
+.ambre-settings-devices .murmure-call-choice {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: var(--space-4);
+    font-size: var(--font-small);
 }
 
 .ambre-settings-choice h3,
