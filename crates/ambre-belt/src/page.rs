@@ -319,8 +319,8 @@ impl Page {
     ///
     /// A row that is off answers a press with its reason alone (`CHROME-728`).
     /// The view behind the palette is held (`CANVAS-058`), so an answer that
-    /// lands after the palette opened shows at the next opening: the palette
-    /// is closed and opened again until the row is on.
+    /// lands after it opened shows at the next opening. The palette is then
+    /// closed and opened again until the row is on.
     pub async fn command(&self, label: &str) {
         let row = palette_row_js(label);
         let deadline = Instant::now() + STEP;
