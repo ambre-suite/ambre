@@ -82,7 +82,7 @@ fn replies(rx: &mut mpsc::Receiver<StoredPayload>) -> Vec<WsServerMsg> {
 }
 
 /// A document with its owner and one editor, the editor's id returned.
-async fn shared_document(pool: &sqlx::PgPool) -> (Id<Document>, Id<User>) {
+pub(super) async fn shared_document(pool: &sqlx::PgPool) -> (Id<Document>, Id<User>) {
     let owner = create_test_user(pool, "owner@ambre.app").await;
     let editor = create_test_user(pool, "editor@ambre.app").await;
     let doc_id = create_test_document(pool, owner, "toile").await;
@@ -561,4 +561,42 @@ async fn a_reader_made_an_editor_writes_at_once(pool: sqlx::PgPool) {
         written(ambre_core::Role::Editor).await,
         RefusalCode::InvalidSignature
     );
+}
+
+/// `SRV-505`, `SRV-186`: a store that does not answer says nothing of a
+/// membership. The delta fails by the fault of the relay, so its author sends
+/// it again, and the socket still watches the document.
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs a database; run with --features db"
+)]
+async fn a_membership_the_store_did_not_read_is_no_removal(pool: sqlx::PgPool) {
+    let state = state_on(pool.clone()).await;
+    let (doc_id, editor) = shared_document(&pool).await;
+    let key = FixedBytes::<PublicKey>::from_array([5u8; 32]);
+    let mut conn = conn_of(editor, key, doc_id, MEMBERSHIP_RECHECK_TTL * 2);
+    pool.close().await;
+    let (tx, mut rx) = mpsc::channel::<StoredPayload>(8);
+    handle_update(&state, &mut conn, update_for(key, doc_id), &tx).await;
+    let reply = rx.try_recv().expect("the author hears of it");
+    let answer = decode_server_msg(&ambre_core::Payload::new(reply.expose_bytes().to_vec()));
+    assert!(
+        matches!(
+            answer,
+            Ok(WsServerMsg::DeltaRefused {
+                code: RefusalCode::InternalError,
+                ..
+            })
+        ),
+        "the relay answered {answer:?}"
+    );
+    assert!(conn.doc_subscriptions.contains(&doc_id));
+    assert!(conn.clock_fences.holds(&doc_id));
+
+    // What left behind it is dropped, so the author sends both again in order.
+    let mut later = update_for(key, doc_id);
+    later.signature = FixedBytes::<Signature>::from_array([9; 64]);
+    handle_update(&state, &mut conn, later, &tx).await;
+    assert!(rx.try_recv().is_err(), "a second answer moves the fence");
 }

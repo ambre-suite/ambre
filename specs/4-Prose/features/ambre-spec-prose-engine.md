@@ -368,10 +368,10 @@ pub enum ProseCommand {
     /// Reading the styles of a selection for the format bar. It writes nothing; the answer is
     /// `SelectionMarks` (`features/ambre-spec-prose-toolbar.md`).
     ReadMarks     { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
-    /// One presence mark applied over a whole selection, or removed, in one commit: one
+    /// One presence mark turned over a whole selection, in one commit: one
     /// gesture of the format bar is one undo item (`PROSE-UI-192`).
-    FormatSelection { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>), key: MarkKey,
-                      action: MarkAction },
+    ToggleSelectionMark { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>),
+                          key: MarkKey },
 
     // -- Block structure --
     /// `init` is a typed per-type initializer: it carries the attributes the block type needs

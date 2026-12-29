@@ -115,6 +115,9 @@ pub(super) struct LogicState {
     /// The changes of the view made before the relay named the settings
     /// document, in memory alone (`SETTINGS-058`, `SETTINGS-060`).
     pub(super) held_settings: settings::HeldChanges,
+    /// The inviters of the account, between the opens that prove them, the
+    /// settings document and the other threads (`SYNC-432`, `SYNC-433`).
+    pub(super) account_inviters: account_inviters::AccountInviters,
     /// Whether a change of the interface language waits for the local copy
     /// to hold it before the page reloads (`SETTINGS-062`).
     pub(super) settings_reload: settings_flow::SettingsReload,
@@ -156,8 +159,9 @@ pub(super) struct LogicState {
     /// horizon its local copy holds. Sync keeps a light subscription for each
     /// (`RESID-004`), and a reopen resumes after the horizon (`RESID-010`).
     pub(super) evicted: HashMap<Id<Document>, Seq<Relay>>,
-    /// The open documents the relay refused an edit of (`BUS-053`).
-    pub(super) refused: HashMap<Id<Document>, residency::Refused>,
+    /// The documents that open again, since the user got the right to write
+    /// back after a refusal (`BUS-053`).
+    pub(super) reopening: HashSet<Id<Document>>,
     /// The documents whose unsent change the browser refuses to store. While
     /// any is, no local edit is taken (`RESID-018`).
     pub(super) store_full: HashSet<Id<Document>>,
@@ -253,6 +257,7 @@ impl LogicState {
             settings: None,
             kept_settings: settings_flow::KeptSettings::Reading,
             held_settings: settings::HeldChanges::default(),
+            account_inviters: account_inviters::AccountInviters::default(),
             settings_reload: settings_flow::SettingsReload::NotOwed,
             locale_seeds: HashMap::new(),
             creating: HashMap::new(),
@@ -265,7 +270,7 @@ impl LogicState {
             owed: HashMap::new(),
             clock: SendClock::Unread,
             evicted: HashMap::new(),
-            refused: HashMap::new(),
+            reopening: HashSet::new(),
             store_full: HashSet::new(),
         }
     }

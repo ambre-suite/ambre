@@ -53,6 +53,24 @@ pub(super) async fn refuse_delta(
         .await;
 }
 
+/// Refuses a delta through a fault of the relay, which its author answers by
+/// sending it again. Until then the socket drops what left after it, which
+/// would land ahead of it (`SRV-186`, `SRV-169`). So a delta behind the first
+/// one is dropped here too: the answer to it would move the fence.
+pub(super) async fn fail_delta(
+    conn: &mut WsConnectionState,
+    outbound_tx: &mpsc::Sender<StoredPayload>,
+    update: &ambre_protocol::Update,
+    detail: &str,
+) {
+    if conn.clock_fences.holds(&update.public_data.document_id) {
+        return;
+    }
+    conn.clock_fences
+        .raise_for(&delta_refusal(update, RefusalCode::InternalError));
+    refuse_delta(outbound_tx, update, RefusalCode::InternalError, detail).await;
+}
+
 /// Answers the author of a delta whose document a delete fenced after its
 /// number was given: the refusal of a document being deleted (`SRV-017`).
 pub(super) async fn refuse_fenced(

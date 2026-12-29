@@ -116,6 +116,7 @@ impl SyncState {
                 document_id,
                 ticket,
             } => self.resend_failed(document_id, ticket),
+            SyncEvent::QueueDue { document_id } => self.queue_due(document_id),
             SyncEvent::ReplayAskDue { document_id } => self.replay_ask_due(document_id),
             SyncEvent::CursorsDue => self.send_owed_cursors(),
             SyncEvent::SessionReady {
@@ -507,11 +508,13 @@ impl SyncState {
             // The edits held for this open stay queued: the next open of the
             // document sends them (`SYNC-379`).
             SyncEvent::OpenDocumentFailed { document_id, cause } => {
-                self.opening.remove(&document_id);
-                self.resumed_clocks.remove(&document_id);
-                crate::log::error!("Sync: open document {document_id:?} failed: {cause:?}");
-                self.send_to_logic(LogicEvent::DocumentOpenFailed { document_id, cause });
+                self.open_failed(document_id, cause);
             }
+            SyncEvent::OpenUnpinned {
+                document_id,
+                doc_type,
+            } => self.open_unpinned(document_id, doc_type),
+            SyncEvent::NoSettings => self.pins_lost(),
             SyncEvent::RootsVouched { roots } => self.murmure_roots.extend(roots),
             SyncEvent::ChannelListed {
                 channel_id,

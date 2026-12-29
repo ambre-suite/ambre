@@ -349,7 +349,7 @@ impl LogicState {
                         self.settings_signed_out();
                         self.docs.clear();
                         self.evicted.clear();
-                        self.refused.clear();
+                        self.reopening.clear();
                         self.store_full.clear();
                         self.route(|m| m.logout());
                         self.locale_seeds.clear();
@@ -399,6 +399,10 @@ impl LogicState {
                 document_id,
                 inviter,
             }),
+            LogicCommand::AccountInviters { pins } => {
+                self.send_to_sync(SyncCommand::AccountInviters { pins });
+            }
+            LogicCommand::DeviceInviters { pins } => self.device_inviters(pins),
             LogicCommand::PinMurmureInviter { inviter } => {
                 self.send_to_sync(SyncCommand::PinMurmureInviter { inviter })
             }
@@ -620,6 +624,9 @@ impl LogicState {
                     self.settings_named(*document_id);
                     return;
                 }
+                if let RestEvent::DocumentList { documents, .. } = &evt {
+                    self.inviters_listed(documents);
+                }
                 // A document this reader created waits for its locale seed.
                 if let RestEvent::DocumentCreated { document_id, .. } = &evt
                     && !self.reader_locale.own.is_none()
@@ -834,10 +841,18 @@ impl LogicState {
             }
 
             // The local store keeps the pin the open proved (`SYNC-238`).
+            // The settings document carries it to the other devices of the
+            // account (`SYNC-432`).
             LogicEvent::InviterProven {
                 document_id,
+                rooted,
                 inviter,
-            } => self.send_to_persist(document_id, PersistWrite::KeepInviter(inviter)),
+            } => {
+                self.send_to_persist(document_id, PersistWrite::KeepInviter(inviter));
+                if rooted == ambre_bus::ProofReach::Alone {
+                    self.inviter_proven(document_id, inviter);
+                }
+            }
 
             // The local store keeps where the log stands (`SYNC-290`).
             LogicEvent::LogKept { document_id, kept } => {
@@ -896,10 +911,15 @@ impl LogicState {
                 if self.duplicate_warned(document_id, code) {
                     return;
                 }
-                if code == ambre_bus::sync_warning::SyncWarningCode::EditRefused {
-                    self.edit_refused(document_id);
-                }
                 self.send_to_ui(UiEvent::SyncWarning { document_id, code });
+            }
+            LogicEvent::Sending {
+                document_id,
+                sending,
+            } => {
+                if !self.duplicate_sending(document_id, sending) {
+                    self.sending_changed(document_id, sending);
+                }
             }
 
             // -- Sharing (server push) -----------------------------------------

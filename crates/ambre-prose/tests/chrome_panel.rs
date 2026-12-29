@@ -1468,10 +1468,9 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     bullets.click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::List(ambre_prose::message::ListEdit::On {
-            style: ListStyle::Bullet,
-            marker: None
-        }))
+        Some(TextValue::List(ambre_prose::message::ListEdit::Toggle(
+            ListStyle::Bullet
+        )))
     );
     let more: web_sys::HtmlElement = root
         .query_selector("[aria-label=\"Left indent: more\"]")
@@ -1552,7 +1551,9 @@ async fn a_list_button_takes_its_list_off_a_paragraph_that_is_one() {
     button(&root).click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::List(ambre_prose::message::ListEdit::Off)),
+        Some(TextValue::List(ambre_prose::message::ListEdit::Toggle(
+            ListStyle::Ordered(OrderedStyle::Decimal)
+        ))),
         "a numbered paragraph leaves its list"
     );
     signals.text_write.set(None);
@@ -1567,10 +1568,9 @@ async fn a_list_button_takes_its_list_off_a_paragraph_that_is_one() {
     button(&root).click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::List(ambre_prose::message::ListEdit::On {
-            style: ListStyle::Ordered(OrderedStyle::Decimal),
-            marker: None,
-        })),
+        Some(TextValue::List(ambre_prose::message::ListEdit::Toggle(
+            ListStyle::Ordered(OrderedStyle::Decimal)
+        ))),
         "a mixed selection becomes the list"
     );
     // The bulleted list takes itself off the same way.
@@ -1592,7 +1592,9 @@ async fn a_list_button_takes_its_list_off_a_paragraph_that_is_one() {
     bullets.click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::List(ambre_prose::message::ListEdit::Off)),
+        Some(TextValue::List(ambre_prose::message::ListEdit::Toggle(
+            ListStyle::Bullet
+        ))),
         "a bulleted paragraph leaves its list"
     );
     root.remove();

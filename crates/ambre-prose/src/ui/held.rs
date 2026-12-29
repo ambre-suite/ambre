@@ -7,7 +7,7 @@ use super::toolbar::state_of;
 use crate::logic::layout::measure::{MarkedSpan, TextKind};
 use crate::logic::outcome::block_id;
 use crate::message::mark::MarkRoot;
-use crate::message::{CursorPosition, HeldMarks, MarkAction, TriState};
+use crate::message::{ActiveMarks, CursorPosition, HeldMarks, MarkAction, TriState};
 use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::ProseUiState;
 
@@ -68,7 +68,12 @@ impl ProseUiState {
             return;
         }
         self.drop_moved_held();
-        let shown = self.toolbar().active.unwrap_or_default();
+        let heard = self.marks.as_ref().map(|(read, _)| *read);
+        let shown = if heard.is_some() && heard == self.marks_spots() {
+            self.toolbar().active.unwrap_or_default()
+        } else {
+            self.held_marks().over(self.drawn_marks())
+        };
         let is_on = |root| state_of(&shown, root) == TriState::On;
         let held = self.held.marks;
         let flipped = |on: bool| {
@@ -98,6 +103,42 @@ impl ProseUiState {
             at: self.cursor,
             carried: Carried::No,
         };
+    }
+
+    /// The marks of the text before the caret as the page draws it. A press
+    /// right after a move of the caret reads them: no answer names that place
+    /// yet (`PROSE-UI-762`). The page draws neither a superscript nor a
+    /// subscript, so the two read off.
+    fn drawn_marks(&self) -> ActiveMarks {
+        let drawn = || {
+            let (block, at) = self.caret_spot()?;
+            let run = self.run_of(block)?;
+            let text = self.shown_text(block)?;
+            let end = ambre_core::char_to_byte(&text, at.as_axis::<ambre_core::Char>());
+            let marks = if self.provisional_run(block).is_some() {
+                run.marks().to_vec()
+            } else {
+                self.draft.marks_of(block, run.text(), run.marks())
+            };
+            let span = marks
+                .into_iter()
+                .find(|mark| mark.start < end && end <= mark.end)
+                .unwrap_or_default();
+            let (weight, slant) = run
+                .style()
+                .map(|style| (style.weight, style.slant))
+                .unwrap_or_default();
+            let state = |on: bool| if on { TriState::On } else { TriState::Off };
+            Some(ActiveMarks {
+                bold: state(span.bold.unwrap_or(weight).as_bool()),
+                italic: state(span.italic.unwrap_or(slant).as_bool()),
+                underline: state(span.underline.unwrap_or_default().as_bool()),
+                strikethrough: state(span.strike.unwrap_or_default().as_bool()),
+                code: state(span.kind.as_bool()),
+                ..ActiveMarks::default()
+            })
+        };
+        drawn().unwrap_or_default()
     }
 
     /// The marks the next letters take, where the caret stands.

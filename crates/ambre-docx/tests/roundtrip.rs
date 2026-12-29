@@ -858,3 +858,40 @@ fn a_role_whose_id_the_file_holds_reads_back_as_no_style() {
     let decoded = read(write(&document).expect("writes").as_ref()).expect("reads");
     assert_eq!(decoded.document, document.renumbered());
 }
+
+/// A document that names no style takes those of the writer. The size, the
+/// space and the line it sets for all its text stand in their defaults, and
+/// each reads back alone.
+#[test]
+fn the_defaults_of_a_document_with_no_style_read_back() {
+    use ambre_docx::model::{LineSpacing, ParagraphFormat};
+    let pt = PrintLength::<Pt>::new;
+    let defaults = [
+        (FontSize::new(14.0), Some(pt(0.0)), None),
+        (None, Some(pt(0.0)), Some(LineSpacing::Auto(pt(18.0)))),
+        (FontSize::new(9.0), None, None),
+    ];
+    for (size, space_after, line) in defaults {
+        let document = WordDocument {
+            default_run: RunFormat {
+                size,
+                ..RunFormat::default()
+            },
+            default_paragraph: ParagraphFormat {
+                space_after,
+                line,
+                ..ParagraphFormat::default()
+            },
+            body: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Run(Run::plain("One."))],
+                ..Paragraph::default()
+            })],
+            ..WordDocument::default()
+        };
+        let bytes = write(&document).expect("the file is written");
+        let read = read(bytes.as_ref()).expect("the file reads").document;
+        assert_eq!(read.default_run, document.default_run);
+        assert_eq!(read.default_paragraph, document.default_paragraph);
+        assert_eq!(read.body, document.body);
+    }
+}

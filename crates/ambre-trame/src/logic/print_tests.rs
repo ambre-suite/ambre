@@ -1193,6 +1193,35 @@ fn a_chart_past_the_cells_opens_the_pages_it_needs() {
     assert!(pages[1].iter().filter(|word| *word == "Region1").count() >= 1);
 }
 
+/// `TRAME-UI-390`: a page draws a chart after the text of the cells it covers,
+/// so the file shows none of it through the chart.
+#[test]
+fn a_printed_chart_covers_the_text_under_it() {
+    use ambre_draw::list::DrawOp;
+    let mut state = charted(ambre_chart::ChartKind::Columns, CellPos::ORIGIN);
+    state.print_start(PdfExport::default()).expect("it starts");
+    state.print_slice(&mut shipped_font_context(), PrintPace::Slice);
+    let asked = state.take_file_requests();
+    let ops = asked
+        .into_iter()
+        .find_map(|(_, asked)| match asked {
+            Conversion::WritePdf { document } => document.pages.into_iter().next(),
+            _ => None,
+        })
+        .expect("one page");
+    let said = |word: &str| {
+        let holds = |op: &DrawOp| matches!(op, DrawOp::Glyphs { text, .. } if text == word);
+        ops.iter().position(holds).expect("the page says it")
+    };
+    let cell = said("11");
+    let title = said("Turnover");
+    assert!(cell < title, "the chart is drawn over its cells");
+    let ground = ops[cell..title]
+        .iter()
+        .any(|op| matches!(op, DrawOp::FillRect { rect, .. } if rect.width() > 400.0));
+    assert!(ground, "the ground of the chart hides them");
+}
+
 /// `CHART-026`: a file takes the light colours, whatever the screen shows.
 #[test]
 fn a_printed_chart_takes_the_light_colours() {

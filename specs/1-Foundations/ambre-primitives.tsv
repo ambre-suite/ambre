@@ -2481,9 +2481,9 @@ ambre-server | src/s3/flusher.rs | crate::s3::flusher | <S3Sink<'_> as DrainSink
 ambre-server | src/s3/flusher.rs | crate::s3::flusher | DrainSink::store() | ret | impl Future<Output=Result<(),String>>+Send	free-text	retryable error text of a private trait
 ambre-server | src/supervise.rs | crate::supervise | contained(task) | param | &'static str	free-text	task label for logs
 ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | ClockFences::holds() | ret | bool	generic	predicate result
-ambre-server | src/ws/handler/access.rs | crate::ws::handler::access | membership_still_valid() | ret | bool	generic	predicate result
 ambre-server | src/ws/handler/message/refusals.rs | crate::ws::handler::message::refusals | refuse(detail) | param | &str	free-text	refusal detail
 ambre-server | src/ws/handler/message/refusals.rs | crate::ws::handler::message::refusals | refuse_delta(detail) | param | &str	free-text	refusal detail
+ambre-server | src/ws/handler/message/refusals.rs | crate::ws::handler::message::refusals | fail_delta(detail) | param | &str	free-text	refusal detail
 ambre-server | src/ws/handler/state.rs | crate::ws::handler::state | WsConnectionState::watches_channel() | ret | bool	generic	predicate result
 ambre-server | src/ws/handler/signature.rs | crate::ws::handler::signature | push_framed(field) | param | &[u8]	generic	generic codec/parser/bytes API
 ambre-server | src/ws/handler/signature.rs | crate::ws::handler::signature | push_framed(msg) | param | &mut Vec<u8>	generic	generic codec/parser/bytes API
@@ -2594,13 +2594,10 @@ ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | compress() | ret | (
 ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame.0 | field | Vec<u8>	newtype-inner	UpdateFrame newtype: the framed update plaintext
 ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame::as_bytes() | ret | &[u8]	newtype-inner	UpdateFrame newtype, read by the seal
 ambre-sync | src/pipeline/seal.rs | crate::pipeline::seal | UpdateFrame::into_bytes() | ret | Vec<u8>	newtype-inner	UpdateFrame newtype, handed back to a fuzz target
-ambre-sync | src/rekey.rs | crate::rekey | Rekey.refused | field | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/rekey.rs | crate::rekey | Rekey::delta_refused() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::hold() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::holds_refused() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::owes() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::pay_now() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/rekey.rs | crate::rekey | Rekey::record_sent() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::settled() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/snapshot.rs | crate::updates::snapshot | SyncState::check_held_snapshot() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | SyncState::named_key_holds() | ret | Result<(),(OpenFailure,String)>	free-text	free text: message, label, name or report
@@ -3381,6 +3378,7 @@ ambre-prose-form | src/kinds.rs | crate::kinds | TodoMark::done_if(ticked) | par
 ambre-prose-form | src/kinds.rs | crate::kinds | TodoMark::is_done() | ret | bool	newtype-inner	the enum's own constructor from, or predicate to, the bool it replaces
 ambre-prose-form | src/kinds.rs | crate::kinds | UnsupportedFeature::label() | ret | &'static str	free-text	the closed set's display label
 ambre-prose | src/message/refusal.rs | crate::message::refusal | RefusedAction::label() | ret | &'static str	free-text	the words a refusal prints for what it refused
+ambre-prose | src/message/block.rs | crate::message::block | ListStyle::is_kind_of() | ret | bool	generic	predicate
 ambre-prose | src/message/block.rs | crate::message::block | StyleId.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-prose | src/message/block.rs | crate::message::block | StyleId::as_str() | ret | &str	newtype-inner	the StyleId newtype unwrapped, for a caller outside its module
 ambre-prose | src/message/block.rs | crate::message::block | StyleId::new(value) | param | String	newtype-inner	the constructor of the StyleId newtype
@@ -6302,6 +6300,9 @@ ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Co
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs(found) | param | impl Fn(&FixedBytes<PublicKey>)->bool	generic	a predicate closure over a key
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::names_standing() | ret | bool	generic	predicate result: whether a removal names the snapshot as standing
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	generic	predicate result: whether a clock refusal may set the clock
+ambre-sync | src/rekey.rs | crate::rekey | Rekey::blocked() | ret | bool	generic	yes/no fact or predicate answer: whether the relay takes no delta now, selects no mode
+ambre-sync | src/rekey.rs | crate::rekey | Rekey::must_wait() | ret | bool	generic	yes/no fact or predicate answer: whether an edit made now waits its turn, selects no mode
+ambre-sync | src/rekey.rs | crate::rekey | Rekey::starts_queue() | ret | bool	generic	yes/no fact or predicate answer: whether a batch of the queue leaves now, selects no mode
 ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
 ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::answered() | ret | bool	generic	predicate: whether a listing answered in this session
@@ -6382,6 +6383,8 @@ ambre-prose | src/ui/format_source.rs | crate::ui::format_source | value_words()
 ambre-chrome | src/toast.rs | crate::toast | ToastAction.label | field | String	free-text	The translated words of the button of a toast action.
 ambre-chrome | src/toast.rs | crate::toast | Toasts::add(message) | param | String	free-text	text, label or user content
 ambre-chrome | src/toast.rs | crate::toast | Toasts::raise_with_action(message) | param | impl Into<String>	free-text	text, label or user content
+ambre-chrome | src/toast.rs | crate::toast | Toasts::raise_to_stay(message) | param | impl Into<String>	free-text	text, label or user content
+ambre-app | src/shell/sync_badge.rs | crate::shell::sync_badge | unsaved_title() | ret | Option<&'static str>	free-text	translated display text: the tooltip of the sync state
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | deleted_notice() | ret | String	free-text	The translated words of the notice of a deleted style.
 ambre-chrome | src/kit.rs | crate::kit | Field(from) | param | Option<Signal<Option<String>>>	free-text	The name of what gives a field its value, shown under its label.
 ambre-chrome | src/kit.rs | crate::kit | SegmentedRow(hint) | param | Signal<Option<String>>	free-text	the word beside a row that shows no one value, display text
@@ -6814,6 +6817,7 @@ ambre-crdt | src/replant.rs | crate::replant | texts_under() | ret | Vec<String>
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_lost() | ret | bool	generic	yes/no fact or predicate answer: whether no view shows the document, selects no mode
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_reads() | ret | bool	generic	yes/no fact or predicate answer: whether a copy has yet to read the document, selects no mode
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_refused() | ret | bool	generic	yes/no fact or predicate answer: whether the failed request was one of a copy, selects no mode
+ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_sending() | ret | bool	generic	yes/no fact or predicate answer: whether the state was one of a copy on its way, selects no mode
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_warned() | ret | bool	generic	yes/no fact or predicate answer: whether the warning was about a copy on its way, selects no mode
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::is_making() | ret | bool	generic	yes/no fact or predicate answer: whether the document is a copy on its way, selects no mode
 ambre-server | src/db/trash.rs | crate::db::trash | begin_erasure::OWNED | const | &str	free-text	SQL query
@@ -7475,7 +7479,6 @@ ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | NEW_CHART_
 ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | doc(length) | param | f64	math	a side of a kurbo rectangle, on its way to a typed length
 ambre-trame | src/ui/floating/tip.rs | crate::ui::floating::tip | Pointed.text | field | String	free-text	the words of the bubble, which a person reads
 ambre-trame | src/ui/renderer/cells.rs | crate::ui::renderer::cells | Pane::shows() | ret | bool	generic	predicate
-ambre-trame | src/ui/renderer/floating.rs | crate::ui::renderer::floating | tint(strength) | param | f32	math	the opacity of a tint, from zero to one
 ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | NUDGE | const | f64	local	how far one arrow moves an object, in document pixels, read once
 ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | NUDGE_FAR | const | f64	local	how far one arrow moves an object, in document pixels, read once
 ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | TrameView::holds_a_grid_drag() | ret | bool	generic	predicate
@@ -8067,3 +8070,8 @@ ambre-app | src/held_rows.rs | crate::held_rows | held_rows() | ret | String	fre
 ambre-app | src/held_rows.rs | crate::held_rows | install(read) | param | impl Fn()->Vec<String>+'static	free-text	the rows of the message list, as a failed test of the browser prints them
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::outline() | ret | Vec<String>	free-text	the rows of the message list, as a failed test of the browser prints them
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::outline() | ret | impl Fn()->Vec<String>+use<>	free-text	the rows of the message list, as a failed test of the browser prints them
+ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | document_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a document
+ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | key_of() | ret | String	foreign-api	the key Loro files the entry under, the frozen prefix then the document
+ambre-logic | src/account_inviters.rs | crate::account_inviters | LogicState::land_inviters() | ret | bool	generic	predicate: whether a pin was written
+ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::drop_inviters() | ret | bool	generic	predicate: whether a pin was there to take out
+ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::keep_inviters() | ret | bool	generic	predicate: whether a pin was written

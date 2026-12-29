@@ -19,6 +19,7 @@ use super::{
 
 /// The bound as the backlog's length reads it.
 const VIEW_BACKLOG_LIMIT: usize = super::VIEW_BACKLOG_LIMIT.get() as usize;
+use crate::chrome_status::Refused;
 use crate::keys_gate::KeysFace;
 use crate::tofu::{KeyContact, Next, Purpose, TofuPrompt};
 use crate::{ChromeStatus, Hydration};
@@ -447,6 +448,7 @@ fn a_failed_open_ends_the_loading_screen() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     };
 
     let mut left = loading;
@@ -529,6 +531,7 @@ fn on(current: Option<Id<Document>>) -> Shown {
             held: crate::CapHold::Clear,
             gone: None,
             refused: None,
+            saves: crate::chrome_status::Saves::Kept,
         },
     }
 }
@@ -1070,6 +1073,7 @@ fn the_header_follows_the_routed_document_alone() {
             held: crate::CapHold::Clear,
             gone: None,
             refused: None,
+            saves: crate::chrome_status::Saves::Kept,
         })
     );
     let ev = ready(routed);
@@ -1082,6 +1086,7 @@ fn the_header_follows_the_routed_document_alone() {
             held: crate::CapHold::Clear,
             gone: None,
             refused: None,
+            saves: crate::chrome_status::Saves::Kept,
         })
     );
     // A ready event of a page already shown raises no screen again.
@@ -1174,6 +1179,7 @@ fn a_murmure_header_follows_the_link_of_any_opened_document() {
                 held: crate::CapHold::Clear,
                 gone: None,
                 refused: None,
+                saves: crate::chrome_status::Saves::Kept,
             }))
         );
     }
@@ -1205,6 +1211,42 @@ fn a_key_no_member_signed_is_shown_as_a_security_fault() {
         opened(ambre_bus::OpenFailure::KeyNotReceived),
         Some((Tone::Warning, "The document could not open.".to_owned()))
     );
+}
+
+/// `CHROME-763`: no device of the user holds a pin for a document. Its page
+/// shows the card that asks for its link, and no notice. The card goes once the
+/// document opens. The failure of another document changes nothing.
+#[test]
+fn a_document_with_no_pin_asks_for_its_invite_link() {
+    let routed = Id::<Document>::mint();
+    let failed = |document_id| UiEvent::DocumentOpenFailed {
+        document_id,
+        cause: ambre_bus::OpenFailure::NeedsLink,
+    };
+    let mut switchboard = Switchboard::new(Page::Document);
+    let mut shown = on(Some(routed));
+    shown.status.hydrating = Hydration::Hydrating;
+    let other = failed(Id::<Document>::mint());
+    assert!(switchboard.service(&other, shown, &nobody()).is_empty());
+    let ours = failed(routed);
+    let effects = switchboard.service(&ours, shown, &nobody());
+    let [Effect::Status(status)] = effects.as_slice() else {
+        panic!("one card, and no notice");
+    };
+    assert_eq!(status.refused, Some(Refused::NeedsLink));
+    assert_eq!(status.hydrating, Hydration::Idle, "the page loads for ever");
+    assert_eq!(status.shows(), crate::chrome_status::Shows::Card);
+
+    shown.status = *status;
+    let ready = UiEvent::DocumentReady {
+        document_id: routed,
+        role: Role::Editor,
+    };
+    let effects = switchboard.service(&ready, shown, &nobody());
+    let Some(Effect::Status(status)) = effects.first() else {
+        panic!("a status");
+    };
+    assert_eq!(status.shows(), crate::chrome_status::Shows::Document);
 }
 
 /// A document the user left drops its card, and a view still
@@ -1429,6 +1471,80 @@ fn a_change_the_cap_refused_holds_the_sync_state_until_room() {
         [Effect::ShowDocuments(..), Effect::Status(status)]
             if status.held == crate::CapHold::Clear
     ));
+}
+
+/// `CHROME-757`: the page shows the state of its edits that asks the most of
+/// the user, its own document or one shown inside it. A document that opens
+/// again starts afresh, and so does another page.
+#[test]
+fn the_page_shows_the_worst_state_of_the_edits_of_its_documents() {
+    use crate::chrome_status::Saves;
+    use ambre_bus::Sending;
+    let mut switchboard = Switchboard::new(Page::Document);
+    let (doc, child, next) = (
+        Id::<Document>::mint(),
+        Id::<Document>::mint(),
+        Id::<Document>::mint(),
+    );
+    let mut told = |document_id, sending, role, on_page| {
+        let event = UiEvent::Sending {
+            document_id,
+            sending,
+            role,
+        };
+        match switchboard
+            .service(&event, on(Some(on_page)), &nobody())
+            .as_slice()
+        {
+            [Effect::Status(status)] => status.saves,
+            _ => panic!("the status alone changes"),
+        }
+    };
+    let editor = Role::Editor;
+    assert_eq!(told(doc, Sending::Retries, editor, doc), Saves::Retries);
+    assert_eq!(told(child, Sending::Stopped, editor, doc), Saves::Stopped);
+    assert_eq!(
+        told(child, Sending::Stopped, Role::Viewer, doc),
+        Saves::Barred
+    );
+    assert_eq!(told(child, Sending::Flows, editor, doc), Saves::Retries);
+    assert_eq!(told(doc, Sending::Flows, editor, doc), Saves::Kept);
+    assert_eq!(told(doc, Sending::Stopped, editor, doc), Saves::Stopped);
+    assert_eq!(told(next, Sending::Flows, editor, next), Saves::Kept);
+    told(next, Sending::Stopped, editor, next);
+    let ready = UiEvent::DocumentReady {
+        document_id: next,
+        role: editor,
+    };
+    assert!(
+        switchboard
+            .service(&ready, on(Some(next)), &nobody())
+            .iter()
+            .any(|effect| matches!(effect, Effect::Status(s) if s.saves == Saves::Kept))
+    );
+}
+
+/// `CHROME-757`: a channel has no page of its own, so Murmure says it in a
+/// notice, and says nothing once the edits leave again.
+#[test]
+fn a_channel_whose_edits_stop_says_so_in_a_notice() {
+    use ambre_bus::Sending;
+    let mut switchboard = Switchboard::new(Page::Murmure);
+    let mut said = |sending| {
+        let event = UiEvent::Sending {
+            document_id: Id::<Document>::mint(),
+            sending,
+            role: Role::Editor,
+        };
+        switchboard
+            .service(&event, on(None), &nobody())
+            .iter()
+            .filter_map(|effect| notice(effect).map(|(_, words)| words.to_owned()))
+            .collect::<Vec<_>>()
+    };
+    assert!(said(Sending::Stopped)[0].contains("Reload the page"));
+    assert!(said(Sending::Retries)[0].contains("Ambre sends them"));
+    assert!(said(Sending::Flows).is_empty());
 }
 
 /// `CHROME-587`: a failed listing reaches the home, never a toast. Any other
@@ -2117,7 +2233,7 @@ fn the_page_of_a_document_this_build_does_not_read_says_so() {
     let [Effect::Status(status)] = effects.as_slice() else {
         panic!("one card, and no notice");
     };
-    assert_eq!(status.refused, Some(SchemaRefusal::Newer));
+    assert_eq!(status.refused, Some(Refused::Schema(SchemaRefusal::Newer)));
     assert_eq!(status.hydrating, Hydration::Idle, "the page loads for ever");
     assert_eq!(status.shows(), crate::chrome_status::Shows::Card);
     let other = refused(Id::<Document>::mint());
@@ -2125,7 +2241,10 @@ fn the_page_of_a_document_this_build_does_not_read_says_so() {
 
     shown.status = *status;
     for (state, expected) in [
-        (TrashState::InTrash, Some(SchemaRefusal::Newer)),
+        (
+            TrashState::InTrash,
+            Some(Refused::Schema(SchemaRefusal::Newer)),
+        ),
         (TrashState::Restored, None),
     ] {
         let ev = UiEvent::DocumentTrash {
@@ -2160,6 +2279,7 @@ fn an_open_of_an_erased_document_is_a_failed_open() {
                 hydrating: Hydration::Idle,
                 gone: None,
                 refused: None,
+                saves: crate::chrome_status::Saves::Kept,
                 ..
             }),
             Effect::OpenFailed { document_id, .. }

@@ -296,8 +296,11 @@ The segments have no control of their own. A user meets them only as a channel t
 |---|---|
 | a segment fills | the relay closes it, and nothing changes on screen |
 | the grace period ends | a member client finalizes it in the background |
-| a saved copy is dropped | nothing on the page (`MURMURE-239`) |
 | an edit of an old message | an amendment, shown as an edit |
+
+| Event | What the page shows |
+|---|---|
+| the relay drops a saved copy | nothing (`MURMURE-239`) |
 
 ---
 

@@ -94,10 +94,10 @@ one. Every member of a direct message pins in it.
 
 | Trigger | Behaviour |
 |---|---|
-| Pin to the channel, in the menu of a message | the message joins the list, and a notice offers to undo it |
-| Unpin, in the menu of a pinned message or in the list | the message leaves the list |
-| the pin of the header, or Pinned messages in the menu of the channel | the list, newest first, in the place of the thread |
-| Show in the channel, on a pinned message | the channel loads up to the message and marks it, as a link does |
+| Pin to the channel, in the menu of a message | the message joins the list, and a notice offers to undo it (`MURMURE-340`) |
+| Unpin, in the menu of a pinned message or in the list | the message leaves the list (`MURMURE-343`) |
+| the pin of the header, or Pinned messages in the menu of the channel | the list, newest first, in the place of the thread (`MURMURE-345`) |
+| Show in the channel, on a pinned message | the channel loads up to the message and marks it, as a link does (`MURMURE-351`) |
 
 ---
 

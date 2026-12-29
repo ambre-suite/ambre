@@ -20,11 +20,12 @@ use super::tables::Grid;
 use crate::logic::document::{self, mark::MarkRoot, picture};
 use crate::message::mark::MarkValue;
 use crate::message::{
-    BlockId, CellFormat, DisplaySize, DocChar, LineAxis, LineSide, MarkAction, MarkKey,
-    ProseCommand, ProseRefusal,
+    BlockId, CellFormat, DisplaySize, DocChar, LineAxis, LineSide, MarkKey, ProseCommand,
+    ProseRefusal,
 };
 
-/// Mark `range` of `block`. A key of the format bar takes no value.
+/// Mark `range` of `block`, which does not carry the mark. A key of the
+/// format bar takes no value, and its button turns it.
 #[must_use]
 pub fn mark(
     block: BlockId,
@@ -34,12 +35,7 @@ pub fn mark(
 ) -> ProseCommand {
     let (anchor, focus) = ((block, range.start), (block, range.end));
     if value.is_none() && on_the_bar(&key) {
-        return ProseCommand::FormatSelection {
-            anchor,
-            focus,
-            key,
-            action: MarkAction::Apply,
-        };
+        return ProseCommand::ToggleSelectionMark { anchor, focus, key };
     }
     ProseCommand::MarkSelection {
         anchor,
@@ -49,17 +45,12 @@ pub fn mark(
     }
 }
 
-/// Take the mark `key` off `range` of `block`.
+/// Take the mark `key` off `range` of `block`, which carries it.
 #[must_use]
 pub fn unmark(block: BlockId, range: Span<DocChar>, key: MarkKey) -> ProseCommand {
     let (anchor, focus) = ((block, range.start), (block, range.end));
     if on_the_bar(&key) {
-        return ProseCommand::FormatSelection {
-            anchor,
-            focus,
-            key,
-            action: MarkAction::Remove,
-        };
+        return ProseCommand::ToggleSelectionMark { anchor, focus, key };
     }
     ProseCommand::MarkSelection {
         anchor,

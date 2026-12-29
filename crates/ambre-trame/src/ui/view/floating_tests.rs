@@ -21,7 +21,7 @@ impl Wired {
     }
 
     /// Run a command of the chrome, as the view reads it at its next frame.
-    fn run(&mut self, id: StaticKey<Commands>) {
+    pub(super) fn run(&mut self, id: StaticKey<Commands>) {
         self.rig.view.run_view_command(id);
         self.pump();
     }

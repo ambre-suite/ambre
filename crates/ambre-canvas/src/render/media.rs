@@ -4,7 +4,7 @@
 
 use super::renderer::{QuadRenderer, VideosDrawn};
 use super::*;
-use ambre_core::index::Pos;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Count, Octets, Point, Seq, SeqKind};
 use ambre_core::{Image, Px, Size, View};
 use ambre_draw::ImageSource;
@@ -316,12 +316,14 @@ impl QuadRenderer {
     fn push_textured(&mut self, key: Binding, corners: [Point<Px<View>>; 4], uv: UvBox) {
         let b = match self.active_layer {
             Layer::Content => &mut self.cells,
-            Layer::Overlay => &mut self.overlay,
+            Layer::Overlay => {
+                // The quads pushed so far paint under the pictures, and the
+                // later ones over them.
+                let quads = indices_len(&self.overlay.quad_indices);
+                self.overlay.strata.cover_pictures_from(quads);
+                &mut self.overlay
+            }
         };
-        // The quads pushed so far paint under the pictures; the later ones over them.
-        if b.quads_under_images.is_none() {
-            b.quads_under_images = Some(indices_len(&b.quad_indices));
-        }
         let base = b.image_vertices.len() as u32;
         for (pos, uv) in corners.into_iter().zip(uv.corners()) {
             b.image_vertices.push(ImageVertex::new(pos, uv));
@@ -332,7 +334,11 @@ impl QuadRenderer {
             indices_len(&quad),
         );
         b.image_indices.extend_from_slice(&quad);
-        extend_runs(&mut b.image_runs, key, indices);
+        if b.strata.runs_before() == Len::of(b.image_runs.len()) {
+            b.image_runs.push(ImageRun { key, indices });
+        } else {
+            extend_runs(&mut b.image_runs, key, indices);
+        }
     }
 
     /// Upload one picture and its CPU-built mip chain, and mint the bind group

@@ -451,6 +451,7 @@ impl SyncState {
         self.census_docs.clear();
         self.census_signals.borrow_mut().clear();
         self.pinned_inviters.clear();
+        self.account_pins = Default::default();
         self.murmure_roots.clear();
         self.typed_opens.clear();
         self.pending_pre_session_updates.clear();

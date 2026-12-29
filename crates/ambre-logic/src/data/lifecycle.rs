@@ -481,12 +481,8 @@ impl LogicState {
                 continue;
             }
             let span = loro::IdSpan::new(peer.get(), start, end);
-            match doc
-                .state
-                .crdt()
-                .export(loro::ExportMode::updates_in_range(vec![span]))
-            {
-                Ok(payload) => sends.push((payload, nonce)),
+            match crate::delta_cut::cut(doc.state.crdt(), span) {
+                Ok(deltas) => sends.extend(deltas.into_iter().map(|delta| (delta, nonce))),
                 Err(e) => tracing::warn!(
                     "Logic: doc {document_id} could not export an earlier session's edits: {e}"
                 ),
@@ -495,7 +491,7 @@ impl LogicState {
         for (payload, nonce) in sends {
             self.send_to_sync(SyncCommand::SendUnsent {
                 document_id,
-                payload: payload.into(),
+                payload,
                 nonce,
             });
         }

@@ -1051,6 +1051,7 @@ fn a_proven_inviter_goes_to_the_local_store() {
     let pin = ambre_core::FixedBytes::<ambre_core::InviterPin>::from_array([7; 32]);
     state.handle_logic_event(LogicEvent::InviterProven {
         document_id,
+        rooted: ambre_bus::ProofReach::Followed,
         inviter: pin,
     });
     assert_eq!(

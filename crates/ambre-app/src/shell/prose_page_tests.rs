@@ -380,6 +380,20 @@ impl Page {
         let _ = self.press_key_on(&target, key, mods).await;
     }
 
+    /// Press `keys` one after the other, faster than the document answers.
+    pub(super) async fn press_at_once(&mut self, keys: &[(&str, Flags<ModifierKeys>)]) {
+        self.press_unanswered(keys);
+        self.settle().await;
+    }
+
+    /// Press `keys` and take no answer of the document yet.
+    pub(super) fn press_unanswered(&mut self, keys: &[(&str, Flags<ModifierKeys>)]) {
+        let target = self.el(".ambre-input");
+        for (key, mods) in keys {
+            let _ = send_key(&target, key, *mods);
+        }
+    }
+
     /// Press `key` on `target`. Answers whether the page took the key.
     pub(super) async fn press_key_on(
         &mut self,

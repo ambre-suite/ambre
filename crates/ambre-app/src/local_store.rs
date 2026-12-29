@@ -393,6 +393,8 @@ impl LocalStore {
                 store_rows::inviter_row(id, &inviter),
                 Keep::First,
             ),
+            // The link turned each one into the row of its document.
+            PersistWrite::AccountInviters(_) => {}
             // A later head replaces the row (`SYNC-290`).
             PersistWrite::KeepLog(kept) => match store_rows::kept_log_row(id, &kept) {
                 Some(row) => self.keep_record(RecordRow::KeptLog, tag, row, Keep::Latest),

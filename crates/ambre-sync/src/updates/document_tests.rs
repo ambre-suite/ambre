@@ -1,4 +1,5 @@
 use super::*;
+use ambre_bus::Sending;
 
 /// The quarantine bounds as the tests count updates.
 const QUARANTINE_LIMIT: usize = crate::QUARANTINE_LIMIT.get() as usize;
@@ -1182,8 +1183,8 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
     let (forged, _) = served_by(0x66);
     // With no link, the open fails closed on either log, since Bob
     // signed no entry of it (`SYNC-210`).
-    assert_eq!(opens(&forged, None), Err(OpenFailure::KeyNotReceived));
-    assert_eq!(opens(&honest, None), Err(OpenFailure::KeyNotReceived));
+    assert_eq!(opens(&forged, None), Err(OpenFailure::NeedsLink));
+    assert_eq!(opens(&honest, None), Err(OpenFailure::NeedsLink));
     // Pinned, the log Alice never signed names a key no member signed
     // (`SYNC-212`).
     assert_eq!(
@@ -3551,20 +3552,6 @@ fn a_reconnect_subscribes_again_and_asks_after_the_last_number() {
     );
 }
 
-/// The cause a held document warns with names the refusal, or the
-/// failures counted.
-#[test]
-fn a_hold_cause_prints_what_the_warning_reads() {
-    let refused = HoldCause::Refused(ambre_core::RefusalCode::LogMoved);
-    assert_eq!(
-        refused.to_string(),
-        ambre_core::RefusalCode::LogMoved.to_string()
-    );
-    assert!(!refused.to_string().is_empty());
-    let failed = HoldCause::Failed(ambre_core::Count::<ambre_core::Failures>::new(5));
-    assert_eq!(failed.to_string(), "sequencing failed 5 times");
-}
-
 /// `SYNC-031`: an update held behind a missing number asks for the history
 /// from that number on, once, however many arrive behind it. The next hole
 /// asks again, and a hole that holds nothing back asks for nothing.
@@ -3797,7 +3784,7 @@ fn a_delta_refused_by_name_leaves_the_log_and_is_reported_once() {
     assert!(
         matches!(
             told.as_slice(),
-            [LogicEvent::SyncWarning { document_id, code: SyncWarningCode::EditRefused, .. }]
+            [LogicEvent::Sending { document_id, sending: Sending::Stopped }]
                 if *document_id == doc
         ),
         "the refusal was told as {told:?}"
@@ -4214,49 +4201,190 @@ fn a_replay_timer_and_a_resend_timer_fire_their_own_work_alone() {
     );
 }
 
-/// `SYNC-159`: a delta that keeps failing waits longer each time, and past
-/// the budget the document holds it, reported once as a refused edit.
+/// The states of the edits told since the last drain (`BUS-070`).
+fn sendings(events: &[LogicEvent]) -> Vec<Sending> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            LogicEvent::Sending { sending, .. } => Some(*sending),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `SYNC-159`: a delta that keeps failing waits longer each time. Past the
+/// budget the page hears once that the edits wait, and the worker goes on. The
+/// echo of the delta ends it, and nothing was lost.
 #[test]
-fn a_delta_failing_past_the_budget_holds_its_document() {
+fn a_delta_failing_past_the_budget_leaves_again_until_the_relay_takes_it() {
     let failure = ambre_core::Count::<ambre_core::Failures>::new;
-    assert_eq!(resend_retry_delay(failure(0)), None);
-    assert_eq!(resend_retry_delay(failure(1)), Some(RESEND_RETRY_BASE));
+    assert_eq!(resend_retry_delay(failure(1)), RESEND_RETRY_BASE);
     assert_eq!(
         resend_retry_delay(failure(2)),
-        Some(TimeSpan::<Ms>::new(2 * RESEND_RETRY_BASE.get()))
+        TimeSpan::<Ms>::new(2 * RESEND_RETRY_BASE.get())
     );
-    assert_eq!(resend_retry_delay(RESEND_RETRY_LIMIT.incremented()), None);
+    for past in [RESEND_RETRY_LIMIT.incremented(), failure(1_000)] {
+        assert_eq!(resend_retry_delay(past), RESEND_RETRY_PERIOD);
+    }
 
-    let (mut state, rx, doc, _key, sk, _snap) = setup();
+    let (mut state, rx, doc, key, sk, _snap) = setup();
     state.signing_key = Some(sk);
     let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
     state.set_mock_ws(ws_tx);
     state.handle_send_update(doc, b"a".to_vec());
-    let mut signature = signatures(&drain_ws(&ws_rx))[0];
+    let mut frames = drain_ws(&ws_rx);
     let _ = drain(&rx);
-    for _ in 0..RESEND_RETRY_LIMIT.get() {
-        let ticket = fail_sequencing(&mut state, doc, signature);
+    let mut told = Vec::new();
+    for _ in 0..RESEND_RETRY_LIMIT.get() + 3 {
+        let ticket = fail_sequencing(&mut state, doc, signatures(&frames)[0]);
+        told.push(sendings(&drain(&rx)));
         state.handle_sync_event(SyncEvent::ResendRetry {
             document_id: doc,
             ticket,
         });
-        signature = signatures(&drain_ws(&ws_rx))[0];
+        frames = drain_ws(&ws_rx);
     }
-    assert!(drain(&rx).is_empty());
+    let mut expected = vec![vec![]; RESEND_RETRY_LIMIT.get() as usize + 3];
+    expected[RESEND_RETRY_LIMIT.get() as usize] = vec![Sending::Retries];
+    assert_eq!(told, expected);
 
-    fail_sequencing(&mut state, doc, signature);
-    let rekey = &state.documents[&doc].rekey;
-    assert!(rekey.holds_refused() && rekey.unconfirmed() == 0);
-    let told = drain(&rx);
-    assert!(
-        matches!(
-            told.as_slice(),
-            [LogicEvent::SyncWarning {
-                code: SyncWarningCode::EditRefused,
-                ..
-            }]
-        ),
-        "the held delta was told as {told:?}"
+    let Some(WsClientMsg::Update(echo)) = frames.pop() else {
+        panic!("the delta left again");
+    };
+    state.receive_update(Seq::<Relay>::new(1), echo);
+    assert_eq!(sendings(&drain(&rx)), [Sending::Flows]);
+    assert_eq!(state.documents[&doc].rekey.unconfirmed(), 0);
+    state.handle_send_update(doc, b"b".to_vec());
+    assert_eq!(
+        opened_updates(drain_ws(&ws_rx), &[&key]),
+        [(2, key.id(), b"b".to_vec())]
+    );
+}
+
+/// `SYNC-159`: the relay fails a delta and the one behind it. The wait keeps
+/// the first, so both leave again.
+#[test]
+fn a_failure_behind_a_failed_delta_loses_none() {
+    let (mut state, _rx, doc, key, sk, _snap) = setup();
+    state.signing_key = Some(sk);
+    let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx);
+    state.handle_send_update(doc, b"a".to_vec());
+    state.handle_send_update(doc, b"b".to_vec());
+    let sent = signatures(&drain_ws(&ws_rx));
+    let ticket = fail_sequencing(&mut state, doc, sent[0]);
+    fail_sequencing(&mut state, doc, sent[1]);
+    let _ = drain_ws(&ws_rx);
+    state.handle_sync_event(SyncEvent::ResendRetry {
+        document_id: doc,
+        ticket,
+    });
+    assert_eq!(
+        opened_updates(drain_ws(&ws_rx), &[&key]),
+        [(1, key.id(), b"a".to_vec()), (2, key.id(), b"b".to_vec())]
+    );
+}
+
+/// `SYNC-426`: one operation past the bound of the relay never leaves, since
+/// the relay would close the socket on it at each reconnect. The page hears
+/// that the edits stopped, and the other documents go on.
+#[test]
+fn an_edit_past_the_bound_of_the_relay_never_leaves() {
+    let (mut state, rx, doc, _key, sk, _snap) = setup();
+    state.signing_key = Some(sk);
+    let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx);
+    let past = usize::try_from(LARGEST_BODY.get()).expect("a size") + 1;
+    state.handle_send_update(doc, vec![7; past]);
+    state.handle_send_update(doc, b"next".to_vec());
+    assert!(signatures(&drain_ws(&ws_rx)).is_empty(), "nothing leaves");
+    assert_eq!(sendings(&drain(&rx)), [Sending::Stopped], "told once");
+}
+
+/// `SYNC-424`: with no socket, a sent delta the relay never took and each new
+/// edit wait. Once a replay tells what the relay holds, they leave in order,
+/// each once, a batch at a time.
+#[test]
+fn what_a_dropped_link_lost_leaves_after_the_replay_in_order() {
+    let (mut state, rx, doc, key, sk, _snap) = setup();
+    state.signing_key = Some(sk);
+    let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx.clone());
+    state.handle_send_update(doc, b"taken".to_vec());
+    state.handle_send_update(doc, b"lost".to_vec());
+    let mut sent = drain_ws(&ws_rx);
+    sent.truncate(1);
+    let Some(WsClientMsg::Update(taken)) = sent.pop() else {
+        panic!("a delta left");
+    };
+
+    state.mock_ws_tx = None;
+    state.handle_ws_disconnected(None, String::new());
+    let typed = crate::rekey::UNCONFIRMED_LIMIT.get() + 2;
+    for at in 0..typed {
+        state.handle_send_update(doc, at.to_le_bytes().to_vec());
+    }
+    state.set_mock_ws(ws_tx);
+    state.handle_send_update(doc, b"before the replay".to_vec());
+    assert!(signatures(&drain_ws(&ws_rx)).is_empty());
+
+    state.handle_ws_message(WsServerMsg::MissingUpdates {
+        document_id: doc,
+        updates: vec![SeqUpdate {
+            seq: Seq::<Relay>::new(1),
+            update: taken,
+        }],
+    });
+    let mut left = Vec::new();
+    let mut seq = 1;
+    loop {
+        let frames = drain_ws(&ws_rx);
+        let batch = signatures(&frames).len();
+        if batch == 0 {
+            break;
+        }
+        assert!(batch <= crate::rekey::QUEUE_BATCH.to_usize());
+        for frame in &frames {
+            if let WsClientMsg::Update(echo) = frame {
+                seq += 1;
+                state.receive_update(Seq::<Relay>::new(seq), echo.clone());
+            }
+        }
+        left.extend(opened_updates(frames, &[&key]));
+        state.handle_sync_event(SyncEvent::QueueDue { document_id: doc });
+    }
+    let expected: Vec<_> = std::iter::once(b"lost".to_vec())
+        .chain((0..typed).map(|at| at.to_le_bytes().to_vec()))
+        .chain([b"before the replay".to_vec()])
+        .zip(2..)
+        .map(|(body, clock)| (clock, key.id(), body))
+        .collect();
+    assert_eq!(left, expected);
+    assert!(state.documents[&doc].rekey.settled());
+    assert!(sendings(&drain(&rx)).is_empty(), "the header says Offline");
+}
+
+/// `SYNC-147`: the relay asks for a clock below the delta it refused. The ones
+/// between never reached it, and leave again first.
+#[test]
+fn a_clock_refusal_sends_again_the_deltas_the_relay_never_saw() {
+    let (mut state, _rx, doc, key, sk, _snap) = setup();
+    state.signing_key = Some(sk);
+    let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx);
+    for body in [b"a", b"b", b"c"] {
+        state.handle_send_update(doc, body.to_vec());
+    }
+    let sent = signatures(&drain_ws(&ws_rx));
+    state.handle_ws_message(WsServerMsg::ClockRefused {
+        document_id: doc,
+        clock: Seq::<DeltaAuthor>::new(3),
+        expected: Seq::<DeltaAuthor>::new(2),
+        signature: sent[2],
+    });
+    assert_eq!(
+        opened_updates(drain_ws(&ws_rx), &[&key]),
+        [(2, key.id(), b"b".to_vec()), (3, key.id(), b"c".to_vec())]
     );
 }
 
@@ -6172,6 +6300,8 @@ fn a_sealed_snapshot_names_the_clocks_it_folds() {
         let update = make_update(doc, snap, at(clock), b"x", &key, &bob_key);
         ada.receive_update(Seq::<Relay>::new(clock), update);
     }
+    let (ws_tx, _ws_rx) = ambre_bus::conduit::unbounded();
+    ada.set_mock_ws(ws_tx);
     ada.handle_send_update(doc, b"a".to_vec());
     ada.handle_send_update(doc, b"b".to_vec());
     let given = Id::<Snapshot>::mint();
@@ -6212,6 +6342,8 @@ fn a_checked_snapshot_is_not_refused_on_the_clocks_of_others() {
         let update = make_update_under((doc, snap), (at(clock), head), b"x", &key, &bob.key);
         state.receive_update(Seq::<Relay>::new(clock), update);
     }
+    let (ws_tx, _ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx);
     state.handle_send_update(doc, b"a".to_vec());
     let given = Id::<Snapshot>::mint();
     let blob = sealed_by(&state, doc, given, 3);
@@ -7869,13 +8001,13 @@ fn a_walk_past_its_bound_drops_its_edits_aloud_and_sends_none() {
         edit(&mut state);
     }
     assert!(
-        applied_and_warned(&drain(&rx)).1.is_empty(),
+        sendings(&drain(&rx)).is_empty(),
         "the bound holds every edit"
     );
     edit(&mut state);
     assert_eq!(
-        applied_and_warned(&drain(&rx)).1,
-        [SyncWarningCode::EditRefused],
+        sendings(&drain(&rx)),
+        [Sending::Stopped],
         "the drop is said aloud"
     );
     answer_walk(&mut state, doc, &log);

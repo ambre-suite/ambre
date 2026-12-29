@@ -142,6 +142,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         murmure_relay,
     } = use_context::<Wiring>().expect("Wiring provided by mount_shell");
 
+    super::super::unsaved::follow(chrome_status, toasts);
     // Each surface below reads what the role of the user allows
     // (`CHROME-696`). A new document starts from the role this page knows.
     provide_context(commands.access);

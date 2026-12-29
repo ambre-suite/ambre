@@ -221,6 +221,9 @@ pub enum SpaceEvent {
     ChannelFailed { channel_id: Id<Channel> },
     /// The space could not open. Nothing of it is held.
     OpenFailed,
+    /// The space could not open, as no device of the user followed its invite
+    /// link. Nothing of it is held.
+    NeedsLink,
     /// The user is no longer a member of the space: they left it, or an owner
     /// removed them. Nothing of it is held.
     Left,

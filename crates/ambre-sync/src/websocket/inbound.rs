@@ -235,6 +235,7 @@ impl SyncState {
                         deltas,
                     });
                 }
+                self.link_back(document_id);
                 // The replay has advanced `local_clock` past everything the
                 // server already holds for us. Any update buffered before the
                 // session was ready can now be sealed with a fresh, conflict-free

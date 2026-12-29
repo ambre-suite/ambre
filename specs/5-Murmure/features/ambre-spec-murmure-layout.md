@@ -57,6 +57,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-167` | `FRAME` | Selecting a channel MUST NOT move the read cursor of the channel left behind. | this spec section 3; `MURMURE-116` | `ambre_app::shell::murmure_regions::selecting_a_channel_sends_nothing_for_the_one_left_behind` -- switching channels sends one open per new channel and no other command | none | verified |
 | `MURMURE-549` | `FAIL` | Given a channel that could not open, the client MUST tell the user, show the channel list, keep the channel in the sidebar, and open it anew when selected again. | this spec section 3; `MURMURE-166` | `ambre_logic::channels::tests::a_refused_listing_tells_the_view_and_holds_nothing` -- a refused listing tells the view; `::a_document_that_fails_to_open_ends_the_opening` -- so does a document that fails; `ambre_murmure::tests::chrome_relay::a_channel_that_cannot_open_is_told_and_opens_anew` -- one toast without the cause, the pane back to the list, and a new open on the next selection | none | verified |
 | `MURMURE-550` | `FAIL` | Given a space that could not open, the client MUST tell the user, keep its joined channels drawn, and open it anew on the next listing that names it. | this spec section 3; `MURMURE-486` | `ambre_logic::spaces::tests::a_space_with_nothing_readable_fails_to_open` -- the view is told; `ambre_murmure::ui::sidebar::entries::tests::a_space_that_failed_opens_anew_on_the_next_listing` -- its channels stay drawn, and the next listing opens it once; `ambre_murmure::tests::chrome_relay::a_space_that_cannot_open_is_told_and_opens_anew` -- one toast without the cause, then one new open | none | verified |
+| `MURMURE-1005` | `FAIL` | Given a space refused because no device of the user followed its invite link, the notice MUST ask the user to open that link. | this spec section 3; `MURMURE-550`; `ambre-spec-membership.md`, `SYNC-235`, `SYNC-427` | `ambre_logic::spaces::tests::a_space_with_no_pin_asks_for_its_invite_link` -- any other failure stays a space that could not open; `ambre_murmure::ui::notices::tests::a_space_with_no_pin_asks_for_its_link` -- the words of the notice | none | verified |
 | `MURMURE-580` | `FAIL` | Given a channel creation, join, delete or leave that failed, the client MUST tell the user, without the cause. | this spec section 3; `MURMURE-549` | `ambre_murmure::tests::chrome_relay::a_channel_change_that_failed_is_told` -- one toast, and the cause stays in the log | none | verified |
 | `MURMURE-581` | `FAIL` | Given a direct message request that failed, the client MUST tell the user, and the text MUST NOT carry the cause. | this spec section 3; `MURMURE-580` | `ambre_murmure::ui::notices::tests::a_direct_message_that_failed_is_told_without_its_cause` -- one warning, a fixed text; type-level -- the failed event carries no cause, which the Logic thread logs | none | verified |
 
@@ -167,7 +168,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 76 `verified`, 7 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 77 `verified`, 7 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -357,7 +358,8 @@ Selecting a joined channel opens it once, and selecting one to join joins it in 
 
 A channel that could not open is told with no cause, and its next selection opens it anew
 (`MURMURE-549`). A space that could not open is told too, and the next listing opens it anew
-(`MURMURE-550`).
+(`MURMURE-550`). A space whose invite link the user followed on no device asks for that link instead
+(`MURMURE-1005`).
 
 **A name, then a hint, then the members.** A channel shows what its `meta` reads once open, else the
 name sealed beside it (`MURMURE-490`). A direct message with neither shows its other members' display

@@ -1,6 +1,7 @@
 // ambre-trame/src/ui/renderer/overlay.rs
 // Overlay rendering: headers, selection, marching ants, badges, autofilter buttons.
 
+use super::covered::Covers;
 use super::*;
 use crate::CellPos;
 use ambre_core::Flag as _;
@@ -232,9 +233,6 @@ pub(crate) fn dashed_v<S: DrawSurface>(
     }
 }
 
-/// Draw the overlay layer (headers + active border + header labels + HUD).
-/// This is re-rendered every dirty frame onto the swapchain after the cells
-/// layer has been blitted from its persistent offscreen.
 /// The ground of the header strips: grey while this reader has a filter
 /// view open on the sheet (`TRAME-UI-245`).
 pub(crate) fn header_ground(view: crate::ui::data_tools::ViewOpen) -> render::HeaderGround {
@@ -244,6 +242,64 @@ pub(crate) fn header_ground(view: crate::ui::data_tools::ViewOpen) -> render::He
     }
 }
 
+/// The outline of the active cell and of a selected range (`TRAME-UI-212`).
+const OUTLINE: Px<Surface> = Px::<Surface>::new(2.0);
+
+/// How far a dashed frame reaches past the cells it frames.
+const DASHED_REACH: Px<Surface> = Px::<Surface>::new(2.0);
+
+/// A dashed frame around `range`, its dashes moved by `phase`.
+fn dashed_frame<S: DrawSurface>(surface: &mut S, range: Rect, color: Color, phase: Px<Surface>) {
+    let Rect { x0, y0, x1, y1 } = range;
+    let line = |from: (f64, f64), to: (f64, f64)| ambre_draw::Line::new(from, to);
+    dashed_h(surface, line((x0, y0), (x1, y0)), color, phase);
+    dashed_h(surface, line((x0, y1), (x1, y1)), color, phase);
+    dashed_v(surface, line((x0, y0), (x0, y1)), color, phase);
+    dashed_v(surface, line((x1, y0), (x1, y1)), color, phase);
+}
+
+/// What the button in a cell shows.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ButtonIcon {
+    /// It opens a list, or the filter of a column that filters nothing.
+    Chevron,
+    /// The column filters its rows.
+    Funnel,
+}
+
+/// The button of a cell, its glyph inset so it reads inside. The button scales
+/// with the zoom, and so does the inset.
+fn draw_cell_button<S: DrawSurface>(
+    surface: &mut S,
+    state: &TrameUiState,
+    palette: &Palette,
+    button: Rect,
+    icon: ButtonIcon,
+) {
+    surface.fill_rect(button, palette.header_bg);
+    surface.stroke_rect(button, palette.grid_line, Px::<Surface>::new(1.0));
+    let pad = 3.0 * state.zoom.get();
+    let (x, y) = (button.x0 + pad, button.y0 + pad);
+    let width = (button.width() - 2.0 * pad).max(0.0);
+    let height = (button.height() - 2.0 * pad).max(0.0);
+    match icon {
+        ButtonIcon::Funnel => {
+            draw_funnel(
+                surface,
+                Rect::new(x, y, x + width, y + height),
+                palette.selection,
+            );
+        }
+        ButtonIcon::Chevron => {
+            let chevron = Rect::new(x, y, x + width, y + height * 0.7);
+            draw_chevron(surface, chevron, palette.header_text);
+        }
+    }
+}
+
+/// Draw the overlay layer (headers + active border + header labels + HUD).
+/// This is re-rendered every dirty frame onto the swapchain after the cells
+/// layer has been blitted from its persistent offscreen.
 pub fn draw_overlay<S: DrawSurface>(
     surface: &mut S,
     state: &TrameUiState,
@@ -260,6 +316,8 @@ pub fn draw_overlay<S: DrawSurface>(
     let t0 = clock.now();
 
     let layout = screen_layout(state);
+    // Where a chart stands, the marks of the cells under it do not show.
+    let covers = Covers::of(state);
 
     // -- 1. Fixed header strips (bg + active tint + separator + labels), via
     //       the shared primitives. The primitives clip the active tint to the
@@ -341,30 +399,14 @@ pub fn draw_overlay<S: DrawSurface>(
             let Some(r) = state.filter_button_rect(CellPos::new(band_row, col)) else {
                 continue;
             };
-            let (bx, by, bw, bh) = (r.x0, r.y0, r.width(), r.height());
-            surface.fill_rect(r, palette.header_bg);
-            surface.stroke_rect(
-                r,
-                palette.grid_line,
-                ambre_core::Px::<ambre_core::Surface>::new(1.0),
-            );
-            // Glyph inset so it reads inside the button, scaled with the zoom
-            // (the button itself is zoom-scaled) so the inset stays proportional.
-            let pad = 3.0 * state.zoom.get();
-            let gx = bx + pad;
-            let gy = by + pad;
-            let gw = (bw - 2.0 * pad).max(0.0);
-            let gh = (bh - 2.0 * pad).max(0.0);
-            if state.filtered_col == Some(col) {
-                draw_funnel(
-                    surface,
-                    Rect::new(gx, gy, gx + gw, gy + gh),
-                    palette.selection,
-                );
+            let icon = if state.filtered_col == Some(col) {
+                ButtonIcon::Funnel
             } else {
-                let chevron = Rect::new(gx, gy, gx + gw, gy + gh * 0.7);
-                draw_chevron(surface, chevron, palette.header_text);
-            }
+                ButtonIcon::Chevron
+            };
+            covers.show(surface, r.inflate(1.0, 1.0), |surface| {
+                draw_cell_button(surface, state, palette, r, icon);
+            });
         }
     }
 
@@ -372,22 +414,9 @@ pub fn draw_overlay<S: DrawSurface>(
     //          covers the active cell, a chevron button at its right edge opens
     //          the values. The press, or Alt+Down, raises the dropdown.
     if let Some(r) = state.list_button_rect() {
-        surface.fill_rect(r, palette.header_bg);
-        surface.stroke_rect(
-            r,
-            palette.grid_line,
-            ambre_core::Px::<ambre_core::Surface>::new(1.0),
-        );
-        let pad = 3.0 * state.zoom.get();
-        let gw = (r.width() - 2.0 * pad).max(0.0);
-        let gh = (r.height() - 2.0 * pad).max(0.0);
-        let chevron = Rect::new(
-            r.x0 + pad,
-            r.y0 + pad,
-            r.x0 + pad + gw,
-            r.y0 + pad + gh * 0.7,
-        );
-        draw_chevron(surface, chevron, palette.header_text);
+        covers.show(surface, r.inflate(1.0, 1.0), |surface| {
+            draw_cell_button(surface, state, palette, r, ButtonIcon::Chevron);
+        });
     }
 
     // -- 1c. Find matches (`trame-find-replace`): a translucent highlight behind each matched
@@ -396,7 +425,9 @@ pub fn draw_overlay<S: DrawSurface>(
     if !state.find_matches.is_empty() {
         for &at in &state.find_matches {
             if let Some(cell) = state.cell_pixel_rect(at) {
-                surface.fill_rect(cell, palette.selection.with_alpha(0.28));
+                covers.show(surface, cell, |surface| {
+                    surface.fill_rect(cell, palette.selection.with_alpha(0.28));
+                });
             }
         }
     }
@@ -409,7 +440,9 @@ pub fn draw_overlay<S: DrawSurface>(
             let side = (6.0 * state.zoom.get())
                 .min(cell.width() / 2.0)
                 .min(cell.height() / 2.0);
-            fill_corner_mark(surface, cell, side, palette.selection);
+            covers.show(surface, cell, |surface| {
+                fill_corner_mark(surface, cell, side, palette.selection);
+            });
         }
     }
 
@@ -461,10 +494,10 @@ pub fn draw_overlay<S: DrawSurface>(
             }
         };
         if band_x1 > band_x0 && band_y1 > band_y0 {
-            surface.fill_rect(
-                Rect::new(band_x0, band_y0, band_x1, band_y1),
-                palette.selection.with_alpha(0.16),
-            );
+            let band = Rect::new(band_x0, band_y0, band_x1, band_y1);
+            covers.show(surface, band, |surface| {
+                surface.fill_rect(band, palette.selection.with_alpha(0.16));
+            });
         }
         if hx1 > hx0 && hy1 > hy0 {
             surface.fill_rect(Rect::new(hx0, hy0, hx1, hy1), palette.header_active);
@@ -480,13 +513,11 @@ pub fn draw_overlay<S: DrawSurface>(
     if of_cells && sel.kind == grid::SelKind::Cells && sel.is_multi() {
         for rect in state.selection_rects() {
             if let Some(rect) = state.range_pixel_rect(rect) {
-                surface.fill_rect(rect, palette.selection.with_alpha(0.16));
-                // The 2px outline of the mockup's range (`TRAME-UI-212`).
-                surface.stroke_rect(
-                    rect,
-                    palette.selection,
-                    ambre_core::Px::<ambre_core::Surface>::new(2.0),
-                );
+                covers.show(surface, rect.inflate(1.0, 1.0), |surface| {
+                    surface.fill_rect(rect, palette.selection.with_alpha(0.16));
+                    // The 2px outline of the mockup's range (`TRAME-UI-212`).
+                    surface.stroke_rect(rect, palette.selection, OUTLINE);
+                });
             }
         }
     }
@@ -503,11 +534,9 @@ pub fn draw_overlay<S: DrawSurface>(
             .active_merge_rect()
             .or_else(|| state.cell_pixel_rect(state.active_cell()))
     {
-        surface.stroke_rect(
-            cell,
-            palette.selection,
-            ambre_core::Px::<ambre_core::Surface>::new(2.0),
-        );
+        covers.show(surface, cell.inflate(1.0, 1.0), |surface| {
+            surface.stroke_rect(cell, palette.selection, OUTLINE);
+        });
     }
 
     // -- 2b. Clipboard marching-ants marquee (`trame-clipboard`). A dashed rectangle around
@@ -515,27 +544,13 @@ pub fn draw_overlay<S: DrawSurface>(
     if let Some(rect) = state.clipboard_anchor
         && let Some(range) = state.range_pixel_rect(rect)
     {
-        let (x, y, w, ht) = (range.x0, range.y0, range.width(), range.height());
         let phase = Px::<Surface>::new((clock.now().get() / 40.0) % MARCHING_PERIOD.get());
-        let c = palette.selection;
-        dashed_h(surface, ambre_draw::Line::new((x, y), (x + w, y)), c, phase);
-        dashed_h(
+        covers.show(
             surface,
-            ambre_draw::Line::new((x, y + ht), (x + w, y + ht)),
-            c,
-            phase,
-        );
-        dashed_v(
-            surface,
-            ambre_draw::Line::new((x, y), (x, y + ht)),
-            c,
-            phase,
-        );
-        dashed_v(
-            surface,
-            ambre_draw::Line::new((x + w, y), (x + w, y + ht)),
-            c,
-            phase,
+            range.inflate(DASHED_REACH.get(), DASHED_REACH.get()),
+            |surface| {
+                dashed_frame(surface, range, palette.selection, phase);
+            },
         );
     }
 
@@ -545,30 +560,15 @@ pub fn draw_overlay<S: DrawSurface>(
     if let Some(rect) = state.fill_preview
         && let Some(range) = state.range_pixel_rect(rect)
     {
-        let (x, y, w, ht) = (range.x0, range.y0, range.width(), range.height());
-        let c = palette.selection;
-        let still = Px::<Surface>::ZERO;
-        dashed_h(surface, ambre_draw::Line::new((x, y), (x + w, y)), c, still);
-        dashed_h(
+        covers.show(
             surface,
-            ambre_draw::Line::new((x, y + ht), (x + w, y + ht)),
-            c,
-            still,
-        );
-        dashed_v(
-            surface,
-            ambre_draw::Line::new((x, y), (x, y + ht)),
-            c,
-            still,
-        );
-        dashed_v(
-            surface,
-            ambre_draw::Line::new((x + w, y), (x + w, y + ht)),
-            c,
-            still,
+            range.inflate(DASHED_REACH.get(), DASHED_REACH.get()),
+            |surface| {
+                dashed_frame(surface, range, palette.selection, Px::<Surface>::ZERO);
+            },
         );
     }
-    super::floating::draw_floating_selection(surface, state, palette);
+    super::floating::draw_floating_selection(surface, state, palette, &covers);
 
     // -- 2d. Header resize guide (`trame-resize`): a full-height/width line at the
     //        prospective boundary while a header border is dragged.
@@ -656,11 +656,9 @@ pub(crate) fn draw_fill_handle<S: DrawSurface>(
     if state.floating.selected().is_none()
         && let Some(r) = state.fill_handle_rect()
     {
-        surface.fill_rect(r, palette.selection);
-        surface.stroke_rect(
-            r,
-            palette.content_bg,
-            ambre_core::Px::<ambre_core::Surface>::new(1.0),
-        );
+        Covers::of(state).show(surface, r.inflate(1.0, 1.0), |surface| {
+            surface.fill_rect(r, palette.selection);
+            surface.stroke_rect(r, palette.content_bg, Px::<Surface>::new(1.0));
+        });
     }
 }

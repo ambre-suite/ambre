@@ -437,7 +437,7 @@ impl MurmureRelay {
             }
             // A space that could not open keeps its joined channels, and the
             // next listing opens it anew (`MURMURE-550`).
-            SpaceEvent::OpenFailed => {
+            SpaceEvent::OpenFailed | SpaceEvent::NeedsLink => {
                 self.sidebar.update(|s| s.space_failed(space));
                 self.settle_join(|join| join.failed(space));
                 Vec::new()

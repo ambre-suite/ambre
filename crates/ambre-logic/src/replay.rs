@@ -129,6 +129,15 @@ impl LogicState {
         self.show_document(document_id);
         self.tell_regained(document_id, role);
         self.send_to_ui(UiEvent::DocumentReady { document_id, role });
+        // A new link opens the document again on the relay, not on the page:
+        // what stops its edits still does (`BUS-070`).
+        let flows = self
+            .docs
+            .get(&document_id)
+            .is_none_or(|doc| doc.sending == ambre_bus::Sending::Flows);
+        if !flows {
+            self.tell_sending(document_id);
+        }
     }
 
     /// Ask the Sync worker to check the registry entries a snapshot or the

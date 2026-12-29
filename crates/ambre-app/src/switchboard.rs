@@ -34,6 +34,7 @@ use ambre_core::{
 };
 use ambre_logic::app::{LogicCommand, UiEvent};
 
+use crate::chrome_status::{Refused, Saves};
 use crate::keys_gate::KeysFace;
 use crate::tofu::{self, TofuPrompt};
 use crate::{ChromeStatus, Hydration};
@@ -542,6 +543,11 @@ pub(crate) struct Switchboard {
     /// earlier one that answers after it would bring a member back
     /// (`SYNC-406`).
     members: Option<(Id<Document>, Seq<Request>)>,
+    /// The documents of the page whose edits do not leave: the routed one,
+    /// and those shown inside it (`CHROME-757`).
+    unsaved: HashMap<Id<Document>, Saves>,
+    /// The routed document those belong to.
+    routed: Option<Id<Document>>,
 }
 
 impl Switchboard {
@@ -551,6 +557,8 @@ impl Switchboard {
             page,
             listing: Listing::Unasked,
             members: None,
+            unsaved: HashMap::new(),
+            routed: None,
         }
     }
 
@@ -579,7 +587,27 @@ impl Switchboard {
         roster: &dyn Roster,
     ) -> Vec<Effect<'e>> {
         let mut effects = Vec::new();
+        if self.routed != shown.current {
+            self.routed = shown.current;
+            self.unsaved.clear();
+        }
         match ev {
+            // Whether the edits leave is a state of the page, not a moment.
+            UiEvent::Sending {
+                document_id,
+                sending,
+                role,
+            } => match (Saves::of(*sending, *role), self.page) {
+                (Saves::Kept, Page::Murmure) => {}
+                (_, Page::Murmure) => effects.push(Effect::Notice(channel_unsaved(*sending))),
+                (saves, Page::Document) => {
+                    self.unsaved.insert(*document_id, saves);
+                    effects.push(Effect::Status(ChromeStatus {
+                        saves: self.saves(),
+                        ..shown.status
+                    }));
+                }
+            },
             // Non-fatal sync warnings surface as a transient warning toast.
             // They never reach the fatal path. The session keeps running and
             // the CRDT reconverges: a dropped/quarantined update is re-fetched
@@ -695,13 +723,16 @@ impl Switchboard {
             // so the list is read again: the header then shows the name that
             // walk admits (`CHROME-363`).
             UiEvent::DocumentReady { document_id, .. } if shown.current == Some(*document_id) => {
+                self.unsaved.remove(document_id);
                 effects.push(Effect::Status(ChromeStatus {
+                    saves: self.saves(),
                     hydrating: match shown.status.hydrating {
                         // The view shows what landed, and the route poll
                         // then lowers the screen (`CHROME-673`).
                         Hydration::Hydrating => Hydration::Settling,
                         shown => shown,
                     },
+                    refused: shown.status.refused.and_then(Refused::once_open),
                     ..shown.status
                 }));
                 effects.push(Effect::Send(list_documents()));
@@ -732,7 +763,7 @@ impl Switchboard {
                 effects.push(Effect::Status(ChromeStatus {
                     // Nothing of it will ever be shown.
                     hydrating: Hydration::Idle,
-                    refused: Some(*refusal),
+                    refused: Some(Refused::Schema(*refusal)),
                     ..shown.status
                 }));
             }
@@ -752,6 +783,21 @@ impl Switchboard {
                     refused: shown.status.refused.filter(|_| !restored),
                     ..shown.status
                 }));
+            }
+            // No device of the user followed the link, and it is the one thing
+            // that opens the document. A notice would leave, over an empty
+            // page that takes letters, so a card says it (`CHROME-763`).
+            UiEvent::DocumentOpenFailed {
+                document_id,
+                cause: ambre_bus::OpenFailure::NeedsLink,
+            } => {
+                if shown.current == Some(*document_id) {
+                    effects.push(Effect::Status(ChromeStatus {
+                        hydrating: Hydration::Idle,
+                        refused: Some(Refused::NeedsLink),
+                        ..shown.status
+                    }));
+                }
             }
             // The open failed: lower the loading overlay and say why the
             // canvas stays empty (`CHROME-104`).
@@ -774,6 +820,7 @@ impl Switchboard {
                         ambre_bus::OpenFailure::KeyNotReceived
                         | ambre_bus::OpenFailure::Transient
                         | ambre_bus::OpenFailure::Refused { .. }
+                        | ambre_bus::OpenFailure::NeedsLink
                         | ambre_bus::OpenFailure::RootOutsideSpace => Effect::OpenFailed {
                             document_id: *document_id,
                             notice: Notice::new(ToastKind::Warning, notice),
@@ -1126,6 +1173,12 @@ impl Switchboard {
         }
     }
 
+    /// The state of the edits of the page: the one of its documents that asks
+    /// the most of the user.
+    fn saves(&self) -> Saves {
+        self.unsaved.values().copied().max().unwrap_or_default()
+    }
+
     /// The request for the member list of `document_id`, which the dialog then
     /// follows.
     fn list_members(&mut self, document_id: Id<Document>) -> Effect<'static> {
@@ -1157,6 +1210,20 @@ pub(crate) fn list_documents() -> LogicCommand {
         id: ambre_bus::next_request(),
         cmd: RestCommand::ListDocuments,
     }
+}
+
+/// What a Murmure page says once as the edits of a channel stop leaving.
+fn channel_unsaved(sending: ambre_bus::Sending) -> Notice {
+    let words = if sending == ambre_bus::Sending::Stopped {
+        ambre_chrome::commands::tr!(
+            "The server refused a change of yours. Reload the page before you write again."
+        )
+    } else {
+        ambre_chrome::commands::tr!(
+            "Your last changes are kept on this device. Ambre sends them as soon as the server takes them."
+        )
+    };
+    Notice::new(ToastKind::Warning, words)
 }
 
 /// The words of a refused settings document, in each interface language
@@ -1221,11 +1288,6 @@ fn sync_warning_notice(code: SyncWarningCode) -> Notice {
         SyncWarningCode::MessageNotSent => {
             ambre_chrome::commands::tr!(
                 "A message or a change of yours was not sent: its channel closed too soon. Open the channel and send it again."
-            )
-        }
-        SyncWarningCode::EditRefused => {
-            ambre_chrome::commands::tr!(
-                "The server refused a change. Reopen the document before editing it again."
             )
         }
         SyncWarningCode::WriterBehindLog => {

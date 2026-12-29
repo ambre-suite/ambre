@@ -9769,6 +9769,10 @@ msgstr "La sélection n'est dans aucun cadre : rien n'a été retiré."
 msgid "the series runs past the largest number; the fill stops there"
 msgstr "la série dépasse le plus grand nombre ; le remplissage s'arrête là"
 
+#: crates/ambre-app/src/shell/sync_badge.rs
+msgid "The server does not take your last changes yet. They are kept on this device, and Ambre sends them again by itself."
+msgstr "Le serveur n'accepte pas encore vos dernières modifications. Elles sont conservées sur cet appareil, et Ambre les renvoie de lui-même."
+
 #: crates/ambre-app/src/trash.rs
 msgid "The server erased it. Nobody can restore it."
 msgstr "Le serveur l'a effacé. Personne ne peut le restaurer."
@@ -9786,8 +9790,16 @@ msgid "The server may be hiding a change of members from this device. Your new c
 msgstr "Le serveur cache peut-être un changement de membres à cet appareil. Vos nouvelles modifications restent sur cet appareil jusqu'à ce que la liste des membres montre ce changement."
 
 #: crates/ambre-app/src/switchboard.rs
-msgid "The server refused a change. Reopen the document before editing it again."
-msgstr "Le serveur a refusé une modification. Rouvrez le document avant de le modifier à nouveau."
+msgid "The server refused a change of yours. Reload the page before you write again."
+msgstr "Le serveur a refusé une de vos modifications. Rechargez la page avant d'écrire à nouveau."
+
+#: crates/ambre-app/src/shell/sync_badge.rs
+msgid "The server refused your last changes, since you can only read this document now. They are kept on this device alone."
+msgstr "Le serveur a refusé vos dernières modifications, car vous ne pouvez plus que lire ce document. Elles sont conservées sur cet appareil seulement."
+
+#: crates/ambre-app/src/shell/sync_badge.rs
+msgid "The server refused your last changes. They are kept on this device, and a reload of the page sends them."
+msgstr "Le serveur a refusé vos dernières modifications. Elles sont conservées sur cet appareil, et recharger la page les envoie."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "the session is locked"
@@ -10832,6 +10844,10 @@ msgstr "Vous pouvez de nouveau modifier ce document."
 msgid "You can now only read this document. Check your last changes: some may not be saved."
 msgstr "Vous ne pouvez plus que lire ce document. Vérifiez vos dernières modifications : certaines ne sont peut-être pas enregistrées."
 
+#: crates/ambre-app/src/shell/unsaved.rs
+msgid "You can only read this document now. Your last changes were not sent. Copy them if you need them."
+msgstr "Vous ne pouvez plus que lire ce document. Vos dernières modifications n'ont pas été envoyées. Copiez-les si vous en avez besoin."
+
 #: crates/ambre-app/src/shell/commands.rs
 msgid "You can read this document, not change it."
 msgstr "Vous pouvez lire ce document, pas le modifier."
@@ -10891,6 +10907,14 @@ msgstr "Vos documents ne se sont pas chargés :"
 #: crates/ambre-app/src/switchboard.rs
 msgid "Your documents did not refresh: {}."
 msgstr "Vos documents ne se sont pas actualisés : {}."
+
+#: crates/ambre-app/src/shell/unsaved.rs
+msgid "Your last changes are kept on this device and not sent. Reload the page to send them."
+msgstr "Vos dernières modifications sont conservées sur cet appareil et ne sont pas envoyées. Rechargez la page pour les envoyer."
+
+#: crates/ambre-app/src/shell/unsaved.rs crates/ambre-app/src/switchboard.rs
+msgid "Your last changes are kept on this device. Ambre sends them as soon as the server takes them."
+msgstr "Vos dernières modifications sont conservées sur cet appareil. Ambre les envoie dès que le serveur les accepte."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "your member entry was not found"
@@ -13759,3 +13783,15 @@ msgid "{cell} is a text. It is left out of the figures, with {count} more."
 msgid_plural "{cell} is a text. It is left out of the figures, with {count} more."
 msgstr[0] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autre."
 msgstr[1] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autres."
+
+msgid "open the invite link once, on any of your devices"
+msgstr "ouvrez le lien d'invitation une fois, sur l'un de vos appareils"
+
+msgid "You were invited to a space. Open its invite link once, on any of your devices, to read it."
+msgstr "Vous avez été invité dans un espace. Ouvrez son lien d'invitation une fois, sur l'un de vos appareils, pour le lire."
+
+msgid "Open the invite link once"
+msgstr "Ouvrez le lien d'invitation une fois"
+
+msgid "This document was shared with you. To read it, open its invite link here. If you opened it on another of your devices, reload this page. Whoever invited you can send the link again."
+msgstr "Ce document a été partagé avec vous. Pour le lire, ouvrez ici son lien d'invitation. Si vous l'avez ouvert sur un autre de vos appareils, rechargez cette page. La personne qui vous a invité peut renvoyer le lien."

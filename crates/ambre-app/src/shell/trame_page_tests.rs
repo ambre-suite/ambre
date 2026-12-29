@@ -441,7 +441,7 @@ impl Page {
     pub(super) async fn refuse_document(&mut self, refusal: ambre_core::SchemaRefusal) {
         self.commands
             .chrome_status
-            .update(|status| status.refused = Some(refusal));
+            .update(|status| status.refused = Some(crate::chrome_status::Refused::Schema(refusal)));
         self.give_role(ambre_bus::Role::Viewer).await;
     }
 
