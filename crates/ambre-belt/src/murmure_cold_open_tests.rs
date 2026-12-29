@@ -35,10 +35,10 @@ async fn read_upward(page: &Page, texts: &[String]) {
             if heard.contains(text.as_str()) {
                 break;
             }
-            assert!(
-                std::time::Instant::now() < deadline,
-                "the list read {heard:?} above {before:?}, not {text:?}"
-            );
+            if std::time::Instant::now() >= deadline {
+                let what = format!("read {heard:?} above {before:?}, not {text:?}, of {texts:?}");
+                missed(page, &what).await;
+            }
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
             polls += 1;
             // A key can be lost, and the list then still reads the message
@@ -341,10 +341,9 @@ async fn read_arrival(page: &Page, text: &str) {
         if heard.contains(text) {
             return;
         }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "the list read {heard:?}, not {text:?}"
-        );
+        if std::time::Instant::now() >= deadline {
+            missed(page, &format!("the list read {heard:?}, not {text:?}")).await;
+        }
         press(page, &[DOWN]).await;
     }
 }

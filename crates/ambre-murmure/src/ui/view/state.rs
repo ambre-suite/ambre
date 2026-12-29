@@ -383,6 +383,20 @@ impl MurmureView {
         }
     }
 
+    /// Reads the rows of the channel on screen, for a test that failed. The
+    /// caller keeps it past the view, which the canvas takes.
+    pub fn outline(&self) -> impl Fn() -> Vec<String> + use<> {
+        let (lists, pane) = (Rc::clone(&self.lists), Rc::clone(&self.reads.pane));
+        move || {
+            let lists = lists.borrow();
+            pane()
+                .shown_channel()
+                .and_then(|channel| lists.conversations.channel(channel))
+                .map(MessageList::outline)
+                .unwrap_or_default()
+        }
+    }
+
     /// The view of the thread's region: the same theme and the same lists,
     /// and no queue of its own (`MURMURE-420`).
     pub fn region(&self, size: ambre_core::Size<ambre_core::Px<ambre_core::CanvasCss>>) -> Self {

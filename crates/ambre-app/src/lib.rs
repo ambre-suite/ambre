@@ -140,6 +140,9 @@ mod doc_list;
 /// The gallery page of the visual system, behind `chrome-gallery`.
 #[cfg(all(feature = "chrome-gallery", target_arch = "wasm32"))]
 mod gallery;
+/// The rows the message list holds, which a failed belt prints.
+#[cfg(all(feature = "dev-login", target_arch = "wasm32"))]
+mod held_rows;
 /// The home screen once a session holds.
 #[cfg(target_arch = "wasm32")]
 mod home;

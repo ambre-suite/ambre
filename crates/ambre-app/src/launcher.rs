@@ -1420,7 +1420,7 @@ pub fn main() {
             // within one `AppView`, so a Trame<->Toile hop reloads via the route.
             if boot_is_murmure {
                 text_input.name_content(ambre_canvas::ContentKind::Conversation);
-                AppView::Murmure(host::MurmureView::new(
+                let view = host::MurmureView::new(
                     Some(ambre_bus::Feed::embedded(view_rx)),
                     Some(view_tx_logic.port()),
                     busy_pub.clone(),
@@ -1431,7 +1431,10 @@ pub fn main() {
                     ),
                     size,
                     theme_ctl,
-                ))
+                );
+                #[cfg(feature = "dev-login")]
+                crate::held_rows::install(view.outline());
+                AppView::Murmure(view)
             } else if booted == ambre_bus::DocType::Prose {
                 AppView::Prose(host::ProseView::new(
                     initial_doc,

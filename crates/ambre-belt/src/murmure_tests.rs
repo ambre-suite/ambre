@@ -415,15 +415,40 @@ async fn read_latest(page: &Page, selector: &str, text: &str) -> String {
         if heard.contains(text) {
             return heard;
         }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "the list read {heard:?}, not {text:?}"
-        );
+        if std::time::Instant::now() >= deadline {
+            missed(page, &format!("the list read {heard:?}, not {text:?}")).await;
+        }
         if before.as_ref() == Some(&heard) {
             std::mem::swap(&mut step, &mut back);
         }
         before = Some(heard);
     }
+}
+
+/// Fails with `what`, the rows the list of `page` holds in their order, and
+/// the console. It reads the rows for thirty seconds more, so the failure
+/// says whether a message comes late or never.
+async fn missed(page: &Page, what: &str) -> ! {
+    let mut seen = Vec::<(u64, String)>::new();
+    let since = std::time::Instant::now();
+    while since.elapsed() < std::time::Duration::from_secs(30) {
+        let rows = page
+            .browser
+            .script("return window.wasmBindings.held_rows();", json!([]))
+            .await;
+        let rows = rows.as_str().unwrap_or_default().to_owned();
+        if seen.last().is_none_or(|(_, last)| *last != rows) {
+            seen.push((since.elapsed().as_secs(), rows));
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    let held = seen
+        .iter()
+        .map(|(at, rows)| format!("held {at} s after the failure:\n{rows}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let console = page.browser.console().await;
+    panic!("{what}\n{held}\nconsole {console:#?}");
 }
 
 /// Waits until the live region reads a message that holds `text`, and

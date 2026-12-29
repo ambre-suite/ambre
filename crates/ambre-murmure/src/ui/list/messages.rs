@@ -225,6 +225,18 @@ impl MessageList {
         at
     }
 
+    /// The rows of the list, oldest first, as a test that failed prints them:
+    /// each segment of the channel in order, then what the list holds of it.
+    pub fn outline(&self) -> Vec<String> {
+        let order = self.order.iter().map(|id| format!("in meta: {id}"));
+        let held = self.segments.iter().flat_map(|s| {
+            let band = s.band.map(|b| format!("{}: band {:?}", s.id, b.cause));
+            let texts = s.messages.iter().map(|m| format!("{}: {}", s.id, m.text));
+            band.into_iter().chain(texts).collect::<Vec<_>>()
+        });
+        order.chain(held).collect()
+    }
+
     /// How many messages the list holds.
     pub fn len(&self) -> Count<Messages> {
         Count::<Messages>::of(self.segments.iter().map(|s| s.messages.len()).sum())
