@@ -8,7 +8,7 @@ use leptos::prelude::*;
 
 use super::DataSignals;
 use super::chart_panel::Over;
-use super::range_bar::command_button;
+use super::range_bar::{canvas_sides, command_button, held};
 use crate::message::TrameCommand;
 use crate::ui::commands::{COPY_CHART_PICTURE, DELETE_CHART};
 use crate::ui::panel::{BarOver, RangeBarAnchor};
@@ -28,7 +28,7 @@ pub fn ChartBar(
     on_command: Callback<StaticKey<Commands>>,
 ) -> impl IntoView {
     let wires = Over::new(data.chart, theme, on_data).wires;
-    move || {
+    let at = Memo::new(move |_| {
         let bar = anchor.get()?;
         let edge = super::handler::client_anchor(Some(bar.at));
         // The shared bar hangs its whole height above the point it is given.
@@ -37,15 +37,18 @@ pub fn ChartBar(
             BarOver::ChartTop => edge.y - CHART_BAR_GAP,
             BarOver::ChartFoot => edge.y + CHART_BAR_GAP + FORMAT_BAR_LIFT,
         };
-        Some(view! {
+        Some(Point::new(edge.x, y))
+    });
+    view! {
+        <ambre_chrome::Show when=move || at.get().is_some()>
             <div class="ambre-range-bar ambre-chart-bar">
-                <FormatBar anchor=Point::new(edge.x, y)>
+                <FormatBar anchor=held(at) sides=canvas_sides(anchor)>
                     {kind_picker(wires)}
                     <span class="ambre-format-sep" aria-hidden="true"></span>
                     {command_button(COPY_CHART_PICTURE, None, on_command)}
                     {command_button(DELETE_CHART, None, on_command)}
                 </FormatBar>
             </div>
-        })
+        </ambre_chrome::Show>
     }
 }

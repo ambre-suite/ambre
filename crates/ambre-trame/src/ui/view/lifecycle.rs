@@ -436,7 +436,14 @@ impl TrameView {
                 left.y0,
             )),
             over: crate::ui::panel::BarOver::Range,
+            right: self.canvas_right(),
         })
+    }
+
+    /// The right side of the canvas, where the panel begins.
+    pub(super) fn canvas_right(&self) -> ambre_core::Px<ambre_core::View> {
+        let width = self.state.canvas_width.get();
+        view_point(ambre_draw::Point::new(width, 0.0)).x
     }
 
     /// Recompute the active cell's on-screen anchor and publish it for the

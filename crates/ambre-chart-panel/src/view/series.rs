@@ -3,7 +3,7 @@
 use ambre_chart::{ChartInks, SeriesSetting, SeriesView};
 use ambre_chrome::commands::Reach;
 use ambre_chrome::{
-    Availability, ChoiceRow, ChoiceView, ColorPopover, For, IconButton, IconLook, Select,
+    Availability, ChoiceRow, ChoiceView, ColorPopover, For, IconButton, IconLook, Select, Show,
 };
 use ambre_core::Rgb;
 use ambre_core::id::{ChartLine, Id};
@@ -17,33 +17,25 @@ use crate::{ChartAct, ChartFacts, ChartParts, Named};
 pub fn series_lines(wires: Wires, on_remove: Callback<Id<ChartLine>>) -> impl IntoView {
     let parts = wires.read(ChartFacts::parts);
     let rows = wires.read(|chart| {
-        let rows: Vec<_> = chart
-            .shown()
-            .map(|line| (line.id.clone(), line.name.clone()))
-            .collect();
+        let rows: Vec<_> = chart.shown().map(|line| line.id.clone()).collect();
         rows
     });
     view! {
         <For
-            each=move || {
-                let parts = parts.get();
-                rows.get().unwrap_or_default().into_iter().map(move |row| (row, parts)).collect::<Vec<_>>()
-            }
-            key=|row| row.clone()
-            children=move |((id, name), parts)| {
-                series_line(wires, &id, name.into_string(), parts, on_remove)
-            }
+            each=move || rows.get().unwrap_or_default()
+            key=Id::clone
+            children=move |id| series_line(wires, &id, parts, on_remove)
         />
     }
 }
 
 /// One series: its colour, its name, one place up, and out of the chart. In a
-/// combined chart, its shape and its axis too.
+/// combined chart, its shape and its axis too. Another name or another kind of
+/// chart updates the line and leaves its buttons in place (`CHROME-753`).
 fn series_line(
     wires: Wires,
     id: &Id<ChartLine>,
-    name: String,
-    parts: Option<ChartParts>,
+    parts: Memo<Option<ChartParts>>,
     on_remove: Callback<Id<ChartLine>>,
 ) -> AnyView {
     let id = StoredValue::new(id.clone());
@@ -73,25 +65,33 @@ fn series_line(
         let slot = line.with(|line| line.as_ref().map(|line| line.slot));
         ambre_draw::list::rgba_of(inks.of_slot(slot.unwrap_or(Pos::ZERO))).rgb()
     });
-    let words = |words: String| words;
+    // A series that leaves the chart keeps its last name while its line goes.
+    let name = Memo::new(move |last: Option<&String>| {
+        let now = line.with(|line| line.as_ref().map(|line| line.name.clone().into_string()));
+        now.or_else(|| last.cloned()).unwrap_or_default()
+    });
+    let tints = move || parts.get().is_some_and(ChartParts::tints_series);
+    let mixes = move || parts.get().is_some_and(ChartParts::mixes);
     view! {
         <div class="ambre-chart-line" data-reach=reach(wires.ids.series)>
-            {parts.is_some_and(ChartParts::tints_series).then(|| view! {
-                <ColorPopover
-                    title=words(ambre_commands::trf!("Colour of {name}", name = &name))
-                    icon=icondata::LuPaintbrush
-                    face=ambre_chrome::ColourFace::Dot
-                    current=Signal::derive(move || line.get().and_then(|line| line.look.colour))
-                    default=default
-                    reset_label=ambre_commands::tr!("Automatic")
-                    on_pick=Callback::new(move |colour: Option<Rgb>| look(SeriesSetting::Colour(colour)))
-                />
-            })}
-            <span title=name.clone()>{name.clone()}</span>
+            <Show when=tints>
+                {move || view! {
+                    <ColorPopover
+                        title=name.with(|name| ambre_commands::trf!("Colour of {name}", name = name))
+                        icon=icondata::LuPaintbrush
+                        face=ambre_chrome::ColourFace::Dot
+                        current=Signal::derive(move || line.get().and_then(|line| line.look.colour))
+                        default=default
+                        reset_label=ambre_commands::tr!("Automatic")
+                        on_pick=Callback::new(move |colour: Option<Rgb>| look(SeriesSetting::Colour(colour)))
+                    />
+                }}
+            </Show>
+            <span title=move || name.get()>{move || name.get()}</span>
             <IconButton
                 look=IconLook::Ghost
                 icon=icondata::LuArrowUp
-                label=words(ambre_commands::trf!("Move {name} up", name = &name))
+                label=Signal::derive(move || name.with(|name| ambre_commands::trf!("Move {name} up", name = name)))
                 availability=may_rise
                 on_press=Callback::new(move |()| wires.send(raised))
                 class="ambre-chart-act"
@@ -99,30 +99,32 @@ fn series_line(
             <IconButton
                 look=IconLook::Ghost
                 icon=icondata::LuX
-                label=words(ambre_commands::trf!("Take {name} out of the chart", name = &name))
+                label=Signal::derive(move || {
+                    name.with(|name| ambre_commands::trf!("Take {name} out of the chart", name = name))
+                })
                 availability=may_leave
                 on_press=Callback::new(move |()| on_remove.run(id.with_value(Clone::clone)))
                 class="ambre-chart-act"
             />
         </div>
-        {parts.is_some_and(ChartParts::mixes).then(|| view! {
+        <Show when=mixes>
             <div class="ambre-chart-line">
-                {series_choice(
+                {move || series_choice(
                     wires,
-                    words(ambre_commands::trf!("Shape of {name}", name = &name)),
+                    name.with(|name| ambre_commands::trf!("Shape of {name}", name = name)),
                     Signal::derive(move || line.get().and_then(|line| {
                         wires.facts.with(|chart| chart.as_ref().and_then(|chart| chart.shape(&line.id)))
                     })),
                     move |shape| look(SeriesSetting::Shape(Some(shape))),
                 )}
-                {series_choice(
+                {move || series_choice(
                     wires,
-                    words(ambre_commands::trf!("Axis of {name}", name = &name)),
+                    name.with(|name| ambre_commands::trf!("Axis of {name}", name = name)),
                     Signal::derive(move || line.get().map(|line| line.look.side)),
                     move |side| look(SeriesSetting::Side(side)),
                 )}
             </div>
-        })}
+        </Show>
     }
     .into_any()
 }

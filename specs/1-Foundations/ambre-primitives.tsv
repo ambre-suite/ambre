@@ -8019,7 +8019,6 @@ ambre-chart-panel | src/names.rs | crate::names | kind_name() | ret | &'static s
 ambre-chart-panel | src/view/axes.rs | crate::view::axes | axis_title(name) | param | &'static str	free-text	a label or a text of the panel
 ambre-chart-panel | src/view/axes.rs | crate::view::axes | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
 ambre-chart-panel | src/view/series.rs | crate::view::series | series_choice(name) | param | String	free-text	a label or a text of the panel
-ambre-chart-panel | src/view/series.rs | crate::view::series | series_line(name) | param | String	free-text	the name of a series, as the cells give it
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | switch(on) | param | impl Fn()->bool+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | switch(turn) | param | impl Fn(bool)+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-chart-panel | src/view/wires.rs | crate::view::wires | text_field(name) | param | &'static str	free-text	a label or a text of the panel
