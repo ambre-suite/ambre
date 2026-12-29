@@ -118,8 +118,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
 
     // A text control writes one change, at once: two presses in a row are two
     // changes.
-    let write = super::super::text_controls::writes(model, edits);
-    let controls = TextControls { model, write };
+    let controls = TextControls::over(model, edits);
+    let write = controls.write;
     // A drag in the colour picker over whole texts is one command. Under edit
     // the letters follow it.
     let on_ink = Callback::new(move |ink: Option<Rgba>| {

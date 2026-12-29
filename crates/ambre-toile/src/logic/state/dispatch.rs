@@ -124,6 +124,7 @@ impl ToileState {
             ToileCommand::CutElements { ids } => self.cut_elements(&ids),
             ToileCommand::SetText { id, base, text } => self.set_text(&id, &base, &text),
             ToileCommand::FormatText { ids, edit } => self.format_text(&ids, &edit),
+            ToileCommand::SwitchText { ids, edit } => self.switch_text(&ids, &edit),
             ToileCommand::LockElements { ids, lock } => self.lock_elements(&ids, lock),
             ToileCommand::ReorderAll { nodes, to } => self.reorder(&nodes, to),
             ToileCommand::GroupElements { ids } => self.group_elements(&ids),

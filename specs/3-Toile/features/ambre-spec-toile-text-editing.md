@@ -106,6 +106,7 @@ editor and not restated here.
 |---|---|---|---|---|---|---|
 | `TOILE-UI-502` | `POST` | A change of the look of a whole text MUST reach every letter of it, and be one undo item. | this spec section 3; `TOILE-014` | `ambre_toile::logic::state::bodies::tests::a_change_of_a_whole_text_reaches_every_letter` -- a run that set the field otherwise gives it up, keeps its other fields, and one undo brings both back; `ambre_toile::logic::state::bodies::tests::a_run_formatted_while_the_whole_text_is_keeps_its_own_look` -- two peers: the run a peer formats at once keeps its look, and every other letter takes that of the whole; `ambre_app::shell::toile_entries::bold_of_the_panel_reaches_each_selected_text` -- wasm tier, a press on Bold with two texts selected, and one undo | none | verified |
 | `TOILE-UI-514` | `POST` | A control of a text MUST write the letters and the paragraphs selected under edit, and with no editor the whole text of each element selected. A press on a mixed switch MUST turn it on for all of them. | this spec section 3; `TOILE-UI-502` | `ambre_toile::ui::view::driver::view_tests::text::a_control_dresses_the_letters_selected_under_edit` -- three controls, no command before the close, and the model that follows; `::a_control_dresses_each_whole_text_selected` -- one command for two elements; `::the_place_of_a_text_under_edit_is_one_command`; `ambre_toile::ui::text_press::tests::a_switch_turns_on_and_off`; `::a_mixed_switch_turns_on` | none | verified |
+| `TOILE-UI-608` | `POST` | A press on a switch of a text MUST turn it on or off by what the text holds when the press lands. | this spec section 3; `TOILE-UI-514`; `TOILE-UI-179` | `ambre_toile::ui::view::driver::view_tests::group_text::two_presses_before_an_answer_undo_each_other` -- two and three presses, no answer between; `ambre_toile::ui::view::driver::view_tests::text::two_presses_under_edit_undo_each_other` -- the button and the chord, no paint between; `ambre_toile::logic::state::bodies::tests::a_switch_reads_the_texts_it_can_write` -- a locked text holds no press back | none | verified |
 | `TOILE-UI-589` | `POST` | A control of a text MUST write each unlocked text that a selected group holds, at any depth, as one undo item, and show the look they share. | this spec section 3; `TOILE-UI-514`; `TOILE-UI-502` | `ambre_toile::ui::view::driver::view_tests::group_text::bold_over_a_group_reaches_each_text_inside` -- the button pressed, pressed again, then undone; `ambre_toile::ui::view::driver::view_tests::group_text::a_group_of_two_looks_reads_mixed`; `ambre_toile::logic::state::bodies::tests::a_change_of_a_group_reaches_each_text_inside` -- a group in a group, and a locked note; `ambre_toile::logic::state::groups::tests::a_group_cycle_a_peer_writes_ends_a_move_and_an_alignment` -- the walk ends | none | verified |
 | `TOILE-UI-590` | `POST` | Over a selection that holds no text, such as a lone frame, the controls of a text MUST be left out. The entry that opens a text MUST show for one element that has its own. | this spec section 4; `TOILE-UI-589` | `ambre_toile::ui::view::driver::view_tests::group_text::a_frame_offers_no_control_of_a_text` -- a frame, a group and a note; `ambre_toile::ui::panel::tests::a_lone_frame_shows_its_notes_first` | none | verified |
 | `TOILE-UI-505` | `POST` | A duplicate and a paste of an element MUST keep every look of its text. | this spec section 3; `features/ambre-spec-toile-clipboard.md` | `ambre_toile::logic::state::bodies::tests::a_copy_keeps_the_looks_of_its_text` -- a duplicate, and a paste into another board; `ambre_toile::logic::state::clipboard::tests::a_copied_frame_keeps_the_looks_of_its_texts` | none | verified |
@@ -124,7 +125,7 @@ editor and not restated here.
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 69 `verified`, 1 `unimplemented`. View tests drive every entry and every
+* **Verification.** 70 `verified`, 1 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
   the body under edit replaces the committed one in place. A text with looks is drawn under edit
   where the board draws it (`TOILE-UI-501`).
@@ -286,6 +287,10 @@ hit (`TOILE-UI-190`).
 (`TOILE-UI-516`). On a phone that bar rests on the keyboard. Its `Aa` key opens the sheet of the
 panel, which takes the place of the keyboard (`TOILE-UI-517`). The editor stays open meanwhile, so
 the letters stay selected.
+
+**A switch is decided where the text is.** The page sends the press, and never the value it would
+write: the look it shows can be older than the last press. The Logic thread reads the texts it can
+write, and the editor reads its letters (`TOILE-UI-608`).
 
 The place in height belongs to the element. A control writes it at once, under edit as well
 (`TOILE-UI-514`).

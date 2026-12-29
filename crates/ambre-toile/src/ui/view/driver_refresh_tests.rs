@@ -588,6 +588,10 @@ writes! { ids;
         ids: vec![ids.left.clone()],
         edit: crate::message::TextEdit::Weight(ambre_core::Weight::Bold),
     },
+    SwitchText => ToileCommand::SwitchText {
+        ids: vec![ids.left.clone()],
+        edit: crate::message::TextEdit::Slant(ambre_core::Slant::Italic),
+    },
     DeleteElements => ToileCommand::DeleteElements {
         ids: vec![ids.left.clone(), ids.frame.clone()],
     },
@@ -798,6 +802,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::RotateElement { .. } => Write::RotateElement,
         C::RestyleElements { .. } => Write::RestyleElements,
         C::FormatText { .. } => Write::FormatText,
+        C::SwitchText { .. } => Write::SwitchText,
         C::DeleteElements { .. } => Write::DeleteElements,
         C::CutElements { .. } => Write::CutElements,
         C::SetText { .. } => Write::SetText,

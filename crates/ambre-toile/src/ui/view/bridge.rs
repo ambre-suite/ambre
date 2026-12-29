@@ -298,6 +298,16 @@ impl ToileView {
         use crate::ui::style::Styled;
         let command = match edit {
             PanelEdit::Text(on, edit) => return self.apply_text_edit(on, edit),
+            PanelEdit::Switch(Styled::Letters(id), change) => {
+                if self.dresses(&id) {
+                    self.switch_edit(change);
+                }
+                return;
+            }
+            PanelEdit::Switch(Styled::Elements(ids), edit) => {
+                ToileCommand::SwitchText { ids, edit }
+            }
+            PanelEdit::Switch(Styled::Arrows(_), _) => return,
             PanelEdit::Place(id, field) => ToileCommand::PlaceElement { id, field },
             PanelEdit::Layout(id, edit) => ToileCommand::EditLayout { frame: id, edit },
             PanelEdit::Look(Styled::Elements(ids), edits) => {
@@ -461,12 +471,7 @@ impl ToileView {
         let ids = match on {
             Styled::Letters(id) if matches!(edit, crate::message::TextEdit::Place(_)) => vec![id],
             Styled::Letters(id) => {
-                let open = self
-                    .editor
-                    .as_ref()
-                    .filter(|editor| editor.dressed().is_some())
-                    .and_then(|editor| editor.target().element());
-                if open == Some(&id) {
+                if self.dresses(&id) {
                     self.format_edit(edit);
                 }
                 return;
@@ -476,6 +481,13 @@ impl ToileView {
         };
         self.send_edit(ToileCommand::FormatText { ids, edit });
         self.needs_full = true;
+    }
+
+    /// Whether the open editor holds the letters of `id`, with their looks.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    fn dresses(&self, id: &Id<Element>) -> bool {
+        let open = self.editor.as_ref().filter(|ed| ed.dressed().is_some());
+        open.and_then(|ed| ed.target().element()) == Some(id)
     }
 
     /// A canvas screen point in the viewport a `position: fixed` DOM overlay is

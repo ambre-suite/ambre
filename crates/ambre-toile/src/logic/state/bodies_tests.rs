@@ -502,3 +502,38 @@ fn a_change_of_a_look_touches_no_letter_and_no_other_text() {
     assert_eq!(after.style, before.style);
     assert_eq!(body(&st, &two), Body::from("two"));
 }
+
+/// `TOILE-UI-608`: a switch reads the texts it can write. A locked note that
+/// is not bold holds no press back, and letters in bold count as the note.
+#[test]
+fn a_switch_reads_the_texts_it_can_write() {
+    let mut st = ToileState::new();
+    let [free, lettered, locked] =
+        ["one", "two", "three"].map(|text| create(&mut st, ElementKind::Sticky, text));
+    format(&mut st, &free, TextEdit::Weight(Weight::Bold));
+    edit(&mut st, &lettered, bold(0, 3));
+    st.handle_command(ToileCommand::LockElements {
+        ids: vec![locked.clone()],
+        lock: crate::message::LockState::Locked,
+    });
+    let ids = [free.clone(), lettered.clone(), locked];
+    let press = |st: &mut ToileState| {
+        st.handle_command(ToileCommand::SwitchText {
+            ids: ids.to_vec(),
+            edit: TextEdit::Weight(Weight::Bold),
+        })
+    };
+    let is_bold = |st: &ToileState| {
+        [&free, &lettered].map(|id| {
+            let whole = shown(st, id).style.font.weight.is_bold();
+            let letters = body(st, id).runs().any(|(_, look)| look.weight.is_some());
+            (whole, letters)
+        })
+    };
+    press(&mut st);
+    assert_eq!(is_bold(&st), [(false, false); 2]);
+    press(&mut st);
+    assert_eq!(is_bold(&st), [(true, false); 2]);
+    press(&mut st);
+    assert_eq!(is_bold(&st), [(false, false); 2]);
+}

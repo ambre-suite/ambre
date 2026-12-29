@@ -101,6 +101,8 @@ enum Step {
     Letters(EditIntent),
     /// A change of a look.
     Look(TextEdit),
+    /// A press on the switch of a look: on or off, as the letters then stand.
+    Switch(TextEdit),
     /// A text with its looks, over the selection.
     Paste(Body),
     /// A plain text over the selection, whose looks the token answers.
@@ -304,6 +306,12 @@ impl InlineEditor {
         self.steps.push(Step::Look(edit));
     }
 
+    /// Record a press on the switch of `change`. The flush decides whether it
+    /// goes on or off, after each step before it (`TOILE-UI-608`).
+    pub(super) fn switch(&mut self, change: TextEdit) {
+        self.steps.push(Step::Switch(change));
+    }
+
     /// Paste a text with its looks over the selection (`TOILE-UI-509`).
     pub(super) fn paste(&mut self, body: Body) {
         self.steps.push(Step::Paste(body));
@@ -363,6 +371,14 @@ impl InlineEditor {
                 Step::Look(edit) => {
                     let held = self.held();
                     if let Some((_, style)) = &self.dressed {
+                        self.text.format(held, &edit, &style.font);
+                    }
+                }
+                Step::Switch(change) => {
+                    let held = self.held();
+                    if let Some((host, style)) = &self.dressed {
+                        let (fold, shown) = self.text.shown(held, *host, style);
+                        let edit = super::text_press::press_over(&fold, Some(&shown), &change);
                         self.text.format(held, &edit, &style.font);
                     }
                 }

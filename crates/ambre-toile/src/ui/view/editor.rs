@@ -6,7 +6,7 @@ use crate::message::TextEdit;
 use crate::ui::style::StyleModel;
 use crate::ui::walk::TEXT_PAD;
 use ambre_canvas::TextLength as _;
-use ambre_core::{Flag as _, StepDirection};
+use ambre_core::StepDirection;
 
 impl ToileView {
     // -- Inline text editor (`toile-text-editing`) -----------------------------
@@ -531,24 +531,20 @@ impl ToileView {
     /// one typed (`TOILE-UI-065`). A look only some of the letters have is
     /// set on all of them.
     fn switch_look(&mut self, letter: KeyChar) {
-        let Some(StyleModel { base, mixed, .. }) = self.edited_model() else {
-            return;
-        };
-        let font = &base.font;
-        self.format_edit(match letter {
-            KeyChar::B => TextEdit::Weight(ambre_core::Weight::from_bool(
-                mixed.bold.is_mixed() || !font.weight.is_bold(),
-            )),
-            KeyChar::I => TextEdit::Slant(ambre_core::Slant::from_bool(
-                mixed.italic.is_mixed() || !font.italic.as_bool(),
-            )),
-            KeyChar::U => TextEdit::Underline(ambre_core::Underline::from_bool(
-                mixed.underline.is_mixed() || !font.underline.as_bool(),
-            )),
-            _ => TextEdit::Strike(ambre_core::Strikethrough::from_bool(
-                mixed.strikethrough.is_mixed() || !font.strikethrough.as_bool(),
-            )),
+        self.switch_edit(match letter {
+            KeyChar::B => TextEdit::Weight(ambre_core::Weight::Bold),
+            KeyChar::I => TextEdit::Slant(ambre_core::Slant::Italic),
+            KeyChar::U => TextEdit::Underline(ambre_core::Underline::Underlined),
+            _ => TextEdit::Strike(ambre_core::Strikethrough::Struck),
         });
+    }
+
+    /// Queue a press on the switch of a look of the text under edit.
+    pub(super) fn switch_edit(&mut self, change: TextEdit) {
+        if let Some(ed) = self.editor.as_mut() {
+            ed.switch(change);
+            self.edit_dirty = true;
+        }
     }
 
     /// What the controls show for the text under edit (`TOILE-UI-513`), or

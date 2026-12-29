@@ -215,6 +215,9 @@ pub enum PanelEdit {
     /// One change of the look of the letters under edit or of the whole texts
     /// selected (`TOILE-UI-514`).
     Text(Styled, TextEdit),
+    /// A press on the switch of a look of the same letters. Who holds them
+    /// decides whether it goes on or off (`TOILE-UI-608`).
+    Switch(Styled, TextEdit),
     /// One field of the place of the shape the panel shows (`CHROME-248`).
     Place(Id<Element>, PlaceField),
     /// One field of the layout rule of the frame the panel shows

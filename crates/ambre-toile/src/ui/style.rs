@@ -178,6 +178,12 @@ impl StyleModel {
         PanelEdit::Text(self.on.clone(), edit)
     }
 
+    /// As [`text_look`](Self::text_look), for a press on the switch of `change`.
+    #[must_use]
+    pub fn text_switch(&self, change: TextEdit) -> PanelEdit {
+        PanelEdit::Switch(self.on.clone(), change)
+    }
+
     /// Show the look of the `texts` that the selected groups hold beside the
     /// texts selected (`TOILE-UI-589`). A group has no letter of its own, so
     /// its own style says nothing.

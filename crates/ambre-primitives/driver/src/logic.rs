@@ -45,6 +45,16 @@ const LOGIC_RUNTIME: &str = "crates/ambre-logic/src/";
 /// the reached item. Its third field says why the Logic thread reaches it.
 pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     (
+        "crates/ambre-toile/src/logic/state/bodies.rs",
+        "ambre_toile::ui::text_press",
+        "a press on a switch goes on or off by the rule the button shows, read over the texts Logic holds (TOILE-UI-608)",
+    ),
+    (
+        "crates/ambre-toile/src/logic/state/bodies.rs",
+        "ambre_toile::ui::walk::board",
+        "the alignment and the place a kind of element gives its text, which that rule reads",
+    ),
+    (
         "crates/ambre-toile/src/logic/interop/deck_import.rs",
         "ambre_toile::ui::walk::board",
         "the place and the alignment a kind of element gives its text, so an imported text keeps its own only where they differ",

@@ -95,10 +95,7 @@ pub fn SelectionToolbar(
     let over_text = Memo::new(move |_| {
         model.with(|m| panel::PanelKind::of(m.as_ref())) == panel::PanelKind::Text
     });
-    let controls = TextControls {
-        model,
-        write: super::text_controls::writes(model, edits),
-    };
+    let controls = TextControls::over(model, edits);
     // A colour of the bar: its picker, seeded from what `read` finds.
     let colour = move |id: StaticKey<ambre_core::Properties>,
                        icon: icondata::Icon,
