@@ -36,7 +36,7 @@ pub fn pointer_checked(board: RwSignal<crate::ui::grid::BoardLook>) -> ambre_chr
             POINTER_TRACKPAD => PointerMode::Trackpad,
             _ => return None,
         };
-        Some(ambre_chrome::menu::Checked::from_bool(
+        Some(ambre_chrome::Checked::from_bool(
             board.with(|b| b.pointer) == mode,
         ))
     })

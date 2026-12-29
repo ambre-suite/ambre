@@ -7,16 +7,17 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
-use ambre_chrome::{Availability, MenuEntry, Openness, PageAccess, Writing};
+use ambre_chrome::{MenuEntry, Openness, PageAccess, Writing};
 use ambre_commands::{Reach, Reading};
 use ambre_core::cell::CellVAlign;
-use ambre_core::{Commands, Count, Px, Scale, StaticKey, TextAlign};
+use ambre_core::{Availability, Commands, Count, Px, Scale, StaticKey, TextAlign};
 use ambre_toile::chrome::{
     PresentSplit, Reads, SelectionToolbar, Toggles, ToilePanelSignals, context_entries_for,
     page_access, toile_panel,
 };
 use ambre_toile::message::{Broadcast, ElementKind};
 use ambre_toile::ui::PanelState;
+use ambre_toile::ui::Tool;
 use ambre_toile::ui::arrow::WireLook;
 use ambre_toile::ui::floatbar::FloatBar;
 use ambre_toile::ui::grid::BoardLook;
@@ -25,7 +26,6 @@ use ambre_toile::ui::menu_bar::{COMMENTS, DECK, POINTER_MOUSE, PRESENT_FROM, ZOO
 use ambre_toile::ui::panel::{self, Lone};
 use ambre_toile::ui::style::{StyleModel, Styled};
 use ambre_toile::ui::text_shown::TextShown;
-use ambre_toile::ui::tools::Tool;
 use ambre_toile::ui::view::PointerMode;
 use leptos::mount::mount_to;
 use leptos::prelude::*;
@@ -113,7 +113,7 @@ async fn a_reader_is_offered_no_slide_order() {
     root.remove();
 }
 
-/// `TOILE-UI-588`, `CHROME-733`: the palette marks the way the wheel moves the
+/// `TOILE-UI-588`: the palette marks the way the wheel moves the
 /// board, and that way alone. A press on another runs its command, and the
 /// mark follows the board. A command that sets nothing carries no mark.
 #[wasm_bindgen_test]
@@ -374,7 +374,7 @@ async fn the_menu_of_a_reader_shows_the_view() {
 fn a_reader_keeps_each_command_of_their_menu() {
     let owner = Owner::new();
     owner.set();
-    let access: PageAccess = page_access();
+    let access = access_over(RwSignal::new(BoardLook::default()));
     access.set(Writing::ReadOnly);
     assert!(menu::READER.into_iter().all(|id| access.offers(id)));
 }

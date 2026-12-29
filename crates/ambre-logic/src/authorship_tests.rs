@@ -1716,6 +1716,7 @@ fn a_held_edit_whose_sheet_is_gone_writes_nothing_and_says_so() {
                 snapshot: Some(snapshot.clone()),
                 deltas: Vec::new(),
                 sessions: Vec::new(),
+                read: ambre_bus::CopyRead::AtBoot,
             });
     };
     restore(&mut rig, &whole);

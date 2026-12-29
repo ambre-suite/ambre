@@ -7,7 +7,7 @@ use ambre_chrome::Checked;
 use ambre_chrome::commands::Keymap;
 use ambre_commands::{TitleWords, words};
 use ambre_core::{Availability, Board, Commands, Flag as _, Scale, StaticKey, View};
-use leptos::prelude::{Callback, Get as _, RwSignal, With as _};
+use leptos::prelude::{Callable as _, Callback, Get as _, RwSignal, With as _};
 
 use super::icons;
 use crate::ui::Tool;
