@@ -65,6 +65,7 @@ impl ProseState {
         let (text, marks) = marked_text(
             &document::get_block_text(&self.doc, id),
             &defaults.styles,
+            None,
             &|_| None,
         );
         let byte =

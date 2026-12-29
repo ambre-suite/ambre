@@ -82,6 +82,8 @@ mod roots;
 mod sections;
 /// The commands that write one value over every block a selection covers.
 mod selection;
+/// What a run shows, and the weight written against it.
+mod shown;
 /// A conversion applied one slice per pass of the Logic thread.
 mod sliced;
 /// The space after the paragraphs of a new document.
