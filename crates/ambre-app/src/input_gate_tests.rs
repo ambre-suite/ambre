@@ -1,4 +1,4 @@
-use super::{HELD, InputGate, Typed};
+use super::{HELD, Held, InputGate, Typed};
 use ambre_canvas::InputEvent;
 use ambre_chrome::commands::{Key, KeyChar, ModifierKeys};
 use ambre_draw::Consumed;
@@ -83,11 +83,26 @@ fn a_new_document_keeps_its_first_letters_in_order() {
 fn a_failed_open_tells_of_the_letters_it_drops() {
     let mut gate = InputGate::default();
     gate.close(Typed::Kept);
-    assert!(!gate.give_up(), "nothing was typed");
+    assert_eq!(gate.give_up(), Held::None, "nothing was typed");
     gate.close(Typed::Kept);
     let _ = gate.stop(&text("a"));
-    assert!(gate.give_up());
-    assert!(!gate.give_up(), "one notice");
+    assert_eq!(gate.give_up(), Held::Some);
+    assert_eq!(gate.give_up(), Held::None, "one notice");
     assert!(gate.is_closed());
     assert!(gate.open().is_none());
+}
+
+/// `CHROME-751`: a gate tells the letters it holds apart from an input it
+/// only stops.
+#[test]
+fn a_gate_holds_letters_alone() {
+    let mut gate = InputGate::default();
+    gate.close(Typed::Dropped);
+    let _ = gate.stop(&text("a"));
+    assert_eq!(gate.letters(), Held::None, "dropped");
+    gate.close(Typed::Kept);
+    let _ = gate.stop(&key(Key::Escape));
+    assert_eq!(gate.letters(), Held::None, "a key that writes nothing");
+    let _ = gate.stop(&text("a"));
+    assert_eq!(gate.letters(), Held::Some);
 }

@@ -198,6 +198,23 @@ async fn the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee() 
     page.close_dialog().await;
 }
 
+/// `CHROME-749`: the dialog a press on Share opened closes once another device
+/// moves the document to the trash.
+#[wasm_bindgen_test]
+async fn the_share_dialog_closes_when_its_document_goes_to_the_trash() {
+    let mut page = crate::shell::trame_page::Page::open().await;
+    page.press_on(".ambre-header-end .ambre-primary-button")
+        .await;
+    assert_eq!(page.all("dialog.ambre-share[open]").len(), 1);
+    page.move_to_trash().await;
+    let open = page.all("dialog.ambre-share[open]").len();
+    if open > 0 {
+        // The hold of an open modal outlives the page.
+        page.close_dialog().await;
+    }
+    assert_eq!(open, 0, "the dialog covers the card of the trash");
+}
+
 /// `SYNC-245`: the dialog shows the link of the last invite of the
 /// document it is on, with a copy button, and none for another document.
 #[wasm_bindgen_test]
