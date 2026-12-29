@@ -212,8 +212,8 @@ impl State {
             }
             Msg::Pasted(at, text) => self.paste(at, &text),
             Msg::More => {
-                self.rows = self.rows + MORE_ROWS;
-                self.columns = self.columns + MORE_COLUMNS;
+                self.rows += MORE_ROWS;
+                self.columns += MORE_COLUMNS;
                 self.read();
                 Vec::new()
             }

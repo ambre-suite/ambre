@@ -27,6 +27,7 @@ async fn wait_said(page: &Page, part: &str) {
     ignore = "needs a build, chromedriver and the services; run just test-browser"
 )]
 async fn a_chart_is_inserted_typed_and_deleted() {
+    const CTRL: &str = "\u{E009}";
     const DELETE: &str = "\u{E017}";
     const ENTER: &str = "\u{E007}";
     let page = Page::new_document("toile").await;
