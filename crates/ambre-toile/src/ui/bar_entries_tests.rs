@@ -14,6 +14,7 @@ fn over(kinds: &[ElementKind], locks: LockMix) -> StyleModel {
         _ => None,
     };
     StyleModel {
+        chart: None,
         wire: None,
         base: Default::default(),
         mixed: Default::default(),

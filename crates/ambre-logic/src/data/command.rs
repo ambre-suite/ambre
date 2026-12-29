@@ -95,6 +95,13 @@ impl LogicState {
             self.export_toile_png(document_id, &scope);
             return;
         }
+        if let AppCommand::Toile(ToileCommand::Interop(InteropRequest::Export(
+            ToileExport::Picture(picture),
+        ))) = command
+        {
+            self.start_board_picture(document_id, &picture);
+            return;
+        }
         // A picture of a slide takes the same road, and answers the view
         // alone (`toile-presentation`).
         if let AppCommand::Toile(ToileCommand::PictureSlides {

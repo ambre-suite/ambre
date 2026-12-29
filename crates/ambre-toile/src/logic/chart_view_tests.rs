@@ -27,11 +27,11 @@ fn view(content: &ChartContent) -> BoardChart {
         Ok(Id::from_text(format!("l{counter}")))
     })
     .expect("a chart is written");
-    let forms = DocumentLocale::parse("fr").expect("a tag").forms();
+    let locale = DocumentLocale::parse("fr").expect("a tag");
     board_chart(
         &ChartRecord::read(&em),
         kurbo::Size::new(480.0, 320.0),
-        forms,
+        &locale,
     )
 }
 

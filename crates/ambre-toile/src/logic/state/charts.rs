@@ -64,7 +64,7 @@ impl ToileState {
         let same = held.filter(|held| held.record == record);
         let view = match same {
             Some(held) => Arc::clone(&held.view),
-            None => Arc::new(board_chart(&record, size, locale.forms())),
+            None => Arc::new(board_chart(&record, size, &locale)),
         };
         let drawn = DrawnChart {
             freshness: Freshness::Fresh,

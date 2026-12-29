@@ -14,6 +14,10 @@
 /// The three choosers: a web embed, a document embed and a link.
 mod choosers;
 pub use choosers::{DocChoice, ToileChoosers};
+/// The panel over a selected chart.
+mod chart_panel;
+/// The table of values of a chart.
+mod chart_table;
 /// The four combinations of shapes.
 mod combine;
 /// The inbound event mirror that keeps the Undo and Redo affordances current.

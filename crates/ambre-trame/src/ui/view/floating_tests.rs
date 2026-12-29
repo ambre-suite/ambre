@@ -218,8 +218,9 @@ fn the_menu_of_a_chart_acts_on_it() {
 /// the clipboard.
 #[test]
 fn copy_as_a_picture_opens_the_clipboard_at_once() {
-    use crate::message::{PictureTarget, TrameExport};
+    use crate::message::TrameExport;
     use ambre_bus::PictureStep;
+    use ambre_bus::PictureTarget;
     use ambre_bus::interop::InteropRequest;
     let mut wired = Wired::charted();
     let chart = wired.selected().expect("selected").id;

@@ -3044,6 +3044,7 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
 /// A style model of what `on` names, with a text and nothing mixed.
 fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
     StyleModel {
+        chart: None,
         wire: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: Default::default(),
@@ -3143,6 +3144,7 @@ fn toile_panel(
     on_command: Callback<StaticKey<Commands>>,
 ) -> ambre_chrome::PanelContent {
     ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
+        theme: RwSignal::new(ambre_canvas::Theme::Light),
         model,
         scope,
         on_command,

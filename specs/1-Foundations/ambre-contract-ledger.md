@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8318 rows: 7914 shipped, of which 19 loose. 404 unbuilt.**
+**8327 rows: 7923 shipped, of which 19 loose. 404 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2899 | 1048 | 1316 | 1772 | 860 | 7895 |
+| `verified` | 2899 | 1048 | 1325 | 1772 | 860 | 7904 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 193 | 39 | 25 | 15 | 132 | 404 |
@@ -122,6 +122,7 @@
 | `ambre-spec-toile-schema.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-toile-auto-layout.md` | 49 | 49 | 49 |  |  |
 | `ambre-spec-toile-board-rendering.md` | 45 | 45 | 45 |  |  |
+| `ambre-spec-toile-charts.md` | 9 | 9 | 9 |  |  |
 | `ambre-spec-toile-clipboard.md` | 48 | 47 | 47 |  | 1 |
 | `ambre-spec-toile-comments.md` | 41 | 39 | 39 |  | 2 |
 | `ambre-spec-toile-connectors.md` | 66 | 66 | 66 |  |  |
@@ -347,6 +348,7 @@
 | `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103,702,711..712,730,734 |
 | `ambre-spec-toile-auto-layout.md` | TOILE-384..385; TOILE-FEAT-005,009,029..032,038..054,099,102..104,128..132,135..144; TOILE-UI-572,577..578,586,600 |
 | `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445,447..448,451,454..455,457..460,539,584,604..605 |
+| `ambre-spec-toile-charts.md` | TOILE-UI-609..617 |
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281,330..338,353..361,363..366,374; TOILE-UI-529..532,534,548 |
 | `ambre-spec-toile-comments.md` | TOILE-024..026,205; TOILE-FEAT-011..017,068..074,096..097,105,107,115,126; TOILE-UI-022..024,082,306..310,411..412,565..566,569..570,576,579 |
 | `ambre-spec-toile-connectors.md` | TOILE-006..007,042..047,164..176,232..233,238,263,282..285,352,370,379..382; TOILE-UI-211..215,344..348,350..354,359,363,371..374,400,433,452,456,557..562 |

@@ -728,6 +728,7 @@ dependencies = [
  "ambre-bus",
  "ambre-canvas",
  "ambre-chart",
+ "ambre-chart-panel",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",

@@ -63,6 +63,17 @@ impl DateParts {
         (Self::FIRST <= day && day <= Self::LAST).then(|| Self::of_day(day))
     }
 
+    /// The date a user typed. A day past the end of its month gives `None`:
+    /// `31/02/2026` is no date, rather than the 3rd of March.
+    pub fn of_typed(date: crate::TypedDate) -> Option<Self> {
+        let parts = Self {
+            year: date.year,
+            month: date.month,
+            day: DayOfMonth::new(i64::from(date.day.get())),
+        };
+        (Self::of_day(parts.serial()) == parts).then_some(parts)
+    }
+
     /// The proleptic-Gregorian date of the day `day`. The inverse of
     /// [`DateParts::serial`], after Howard Hinnant's `civil_from_days`.
     pub const fn of_day(day: Instant<SheetDay>) -> Self {

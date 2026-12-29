@@ -46,6 +46,7 @@ pub(crate) use body::{
     MarkerPen, PlacedMarker, body_alignment, body_drop, body_spans, paint_markers, placed_markers,
 };
 pub use chart::ChartLayouts;
+pub(crate) use chart::{BoardWords, board_inks, lay_chart};
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) use ink::STICKY_INK_ON_DARK;
 #[cfg(test)]

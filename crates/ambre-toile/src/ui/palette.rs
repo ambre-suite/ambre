@@ -153,8 +153,8 @@ pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
 
 /// A button of the creation bar that opens a menu of several commands
 /// instead of running one (`CHROME-289`).
-/// Shapes folds the nine shapes, Insert the slide, the picture and the two
-/// embeds, and Draw the pen and the highlighter. Each member keeps its home in the creation bar
+/// Shapes folds the nine shapes, Insert the slide, the chart, the picture and
+/// the two embeds, and Draw the pen and the highlighter. Each member keeps its home in the creation bar
 /// (`CHROME-152`): the menu is the place the bar draws it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CreationMenu {
@@ -164,7 +164,7 @@ pub enum CreationMenu {
     /// The three kinds of arrow, beside a button that arms the last one used
     /// (`TOILE-UI-558`).
     Arrows,
-    /// The slide, the picture and the two embeds (`CHROME-390`).
+    /// The slide, the chart, the picture and the two embeds (`CHROME-390`).
     Insert,
     /// The pen and the highlighter (`CHROME-389`).
     Draw,
@@ -197,6 +197,7 @@ impl CreationMenu {
             ],
             Self::Insert => &[
                 crate::ui::menu_bar::NEW_SLIDE,
+                crate::ui::menu_bar::INSERT_CHART,
                 crate::ui::menu_bar::INSERT_PICTURE,
                 crate::ui::menu_bar::EMBED_WEB,
                 crate::ui::menu_bar::EMBED_DOC,

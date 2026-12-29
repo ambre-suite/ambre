@@ -23,6 +23,9 @@ mod bodies;
 mod boolean;
 /// The maintenance of the derived caches: bounds, spatial index and layers.
 mod caches;
+/// One chart as a picture.
+mod chart_picture;
+pub use chart_picture::picture_stopped;
 /// The writes on a chart, and the one drawing its frames share.
 mod charts;
 /// The pictures of a copy, and of a paste on another board.

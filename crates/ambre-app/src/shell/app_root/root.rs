@@ -743,6 +743,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             board: toile_board,
             deck: toile_deck,
             stats: sel_stats_toile,
+            theme: theme_sig,
         })
     } else if boot_is_prose {
         ambre_prose::chrome::prose_panel(prose_signals)

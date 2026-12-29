@@ -289,3 +289,21 @@ fn a_chart_asks_for_the_faces_its_letters_lack() {
     rig.refresh(&board(&sales("売上", AT.size()), AT, bare()));
     assert!(!rig.cache.lazy_fonts_requested().is_zero());
 }
+
+/// `TOILE-UI-617`: the painter raises the surface around a chart, so a shape
+/// over it covers its letters.
+#[test]
+fn a_shape_over_a_chart_covers_its_letters() {
+    let size = kurbo::Size::new(480.0, 320.0);
+    let at = Rect::from_origin_size(kurbo::Point::ZERO, size);
+    let viewport = board(&sales("May", size), at, bare());
+    let mut rig = Rig::new();
+    rig.refresh(&viewport);
+    let ops = rig.paint(&viewport, &LIGHT);
+    let raised = |op: &DrawOp| matches!(op, DrawOp::Raise);
+    let letters = |op: &DrawOp| matches!(op, DrawOp::Glyphs { .. });
+    let first = ops.iter().position(raised).expect("a raise");
+    let last = ops.iter().rposition(raised).expect("a raise");
+    assert!(ops[first..last].iter().any(letters));
+    assert!(!ops[..first].iter().chain(&ops[last..]).any(letters));
+}

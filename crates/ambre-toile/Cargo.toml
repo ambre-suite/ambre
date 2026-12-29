@@ -21,6 +21,7 @@ ambre-bus = { path = "../ambre-bus" }
 ambre-draw = { path = "../ambre-draw" }
 # The definition, the reduction and the painter of a chart, shared with Trame.
 ambre-chart = { path = "../ambre-chart" }
+ambre-chart-panel = { path = "../ambre-chart-panel" }
 # Command registry (`CommandId`): the context-menu command surface
 # (`toile-menus`) is pure and host-tested in `ui::menu`, so this is a host dependency, not
 # wasm-only like the Leptos chrome that renders it.

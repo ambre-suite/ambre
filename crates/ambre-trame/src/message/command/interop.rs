@@ -306,25 +306,16 @@ pub enum TitleRow {
 pub struct ChartPicture {
     /// The chart, on the active sheet.
     pub chart: Id<ambre_core::id::Floating>,
-    pub to: PictureTarget,
+    pub to: ambre_bus::PictureTarget,
     /// The language of the words a chart adds to its cells.
     pub language: ambre_commands::Locale,
-}
-
-/// Where a picture goes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PictureTarget {
-    /// The copy the view asked for. The browser waits for its bytes.
-    Clipboard(ambre_bus::CopyTicket),
-    /// A file of its own.
-    File,
 }
 
 /// What a refused export answers: the reason, and the end of the copy that
 /// waits for a picture (`UI-THREAD-095`).
 #[must_use]
 pub fn export_stopped(
-    to: Option<PictureTarget>,
+    to: Option<ambre_bus::PictureTarget>,
     cause: ambre_core::StopCause,
 ) -> Vec<super::super::TrameEvent> {
     use super::super::TrameEvent;
@@ -334,7 +325,7 @@ pub fn export_stopped(
         Direction::Export,
         error,
     ))];
-    if let Some(PictureTarget::Clipboard(ticket)) = to {
+    if let Some(ambre_bus::PictureTarget::Clipboard(ticket)) = to {
         events.push(TrameEvent::Picture(ticket, None));
     }
     events

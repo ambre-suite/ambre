@@ -6032,3 +6032,7 @@ mod draw;
 /// The gestures, the wheel and the pans.
 #[path = "driver_gestures_tests.rs"]
 mod gestures;
+
+/// The charts.
+#[path = "driver_charts_tests.rs"]
+mod charts;

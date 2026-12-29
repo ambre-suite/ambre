@@ -181,12 +181,13 @@ impl AppView {
         }
     }
 
-    /// The steps of a copy as a picture since the last frame. A sheet alone
-    /// copies one (`UI-THREAD-095`).
+    /// The steps of a copy as a picture since the last frame. A sheet and a
+    /// board copy one (`UI-THREAD-095`).
     pub(super) fn take_picture_steps(&mut self) -> Vec<ambre_bus::PictureStep> {
         match self {
             AppView::Trame(v) => v.take_picture_steps(),
-            AppView::Toile(_) | AppView::Prose(_) | AppView::Murmure(_) => Vec::new(),
+            AppView::Toile(v) => v.take_picture_steps(),
+            AppView::Prose(_) | AppView::Murmure(_) => Vec::new(),
         }
     }
 

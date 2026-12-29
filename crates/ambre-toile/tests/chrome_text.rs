@@ -77,6 +77,7 @@ impl Rig {
                     pictures: RwSignal::default(),
                 },
                 stats: RwSignal::new(None),
+                theme: RwSignal::new(ambre_canvas::Theme::Light),
             });
             let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
             view! {
@@ -169,6 +170,7 @@ impl Drop for Rig {
 fn shape() -> StyleModel {
     let kind = ElementKind::Shape(ShapeKind::Rect);
     StyleModel {
+        chart: None,
         wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Center),

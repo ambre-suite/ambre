@@ -20,7 +20,7 @@ use crate::message::{
 };
 
 /// The words of a chart on a board, each axis in its own number format.
-struct BoardWords<'c>(&'c BoardChart);
+pub(crate) struct BoardWords<'c>(pub(crate) &'c BoardChart);
 
 impl ChartWords for BoardWords<'_> {
     fn figure(&self, value: Bounded<CellFloat>, of: FigureOf) -> Validated<ChartText> {
@@ -167,9 +167,13 @@ pub(super) fn paint_chart(
 ) {
     let width = laid.size().width.get();
     let scale = if width > 0.0 { at.width() / width } else { 1.0 };
+    // Its letters cover the chart under it, and the next shape covers them
+    // (`TOILE-UI-617`).
+    surface.raise();
     surface.push_transform(Affine::translate(at.origin().to_vec2()) * Affine::scale(scale));
     laid.paint(&board_inks(style, palette), surface);
     surface.pop_transform();
+    surface.raise();
     if style.stroke.is_some() {
         stroke_outline(surface, &rect_path(at), style);
     }

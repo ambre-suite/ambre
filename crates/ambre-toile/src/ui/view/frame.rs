@@ -467,6 +467,8 @@ impl ToileView {
             self.theme.palette(),
         );
 
+        self.paint_mark(surface, font_cx);
+
         // Comment pins (`toile-comments`): painted last of the board overlays,
         // so no content and no other overlay hides one (`TOILE-UI-306`). They
         // paint in screen space, so a pin keeps one size through the zoom
@@ -515,6 +517,7 @@ impl ToileView {
 
     pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
         let consumed = self.take_input(ev);
+        let consumed = self.follow_mark(ev, consumed);
         // An event that opened or closed an editor changes what the next key
         // is, and that key may come before the next frame (`TOILE-UI-528`).
         self.sync_pipe_typing();

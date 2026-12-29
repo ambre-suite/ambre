@@ -65,4 +65,6 @@ pub use setting::{
 #[cfg(feature = "paint")]
 mod paint;
 #[cfg(feature = "paint")]
-pub use paint::{ChartInks, ChartWords, FigureOf, Hit, Laid, MarkTip, MarkWords, Shaper};
+pub use paint::{
+    ChartInks, ChartPage, ChartWords, FigureOf, Hit, Laid, MarkTip, MarkWords, Shaper,
+};

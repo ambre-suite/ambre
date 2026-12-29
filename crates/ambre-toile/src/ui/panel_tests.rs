@@ -119,6 +119,7 @@ fn the_kind_of_the_selection_orders_the_sections() {
 /// The model of one element whose lock state is `locks`, or of two elements.
 fn elements_model(kinds: &[ElementKind], locks: menu::LockMix) -> StyleModel {
     StyleModel {
+        chart: None,
         wire: None,
         base: crate::message::ElementStyle::default(),
         mixed: Default::default(),
@@ -309,6 +310,7 @@ fn no_selection_shows_the_board() {
 #[test]
 fn a_lone_frame_shows_its_notes_first() {
     let lone = |kind| StyleModel {
+        chart: None,
         wire: None,
         base: crate::message::ElementStyle::default(),
         mixed: Default::default(),

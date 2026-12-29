@@ -79,7 +79,7 @@ pub use args::{
 };
 pub use chart::{
     BoardChart, ChartContent, ChartWrite, NEW_CHART, SeriesContent, SharedChart, TableCell,
-    TableSide, chart_cell_text, chart_figure, chart_sheet, lines_beside,
+    TableLine, TableSide, chart_cell_text, chart_figure, chart_sheet, lines_beside,
 };
 pub use clipboard::{
     ClipBytes, ClipConnector, ClipElement, ClipFile, ClipMembership, ClipPicture, ClipSlot,
@@ -104,8 +104,8 @@ pub use geometry::{
 };
 pub use identity::NodeId;
 pub use interop::{
-    PngScope, ToileConstruct, ToileExport, ToileImport, ToileImportFormat, ToileInterop,
-    ToileReport,
+    ChartPicture, PngScope, ToileConstruct, ToileExport, ToileImport, ToileImportFormat,
+    ToileInterop, ToileReport,
 };
 pub use layout::{
     Align, AlignOp, AutoLayout, CrossAlign, Direction, LaidFrame, LayoutEdit, Padding, PlacedBy,

@@ -310,6 +310,7 @@ impl ToileView {
             PanelEdit::Switch(Styled::Arrows(_), _) => return,
             PanelEdit::Place(id, field) => ToileCommand::PlaceElement { id, field },
             PanelEdit::Layout(id, edit) => ToileCommand::EditLayout { frame: id, edit },
+            PanelEdit::Chart(id, write) => ToileCommand::EditChart { id, write },
             PanelEdit::Look(Styled::Elements(ids), edits) => {
                 ToileCommand::RestyleElements { ids, edits }
             }

@@ -124,6 +124,15 @@ pub enum CopyTurn {
     Completed,
 }
 
+/// Where a picture goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PictureTarget {
+    /// The copy the view asked for. The browser waits for its bytes.
+    Clipboard(CopyTicket),
+    /// A file of its own.
+    File,
+}
+
 /// One step of a copy whose picture is still to draw, in the order the host
 /// takes them (`UI-THREAD-095`).
 #[derive(Clone, Debug)]

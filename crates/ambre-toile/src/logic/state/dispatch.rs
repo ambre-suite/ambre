@@ -362,6 +362,10 @@ impl ToileState {
                     Direction::Export,
                     InteropError::Stopped(ambre_core::StopCause::Misrouted),
                 ),
+                ToileExport::Picture(picture) => super::chart_picture::picture_stopped(
+                    picture.to,
+                    ambre_core::StopCause::Misrouted,
+                ),
                 ToileExport::Ambre | ToileExport::AmbreSealed { .. } => Self::interop_failed(
                     Direction::Export,
                     InteropError::Stopped(ambre_core::StopCause::Misrouted),

@@ -5,7 +5,7 @@ use ambre_chart::{
     Across, AcrossValues, ChartCell, ChartSeries, ChartTable, FileAcross, FileCell, LabelDays,
     SeriesShown, SeriesView, ShownSeries, across_values, placing, reduce,
 };
-use ambre_client_core::NumberForms;
+use ambre_client_core::DocumentLocale;
 use ambre_client_core::number_pattern::ShownAs;
 use ambre_core::index::Pos;
 use ambre_core::{Flag as _, Validated};
@@ -17,8 +17,9 @@ use crate::message::{BoardChart, TableCell, chart_cell_text, chart_sheet};
 pub(crate) fn board_chart(
     record: &ChartRecord,
     size: kurbo::Size,
-    forms: NumberForms,
+    locale: &DocumentLocale,
 ) -> BoardChart {
+    let forms = locale.forms();
     let look = &record.choices.look;
     let across_code = record.choices.formats.across.as_ref();
     let places = record.places();
@@ -38,13 +39,11 @@ pub(crate) fn board_chart(
         read.push(cells);
     }
     let first = record.cell(Spot::Label(Pos::ZERO));
-    let days = matches!(first, FileCell::Number(_))
-        && across_code.is_some_and(|code| ShownAs::of_pattern(code.as_str()) == ShownAs::Date);
-    let placed = placing(
-        look.kind,
-        record.choices.places,
-        Some(LabelDays::from_bool(days)),
+    let days = LabelDays::from_bool(
+        matches!(first, FileCell::Number(_))
+            && across_code.is_some_and(|code| ShownAs::of_pattern(code.as_str()) == ShownAs::Date),
     );
+    let placed = placing(look.kind, record.choices.places, Some(days));
     let across = match placed {
         FileAcross::Labels => AcrossValues::default(),
         FileAcross::Dates | FileAcross::Numbers => across_values(
@@ -108,6 +107,8 @@ pub(crate) fn board_chart(
         drawing,
         sheet,
         forms,
+        currency: locale.currency_symbol(),
+        days,
         unread,
     }
 }

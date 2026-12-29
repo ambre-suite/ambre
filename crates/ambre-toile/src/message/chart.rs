@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use ambre_chart::{
-    ChartChoices, ChartSetting, ChartText, Drawing, FileCell, FormatCode, SeriesIn, SeriesLook,
-    SeriesSetting, SeriesSlot, SeriesView, Solid,
+    ChartChoices, ChartSetting, ChartText, Drawing, FileCell, FormatCode, LabelDays, SeriesIn,
+    SeriesLook, SeriesSetting, SeriesSlot, SeriesView, Solid,
 };
 use ambre_client_core::number_pattern::format_custom;
 use ambre_client_core::{CellFloat, Grouping, NumberForms};
@@ -145,6 +145,10 @@ pub struct BoardChart {
     pub sheet: Size<Px<Surface>>,
     /// The decimal mark and the groups of the board.
     pub forms: NumberForms,
+    /// The symbol the board writes an amount with.
+    pub currency: &'static str,
+    /// Whether the labels name days, which the table shows as dates.
+    pub days: LabelDays,
     /// The first cell whose text is a missing point (`CHART-014`).
     pub unread: Option<TableCell>,
 }

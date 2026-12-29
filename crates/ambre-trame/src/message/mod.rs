@@ -50,10 +50,10 @@ pub use command::{
     ChartPicture, CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession,
     EndOf, Filled, Formulas, FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize,
     MergeLines, NameEntry, NamePlace, PageMargins, PageOrientation, PageSetup, PageSetupPatch,
-    PaperSize, PdfExport, PictureTarget, PrintFit, PrintRange, ProtectionEntry, ProtectionHold,
-    ProtectionTerms, ProtectionWrite, Selected, SelectionKind, SheetName, SheetNameKey,
-    SheetNameRefusal, SheetProtections, SizeRefusal, TitleRow, Toward, TrameCommand, TrameExport,
-    TrameImport, TrameInterop, WorkbookImport, export_stopped, inserted_lines,
+    PaperSize, PdfExport, PrintFit, PrintRange, ProtectionEntry, ProtectionHold, ProtectionTerms,
+    ProtectionWrite, Selected, SelectionKind, SheetName, SheetNameKey, SheetNameRefusal,
+    SheetProtections, SizeRefusal, TitleRow, Toward, TrameCommand, TrameExport, TrameImport,
+    TrameInterop, WorkbookImport, export_stopped, inserted_lines,
 };
 pub use comments::{CellReply, CellThread, ReplyId, ReplyOwner};
 pub use event::{
