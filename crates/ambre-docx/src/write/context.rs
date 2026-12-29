@@ -27,6 +27,8 @@ pub(super) struct Context {
     pub(super) paragraphs: u32,
     /// The kind of each level of each list, as its paragraphs first gave it.
     pub(super) lists: BTreeMap<WordId<ListInstance>, ListLevels>,
+    /// The settings of the section the next paragraph ends.
+    pub(super) closing: Option<crate::write::sections::Settings>,
     /// The ids the styles of the document hold, which a role style yields.
     pub(super) taken: BTreeSet<String>,
 }
@@ -239,10 +241,14 @@ impl Context {
         // Word frames the letter of a drop cap in a paragraph of its own,
         // ahead of the paragraph of the rest.
         if let Some(framed) = crate::drop_cap::framed(paragraph) {
+            // The paragraph of the rest ends the section, never the letter.
+            let closing = self.closing.take();
             self.paragraph(xml, &framed.letter, default_style, mark);
+            self.closing = closing;
             self.paragraph(xml, &framed.rest, default_style, &|_| {});
             return;
         }
+        let closing = self.closing.take();
         self.paragraphs += 1;
         let id = paragraph_id(self.paragraphs);
         xml.open("w:p", &[("w14:paraId", &id), ("w14:textId", &id)]);
@@ -278,6 +284,7 @@ impl Context {
             || formatted
             || marked
             || paragraph.drop_cap.is_some()
+            || closing.is_some()
         {
             xml.open("w:pPr", &[]);
             if let Some(style) = &style {
@@ -304,9 +311,13 @@ impl Context {
                 xml.empty("w:outlineLvl", &[("w:val", &outline.to_string())]);
             }
             // The look of the paragraph mark, which sizes an empty line
-            // (`ambre-spec-prose-import-export.md section 3`). The schema orders it last.
+            // (`ambre-spec-prose-import-export.md section 3`). The schema orders it
+            // last, with the settings of the section after it.
             if marked {
                 super::inlines::run_properties(xml, &paragraph.mark, None);
+            }
+            if let Some(settings) = closing {
+                settings.write(xml);
             }
             xml.close("w:pPr");
         }

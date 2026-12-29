@@ -48,6 +48,8 @@ pub mod bands;
 mod error;
 /// The ids of a document numbered again.
 mod renumber;
+/// The sections past the first, and how each numbers its pages.
+pub mod section;
 /// The document without the styles of its file.
 mod unstyle;
 /// The ids that pair comments, notes, tracked changes and lists, which the model re-exports.

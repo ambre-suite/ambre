@@ -39,6 +39,9 @@ pub(in crate::logic) struct ImportWriter {
     /// The top-level blocks written so far, each with the blocks it nests.
     /// A take-back hides them (`PROSE-IO-113`).
     pub(super) roots: Vec<TreeID>,
+    /// Each section break written so far, with the settings the file gives
+    /// its section. The last slice writes them (`PROSE-IO-215`).
+    pub(super) sections: Vec<(TreeID, ambre_prose_form::IrSection)>,
     /// The empty paragraph the write hid, once it hid it.
     hidden: Option<TreeID>,
     /// Where each thread's mark lands: the first block written that carries
@@ -91,6 +94,7 @@ impl ImportWriter {
             last,
             blank,
             roots: Vec::new(),
+            sections: Vec::new(),
             hidden: None,
             anchors: HashMap::new(),
             styles,
@@ -473,43 +477,18 @@ impl ProseState {
                     return Err(Self::err_write(e));
                 }
             }
-            let bands = document::read_bands(&self.doc, &self.roots);
-            let line = |shown: bool, band: document::Band| {
-                band.block.filter(|_| shown).map(|id| self.band_line(&id))
-            };
-            let lines = (
-                line(header.is_some(), bands.header),
-                line(footer.is_some(), bands.footer),
-            );
-            if let Some(mut page) = writer.styles.page {
-                let mm = |length: ambre_core::PrintLength<ambre_core::Pt>| {
-                    length.in_unit::<ambre_core::Mm>()
-                };
-                // The margin of a file holds its band, which a Prose band
-                // takes inside the margins. So the margin gives the band's
-                // height back, kept to the twip (`PROSE-IO-166`).
-                let less =
-                    |margin: ambre_core::PrintLength<ambre_core::Pt>,
-                     line: Option<ambre_core::PrintLength<ambre_core::Pt>>| {
-                        line.map_or(margin, |line| {
-                            let left = (margin.get() - line.get()).max(0.0);
-                            ambre_core::PrintLength::new((left * 20.0).round() / 20.0)
-                        })
-                    };
-                page.margins.top = less(page.margins.top, lines.0);
-                page.margins.bottom = less(page.margins.bottom, lines.1);
+            if let Some(page) = &writer.styles.page {
+                let lines = self.band_lines(&document::read_bands(&self.doc, &self.roots));
                 let _ = document::write_whole_page_format(
                     &self.doc,
-                    document::PageFormat {
-                        width: mm(page.width),
-                        height: mm(page.height),
-                        margin_top: mm(page.margins.top),
-                        margin_bottom: mm(page.margins.bottom),
-                        margin_left: mm(page.margins.left),
-                        margin_right: mm(page.margins.right),
-                    },
+                    super::sections::landed_page(page, lines),
                 );
             }
+        }
+        // Each section past the first has settings of its own, in a document
+        // that held text too (`PROSE-IO-215`).
+        if let Err(e) = self.write_imported_sections(writer) {
+            return Err(Self::err_write(e));
         }
         Ok(std::mem::take(&mut writer.anchors))
     }

@@ -100,11 +100,7 @@ struct Ids {
 
 impl Ids {
     fn walk(&mut self, document: &mut WordDocument) {
-        self.blocks(&mut document.body);
-        for blocks in [&mut document.header, &mut document.footer]
-            .into_iter()
-            .flatten()
-        {
+        for blocks in document.section_blocks_mut() {
             self.blocks(blocks);
         }
         for note in document.footnotes.iter_mut().chain(&mut document.endnotes) {

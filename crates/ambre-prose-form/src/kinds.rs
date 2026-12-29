@@ -313,6 +313,9 @@ pub enum UnsupportedFeature {
     /// A font family Ambre ships no face of: the text keeps the name, and
     /// shows in a face of the same kind.
     FontFamily,
+    /// The page, the header, the footer or the page numbers of a section past
+    /// the first. Its text starts a new page, on the page of the first.
+    Section,
 }
 
 impl UnsupportedFeature {
@@ -356,6 +359,7 @@ impl UnsupportedFeature {
             Self::SuggestionDate => "date of a suggestion",
             Self::StyleLink => "link between a paragraph style and a character style",
             Self::FontFamily => "font family not shipped",
+            Self::Section => "format of a section",
         }
     }
 }

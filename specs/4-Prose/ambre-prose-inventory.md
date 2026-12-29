@@ -28,7 +28,7 @@
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 54 |  |
 | `prose-headings` | Six levels of section title. | implemented | 15 |  |
 | `prose-images` | A picture in the document. | implemented | 121 |  |
-| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 159 |  |
+| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 165 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 57 |  |
 | `prose-letter-case` | A text typed in the wrong case is not typed again. | implemented | 9 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 43 |  |
@@ -55,4 +55,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 50 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**39 features: 34 implemented, 4 partial, 1 design-only. 1752 contract rows, 0 loose.**
+**39 features: 34 implemented, 4 partial, 1 design-only. 1758 contract rows, 0 loose.**

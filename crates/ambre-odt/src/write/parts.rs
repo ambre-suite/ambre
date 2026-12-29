@@ -6,6 +6,7 @@ use ambre_docx::model::WordDocument;
 use ambre_docx::report::WordReport;
 use ambre_opc::PartBytes;
 
+use crate::write::sections::layout_name;
 use crate::write::state::Writer;
 use crate::write::styles::{default_style, named_styles, page_layout};
 use crate::xml::XmlWriter;
@@ -70,22 +71,13 @@ pub struct WrittenParts {
 pub fn write_parts(document: &WordDocument) -> WrittenParts {
     let document = document.renumbered();
     let mut body = Writer::new(&document, "P", "T");
-    body.blocks(&document.body);
+    crate::write::sections::body(&mut body, &document);
     body.close_insertion();
     let mut bands = Writer::new(&document, "MP", "MT");
     bands.pictures = std::mem::take(&mut body.pictures);
     bands.report = std::mem::take(&mut body.report);
     bands.next_note = body.next_note;
-    let header = document.header.as_ref().map(|blocks| {
-        bands.blocks(blocks);
-        bands.close_insertion();
-        std::mem::take(&mut bands.out)
-    });
-    let footer = document.footer.as_ref().map(|blocks| {
-        bands.blocks(blocks);
-        bands.close_insertion();
-        std::mem::take(&mut bands.out)
-    });
+    let masters = crate::write::sections::masters(&mut bands, &document);
 
     let mut content = XmlWriter::new();
     content.open("office:document-content", &root_attrs());
@@ -120,25 +112,15 @@ pub fn write_parts(document: &WordDocument) -> WrittenParts {
     named_styles(&mut styles, &document);
     styles.close("office:styles");
     styles.open("office:automatic-styles", &[]);
-    page_layout(&mut styles, &document);
+    for (at, master) in masters.iter().enumerate() {
+        page_layout(&mut styles, &layout_name(at), master.page.as_ref());
+    }
     styles.raw(&bands.styles.write());
     styles.close("office:automatic-styles");
     styles.open("office:master-styles", &[]);
-    styles.open(
-        "style:master-page",
-        &[
-            ("style:name", "Standard"),
-            ("style:page-layout-name", "pm1"),
-        ],
-    );
-    for (tag, band) in [("style:header", header), ("style:footer", footer)] {
-        if let Some(band) = band {
-            styles.open(tag, &[]);
-            styles.raw(&band);
-            styles.close(tag);
-        }
+    for (at, master) in masters.iter().enumerate() {
+        master.write(&mut styles, at);
     }
-    styles.close("style:master-page");
     styles.close("office:master-styles");
     styles.close("office:document-styles");
 

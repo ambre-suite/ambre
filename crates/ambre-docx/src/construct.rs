@@ -42,7 +42,8 @@ pub enum WordConstruct {
     Field,
     /// A content control, read as its content.
     ContentControl,
-    /// A section past the first, read as part of the first.
+    /// A section the model cannot keep whole: one that starts on the same page,
+    /// on an odd page, or on numbers of another form.
     Section,
     /// A header or a footer for a first or an even page.
     PageBand,

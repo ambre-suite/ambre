@@ -148,9 +148,14 @@ shape of their own.
 **The PDF.** The recorded file holds the size of its first page, and one more size at each page
 from which it changes.
 
+**Word and OpenDocument.** A section goes through either file with its page, its header, its footer and
+its numbers (`PROSE-IO-215`, `PROSE-IO-216`). `ambre-spec-prose-import-export.md section 3` holds the
+form of each. Markdown and HTML have no page, and their export says so (`PROSE-IO-214`).
+
 **Code:** `crates/ambre-prose/src/logic/layout/part.rs` for the parts,
 `crates/ambre-prose/src/ui/sheet.rs` and `crates/ambre-prose/src/ui/column.rs` for the pages on
 the screen, `crates/ambre-draw/src/list.rs` for the sizes of a file.
+`crates/ambre-prose/src/logic/interop/apply/sections.rs` holds the sections of an imported file.
 
 ---
 
@@ -161,7 +166,6 @@ the screen, `crates/ambre-draw/src/list.rs` for the sizes of a file.
 | a scroll | the pages go by, each in its format, on one middle line (`PROSE-UI-755`) |
 | Fit to window | the widest page fills the canvas (`PROSE-UI-298`) |
 | the edge of a margin dragged on the ruler | changes that margin of the part (`PROSE-UI-750`, `PROSE-UI-751`) |
-
 | the break menu of the creation bar, or `/` then its name | sets a page break or a section break at the caret (`PROSE-UI-770`) |
 | `Ctrl+Enter` | sets a page break (`PROSE-UI-770`) |
 | the caret in a section | the panel names it and shows its page (`PROSE-UI-763`) |
@@ -194,5 +198,6 @@ A canvas narrower than the narrowest page shows the text as one flow, with no pa
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **A break that starts on the same page.** Word has one. It serves columns, which are the
-  `The later writing set` Story (`ambre-roadmap.md` POST-V1).
-* **A break that starts on the next odd page.** A book asks for it. No rule says it.
+  `The later writing set` Story (`ambre-roadmap.md` POST-V1). An import names it (`PROSE-IO-219`).
+* **A break that starts on the next odd page.** A book asks for it. No rule says it, and an import names
+  it (`PROSE-IO-219`).

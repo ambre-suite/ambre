@@ -317,9 +317,8 @@ fn fallback_ids(document: &WordDocument) -> BTreeSet<String> {
         }
     }
     let mut ids = BTreeSet::new();
-    walk(&document.body, None, &mut ids);
-    for band in [&document.header, &document.footer].into_iter().flatten() {
-        walk(band, None, &mut ids);
+    for blocks in document.bodies().chain(document.bands()) {
+        walk(blocks, None, &mut ids);
     }
     for note in &document.footnotes {
         walk(&note.blocks, Some("FootnoteText"), &mut ids);

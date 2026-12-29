@@ -53,9 +53,8 @@ fn last_list(document: &WordDocument) -> Option<WordId<ListInstance>> {
         }
     }
     let mut last = None;
-    walk(&document.body, &mut last);
-    for band in [&document.header, &document.footer].into_iter().flatten() {
-        walk(band, &mut last);
+    for blocks in document.bodies().chain(document.bands()) {
+        walk(blocks, &mut last);
     }
     for note in document.footnotes.iter().chain(&document.endnotes) {
         walk(&note.blocks, &mut last);

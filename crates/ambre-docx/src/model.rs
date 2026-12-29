@@ -19,6 +19,8 @@ use ambre_core::{
 };
 use serde::{Deserialize, Serialize};
 
+pub use crate::section::{PageNumbering, PageStart, WordSection};
+
 pub use crate::drop_cap::{DropCap, DropCapLines, DropCapPosition, MAX_DROP_CAP_DISTANCE};
 
 pub use crate::marker::{LIST_STEP, MarkerText, is_stepped};
@@ -53,14 +55,15 @@ pub enum WordDate {
 pub struct WordDocument {
     /// The title of `docProps/core.xml`.
     pub title: Option<String>,
-    /// The page of the first section. A later section is approximated as the
-    /// first one, and the reader reports it.
+    /// The page of the first section.
     pub page: Option<PageSetup>,
     pub body: Vec<Block>,
     /// The default header of the first section.
     pub header: Option<Vec<Block>>,
     /// The default footer of the first section.
     pub footer: Option<Vec<Block>>,
+    /// The sections past the first, in the order of the text.
+    pub sections: Vec<WordSection>,
     pub footnotes: Vec<Note>,
     pub endnotes: Vec<Note>,
     /// Every comment, a reply included. A reply names its parent.
@@ -82,6 +85,7 @@ impl fmt::Debug for WordDocument {
             .field("body", &self.body)
             .field("header", &self.header)
             .field("footer", &self.footer)
+            .field("sections", &self.sections)
             .field("footnotes", &self.footnotes)
             .field("endnotes", &self.endnotes)
             .field("comments", &self.comments)

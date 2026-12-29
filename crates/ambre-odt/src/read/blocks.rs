@@ -7,9 +7,11 @@ use ambre_docx::model::{
     ParagraphRole, WordId,
 };
 use ambre_docx::report::Outcome;
+use ambre_docx::section::is_carrier;
 
 use crate::OdtError;
 use crate::read::Pictures;
+use crate::read::masters::without_break;
 use crate::read::state::{DeclaredDropCap, Family, InlineState, ListLevel, Reader, Scope};
 use crate::read::values::decode_name;
 use crate::xml::{Element, Ns};
@@ -23,12 +25,15 @@ impl Reader {
         scope: &mut Scope,
         pictures: &mut dyn Pictures,
     ) -> Result<Vec<Block>, OdtError> {
+        // A cell, a note or a band opens no section.
+        let body = self.body.take();
         let mut out = Vec::new();
-        self.blocks_into(parent, scope, pictures, &mut out)?;
-        Ok(out)
+        let read = self.blocks_into(parent, scope, pictures, &mut out);
+        self.body = body;
+        read.map(|()| out)
     }
 
-    fn blocks_into(
+    pub(super) fn blocks_into(
         &mut self,
         parent: &Element,
         scope: &mut Scope,
@@ -39,8 +44,16 @@ impl Reader {
             self.built.step()?;
             match (element.ns, element.name()) {
                 (Ns::Text, "p" | "h") => {
-                    let paragraph = self.paragraph(element, scope, pictures)?;
-                    out.push(Block::Paragraph(paragraph));
+                    let style = element.attr(Ns::Text, "style-name");
+                    let opens = self.open_section(Family::Paragraph, style, out.len());
+                    let mut paragraph = self.paragraph(element, scope, pictures)?;
+                    if opens {
+                        without_break(&mut paragraph);
+                    }
+                    // A paragraph a writer added to start a section is no text.
+                    if !(opens && is_carrier(&paragraph)) {
+                        out.push(Block::Paragraph(paragraph));
+                    }
                 }
                 (Ns::Text, "list") => self.list(element, scope, pictures, out)?,
                 (Ns::Text, "numbered-paragraph") => {
@@ -59,6 +72,8 @@ impl Reader {
                     self.blocks_into(element, &mut inner, pictures, out)?;
                 }
                 (Ns::Table, "table") => {
+                    let style = element.attr(Ns::Table, "style-name");
+                    self.open_section(Family::Table, style, out.len());
                     let table = self.table(element, pictures)?;
                     out.push(Block::Table(table));
                 }
