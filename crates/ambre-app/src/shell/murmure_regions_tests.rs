@@ -6452,6 +6452,36 @@ async fn a_direct_message_everybody_left_takes_no_message() {
     assert!(frame.query(".murmure-alone").is_none(), "that one alone");
 }
 
+/// `MURMURE-990`: a page that just loaded shows the direct message before it
+/// knows the members of the spaces. The way to write to who left comes with them.
+#[wasm_bindgen_test]
+async fn the_way_to_write_to_who_left_comes_with_the_members() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let (_, bob) = direct_of_two(&acme, &frame, true).await;
+    let (_, mut members) = alice_and_bob(&acme);
+    let mut nobody = members.clone();
+    for (event, known) in [(&mut members, true), (&mut nobody, false)] {
+        let UiEvent::Space {
+            event: SpaceEvent::Members { members },
+            ..
+        } = event
+        else {
+            panic!("the members of the space");
+        };
+        members[1].user_id = bob;
+        members.retain(|_| known);
+    }
+    frame.absorb(nobody).await;
+    frame.select("Bob").await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-alone").is_some());
+    assert!(frame.query(".murmure-write-to").is_none());
+    frame.absorb(members).await;
+    leptos::task::tick().await;
+    assert_eq!(frame.texts(".murmure-write-to"), ["Message Bob"]);
+}
+
 /// `MURMURE-992`: the menu of a direct message names it, from the name it has. A
 /// name too long stays in the field with the reason. An empty one takes the
 /// name away. A named one keeps its people in sight, in the header.

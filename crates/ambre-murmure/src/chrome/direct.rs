@@ -102,23 +102,27 @@ pub(super) fn left_mark(company: Company) -> Option<impl IntoView> {
 }
 
 /// The button that writes to `user` again, in a new direct message. Absent for
-/// one who shares no space with the user.
+/// one who shares no space with the user. It comes with the members of the
+/// spaces, which a page that just loaded gets after the direct message.
 pub(super) fn write_to(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
     user: Id<User>,
 ) -> impl IntoView {
-    let name = untrack(|| relay.member_name(user))?;
     let choose = move |_| {
         if let Some(command) = relay.choose(PaletteKey::Member(user)) {
             send.run(command);
         }
     };
-    Some(view! {
-        <button r#type="button" class="ambre-btn-primary murmure-write-to" on:click=choose>
-            {ambre_commands::trf!("Message {name}", name = name.as_str())}
-        </button>
-    })
+    move || {
+        relay.members.track();
+        let name = relay.member_name(user)?;
+        Some(view! {
+            <button r#type="button" class="ambre-btn-primary murmure-write-to" on:click=choose>
+                {ambre_commands::trf!("Message {name}", name = name.as_str())}
+            </button>
+        })
+    }
 }
 
 /// The line in the place of the composer of `region`, in a direct message
