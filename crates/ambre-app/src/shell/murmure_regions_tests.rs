@@ -5893,3 +5893,29 @@ async fn a_link_to_a_channel_to_join_joins_it_and_follows() {
         "{sent:?}"
     );
 }
+
+/// `MURMURE-986`: a message in another channel changes the sidebar, and leaves
+/// the invite list open under the hand of the user. Another channel shown
+/// closes it.
+#[wasm_bindgen_test]
+async fn the_invite_list_stays_open_while_the_sidebar_changes() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.relay.pane.set(MurmurePane::channel(acme.board));
+    leptos::task::tick().await;
+    frame.click(".murmure-invite-toggle").await;
+    leptos::task::tick().await;
+    frame
+        .absorb(activity(
+            acme.sales,
+            ambre_bus::Activity::Active,
+            Some((1, 0)),
+        ))
+        .await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-invite-picker").is_some());
+    frame.relay.pane.set(MurmurePane::channel(acme.direct));
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-invite-picker").is_none());
+}

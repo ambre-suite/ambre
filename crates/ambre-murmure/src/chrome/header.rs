@@ -210,6 +210,8 @@ pub fn InviteControl(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl 
     let open = relay.invite_open;
     let query = RwSignal::new(String::new());
     let target = relay.invite_target();
+    // The sidebar changes with each message, and the channel shown does not.
+    let target = Memo::new(move |_| target.get());
     // Another channel closes the list.
     Effect::new(move |_| {
         target.track();
