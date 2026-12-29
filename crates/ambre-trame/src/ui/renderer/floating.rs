@@ -24,16 +24,6 @@ pub(crate) fn chart_inks(theme: Theme) -> ChartInks {
     }
 }
 
-/// The colours of a picture that shows no samples in `theme`.
-fn picture_inks(theme: Theme) -> PictureInks {
-    let palette = theme.palette();
-    PictureInks {
-        text: palette.cell_text,
-        rule: palette.sheet_border,
-        error: palette.cell_error,
-    }
-}
-
 /// Draw the objects over the cells, inside `strip`. An object follows the
 /// pane it lies in, so a frozen band cuts it as it cuts the cells.
 pub fn draw_floating<S: DrawSurface>(
@@ -61,7 +51,13 @@ pub fn draw_floating<S: DrawSurface>(
                 surface.raise();
                 let address = address.as_ref();
                 let shown = state.floating.media(address);
-                draw_picture_on(surface, address, shown, at, picture_inks(theme));
+                draw_picture_on(
+                    surface,
+                    address,
+                    shown,
+                    at,
+                    PictureInks::of(theme.palette()),
+                );
             } else if let Some(laid) = state.floating.laid(&view.id) {
                 surface.raise();
                 draw_chart_on(surface, laid, at, &inks, theme.palette().sheet_border);

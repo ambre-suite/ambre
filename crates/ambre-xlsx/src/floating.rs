@@ -1,5 +1,4 @@
-//! The objects that float over the cells of a sheet: today the charts. A
-//! picture will be one more [`FloatingKind`].
+//! The objects that float over the cells of a sheet: charts and pictures.
 
 use ambre_chart::FileChart;
 use ambre_core::index::Pos;
@@ -8,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::cellref::{CellRef, Col, Row};
 use crate::model::Sheet;
+use crate::picture::MediaSlot;
 
 /// The charts a workbook holds so far, each named by its number.
 #[cfg(feature = "codec")]
@@ -17,6 +17,36 @@ pub(crate) enum WrittenCharts {}
 impl ambre_core::NarrowCount for WrittenCharts {
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("WrittenCharts");
+}
+
+/// The objects a workbook holds so far, each named by its number.
+#[cfg(feature = "codec")]
+pub(crate) enum WrittenObjects {}
+
+#[cfg(feature = "codec")]
+impl ambre_core::NarrowCount for WrittenObjects {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("WrittenObjects");
+}
+
+/// What the writers of the sheets share: how many objects the package holds,
+/// and the parts of the picture files.
+#[cfg(feature = "codec")]
+pub(crate) struct WrittenParts {
+    pub(crate) objects: ambre_core::Count<WrittenObjects>,
+    pub(crate) charts: ambre_core::Count<WrittenCharts>,
+    pub(crate) media: crate::picture::WrittenMedia,
+}
+
+#[cfg(feature = "codec")]
+impl WrittenParts {
+    pub(crate) const fn new(media: crate::picture::WrittenMedia) -> Self {
+        Self {
+            objects: ambre_core::Count::ZERO,
+            charts: ambre_core::Count::ZERO,
+            media,
+        }
+    }
 }
 
 /// One object over the cells.
@@ -33,6 +63,8 @@ pub struct Floating {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum FloatingKind {
     Chart(Box<FileChart>),
+    /// A picture, by the place of its file in the workbook.
+    Picture(Pos<MediaSlot>),
 }
 
 /// A corner of an object: a cell, and a place inside it.

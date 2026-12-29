@@ -21,7 +21,7 @@ mod model;
 #[cfg(feature = "codec")]
 mod pivot;
 
-pub use chart::{BlockEnd, BookChart, BookSeries, ChartBlock, SeriesAlong};
+pub use chart::{BlockEnd, BookBody, BookChart, BookObject, BookSeries, ChartBlock, SeriesAlong};
 #[cfg(feature = "codec")]
 pub use map::{book_of, workbook_of};
 pub use model::{

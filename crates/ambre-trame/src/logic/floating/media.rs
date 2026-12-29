@@ -35,9 +35,9 @@ const NEW_PICTURE_SIDE: Px<Doc> = Px::<Doc>::new(480.0);
 const STEP: Px<Doc> = Px::<Doc>::new(24.0);
 
 /// One picture of a gesture, until every one of them is stored.
-struct Stored {
+pub(super) struct Stored {
     /// The upload that stores it, `None` once it answered.
-    request: Option<Seq<Request>>,
+    pub(super) request: Option<Seq<Request>>,
     /// `None` until the upload answers, and for good when it failed.
     address: Option<Validated<ContentHash>>,
     size: Size<Px<Doc>>,
@@ -54,9 +54,9 @@ pub(in crate::logic) struct NewPlace {
 
 /// The pictures of one gesture. Nothing is written until every upload
 /// answered, so they land together, in one step of the history.
-struct Storing {
+pub(super) struct Storing {
     place: NewPlace,
-    pictures: Vec<Stored>,
+    pub(super) pictures: Vec<Stored>,
 }
 
 /// The media flow of one workbook.
@@ -67,8 +67,12 @@ pub(in crate::logic) struct PictureFlow {
     fetching: HashMap<Seq<Request>, Validated<ContentHash>>,
     /// The address each decode answers for.
     decoding: HashMap<Seq<Request>, Validated<ContentHash>>,
-    storing: Vec<Storing>,
-    requests: Vec<MediaRequest>,
+    pub(super) storing: Vec<Storing>,
+    /// The exports that wait for their files.
+    pub(super) exports: Vec<super::transfer::Fetching>,
+    /// The imports that wait for their addresses.
+    pub(super) imports: Vec<super::transfer::Importing>,
+    pub(super) requests: Vec<MediaRequest>,
     decodes: Vec<(Seq<Request>, Conversion)>,
 }
 
@@ -259,6 +263,16 @@ impl TrameState {
                 _ => None,
             };
             return Some(self.stored(at, id, address));
+        }
+        let file = match &answer {
+            Some(RestEvent::MediaDownloaded { data, .. }) => Some(data),
+            _ => None,
+        };
+        if let Some(outcome) = self.file_fetched(id, file) {
+            return Some(outcome);
+        }
+        if let Some(outcome) = self.file_uploaded(id, answer.as_ref()) {
+            return Some(outcome);
         }
         let address = self.pictures.fetching.remove(&id)?;
         let decode = match answer {

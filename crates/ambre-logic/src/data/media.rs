@@ -126,6 +126,16 @@ impl LogicState {
         self.flush_trame_media(document_id);
     }
 
+    /// Land what a workbook still runs before the answer of the request `id`
+    /// writes it: a replay, an import or the pages of a PDF, as before any
+    /// import.
+    pub(crate) fn settle_before_media(&mut self, document_id: Id<Document>, id: Seq<Request>) {
+        let state = self.docs.get(&document_id).map(|d| &d.state);
+        if matches!(state, Some(DocState::Trame(state)) if state.media_lands(id)) {
+            self.settle_import(document_id);
+        }
+    }
+
     /// Send the media requests a workbook owes the Sync worker, and its
     /// decodes to the converter thread (`ARCH-098`).
     pub(crate) fn flush_trame_media(&mut self, document_id: Id<Document>) {

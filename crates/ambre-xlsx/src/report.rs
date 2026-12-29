@@ -177,8 +177,7 @@ impl Report {
     }
 
     /// Count as dropped one `construct` that the read had carried so far.
-    #[cfg(feature = "codec")]
-    pub(crate) fn lose(&mut self, construct: XlsxConstruct) {
+    pub fn lose(&mut self, construct: XlsxConstruct) {
         let carried =
             |entry: &ReportEntry| entry.construct == construct && entry.outcome == Outcome::Carried;
         if let Some(entry) = self.entries.iter_mut().find(|entry| carried(entry)) {

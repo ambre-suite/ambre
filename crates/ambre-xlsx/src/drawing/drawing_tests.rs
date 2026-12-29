@@ -10,6 +10,7 @@ use crate::cellref::{CellRange, CellRef};
 use crate::floating::{Anchor, Corner, Floating, FloatingKind, Tie};
 use crate::model::{Cell, ColumnWidth, Content, RowHeight, Sheet, StyleId, Value, Workbook};
 use crate::opc::{self, Package, PackageWriter, PartName, RelKind, RelTarget};
+use crate::picture::Media;
 use crate::report::{Outcome, XlsxConstruct};
 use crate::{Imported, read, read_ods, write, write_ods};
 
@@ -59,6 +60,7 @@ fn workbook(sheets: Vec<Vec<Floating>>) -> Workbook {
     Workbook {
         sheets: sheets.collect(),
         styles: Vec::new(),
+        media: Media::new(),
     }
 }
 
@@ -177,7 +179,9 @@ fn the_charts_of_two_writers_read_alike() {
     let ranges = |book: &Imported| -> Vec<(ChartKind, Vec<Option<String>>)> {
         let sheet = book.workbook.sheets.first().expect("a sheet");
         let charts = sheet.floating.iter().map(|one| {
-            let FloatingKind::Chart(chart) = &one.kind;
+            let FloatingKind::Chart(chart) = &one.kind else {
+                panic!("a chart");
+            };
             let of = |series: &FileSeries| {
                 let range = series.values.range.as_ref();
                 range.map(|range| range.as_str().replace('$', ""))

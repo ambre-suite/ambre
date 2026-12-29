@@ -1,5 +1,5 @@
-//! The frames and the shapes a table holds. A chart is read, and the rest is
-//! counted and dropped.
+//! The frames and the shapes a table holds. A chart and a picture are read,
+//! and the rest is counted and dropped.
 
 use ambre_core::{Point, Px, Size};
 
@@ -28,50 +28,66 @@ pub(super) const SHAPES: &[&str] = &[
     "control",
 ];
 
-/// A chart the content names, whose document is a part of its own.
-pub(super) struct NamedChart {
+/// An object the content names, whose document or file is a part of its own.
+pub(super) struct NamedObject {
     pub(super) anchor: Anchor,
     /// Its place in the stack, the lowest first.
     pub(super) stacked: i64,
     pub(super) description: String,
+    pub(super) kind: NamedKind,
+}
+
+pub(super) enum NamedKind {
     /// The content of the chart document.
-    pub(super) part: PartName,
+    Chart(PartName),
+    /// The file of the picture.
+    Picture(PartName),
 }
 
 /// What `frame` holds. A frame in a cell stands `at` it, and one of the sheet
-/// itself at no cell. A picture and a text box are counted, and dropped.
+/// itself at no cell. A text box is counted, and dropped.
 pub(super) fn read_frame(
     frame: &Node,
     at: Option<CellRef>,
     report: &mut Report,
-) -> Option<NamedChart> {
+) -> Option<NamedObject> {
     let mut held = frame.children().iter();
-    let kind = held.find(|node| matches!(node.name(), "object" | "object-ole" | "image"));
-    let construct = match kind.map(Node::name) {
-        Some("object" | "object-ole") => XlsxConstruct::Chart,
-        Some(_) => XlsxConstruct::Picture,
-        None => XlsxConstruct::Shape,
+    // A chart may keep a picture of itself, after its document. A drawing may
+    // keep one Ambre does not store, before one it does.
+    let first = held.find(|node| matches!(node.name(), "object" | "object-ole" | "image"));
+    let (construct, kind) = match first.map(|node| (node.name(), node)) {
+        Some(("object", object)) => {
+            let folder = object.attr("href");
+            let part = folder.and_then(|folder| PartName::new(&format!("{folder}/content.xml")));
+            (XlsxConstruct::Chart, part.map(NamedKind::Chart))
+        }
+        Some(("object-ole", _)) => (XlsxConstruct::Chart, None),
+        Some((_, image)) => {
+            let stored = |node: &&Node| {
+                let file = node.attr("href").unwrap_or_default().to_lowercase();
+                node.name() == "image"
+                    && [".png", ".jpg", ".jpeg"].iter().any(|e| file.ends_with(e))
+            };
+            let image = frame.children().iter().find(stored).unwrap_or(image);
+            let part = image.attr("href").and_then(PartName::new);
+            (XlsxConstruct::Picture, part.map(NamedKind::Picture))
+        }
+        None => (XlsxConstruct::Shape, None),
     };
-    let chart = kind
-        .filter(|node| node.name() == "object")
-        .and_then(|object| object.attr("href"))
-        .and_then(|folder| PartName::new(&format!("{folder}/content.xml")))
-        .and_then(|part| {
-            let description = frame.child("desc").map(Node::text).unwrap_or_default();
-            Some(NamedChart {
-                anchor: anchor_of(frame, at)?,
-                stacked: frame
-                    .attr("z-index")
-                    .and_then(|z| z.parse().ok())
-                    .unwrap_or(0),
-                description: description.to_owned(),
-                part,
-            })
-        });
-    if chart.is_none() {
+    let object = kind.zip(anchor_of(frame, at)).map(|(kind, anchor)| {
+        let description = frame.child("desc").map(Node::text).unwrap_or_default();
+        let stacked = frame.attr("z-index").and_then(|z| z.parse().ok());
+        NamedObject {
+            anchor,
+            stacked: stacked.unwrap_or(0),
+            description: description.to_owned(),
+            kind,
+        }
+    });
+    if object.is_none() {
         report.record(construct, Outcome::Dropped);
     }
-    chart
+    object
 }
 
 /// How `frame` holds to the cells. One that names the cell of its end moves

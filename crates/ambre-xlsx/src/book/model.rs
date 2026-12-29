@@ -23,6 +23,8 @@ pub struct Book {
     /// Trame stores in a cell style register. A cell names one by its place,
     /// and the first entry is the default style.
     pub styles: Vec<Payload<StyleBytes>>,
+    /// The files of the pictures over the cells.
+    pub media: crate::picture::Media,
 }
 
 /// The role of a style as Trame stores it: the postcard bytes of a
@@ -57,8 +59,9 @@ pub struct BookSheet {
     pub validations: Vec<crate::rules::DataValidation>,
     /// The conditional formats, as the model holds them.
     pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
-    /// The charts over the cells, from the back to the front.
-    pub charts: Vec<super::BookChart>,
+    /// The charts and the pictures over the cells, from the back to the
+    /// front.
+    pub floating: Vec<super::BookObject>,
     /// The pivot tables over the cells.
     pub pivots: Vec<BookPivot>,
 }

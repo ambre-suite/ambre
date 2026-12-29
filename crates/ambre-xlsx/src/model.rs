@@ -25,6 +25,8 @@ pub struct Workbook {
     /// The distinct styles of the workbook. A cell names one by its place in
     /// this list, and the first entry is the default style.
     pub styles: Vec<CellStyle>,
+    /// The files of the pictures over the cells.
+    pub media: crate::picture::Media,
 }
 
 impl Workbook {
@@ -98,7 +100,7 @@ pub struct Sheet {
     pub validations: Vec<crate::rules::DataValidation>,
     /// The conditional formats, in the order the file holds them.
     pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
-    /// The charts over the cells, the one at the back first.
+    /// The charts and the pictures over the cells, the one at the back first.
     pub floating: Vec<crate::floating::Floating>,
     /// The pivot tables. The cells hold their figures too.
     pub pivots: Vec<crate::pivot::FilePivot>,

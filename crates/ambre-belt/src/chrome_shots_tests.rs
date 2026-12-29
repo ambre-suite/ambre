@@ -705,7 +705,11 @@ fn workbook() -> Vec<u8> {
             sheet
         })
         .collect();
-    let book = ambre_xlsx::Workbook { sheets, styles };
+    let book = ambre_xlsx::Workbook {
+        sheets,
+        styles,
+        media: ambre_xlsx::picture::Media::new(),
+    };
     ambre_xlsx::write(&book)
         .expect("the workbook writes")
         .bytes

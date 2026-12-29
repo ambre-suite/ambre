@@ -8,7 +8,7 @@
 // back onto the model. No plaintext file ever reaches the relay (`ZK-001`).
 
 use super::comments::{ImportedNote, sheet_notes};
-use super::floating::ImportedChart;
+use super::floating::{ImportedBody, ImportedObject, StoredFiles};
 use super::links::{ImportedLink, sheet_links};
 use super::pivot::ImportedPivot;
 use super::xlsx_cells::{ImportedCellKind, calls_builtins, classify};
@@ -24,14 +24,14 @@ use ambre_bus::interop::{
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Count, Payload};
-use ambre_xlsx::book::{Book, BookCell, StyleBytes};
+use ambre_xlsx::book::{Book, BookBody, BookCell, StyleBytes};
 use ambre_xlsx::formula::AmbreFormula;
 use ambre_xlsx::model as xl;
 use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
 
 /// How many units an import applies per call. A unit is one cell, merge,
-/// column width, row height, note, link, validation, conditional format or
-/// chart.
+/// column width, row height, note, link, validation, conditional format,
+/// chart or picture.
 pub enum XlsxUnits {}
 
 impl ambre_core::NarrowCount for XlsxUnits {
@@ -116,9 +116,9 @@ pub(super) struct XlsxJob {
     sheets: Vec<ImportSheet>,
     /// The sheet to show once the import ends: the first one shown.
     shown: Id<Sheet>,
-    /// The charts of each sheet. They land last: a chart follows the lines it
-    /// reads, on any sheet of the file.
-    charts: Vec<(Id<Sheet>, Vec<ImportedChart>)>,
+    /// The charts and the pictures of each sheet. They land last: a chart
+    /// follows the lines it reads, on any sheet of the file.
+    objects: Vec<(Id<Sheet>, Vec<ImportedObject>)>,
     /// The pivot tables of the file. They land once every cell stands, and
     /// before the charts, which may read them.
     pivots: Vec<ImportedPivot>,
@@ -250,10 +250,9 @@ pub(super) fn workbook_written(
 }
 
 impl TrameState {
-    /// Start applying the Excel workbook or the OpenDocument spreadsheet the
-    /// Office module read on the converter thread (`ARCH-123`). Every sheet
-    /// is listed now, and the cells land one slice per call (`TRAME-IO-013`).
-    /// The whole import is one undo step.
+    /// Take the Excel workbook or the OpenDocument spreadsheet the Office
+    /// module read on the converter thread (`ARCH-123`). Its pictures are
+    /// stored first, and [`open_import`](Self::open_import) then writes it.
     pub(super) fn import_xlsx(
         &mut self,
         answer: Result<ambre_convert::Converted, ambre_convert::ConvertError>,
@@ -290,6 +289,20 @@ impl TrameState {
                 InteropError::ParseFailed(ambre_core::FileRefusal::PastBound),
             );
         }
+        self.store_book(Box::new(workbook), codec_report, file, pace)
+    }
+
+    /// Start applying `workbook`, whose pictures are `stored`. Every sheet is
+    /// listed now, and the cells land one slice per call (`TRAME-IO-013`). The
+    /// whole import is one undo step.
+    pub(super) fn open_import(
+        &mut self,
+        workbook: &Book,
+        codec_report: &XlReport,
+        stored: &StoredFiles,
+        file: SheetFile,
+        pace: ImportPace,
+    ) -> TrameOutcome {
         // One sheet id per sheet, minted before anything is written, so a
         // spent counter refuses the import with the document untouched
         // (`TRAME-243`).
@@ -363,10 +376,10 @@ impl TrameState {
             Some(CellText::new(format!("={}", render::render(&canonical))))
         };
         let mut report = TrameReport::new(Direction::Import, file.format());
-        carry_report(&codec_report, &mut report, FormulaCounts::Recounted);
+        carry_report(codec_report, &mut report, FormulaCounts::Recounted);
         let (mut parsed, mut verbatim, mut refused) = (0usize, 0usize, 0usize);
         let mut sheets = Vec::with_capacity(ids.len());
-        let (mut charts, mut pivots) = (Vec::new(), Vec::new());
+        let (mut objects, mut pivots) = (Vec::new(), Vec::new());
         let mut shown = None;
         let styles = &workbook.styles;
         for (sheet, id) in workbook.sheets.iter().zip(ids) {
@@ -437,18 +450,29 @@ impl TrameState {
                 .map(|h| (Pos::<Row>::new(h.row.get()), h.height))
                 .collect();
             let of_sheet: Vec<_> = sheet
-                .charts
+                .floating
                 .iter()
-                .filter_map(|chart| {
-                    let name = SheetName::new(&chart.block.as_ref()?.sheet).ok()?;
-                    Some(ImportedChart {
-                        source: name_to_id(&name)?,
-                        chart: chart.clone(),
+                .filter_map(|object| {
+                    let body = match &object.body {
+                        BookBody::Chart(chart) => {
+                            let name = SheetName::new(&chart.block.as_ref()?.sheet).ok()?;
+                            ImportedBody::Chart(name_to_id(&name)?, chart.clone())
+                        }
+                        BookBody::Picture(slot) => {
+                            ImportedBody::Picture(stored.get(*slot)?.clone()?)
+                        }
+                    };
+                    Some(ImportedObject {
+                        corner: object.corner,
+                        size: object.size,
+                        tie: object.tie,
+                        description: object.description.clone(),
+                        body,
                     })
                 })
                 .collect();
             if !of_sheet.is_empty() {
-                charts.push((id.clone(), of_sheet));
+                objects.push((id.clone(), of_sheet));
             }
             let (validations, conditions) =
                 xlsx_rules::sheet_rules(sheet, &id, &name_to_id, &mut report);
@@ -482,7 +506,7 @@ impl TrameState {
         let total = sheets
             .iter()
             .map(ImportSheet::units)
-            .chain(charts.iter().map(|(_, charts)| Count::of(charts.len())))
+            .chain(objects.iter().map(|(_, held)| Count::of(held.len())))
             .chain([Count::of(pivots.len())])
             .fold(Count::<XlsxUnits>::ZERO, |a, b| a.plus(b));
         // A slice writes the last entry, so the first sheet of the file sits
@@ -493,7 +517,7 @@ impl TrameState {
         self.xlsx_job = Some(Box::new(XlsxJob {
             sheets,
             shown,
-            charts,
+            objects,
             pivots,
             report,
             done: Count::ZERO,
@@ -582,13 +606,13 @@ impl TrameState {
                     end = end_of(&job, from);
                     continue;
                 }
-                let Some((sheet, charts)) = job.charts.pop() else {
+                let Some((sheet, objects)) = job.objects.pop() else {
                     break;
                 };
-                job.done = job.done.plus(Count::of(charts.len()));
+                job.done = job.done.plus(Count::of(objects.len()));
                 self.active_sheet = sheet;
                 self.reseed_active_sheet();
-                self.land_charts(charts, &mut job.report);
+                self.land_objects(objects, &mut job.report);
                 continue;
             };
             if sheet.units() == Count::ZERO {

@@ -249,7 +249,11 @@ fn workbook() -> impl Strategy<Value = Workbook> {
                 }),
             )
         })
-        .prop_map(|(styles, sheets)| Workbook { sheets, styles })
+        .prop_map(|(styles, sheets)| Workbook {
+            sheets,
+            styles,
+            media: ambre_xlsx::picture::Media::new(),
+        })
 }
 
 /// The workbook a read gives back for `workbook`: a cell that holds no value

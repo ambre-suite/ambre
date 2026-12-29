@@ -38,6 +38,8 @@ impl LogicState {
                 Vec::new(),
             );
         }
+        // The pictures of the sheet come before its pages.
+        self.flush_trame_media(document_id);
     }
 
     /// Record the picture of one chart now, and leave its pixels to the

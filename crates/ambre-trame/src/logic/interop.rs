@@ -89,6 +89,7 @@ pub(super) enum FileJob {
     /// under `filename` (`ARCH-124`).
     WritePdf {
         filename: ambre_client_core::ExportFilename,
+        report: Box<TrameReport>,
     },
     /// The module reads the page a paste holds, whose picture stands at
     /// `place`.
@@ -262,7 +263,9 @@ impl TrameState {
                 filename,
                 report,
             } => super::xlsx::workbook_written(answer, file, filename, *report),
-            FileJob::WritePdf { filename } => super::print::pdf_written(answer, filename),
+            FileJob::WritePdf { filename, report } => {
+                super::print::pdf_written(answer, filename, *report)
+            }
             FileJob::WritePicture { to, filename } => {
                 super::floating::picture_written(answer, to, filename)
             }
@@ -271,7 +274,7 @@ impl TrameState {
 
     /// Work the pivot tables out over the sheet an import opened. The undo
     /// state stays the last event of an answer.
-    fn follow_import(&mut self, mut outcome: TrameOutcome) -> TrameOutcome {
+    pub(super) fn follow_import(&mut self, mut outcome: TrameOutcome) -> TrameOutcome {
         let undo = outcome
             .display
             .pop_if(|e| matches!(e, TrameEvent::UndoState { .. }));
@@ -293,27 +296,6 @@ impl TrameState {
             FileJob::ReadWorkbook(file),
         );
         TrameOutcome::display_only(Vec::new())
-    }
-
-    /// Owe the converter thread the write of the workbook in `file`. The
-    /// walk of the workbook runs now; a form that does not encode fails at
-    /// once.
-    fn ask_workbook_write(&mut self, file: super::xlsx::SheetFile) -> TrameOutcome {
-        match self.workbook_write_request(file) {
-            Ok((conversion, filename, report)) => {
-                self.file_jobs.ask(
-                    ambre_bus::next_request(),
-                    conversion,
-                    FileJob::WriteWorkbook {
-                        file,
-                        filename,
-                        report: Box::new(report),
-                    },
-                );
-                TrameOutcome::display_only(Vec::new())
-            }
-            Err(outcome) => outcome,
-        }
     }
 
     /// Owe the converter thread the write of `sheet_id`, or of `range` on
@@ -762,29 +744,6 @@ fn detect_csv_delimiter(data: &ambre_core::Payload<ambre_client_core::FileBytes>
         }
     }
     best.0
-}
-
-#[cfg(test)]
-impl TrameState {
-    /// [`Self::handle_conversion`], then the file conversions it owes the
-    /// converter thread, run in place through `converter` as the thread runs
-    /// them.
-    pub(crate) fn convert_in_place(
-        &mut self,
-        cmd: TrameCommand,
-        converter: &ambre_convert::Converter,
-    ) -> TrameOutcome {
-        let mut outcome = self.handle_conversion(cmd);
-        for (ticket, conversion) in self.take_file_requests() {
-            if let Some(next) = self.handle_file_converted(ticket, converter.convert(&conversion)) {
-                outcome.display.extend(next.display);
-                if next.update.is_some() {
-                    outcome.update = next.update;
-                }
-            }
-        }
-        outcome
-    }
 }
 
 #[cfg(test)]

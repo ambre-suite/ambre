@@ -11,7 +11,7 @@ mod carry;
 mod clip;
 /// What a user does to an object.
 mod commands;
-/// The charts of a file, both ways.
+/// The charts and the pictures of a file, both ways.
 mod files;
 /// The lines of a range as the series and the places of a chart.
 mod lines;
@@ -23,6 +23,8 @@ mod picture;
 mod place;
 /// The object as the document holds it, and its read.
 mod record;
+/// The files of the pictures of a whole workbook, in and out.
+mod transfer;
 /// The values a chart reads.
 mod values;
 /// What the view hears of the objects of the active sheet.
@@ -30,12 +32,17 @@ mod views;
 /// The writes of a record, uncommitted.
 mod write;
 
-pub(in crate::logic) use files::ImportedChart;
+pub(in crate::logic) use files::{ImportedBody, ImportedObject};
 pub(in crate::logic) use media::{NewPlace, PictureFlow};
 pub(in crate::logic) use picture::picture_written;
 #[cfg(test)]
 pub(in crate::logic) use record::{Body, Corner};
+pub(in crate::logic) use transfer::{Addresses, BookExport, Export, PrintedFiles, StoredFiles};
 pub(in crate::logic) use views::ToldFloating;
+
+/// The threads a test runs in place.
+#[cfg(test)]
+mod relay;
 
 /// The unit tests of the objects of a sheet.
 #[cfg(test)]

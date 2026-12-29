@@ -486,6 +486,8 @@ impl LogicState {
             outcome.ephemeral,
             Vec::new(),
         );
+        // A picture pasted, or those of an import, leave to be stored.
+        self.flush_trame_media(document_id);
     }
 
     /// Hand over the file the PDF module wrote for a deck's export, or why

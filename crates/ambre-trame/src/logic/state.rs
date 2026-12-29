@@ -210,6 +210,8 @@ pub struct TrameState {
     /// The PDF export between two slices, or `None` when none runs
     /// (`features/ambre-spec-trame-pdf-export.md section 3`).
     pub(super) print_job: Option<Box<print::PrintJob>>,
+    /// The PDF exports whose picture files came, in the order they came.
+    pub(super) prints: std::collections::VecDeque<(print::PrintAsk, floating::PrintedFiles)>,
     /// Whether a sweep of the hidden lines runs, one slice per pass
     /// (`TRAME-305`).
     pub(super) sweep: sweep::Sweeping,
@@ -487,6 +489,7 @@ impl TrameState {
             file_jobs: interop::FileJobs::default(),
             pictures: floating::PictureFlow::default(),
             print_job: None,
+            prints: std::collections::VecDeque::new(),
             sweep: sweep::Sweeping::Idle,
             sweep_record: HashMap::default(),
             live: HashSet::default(),

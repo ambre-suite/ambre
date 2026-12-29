@@ -18,19 +18,25 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use ambre_bus::interop::{
-    ConversionProgress, Direction, ExportedFile, FileFormat, InteropAnswer, InteropError, Steps,
+    ConversionProgress, Direction, ExportedFile, FileFormat, InteropAnswer, InteropError, Outcome,
+    Steps,
 };
 use ambre_canvas::{TextCache, Theme};
 use ambre_client_core::ExportFilename;
 use ambre_convert::{Conversion, ConvertError, Converted};
+use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Count, PrintUnit, Pt, Scale, StopCause, Surface, View};
 use ambre_draw::list::{ListRecorder, PrintDocument, PrintPage, RecorderTables};
 use ambre_draw::{Affine, DocumentWalk, DrawSurface, FontContext, Rect};
+use ambre_xlsx::report::XlsxConstruct;
 
+use super::floating::{Export, PrintedFiles};
 use super::print_objects::{ObjectPage, PrintedObjects};
 use super::*;
-use crate::message::{PageSetup, PdfExport, PrintFit, PrintRange, TitleRow, TrameReport};
+use crate::message::{
+    PageSetup, PdfExport, PrintFit, PrintRange, TitleRow, TrameConstruct, TrameReport,
+};
 use crate::render::{
     CellContent, SheetAxes, SheetCell, SheetCells, SheetView, SheetWalk, TextPass,
 };
@@ -357,6 +363,14 @@ pub(crate) fn paint_page<S: DrawSurface>(
     surface.pop_transform();
 }
 
+/// A PDF export the user asked for: its sheet and the cells it covers.
+#[derive(Clone)]
+pub(super) struct PrintAsk {
+    sheet: Id<Sheet>,
+    range: CellRect,
+    options: PdfExport,
+}
+
 /// A PDF export between two slices: the pages left to draw, the recorded
 /// file so far, and the caches the walk keeps between pages.
 pub(super) struct PrintJob {
@@ -379,8 +393,10 @@ pub(super) struct PrintJob {
     /// The pages recorded so far, and every face once.
     document: PrintDocument,
     tables: RecorderTables,
-    /// The charts over the cells, read once every row is measured.
+    /// The objects over the cells, read once every row is measured.
     objects: Option<PrintedObjects>,
+    /// The files of the pictures over the cells.
+    files: PrintedFiles,
     /// The shaped text of the cells, kept from page to page.
     text_cache: TextCache,
     /// The name the file is handed to the browser under.
@@ -400,12 +416,12 @@ impl TrameState {
     /// Whether a PDF export runs (`TRAME-IO-076`).
     #[must_use]
     pub fn is_printing(&self) -> bool {
-        self.print_job.is_some()
+        self.print_job.is_some() || !self.prints.is_empty()
     }
 
-    /// Start a PDF export of the active sheet under `options`.
-    /// [`print_slice`](Self::print_slice) measures its rows, cuts its pages and
-    /// draws them.
+    /// Start a PDF export of the active sheet under `options`. Its pictures are
+    /// fetched first. [`print_slice`](Self::print_slice) then measures its
+    /// rows, cuts its pages and draws them.
     ///
     /// # Errors
     ///
@@ -432,6 +448,24 @@ impl TrameState {
                 CellRect::spanning(top_left, bottom_right)
             }
         };
+        let ask = PrintAsk {
+            sheet: self.active_sheet.clone(),
+            range,
+            options,
+        };
+        let job = self.print_open(&ask, PrintedFiles::default())?;
+        let pictures = self.sheet_pictures();
+        if pictures.is_empty() {
+            self.print_job = Some(job);
+        } else {
+            self.fetch_files(pictures, Export::Print(ask));
+        }
+        Ok(())
+    }
+
+    /// The export `ask` names, before its first slice, on the active sheet.
+    fn print_open(&self, ask: &PrintAsk, files: PrintedFiles) -> Result<Box<PrintJob>, StopCause> {
+        let PrintAsk { range, options, .. } = *ask;
         let mut hidden_rows: Vec<Pos<Row>> = self.hidden_rows.iter().copied().collect();
         hidden_rows.sort_unstable();
         let axes = SheetAxes {
@@ -462,7 +496,7 @@ impl TrameState {
             "sheet",
             ambre_client_core::ExportExtension::Pdf,
         );
-        self.print_job = Some(Box::new(PrintJob {
+        Ok(Box::new(PrintJob {
             unmeasured: range.rows(),
             row_heights: self.row_heights.clone(),
             range,
@@ -477,12 +511,39 @@ impl TrameState {
             }),
             tables: RecorderTables::default(),
             objects: None,
+            files,
             text_cache: TextCache::new(),
             filename,
             printed: Count::ZERO,
             total: Count::ZERO,
-        }));
-        Ok(())
+        }))
+    }
+
+    /// Open the next export whose files came. The user may show another sheet
+    /// by now: this one is walked whole, and the view keeps its own.
+    fn print_next(&mut self, font_cx: &mut FontContext) -> Option<TrameOutcome> {
+        let (ask, files) = self.prints.pop_front()?;
+        let shown = (ask.sheet != self.active_sheet).then(|| self.active_sheet.clone());
+        if shown.is_some() {
+            if !self.all_sheet_ids().contains(&ask.sheet) {
+                return Some(print_failed(StopCause::NothingToConvert));
+            }
+            self.active_sheet = ask.sheet.clone();
+            self.reseed_active_sheet();
+        }
+        let mut outcome = None;
+        match self.print_open(&ask, files) {
+            Ok(job) => self.print_job = Some(job),
+            Err(cause) => outcome = Some(print_failed(cause)),
+        }
+        if let Some(shown) = shown {
+            if outcome.is_none() {
+                outcome = Some(self.walk_print(font_cx, PrintPace::Whole));
+            }
+            self.active_sheet = shown;
+            self.reseed_active_sheet();
+        }
+        outcome
     }
 
     /// Measure the next rows of `job`: as many as one pass shapes, and at most
@@ -532,11 +593,29 @@ impl TrameState {
         Some(CellRect::spanning(CellPos::ORIGIN, last))
     }
 
+    /// Take `pace` of the exports that are ready: one page of the running one,
+    /// or every page of each.
+    pub fn print_slice(&mut self, font_cx: &mut FontContext, pace: PrintPace) -> TrameOutcome {
+        let mut display = Vec::new();
+        while self.is_printing() {
+            let outcome = match self.print_job {
+                Some(_) => Some(self.walk_print(font_cx, pace)),
+                None => self.print_next(font_cx),
+            };
+            let walked = outcome.is_some();
+            display.extend(outcome.into_iter().flat_map(|outcome| outcome.display));
+            if walked && pace == PrintPace::Slice {
+                break;
+            }
+        }
+        TrameOutcome::display_only(display)
+    }
+
     /// Walk `pace` of the running export: one page, or every page left. The
     /// slice that draws the last page owes the converter thread the write of
     /// the recorded file, and answers nothing yet (`ARCH-124`). A slice short
     /// of the end answers its progress. No slice answers a delta (`PDF-002`).
-    pub fn print_slice(&mut self, font_cx: &mut FontContext, pace: PrintPace) -> TrameOutcome {
+    fn walk_print(&mut self, font_cx: &mut FontContext, pace: PrintPace) -> TrameOutcome {
         let Some(mut job) = self.print_job.take() else {
             return TrameOutcome::display_only(Vec::new());
         };
@@ -590,11 +669,12 @@ impl TrameState {
                 },
                 zoom: job.zoom,
                 setup: job.setup,
-                border: palette.sheet_border,
+                palette,
             };
-            let objects = job
-                .objects
-                .get_or_insert_with(|| PrintedObjects::new(self.floating_views()));
+            let files = &mut job.files;
+            let objects = job.objects.get_or_insert_with(|| {
+                PrintedObjects::new(self.floating_views(), std::mem::take(files))
+            });
             objects.paint(&mut recorder, &page, font_cx);
             recorder.finish();
             job.printed = job.printed.incremented();
@@ -610,14 +690,26 @@ impl TrameState {
             ))]);
         }
         let PrintJob {
-            document, filename, ..
+            document,
+            filename,
+            objects,
+            ..
         } = *job;
+        let mut report = TrameReport::new(Direction::Export, FileFormat::Pdf);
+        report.record_count(
+            TrameConstruct::Excel(XlsxConstruct::Picture),
+            Outcome::Dropped,
+            objects.map_or(Count::ZERO, |objects| objects.missing()),
+        );
         self.file_jobs.ask(
             ambre_bus::next_request(),
             Conversion::WritePdf {
                 document: Box::new(document),
             },
-            super::interop::FileJob::WritePdf { filename },
+            super::interop::FileJob::WritePdf {
+                filename,
+                report: Box::new(report),
+            },
         );
         TrameOutcome::display_only(Vec::new())
     }
@@ -628,10 +720,7 @@ impl TrameState {
         if self.print_job.take().is_none() {
             return TrameOutcome::display_only(Vec::new());
         }
-        TrameOutcome::display_only(vec![TrameEvent::Interop(InteropAnswer::failed(
-            Direction::Export,
-            InteropError::Stopped(cause),
-        ))])
+        print_failed(cause)
     }
 
     /// The display cells page `cut` draws: its band, its title row, and the
@@ -673,12 +762,17 @@ impl TrameState {
     }
 }
 
-// The converter engine, the extractor and proptest are host dev-dependencies.
+/// The answer of an export stopped by `cause`.
+fn print_failed(cause: StopCause) -> TrameOutcome {
+    super::xlsx::failed(Direction::Export, InteropError::Stopped(cause))
+}
+
 /// The file the PDF module wrote for a sheet's export, handed over under
 /// `filename`, or why there is none (`PDF-003`, `ARCH-124`).
 pub(super) fn pdf_written(
     answer: Result<Converted, ConvertError>,
     filename: ExportFilename,
+    report: TrameReport,
 ) -> TrameOutcome {
     let answer = match answer {
         Ok(Converted::File(data)) => InteropAnswer::ExportReady {
@@ -687,9 +781,9 @@ pub(super) fn pdf_written(
                 media_type: ambre_core::MediaType::from("application/pdf"),
                 data,
             },
-            // The page holds what the screen's walk draws, so the file
-            // loses nothing the grid shows.
-            report: TrameReport::new(Direction::Export, FileFormat::Pdf),
+            // The page holds what the screen's walk draws, so the file loses a
+            // picture whose file did not come, and nothing else.
+            report,
         },
         Ok(_) => InteropAnswer::failed(
             Direction::Export,

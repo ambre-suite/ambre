@@ -50,6 +50,7 @@ impl LogicState {
             self.answer_deck_fetch(document_id, id, data);
             return;
         }
+        self.settle_before_media(document_id, id);
         let Some(doc) = self.docs.get_mut(&document_id) else {
             tracing::warn!("Logic: routed RestEvent for closed doc {document_id}, dropping");
             return;
@@ -98,6 +99,7 @@ impl LogicState {
             self.answer_deck_fetch(document_id, id, None);
             return;
         }
+        self.settle_before_media(document_id, id);
         let Some(doc) = self.docs.get_mut(&document_id) else {
             tracing::warn!("Logic: routed ApiError for closed doc {document_id}, dropping");
             return;

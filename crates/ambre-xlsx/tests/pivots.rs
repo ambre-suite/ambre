@@ -103,6 +103,7 @@ fn sample() -> Workbook {
     Workbook {
         sheets,
         styles: vec![CellStyle::default()],
+        media: ambre_xlsx::picture::Media::new(),
     }
 }
 

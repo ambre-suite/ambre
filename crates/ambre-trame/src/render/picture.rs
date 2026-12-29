@@ -14,6 +14,18 @@ pub struct PictureInks {
     pub error: Color,
 }
 
+impl PictureInks {
+    /// The colours `palette` gives it.
+    #[must_use]
+    pub const fn of(palette: &ambre_canvas::Palette) -> Self {
+        Self {
+            text: palette.cell_text,
+            rule: palette.sheet_border,
+            error: palette.cell_error,
+        }
+    }
+}
+
 /// Draw the picture at `address` in the box `at`. One whose file is not here
 /// yet draws a grey box, and one that failed a crossed one.
 pub fn draw_picture_on<S: DrawSurface + ?Sized>(

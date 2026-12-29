@@ -61,6 +61,7 @@ fn notes_round_trip_through_the_package() {
     let workbook = Workbook {
         sheets: vec![first.clone(), empty, third.clone()],
         styles: vec![crate::model::CellStyle::default()],
+        media: crate::picture::Media::new(),
     };
     let written = crate::write(&workbook).expect("the workbook writes");
     let read = crate::read(&written.bytes).expect("the workbook reads");

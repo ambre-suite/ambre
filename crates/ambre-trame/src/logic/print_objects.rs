@@ -1,20 +1,34 @@
-//! The charts of a printed sheet (`CHART-025`). Each stands over the cells it
-//! covers, so a chart across a page edge is cut there as the cells are.
+//! The charts and the pictures of a printed sheet (`CHART-025`). Each stands
+//! over the cells it covers, so one across a page edge is cut there as the
+//! cells are.
 
+use ambre_bus::interop::Occurrences;
 use ambre_chart::{ChartInks, Laid, Shaper};
 use ambre_core::index::Span;
-use ambre_core::{PrintUnit, Pt, Scale, Size, Surface, View};
-use ambre_draw::{Affine, Color, DrawSurface, FontContext, LayoutContext, ParleyBrush, Rect};
+use ambre_core::{Count, PrintUnit, Pt, Scale, Size, Surface, View};
+use ambre_draw::{Affine, DrawSurface, FontContext, LayoutContext, ParleyBrush, Rect};
 
+use super::floating::PrintedFiles;
 use super::print::{PageCut, PrintArea};
 use super::*;
-use crate::message::{FloatingView, PageSetup};
-use crate::render::{SheetAxes, draw_chart_on, lay_object, object_rect};
+use crate::message::{FloatingBody, FloatingView, MediaFailure, PageSetup, PictureShown};
+use crate::render::{
+    PictureInks, SheetAxes, draw_chart_on, draw_picture_on, lay_object, object_rect,
+};
+
+/// What a page draws of one object.
+enum Drawn {
+    Chart(Laid),
+    Picture(PictureShown),
+}
 
 /// The objects of the sheet, from the back to the front, each with the
 /// drawing a page first needed.
 pub(super) struct PrintedObjects {
-    held: Vec<(FloatingView, Option<Laid>)>,
+    held: Vec<(FloatingView, Option<Drawn>)>,
+    files: PrintedFiles,
+    /// The pictures a page drew without their file.
+    missing: Count<Occurrences>,
     layout_cx: LayoutContext<ParleyBrush>,
 }
 
@@ -26,16 +40,23 @@ pub(super) struct ObjectPage<'a> {
     pub(super) axes: SheetAxes<'a>,
     pub(super) zoom: Scale<Doc, View>,
     pub(super) setup: PageSetup,
-    /// The colour of the edge of a chart.
-    pub(super) border: Color,
+    /// The colours of the page.
+    pub(super) palette: &'a ambre_canvas::Palette,
 }
 
 impl PrintedObjects {
-    pub(super) fn new(views: Vec<FloatingView>) -> Self {
+    pub(super) fn new(views: Vec<FloatingView>, files: PrintedFiles) -> Self {
         Self {
             held: views.into_iter().map(|view| (view, None)).collect(),
+            files,
+            missing: Count::ZERO,
             layout_cx: LayoutContext::new(),
         }
+    }
+
+    /// How many pictures the pages show with no file.
+    pub(super) const fn missing(&self) -> Count<Occurrences> {
+        self.missing
     }
 
     /// Draw the objects `page` shows over its cells, below its title row. A
@@ -76,24 +97,42 @@ impl PrintedObjects {
                 * Affine::translate((-region.x0, -region.y0)),
         );
         surface.push_clip(region);
-        for (view, laid) in &mut self.held {
+        for (view, drawn) in &mut self.held {
             let at = object_rect(axes, &view.place);
             if at.intersect(region).is_zero_area() {
                 continue;
             }
-            let laid = laid.get_or_insert_with(|| {
+            let drawn = drawn.get_or_insert_with(|| {
+                if let FloatingBody::Picture(address) = &view.body {
+                    let file = address.as_ref().and_then(|at| self.files.get(at));
+                    if file.is_none() {
+                        self.missing = self.missing.incremented();
+                    }
+                    let gone = PictureShown::Failed(MediaFailure::Unavailable);
+                    return Drawn::Picture(file.cloned().unwrap_or(gone));
+                }
                 let side = |side: f64| Px::<Surface>::new(side);
                 let mut shaper = Shaper {
                     font_cx: &mut *font_cx,
                     layout_cx: &mut self.layout_cx,
                 };
-                lay_object(
+                Drawn::Chart(lay_object(
                     &view.body,
                     Size::new(side(at.width()), side(at.height())),
                     &mut shaper,
-                )
+                ))
             });
-            draw_chart_on(surface, laid, at, &ChartInks::LIGHT, page.border);
+            match (drawn, &view.body) {
+                (Drawn::Picture(shown), FloatingBody::Picture(address)) => {
+                    let inks = PictureInks::of(page.palette);
+                    draw_picture_on(surface, address.as_ref(), shown, at, inks);
+                }
+                (Drawn::Chart(laid), _) => {
+                    let border = page.palette.sheet_border;
+                    draw_chart_on(surface, laid, at, &ChartInks::LIGHT, border);
+                }
+                (Drawn::Picture(_), _) => {}
+            }
         }
         surface.pop_clip();
         surface.pop_transform();

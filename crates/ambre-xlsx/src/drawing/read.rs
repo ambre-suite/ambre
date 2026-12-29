@@ -1,4 +1,4 @@
-//! The charts of a drawing, read into the model.
+//! The charts and the pictures of a drawing, read into the model.
 
 use std::collections::HashSet;
 
@@ -13,17 +13,20 @@ use crate::cellref::CellRef;
 use crate::chart_report::kept;
 use crate::floating::{Anchor, Corner, Floating, FloatingKind, Tie};
 use crate::opc::{Package, PartName, RelTarget, Relationship};
+use crate::picture::CitedMedia;
 use crate::read::{is_kind, malformed, part};
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::styles::Palette;
 use crate::xml::XmlError;
 
-/// Read the charts of the drawing `name` into `out`, the one at the back
-/// first. The pictures and the shapes are reported, and dropped.
+/// Read the charts and the pictures of the drawing `name` into `out`, the one
+/// at the back first. A picture cites its file in `media`, which is read
+/// later. The shapes are reported, and dropped.
 pub(crate) fn read(
     package: &mut Package<'_>,
     name: &PartName,
     palette: &Palette,
+    media: &mut CitedMedia,
     out: &mut Vec<Floating>,
     report: &mut Report,
 ) -> Result<(), XlsxError> {
@@ -35,6 +38,7 @@ pub(crate) fn read(
         package,
         rels,
         palette,
+        media,
         met: HashSet::new(),
         report,
     };
@@ -80,6 +84,7 @@ struct Reader<'r, 'p, 'b> {
     package: &'r mut Package<'b>,
     rels: Vec<Relationship>,
     palette: &'p Palette,
+    media: &'r mut CitedMedia,
     /// The chart parts read so far. A part cited twice is read once, so that
     /// a small drawing cannot ask for one large part many times.
     met: HashSet<PartName>,
@@ -99,13 +104,48 @@ impl Reader<'_, '_, '_> {
                     out.push(floating);
                 }
             }
-            "pic" => self.report.record(XlsxConstruct::Picture, Outcome::Dropped),
+            "pic" => match self.picture(anchor, item) {
+                Some(floating) => out.push(floating),
+                None => self.report.record(XlsxConstruct::Picture, Outcome::Dropped),
+            },
             "sp" | "cxnSp" | "grpSp" => {
                 self.report.record(XlsxConstruct::Shape, Outcome::Dropped);
             }
             _ => {}
         }
         Ok(())
+    }
+
+    /// The picture `item` shows. `None` for one whose file is outside of the
+    /// workbook. A crop or a turn is not read: the picture shows whole and
+    /// upright, and the report says so.
+    fn picture(&mut self, anchor: &Element, item: &Element) -> Option<Floating> {
+        let fill = item.child(Ns::Xdr, "blipFill")?;
+        let id = fill.child(Ns::A, "blip")?.attr_in(Ns::R, "embed")?;
+        let rel = self.rels.iter().find(|rel| rel.id.as_str() == id)?;
+        let RelTarget::Part(part) = &rel.target else {
+            return None;
+        };
+        let anchor = anchor_of(anchor)?;
+        let cropped = fill.child(Ns::A, "srcRect").is_some_and(|crop| {
+            let mut sides = ["l", "t", "r", "b"].iter();
+            sides.any(|side| crop.attr(side).is_some_and(|by| by != "0"))
+        });
+        let turned = item
+            .child(Ns::Xdr, "spPr")
+            .and_then(|properties| properties.child(Ns::A, "xfrm"))
+            .is_some_and(|form| form.attr("rot").is_some_and(|by| by != "0"));
+        let outcome = if cropped || turned {
+            Outcome::Approximated
+        } else {
+            Outcome::Carried
+        };
+        self.report.record(XlsxConstruct::Picture, outcome);
+        Some(Floating {
+            anchor,
+            description: description_of(item, "nvPicPr"),
+            kind: FloatingKind::Picture(self.media.slot(part.clone())),
+        })
     }
 
     /// The chart `frame` shows. `None` is a chart that does not come in, and
@@ -143,17 +183,19 @@ impl Reader<'_, '_, '_> {
         let Some(chart) = kept(reading, self.report) else {
             return Ok(None);
         };
-        let description = frame
-            .path(Ns::Xdr, &["nvGraphicFramePr", "cNvPr"])
-            .and_then(|properties| properties.attr("descr"))
-            .unwrap_or_default()
-            .to_owned();
         Ok(Some(Floating {
             anchor,
-            description,
+            description: description_of(frame, "nvGraphicFramePr"),
             kind: FloatingKind::Chart(chart),
         }))
     }
+}
+
+/// What a reader hears in place of `object`, whose properties are in `under`.
+fn description_of(object: &Element, under: &str) -> String {
+    let properties = object.path(Ns::Xdr, &[under, "cNvPr"]);
+    let text = properties.and_then(|properties| properties.attr("descr"));
+    text.unwrap_or_default().to_owned()
 }
 
 /// How the object of `anchor` holds to its cells.

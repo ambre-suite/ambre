@@ -319,6 +319,7 @@ fn links_round_trip_through_the_package() {
     let workbook = crate::model::Workbook {
         sheets: vec![first.clone(), second],
         styles: vec![CellStyle::default()],
+        media: crate::picture::Media::new(),
     };
     let written = crate::write(&workbook).expect("the workbook writes");
     assert_eq!(
