@@ -16,10 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::Bounded;
 use ambre_core::index::Pos;
-use ambre_core::{
-    Alpha, Authored, FontFamily, Instant, Ordinal, Slant, Strikethrough, ThreadState, Underline,
-    Validated,
-};
+use ambre_core::{Alpha, Authored, FontFamily, Instant, Ordinal, ThreadState, Validated};
 use ambre_docx::WordConstruct;
 use ambre_docx::model::WordDate;
 use ambre_docx::model::{
@@ -585,21 +582,9 @@ impl Reader<'_> {
         let format = &run.format;
         let mut out = IrRun {
             bold: format.bold,
-            italic: if format.italic == Slant::Italic {
-                Slant::Italic
-            } else {
-                Slant::Upright
-            },
-            underline: if format.underline == Underline::Underlined {
-                Underline::Underlined
-            } else {
-                Underline::Plain
-            },
-            strikethrough: if format.strike == Strikethrough::Struck {
-                Strikethrough::Struck
-            } else {
-                Strikethrough::Plain
-            },
+            italic: format.italic,
+            underline: format.underline,
+            strikethrough: format.strike,
             casing: format.casing,
             superscript: if format.position == VerticalPosition::Superscript {
                 Superscript::Raised

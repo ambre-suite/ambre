@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8112 rows: 7686 shipped, of which 19 loose. 426 unbuilt.**
+**8113 rows: 7687 shipped, of which 19 loose. 426 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2835 | 984 | 1299 | 1749 | 800 | 7667 |
+| `verified` | 2835 | 984 | 1299 | 1750 | 800 | 7668 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 193 | 39 | 29 | 15 | 150 | 426 |
@@ -177,7 +177,7 @@
 | `ambre-spec-prose-slash-command.md` | 21 | 19 | 19 |  | 2 |
 | `ambre-spec-prose-special-characters.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-prose-spell-check.md` | 30 | 30 | 30 |  |  |
-| `ambre-spec-prose-style-management.md` | 84 | 84 | 84 |  |  |
+| `ambre-spec-prose-style-management.md` | 85 | 85 | 85 |  |  |
 | `ambre-spec-prose-table-configuration.md` | 86 | 86 | 86 |  |  |
 | `ambre-spec-prose-table-of-contents.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-prose-tables.md` | 66 | 66 | 66 |  |  |
@@ -320,7 +320,7 @@
 | `ambre-spec-prose-slash-command.md` | PROSE-UI-058..062,087..095,174..175,193..196,499 |
 | `ambre-spec-prose-special-characters.md` | PROSE-FEAT-533..536; PROSE-UI-707..708,731..736 |
 | `ambre-spec-prose-spell-check.md` | PROSE-FEAT-019,041..043,102..112,333..335,392..393; PROSE-UI-247..248,464..471 |
-| `ambre-spec-prose-style-management.md` | PROSE-STYLE-001..084 |
+| `ambre-spec-prose-style-management.md` | PROSE-STYLE-001..085 |
 | `ambre-spec-prose-table-configuration.md` | PROSE-FEAT-394..446,489..490; PROSE-IO-179..186; PROSE-UI-472..489,500..501,691,710,746 |
 | `ambre-spec-prose-table-of-contents.md` | PROSE-FEAT-003,060..062,113..118,291..292,447,501; PROSE-UI-082..083,365,582,638..641,680 |
 | `ambre-spec-prose-tables.md` | PROSE-009,040,156,159; PROSE-FEAT-017,044..051,227..256,293..294,369,493,507; PROSE-UI-147,179..181,411,567..569,572,580,597,669..675 |

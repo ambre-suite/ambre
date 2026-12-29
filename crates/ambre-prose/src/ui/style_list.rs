@@ -304,26 +304,25 @@ pub fn style_edit_of(value: crate::ui::panel::TextValue) -> Option<crate::messag
 
 /// The edit an on-or-off mark control makes in the edit view. A mark the
 /// style shows on goes back to the parent, and any other is set. Bold off is
-/// set too, since a parent or a heading may give the bold (`PROSE-FEAT-544`).
+/// set too, since a parent or a heading may give the bold. So are italic,
+/// underline and strike-through off (`PROSE-FEAT-544`).
 #[must_use]
 pub fn mark_toggle_of(
     root: crate::logic::document::mark::MarkRoot,
     shown: crate::message::TriState,
 ) -> crate::message::StyleEdit {
-    use crate::logic::document::mark::MarkRoot;
-    if shown == crate::message::TriState::On && root == MarkRoot::Bold {
-        crate::message::StyleEdit::SetMark {
-            key: MarkRoot::Regular.key(),
-            value: None,
-        }
-    } else if shown == crate::message::TriState::On {
-        crate::message::StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(root.key())])
-    } else {
-        crate::message::StyleEdit::SetMark {
-            key: root.key(),
-            value: None,
-        }
+    use crate::message::StyleEdit;
+    let set = |root: crate::logic::document::mark::MarkRoot| StyleEdit::SetMark {
+        key: root.key(),
+        value: None,
+    };
+    if shown != crate::message::TriState::On {
+        return set(root);
     }
+    root.off().map_or_else(
+        || StyleEdit::Reset(vec![crate::message::SourceProperty::Mark(root.key())]),
+        set,
+    )
 }
 
 /// The kind a new style takes first: a character style for a range inside

@@ -13,7 +13,6 @@ mod support;
 
 use std::fmt::Write as _;
 
-use ambre_core::Flag as _;
 use ambre_core::Payload;
 use ambre_docx::model::{
     Block, CommentState, Inline, LinkTarget, ListKind, NoteKind, NumberFormat, Paragraph,
@@ -237,9 +236,9 @@ fn dump_run(out: &mut String, run: &Run) {
     let mut marks = String::new();
     for (on, mark) in [
         (format.bold == Some(ambre_core::Weight::Bold), 'b'),
-        (format.italic.as_bool(), 'i'),
-        (format.underline.as_bool(), 'u'),
-        (format.strike.as_bool(), 's'),
+        (format.italic.is_some_and(ambre_core::Flag::as_bool), 'i'),
+        (format.underline.is_some_and(ambre_core::Flag::as_bool), 'u'),
+        (format.strike.is_some_and(ambre_core::Flag::as_bool), 's'),
         (format.position == VerticalPosition::Superscript, '^'),
         (format.position == VerticalPosition::Subscript, '_'),
     ] {
@@ -487,7 +486,12 @@ fn a_libreoffice_file_reads_every_construct_it_states() {
         matches!(&link.target, LinkTarget::External(url) if url.as_str() == "https://example.org/page")
     );
     // The link style draws the link and stays off its runs.
-    assert!(!link.runs[0].format.underline.as_bool());
+    assert!(
+        !link.runs[0]
+            .format
+            .underline
+            .is_some_and(ambre_core::Flag::as_bool)
+    );
     let [comment] = document.comments.as_slice() else {
         panic!("one comment");
     };
@@ -636,13 +640,15 @@ fn word_formatting_headings_tables_and_pictures_read() {
         .collect();
     assert!(
         all.iter()
-            .any(|r| r.text == "italics" && r.format.italic.as_bool())
+            .any(|r| r.text == "italics" && r.format.italic.is_some_and(ambre_core::Flag::as_bool))
     );
+    assert!(all.iter().any(
+        |r| r.text == "strikethrough" && r.format.strike.is_some_and(ambre_core::Flag::as_bool)
+    ));
     assert!(
         all.iter()
-            .any(|r| r.text == "strikethrough" && r.format.strike.as_bool())
+            .any(|r| r.format.underline.is_some_and(ambre_core::Flag::as_bool))
     );
-    assert!(all.iter().any(|r| r.format.underline.as_bool()));
     assert!(
         all.iter()
             .any(|r| r.format.position == VerticalPosition::Superscript)

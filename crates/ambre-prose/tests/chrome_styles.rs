@@ -322,6 +322,38 @@ async fn an_edited_built_in_offers_reset_where_a_style_offers_delete() {
     root.remove();
 }
 
+/// `PROSE-STYLE-085`: Based on reads None for a style with no parent, and the
+/// name of the parent of any other.
+#[wasm_bindgen_test]
+async fn a_style_with_no_parent_is_based_on_none() {
+    use ambre_prose::message::{ActiveMarks, StyleShown};
+    let heading = StyleId::new("heading-1".to_owned());
+    let signals = signals_over(TextSelected::Held);
+    let root = mount_panel(signals);
+    signals.style_panel.set(StylePanel::Edit(heading.clone()));
+    for (parent, expected) in [
+        (None, "None"),
+        (Some(StyleId::new("body".to_owned())), "Body"),
+    ] {
+        signals.style_values.set(Some(StyleShown {
+            style: heading.clone(),
+            kind: StyleKind::Paragraph,
+            parent,
+            next: None,
+            stored: None,
+            marks: ActiveMarks::default(),
+            sources: Vec::new(),
+        }));
+        leptos::task::tick().await;
+        let field = root
+            .query_selector("button[aria-label='Based on']")
+            .unwrap()
+            .and_then(|field| field.text_content());
+        assert_eq!(field.as_deref(), Some(expected));
+    }
+    root.remove();
+}
+
 /// `PROSE-STYLE-059`: Update to match reads disabled while the first block
 /// of the selection sets nothing over its style.
 #[wasm_bindgen_test]

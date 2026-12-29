@@ -60,14 +60,15 @@ fn color() -> impl Strategy<Value = Option<Rgb>> {
 fn format() -> impl Strategy<Value = RunFormat> {
     (
         (
-            // Bold, regular over a bold style, or nothing said.
+            // Bold, regular over a bold style, or nothing said. The slant and
+            // the two lines read alike.
             option::of(prop::sample::select(vec![
                 ambre_core::Weight::Bold,
                 ambre_core::Weight::Regular,
             ])),
-            any::<bool>(),
-            any::<bool>(),
-            any::<bool>(),
+            option::of(any::<bool>()),
+            option::of(any::<bool>()),
+            option::of(any::<bool>()),
             any::<bool>(),
         ),
         prop::sample::select(vec![
@@ -87,9 +88,9 @@ fn format() -> impl Strategy<Value = RunFormat> {
         .prop_map(
             |((b, i, u, s, c), position, size, color, fill, font)| RunFormat {
                 bold: b,
-                italic: ambre_core::Slant::from_bool(i),
-                underline: ambre_core::Underline::from_bool(u),
-                strike: ambre_core::Strikethrough::from_bool(s),
+                italic: i.map(ambre_core::Slant::from_bool),
+                underline: u.map(ambre_core::Underline::from_bool),
+                strike: s.map(ambre_core::Strikethrough::from_bool),
                 casing: ambre_core::Casing::from_bool(c),
                 position,
                 size,
@@ -673,7 +674,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
     let fancy_char = WordStyle {
         linked: Some("Fancy".to_owned()),
         run: RunFormat {
-            italic: ambre_core::Slant::Italic,
+            italic: Some(ambre_core::Slant::Italic),
             color: Some(Rgb::from_bits(0x00_80_40)),
             ..RunFormat::default()
         },
@@ -737,7 +738,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
                     Inline::Run(Run {
                         style: named("FancyChar"),
                         format: RunFormat {
-                            italic: ambre_core::Slant::Italic,
+                            italic: Some(ambre_core::Slant::Italic),
                             color: Some(Rgb::from_bits(0x00_80_40)),
                             ..RunFormat::default()
                         },

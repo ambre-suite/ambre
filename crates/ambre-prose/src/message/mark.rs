@@ -26,6 +26,13 @@ ambre_core::crdt_names! {
         Italic = "i",
         Underline = "u",
         Strike = "s",
+        /// Upright over an italic style, no underline and no strike-through
+        /// over a style that draws one: `rg` for the other three marks
+        /// (`PROSE-FEAT-544`). The mark that turns one on wins, on the same
+        /// text.
+        Upright = "ni",
+        NoUnderline = "nu",
+        NoStrike = "ns",
         /// Capitals drawn over the text as typed: the characters stay as
         /// typed (`PROSE-IO-164`).
         Caps = "cp",
@@ -76,6 +83,41 @@ impl MarkRoot {
         Self::parse(key.as_str())
     }
 
+    /// The mark that turns off what this one turns on. `None` for a mark a
+    /// text cannot turn off against its style.
+    #[must_use]
+    pub const fn off(self) -> Option<Self> {
+        match self {
+            Self::Bold => Some(Self::Regular),
+            Self::Italic => Some(Self::Upright),
+            Self::Underline => Some(Self::NoUnderline),
+            Self::Strike => Some(Self::NoStrike),
+            _ => None,
+        }
+    }
+
+    /// The mark this one turns off, the other way round from [`Self::off`].
+    #[must_use]
+    pub const fn turns_off(self) -> Option<Self> {
+        match self {
+            Self::Regular => Some(Self::Bold),
+            Self::Upright => Some(Self::Italic),
+            Self::NoUnderline => Some(Self::Underline),
+            Self::NoStrike => Some(Self::Strike),
+            _ => None,
+        }
+    }
+
+    /// The other mark of the property this one names, on or off
+    /// (`PROSE-FEAT-544`).
+    #[must_use]
+    pub const fn opposite(self) -> Option<Self> {
+        match self.off() {
+            Some(off) => Some(off),
+            None => self.turns_off(),
+        }
+    }
+
     /// The key that is this root alone.
     #[must_use]
     pub fn key(self) -> MarkKey {
@@ -101,12 +143,15 @@ pub fn canonical_number(size: FontSize) -> String {
 
 /// The keys whose presence alone is the formatting, and which therefore take
 /// no value (`ambre-spec-prose-schema.md section 3`).
-const FLAG_KEYS: [MarkRoot; 9] = [
+const FLAG_KEYS: [MarkRoot; 12] = [
     MarkRoot::Bold,
     MarkRoot::Regular,
     MarkRoot::Italic,
     MarkRoot::Underline,
     MarkRoot::Strike,
+    MarkRoot::Upright,
+    MarkRoot::NoUnderline,
+    MarkRoot::NoStrike,
     MarkRoot::Caps,
     MarkRoot::Superscript,
     MarkRoot::Subscript,

@@ -1,8 +1,8 @@
 //! What a run of text shows: its marks, over those of its styles, over what
 //! its block gives (`features/ambre-spec-prose-toolbar.md section 3`).
 //!
-//! The panel reads it, and a press on Bold writes against it. Over a style
-//! that gives the bold, the regular weight is a mark of its own.
+//! The panel reads it, and a press on Bold, Italic, Underline or Strike writes
+//! against it. Over a style that gives one of them, off is a mark of its own.
 
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Span;
@@ -20,13 +20,14 @@ use super::ProseState;
 
 /// `marks` with each value the block or the document gives named as a mark:
 /// the size, the font, the weight and the slant (`PROSE-UI-747`).
-fn completed(
+pub(super) fn completed(
     mut marks: StyleMarks,
     context: BlockContext,
     built_in: Option<BuiltInStyle>,
     defaults: &DocDefaults,
 ) -> StyleMarks {
     let shown = resolve(&marks, context, defaults);
+    let slant = slant_of(&marks, built_in);
     let mut put = |root: MarkRoot, value: String| {
         marks.insert(root.key(), Opaque::new(value));
     };
@@ -37,11 +38,19 @@ fn completed(
     if shown.bold == Weight::Bold {
         put(MarkRoot::Bold, String::new());
     }
-    // The quote is italic by its built-in, not by a mark (`PROSE-UI-263`).
-    if shown.italic == Slant::Italic || built_in == Some(BuiltInStyle::Quote) {
+    if slant == Slant::Italic {
         put(MarkRoot::Italic, String::new());
     }
     marks
+}
+
+/// The slant a text of `marks` draws in. The quote is italic by its built-in,
+/// not by a mark (`PROSE-UI-263`), so a mark turns it off
+/// (`PROSE-FEAT-544`).
+pub(super) fn slant_of(marks: &StyleMarks, built_in: Option<BuiltInStyle>) -> Slant {
+    let has = |root: MarkRoot| marks.contains_key(root.as_str());
+    let given = built_in == Some(BuiltInStyle::Quote) && !has(MarkRoot::Upright);
+    Slant::from_bool(has(MarkRoot::Italic) || given)
 }
 
 /// What a text of style `style` shows, for the edit view of the style.
@@ -75,16 +84,12 @@ pub(super) fn marks_of_run(
     )
 }
 
-/// The two marks of the weight. A text carries one at most, and none while its
-/// styles give the weight it shows (`PROSE-FEAT-544`).
-const WEIGHTS: [MarkRoot; 2] = [MarkRoot::Bold, MarkRoot::Regular];
-
-/// Neighbouring runs that need the same mark of the weight.
-struct Weighed {
+/// Neighbouring runs that need the same mark of one property.
+struct Turned {
     span: Span<DocChar>,
-    /// The mark that shows the weight wanted, or none when the styles do.
+    /// The mark that shows what is wanted, or none when the styles do.
     wanted: Option<MarkRoot>,
-    /// The marks of the weight some run of them carries.
+    /// The marks of the property some run of them carries.
     carried: Vec<MarkRoot>,
 }
 
@@ -98,51 +103,54 @@ impl ProseState {
         root: MarkRoot,
         action: MarkAction,
     ) -> Result<(), ProseOutcome> {
-        if root == MarkRoot::Bold {
-            return self.write_weight(id, span, action);
+        if let Some(off) = root.off() {
+            return self.write_turned(id, span, [root, off], action);
         }
         let on = Opaque::default();
         let value = (action == MarkAction::Apply).then_some(&on);
         self.write_span(id, span, &[(root, value)])
     }
 
-    /// Set the weight of `span`, against what its styles and its block give.
-    /// Bold off in a heading is a mark of its own, and bold back on takes
-    /// that mark off (`PROSE-FEAT-544`).
-    fn write_weight(
+    /// Turn the property of `pair` on or off over `span`, against what its
+    /// styles and its block give. `pair` holds the mark that turns it on, then
+    /// the one that turns it off. A text carries one of the two at most, and
+    /// neither where its styles give what it shows. Bold off in a heading is a
+    /// mark, and bold back on takes that mark off (`PROSE-FEAT-544`).
+    fn write_turned(
         &self,
         id: &TreeID,
         span: Span<DocChar>,
+        pair: [MarkRoot; 2],
         action: MarkAction,
     ) -> Result<(), ProseOutcome> {
         let Some(body) = self.body_of(id) else {
             return Err(Self::err_no_block(id));
         };
-        let (weight, mark) = match action {
-            MarkAction::Apply => (Weight::Bold, MarkRoot::Bold),
-            MarkAction::Remove => (Weight::Regular, MarkRoot::Regular),
+        let [on, off] = pair;
+        let mark = match action {
+            MarkAction::Apply => on,
+            MarkAction::Remove => off,
         };
         let tree = document::blocks(&self.doc);
         let defaults = document::read_defaults(&self.doc, &self.roots);
         let span = super::marks::ordered(span);
         let mut at = span.start;
-        let mut runs: Vec<Weighed> = Vec::new();
+        let mut runs: Vec<Turned> = Vec::new();
         for run in super::text::marked_runs(&body, span) {
             let end = at + ambre_core::char_len(&run.text).as_axis::<DocChar>();
             let mut direct = run.stored_marks();
-            let carried: Vec<MarkRoot> = WEIGHTS
+            let carried: Vec<MarkRoot> = pair
                 .into_iter()
                 .filter(|root| direct.remove(&root.key()).is_some())
                 .collect();
-            let given = marks_of_run(&direct, &tree, id, &defaults);
-            let given = Weight::from_bool(given.contains_key(MarkRoot::Bold.as_str()));
-            let wanted = (given != weight).then_some(mark);
+            let given = marks_of_run(&direct, &tree, id, &defaults).contains_key(on.as_str());
+            let wanted = (given != (mark == on)).then_some(mark);
             match runs.last_mut().filter(|last| last.wanted == wanted) {
                 Some(last) => {
                     last.span.end = end;
                     last.carried.extend(carried);
                 }
-                None => runs.push(Weighed {
+                None => runs.push(Turned {
                     span: Span::<DocChar>::new(at, end),
                     wanted,
                     carried,
@@ -150,12 +158,12 @@ impl ProseState {
             }
             at = end;
         }
-        let on = Opaque::default();
+        let present = Opaque::default();
         for run in runs {
-            let writes: Vec<_> = WEIGHTS
+            let writes: Vec<_> = pair
                 .into_iter()
                 .filter(|root| run.wanted == Some(*root) || run.carried.contains(root))
-                .map(|root| (root, (run.wanted == Some(root)).then_some(&on)))
+                .map(|root| (root, (run.wanted == Some(root)).then_some(&present)))
                 .collect();
             self.write_span(id, run.span, &writes)?;
         }

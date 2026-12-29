@@ -463,23 +463,32 @@ fn text_properties(xml: &mut XmlWriter, format: &RunFormat) {
     let mut props: Vec<(&str, &str)> = Vec::new();
     match format.bold {
         Some(Weight::Bold) => props.push(("fo:font-weight", "bold")),
-        // A regular weight turns off a bold style (`ambre-spec-prose-import-export.md section 3`).
+        // A regular weight turns off a bold style, as the slant and the two
+        // lines below turn off theirs (`ambre-spec-prose-import-export.md section 3`).
         Some(Weight::Regular) => props.push(("fo:font-weight", "normal")),
         None => {}
     }
-    if format.italic == Slant::Italic {
-        props.push(("fo:font-style", "italic"));
+    match format.italic {
+        Some(Slant::Italic) => props.push(("fo:font-style", "italic")),
+        Some(Slant::Upright) => props.push(("fo:font-style", "normal")),
+        None => {}
     }
-    if format.underline == Underline::Underlined {
-        props.push(("style:text-underline-style", "solid"));
-        props.push(("style:text-underline-width", "auto"));
-        props.push(("style:text-underline-color", "font-color"));
+    match format.underline {
+        Some(Underline::Underlined) => {
+            props.push(("style:text-underline-style", "solid"));
+            props.push(("style:text-underline-width", "auto"));
+            props.push(("style:text-underline-color", "font-color"));
+        }
+        Some(Underline::Plain) => props.push(("style:text-underline-style", "none")),
+        None => {}
     }
     if format.casing == ambre_core::Casing::Capitals {
         props.push(("fo:text-transform", "uppercase"));
     }
-    if format.strike == Strikethrough::Struck {
-        props.push(("style:text-line-through-style", "solid"));
+    match format.strike {
+        Some(Strikethrough::Struck) => props.push(("style:text-line-through-style", "solid")),
+        Some(Strikethrough::Plain) => props.push(("style:text-line-through-style", "none")),
+        None => {}
     }
     match format.position {
         VerticalPosition::Superscript => props.push(("style:text-position", "super 58%")),

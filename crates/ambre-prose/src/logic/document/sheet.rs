@@ -47,12 +47,15 @@ pub const MAX_STYLE_MARK_BYTES: ambre_core::index::Len<ambre_core::Byte> =
 
 /// The marks a style may carry: the character formatting alone. An anchor, a
 /// link and a character style are no default of a style.
-const STYLE_MARK_ROOTS: [MarkRoot; 13] = [
+const STYLE_MARK_ROOTS: [MarkRoot; 16] = [
     MarkRoot::Bold,
     MarkRoot::Regular,
     MarkRoot::Italic,
     MarkRoot::Underline,
     MarkRoot::Strike,
+    MarkRoot::Upright,
+    MarkRoot::NoUnderline,
+    MarkRoot::NoStrike,
     MarkRoot::Caps,
     MarkRoot::Superscript,
     MarkRoot::Subscript,
@@ -384,25 +387,22 @@ pub fn styled_marks(
     out
 }
 
-/// Lay the marks of a further level under `nearer`: each key it lacks. Bold
-/// and regular name one property, the weight, so the nearer of the two hides
-/// the other (`PROSE-FEAT-544`).
-fn lay_under(nearer: &mut StyleMarks, further: &StyleMarks) {
-    let weighed = nearer.keys().any(|key| other_weight(key).is_some());
-    for (key, value) in further {
-        if !(weighed && other_weight(key).is_some()) {
-            nearer.entry(key.clone()).or_insert_with(|| value.clone());
-        }
+/// Lay the marks of a further level under `nearer`: each key it lacks. One
+/// mark turns a property on and another turns it off, and the nearer of the
+/// two hides the other (`PROSE-FEAT-544`).
+pub(in crate::logic) fn lay_under(nearer: &mut StyleMarks, further: &StyleMarks) {
+    let laid: Vec<_> = further
+        .iter()
+        .filter(|(key, _)| opposite(key).is_none_or(|other| !nearer.contains_key(other.as_str())))
+        .collect();
+    for (key, value) in laid {
+        nearer.entry(key.clone()).or_insert_with(|| value.clone());
     }
 }
 
-/// The mark that names the other weight, when `key` names one.
-fn other_weight(key: &MarkKey) -> Option<MarkRoot> {
-    match MarkRoot::exactly(key)? {
-        MarkRoot::Bold => Some(MarkRoot::Regular),
-        MarkRoot::Regular => Some(MarkRoot::Bold),
-        _ => None,
-    }
+/// The other mark of the property `key` names, on or off.
+fn opposite(key: &MarkKey) -> Option<MarkRoot> {
+    MarkRoot::exactly(key)?.opposite()
 }
 
 /// The character style a run names: the value of its `cs` mark.
@@ -678,8 +678,7 @@ pub(crate) fn write_entry(
         EntryWrite::Mark(key, value) => {
             let run = entry.ensure_mergeable_map(StyleKey::Run)?;
             run.insert(key.as_str(), value.as_str())?;
-            if let Some(other) = other_weight(key).filter(|other| run.get(other.as_str()).is_some())
-            {
+            if let Some(other) = opposite(key).filter(|other| run.get(other.as_str()).is_some()) {
                 run.delete(other.as_str())?;
             }
         }

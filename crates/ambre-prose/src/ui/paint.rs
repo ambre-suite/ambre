@@ -257,8 +257,8 @@ impl ProseUiState {
             let marks = [crate::logic::layout::measure::MarkedSpan {
                 start: Pos::<Byte>::ZERO,
                 end: Len::<Byte>::of(text.len()).as_end(),
-                underline: ambre_core::Underline::default(),
-                strike: ambre_core::Strikethrough::default(),
+                underline: None,
+                strike: None,
                 highlight: None,
                 ..data.marks_before(first)
             }];

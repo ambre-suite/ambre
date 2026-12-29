@@ -43,7 +43,7 @@ use super::schema_shape::{
 };
 use crate::logic::ProseState;
 use crate::logic::document;
-use crate::logic::document::mark::Script;
+use crate::logic::document::mark::{MarkRoot, Script};
 use crate::logic::document::schema::SCHEMA_VERSION;
 use crate::logic::document::style::ResolvedStyle;
 use crate::logic::layout::geometry::PageBox;
@@ -861,29 +861,42 @@ fn mark_reading(
             )
             .text
         )
-    } else if mark == crate::logic::document::mark::MarkRoot::Caps.as_str()
-        || mark == crate::logic::document::mark::MarkRoot::Regular.as_str()
+    } else if let Some(root) =
+        MarkRoot::parse(mark).filter(|root| *root == MarkRoot::Caps || root.turns_off().is_some())
     {
-        // The layout reads both: capitals drawn over the text as typed
-        // (`PROSE-IO-164`), and the regular weight over a bold style
-        // (`PROSE-IO-161`).
+        // The layout reads these: capitals drawn over the text as typed
+        // (`PROSE-IO-164`), and the marks that turn off what a style gives
+        // (`PROSE-FEAT-544`).
         let text = crate::logic::document::get_block_text(&reader.doc, block);
         let sheet = crate::logic::document::sheet::read_sheet(&reader.doc, &reader.roots);
         let (_, spans) = crate::logic::layout::marked::marked_text(&text, &sheet, None, &|_| None);
-        if mark == crate::logic::document::mark::MarkRoot::Caps.as_str() {
-            format!(
-                "drawn in capitals {}",
-                spans
-                    .iter()
-                    .any(|span| span.casing == ambre_core::Casing::Capitals)
-            )
-        } else {
-            format!(
-                "set regular {}",
-                spans
-                    .iter()
-                    .any(|span| span.bold == Some(ambre_core::Weight::Regular))
-            )
+        let any = |read: &dyn Fn(&crate::logic::layout::marked::MarkedSpan) -> bool| {
+            spans.iter().any(read)
+        };
+        match root {
+            MarkRoot::Regular => {
+                let regular = Some(ambre_core::Weight::Regular);
+                format!("set regular {}", any(&|span| span.bold == regular))
+            }
+            MarkRoot::Upright => {
+                let upright = Some(ambre_core::Slant::Upright);
+                format!("set upright {}", any(&|span| span.italic == upright))
+            }
+            MarkRoot::NoUnderline => {
+                let plain = Some(ambre_core::Underline::Plain);
+                format!(
+                    "drawn with no underline {}",
+                    any(&|span| span.underline == plain)
+                )
+            }
+            MarkRoot::NoStrike => {
+                let plain = Some(ambre_core::Strikethrough::Plain);
+                format!("drawn with no strike {}", any(&|span| span.strike == plain))
+            }
+            _ => {
+                let capitals = ambre_core::Casing::Capitals;
+                format!("drawn in capitals {}", any(&|span| span.casing == capitals))
+            }
         }
     } else if mark == crate::logic::document::mark::MarkRoot::CharStyle.as_str() {
         // The run takes the marks of the character style its value names.

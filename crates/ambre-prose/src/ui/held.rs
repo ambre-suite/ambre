@@ -46,12 +46,12 @@ pub(super) fn held_span(held: HeldMarks, mut span: MarkedSpan) -> MarkedSpan {
     for (root, action) in held.iter() {
         let on = action == MarkAction::Apply;
         match root {
-            // The block may give the bold, so off names the regular weight
+            // The block may give the mark, so off is a mark of its own
             // (`PROSE-FEAT-544`).
             MarkRoot::Bold => span.bold = Some(ambre_core::Weight::from_bool(on)),
-            MarkRoot::Italic => span.italic = ambre_core::Slant::from_bool(on),
-            MarkRoot::Underline => span.underline = ambre_core::Underline::from_bool(on),
-            MarkRoot::Strike => span.strike = ambre_core::Strikethrough::from_bool(on),
+            MarkRoot::Italic => span.italic = Some(ambre_core::Slant::from_bool(on)),
+            MarkRoot::Underline => span.underline = Some(ambre_core::Underline::from_bool(on)),
+            MarkRoot::Strike => span.strike = Some(ambre_core::Strikethrough::from_bool(on)),
             MarkRoot::Code => span.kind = TextKind::from_bool(on),
             // The shaper draws neither, and no other root is held.
             _ => {}

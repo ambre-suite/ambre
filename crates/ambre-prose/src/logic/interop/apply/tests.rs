@@ -1008,6 +1008,96 @@ mod word {
         );
     }
 
+    /// `PROSE-IO-161`: a text turns off the bold, the italic and the two
+    /// lines of its style. It comes back as it left from a Word file, and from
+    /// an OpenDocument one. The text beside it says nothing, and keeps the style.
+    #[test]
+    fn a_text_that_turns_off_its_style_goes_through_a_file() {
+        use crate::logic::document::mark::MarkRoot;
+        use crate::message::{MarkAction, ReviewExport, StyleCommand, StyleEdit, WordExport};
+        const LOOKS: [MarkRoot; 4] = [
+            MarkRoot::Bold,
+            MarkRoot::Italic,
+            MarkRoot::Underline,
+            MarkRoot::Strike,
+        ];
+        let mut state = signed_in();
+        let block = *state.root_blocks().first().expect("a paragraph");
+        let at = |at| {
+            (
+                block,
+                ambre_core::index::Pos::<crate::message::DocChar>::new(at),
+            )
+        };
+        state.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: at(0).1,
+            text: "quietloud".to_owned(),
+        });
+        state.set_selection_kind(at(0), at(9), crate::message::ParagraphKind::Quote);
+        for root in LOOKS {
+            state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
+                style: crate::message::StyleId::new("quote".to_owned()),
+                edit: StyleEdit::SetMark {
+                    key: root.key(),
+                    value: None,
+                },
+            }));
+            state.handle_command(ProseCommand::FormatSelection {
+                anchor: at(0),
+                focus: at(5),
+                key: root.key(),
+                action: MarkAction::Remove,
+            });
+        }
+        let looks = |state: &ProseState| -> Vec<(String, [Option<bool>; 4])> {
+            let blocks = state.walk().blocks;
+            let runs = blocks.into_iter().filter_map(|block| match block {
+                IrBlock::Paragraph { runs, .. } => Some(runs),
+                _ => None,
+            });
+            runs.flatten()
+                .filter(|run| !run.text.is_empty())
+                .map(|run| {
+                    let look = [
+                        run.bold.map(ambre_core::Flag::as_bool),
+                        run.italic.map(ambre_core::Flag::as_bool),
+                        run.underline.map(ambre_core::Flag::as_bool),
+                        run.strikethrough.map(ambre_core::Flag::as_bool),
+                    ];
+                    (run.text, look)
+                })
+                .collect()
+        };
+        let wanted = [
+            ("quiet".to_owned(), [Some(false); 4]),
+            ("loud".to_owned(), [None; 4]),
+        ];
+        assert_eq!(looks(&state), wanted);
+        let options = WordExport {
+            review: ReviewExport::Included,
+            zone: crate::message::TimeZone::UTC,
+        };
+        for (out, back) in [
+            (ExportFormat::Word(options.clone()), ImportFormat::Word),
+            (
+                ExportFormat::OpenDocument(options),
+                ImportFormat::OpenDocument,
+            ),
+        ] {
+            let outcome = state
+                .handle_converted_in_family(ProseCommand::Interop(InteropRequest::Export(out)));
+            let Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) =
+                outcome.display.into_iter().next()
+            else {
+                panic!("an export answers with a file");
+            };
+            let mut read = signed_in();
+            import_as(&mut read, file.data.into_bytes(), back);
+            assert_eq!(looks(&read), wanted, "{back:?}");
+        }
+    }
+
     /// `PROSE-IO-161`: a run that turns off the bold of its paragraph's style
     /// is set in the regular weight, as Word draws it. It leaves as such in
     /// a Word export.

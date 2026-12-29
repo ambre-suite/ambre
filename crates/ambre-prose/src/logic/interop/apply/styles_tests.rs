@@ -39,7 +39,7 @@ fn a_word_id_names_the_built_in_it_takes_the_place_of() {
 fn a_run_format_crosses_the_store_whole() {
     let format = RunFormat {
         bold: Some(ambre_core::Weight::Bold),
-        italic: ambre_core::Slant::Italic,
+        italic: Some(ambre_core::Slant::Italic),
         position: VerticalPosition::Superscript,
         size: ambre_core::FontSize::new(14.0),
         color: Some(ambre_core::Rgb::from_bits(0x00_80_40)),

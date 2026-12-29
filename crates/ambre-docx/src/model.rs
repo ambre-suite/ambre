@@ -566,9 +566,10 @@ pub struct RunFormat {
     /// weight of its style. A regular weight turns off a bold style
     /// (`ambre-spec-prose-import-export.md section 3`).
     pub bold: Option<Weight>,
-    pub italic: Slant,
-    pub underline: Underline,
-    pub strike: Strikethrough,
+    /// Italic, upright, or `None` as above. The two lines below read alike.
+    pub italic: Option<Slant>,
+    pub underline: Option<Underline>,
+    pub strike: Option<Strikethrough>,
     /// Capitals drawn over the text as typed: `w:caps`.
     pub casing: ambre_core::Casing,
     pub position: VerticalPosition,

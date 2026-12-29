@@ -2288,8 +2288,8 @@ fn a_marker_takes_the_look_of_the_first_character() {
         (first.ink, first.size, first.bold, first.family),
         "the marker takes the colour, the size and the face of the first character"
     );
-    assert_eq!(look.underline, ambre_core::Underline::default());
-    assert_eq!(look.strike, ambre_core::Strikethrough::default());
+    assert_eq!(look.underline, None);
+    assert_eq!(look.strike, None);
     assert_eq!(look.highlight, None);
 }
 

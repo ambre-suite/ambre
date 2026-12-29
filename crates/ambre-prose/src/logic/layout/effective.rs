@@ -169,6 +169,8 @@ impl EffectiveStyle {
         }
         if get(MarkRoot::Italic).is_some() {
             self.slant = ambre_core::Slant::Italic;
+        } else if get(MarkRoot::Upright).is_some() {
+            self.slant = ambre_core::Slant::Upright;
         }
         if get(MarkRoot::Caps).is_some() {
             self.casing = ambre_core::Casing::Capitals;

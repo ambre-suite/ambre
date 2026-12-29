@@ -23,9 +23,11 @@ pub struct MarkedSpan {
     /// Bold, regular over a bold style, or `None` for the weight of the
     /// block (`PROSE-IO-161`).
     pub bold: Option<Weight>,
-    pub italic: ambre_core::Slant,
-    pub underline: ambre_core::Underline,
-    pub strike: ambre_core::Strikethrough,
+    /// Italic, upright over an italic style, or `None` for the slant of the
+    /// block. The two lines below read alike (`PROSE-FEAT-544`).
+    pub italic: Option<ambre_core::Slant>,
+    pub underline: Option<ambre_core::Underline>,
+    pub strike: Option<ambre_core::Strikethrough>,
     /// Capitals drawn over the text as typed (`PROSE-IO-164`).
     pub casing: ambre_core::Casing,
     /// The size the span is set in, over the size of its block.
@@ -95,9 +97,9 @@ impl MarkedSpan {
     #[must_use]
     pub fn is_marked(&self) -> bool {
         self.bold.is_some()
-            || self.italic.as_bool()
-            || self.underline.as_bool()
-            || self.strike.as_bool()
+            || self.italic.is_some()
+            || self.underline.is_some()
+            || self.strike.is_some()
             || self.casing.as_bool()
             || self.size.is_some()
             || self.family.is_some()
@@ -158,9 +160,7 @@ pub fn marked_text(
             }
             _ => crate::logic::document::sheet::StyleMarks::new(),
         };
-        for (key, value) in &lined {
-            styled.entry(key.clone()).or_insert_with(|| value.clone());
-        }
+        crate::logic::document::sheet::lay_under(&mut styled, &lined);
         let own = |key: &str| {
             attributes
                 .as_ref()
@@ -170,6 +170,22 @@ pub fn marked_text(
         // A flag mark is on when present with a value: an unmarked range may
         // keep the key with a null (`ambre-spec-prose-schema.md section 3`).
         let on = |key: &str| own(key).is_some() || styled.contains_key(key);
+        // The property `root` turns on: on, off, or named by no level here.
+        // The mark that turns it on wins over the one that turns it off, and
+        // the text wins over its style (`PROSE-FEAT-544`).
+        let turned = |root: MarkRoot| {
+            let named = |root: MarkRoot, own_marks: bool| match own_marks {
+                true => own(root.as_str()).is_some(),
+                false => styled.contains_key(root.as_str()),
+            };
+            [true, false].into_iter().find_map(|level| {
+                if named(root, level) {
+                    Some(true)
+                } else {
+                    root.off().filter(|off| named(*off, level)).map(|_| false)
+                }
+            })
+        };
         let text_of = |root: MarkRoot| match own(root.as_str()) {
             Some(LoroValue::String(value)) => Some(value.to_string()),
             Some(_) => None,
@@ -180,22 +196,10 @@ pub fn marked_text(
         let span = MarkedSpan {
             start: Pos::<Byte>::from_usize(out.len()),
             end: Pos::<Byte>::from_usize(out.len() + insert.len()),
-            // A bold mark wins over a regular one (`PROSE-IO-161`), and the
-            // text wins over its style (`PROSE-FEAT-544`).
-            bold: if own(MarkRoot::Bold.as_str()).is_some() {
-                Some(Weight::Bold)
-            } else if own(MarkRoot::Regular.as_str()).is_some() {
-                Some(Weight::Regular)
-            } else if styled.contains_key(MarkRoot::Bold.as_str()) {
-                Some(Weight::Bold)
-            } else if styled.contains_key(MarkRoot::Regular.as_str()) {
-                Some(Weight::Regular)
-            } else {
-                None
-            },
-            italic: ambre_core::Slant::from_bool(on("i")),
-            underline: ambre_core::Underline::from_bool(on("u")),
-            strike: ambre_core::Strikethrough::from_bool(on("s")),
+            bold: turned(MarkRoot::Bold).map(Weight::from_bool),
+            italic: turned(MarkRoot::Italic).map(ambre_core::Slant::from_bool),
+            underline: turned(MarkRoot::Underline).map(ambre_core::Underline::from_bool),
+            strike: turned(MarkRoot::Strike).map(ambre_core::Strikethrough::from_bool),
             casing: ambre_core::Casing::from_bool(on(MarkRoot::Caps.as_str())),
             size: text_of(MarkRoot::FontSize).and_then(|raw| mark::read_font_size(&raw)),
             family: text_of(MarkRoot::FontFamily)

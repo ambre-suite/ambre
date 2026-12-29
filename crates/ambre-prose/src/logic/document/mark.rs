@@ -38,12 +38,15 @@ pub enum Script {
 /// `ClearSelectionMarks` removes exactly these. A comment, a suggestion, a
 /// footnote and a cross reference are anchors rather than formatting, and each
 /// has a feature that owns its removal.
-pub const FORMATTING_KEYS: [MarkRoot; 15] = [
+pub const FORMATTING_KEYS: [MarkRoot; 18] = [
     MarkRoot::Bold,
     MarkRoot::Regular,
     MarkRoot::Italic,
     MarkRoot::Underline,
     MarkRoot::Strike,
+    MarkRoot::Upright,
+    MarkRoot::NoUnderline,
+    MarkRoot::NoStrike,
     MarkRoot::Caps,
     MarkRoot::Superscript,
     MarkRoot::Subscript,

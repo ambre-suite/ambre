@@ -52,7 +52,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
             },
             WordStyle {
                 run: RunFormat {
-                    italic: ambre_core::Slant::Italic,
+                    italic: Some(ambre_core::Slant::Italic),
                     ..RunFormat::default()
                 },
                 ..style("Strong", WordStyleKind::Character)

@@ -14,7 +14,7 @@
 //! (`PROSE-IO-060`).
 
 use ambre_core::index::Pos;
-use ambre_core::{Bounded, Count, PrintLength, Pt, Slant, Strikethrough, ThreadState, Underline};
+use ambre_core::{Bounded, Count, PrintLength, Pt, ThreadState};
 use ambre_docx::WordDocument;
 use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
@@ -579,21 +579,9 @@ impl Writer<'_> {
             style: run.style.clone(),
             format: RunFormat {
                 bold: run.bold,
-                italic: if run.italic == Slant::Italic {
-                    Slant::Italic
-                } else {
-                    Slant::Upright
-                },
-                underline: if run.underline == Underline::Underlined {
-                    Underline::Underlined
-                } else {
-                    Underline::Plain
-                },
-                strike: if run.strikethrough == Strikethrough::Struck {
-                    Strikethrough::Struck
-                } else {
-                    Strikethrough::Plain
-                },
+                italic: run.italic,
+                underline: run.underline,
+                strike: run.strikethrough,
                 casing: run.casing,
                 position,
                 font,

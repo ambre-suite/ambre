@@ -563,16 +563,25 @@ fn list_style(style: IrListStyle) -> ListStyle {
 /// link. An anchor a reader cannot carry is never written.
 pub(super) fn marked_of(run: &IrRun) -> MarkedRun {
     let mut marks = Vec::new();
-    let flags = [
-        (run.bold == Some(ambre_core::Weight::Bold), MarkRoot::Bold),
-        // A run that turns off the bold of its style (`PROSE-IO-161`).
+    // A run turns a property on, or turns off that of its style
+    // (`PROSE-IO-161`).
+    let turned = [
+        (run.bold.map(ambre_core::Flag::as_bool), MarkRoot::Bold),
+        (run.italic.map(ambre_core::Flag::as_bool), MarkRoot::Italic),
         (
-            run.bold == Some(ambre_core::Weight::Regular),
-            MarkRoot::Regular,
+            run.underline.map(ambre_core::Flag::as_bool),
+            MarkRoot::Underline,
         ),
-        (run.italic.as_bool(), MarkRoot::Italic),
-        (run.underline.as_bool(), MarkRoot::Underline),
-        (run.strikethrough.as_bool(), MarkRoot::Strike),
+        (
+            run.strikethrough.map(ambre_core::Flag::as_bool),
+            MarkRoot::Strike,
+        ),
+    ];
+    let turned = turned.into_iter().filter_map(|(on, root)| match on? {
+        true => Some(root),
+        false => root.off(),
+    });
+    let flags = [
         (run.casing.as_bool(), MarkRoot::Caps),
         (run.superscript.as_bool(), MarkRoot::Superscript),
         (run.subscript.as_bool(), MarkRoot::Subscript),
@@ -580,10 +589,11 @@ pub(super) fn marked_of(run: &IrRun) -> MarkedRun {
     ];
     // A flag is stored as the empty string, the one spelling of "present"
     // a typed mark and a paste write (`PROSE-008`).
-    for (on, key) in flags {
-        if on {
-            marks.push((key.key(), LoroValue::from("")));
-        }
+    let flags = flags
+        .into_iter()
+        .filter_map(|(on, root)| on.then_some(root));
+    for root in turned.chain(flags) {
+        marks.push((root.key(), LoroValue::from("")));
     }
     if let Some(url) = &run.link {
         marks.push((MarkRoot::Link.key(), LoroValue::from(url.as_str())));

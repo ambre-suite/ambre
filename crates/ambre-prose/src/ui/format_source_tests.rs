@@ -39,7 +39,20 @@ fn a_row_speaks_its_property_value_and_level() {
         level: SourceLevel::BuiltIn(StyleId::new("heading-1".to_owned())),
     };
     assert_eq!(spoken(&bold, &styles), "Bold: on, Heading 1 (built-in)");
-    assert_eq!(value_words(&SourceValue::Default), "default");
+    let size = SourceRow {
+        property: SourceProperty::Mark(MarkRoot::FontSize.key()),
+        value: SourceValue::Default,
+        level: SourceLevel::Default,
+    };
+    assert_eq!(value_words(&size), "default");
+    // A mark that turns a property off reads as the property, off
+    // (`PROSE-FEAT-544`).
+    let upright = SourceRow {
+        property: SourceProperty::Mark(MarkRoot::Upright.key()),
+        value: SourceValue::Mark(None),
+        level: SourceLevel::Direct,
+    };
+    assert_eq!(spoken(&upright, &styles), "Italic: off, Direct");
     assert_eq!(level_words(&SourceLevel::Direct, &styles), "Direct");
 }
 
