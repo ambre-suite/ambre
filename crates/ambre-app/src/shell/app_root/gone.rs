@@ -119,7 +119,7 @@ pub(crate) fn refused_head(refusal: ambre_core::SchemaRefusal) -> &'static str {
 }
 
 /// The card of a document this build does not read, in place of its page
-/// (`CHROME-753`). It offers a reload, unless the server offers no newer build:
+/// (`CHROME-756`). It offers a reload, unless the server offers no newer build:
 /// it then says whom to ask (`CHROME-754`).
 pub(super) fn refused_card(
     docs: RwSignal<Vec<crate::landing::DocItem>>,

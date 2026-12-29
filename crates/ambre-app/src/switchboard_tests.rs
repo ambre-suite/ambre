@@ -2098,7 +2098,7 @@ fn the_page_follows_its_document_into_the_trash_and_out() {
     assert!(effects.iter().all(|e| notice(e).is_none()));
 }
 
-/// `CHROME-753`: the page of a document this build does not read says so, and
+/// `CHROME-756`: the page of a document this build does not read says so, and
 /// raises no notice that leaves. The refusal of another document changes
 /// nothing, and a restore from the trash reads the document again.
 #[test]
