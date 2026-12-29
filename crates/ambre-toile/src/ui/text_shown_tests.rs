@@ -88,6 +88,7 @@ fn an_empty_line_does_not_count() {
 #[test]
 fn a_selection_of_letters_is_counted() {
     let shown = |count: u32| TextShown {
+        paragraphs: Paragraphs::Some,
         letters: Some(Len::new(count)),
         ..TextShown::of(TextHost::Text, &ElementStyle::default(), &Body::default())
     };

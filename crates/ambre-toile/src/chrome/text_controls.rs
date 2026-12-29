@@ -80,12 +80,7 @@ impl TextControls {
                 })
             })
         });
-        let reachable = Signal::derive(move || {
-            model.with(|m| {
-                m.as_ref()
-                    .map_or(Availability::Disabled, |m| availability(m, change))
-            })
-        });
+        let reachable = self.reachable(change);
         view! {
             <IconButton
                 icon=glyph(id)
@@ -101,6 +96,17 @@ impl TextControls {
             />
         }
         .into_any()
+    }
+
+    /// Whether a press on `change` can act on the text shown.
+    fn reachable(self, change: &'static TextEdit) -> Signal<Availability> {
+        let model = self.model;
+        Signal::derive(move || {
+            model.with(|m| {
+                m.as_ref()
+                    .map_or(Availability::Disabled, |m| availability(m, change))
+            })
+        })
     }
 
     /// The buttons of `ids`, in order.
@@ -158,6 +164,11 @@ impl TextControls {
             }),
             ..self
         };
+        let reachable = changes(panel::NUMBERS)
+            .first()
+            .map_or(Signal::stored(Availability::Disabled), |change| {
+                self.reachable(change)
+            });
         let faces = || {
             ["1 2 3", "a b c", "i ii iii", "A B C", "I II III"]
                 .map(ChoiceView::text)
@@ -179,6 +190,7 @@ impl TextControls {
                     icon=icondata::LuChevronDown
                     label=ambre_commands::shown(&panel::property(panel::NUMBERING).title)
                     expanded=Some(open.into())
+                    availability=reachable
                     on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
                 />
                 <Show when=move || open.get() == Openness::Open fallback=|| ()>

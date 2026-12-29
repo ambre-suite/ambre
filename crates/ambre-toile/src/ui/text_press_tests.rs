@@ -1,7 +1,8 @@
 use super::*;
 use crate::message::ElementStyle;
 use crate::ui::style::Styled;
-use crate::ui::text_shown::TextShown;
+use crate::ui::text_shown::{Paragraphs, TextShown};
+use ambre_core::index::Len;
 use ambre_core::{Bounded, FontWeight, OrderedStyle};
 
 fn model() -> StyleModel {
@@ -11,6 +12,7 @@ fn model() -> StyleModel {
             align: Reading::Uniform(TextAlign::Center),
             place: Reading::Mixed,
             list: Reading::Uniform(None),
+            paragraphs: Paragraphs::Some,
             letters: None,
         }),
         base: ElementStyle::default(),
@@ -120,4 +122,20 @@ fn a_seat_reads_its_alignment_and_a_level_waits_for_a_list() {
     assert_eq!(availability(&model, level), Availability::Disabled);
     model.text.as_mut().expect("a text").list = Reading::Mixed;
     assert_eq!(availability(&model, level), Availability::Enabled);
+}
+
+/// `TOILE-UI-515`: a list waits for a paragraph, which a text never written
+/// does not hold. An editor open on it does.
+#[test]
+fn a_list_waits_for_a_paragraph() {
+    let mut model = model();
+    let [bullets] = changes(panel::BULLETS) else {
+        panic!("one change")
+    };
+    assert_eq!(availability(&model, bullets), Availability::Enabled);
+    let text = model.text.as_mut().unwrap();
+    text.paragraphs = Paragraphs::None;
+    assert_eq!(availability(&model, bullets), Availability::Disabled);
+    model.text.as_mut().unwrap().letters = Some(Len::new(0));
+    assert_eq!(availability(&model, bullets), Availability::Enabled);
 }

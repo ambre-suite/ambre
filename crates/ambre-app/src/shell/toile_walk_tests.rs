@@ -186,17 +186,7 @@ const fn in_front(kind: Kind) -> bool {
 }
 
 /// The controls that do nothing and must not. The list only shrinks.
-const GAPS: &[Known] = &[Gap {
-    cause: "a list needs a paragraph, and an empty text holds none",
-    at: |(state, kind)| {
-        state != State::Reader
-            && matches!(kind, Kind::Shape | Kind::Several | Kind::Group | Kind::Note)
-    },
-    controls: &[
-        "ambre-icon-button \"Bulleted list\"",
-        "ambre-icon-button \"Numbered list\"",
-    ],
-}];
+const GAPS: &[Known] = &[];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so.

@@ -174,6 +174,7 @@ fn shape() -> StyleModel {
             align: Reading::Uniform(TextAlign::Center),
             place: Reading::Uniform(CellVAlign::Middle),
             list: Reading::Uniform(None),
+            paragraphs: ambre_toile::ui::text_shown::Paragraphs::Some,
             letters: None,
         }),
         base: ElementStyle::default(),

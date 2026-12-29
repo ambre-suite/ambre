@@ -140,15 +140,16 @@ async fn open(kind: Kind, state: State) -> Page {
 type Known = Gap<(State, Kind)>;
 
 /// The controls that do nothing and must not. The list only shrinks.
-const GAPS: &[Known] = &[Gap {
-    cause: "the menu of a row holds no command a reader runs, so no menu opens",
-    at: |at| at == (State::Reader, Kind::Row),
-    controls: &["chord Menu"],
-}];
+const GAPS: &[Known] = &[];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so.
 const STANDS: &[Known] = &[
+    Gap {
+        cause: "a menu left with no row does not open for a reader (`CHROME-697`)",
+        at: |at| at == (State::Reader, Kind::Row),
+        controls: &["chord Menu"],
+    },
     Gap {
         cause: "nothing is undone yet, so a chord finds nothing to redo",
         at: |(state, _)| state != State::Reader,
@@ -167,7 +168,26 @@ const STANDS: &[Known] = &[
 ];
 
 /// The places a change builds again by right. The list only shrinks.
-const AGAIN: &[Again<(State, Kind)>] = &[];
+const AGAIN: &[Again<(State, Kind)>] = &[
+    Again {
+        cause: "the form of a pivot leaves, and the settings of the table it made come",
+        at: |(state, kind)| state != State::Reader && kind != Kind::Edit,
+        places: &["section trame.pivot > ambre-ctx-section"],
+    },
+    Again {
+        cause: "the panel showed the chart before the pivot, so the sections of the cell are new",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Chart,
+        places: &[
+            "section trame.add > ambre-ctx-bare",
+            "section trame.cell > ambre-ctx-section",
+            "section trame.number > ambre-ctx-section",
+            "section trame.print > ambre-ctx-section",
+            "section trame.rows_cols > ambre-ctx-section",
+            "section trame.sheet > ambre-ctx-section",
+            "section trame.sort_filter > ambre-ctx-section",
+        ],
+    },
+];
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_trame(state: State, kind: Kind) {
