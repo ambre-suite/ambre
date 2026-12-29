@@ -1433,6 +1433,7 @@ blocks/*/a/wd: f64
 blocks/*/a/wr: string
 blocks/*/a: map
 blocks/*/align: i64
+blocks/*/close_gap: bool
 blocks/*/dc: i64
 blocks/*/dcd: f64
 blocks/*/dcf: string

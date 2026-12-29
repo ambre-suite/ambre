@@ -51,6 +51,9 @@ pub const STOP_REMOVE: StaticKey<Properties> = StaticKey::new("prose.paragraph.s
 /// Whether a break may leave one line of the paragraphs of the selection
 /// alone on a page (`PROSE-UI-410`).
 pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
+/// Whether the paragraphs of the selection add no space toward a neighbour
+/// of their style (`PROSE-UI-753`).
+pub const SAME_STYLE_GAP: StaticKey<Properties> = StaticKey::new("prose.paragraph.same_style_gap");
 /// The place of the drop cap of the paragraphs of the selection: none, in
 /// the text or in the margin (`PROSE-UI-449`).
 pub const DROP_CAP: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap");
@@ -146,6 +149,7 @@ properties! {
     KEEP_NEXT: KEEP_NEXT, words!("Keep with the next paragraph");
     KEEP_LINES: KEEP_LINES, words!("Keep the lines together");
     LONE_LINES: LONE_LINES, words!("Avoid lone lines");
+    SAME_STYLE_GAP: SAME_STYLE_GAP, words!("No space between paragraphs of the same style");
     STOP_AT: STOP_AT, words!("Position of the tab stop");
     STOP_ALIGN: STOP_ALIGN, words!("Alignment of the tab stop");
     STOP_LEADER: STOP_LEADER, words!("Leader of the tab stop");

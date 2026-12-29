@@ -27,7 +27,7 @@ fn raw(bytes: &[u8]) -> Payload<FormBytes> {
 #[test]
 fn a_form_lands_whole_on_both_peers() {
     let ir = ProseIr {
-        blocks: (0..25).map(|i| paragraph(&format!("p{i}"))).collect(),
+        blocks: (0..24).map(|i| paragraph(&format!("p{i}"))).collect(),
         ..ProseIr::default()
     };
     let encoded = bytes(&ir);

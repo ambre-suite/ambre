@@ -76,6 +76,7 @@ pub(super) enum Inheritable {
     KeepNext,
     KeepLines,
     LoneLines,
+    SameStyleGap,
 }
 
 impl Inheritable {
@@ -93,6 +94,7 @@ impl Inheritable {
             Self::KeepNext => panel::KEEP_NEXT,
             Self::KeepLines => panel::KEEP_LINES,
             Self::LoneLines => panel::LONE_LINES,
+            Self::SameStyleGap => panel::SAME_STYLE_GAP,
         })
     }
 
@@ -133,6 +135,7 @@ impl Inheritable {
             Self::KeepNext => fields(&[F::KeepWithNext]),
             Self::KeepLines => fields(&[F::KeepTogether]),
             Self::LoneLines => fields(&[F::LoneLines]),
+            Self::SameStyleGap => fields(&[F::SameStyleGap]),
         }
     }
 }

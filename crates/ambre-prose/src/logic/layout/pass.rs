@@ -251,6 +251,8 @@ pub(crate) fn measure_band(
             keep_together: KeepTogether::Splittable,
             keep_with_next: KeepWithNext::Free,
             lone_lines: LoneLines::Guarded,
+            same_style_gap: Default::default(),
+            same_style: Default::default(),
             overhang: Px::<Doc>::ZERO,
             metrics: None,
             notes: Vec::new(),
@@ -774,6 +776,14 @@ fn measure_one(
             LoneLines::Allowed
         } else {
             style.lone_lines
+        },
+        same_style_gap: style.same_style_gap,
+        // The box of a code block stands in the space around it, so no
+        // neighbour closes it.
+        same_style: if framed {
+            super::gap::SameStyle::default()
+        } else {
+            style.same_style
         },
         overhang,
         metrics,

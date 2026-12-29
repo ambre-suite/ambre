@@ -284,7 +284,7 @@ impl Builder<'_, '_> {
                     style: list_style(*style),
                 };
                 let index = self.push(ops, parent, init, runs);
-                let named = self.styles.paragraph(paragraph_style.as_ref());
+                let named = self.styles.item(paragraph_style.as_ref());
                 // The item keeps its paragraph's own spacing and line
                 // spacing, as a paragraph does, and the style it names
                 // (`PROSE-STYLE-082`).

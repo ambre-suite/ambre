@@ -7,8 +7,8 @@
 
 use crate::logic::document::mark::MarkRoot;
 use crate::message::{
-    Align, KeepTogether, KeepWithNext, LineHeight, LoneLines, ParagraphField, SourceLevel,
-    SourceProperty, SourceRow, SourceValue, StyleChoice,
+    Align, KeepTogether, KeepWithNext, LineHeight, LoneLines, ParagraphField, SameStyleGap,
+    SourceLevel, SourceProperty, SourceRow, SourceValue, StyleChoice,
 };
 use ambre_core::{Flag as _, PanelSections, StaticKey};
 
@@ -46,6 +46,7 @@ pub fn property_words(property: &SourceProperty) -> &'static str {
             ParagraphField::KeepTogether => tr!("Keep the lines together"),
             ParagraphField::KeepWithNext => tr!("Keep with the next paragraph"),
             ParagraphField::LoneLines => tr!("Avoid lone lines"),
+            ParagraphField::SameStyleGap => tr!("No space between paragraphs of the same style"),
         },
     }
 }
@@ -85,6 +86,7 @@ pub fn value_words(row: &SourceRow) -> String {
                 style.keep_with_next.map(|v| v == KeepWithNext::WithNext),
                 style.keep_together.map(|v| v == KeepTogether::Together),
                 style.lone_lines.map(|v| v == LoneLines::Guarded),
+                style.same_style_gap.map(|v| v == SameStyleGap::Closed),
             ];
             let asked = asked.into_iter().flatten().next();
             let asked = asked.map(|on| if on { tr!("on") } else { tr!("off") }.to_owned());

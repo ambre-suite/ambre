@@ -70,7 +70,7 @@ pub(crate) enum RefusalCause {
     DropCapRefused,
     /// A page that leaves no room for text (`PROSE-160`).
     PageWithoutContent,
-    /// A named style under one of the nine built-in names, or under none
+    /// A named style under one of the ten built-in names, or under none
     /// (`PROSE-093`).
     BuiltInStyleName,
 }

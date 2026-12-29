@@ -68,7 +68,9 @@ pub use annotation::{
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
-pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, stored_code_lang};
+pub use block::{
+    BlockId, BlockInit, BlockType, ListEdit, ListStyle, StyleId, TypedMarker, stored_code_lang,
+};
 pub use code::{CodeName, Language};
 pub use command::ProseCommand;
 pub use count::{CountedSelection, Graphemes, Paragraphs, SelectionCount, WordCount, Words};
@@ -85,7 +87,7 @@ pub use paragraph::{
     Align, AspectLock, DropCap, DropCapEdit, DropCapLines, DropCapPlace, DropCapPosition,
     KeepTogether, KeepWithNext, LetterFont, LineHeight, LineHeightMode, LineSpacingMultiple,
     LineSpacingRatio, ListMarker, LoneLines, MAX_DROP_CAP_DISTANCE, MAX_TAB_STOPS, ParagraphStyle,
-    TabAlignment, TabLeader, TabStop,
+    SameStyleGap, TabAlignment, TabLeader, TabStop,
 };
 pub use picture::{
     DecodedPicture, DisplaySize, DropPlace, ImageAlign, ImageWrap, MediaFailure, MediaRequest,

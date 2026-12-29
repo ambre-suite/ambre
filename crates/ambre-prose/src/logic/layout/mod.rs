@@ -8,6 +8,8 @@
 
 /// Every family label resolved to a face the shaper holds.
 pub mod fonts;
+/// The space between two blocks that follow each other.
+pub mod gap;
 /// The page box and the two bands cut out of it.
 pub mod geometry;
 /// The effective style of one block, and the height its shaped lines take.

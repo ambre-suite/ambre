@@ -234,7 +234,21 @@ fn named_style(
     maps: &WalkMaps,
 ) -> Option<ambre_core::Redacted<String>> {
     let named = document::style_of(tree, id);
-    let of_body = named.is_none()
+    // An item stores no name, and leaves under List when the document sets
+    // it (`PROSE-IO-208`).
+    if named.is_none()
+        && document::block_type_of(tree, id) == Some(BlockType::ListItem)
+        && maps.sheet.override_of(BuiltInStyle::List).is_some()
+    {
+        return super::export_styles::file_id(
+            &maps.sheet,
+            &crate::message::StyleId::new(BuiltInStyle::List.name().to_owned()),
+        )
+        .map(ambre_core::Redacted::new);
+    }
+    let of_body = named
+        .as_ref()
+        .is_none_or(|style| BuiltInStyle::of(style) == Some(BuiltInStyle::Body))
         && document::block_type_of(tree, id) != Some(BlockType::Heading)
         && maps.sheet.override_of(BuiltInStyle::Body).is_some();
     if of_body {

@@ -425,6 +425,8 @@ pub(super) fn document_of_every_key() -> ProseState {
             keep_with_next: Some(crate::message::KeepWithNext::WithNext),
             // Version 5: a break may leave one line alone.
             lone_lines: Some(crate::message::LoneLines::Allowed),
+            // Version 11: no space toward a neighbour of the same style.
+            same_style_gap: Some(crate::message::SameStyleGap::Closed),
             // Version 5: the text a list item draws around its number.
             list_marker: Some(crate::message::ListMarker {
                 before: Some('('),

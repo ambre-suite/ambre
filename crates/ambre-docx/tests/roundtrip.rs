@@ -662,6 +662,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
             keep_next: Some(KeepNext::WithNext),
             keep_lines: Some(KeepLines::Split),
             widow_control: Some(ambre_docx::model::WidowControl::Off),
+            contextual: Some(ambre_docx::model::ContextualSpacing::On),
             line: None,
         },
         run: RunFormat {

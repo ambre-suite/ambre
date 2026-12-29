@@ -65,6 +65,11 @@ impl Reader<'_> {
                         .unwrap_or(ambre_docx::model::WidowControl::On),
                 ),
             ),
+            // A paragraph keeps its spaces where no level of the file says.
+            contextual: own(
+                own_format.contextual,
+                Some(inherited.contextual.unwrap_or_default()),
+            ),
             line: own(own_format.line, inherited.line),
         };
         // Prose keeps a document line spacing that is a multiple of the
@@ -104,6 +109,7 @@ impl Reader<'_> {
             keep_next: own.keep_next.or(style.keep_next),
             keep_lines: own.keep_lines.or(style.keep_lines),
             widow_control: own.widow_control.or(style.widow_control),
+            contextual: own.contextual.or(style.contextual),
             line: own.line.or(style.line).or(self.default_line),
         }
     }
@@ -134,6 +140,7 @@ pub(super) fn style_formats(
             format.keep_next = format.keep_next.or(set.keep_next);
             format.keep_lines = format.keep_lines.or(set.keep_lines);
             format.widow_control = format.widow_control.or(set.widow_control);
+            format.contextual = format.contextual.or(set.contextual);
             format.line = format.line.or(set.line);
             steps += 1;
             if steps > 16 {

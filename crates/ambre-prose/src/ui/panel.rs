@@ -38,7 +38,8 @@ pub use crate::ui::panel_properties::{
     HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KEEP_LINES, KEEP_NEXT, KIND,
     LINE_HEIGHT, LINE_SPACING, LONE_LINES, MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP,
     ORIENTATION, PAPER, PICTURE_ALT, PICTURE_BESIDE, PICTURE_CAPTION, PICTURE_DISTANCE, PROPERTIES,
-    SCRIPT, SIZE, STOP_ADD, STOP_ALIGN, STOP_AT, STOP_LEADER, STOP_REMOVE, property,
+    SAME_STYLE_GAP, SCRIPT, SIZE, STOP_ADD, STOP_ALIGN, STOP_AT, STOP_LEADER, STOP_REMOVE,
+    property,
 };
 pub use crate::ui::panel_table::{
     CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
@@ -473,9 +474,8 @@ pub enum TextValue {
     PictureWords(crate::message::BlockId, PictureEdit),
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),
-    /// A list item of one style, drawing one marker, for every paragraph of
-    /// the selection.
-    List(crate::message::ListStyle, crate::message::ListMarker),
+    /// A list put on every paragraph of the selection, or taken off.
+    List(crate::message::ListEdit),
     /// The named style of the document every paragraph of the selection
     /// takes (`PROSE-UI-398`).
     Named(crate::message::StyleId),

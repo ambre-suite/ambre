@@ -29,9 +29,9 @@ use crate::message::{
     Align, AspectLock, BandState, CaseStep, CellFormat, ColSize, CrossRefKind, DefaultFont,
     DisplaySize, DropCapEdit, DropCapPlace, EditMode, FindOptions, FirstPage, FormatStep,
     HeaderField, HeadingLevel, HfTarget, ImageAlign, ImportFormat, IndentStep, LineAxis, LineSide,
-    ListMarker, ListStyle, MarkAction, MergeMode, OrderedStyle, ParagraphKind, ParagraphStyle,
-    ProseImport, SourceProperty, StyleEdit, StyleId, StyleShown, TabAlignment, TabLeader, TabStop,
-    TablePlace, TocNumbering, TodoMark,
+    ListStyle, MarkAction, MergeMode, OrderedStyle, ParagraphKind, ParagraphStyle, ProseImport,
+    SourceProperty, StyleEdit, StyleId, StyleShown, TabAlignment, TabLeader, TabStop, TablePlace,
+    TocNumbering, TodoMark,
 };
 use crate::message::{FindCommand, SuggestionVerdict};
 use ambre_bus::app::find::{FindQuery, FindText};
@@ -1075,8 +1075,7 @@ writes! { ids;
         kind: ParagraphKind::Heading(HeadingLevel::H3)),
     ToggleSelectionHeading => over!(ids, ToggleSelectionHeading, level: HeadingLevel::H4),
     SetSelectionList => over!(ids, SetSelectionList,
-        style: ListStyle::Bullet,
-        marker: ListMarker { before: None, after: None }),
+        edit: crate::message::ListEdit::On { style: ListStyle::Bullet, marker: None }),
     SetSelectionStyle => over!(ids, SetSelectionStyle, style: ids.style.clone()),
     CreateStyleFromSelection => over!(ids, in Style StyleCommand, CreateStyleFromSelection,
         name: Opaque::new("Aside".to_owned()), kind: StyleKind::Paragraph),

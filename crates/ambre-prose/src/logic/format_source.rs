@@ -39,13 +39,14 @@ const SOURCE_MARKS: [MarkRoot; 8] = [
 ];
 
 /// The paragraph properties the format source names, in its order.
-const SOURCE_FIELDS: [ParagraphField; 10] = [
+const SOURCE_FIELDS: [ParagraphField; 11] = [
     ParagraphField::Align,
     ParagraphField::IndentLeft,
     ParagraphField::IndentFirst,
     ParagraphField::IndentRight,
     ParagraphField::SpaceBefore,
     ParagraphField::SpaceAfter,
+    ParagraphField::SameStyleGap,
     ParagraphField::LineHeight,
     ParagraphField::KeepWithNext,
     ParagraphField::KeepTogether,
@@ -75,6 +76,7 @@ fn only(field: ParagraphField, from: &ParagraphStyle) -> Option<ParagraphStyle> 
         ParagraphField::KeepTogether => from.keep_together.map(|v| out.keep_together = Some(v)),
         ParagraphField::KeepWithNext => from.keep_with_next.map(|v| out.keep_with_next = Some(v)),
         ParagraphField::LoneLines => from.lone_lines.map(|v| out.lone_lines = Some(v)),
+        ParagraphField::SameStyleGap => from.same_style_gap.map(|v| out.same_style_gap = Some(v)),
     };
     set.map(|()| out)
 }

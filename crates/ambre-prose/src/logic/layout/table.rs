@@ -1,6 +1,7 @@
 //! The measure of a table: the width of its columns, the style of its cells,
 //! and the blocks each cell holds (`features/ambre-spec-prose-tables.md`).
 
+use super::gap::Spaces;
 use super::pass::{Place, Walk, walk};
 use crate::logic::document;
 use crate::logic::layout::measure::{BlockLine, Measurer, TextMetrics};
@@ -119,8 +120,15 @@ pub(super) fn table_metrics(
             let mut top = Px::<Doc>::ZERO;
             let mut blocks = Vec::new();
             let mut cell_cuts = Vec::new();
+            // A cell adds the two spaces between two texts.
+            let mut above: Option<Spaces> = None;
             for block in stacked {
-                top += block.space_before;
+                let spaces = Spaces::of(&block);
+                top += above.map_or(block.space_before, |above| {
+                    let (after, before) = above.toward(spaces);
+                    after + before
+                });
+                above = Some(spaces);
                 match &block.metrics {
                     Some(metrics) => {
                         cell_cuts.extend(metrics.line_tops.iter().skip(1).map(|line| top + *line))
@@ -130,8 +138,9 @@ pub(super) fn table_metrics(
                 if let Some(run) = block.run {
                     blocks.push((block.block_id, top, run));
                 }
-                top += block.height + block.space_after;
+                top += block.height;
             }
+            top += above.map_or(Px::<Doc>::ZERO, Spaces::under);
             heights.push(top + style.padding * 2.0);
             cuts.push(cell_cuts);
             cells.push(CellShape {

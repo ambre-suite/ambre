@@ -522,6 +522,9 @@ fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
         document::NodeKey::LoneLines => {
             format!("lets a line stand alone {}", style.lone_lines.as_bool())
         }
+        document::NodeKey::CloseGap => {
+            format!("closes to its own style {}", style.same_style_gap.as_bool())
+        }
         document::NodeKey::ListMarker => format!(
             "its list marker is {:?}",
             document::read_paragraph_style(&tree, &id).list_marker

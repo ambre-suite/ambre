@@ -5349,8 +5349,10 @@ fn listed(block: BlockId) -> ProseCommand {
     ProseCommand::SetSelectionList {
         anchor: spot,
         focus: spot,
-        style: crate::message::ListStyle::Bullet,
-        marker: Default::default(),
+        edit: crate::message::ListEdit::On {
+            style: crate::message::ListStyle::Bullet,
+            marker: Some(Default::default()),
+        },
     }
 }
 

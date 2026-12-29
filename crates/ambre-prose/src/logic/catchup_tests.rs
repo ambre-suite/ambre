@@ -167,8 +167,10 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
         ProseCommand::SetSelectionList {
             anchor,
             focus,
-            style: m::ListStyle::Bullet,
-            marker: m::ListMarker::default(),
+            edit: m::ListEdit::On {
+                style: m::ListStyle::Bullet,
+                marker: Some(m::ListMarker::default()),
+            },
         },
         ProseCommand::SetSelectionStyle {
             anchor,

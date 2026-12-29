@@ -13,8 +13,8 @@ use super::panel::{Pick, label_of, prop};
 use super::panel_lengths::{points_length, ruler_length};
 use super::panel_style_edit::{Inheritable, clear_button, inherited, set_line};
 use crate::message::{
-    KeepTogether, KeepWithNext, LineHeight, LoneLines, ParagraphStyle, SelectionValues, StyleId,
-    TabStop,
+    KeepTogether, KeepWithNext, LineHeight, LoneLines, ParagraphStyle, SameStyleGap,
+    SelectionValues, StyleId, TabStop,
 };
 use crate::ui::panel::{self, TextValue};
 use crate::ui::panel_more::{
@@ -141,6 +141,8 @@ pub(super) fn more_fold(
                 <small>{hidden}</small>
             </summary>
             <div class="ambre-prose-more-body">
+                <b>{tr!("Spacing")}</b>
+                {spacing(signals, editing, values, on_write)}
                 <b>{tr!("Page breaks")}</b>
                 {page_breaks(signals, editing, values, on_write)}
                 {of_text}
@@ -149,40 +151,83 @@ pub(super) fn more_fold(
     }
 }
 
-/// The three choices of a page break, each a check box. A mixed selection
-/// shows a dash, and a press then sets the choice on every paragraph
-/// (`PROSE-UI-720`).
+/// One choice of a paragraph, as a check box. A mixed selection shows a dash,
+/// and a press then sets the choice on every paragraph (`PROSE-UI-720`).
+fn check_row(
+    (signals, editing): (ProseSignals, Memo<Option<StyleId>>),
+    values: Memo<SelectionValues>,
+    on_write: Callback<TextValue>,
+    (id, field, label): (
+        StaticKey<Properties>,
+        Inheritable,
+        ambre_commands::TitleWords,
+    ),
+    read: fn(&SelectionValues) -> Reading<ambre_chrome::Checked>,
+    set: fn(ambre_chrome::Checked) -> ParagraphStyle,
+) -> impl IntoView {
+    let state = Memo::new(move |_| values.with(read));
+    let on = Reading::Uniform(ambre_chrome::Checked::On);
+    view! {
+        <div class="ambre-prose-check">
+            <label>
+                <input
+                    type="checkbox"
+                    data-reach=Reach::Property(id).marker()
+                    prop:checked=move || state.get() == on
+                    prop:indeterminate=move || state.get() == Reading::Mixed
+                    on:change=move |ev| {
+                        let checked = ambre_chrome::Checked::from_bool(event_target_checked(&ev));
+                        on_write.run(TextValue::Paragraph(set(checked)));
+                    }
+                />
+                {ambre_commands::shown(&label)}
+            </label>
+            {clear_button(signals, editing, field, label)}
+        </div>
+    }
+}
+
+/// The choice of the space toward a neighbour of the same style
+/// (`PROSE-UI-753`).
+fn spacing(
+    signals: ProseSignals,
+    editing: Memo<Option<StyleId>>,
+    values: Memo<SelectionValues>,
+    on_write: Callback<TextValue>,
+) -> impl IntoView {
+    check_row(
+        (signals, editing),
+        values,
+        on_write,
+        (
+            panel::SAME_STYLE_GAP,
+            Inheritable::SameStyleGap,
+            ambre_commands::words!("No space between paragraphs of the same style"),
+        ),
+        |v| read_flag(v.same_style_gap, SameStyleGap::Closed),
+        |on| ParagraphStyle {
+            same_style_gap: Some(SameStyleGap::from_bool(on.as_bool())),
+            ..ParagraphStyle::default()
+        },
+    )
+}
+
+/// The three choices of a page break.
 fn page_breaks(
     signals: ProseSignals,
     editing: Memo<Option<StyleId>>,
     values: Memo<SelectionValues>,
     on_write: Callback<TextValue>,
 ) -> impl IntoView {
-    let check = move |id: StaticKey<Properties>,
-                      field: Inheritable,
-                      label: ambre_commands::TitleWords,
-                      read: fn(&SelectionValues) -> Reading<ambre_chrome::Checked>,
-                      set: fn(ambre_chrome::Checked) -> ParagraphStyle| {
-        let state = Memo::new(move |_| values.with(read));
-        let on = Reading::Uniform(ambre_chrome::Checked::On);
-        view! {
-            <div class="ambre-prose-check">
-                <label>
-                    <input
-                        type="checkbox"
-                        data-reach=Reach::Property(id).marker()
-                        prop:checked=move || state.get() == on
-                        prop:indeterminate=move || state.get() == Reading::Mixed
-                        on:change=move |ev| {
-                            let checked = ambre_chrome::Checked::from_bool(event_target_checked(&ev));
-                            on_write.run(TextValue::Paragraph(set(checked)));
-                        }
-                    />
-                    {ambre_commands::shown(&label)}
-                </label>
-                {clear_button(signals, editing, field, label)}
-            </div>
-        }
+    let check = move |id, field, label, read, set| {
+        check_row(
+            (signals, editing),
+            values,
+            on_write,
+            (id, field, label),
+            read,
+            set,
+        )
     };
     view! {
         {check(

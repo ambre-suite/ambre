@@ -40,8 +40,6 @@ impl Reader {
         parent: &Element,
         out: &mut Vec<Block>,
     ) -> Result<(), DocxError> {
-        // The style of the paragraph last pushed, and its contextual spacing.
-        let mut last_spacing: Option<(String, bool)> = None;
         for element in parent.elements() {
             if element.ns != Ns::W {
                 if element.is(Ns::Mc, "AlternateContent") {
@@ -56,24 +54,8 @@ impl Reader {
             }
             match element.name() {
                 "p" => {
-                    let mut paragraph = self.paragraph(package, context, element)?;
-                    let spacing = Some(self.spacing_of(element));
-                    // Contextual spacing: no space between two neighbours of
-                    // one style, each on its own side (`ambre-spec-prose-import-export.md section 3`).
-                    if let (Some(Block::Paragraph(previous)), Some((style, before)), Some(spaced)) =
-                        (out.last_mut(), spacing.as_ref(), last_spacing.as_ref())
-                        && spaced.0 == *style
-                    {
-                        if spaced.1 {
-                            previous.format.space_after = Some(PrintLength::ZERO);
-                        }
-                        if *before {
-                            paragraph.format.space_before = Some(PrintLength::ZERO);
-                        }
-                    }
-                    last_spacing = spacing;
+                    let paragraph = self.paragraph(package, context, element)?;
                     out.push(Block::Paragraph(paragraph));
-                    continue;
                 }
                 "tbl" => {
                     let table = self.table(package, context, element)?;
@@ -278,24 +260,6 @@ impl Reader {
             font: font.flatten().map(ambre_core::FontFamily::from_label),
             distance,
         })
-    }
-
-    /// The style a paragraph names, and whether it asks for contextual
-    /// spacing: its own `w:contextualSpacing`, or its style chain's.
-    fn spacing_of(&self, element: &Element) -> (String, bool) {
-        let properties = element.child(Ns::W, "pPr");
-        let style = properties
-            .and_then(|p| p.child(Ns::W, "pStyle"))
-            .and_then(|s| s.w_attr("val"))
-            .unwrap_or_default();
-        let contextual = crate::read::styles::contextual(properties)
-            .or_else(|| {
-                self.style_chain(Some(style).filter(|s| !s.is_empty()))
-                    .into_iter()
-                    .find_map(|def| def.contextual)
-            })
-            .unwrap_or(false);
-        (style.to_owned(), contextual)
     }
 
     fn role(&self, style: Option<&str>, properties: Option<&Element>) -> ParagraphRole {
