@@ -583,7 +583,9 @@ pub fn main() {
         sheets,
         trame: trame_signals,
         toile: toile_signals,
-    });
+    })
+    // The shell stands for the life of the page.
+    .forget();
     let commands = commands_slot
         .borrow()
         .clone()
