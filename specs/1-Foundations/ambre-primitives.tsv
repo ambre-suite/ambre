@@ -7504,7 +7504,6 @@ ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_sta
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | axis_title(name) | param | &'static str	free-text	a label or a text of the panel
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | series_choice(name) | param | String	free-text	a label or a text of the panel
-ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | series_line(name) | param | String	free-text	the name of a series, as the cells give it
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | switch(on) | param | impl Fn()->bool+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | switch(turn) | param | impl Fn(bool)+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(name) | param | &'static str	free-text	a label or a text of the panel
