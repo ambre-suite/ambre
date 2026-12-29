@@ -261,6 +261,82 @@ msgstr "Plus"
 msgid "New slide"
 msgstr "Nouvelle diapositive"
 
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "Open the menu of a message first"
+msgstr "Ouvrez d'abord le menu d'un message"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "Open a channel first"
+msgstr "Ouvrez d'abord un canal"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "Nobody else is here to answer"
+msgstr "Personne d'autre n'est là pour répondre"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You are in no call"
+msgstr "Vous n'êtes dans aucun appel"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You are in a call"
+msgstr "Vous êtes dans un appel"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The browser waits for your answer"
+msgstr "Le navigateur attend votre réponse"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The microphone is muted"
+msgstr "Le micro est coupé"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The microphone is on"
+msgstr "Le micro est ouvert"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The camera is on"
+msgstr "La caméra est allumée"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The camera is off"
+msgstr "La caméra est éteinte"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The audio only switch holds the camera off"
+msgstr "« Audio seulement » garde la caméra éteinte"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You share a screen"
+msgstr "Vous partagez un écran"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You share no screen"
+msgstr "Vous ne partagez aucun écran"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The call fills the channel"
+msgstr "L'appel remplit le canal"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The call shows as a band"
+msgstr "L'appel s'affiche en bandeau"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "The call has no other page that way"
+msgstr "L'appel n'a pas d'autre page de ce côté"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "No call rings"
+msgstr "Aucun appel ne sonne"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "You have no space of that number"
+msgstr "Vous n'avez aucun espace de ce numéro"
+
+#: crates/ambre-murmure/src/ui/commands/off.rs
+msgid "Pin a participant from their picture"
+msgstr "Épinglez un participant depuis son image"
+
 #: crates/ambre-toile/src/ui/why_off.rs
 msgid "No frame contains the selection"
 msgstr "Aucun cadre ne contient la sélection"

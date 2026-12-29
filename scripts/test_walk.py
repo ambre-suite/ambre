@@ -29,7 +29,7 @@ class Names(unittest.TestCase):
 class Reached(unittest.TestCase):
     """The changed files name the applications to read again."""
 
-    CSS = ".ambre-kit-label,\n.ambre-trame-view-note {\n    color: red;\n}\n.ambre-prose-band {\n    top: 0;\n}\n"
+    CSS = ".ambre-kit-label,\n.ambre-trame-view-note {\n    color: red;\n}\n.ambre-prose-band {\n    top: 0;\n}\n.murmure-entry {\n    top: 0;\n}\n"
 
     def test_a_file_of_one_application_reaches_it_alone(self) -> None:
         for path, app in {
@@ -44,6 +44,7 @@ class Reached(unittest.TestCase):
 
     def test_a_rule_of_the_stylesheet_reaches_whom_it_styles(self) -> None:
         self.assertEqual(walk.reached({walk.STYLES: [6]}, self.CSS), {"prose"})
+        self.assertEqual(walk.reached({walk.STYLES: [9]}, self.CSS), {"murmure"})
         self.assertEqual(walk.reached({walk.STYLES: [3]}, self.CSS), set(walk.APPS))
 
     def test_a_file_that_draws_no_screen_reaches_none(self) -> None:

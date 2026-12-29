@@ -300,7 +300,7 @@ impl CallPhase {
 /// What the header offers for a call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CallControls {
-    /// No control: no channel is shown, or the browser is asked for the microphone.
+    /// No control: no channel is shown.
     None,
     /// The call button, which starts a call in this channel (`MURMURE-599`).
     Start(Id<Channel>),
@@ -316,8 +316,12 @@ impl CallControls {
         match (phase, shown) {
             (CallPhase::InCall(_), _) if call.is_some_and(|c| shown != Some(c)) => Self::None,
             (CallPhase::InCall(microphone), _) => Self::During(microphone),
-            (CallPhase::Asking, _) | (CallPhase::Idle | CallPhase::Refused(_), None) => Self::None,
-            (CallPhase::Idle | CallPhase::Refused(_), Some(channel)) => Self::Start(channel),
+            (CallPhase::Idle | CallPhase::Asking | CallPhase::Refused(_), None) => Self::None,
+            // The button stays while the browser is asked, so it keeps the focus. The page
+            // then takes no press of it (`CHROME-727`).
+            (CallPhase::Idle | CallPhase::Asking | CallPhase::Refused(_), Some(channel)) => {
+                Self::Start(channel)
+            }
         }
     }
 }

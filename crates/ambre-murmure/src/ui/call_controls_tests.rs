@@ -42,10 +42,10 @@ fn a_channel_offers_the_call_button_and_a_call_offers_mute_and_hang_up_in_its_pl
                 CallControls::During(microphone)
             );
         }
-        // A gesture that waits for the microphone offers no second one.
+        // The button stays while the browser is asked for the microphone.
         assert_eq!(
             CallControls::of(CallPhase::Asking, shown, None),
-            CallControls::None
+            shown.map_or(CallControls::None, CallControls::Start)
         );
     }
 }

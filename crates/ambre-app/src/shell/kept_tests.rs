@@ -84,8 +84,59 @@ pub(super) fn opened() -> bool {
         .is_some()
 }
 
+/// Places whose controls a change builds again by right, all for one cause.
+pub(super) struct Again<At: 'static> {
+    pub(super) cause: &'static str,
+    /// Whether a walk meets them there.
+    pub(super) at: fn(At) -> bool,
+    /// Each place, as its region and the outermost element: `page > bar`.
+    pub(super) places: &'static [&'static str],
+}
+
+/// Hold what `report` found built again against `known`, which names the places.
+/// A place no line names fails the walk, and so does a line the walk no longer
+/// meets: the list only shrinks (`CHROME-753`).
+pub(super) fn settle<At: Copy>(
+    app: &str,
+    report: &super::walk::Report,
+    at: At,
+    known: &[Again<At>],
+) -> Result<(), String> {
+    say(app, report);
+    let named = |one: &Rebuilt| format!("{} > {}", one.place, one.root);
+    let here = |place: String| {
+        let mut held = known.iter().filter(|again| (again.at)(at));
+        held.any(|again| again.places.contains(&place.as_str()))
+    };
+    let new: Vec<_> = report
+        .rebuilt
+        .iter()
+        .filter(|(one, _)| !here(named(one)))
+        .collect();
+    let met: BTreeSet<&str> = report
+        .rebuilt
+        .keys()
+        .map(|one| one.place.as_str())
+        .collect();
+    let closed: Vec<_> = known
+        .iter()
+        .filter(|again| (again.at)(at))
+        .flat_map(|again| again.places.iter().map(move |place| (place, again.cause)))
+        .filter(|(place, _)| !met.contains(**place))
+        .collect();
+    // A walk of some controls cannot tell that a line is closed.
+    (new.is_empty() && (closed.is_empty() || report.partial))
+        .then_some(())
+        .ok_or_else(|| {
+            format!(
+                "built again, and no line names it: {new:#?}\n\
+                 a line to take off the list: {closed:#?}"
+            )
+        })
+}
+
 /// Print what was found, a line for each place.
-pub(super) fn say(app: &str, report: &super::walk::Report) {
+fn say(app: &str, report: &super::walk::Report) {
     let cost = format!(
         "kept-read {} {:.0}, {} opened",
         report.presses, report.keeping, report.opened

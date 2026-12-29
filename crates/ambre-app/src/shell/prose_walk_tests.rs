@@ -1,7 +1,7 @@
 //! The walk over every control of a text document, for each state of the user
 //! and each kind of selection.
 
-use super::kept::Stir;
+use super::kept::{Again, Stir};
 use super::prose_page::{Page, append};
 use super::walk::{Gap, Styled, Visit, Walked, Width, calm, chords, settle, walk};
 use ambre_bus::Role;
@@ -293,6 +293,9 @@ const STANDS: &[Known] = &[
     },
 ];
 
+/// The places a change builds again by right. The list only shrinks.
+const AGAIN: &[Again<(State, Kind)>] = &[];
+
 /// Walk the page of `state` with the selection `panel` names.
 async fn walk_prose(state: State, kind: Kind) {
     let panel = PanelKind::ALL.into_iter().map(Kind::of);
@@ -314,9 +317,13 @@ async fn walk_prose(state: State, kind: Kind) {
         visit,
     ))
     .await;
-    super::kept::say("prose", &report);
-    settle(&report, (state, kind), &[GAPS, STANDS]);
-    super::look::settle_look("prose", width, &report);
+    settle(
+        ("prose", width),
+        &report,
+        (state, kind),
+        &[GAPS, STANDS],
+        AGAIN,
+    );
 }
 
 /// The writes of another member reach the view, so a walk compares the page
