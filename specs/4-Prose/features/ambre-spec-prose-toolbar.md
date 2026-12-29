@@ -202,7 +202,7 @@ status values are normative in `ambre-spec-template.md`.
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 122 `verified`, 1 `unimplemented`. Every row runs on the host against the view
+* **Verification.** 124 `verified`, 1 `unimplemented`. Every row runs on the host against the view
   state and the Logic thread, with no browser. The wasm tier adds the bar and the panel elements:
   their controls, their order and the value each hands to the view. The glyphs take the size, the
   font, the colour and the highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
