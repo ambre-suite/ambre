@@ -624,6 +624,7 @@ async fn the_plain_paste_chord_lands_the_text() {
 /// its own part of the copied cells, and the palette reaches the same entries.
 #[wasm_bindgen_test]
 async fn each_special_paste_brings_its_own_part() {
+    use crate::host::ClipboardFormat;
     use ambre_core::Weight;
     let mut page = Page::with(&[(0, 0, "4"), (0, 1, "=A1*2")]).await;
     page.select_range((0, 0), (0, 1)).await;
@@ -633,15 +634,19 @@ async fn each_special_paste_brings_its_own_part() {
     // The read itself needs a permission, which no script gives. The token
     // of the copy proves the clipboard still holds the cells of this page.
     let clipboard = web_sys::window().unwrap().navigator().clipboard();
-    let token = data.get_data("application/x-ambre-token").unwrap();
+    let token = data.get_data(ClipboardFormat::AmbreToken.mime()).unwrap();
     js_sys::Function::new_with_args(
-        "clipboard, token",
+        "clipboard, token, kind",
         "clipboard.read = () => Promise.resolve([new ClipboardItem({
            'text/plain': new Blob(['4\\t8'], { type: 'text/plain' }),
-           'web application/x-ambre-token':
-             new Blob([token], { type: 'web application/x-ambre-token' }) })]);",
+           [kind]: new Blob([token], { type: kind }) })]);",
     )
-    .call2(&wasm_bindgen::JsValue::NULL, &clipboard, &token.into())
+    .call3(
+        &wasm_bindgen::JsValue::NULL,
+        &clipboard,
+        &token.into(),
+        &ClipboardFormat::WebAmbreToken.mime().into(),
+    )
     .unwrap();
     let mut seen = Vec::new();
     for (row, label) in [
