@@ -251,6 +251,7 @@ async fn the_edits_of_a_member_removed_while_offline_never_land() {
     wait_counted(&bob, "6 characters").await;
     click_shown(&ada, ".ambre-header-end .ambre-primary-button").await;
     click_shown(&ada, ".ambre-share-revoke").await;
+    click_shown(&ada, ".ambre-share-confirm").await;
     ada.browser
         .wait_for(
             "Bob gone from the members",
