@@ -2048,6 +2048,14 @@ button.ambre-code-name:focus-visible {
     white-space: nowrap;
 }
 
+/* The name of a section stands in the gutter over its first page. */
+.ambre-prose-section-name {
+    position: absolute;
+    color: var(--text-muted);
+    font-size: var(--font-xs);
+    white-space: nowrap;
+}
+
 /* The hint lies on the paper, which no theme changes. */
 .ambre-prose-band-hint {
     position: absolute;
@@ -2299,6 +2307,13 @@ button.ambre-code-name:focus-visible {
 
 .ambre-prose-style-name {
     width: 100%;
+}
+
+/* A name asked in a section of the panel takes its whole width, and so do the
+   two kinds of style under it. */
+.ambre-ctx-section-body > .ambre-prose-style-form,
+.ambre-prose-style-form + .ambre-prose-chips {
+    grid-column: 1 / -1;
 }
 
 .ambre-format-prompt:focus-visible,

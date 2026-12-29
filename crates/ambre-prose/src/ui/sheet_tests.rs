@@ -1,6 +1,6 @@
 use super::*;
 use crate::logic::ProseState;
-use crate::message::{BlockInit, DocChar, ProseCommand, SectionEdit};
+use crate::message::{BlockInit, DocChar, PageEdit, ProseCommand, SectionEdit};
 use crate::ui::column::{DocPos, GUTTER};
 use ambre_core::{Mm, PrintLength, View};
 
@@ -31,10 +31,10 @@ fn two_sheets() -> (ProseState, ProseUiState, [BlockId; 3]) {
     let second = append(BlockInit::Paragraph, "the second part");
     state.handle_command(ProseCommand::SetSection {
         block_id: opened,
-        edit: SectionEdit::Sheet {
+        edit: SectionEdit::Page(PageEdit::Sheet {
             width: PrintLength::<Mm>::new(297.0),
             height: PrintLength::<Mm>::new(210.0),
-        },
+        }),
     });
     let mut ui = ProseUiState::default();
     ui.resize(Px::<View>::new(1600.0), Px::<View>::new(1000.0));
@@ -121,7 +121,7 @@ fn a_margin_drag_moves_the_margin_of_its_part() {
         panic!("{sent:?}");
     };
     assert_eq!(block_id, opened);
-    let SectionEdit::Margin { margin, to } = edit else {
+    let SectionEdit::Page(PageEdit::Margin { margin, to }) = edit else {
         panic!("{edit:?}");
     };
     assert_eq!(margin, PageMargin::Left);

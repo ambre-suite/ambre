@@ -2536,6 +2536,7 @@ fn a_call_and_a_field_sent_before_a_remote_insertion_land_at_the_caret() {
     });
     rig.logic
         .handle_view_command(ProseCommand::InsertHeaderField {
+            part: None,
             field: crate::message::HeaderField::PageNumber,
             target: crate::message::HfTarget::Regular,
             pos: Pos::<DocChar>::new(3),

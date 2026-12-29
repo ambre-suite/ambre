@@ -363,6 +363,17 @@ impl TextInput {
     }
 }
 
+/// Where the pipe goes for a line of `tall` whose caret stands at `at`. With
+/// the caret out of the `window`, it is the nearest place inside.
+///
+/// A browser scrolls whatever holds a focused field to bring it into view. A
+/// pipe past the edge moves the canvas and the bars over it (`CHROME-760`).
+#[must_use]
+pub fn pipe_spot(at: Point<Px<View>>, tall: Px<View>, window: Point<Px<View>>) -> Point<Px<View>> {
+    let within = |at: Px<View>, edge: Px<View>| at.min(edge).max(Px::<View>::ZERO);
+    Point::new(within(at.x, window.x), within(at.y, window.y - tall))
+}
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "text_input_tests.rs"]

@@ -20,17 +20,8 @@ TrameCommand::SeedDocumentLocale	engine	the Logic thread sends it when the clien
 TrameCommand::SetDocumentLocale	story	The document locale is chosen and read everywhere, to design
 TrameCommand::SetReaderLocale	engine	the Logic thread hands the locale of the device to a sheet as it opens
 prose BlockInit::Heading	engine	an import and a paste write a heading; the page turns a paragraph into one	ProseCommand::SetHeadingLevel
-prose BlockInit::SectionBreak	story	A document holds sections
-prose PageNumbering::Continue	story	A document holds sections
-prose PageNumbering::From	story	A document holds sections
-prose SectionBands::AsBefore	story	A document holds sections
-prose SectionBands::Own	story	A document holds sections
-prose SectionEdit::Bands	story	A document holds sections
-prose SectionEdit::FirstPage	story	A document holds sections
-prose SectionEdit::Footer	story	A document holds sections
-prose SectionEdit::Header	story	A document holds sections
-prose SectionEdit::Numbers	story	A document holds sections
-prose SectionEdit::Sheet	story	A document holds sections
+prose BlockInit::PageBreak	engine	the Logic thread makes one of the break a user sets at the caret	ProseCommand::InsertBreak
+prose BlockInit::SectionBreak	engine	the Logic thread makes one of the break a user sets at the caret	ProseCommand::InsertBreak
 prose CrossRefTarget::Block	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose CrossRefTarget::Note	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose FontFamily::Other	story	A user adds a font to a document

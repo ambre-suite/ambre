@@ -84,7 +84,9 @@ async fn the_panel_inserts_a_date_in_each_format() {
         page.press_labelled(".ambre-ctx-panel button", label).await;
     }
     let fields = page.sent.iter().filter_map(|command| match command {
-        ProseCommand::InsertHeaderField { field, .. } => Some(*field),
+        ProseCommand::InsertHeaderField {
+            part: None, field, ..
+        } => Some(*field),
         _ => None,
     });
     let dates = [Long, Short, Iso].map(HeaderField::Date);
@@ -275,6 +277,7 @@ async fn a_rename_reaches_the_title_field() {
             shown: ambre_prose::message::BandState::On,
         });
         let _ = state.handle_command(ProseCommand::InsertHeaderField {
+            part: None,
             field: HeaderField::Title,
             target: HfTarget::Regular,
             pos: Pos::ZERO,

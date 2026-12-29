@@ -38,8 +38,8 @@ pub use crate::ui::panel_properties::{
     HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KEEP_LINES, KEEP_NEXT, KIND,
     LINE_HEIGHT, LINE_SPACING, LONE_LINES, MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP,
     ORIENTATION, PAPER, PICTURE_ALT, PICTURE_BESIDE, PICTURE_CAPTION, PICTURE_DISTANCE, PROPERTIES,
-    SAME_STYLE_GAP, SCRIPT, SIZE, STOP_ADD, STOP_ALIGN, STOP_AT, STOP_LEADER, STOP_REMOVE,
-    property,
+    SAME_STYLE_GAP, SCRIPT, SECTION_BANDS, SECTION_NUMBERS, SECTION_REACH, SECTION_START, SIZE,
+    STOP_ADD, STOP_ALIGN, STOP_AT, STOP_LEADER, STOP_REMOVE, property,
 };
 pub use crate::ui::panel_table::{
     CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
@@ -198,6 +198,13 @@ impl PanelKind {
             (Some(table), _) => table,
             (None, _) => self.text_subtitle(words, caret),
         }
+    }
+
+    /// Whether the head names the section of the page instead, in a document
+    /// of several (`PROSE-UI-763`).
+    #[must_use]
+    pub fn names_section(self) -> bool {
+        matches!(self, Self::Page | Self::Caret)
     }
 
     /// The subtitle of a kind that is no part of a table.

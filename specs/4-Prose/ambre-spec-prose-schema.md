@@ -77,6 +77,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-173` | `INV` | The step from version 5 to version 6 MUST NOT set a drop cap on any block. | this spec section 7 | `ambre_prose::logic::document::schema::tests::an_older_document_opens_with_no_drop_cap_on_any_block` | none | verified |
 | `PROSE-162` | `INV` | A read of the `styles` root MUST take at most the named-styles row of `ambre-spec-budgets.md` section 6, the first ids alone, and only the formatting keys of a style whose value its grammar accepts within that row. | this spec section 3; `ambre-spec-budgets.md` section 6 | `ambre_prose::logic::document::sheet::tests::a_sheet_reads_a_bounded_set_of_styles_and_marks` -- past the count, an unknown key, an anchor, a bad colour and a long family all read as absent | none | verified |
 | `PROSE-180` | `INV` | A part of the document MUST take each setting its break does not store from the part before. | this spec section 5 | `ambre_prose::logic::sections::tests::a_part_starts_as_the_part_before` | none | verified |
+| `PROSE-200` | `INV` | A section break a user sets MUST store a copy of the page of the part it splits. | this spec section 5; `PROSE-FEAT-554` | `ambre_prose::logic::sections::tests::a_new_break_copies_the_page_of_the_part_it_splits` | none | verified |
 | `PROSE-181` | `INV` | A section break outside the root of the body MUST open no part. | this spec section 4 | `ambre_prose::logic::sections::tests::a_break_out_of_the_body_opens_no_part` -- a break in a cell, a list item, a band and a note, kept by the document and never laid out; `ambre_prose::logic::sections::tests::a_break_a_peer_moves_into_a_list_closes_its_part` | none | verified |
 | `PROSE-182` | `CONC` | Two peers that write the header of one part at once MUST keep both texts. | this spec section 5; `PROSE-002` | `ambre_prose::logic::sections::tests::two_members_write_the_header_of_one_part` | none | verified |
 | `PROSE-183` | `CONC` | Two peers that change two settings of one part at once MUST keep both. | this spec section 5 | `ambre_prose::logic::sections::tests::two_settings_of_one_part_both_land` -- and of two sheets, one stays whole | none | verified |
@@ -94,7 +95,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and an image node holds a content hash, never the pixels
   (`features/ambre-spec-prose-images.md`).
-* **Verification.** 49 `verified`. The bump obligation splits in two. A key or a type moving is red
+* **Verification.** 50 `verified`. The bump obligation splits in two. A key or a type moving is red
   against the frozen shape, which a CI gate holds append-only. A meaning moving under an unchanged
   key is red against the frozen reading (`SCHEMA-017`). The convergence rows each run a two-peer
   test.
@@ -306,8 +307,9 @@ Only where a schema decision needs a reason. 40 words each.
 * **`blocks/{id}.rg`.** Loro refuses to raise a tombstone, so a peer meeting an empty tree grows a
   paragraph. The marker tells a grown paragraph from an authored one, and every peer drops the
   surplus alike (`PROSE-094`).
-* **A section break.** It stores what its part changes, one key per setting (`PROSE-183`). A switch
-  off keeps the bands of the part (`PROSE-189`).
+* **A section break.** It stores what its part changes, one key per setting (`PROSE-183`). A new
+  break stores the page it splits (`PROSE-200`). A switch off keeps the bands of the part
+  (`PROSE-189`).
 * **`t:{tree_id}`.** A root container per leaf block, addressed by name rather than nested in the
   node map. Loro's text is opened from the document, not from a map entry. Deleting a block leaves
   its text container behind, and nothing reclaims it.

@@ -7,7 +7,7 @@
 
 use ambre_core::index::Pos;
 use ambre_core::{
-    Authored, Commands, Doc, Instant, Name, Point, Px, Seq, StaticKey, Validated, View,
+    Authored, Commands, Doc, Instant, Name, Ordinal, Point, Px, Seq, StaticKey, Validated, View,
 };
 
 use crate::logic::document::MetaKey;
@@ -16,7 +16,7 @@ use crate::logic::layout::run::{BandRun, LayoutVersion, ParleyRunData, RunChar};
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{
     Align, BandState, BlockId, CursorPosition, DocChar, FirstPage, HeaderField, HfTarget, Page,
-    ProseCommand, ProseEvent,
+    Part, ProseCommand, ProseEvent, SectionEdit,
 };
 use crate::ui::caret::Spot;
 use crate::ui::column::DocPos;
@@ -37,20 +37,44 @@ pub enum BandSide {
 }
 
 impl BandSide {
-    /// The command that shows or hides this side.
+    /// The command that shows or hides this side: the one of the document, or
+    /// the one of the section the break `part` opens.
     #[must_use]
-    pub fn shown(self, enabled: BandState) -> ProseCommand {
-        match self {
-            Self::Header => ProseCommand::SetHeaderEnabled { shown: enabled },
-            Self::Footer => ProseCommand::SetFooterEnabled { shown: enabled },
+    pub fn shown(self, part: Option<BlockId>, enabled: BandState) -> ProseCommand {
+        match (self, part) {
+            (Self::Header, None) => ProseCommand::SetHeaderEnabled { shown: enabled },
+            (Self::Footer, None) => ProseCommand::SetFooterEnabled { shown: enabled },
+            (side, Some(block_id)) => ProseCommand::SetSection {
+                block_id,
+                edit: match side {
+                    Self::Header => SectionEdit::Header(enabled),
+                    Self::Footer => SectionEdit::Footer(enabled),
+                },
+            },
         }
     }
 
-    /// The command that puts `field` in this side.
-    fn insert(self, field: HeaderField, target: HfTarget, pos: Pos<DocChar>) -> ProseCommand {
+    /// The command that puts `field` in this side, at `pos`.
+    fn insert(
+        self,
+        part: Option<BlockId>,
+        field: HeaderField,
+        target: HfTarget,
+        pos: Pos<DocChar>,
+    ) -> ProseCommand {
         match self {
-            Self::Header => ProseCommand::InsertHeaderField { field, target, pos },
-            Self::Footer => ProseCommand::InsertFooterField { field, target, pos },
+            Self::Header => ProseCommand::InsertHeaderField {
+                part,
+                field,
+                target,
+                pos,
+            },
+            Self::Footer => ProseCommand::InsertFooterField {
+                part,
+                field,
+                target,
+                pos,
+            },
         }
     }
 
@@ -85,16 +109,24 @@ pub struct BandFocus {
     pub target: HfTarget,
     /// The alignment of its text.
     pub align: Align,
+    /// The section that holds it, in a document of several.
+    pub section: Option<Ordinal<Part>>,
 }
 
 impl BandFocus {
     /// The label on the frame (`PROSE-UI-605`).
     #[must_use]
-    pub fn label(self) -> &'static str {
-        match (self.side, self.target) {
+    pub fn label(self) -> String {
+        let words = match (self.side, self.target) {
             (side, HfTarget::Regular) => side.title(),
             (BandSide::Header, HfTarget::FirstPage) => ambre_commands::tr!("Header, first page"),
             (BandSide::Footer, HfTarget::FirstPage) => ambre_commands::tr!("Footer, first page"),
+        };
+        match self.section {
+            // A change of this band reaches every section that draws it, so
+            // the frame names the one that holds it (`PROSE-UI-767`).
+            Some(number) => ambre_commands::trf!("{} of section {}", words, number.get()),
+            None => words.to_owned(),
         }
     }
 
@@ -255,10 +287,12 @@ impl ProseUiState {
             _ => (BandSide::Footer, HfTarget::FirstPage),
         };
         let align = bands.band_of(&id)?.align;
+        let page = self.band.page.unwrap_or(Pos::<Page>::ZERO);
         Some(BandFocus {
             side,
             target,
             align,
+            section: self.bands_number_on(page),
         })
     }
 
@@ -328,13 +362,14 @@ impl ProseUiState {
             return;
         }
         let on = page.or_else(|| self.page_in_view());
-        let bands = self.part(on.unwrap_or(Pos::<Page>::ZERO)).bands;
+        let on = on.unwrap_or(Pos::<Page>::ZERO);
+        let bands = self.part(on).bands;
         let shown = match side {
             BandSide::Header => bands.header_enabled,
             BandSide::Footer => bands.footer_enabled,
         };
         let sent = !shown.is_on();
-        if sent && !send(side.shown(BandState::On)).accepted() {
+        if sent && !send(side.shown(self.bands_from_on(on), BandState::On)).accepted() {
             return;
         }
         self.await_band(side, page, sent.then_some(self.layout_version));
@@ -345,7 +380,8 @@ impl ProseUiState {
     pub(crate) fn number_pages(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) {
         let page = self.page_in_view();
         let target = self.band_target(page);
-        if send(ProseCommand::InsertPageNumber { target }).accepted() {
+        let part = self.bands_from_on(page.unwrap_or(Pos::<Page>::ZERO));
+        if send(ProseCommand::InsertPageNumber { part, target }).accepted() {
             self.await_band(BandSide::Footer, None, Some(self.layout_version));
         }
     }
@@ -521,10 +557,16 @@ impl ProseUiState {
         let (focus, cursor) = (self.caret_band(), self.cursor);
         match pick {
             BandPick::Side(side, enabled) => {
-                let _ = send(side.shown(enabled));
+                let _ = send(side.shown(self.bands_from_here(), enabled));
             }
             BandPick::FirstPage(first_page) => {
-                let _ = send(ProseCommand::SetDifferentFirstPage { first_page });
+                let _ = send(match self.bands_from_here() {
+                    None => ProseCommand::SetDifferentFirstPage { first_page },
+                    Some(block_id) => ProseCommand::SetSection {
+                        block_id,
+                        edit: SectionEdit::FirstPage(first_page),
+                    },
+                });
             }
             BandPick::Field(field) => {
                 let (Some(focus), true) = (focus, self.take_selection(send)) else {
@@ -533,7 +575,8 @@ impl ProseUiState {
                 let Some(cursor) = self.cursor else { return };
                 // The answer moves the caret after the field, as it moves it
                 // after any insertion the draft does not hold.
-                let _ = send(focus.side.insert(field, focus.target, cursor.offset));
+                let part = self.bands_from_on(self.band.page.unwrap_or(Pos::<Page>::ZERO));
+                let _ = send(focus.side.insert(part, field, focus.target, cursor.offset));
             }
             BandPick::Align(align) => {
                 if let (Some(_), Some(cursor)) = (focus, cursor) {

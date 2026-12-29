@@ -4,8 +4,8 @@ use ambre_commands::{Command, Keymap};
 
 use super::{
     ALIGNMENTS, CHANGE_CASE, COMMANDS, COPY_FORMAT, FIND, FOOTNOTE, FORMAT_BAR, FORMATTING_MARKS,
-    HEADING_LEVELS, LINK, LINK_CHORD, MOVE_DOWN, MOVE_UP, PALETTE, PASTE_FORMAT, REPLACE,
-    SUGGEST_CHANGES,
+    HEADING_LEVELS, INSERT_PAGE_BREAK, LINK, LINK_CHORD, MOVE_DOWN, MOVE_UP, PALETTE, PASTE_FORMAT,
+    REPLACE, SUGGEST_CHANGES,
 };
 
 /// Bind the chords the shell routes for Prose.
@@ -25,6 +25,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
             PASTE_FORMAT,
             CHANGE_CASE,
             FOOTNOTE,
+            INSERT_PAGE_BREAK,
             MOVE_UP,
             MOVE_DOWN,
         ])

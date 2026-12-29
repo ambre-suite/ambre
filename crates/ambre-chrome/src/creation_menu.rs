@@ -52,6 +52,7 @@ pub fn CreationMenu(
             >
                 {resolve(command).map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
                 <span>{command.title.pick(&crate::language()).into_string()}</span>
+                {command.chord().map(|binding| view! { <crate::Kbd binding=binding /> })}
             </button>
         }
     };

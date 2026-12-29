@@ -112,6 +112,8 @@ pub mod review;
 pub mod ruler;
 /// The scroll bar of the canvas, published to the chrome.
 pub mod scroll_bar;
+/// The section the user works in, for the panel and the page.
+pub mod section;
 /// The form state of the picker of a special character.
 pub mod sign_form_state;
 /// Where that picker hangs, and what a press of it writes.

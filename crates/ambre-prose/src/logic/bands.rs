@@ -17,9 +17,9 @@ use ambre_core::index::{Len, Pos};
 use loro::TreeID;
 
 use crate::logic::document;
-use crate::logic::outcome::{ProseOutcome, block_id};
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{
-    Align, BandSet, BandState, BlockType, FirstPage, HeaderField, HfTarget, ProseEvent,
+    Align, BandSet, BandState, BlockId, BlockType, FirstPage, HeaderField, HfTarget, ProseEvent,
     ProseRefusal,
 };
 
@@ -106,22 +106,65 @@ impl ProseState {
         self.commit_bands()
     }
 
+    /// The text of one band of the document, or of the part the break `part`
+    /// opens.
+    pub(in crate::logic) fn band_text(
+        &self,
+        side: Side,
+        part: Option<BlockId>,
+        target: HfTarget,
+    ) -> Option<BlockId> {
+        let bands = self.bands_in(part).ok()?;
+        let blocks = match side {
+            Side::Header => (bands.header, bands.header_first),
+            Side::Footer => (bands.footer, bands.footer_first),
+        };
+        target.pick(blocks).block.map(block_id)
+    }
+
+    /// The bands of the document, or those the break `part` holds. A block
+    /// that opens no part is refused.
+    fn bands_in(&self, part: Option<BlockId>) -> Result<document::Bands, ProseRefusal> {
+        let Some(part) = part else {
+            return Ok(document::read_bands(&self.doc, &self.roots));
+        };
+        document::section::bands_of_break(&document::blocks(&self.doc), &tree_id(part))
+            .ok_or(ProseRefusal::NotASectionBreak(part))
+    }
+
+    /// The text a field goes to: the band `target` names, minted on first use
+    /// in the document. The bands of a part come with its break.
+    fn field_text(
+        &mut self,
+        side: Side,
+        part: Option<BlockId>,
+        target: HfTarget,
+    ) -> Result<TreeID, ProseOutcome> {
+        let bands = self.bands_in(part).map_err(ProseOutcome::refused)?;
+        if target == HfTarget::FirstPage && bands.different_first_page == FirstPage::SameAsRest {
+            return Err(ProseOutcome::refused(ProseRefusal::FirstPageBandOff));
+        }
+        match part {
+            None => self.ensure_side(side).map(|blocks| target.pick(blocks)),
+            Some(part) => self
+                .band_text(side, Some(part), target)
+                .map(tree_id)
+                .ok_or_else(|| Self::err_no_block(&tree_id(part))),
+        }
+    }
+
     /// Put a field in a band, in the order section 3 gives: resolve the
     /// target, refuse an inert first-page block, clamp, write
     /// (`PROSE-FEAT-067`, `PROSE-FEAT-068`, `PROSE-FEAT-165`).
     pub(super) fn insert_field(
         &mut self,
-        side: Side,
+        (side, part): (Side, Option<BlockId>),
         field: HeaderField,
         target: HfTarget,
         pos: Pos<DocChar>,
     ) -> ProseOutcome {
-        let bands = document::read_bands(&self.doc, &self.roots);
-        if target == HfTarget::FirstPage && bands.different_first_page == FirstPage::SameAsRest {
-            return ProseOutcome::refused(ProseRefusal::FirstPageBandOff);
-        }
-        let block = match self.ensure_side(side) {
-            Ok(blocks) => target.pick(blocks),
+        let block = match self.field_text(side, part, target) {
+            Ok(block) => block,
             Err(outcome) => return outcome,
         };
         let Some(body) = self.body_of(&block) else {
@@ -136,24 +179,24 @@ impl ProseState {
     /// Put the page number at the end of a footer, shown (`PROSE-FEAT-498`).
     /// An empty footer is centred, and one that holds text keeps its
     /// alignment (`PROSE-FEAT-496`).
-    pub(super) fn insert_page_number(&mut self, target: HfTarget) -> ProseOutcome {
-        let bands = document::read_bands(&self.doc, &self.roots);
-        if target == HfTarget::FirstPage && bands.different_first_page == FirstPage::SameAsRest {
-            return ProseOutcome::refused(ProseRefusal::FirstPageBandOff);
-        }
-        let block = match self.ensure_side(Side::Footer) {
-            Ok(blocks) => target.pick(blocks),
+    pub(super) fn insert_page_number(
+        &mut self,
+        part: Option<BlockId>,
+        target: HfTarget,
+    ) -> ProseOutcome {
+        let block = match self.field_text(Side::Footer, part, target) {
+            Ok(block) => block,
             Err(outcome) => return outcome,
         };
         let Some(body) = self.body_of(&block) else {
             return Self::err_no_block(&block);
         };
         let refused = document::WriteError::Refused(document::RefusalCause::BandSettingRefused);
-        let registers = Side::Footer.registers();
-        let (Some(shown), Some(own)) = (
-            self.register(registers.0),
-            self.register(target.pick(registers)),
-        ) else {
+        // The regular band of the side says whether it shows.
+        let shown = self
+            .band_text(Side::Footer, part, HfTarget::Regular)
+            .and_then(|regular| self.register_of_band(&tree_id(regular)));
+        let (Some(shown), Some(own)) = (shown, self.register_of_band(&block)) else {
             return Self::err_write(refused);
         };
         let end = Len::<DocChar>::of(body.len_unicode()).as_end();
@@ -183,12 +226,7 @@ impl ProseState {
         let Some(band_align) = document::BandAlign::of(align) else {
             return ProseOutcome::refused(ProseRefusal::BandJustified);
         };
-        let register = match document::read_bands(&self.doc, &self.roots).register_of(id) {
-            Some(key) => self.register(key),
-            // The band of a part a section break opens.
-            None => document::section::band_register(&document::blocks(&self.doc), id),
-        };
-        let Some(register) = register else {
+        let Some(register) = self.register_of_band(id) else {
             return Self::err_no_block(id);
         };
         let written = Some(register).and_then(|map| {
@@ -340,6 +378,15 @@ impl ProseState {
             )));
         }
         Ok(id)
+    }
+
+    /// The register of the band whose text is `id`: one of the document, or
+    /// one of a part a section break opens.
+    fn register_of_band(&self, id: &TreeID) -> Option<document::Fields<document::BandKey>> {
+        match document::read_bands(&self.doc, &self.roots).register_of(id) {
+            Some(key) => self.register(key),
+            None => document::section::band_register(&document::blocks(&self.doc), id),
+        }
     }
 
     /// The band register a key names, opened once and never replaced.

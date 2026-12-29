@@ -14,6 +14,8 @@ mod bands;
 mod block_moves;
 /// The block lifecycle, the nesting guard and the style registers.
 mod blocks;
+/// A page break and a section break set at the caret.
+mod breaks;
 /// The commands of the view caught up with the changes it had not seen.
 mod catchup;
 /// Copy and paste, where the document lives.

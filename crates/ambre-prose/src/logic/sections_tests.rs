@@ -61,22 +61,137 @@ fn set(state: &mut ProseState, block_id: BlockId, edit: SectionEdit) -> Option<P
 }
 
 fn landscape() -> SectionEdit {
-    SectionEdit::Sheet {
+    SectionEdit::Page(PageEdit::Sheet {
         width: mm(297.0),
         height: mm(210.0),
-    }
+    })
 }
 
 fn margin(margin: PageMargin, to: f32) -> SectionEdit {
-    SectionEdit::Margin { margin, to: mm(to) }
+    SectionEdit::Page(PageEdit::Margin { margin, to: mm(to) })
+}
+
+/// A break no user of this build writes: it stores no page.
+fn bare_break(state: &mut ProseState) -> BlockId {
+    let opened = insert(state, BlockInit::SectionBreak);
+    let tree = document::blocks(&state.doc);
+    let attrs = document::attrs_read(&tree, &tree_id(opened)).expect("the settings");
+    for key in [
+        document::AttrKey::Sheet,
+        document::AttrKey::MarginTop,
+        document::AttrKey::MarginBottom,
+        document::AttrKey::MarginLeft,
+        document::AttrKey::MarginRight,
+    ] {
+        attrs.delete(key).expect("the key goes");
+    }
+    state.doc.commit();
+    opened
+}
+
+/// `PROSE-200`: a new break takes the page of the part it splits. A later
+/// change of that part, or of the document, leaves it as it is.
+#[test]
+fn a_new_break_copies_the_page_of_the_part_it_splits() {
+    let (mut state, second) = document();
+    assert_eq!(set(&mut state, second, landscape()), None);
+    let third = insert(&mut state, BlockInit::SectionBreak);
+    let widths = |state: &ProseState| -> Vec<f32> {
+        let of = |part: &document::section::Section| part.page.width.get();
+        state.sections().iter().map(of).collect()
+    };
+    assert_eq!(widths(&state), [210.0, 297.0, 297.0]);
+    let small = SectionEdit::Page(PageEdit::Sheet {
+        width: mm(148.0),
+        height: mm(210.0),
+    });
+    assert_eq!(set(&mut state, second, small), None);
+    assert_eq!(widths(&state), [210.0, 148.0, 297.0]);
+    state.handle_command(ProseCommand::SetPageFormat {
+        format: PageFormat {
+            margin_top: mm(33.0),
+            ..PageFormat::default()
+        },
+    });
+    let tops: Vec<_> = state.sections().iter().map(|p| p.page.margin_top).collect();
+    assert_eq!(tops, [mm(33.0), mm(20.0), mm(20.0)]);
+    // The text of a part whose break goes takes the page before it.
+    state.handle_command(ProseCommand::DeleteBlock { block_id: third });
+    assert_eq!(widths(&state), [210.0, 148.0]);
+}
+
+/// `PROSE-UI-764`: one change reaches every part, and nothing else of their
+/// pages. One undo takes it back. A part it leaves no room in refuses it whole.
+#[test]
+fn a_change_of_every_page_is_one_command_and_one_undo() {
+    let (mut state, second) = document();
+    assert_eq!(set(&mut state, second, landscape()), None);
+    let before = state.sections();
+    let every = |state: &mut ProseState, margin, to| {
+        state.handle_command(ProseCommand::SetEveryPage {
+            edit: PageEdit::Margin { margin, to: mm(to) },
+        })
+    };
+    assert!(every(&mut state, PageMargin::Left, 31.0).update.is_some());
+    let after = state.sections();
+    assert!(after.iter().all(|part| part.page.margin_left == mm(31.0)));
+    assert_eq!(after[1].page.width, mm(297.0));
+    assert_eq!(after[0].page.width, mm(210.0));
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(state.sections(), before);
+    // The sheet on its side has room, the one that stands has none.
+    assert!(every(&mut state, PageMargin::Left, 200.0).update.is_none());
+    assert_eq!(state.sections(), before);
+    // The value every part holds writes nothing.
+    assert!(every(&mut state, PageMargin::Left, 20.0).update.is_none());
+}
+
+/// `PROSE-FEAT-555`: a part that takes bands of its own starts with a copy of
+/// those it drew, text, state and alignment. A change of one side then leaves
+/// the other.
+#[test]
+fn a_part_starts_its_own_bands_with_a_copy() {
+    let (mut state, opened) = document();
+    state.handle_command(ProseCommand::SetHeaderEnabled {
+        shown: BandState::On,
+    });
+    let of_document = block_id(state.sections()[0].bands.header.block.expect("a header"));
+    let write = |state: &mut ProseState, block_id, text: &str| {
+        state.handle_command(ProseCommand::InsertText {
+            block_id,
+            pos: Pos::<DocChar>::ZERO,
+            text: text.to_owned(),
+        });
+    };
+    write(&mut state, of_document, "Handbook");
+    state.handle_command(ProseCommand::SetBandAlign {
+        block_id: of_document,
+        align: Align::Right,
+    });
+    let own = SectionEdit::Bands(SectionBands::Own);
+    assert_eq!(set(&mut state, opened, own), None);
+    let bands = state.sections()[1].bands;
+    let header = block_id(bands.header.block.expect("a header"));
+    assert_ne!(header, of_document);
+    assert_eq!(state.text_of(&header).as_deref(), Some("Handbook"));
+    assert_eq!(bands.header.align, Align::Right);
+    assert!(bands.header_enabled.is_on() && !bands.footer_enabled.is_on());
+    write(&mut state, header, "Plan. ");
+    assert_eq!(state.text_of(&of_document).as_deref(), Some("Handbook"));
+    // Off and on again finds the band it wrote, and copies nothing over it.
+    let before = SectionEdit::Bands(SectionBands::AsBefore);
+    assert_eq!(set(&mut state, opened, before), None);
+    assert_eq!(set(&mut state, opened, own), None);
+    assert_eq!(state.text_of(&header).as_deref(), Some("Plan. Handbook"));
 }
 
 /// `PROSE-180`: a part takes each setting it does not store from the part
 /// before, and the first one from the document.
 #[test]
 fn a_part_starts_as_the_part_before() {
-    let (mut state, second) = document();
-    let third = insert(&mut state, BlockInit::SectionBreak);
+    let mut state = ProseState::with_peer(PeerId::new(1)).expect("a document");
+    let second = bare_break(&mut state);
+    let third = bare_break(&mut state);
     let parts = state.sections();
     assert_eq!(
         parts.iter().map(|part| part.opened_by).collect::<Vec<_>>(),
@@ -252,10 +367,10 @@ fn two_settings_of_one_part_both_land() {
     );
     // One changes the height alone, the other both sides.
     for (state, width, height) in [(&mut alice, 297.0, 150.0), (&mut bob, 100.0, 200.0)] {
-        let edit = SectionEdit::Sheet {
+        let edit = SectionEdit::Page(PageEdit::Sheet {
             width: mm(width),
             height: mm(height),
-        };
+        });
         assert_eq!(set(state, opened, edit), None);
     }
     exchange(&mut alice, &mut bob);
@@ -346,6 +461,7 @@ fn the_bands_of_a_part_survive_the_switch() {
     let of_document = state.sections()[0].bands;
     for edit in [
         SectionEdit::Bands(SectionBands::Own),
+        SectionEdit::Header(BandState::Off),
         SectionEdit::Footer(BandState::On),
         SectionEdit::FirstPage(FirstPage::OwnBands),
     ] {
@@ -375,14 +491,14 @@ fn a_part_with_no_room_for_text_reads_the_page_before() {
         margin(PageMargin::Left, 185.0),
         margin(PageMargin::Left, -1.0),
         margin(PageMargin::Top, f32::NAN),
-        SectionEdit::Sheet {
+        SectionEdit::Page(PageEdit::Sheet {
             width: mm(30.0),
             height: mm(30.0),
-        },
-        SectionEdit::Sheet {
+        }),
+        SectionEdit::Page(PageEdit::Sheet {
             width: mm(f32::INFINITY),
             height: mm(200.0),
-        },
+        }),
     ] {
         assert_eq!(
             set(&mut state, opened, edit),
