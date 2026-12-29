@@ -402,7 +402,21 @@ pub(crate) async fn send(page: &Page, selector: &str, text: &str) {
 ///
 /// The walk turns round where the list ends. A message that arrives after the
 /// focus landed lies below it, where `Up` alone never goes.
-async fn read_latest(page: &Page, selector: &str, text: &str) -> String {
+///
+/// A failure names the line that called it. `track_caller` does nothing on an
+/// `async fn`, so this one reads the line and hands on the future.
+#[track_caller]
+fn read_latest(page: &Page, selector: &str, text: &str) -> impl Future<Output = String> {
+    read_latest_for(std::panic::Location::caller(), page, selector, text)
+}
+
+/// [`read_latest`], for the caller at `line`.
+async fn read_latest_for(
+    line: &std::panic::Location<'_>,
+    page: &Page,
+    selector: &str,
+    text: &str,
+) -> String {
     let deadline = std::time::Instant::now() + STEP;
     let (mut step, mut back) = (UP, DOWN);
     let mut before = None;
@@ -416,7 +430,12 @@ async fn read_latest(page: &Page, selector: &str, text: &str) -> String {
             return heard;
         }
         if std::time::Instant::now() >= deadline {
-            missed(page, &format!("the list read {heard:?}, not {text:?}")).await;
+            missed(
+                line,
+                page,
+                &format!("the list read {heard:?}, not {text:?}"),
+            )
+            .await;
         }
         if before.as_ref() == Some(&heard) {
             std::mem::swap(&mut step, &mut back);
@@ -425,11 +444,11 @@ async fn read_latest(page: &Page, selector: &str, text: &str) -> String {
     }
 }
 
-/// Fails with `what`, the element that holds the keys, a picture, the rows the
-/// list of `page` holds in their order, and the console. It reads the rows for
-/// thirty seconds more, so the failure says whether a message comes late or
-/// never.
-async fn missed(page: &Page, what: &str) -> ! {
+/// Fails with `what`, at the `line` that read. It adds the element that holds
+/// the keys, a picture, the rows the list of `page` holds in their order, and
+/// the console. It reads the rows for thirty seconds more, so the failure says
+/// whether a message comes late or never.
+async fn missed(line: &std::panic::Location<'_>, page: &Page, what: &str) -> ! {
     let focus = page
         .browser
         .script(
@@ -459,7 +478,7 @@ async fn missed(page: &Page, what: &str) -> ! {
         .collect::<Vec<_>>()
         .join("\n");
     let console = page.browser.console().await;
-    panic!("{what}\nkeys on {focus}, picture {shot:?}\n{held}\nconsole {console:#?}");
+    panic!("{line}: {what}\nkeys on {focus}, picture {shot:?}\n{held}\nconsole {console:#?}");
 }
 
 /// Waits until the live region reads a message that holds `text`, and

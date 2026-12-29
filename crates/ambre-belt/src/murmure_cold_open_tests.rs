@@ -23,9 +23,15 @@ async fn wait_trim(relay: &Relay, before: usize) {
 
 /// Reads the list of `page` upward from its latest message, and checks that it
 /// holds `texts`, the latest first.
-async fn read_upward(page: &Page, texts: &[String]) {
+#[track_caller]
+fn read_upward(page: &Page, texts: &[String]) -> impl Future<Output = ()> {
+    read_upward_for(std::panic::Location::caller(), page, texts)
+}
+
+/// [`read_upward`], for the caller at `line`.
+async fn read_upward_for(line: &std::panic::Location<'_>, page: &Page, texts: &[String]) {
     let mut before = texts.first().expect("a message");
-    read_latest(page, CHANNEL, before).await;
+    read_latest_for(line, page, CHANNEL, before).await;
     for (at, text) in texts.iter().enumerate().skip(1) {
         press(page, &[UP]).await;
         let deadline = std::time::Instant::now() + STEP;
@@ -37,7 +43,7 @@ async fn read_upward(page: &Page, texts: &[String]) {
             }
             if std::time::Instant::now() >= deadline {
                 let what = format!("read {heard:?} above {before:?}, not {text:?}, of {texts:?}");
-                missed(page, &what).await;
+                missed(line, page, &what).await;
             }
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
             polls += 1;
@@ -330,7 +336,13 @@ async fn leave_channel(page: &Page, name: &str) {
 /// Walks the list of `page` down until it reads a message that holds `text`.
 /// A list keeps the message its reader heard last, so [`read_latest`] would
 /// climb away from a message that arrives after a first read.
-async fn read_arrival(page: &Page, text: &str) {
+#[track_caller]
+fn read_arrival(page: &Page, text: &str) -> impl Future<Output = ()> {
+    read_arrival_for(std::panic::Location::caller(), page, text)
+}
+
+/// [`read_arrival`], for the caller at `line`.
+async fn read_arrival_for(line: &std::panic::Location<'_>, page: &Page, text: &str) {
     let deadline = std::time::Instant::now() + STEP;
     let at = reachable(page, CHANNEL, false).await;
     page.browser.perform(json!([drag(at, at, 0)])).await;
@@ -342,7 +354,12 @@ async fn read_arrival(page: &Page, text: &str) {
             return;
         }
         if std::time::Instant::now() >= deadline {
-            missed(page, &format!("the list read {heard:?}, not {text:?}")).await;
+            missed(
+                line,
+                page,
+                &format!("the list read {heard:?}, not {text:?}"),
+            )
+            .await;
         }
         press(page, &[DOWN]).await;
     }
