@@ -90,6 +90,39 @@ fn each_ink_of_the_chrome_passes_aa_and_the_two_greys_stay_apart() {
     }
 }
 
+/// `UI-THREAD-100`: a text in the accent passes the AA ratio for body text on
+/// each ground it stands on. So does the tag of each home region on a row of
+/// the palette, lit or not.
+#[test]
+fn the_ink_of_the_accent_and_the_region_tags_pass_aa_on_their_grounds() {
+    for theme in [Theme::Light, Theme::Dark] {
+        let c = theme.chrome_palette();
+        let on_accent_ground = [
+            ("soft", c.accent_soft),
+            ("hovered", c.surface_hover),
+            ("sunken", c.surface_2),
+            ("surface", c.surface),
+        ]
+        .map(|(on, ground)| ("accent text", c.accent_text, on, ground));
+        let tags = [
+            ("status bar", c.home_status_bar),
+            ("context panel", c.home_context_panel),
+            ("creation bar", c.home_creation_bar),
+            ("context menu", c.home_context_menu),
+            ("Ambre menu", c.home_ambre_menu),
+            ("avatar menu", c.home_avatar_menu),
+        ];
+        let on_rows = tags.into_iter().flat_map(|(what, ink)| {
+            [("a row", c.surface), ("the lit row", c.surface_2)]
+                .map(|(on, ground)| (what, ink, on, ground))
+        });
+        for (what, ink, on, ground) in on_accent_ground.into_iter().chain(on_rows) {
+            let ratio = contrast(ink, ground);
+            assert!(ratio >= 4.5, "{theme:?}: {what} on {on} at {ratio:.2}:1");
+        }
+    }
+}
+
 /// `CHROME-556`: each ink of a text of the faces before the home passes
 /// the AA ratio for body text on its ground, in both themes. The card and the phone screen are the surface; the account
 /// row and the list of the words are the sunken surface. The faint ink

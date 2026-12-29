@@ -2141,7 +2141,7 @@ async fn ambre_home_reads_as_the_current_page_in_the_accent() {
         let frame = Frame::new(1100, theme, three()).await;
         click_in(&frame, ".ambre-brand .ambre-header-menu-button");
         tick().await;
-        let accent = token(&frame, "--accent");
+        let accent = token(&frame, "--accent-text");
         let entry = rgb(&frame.style(".ambre-home-entry", "color"));
         assert_eq!(entry, accent, "{theme:?}: Ambre home");
         let icon = rgb(&frame.style(".ambre-home-entry > svg", "color"));

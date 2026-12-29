@@ -231,6 +231,9 @@ struct ChromeColors {
     /// The ground of a control the accent marks as on: a pressed toggle, the
     /// chosen option of a list.
     accent_soft: OpaqueColour,
+    /// The ink of a text in the accent on a ground other than the page or the
+    /// surface (`UI-THREAD-100`).
+    accent_text: OpaqueColour,
     success: OpaqueColour,
     warning: OpaqueColour,
     error: OpaqueColour,
@@ -271,6 +274,7 @@ struct ChromeColors {
     ref_6: OpaqueColour,
     /// The tag of each home region in the command palette (`CHROME-282`).
     home_status_bar: OpaqueColour,
+    home_context_panel: OpaqueColour,
     home_creation_bar: OpaqueColour,
     home_context_menu: OpaqueColour,
     home_ambre_menu: OpaqueColour,
@@ -279,7 +283,7 @@ struct ChromeColors {
 
 impl ChromeColors {
     /// The CSS variable name of each colour, in declaration order.
-    fn vars(&self) -> [(&'static str, OpaqueColour); 41] {
+    fn vars(&self) -> [(&'static str, OpaqueColour); 43] {
         [
             ("bg", self.bg),
             ("surface", self.surface),
@@ -292,6 +296,7 @@ impl ChromeColors {
             ("text-faint", self.text_faint),
             ("accent", self.accent),
             ("accent-soft", self.accent_soft),
+            ("accent-text", self.accent_text),
             ("success", self.success),
             ("warning", self.warning),
             ("error", self.error),
@@ -318,6 +323,7 @@ impl ChromeColors {
             ("ref-5", self.ref_5),
             ("ref-6", self.ref_6),
             ("home-status-bar", self.home_status_bar),
+            ("home-context-panel", self.home_context_panel),
             ("home-creation-bar", self.home_creation_bar),
             ("home-context-menu", self.home_context_menu),
             ("home-ambre-menu", self.home_ambre_menu),
