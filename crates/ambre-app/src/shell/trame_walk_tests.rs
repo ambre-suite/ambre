@@ -155,13 +155,14 @@ const STANDS: &[Known] = &[
         controls: &["chord Ctrl+Y", "chord Ctrl+Shift+Z"],
     },
     Gap {
-        cause: "the active cell is in General, and the others may not be",
-        at: |(state, kind)| {
-            state != State::Reader
-                && !matches!(kind, Kind::Chart | Kind::Sheet)
-                && !(state == State::Phone && kind == Kind::Cell)
-        },
-        controls: &["ambre-btn-secondary \"General\""],
+        cause: "the key moves the caret of the open cell, which `drawn` leaves out since it blinks",
+        at: |(_, kind)| kind == Kind::Edit,
+        controls: &[
+            "chord Ctrl+Left",
+            "chord Ctrl+Right",
+            "chord Ctrl+Shift+Left",
+            "chord Ctrl+Shift+Right",
+        ],
     },
 ];
 
