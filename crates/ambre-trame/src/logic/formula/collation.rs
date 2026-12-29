@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 
 use icu_normalizer::DecomposingNormalizerBorrowed;
 
-use super::text::fold_char;
+use super::text::{fold_char, fold_cmp};
 
 /// The order of two texts whatever their case: their letters, then their
 /// accents. A sort, a list of values and an approximate lookup share it.
@@ -21,6 +21,13 @@ pub(crate) fn collate(a: &str, b: &str) -> Ordering {
     letters(accents(a))
         .cmp(letters(accents(b)))
         .then_with(|| accents(a).cmp(accents(b)))
+}
+
+/// The order a comparison reads: the one of a sort, where two texts are equal
+/// only when `=` calls them so (`TRAME-444`). The two spellings of one accent
+/// are two texts for `=`, and [`collate`] alone finds no order between them.
+pub(crate) fn text_order(a: &str, b: &str) -> Ordering {
+    collate(a, b).then_with(|| fold_cmp(a, b))
 }
 
 /// The order of two texts [`collate`] finds equal: a small letter before its

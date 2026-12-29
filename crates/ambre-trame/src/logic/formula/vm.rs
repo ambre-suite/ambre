@@ -16,6 +16,7 @@ use ambre_core::index::{Len, Pos};
 use ambre_bus::{CellPos, Col, Row};
 
 use super::cache::BytecodeCache;
+use super::collation::text_order;
 use super::functions::call_builtin;
 use super::placed::Placed;
 use super::text::fold_cmp;
@@ -757,7 +758,7 @@ fn compare_values(a: &CellValue, b: &CellValue) -> Option<std::cmp::Ordering> {
     use std::cmp::Ordering;
     match (a, b) {
         (CellValue::Number(x), CellValue::Number(y)) => x.partial_cmp(y),
-        (CellValue::Text(x), CellValue::Text(y)) => Some(fold_cmp(x, y)),
+        (CellValue::Text(x), CellValue::Text(y)) => Some(text_order(x, y)),
         (CellValue::Boolean(x), CellValue::Boolean(y)) => Some(x.cmp(y)),
         (CellValue::Empty, CellValue::Empty) => Some(Ordering::Equal),
         (CellValue::Empty, CellValue::Number(y)) => 0.0f64.partial_cmp(y),

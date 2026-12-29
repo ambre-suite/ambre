@@ -723,7 +723,7 @@ fn compare(value: &CellValue, operand: &CellValue) -> Option<std::cmp::Ordering>
     match (value, operand) {
         (CellValue::Number(a), CellValue::Number(b)) => a.partial_cmp(b),
         (CellValue::Text(a), CellValue::Text(b)) => {
-            Some(crate::logic::formula::text::fold_cmp(a, b))
+            Some(crate::logic::formula::collation::text_order(a, b))
         }
         (CellValue::Boolean(a), CellValue::Boolean(b)) => Some(a.cmp(b)),
         _ => None,

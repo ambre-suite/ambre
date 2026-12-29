@@ -57,3 +57,40 @@ fn a_plain_text_orders_as_the_table_says() {
         }
     }
 }
+
+/// `TRAME-444`: a comparison finds two texts equal exactly when `=` does, and
+/// reads the order of a sort everywhere else.
+#[test]
+fn a_comparison_is_equal_only_where_the_equals_sign_is() {
+    let texts = [
+        "",
+        "a",
+        "A",
+        "e",
+        "\u{e9}",
+        "e\u{301}",
+        "\u{c9}mile",
+        "emile",
+        "f",
+        "\u{153}",
+        "oe",
+        "z",
+        "\u{3c3}",
+        "\u{3c2}",
+        "\u{df}",
+        "ss",
+    ];
+    for a in texts {
+        for b in texts {
+            assert_eq!(
+                text_order(a, b).is_eq(),
+                fold_cmp(a, b).is_eq(),
+                "{a:?} {b:?}"
+            );
+            assert_eq!(text_order(a, b), text_order(b, a).reverse(), "{a:?} {b:?}");
+            if collate(a, b).is_ne() {
+                assert_eq!(text_order(a, b), collate(a, b), "{a:?} {b:?}");
+            }
+        }
+    }
+}

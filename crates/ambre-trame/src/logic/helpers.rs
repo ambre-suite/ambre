@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::logic::formula::FormulaError;
-use crate::logic::formula::collation::{case_order, collate};
+use crate::logic::formula::collation::{case_order, collate, text_order};
 use crate::logic::formula::text::{fold_char, fold_cmp};
 
 /// Convert a resolved name-definition expression into a [`NameTarget`]. A
@@ -115,7 +115,7 @@ pub(crate) fn condition_pass(op: FilterOp, value: &CellValue, operand: &str) -> 
     // but Empty->0.0 surprises): require the value to be a real Number.
     let order = match (matches!(value, CellValue::Number(_)), nums) {
         (true, Some((a, b))) => a.partial_cmp(&b).unwrap_or(Ordering::Equal),
-        _ => fold_cmp(&text, operand),
+        _ => text_order(&text, operand),
     };
     let eq = match (matches!(value, CellValue::Number(_)), nums) {
         (true, Some((a, b))) => a == b,
