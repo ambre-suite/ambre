@@ -386,17 +386,17 @@ fn series_line(wires: Wires, id: &Id<ChartLine>, parts: Memo<Option<ChartParts>>
     view! {
         <div class="ambre-trame-rule" data-reach=reach(ids::CHART_SERIES)>
             <Show when=tints>
-                {move || view! {
-                    <ColorPopover
-                        title=name.with(|name| ambre_commands::trf!("Colour of {name}", name = name))
-                        icon=icondata::LuPaintbrush
-                        face=ambre_chrome::ColourFace::Dot
-                        current=Signal::derive(move || line.get().and_then(|line| line.look.colour))
-                        default=default
-                        reset_label=ambre_commands::tr!("Automatic")
-                        on_pick=Callback::new(move |colour: Option<Rgb>| look(SeriesSetting::Colour(colour)))
-                    />
-                }}
+                <ColorPopover
+                    title=Signal::derive(move || {
+                        name.with(|name| ambre_commands::trf!("Colour of {name}", name = name))
+                    })
+                    icon=icondata::LuPaintbrush
+                    face=ambre_chrome::ColourFace::Dot
+                    current=Signal::derive(move || line.get().and_then(|line| line.look.colour))
+                    default=default
+                    reset_label=ambre_commands::tr!("Automatic")
+                    on_pick=Callback::new(move |colour: Option<Rgb>| look(SeriesSetting::Colour(colour)))
+                />
             </Show>
             <span title=move || name.get()>{move || name.get()}</span>
             <IconButton
@@ -420,15 +420,19 @@ fn series_line(wires: Wires, id: &Id<ChartLine>, parts: Memo<Option<ChartParts>>
         </div>
         <Show when=mixes>
             <div class="ambre-trame-rule">
-                {move || series_choice(
-                    name.with(|name| ambre_commands::trf!("Shape of {name}", name = name)),
+                {series_choice(
+                    Signal::derive(move || {
+                        name.with(|name| ambre_commands::trf!("Shape of {name}", name = name))
+                    }),
                     Signal::derive(move || line.get().and_then(|line| {
                         wires.chart.with(|chart| chart.as_ref().and_then(|chart| chart.shape(&line.id)))
                     })),
                     move |shape| look(SeriesSetting::Shape(Some(shape))),
                 )}
-                {move || series_choice(
-                    name.with(|name| ambre_commands::trf!("Axis of {name}", name = name)),
+                {series_choice(
+                    Signal::derive(move || {
+                        name.with(|name| ambre_commands::trf!("Axis of {name}", name = name))
+                    }),
                     Signal::derive(move || line.get().map(|line| line.look.side)),
                     move |side| look(SeriesSetting::Side(side)),
                 )}
@@ -440,7 +444,7 @@ fn series_line(wires: Wires, id: &Id<ChartLine>, parts: Memo<Option<ChartParts>>
 
 /// A list over one setting of a series.
 fn series_choice<T: Named + Send + Sync>(
-    name: String,
+    name: Signal<String>,
     held: Signal<Option<T>>,
     write: impl Fn(T) + Send + Sync + 'static,
 ) -> impl IntoView {
