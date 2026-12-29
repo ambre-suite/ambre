@@ -113,6 +113,15 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         refusal: ambre_core::SchemaRefusal,
     },
 
+    /// Whether the edits of this user on an open document leave for the relay
+    /// changed. `role` is the one the relay gives them, which says whether a
+    /// reload could send what waits (`BUS-070`).
+    Sending {
+        document_id: Id<Document>,
+        sending: crate::Sending,
+        role: Role,
+    },
+
     /// Non-fatal sync warning (quarantine overflow, decrypt failure, ...).
     SyncWarning {
         document_id: Id<Document>,
@@ -168,6 +177,10 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
     /// channel just read (the Murmure unread spec). A channel absent here keeps the
     /// mark the view last drew for it.
     ChannelActivity { channels: Vec<ChannelActivity> },
+
+    /// Every channel of the user is read, as the relay holds it. The marks came
+    /// just before.
+    EverythingRead,
 
     /// Another member wrote a message in a channel, as its sealed summary
     /// says (the Murmure notifications spec). `mention` is `Mentioned` when
@@ -329,6 +342,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             | UiEvent::DocumentReady { document_id, .. }
             | UiEvent::DocumentOpenFailed { document_id, .. }
             | UiEvent::DocumentRefused { document_id, .. }
+            | UiEvent::Sending { document_id, .. }
             | UiEvent::SyncWarning { document_id, .. }
             | UiEvent::MemberRevoked { document_id, .. } => Some(*document_id),
             _ => None,
@@ -418,6 +432,15 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 document_id,
                 refusal,
             },
+            Self::Sending {
+                document_id,
+                sending,
+                role,
+            } => UiEvent::Sending {
+                document_id,
+                sending,
+                role,
+            },
             Self::SyncWarning { document_id, code } => UiEvent::SyncWarning { document_id, code },
             Self::DocumentTrash { document_id, state } => {
                 UiEvent::DocumentTrash { document_id, state }
@@ -441,6 +464,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 event: channel(event)?,
             },
             Self::ChannelActivity { channels } => UiEvent::ChannelActivity { channels },
+            Self::EverythingRead => UiEvent::EverythingRead,
             Self::NewMessage {
                 channel_id,
                 mention,

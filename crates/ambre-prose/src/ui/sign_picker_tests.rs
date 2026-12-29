@@ -95,3 +95,30 @@ fn the_picker_opens_at_a_caret_of_a_writer_alone() {
     rig.input(ProseInput::Format(c::INSERT_SIGN));
     assert_eq!(rig.ui.sign_picker, SignPicker::Closed);
 }
+
+/// `PROSE-UI-708`: in an empty header, footer or footnote, the picker hangs
+/// under the line that shows the hint. The picker of a reference hangs there
+/// too.
+#[test]
+fn the_picker_hangs_under_the_caret_of_a_band_and_of_a_note() {
+    for entry in [c::INSERT_HEADER, c::INSERT_FOOTER, c::FOOTNOTE] {
+        let mut rig = Rig::new(&["Hello"]);
+        let block = rig.blocks()[0];
+        caret_at(&mut rig, block, 3);
+        rig.input(ProseInput::Format(entry));
+        rig.settle();
+        let hint = match rig.ui.band_frame() {
+            Some(frame) => frame.hint,
+            None => rig.ui.notes_shown().hint,
+        };
+        let hint = hint.expect("an empty line shows its hint");
+        rig.input(ProseInput::Format(c::INSERT_SIGN));
+        rig.input(ProseInput::Format(c::INSERT_REFERENCE));
+        for at in [rig.ui.sign_picker_at(), rig.ui.ref_picker_at()] {
+            let at = at.expect("the picker hangs somewhere");
+            assert!((at.x - hint.at.x).get().abs() < 0.5, "{entry:?}");
+            let under = at.y - hint.at.y - hint.tall;
+            assert!(under.get().abs() < 0.5, "{entry:?}: {under:?}");
+        }
+    }
+}

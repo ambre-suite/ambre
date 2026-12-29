@@ -68,6 +68,8 @@ pub(super) struct Page {
     pub(super) trame: ambre_trame::ui::TrameSignals,
     /// The list of the sheets, as the shell holds it.
     pub(super) sheets: RwSignal<Vec<SheetTab>>,
+    /// The state of the dialog of the members.
+    pub(super) people: RwSignal<crate::people_form_state::State>,
 }
 
 impl Drop for Page {
@@ -187,6 +189,7 @@ impl Page {
             drawn: String::new(),
             trame,
             sheets,
+            people: shell.people(),
         };
         let whole = page.state.whole_state();
         page.answer(whole);
@@ -432,7 +435,7 @@ impl Page {
     pub(super) async fn refuse_document(&mut self, refusal: ambre_core::SchemaRefusal) {
         self.commands
             .chrome_status
-            .update(|status| status.refused = Some(refusal));
+            .update(|status| status.refused = Some(crate::chrome_status::Refused::Schema(refusal)));
         self.give_role(ambre_bus::Role::Viewer).await;
     }
 

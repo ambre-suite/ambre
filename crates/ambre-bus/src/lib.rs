@@ -64,6 +64,8 @@ pub mod rest;
 mod rest_rows;
 /// The values of the service plane with rules of their own.
 mod rest_values;
+/// Whether the edits of a document leave for the relay.
+mod sending;
 /// The open sessions of an account, as the settings list them.
 mod sessions;
 /// The Logic thread's outbound handle to the Sync worker.
@@ -86,7 +88,8 @@ pub use app::murmure::{
     AnswerOutcome, Authored, ChannelActivity, ChannelDocument, ChannelMeta, ChannelName,
     ChannelPlace, ChannelTopic, Consent, ContentHash, DirectAnswer, DirectMember, DirectPeers,
     DirectRequest, DocumentActivity, Emoji, InitialsRefused, LinkReceipt, MediaType, MemberChannel,
-    Mentions, Messages, Octets, SealedChannelKey, SpaceColour, SpaceInitials, SpaceMark, Unread,
+    Mentions, Messages, Octets, SealedChannelKey, SpaceColour, SpaceInitials, SpaceMark,
+    TOPIC_MAX_CHARS, Unread,
 };
 // The grid coordinates Trame and Prose share.
 /// The side of the square an avatar picture is encoded at (`PROFILE-012`).
@@ -104,8 +107,8 @@ pub use content::{Embed, Mutation, Traffic};
 pub use deletion::{DeletionAsk, DeletionPlan, DeletionStep, Departures, Holding};
 pub use event::{
     ApiRequest, AuthFailure, ChannelRemoval, FoldAnswer, KeptLog, KeptLogRow, LeaseAnswer,
-    LogicEvent, OpenFailure, PassphraseVerdict, SignedDelta, SnapshotPurpose, SnapshotVerdict,
-    Successor,
+    LogicEvent, OpenFailure, PassphraseVerdict, ProofReach, SignedDelta, SnapshotPurpose,
+    SnapshotVerdict, Successor,
 };
 pub use logic::{CopyRead, LogicCommand, StoreOutcome, StoreRoom};
 pub use lossy::{LossyOutcome, is_lossy_class};
@@ -118,6 +121,7 @@ pub use rest::{
     RecordRow, RecoveryWords, Request, RestCommand, RestEvent, RowLabel, RowPlace, SealedRow,
     StorageUse, TrashAct, TrashState, TrashStay, next_request,
 };
+pub use sending::Sending;
 pub use sessions::{Browser, DeviceName, OpenSession, SessionAsk, SessionPlace, System};
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};

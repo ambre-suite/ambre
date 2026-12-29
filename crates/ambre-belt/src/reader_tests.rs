@@ -11,13 +11,13 @@ const LOST: &str = "You can now only read this document.";
 /// What it tells one whose right to write comes back.
 const REGAINED: &str = "You can change this document again.";
 /// Past the thirty seconds the relay trusts a role it read (`SRV-043`).
-const PAST_THE_MARK: std::time::Duration = std::time::Duration::from_secs(32);
+pub(crate) const PAST_THE_MARK: std::time::Duration = std::time::Duration::from_secs(32);
 /// The WebDriver code of `Enter`.
 const ENTER: &str = "\u{E007}";
 
 /// Signs a second user in, in a browser of their own, and shares the document
 /// of `owner` with them under `role`. Answers their page and their name.
-async fn member(owner: &Page, role: &str) -> (Page, String) {
+pub(crate) async fn member(owner: &Page, role: &str) -> (Page, String) {
     let name = format!("belt-{}", uuid::Uuid::new_v4());
     let page = Page::home(owner.relay()).await;
     page.sign_in(&name).await;
@@ -117,8 +117,7 @@ async fn an_edit_the_relay_refused_travels_once_the_right_comes_back() {
     wait_counted(&bob, "6 characters").await;
     tokio::time::sleep(PAST_THE_MARK).await;
     bob.resume_worker(paused).await;
-    bob.wait_toast("The server refused a change.").await;
-    bob.wait_toast(LOST).await;
+    bob.wait_toast("Your last changes were not sent.").await;
     wait_counted(&ada, "3 characters").await;
 
     ada.give_role(&name, "editor").await;

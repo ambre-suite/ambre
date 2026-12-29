@@ -763,7 +763,7 @@ async fn a_desktop_row_of_the_context_menu_is_32_px_tall() {
     }
 }
 
-/// `CHROME-757`: a menu of forty rows is no taller than the window, and
+/// `CHROME-764`: a menu of forty rows is no taller than the window, and
 /// scrolls to its last row.
 #[wasm_bindgen_test]
 fn a_menu_taller_than_the_window_scrolls() {

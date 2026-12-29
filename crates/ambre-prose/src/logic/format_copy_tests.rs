@@ -7,8 +7,8 @@ use crate::logic::styles::tests::made_style;
 use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
 use crate::message::{
     Align, BlockId, BlockInit, BlockType, DocChar, EditMode, FormatStep, HeadingLevel, ListStyle,
-    MarkAction, OrderedStyle, ParagraphKind, ParagraphStyle, ProseCommand, ProseEvent,
-    ProseRefusal, StyleCommand, TabAlignment, TabLeader, TabStop, TodoMark,
+    OrderedStyle, ParagraphKind, ParagraphStyle, ProseCommand, ProseEvent, ProseRefusal,
+    StyleCommand, TabAlignment, TabLeader, TabStop, TodoMark,
 };
 use ambre_core::index::{Pos, Span};
 use ambre_core::{PrintLength, Pt};
@@ -477,11 +477,10 @@ fn a_lay_is_refused_while_suggesting() {
 #[test]
 fn the_panel_reads_the_format_a_lay_wrote() {
     let (mut state, first, second) = fresh();
-    state.handle_command(ProseCommand::FormatSelection {
+    state.handle_command(ProseCommand::ToggleSelectionMark {
         anchor: at(first, 0),
         focus: at(first, 5),
         key: MarkRoot::Underline.key(),
-        action: MarkAction::Apply,
     });
     mark(
         &mut state,

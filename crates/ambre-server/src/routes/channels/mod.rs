@@ -51,7 +51,7 @@ pub(crate) use handlers::lock_retired_segments;
 #[cfg(test)]
 pub use handlers::{
     CloseSegmentRequest, ClosedSegmentJson, CreateChannelRequest, CreateDirectMessageRequest,
-    DeleteChannelRequest, DirectMemberJson, DirectMessageJson, JoinChannelRequest,
+    DirectMemberJson, DirectMessageJson, JoinChannelRequest,
 };
 #[cfg(test)]
 use handlers::{Joinable, joinable};

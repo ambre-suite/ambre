@@ -92,6 +92,10 @@ pub enum OpenFailure {
     /// of the space whose catalogue lists it (audit `N16`). No member of the
     /// space vouches for its key or its deltas, so the channel ends.
     RootOutsideSpace,
+    /// No device of the account ever proved who invited this user, so
+    /// nothing tells the log from one the relay made. The invite link opens
+    /// the document (`SYNC-210`).
+    NeedsLink,
 }
 
 /// Why a worker thread cannot continue. The thread logs the detail; the view

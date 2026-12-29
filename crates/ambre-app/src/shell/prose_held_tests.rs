@@ -79,3 +79,57 @@ async fn a_mark_pressed_over_empty_cells_marks_what_is_typed() {
     assert_eq!(page.state.text_of(&cell).as_deref(), Some("x"));
     assert_eq!(marks(&mut page, cell, 0)[0], TriState::On);
 }
+
+/// `PROSE-UI-760`, `PROSE-UI-762`: Ctrl+B pressed in the same breath as the
+/// key that moves the selection, or the caret, turns the text it lands on.
+#[wasm_bindgen_test]
+async fn a_chord_pressed_faster_than_the_answers_turns_the_text_it_lands_on() {
+    let mut page = Page::with(&["Hello"]).await;
+    let body = page.state.root_blocks()[1];
+    let shift = ModifierKeys::SHIFT;
+    page.press_key("Home", PRIMARY).await;
+    page.press_key("ArrowDown", NONE).await;
+    page.press_at_once(&[("End", shift), ("b", PRIMARY)]).await;
+    assert_eq!(marks(&mut page, body, 1)[0], TriState::On, "one press");
+    let twice = [("b", PRIMARY), ("b", PRIMARY)];
+    page.press_at_once(&twice).await;
+    assert_eq!(marks(&mut page, body, 1)[0], TriState::On, "off, then on");
+    page.press_key("ArrowUp", NONE).await;
+    let moved = [
+        ("ArrowDown", NONE),
+        ("Home", NONE),
+        ("End", shift),
+        ("b", PRIMARY),
+    ];
+    page.press_at_once(&moved).await;
+    assert_eq!(marks(&mut page, body, 1)[0], TriState::Off, "a move first");
+
+    page.press_key("b", PRIMARY).await;
+    page.press_key("ArrowUp", NONE).await;
+    page.press_at_once(&[("ArrowDown", NONE), ("End", NONE), ("b", PRIMARY)])
+        .await;
+    page.write("x").await;
+    assert_eq!(page.state.text_of(&body).as_deref(), Some("Hellox"));
+    assert_eq!(marks(&mut page, body, 4)[0], TriState::On, "the text");
+    assert_eq!(marks(&mut page, body, 5)[0], TriState::Off, "the letter");
+}
+
+/// `PROSE-UI-761`: a list button pressed right after the key that moves the
+/// caret turns the list of the paragraph the caret is in.
+#[wasm_bindgen_test]
+async fn a_list_button_pressed_before_the_answer_turns_the_list_of_the_caret() {
+    let mut page = Page::with(&["one", "two"]).await;
+    let blocks = page.state.root_blocks();
+    let list = "button[aria-label='Bulleted list']";
+    page.press_key("End", PRIMARY).await;
+    page.press_on(list).await;
+    let bullet = Some(ambre_prose::message::ListStyle::Bullet);
+    assert_eq!(page.state.list_style_of(&blocks[2]), bullet);
+    page.press_unanswered(&[("ArrowUp", NONE)]);
+    page.press_on(list).await;
+    assert_eq!(page.state.list_style_of(&blocks[1]), bullet, "on");
+    page.press_key("ArrowUp", NONE).await;
+    page.press_unanswered(&[("ArrowDown", NONE)]);
+    page.press_on(list).await;
+    assert_eq!(page.state.list_style_of(&blocks[1]), None, "off");
+}

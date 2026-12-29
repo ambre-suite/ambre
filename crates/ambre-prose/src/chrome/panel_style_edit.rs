@@ -141,7 +141,7 @@ impl Inheritable {
 }
 
 /// What gives field `field` of the edit view, while the style does not set
-/// it: the name the field shows in the faint ink (`PROSE-STYLE-017`). Over a
+/// it: the name the field shows in the dim ink (`PROSE-STYLE-017`). Over a
 /// selection, `None`.
 pub(super) fn inherited(
     signals: ProseSignals,

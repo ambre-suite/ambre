@@ -1,11 +1,10 @@
-//! The members of a space, their presence, and the hand-off of the owner's
-//! role before a leave.
+//! The members of a space, and their presence.
 
 use super::*;
 use crate::message::SpaceEvent;
 use crate::{is_presence_sample, presence_sample};
 use ambre_bus::MemberInfo;
-use ambre_bus::{Request, RestCommand, RestEvent, Role, Seq, SyncCommand};
+use ambre_bus::SyncCommand;
 use ambre_core::id::{Document, Id, Space, User};
 
 impl<D> Runtime<D> {
@@ -53,70 +52,6 @@ impl<D> Runtime<D> {
                 .map(|member| (member.user_id, member.display_name)),
         );
         self.show_members(space_id);
-    }
-
-    /// The view asks to leave the document `document_id`. Say it is an open
-    /// space, this user is its last owner, and others stay. The owner role
-    /// then first passes to one of them, and the leave waits (the Murmure
-    /// spaces spec). Returns whether it waits.
-    ///
-    /// The successor is the first editor by identifier, else the first
-    /// viewer: the same member on every client that reads the same rows.
-    pub fn hand_off_before_leave(
-        &mut self,
-        leave: Seq<Request>,
-        document_id: Id<Document>,
-    ) -> bool {
-        let (Some(space), Some(me)) = (
-            self.spaces.get(&Id::<Space>::from_document(document_id)),
-            self.my_user_id,
-        ) else {
-            return false;
-        };
-        let owners = space.roles.iter().filter(|(_, role)| *role == Role::Owner);
-        if !owners.map(|(user, _)| *user).eq([me]) {
-            return false;
-        }
-        let first = |wanted: Role| {
-            space
-                .roles
-                .iter()
-                .filter(|(_, role)| *role == wanted)
-                .map(|(user, _)| *user)
-                .min_by_key(|user| *user.as_bytes())
-        };
-        let Some(successor) = first(Role::Editor).or_else(|| first(Role::Viewer)) else {
-            return false;
-        };
-        let change = ambre_bus::next_request();
-        self.handing_off.insert(change, (leave, document_id));
-        self.ask(SyncCommand::Rest {
-            id: change,
-            cmd: RestCommand::UpdateDocumentMemberRole {
-                document_id,
-                user_id: successor,
-                role: Role::Owner,
-            },
-        });
-        true
-    }
-
-    /// The answer to a role change this thread asked for before a leave.
-    /// The leave it held goes now, under the id the view gave it. Returns
-    /// `false` for any other answer.
-    pub fn handed_off(&mut self, id: Seq<Request>, evt: &RestEvent) -> bool {
-        let Some((leave, document_id)) = self.handing_off.remove(&id) else {
-            return false;
-        };
-        if let RestEvent::MemberRoleUpdated { .. } = evt {
-            self.ask(SyncCommand::Rest {
-                id: leave,
-                cmd: RestCommand::LeaveDocument { document_id },
-            });
-        } else {
-            tracing::warn!("Logic: the hand-off before leaving {document_id} answered {evt:?}");
-        }
-        true
     }
 
     /// Hand the view the member list of a space.

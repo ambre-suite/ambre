@@ -4,7 +4,7 @@ use ambre_protocol::messages::Signature;
 
 use super::*;
 use crate::pipeline::UpdateFrame;
-use crate::rekey::SentFrame;
+use crate::rekey::{Change, SentFrame};
 
 use members_answer::{Absence, RelayOpen, absence, roots_vouched};
 pub(crate) use members_answer::{
@@ -17,9 +17,9 @@ pub(crate) use snapshot::{Vouch, send_vouch};
 
 /// The life of an open document: its keys, its settle, its creation and its ephemerals.
 mod document;
-use document::{HoldCause, resend_retry_delay};
+use document::{LARGEST_BODY, RESEND_RETRY_LIMIT, resend_retry_delay};
 #[cfg(test)]
-use document::{RESEND_RETRY_BASE, RESEND_RETRY_LIMIT};
+use document::{RESEND_RETRY_BASE, RESEND_RETRY_PERIOD};
 /// The tests of an edit or a reopen that races an open or a creation.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "early_tests.rs"]

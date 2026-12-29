@@ -123,6 +123,15 @@ impl SyncState {
         }
     }
 
+    /// The open of `document_id` ended with no document, for `cause`.
+    pub(crate) fn open_failed(&mut self, document_id: Id<Document>, cause: OpenFailure) {
+        self.opening.remove(&document_id);
+        self.resumed_clocks.remove(&document_id);
+        crate::log::error!("Sync: open document {document_id:?} failed: {cause:?}");
+        self.send_to_logic(LogicEvent::DocumentOpenFailed { document_id, cause });
+        self.pins_open_failed(document_id);
+    }
+
     /// Reopens a document on the session this client still holds for it. The
     /// key of that session is the one its creation sends, and its edits wait
     /// there (`SYNC-380`).
@@ -170,6 +179,11 @@ impl SyncState {
             walked,
             logic_tx,
         } = open;
+        let proof_reach = if log_document == doc_id && rule.space.is_none() {
+            ambre_bus::ProofReach::Alone
+        } else {
+            ambre_bus::ProofReach::Followed
+        };
         let members_url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
             .route(format!("/documents/{doc_id}/members"));
         // 404 -> the doc does not exist server-side yet (local-only):
@@ -321,10 +335,16 @@ impl SyncState {
         let doc_key = match served {
             Some(Err(refusal)) => {
                 crate::log::warning!("Sync: open of {doc_id:?}: key refused: {refusal:?}");
-                let cause = refusal.open_failure();
-                let _ = tx.send(SyncEvent::OpenDocumentFailed {
-                    document_id: doc_id,
-                    cause,
+                let _ = tx.send(if refusal == crate::key_vouch::KeyRefusal::Unpinned {
+                    SyncEvent::OpenUnpinned {
+                        document_id: doc_id,
+                        doc_type,
+                    }
+                } else {
+                    SyncEvent::OpenDocumentFailed {
+                        document_id: doc_id,
+                        cause: refusal.open_failure(),
+                    }
                 });
                 return;
             }
@@ -342,6 +362,7 @@ impl SyncState {
                 if let Some(inviter) = proved {
                     let _ = logic_tx.send(LogicEvent::InviterProven {
                         document_id: doc_id,
+                        rooted: proof_reach,
                         inviter,
                     });
                 }

@@ -162,13 +162,13 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             Ok(resp) => resp,
             Err(e) => {
                 crate::log::warning!("Sync: get members failed: {e}");
-                return api_error(logic_tx, ApiRequest::RevokeFromDocument, e.failure());
+                return api_error(logic_tx, p.id, ApiRequest::RevokeFromDocument, e.failure());
             }
         };
         // The log stands on the footing of the open (audits `P26`, `P27`).
         let log = match p.footing.walk(&resp.log, &p.rule) {
             Ok(log) => log,
-            Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
+            Err(e) => return failed(logic_tx, p.id, ApiRequest::RevokeFromDocument, e),
         };
         // Compared parsed, so a spelling of the same id cannot keep the member in.
         let others = document_caps(log.log().present_key(p.user_id), &p.channel_applied);
@@ -243,6 +243,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             None if log.log().present_key(p.user_id).is_some() => {
                 return failed(
                     logic_tx,
+                    p.id,
                     ApiRequest::RevokeFromDocument,
                     SyncError::PresentRowMissing,
                 );
@@ -250,7 +251,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             // No row and no present member: the relay refuses the removal
             // itself.
             None => (RemovalEntries::default(), Vec::new()),
-            Some(Err(e)) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
+            Some(Err(e)) => return failed(logic_tx, p.id, ApiRequest::RevokeFromDocument, e),
         };
         let (keys, unwrapped) = rotate_entries_for(
             &mut ambre_crypto::kem_wrap::KemWrapper::new(p.author.public()),
@@ -269,7 +270,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             &p.author.signing_key,
         ) {
             Ok(link) => link,
-            Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
+            Err(e) => return failed(logic_tx, p.id, ApiRequest::RevokeFromDocument, e),
         };
         let footing = log.after_run(removal.entry.as_ref(), &removal.continued);
         let body = http::RevokeRequest {
@@ -295,7 +296,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
                     && tries < ROTATION_TRIES => {}
             Err(e) => {
                 crate::log::warning!("Sync: revoke failed: {e}");
-                return api_error(logic_tx, ApiRequest::RevokeFromDocument, e.failure());
+                return api_error(logic_tx, p.id, ApiRequest::RevokeFromDocument, e.failure());
             }
         }
     };
@@ -386,7 +387,7 @@ pub(crate) async fn leave_task<H: ShareHttp>(
                 document_id: p.document_id,
             });
         }
-        Err(e) => failed(logic_tx, ApiRequest::LeaveDocument, e),
+        Err(e) => failed(logic_tx, p.id, ApiRequest::LeaveDocument, e),
     }
 }
 

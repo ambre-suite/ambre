@@ -2,11 +2,12 @@
 //! overlay pass then encode into one command encoder, and neither overwrites
 //! the other.
 
-use ambre_core::index::Len;
+use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Count, Octets};
 
+use crate::render::strata::{Reached, Strata, Stratum};
 use crate::render::{
-    GlyphVertex, INITIAL_GLYPHS, INITIAL_QUADS, ImageRun, ImageVertex, IndexSlots, QuadVertex,
+    GlyphVertex, INITIAL_GLYPHS, INITIAL_QUADS, ImageRun, ImageVertex, QuadVertex,
     grow_buffer_if_needed, index_bytes, indices_len, vertex_bytes,
 };
 
@@ -26,7 +27,7 @@ pub enum Layer {
 
 /// Per-layer CPU batches + GPU buffers. Each layer owns its own VB/IB so the
 /// two passes can be encoded into the same command encoder without overwriting
-/// each other. The `drawn_*` fields record the last uploaded counts. An idle
+/// each other. The `drawn_*` fields record the last upload. An idle
 /// frame can then re-encode draw calls using the previously uploaded GPU
 /// buffers, without rebuilding the CPU side.
 pub(super) struct LayerBatches {
@@ -43,9 +44,8 @@ pub(super) struct LayerBatches {
     pub(super) image_vertices: Vec<ImageVertex>,
     pub(super) image_indices: Vec<u32>,
     pub(super) image_runs: Vec<ImageRun>,
-    /// The quad indices pushed before the first picture of the layer. The pass draws them
-    /// under the pictures and the rest over them, so a mark painted after a picture covers it.
-    pub(super) quads_under_images: Option<Len<IndexSlots>>,
+    /// What the walk covers with what it draws next (`CANVAS-122`).
+    pub(super) strata: Strata,
     pub(super) quad_vb: wgpu::Buffer,
     pub(super) quad_ib: wgpu::Buffer,
     pub(super) glyph_vb: wgpu::Buffer,
@@ -54,17 +54,12 @@ pub(super) struct LayerBatches {
     pub(super) color_glyph_ib: wgpu::Buffer,
     pub(super) image_vb: wgpu::Buffer,
     pub(super) image_ib: wgpu::Buffer,
-    /// Number of quad indices in the last upload. Used as the draw_indexed
-    /// upper bound on any subsequent frame that reuses the GPU buffer.
-    pub(super) drawn_quad_indices: Len<IndexSlots>,
-    pub(super) drawn_glyph_indices: Len<IndexSlots>,
-    pub(super) drawn_color_glyph_indices: Len<IndexSlots>,
+    /// The strata of the last upload. An idle frame draws them again from the
+    /// GPU buffers.
+    pub(super) drawn_strata: Vec<Stratum>,
     /// The runs of the last upload, kept whole. An idle frame re-encodes the
-    /// same draws against the same buffer, as the `drawn_*` counts do for the
-    /// other three batches.
+    /// same draws against the same buffer.
     pub(super) drawn_image_runs: Vec<ImageRun>,
-    /// The quad indices under the pictures in the last upload.
-    pub(super) drawn_quads_under_images: Option<Len<IndexSlots>>,
     /// Armed by `begin_rebuild()`. When armed, `upload_if_rebuilding()`
     /// transfers the CPU vecs to the GPU and refreshes `drawn_*`. Otherwise
     /// the GPU buffer state is preserved across frames.
@@ -152,7 +147,7 @@ impl LayerBatches {
             image_vertices: Vec::new(),
             image_indices: Vec::new(),
             image_runs: Vec::new(),
-            quads_under_images: None,
+            strata: Strata::default(),
             quad_vb,
             quad_ib,
             glyph_vb,
@@ -161,11 +156,8 @@ impl LayerBatches {
             color_glyph_ib,
             image_vb,
             image_ib,
-            drawn_quad_indices: Len::ZERO,
-            drawn_glyph_indices: Len::ZERO,
-            drawn_color_glyph_indices: Len::ZERO,
+            drawn_strata: Vec::new(),
             drawn_image_runs: Vec::new(),
-            drawn_quads_under_images: None,
             rebuilding: RebuildLatch::default(),
         }
     }
@@ -182,12 +174,12 @@ impl LayerBatches {
         self.image_vertices.clear();
         self.image_indices.clear();
         self.image_runs.clear();
-        self.quads_under_images = None;
+        self.strata.clear();
         self.rebuilding.arm();
     }
 
     /// Upload the CPU batches to the GPU only if `begin_rebuild` was called
-    /// this frame. Otherwise the GPU buffer state and `drawn_*` counts persist
+    /// this frame. Otherwise the GPU buffer state and the `drawn_*` fields persist
     /// from the previous upload.
     pub(super) fn upload_if_rebuilding(
         &mut self,
@@ -302,22 +294,45 @@ impl LayerBatches {
                 queue.write_buffer(&self.image_ib, 0, bytemuck::cast_slice(&self.image_indices));
             }
         }
-        // Refresh the drawn counts for subsequent encode passes.
-        // A batch past the buffer bound draws nothing this frame (`CANVAS-109`).
-        let drawn = |fits: bool, indices: &[u32]| {
-            if fits {
-                indices_len(indices)
-            } else {
-                Len::ZERO
-            }
-        };
+        // Refresh what the encode passes draw. A batch past the buffer bound
+        // draws nothing this frame (`CANVAS-109`).
         self.drawn_image_runs.clear();
-        if image_fits {
-            self.drawn_image_runs.extend_from_slice(&self.image_runs);
+        self.drawn_image_runs.extend_from_slice(&self.image_runs);
+        let reached = self.reached();
+        self.drawn_strata.clear();
+        self.drawn_strata
+            .extend_from_slice(self.strata.all(reached));
+        let nothing = Span::new(Pos::ZERO, Pos::ZERO);
+        for stratum in &mut self.drawn_strata {
+            if !quad_fits {
+                stratum.quads_under = nothing;
+                stratum.quads_over = nothing;
+            }
+            if !image_fits {
+                stratum.runs = Span::new(Pos::ZERO, Pos::ZERO);
+            }
+            if !glyph_fits {
+                stratum.glyphs = nothing;
+            }
+            if !color_glyph_fits {
+                stratum.color_glyphs = nothing;
+            }
         }
-        self.drawn_quad_indices = drawn(quad_fits, &self.quad_indices);
-        self.drawn_quads_under_images = self.quads_under_images.filter(|_| quad_fits);
-        self.drawn_glyph_indices = drawn(glyph_fits, &self.glyph_indices);
-        self.drawn_color_glyph_indices = drawn(color_glyph_fits, &self.color_glyph_indices);
+    }
+
+    /// Where each batch stands now.
+    fn reached(&self) -> Reached {
+        Reached {
+            quads: indices_len(&self.quad_indices),
+            glyphs: indices_len(&self.glyph_indices),
+            color_glyphs: indices_len(&self.color_glyph_indices),
+            runs: Len::of(self.image_runs.len()),
+        }
+    }
+
+    /// What comes next covers what stands, the letters included.
+    pub(super) fn raise(&mut self) {
+        let reached = self.reached();
+        self.strata.raise(reached);
     }
 }

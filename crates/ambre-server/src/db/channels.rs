@@ -91,6 +91,8 @@ pub struct ChannelRow {
     pub visibility: ambre_core::Visibility,
     /// Absent only for a channel whose `meta` was never registered.
     pub meta_id: Option<Id<Meta>>,
+    /// Whether it waits in the trash, alone or with its space.
+    pub shelf: super::Shelf,
 }
 
 /// The channel, or `None` when the relay holds no such channel.
@@ -98,11 +100,14 @@ pub async fn get_channel(
     pool: &PgPool,
     channel_id: &Id<Channel>,
 ) -> Result<Option<ChannelRow>, AppError> {
-    let row = sqlx::query(
-        "SELECT c.space_id, c.is_public, d.document_id AS meta_id FROM channels c \
-         LEFT JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
+    let row = sqlx::query(concat!(
+        "SELECT c.space_id, c.is_public, d.id AS meta_id, ",
+        waits!(),
+        " AS trashed FROM channels c \
+         LEFT JOIN channel_documents k ON k.channel_id = c.id AND k.kind = 'meta' \
+         LEFT JOIN documents d ON d.id = k.document_id \
          WHERE c.id = $1",
-    )
+    ))
     .bind(id_to_uuid(*channel_id))
     .fetch_optional(pool)
     .await?;
@@ -113,6 +118,11 @@ pub async fn get_channel(
             space_id: space_id.map(uuid_row_to_id),
             visibility: ambre_core::Visibility::public_if(r.try_get("is_public")?),
             meta_id: meta_id.map(uuid_row_to_id),
+            shelf: if r.try_get("trashed")? {
+                super::Shelf::Trash
+            } else {
+                super::Shelf::Live
+            },
         })
     })
     .transpose()
@@ -146,34 +156,36 @@ pub struct MemberChannelRow {
 }
 
 /// Every channel whose `meta` holds a row of `user`, by identifier
-/// (`SRV-191`), with the name sealed beside its `meta` (`SRV-219`). A direct
+/// (`SRV-191`). One in the trash, or in a space there, is left out. Each comes with the name sealed beside its `meta` (`SRV-219`). A direct
 /// message also lists its other members (`SRV-220`).
 pub async fn list_member_channels(
     pool: &PgPool,
     user: &Id<User>,
 ) -> Result<Vec<MemberChannelRow>, AppError> {
-    let rows = sqlx::query(
-        "SELECT c.id, c.space_id, c.is_public, d.document_id, doc.name_enc, m.doc_key_enc, \
+    let rows = sqlx::query(concat!(
+        "SELECT c.id, c.space_id, c.is_public, k.document_id, d.name_enc, m.doc_key_enc, \
          inv.exchange_pubkey AS wrapper_exchange_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey, \
          CASE WHEN c.space_id IS NULL THEN ARRAY(SELECT u.display_name \
            FROM document_members pm JOIN users u ON u.id = pm.user_id \
-           WHERE pm.document_id = d.document_id AND pm.user_id <> $1 \
+           WHERE pm.document_id = k.document_id AND pm.user_id <> $1 \
            ORDER BY u.display_name, u.id) ELSE ARRAY[]::text[] END AS peers, \
          GREATEST( \
              COALESCE((SELECT MAX(u.seq) FROM updates u \
-                       WHERE u.document_id = d.document_id), 0), \
+                       WHERE u.document_id = k.document_id), 0), \
              COALESCE((SELECT MAX(s.covered_seq) FROM snapshots s \
-                       WHERE s.document_id = d.document_id), 0) \
+                       WHERE s.document_id = k.document_id), 0) \
          ) AS meta_durable_last, \
          (SELECT count(*) FROM document_members cm \
-          WHERE cm.document_id = d.document_id AND NOT cm.pending) AS members \
+          WHERE cm.document_id = k.document_id AND NOT cm.pending) AS members \
          FROM channels c \
-         JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
-         JOIN documents doc ON doc.id = d.document_id \
-         JOIN document_members m ON m.document_id = d.document_id \
+         JOIN channel_documents k ON k.channel_id = c.id AND k.kind = 'meta' \
+         JOIN documents d ON d.id = k.document_id \
+         JOIN document_members m ON m.document_id = k.document_id \
          LEFT JOIN users inv ON inv.id = m.invited_by \
-         WHERE m.user_id = $1 AND NOT m.pending ORDER BY c.id",
-    )
+         WHERE m.user_id = $1 AND NOT m.pending AND NOT ",
+        waits!(),
+        " ORDER BY c.id",
+    ))
     .bind(id_to_uuid(*user))
     .fetch_all(pool)
     .await?;
@@ -224,9 +236,37 @@ pub async fn channel_of_document(
 /// A pending row of a direct message reads as none (`SRV-435`).
 ///
 /// # Errors
+/// [`AppError::InTrash`] for a member of a document in the trash (`SRV-454`).
 /// A stored role no build wrote is a decode error: the column's check
 /// constraint admits none.
 pub async fn member_role(
+    pool: &PgPool,
+    document_id: &Id<Document>,
+    user_id: &Id<User>,
+) -> Result<Option<ambre_core::Role>, AppError> {
+    let row: Option<(String, bool)> = sqlx::query_as(concat!(
+        "SELECT m.role, ",
+        waits!(),
+        " FROM document_members m JOIN documents d ON d.id = m.document_id \
+         WHERE m.document_id = $1 AND m.user_id = $2 AND NOT m.pending"
+    ))
+    .bind(id_to_uuid(*document_id))
+    .bind(id_to_uuid(*user_id))
+    .fetch_optional(pool)
+    .await?;
+    match row {
+        Some((_, true)) => Err(AppError::InTrash),
+        Some((role, false)) => Ok(Some(decode_role(&role)?)),
+        None => Ok(None),
+    }
+}
+
+/// As [`member_role`], in the trash too. It serves a member who leaves, whom
+/// the trash holds back from nothing (`SRV-483`).
+///
+/// # Errors
+/// A stored role no build wrote is a decode error.
+pub async fn standing_role(
     pool: &PgPool,
     document_id: &Id<Document>,
     user_id: &Id<User>,

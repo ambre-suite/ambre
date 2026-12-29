@@ -3,6 +3,7 @@
 //! retry finds it.
 
 use super::*;
+use ambre_core::id::Category;
 
 impl SyncState {
     /// Create a channel of a space on the relay (the Murmure spaces and
@@ -43,7 +44,7 @@ impl SyncState {
                 // channel opens (`SYNC-171`).
                 let name_enc = name
                     .as_ref()
-                    .map(|name| self.seal_channel_name(meta, &channel_key, name))
+                    .map(|name| self.seal_channel_name(meta, &channel_key, name, None))
                     .transpose()?;
                 let documents = [
                     (meta.document_id(), name_enc),
@@ -123,8 +124,9 @@ impl SyncState {
         &self,
         meta: Id<Meta>,
         name: Option<ambre_core::Validated<ambre_core::Name>>,
+        category: Option<Id<Category>>,
     ) {
-        let name_enc = match self.sealed_channel_name(meta, &name.unwrap_or_default()) {
+        let name_enc = match self.sealed_channel_name(meta, &name.unwrap_or_default(), category) {
             Ok(name_enc) => name_enc,
             Err(message) => {
                 crate::log::warning!("Sync: the name of {meta} stays unsealed: {message}");
@@ -156,6 +158,7 @@ impl SyncState {
         &self,
         meta: Id<Meta>,
         name: &ambre_core::Validated<ambre_core::Name>,
+        category: Option<Id<Category>>,
     ) -> Result<ambre_core::Encoded<ambre_core::SealedName>, SyncError> {
         let held = self
             .documents
@@ -164,22 +167,25 @@ impl SyncState {
         if !held.role.can_write_document() {
             return Err(SyncError::NameRefused);
         }
-        self.seal_channel_name(meta, held.sealing_key()?, name)
+        self.seal_channel_name(meta, held.sealing_key()?, name, category)
     }
 
-    /// `name` sealed for the relay beside `meta`, under `key`.
+    /// `name` sealed for the relay beside `meta`, under `key`, with the
+    /// category the channel shows in (`SYNC-422`).
     pub(super) fn seal_channel_name(
         &self,
         meta: Id<Meta>,
         key: &DocumentKey,
         name: &ambre_core::Validated<ambre_core::Name>,
+        category: Option<Id<Category>>,
     ) -> Result<ambre_core::Encoded<ambre_core::SealedName>, SyncError> {
         let signing_key = self.signing_key.as_ref().ok_or(SyncError::SessionLocked)?;
-        Ok(Self::seal_document_name(
+        Ok(crate::placed_name::seal(
             meta.document_id(),
             key,
             signing_key,
             name,
+            category,
         )?)
     }
 }

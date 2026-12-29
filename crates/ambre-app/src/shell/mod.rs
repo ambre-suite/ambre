@@ -22,8 +22,14 @@ mod commands;
 mod composer_bar;
 /// The deletion of the account: its section of the settings, and its dialog.
 mod deletion_dialog;
+/// The question before the user leaves a document, a space or a channel.
+mod departure;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The faces a test measures the chrome in.
+#[cfg(test)]
+#[path = "faces_tests.rs"]
+mod faces;
 /// The files dropped where no application takes them.
 pub(crate) mod file_drop;
 /// The browser-tier tests of the find panel of a sheet and of a board.
@@ -54,6 +60,8 @@ mod page;
 mod panel;
 /// The row, the button and the line the account settings share.
 mod parts;
+/// The dialog that shares a document and names the people of a space.
+mod people;
 /// The browser-tier tests of the phone sheets of Prose, Trame and Toile.
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]
@@ -84,6 +92,10 @@ mod prose_file_drop;
 #[cfg(test)]
 #[path = "prose_find_tests.rs"]
 mod prose_find;
+/// The browser-tier tests of what the lists and the panel of Prose keep in view.
+#[cfg(test)]
+#[path = "prose_fit_tests.rs"]
+mod prose_fit;
 /// The browser-tier tests of the handle beside a block.
 #[cfg(test)]
 #[path = "prose_handle_tests.rs"]
@@ -225,6 +237,8 @@ mod trame_reader;
 #[cfg(test)]
 #[path = "trame_walk_tests.rs"]
 mod trame_walk;
+/// The notice of a page whose edits no longer reach the relay.
+mod unsaved;
 /// The walk over every control of a page.
 #[cfg(test)]
 #[path = "walk_tests.rs"]
@@ -232,7 +246,12 @@ mod walk;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
-pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
+use commands::read_only_words;
+pub(crate) use commands::{AppHandler, CommandPath, spends};
+#[cfg(all(test, target_arch = "wasm32"))]
+pub(crate) use departure::DepartureDialog;
+pub(crate) use departure::Departures;
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;
+pub(crate) use unsaved::say_read_only;

@@ -51,6 +51,11 @@ pub enum MurmurePane {
         /// The channel the list was opened from.
         channel: Id<Channel>,
     },
+    /// The pinned messages of a channel, beside it (the Murmure pins spec).
+    Pins {
+        /// The channel of the pins.
+        channel: Id<Channel>,
+    },
 }
 
 impl MurmurePane {
@@ -70,7 +75,7 @@ impl MurmurePane {
                 channel,
                 at: Some(root),
             },
-            Self::Members { channel } => Self::channel(channel),
+            Self::Members { channel } | Self::Pins { channel } => Self::channel(channel),
         }
     }
 
@@ -80,7 +85,8 @@ impl MurmurePane {
             Self::ChannelList => None,
             Self::Channel { channel, .. }
             | Self::Thread { channel, .. }
-            | Self::Members { channel } => Some(channel),
+            | Self::Members { channel }
+            | Self::Pins { channel } => Some(channel),
         }
     }
 }

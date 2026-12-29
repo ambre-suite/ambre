@@ -28,8 +28,10 @@ impl SyncState {
                 // The Logic thread claims a document a census opened: its
                 // open now reaches the Logic thread (`SYNC-312`).
                 self.census_docs.remove(&document_id);
+                self.pins_opening(document_id, doc_type);
                 self.handle_open_document(document_id, doc_type);
             }
+            SyncCommand::AccountInviters { pins } => self.take_account_pins(pins),
             SyncCommand::PinInviter {
                 document_id,
                 inviter,
@@ -51,6 +53,7 @@ impl SyncState {
                         ambre_core::LocalFailure::DocumentNotOpen,
                     )),
                 );
+                self.pins_closed(document_id);
                 self.handle_close_document(document_id);
             }
             SyncCommand::ReleaseDocument {
@@ -158,7 +161,11 @@ impl SyncState {
                 }
                 self.handle_create_channel(channel_id, space_id, (meta, segment), visibility, name)
             }
-            SyncCommand::NameChannel { meta, name } => self.handle_name_channel(meta, name),
+            SyncCommand::NameChannel {
+                meta,
+                name,
+                category,
+            } => self.handle_name_channel(meta, name, category),
             SyncCommand::JoinChannel {
                 channel_id,
                 space_id,
@@ -252,10 +259,7 @@ impl SyncState {
                 meta_last,
                 documents,
             } => self.handle_watch_channel(channel_id, (meta, meta_last), &documents),
-            SyncCommand::DeleteChannel {
-                channel_id,
-                catalogue,
-            } => self.handle_delete_channel(channel_id, catalogue),
+            SyncCommand::DeleteChannel { channel_id } => self.handle_delete_channel(channel_id),
             SyncCommand::LeaveChannel {
                 channel_id,
                 named,

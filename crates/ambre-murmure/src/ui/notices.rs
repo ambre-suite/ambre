@@ -28,6 +28,12 @@ pub const CHANNEL_NOT_CHANGED: ambre_commands::TitleWords =
 pub const SPACE_NOT_OPENED: ambre_commands::TitleWords =
     ambre_commands::words!("A space could not open, so its channels to join are missing for now.");
 
+/// What the user reads when no device of theirs followed the link of a space
+/// they were invited to (`MURMURE-1005`).
+pub const SPACE_NEEDS_LINK: ambre_commands::TitleWords = ambre_commands::words!(
+    "You were invited to a space. Open its invite link once, on any of your devices, to read it."
+);
+
 /// What the user reads when a direct message could not open. Nothing changed
 /// on the relay, and the cause stays in the log: it can name a member
 /// (`MURMURE-581`).
@@ -51,6 +57,15 @@ pub const DIRECT_MESSAGE_THROTTLED: ambre_commands::TitleWords =
 pub const REQUEST_NOT_ANSWERED: ambre_commands::TitleWords =
     ambre_commands::words!("Your answer could not be sent. Try again.");
 
+/// What the user reads when a link names a message older than the history the
+/// channel keeps (`MURMURE-414`).
+pub const MESSAGE_EXPIRED: ambre_commands::TitleWords =
+    ambre_commands::words!("That message is older than the history this channel keeps.");
+
+/// What the user reads when the channel could not load the message of a link.
+pub const MESSAGE_NOT_LOADED: ambre_commands::TitleWords =
+    ambre_commands::words!("The message of that link could not be loaded.");
+
 /// The warning `ev` raises, if any. A no-op for every other event.
 #[must_use]
 pub fn warning_of<S>(ev: &ambre_bus::UiEvent<S, crate::message::Murmure>) -> Option<&'static str> {
@@ -60,6 +75,14 @@ pub fn warning_of<S>(ev: &ambre_bus::UiEvent<S, crate::message::Murmure>) -> Opt
             ..
         } => Some(ambre_commands::shown(&ROOT_LOST)),
         UiEvent::Channel {
+            event: MurmureEvent::MessageMissed { start, .. },
+            ..
+        } => Some(ambre_commands::shown(if start.is_some() {
+            &MESSAGE_EXPIRED
+        } else {
+            &MESSAGE_NOT_LOADED
+        })),
+        UiEvent::Channel {
             event: MurmureEvent::OpenFailed,
             ..
         } => Some(ambre_commands::shown(&CHANNEL_NOT_OPENED)),
@@ -67,6 +90,10 @@ pub fn warning_of<S>(ev: &ambre_bus::UiEvent<S, crate::message::Murmure>) -> Opt
             event: SpaceEvent::OpenFailed,
             ..
         } => Some(ambre_commands::shown(&SPACE_NOT_OPENED)),
+        UiEvent::Space {
+            event: SpaceEvent::NeedsLink,
+            ..
+        } => Some(ambre_commands::shown(&SPACE_NEEDS_LINK)),
         UiEvent::Space {
             event: SpaceEvent::ChannelFailed { .. },
             ..

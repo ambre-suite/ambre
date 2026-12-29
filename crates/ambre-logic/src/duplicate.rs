@@ -421,12 +421,22 @@ impl LogicState {
         }
         let failure = match code {
             SyncWarningCode::StorageFull => DuplicateFailure::StorageFull,
-            SyncWarningCode::EditRefused | SyncWarningCode::UpdateRefused => {
-                DuplicateFailure::Unreadable
-            }
+            SyncWarningCode::UpdateRefused => DuplicateFailure::Unreadable,
             _ => return true,
         };
         self.duplicate_lost(document_id, failure)
+    }
+
+    /// Whether the edits of `document_id` leave turned. `true` when it is a
+    /// copy on its way, which fails once a part of it will never leave.
+    pub(crate) fn duplicate_sending(
+        &mut self,
+        document_id: Id<Document>,
+        sending: ambre_bus::Sending,
+    ) -> bool {
+        self.is_making(document_id)
+            && (sending != ambre_bus::Sending::Stopped
+                || self.duplicate_lost(document_id, DuplicateFailure::Unreadable))
     }
 
     /// Whether `document_id` is a copy on its way, which no view shows.

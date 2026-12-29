@@ -17,21 +17,23 @@ pub fn notify_event<S>(toasts: &Toasts, ev: &ambre_bus::UiEvent<S, crate::messag
 }
 
 /// The region of the shell a pane is in. The channel list is the sidebar,
-/// a channel the content, and a thread or the member list the panel.
+/// a channel the content, and a thread, the members or the pins the panel.
 pub fn focus_of(pane: MurmurePane) -> ShellRegion {
     match pane {
         MurmurePane::ChannelList => ShellRegion::Sidebar,
         MurmurePane::Channel { .. } => ShellRegion::Content,
-        MurmurePane::Thread { .. } | MurmurePane::Members { .. } => ShellRegion::Panel,
+        MurmurePane::Thread { .. } | MurmurePane::Members { .. } | MurmurePane::Pins { .. } => {
+            ShellRegion::Panel
+        }
     }
 }
 
-/// Whether the panel is open: only while the user is in a thread or in the
-/// member list.
+/// Whether the panel is open: only while the user is in a thread, in the
+/// member list or in the pinned messages.
 pub fn panel_open(pane: MurmurePane) -> ambre_chrome::Openness {
     ambre_chrome::Openness::from_bool(matches!(
         pane,
-        MurmurePane::Thread { .. } | MurmurePane::Members { .. }
+        MurmurePane::Thread { .. } | MurmurePane::Members { .. } | MurmurePane::Pins { .. }
     ))
 }
 
@@ -39,6 +41,7 @@ pub fn panel_open(pane: MurmurePane) -> ambre_chrome::Openness {
 pub fn panel_label(pane: MurmurePane) -> &'static str {
     match pane {
         MurmurePane::Members { .. } => ambre_commands::tr!("Members"),
+        MurmurePane::Pins { .. } => ambre_commands::tr!("Pinned messages"),
         _ => ambre_commands::tr!("Thread"),
     }
 }

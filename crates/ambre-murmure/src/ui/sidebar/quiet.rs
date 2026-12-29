@@ -2,11 +2,11 @@
 //! spec, section 3). Both are settings of the user, read from the account:
 //! neither touches the membership of the channel.
 
-use super::{Activity, Sidebar, SidebarEntry, SpaceActivity};
+use super::{Activity, Sidebar, SidebarEntry, SidebarGroup, SpaceActivity};
 use ambre_bus::MentionState;
 use ambre_bus::{Mentions, Unread};
 use ambre_client_core::{ChannelPrefs, ChannelVisibility, Muting, NotifyLevel};
-use ambre_core::id::{Channel, Id};
+use ambre_core::id::{Channel, Id, Space};
 
 impl Sidebar {
     /// Take the level and the visibility of each channel, as the account
@@ -35,6 +35,42 @@ impl Sidebar {
             ChannelVisibility::Shown if activity != Activity::None => SpaceActivity::Active,
             ChannelVisibility::Shown | ChannelVisibility::Hidden => SpaceActivity::Quiet,
         }
+    }
+
+    /// The channels the user hid, under `space` (`MURMURE-982`).
+    #[must_use]
+    pub fn hidden_in(&self, space: Option<Id<Space>>) -> Vec<SidebarEntry> {
+        let mut entries = self.hidden();
+        entries.retain(|entry| self.shows_in(entry.channel, space));
+        entries
+    }
+
+    /// Every channel the user hid. One whose mention waits is in its own
+    /// group, so it is not here.
+    #[must_use]
+    pub fn hidden(&self) -> Vec<SidebarEntry> {
+        let mut entries: Vec<SidebarEntry> = self
+            .member_channels()
+            .map(|channel| self.entry(channel))
+            .filter(|entry| self.drawn(entry) == ChannelVisibility::Hidden)
+            .collect();
+        super::entries::sort_by_name(&mut entries);
+        entries
+    }
+
+    /// Whether `space` holds no channel of the user and none to join
+    /// (`MURMURE-773`). A channel the user hid counts: the space has it.
+    #[must_use]
+    pub fn space_is_empty(&self, space: Id<Space>) -> bool {
+        let listed = self
+            .sections_in(Some(space))
+            .iter()
+            .any(|section| section.group != SidebarGroup::Direct && !section.entries.is_empty());
+        let hidden = self
+            .hidden_in(Some(space))
+            .iter()
+            .any(|entry| !self.is_direct(entry.channel));
+        !listed && !hidden
     }
 
     /// Why a message of another member in `channel` raises a notification,

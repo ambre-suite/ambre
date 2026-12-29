@@ -35,104 +35,8 @@ pub async fn channel_place(
         .transpose()
 }
 
-/// The signed removal of a public channel from the catalogue of its space
-/// (`SRV-431`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CatalogueRemovalRow {
-    pub space: Id<Space>,
-    pub channel: Id<Channel>,
-    pub signer: FixedBytes<ambre_core::PublicKey>,
-    pub signature: FixedBytes<ambre_core::Signature>,
-}
-
-/// Every signed removal of a catalogue entry of `space` (`SRV-431`), in
-/// channel order.
-///
-/// # Errors
-/// A database error, or a stored key or signature of the wrong length.
-pub async fn list_catalogue_removals(
-    pool: &PgPool,
-    space: &Id<Space>,
-) -> Result<Vec<CatalogueRemovalRow>, AppError> {
-    let rows = sqlx::query(
-        "SELECT channel_id, signer_pubkey, signature FROM catalogue_removals \
-         WHERE space_id = $1 ORDER BY channel_id",
-    )
-    .bind(id_to_uuid(*space))
-    .fetch_all(pool)
-    .await?;
-    rows.into_iter()
-        .map(|r| {
-            let channel: uuid::Uuid = r.try_get("channel_id")?;
-            let signature: Vec<u8> = r.try_get("signature")?;
-            Ok(CatalogueRemovalRow {
-                space: *space,
-                channel: uuid_row_to_id(channel),
-                signer: decode_key(r.try_get("signer_pubkey")?)?,
-                signature: FixedBytes::from_slice(&signature)
-                    .map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
-            })
-        })
-        .collect()
-}
-
-/// Delete a channel, and mark the delete of every document it groups
-/// (`SRV-142`). The caller empties them as a deleted document is emptied,
-/// and the pass finishes any it misses (`SRV-165`). Answers the documents
-/// marked, empty for an unknown channel.
-pub async fn delete_channel(
-    pool: &PgPool,
-    channel_id: &Id<Channel>,
-    sweep_due: Instant<UnixSec>,
-    removal: Option<&CatalogueRemovalRow>,
-) -> Result<DeletedChannel, AppError> {
-    let channel = id_to_uuid(*channel_id);
-    let mut tx = pool.begin().await?;
-    // The removal of its catalogue entry lands with the delete, or neither
-    // does, and it outlives the channel (`SRV-431`).
-    if let Some(removal) = removal {
-        sqlx::query(
-            "INSERT INTO catalogue_removals (space_id, channel_id, signer_pubkey, signature) \
-             VALUES ($1, $2, $3, $4) \
-             ON CONFLICT (space_id, channel_id) DO UPDATE \
-             SET signer_pubkey = EXCLUDED.signer_pubkey, signature = EXCLUDED.signature",
-        )
-        .bind(id_to_uuid(removal.space))
-        .bind(channel)
-        .bind(removal.signer.as_slice())
-        .bind(removal.signature.as_slice())
-        .execute(&mut *tx)
-        .await?;
-    }
-    // `meta` first, as a removal locks it, so a delete racing the last
-    // leave waits for it rather than deadlocking.
-    let meta: Option<uuid::Uuid> = sqlx::query_scalar(
-        "SELECT id FROM documents WHERE id = (SELECT document_id FROM channel_documents \
-         WHERE channel_id = $1 AND kind = 'meta') FOR NO KEY UPDATE",
-    )
-    .bind(channel)
-    .fetch_optional(&mut *tx)
-    .await?;
-    // Read under the lock on `meta`, which an added member waits for, so
-    // none joins between this list and the delete.
-    let members: Vec<uuid::Uuid> = sqlx::query_scalar(
-        "SELECT user_id FROM document_members WHERE NOT pending AND document_id = \
-         (SELECT document_id FROM channel_documents WHERE channel_id = $1 AND kind = 'meta')",
-    )
-    .bind(channel)
-    .fetch_all(&mut *tx)
-    .await?;
-    let documents = delete_channel_in(&mut tx, *channel_id, sweep_due).await?;
-    tx.commit().await?;
-    Ok(DeletedChannel {
-        meta: meta.map(uuid_row_to_id),
-        documents,
-        members: members.into_iter().map(uuid_row_to_id).collect(),
-    })
-}
-
-/// Deletes every channel of `space` inside `tx`, each as [`delete_channel`]
-/// deletes one, in identifier order (`SRV-143`).
+/// Deletes every channel of `space` inside `tx`, each as
+/// [`delete_channel_in`] deletes one, in identifier order (`SRV-143`).
 pub(super) async fn delete_space_channels_in(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     space: Id<Space>,
@@ -151,38 +55,27 @@ pub(super) async fn delete_space_channels_in(
     for (channel, meta) in channels {
         let channel: Id<Channel> = uuid_row_to_id(channel);
         let meta: Option<Id<Document>> = meta.map(uuid_row_to_id);
-        let members: Vec<uuid::Uuid> = match meta {
-            Some(meta) => {
-                super::members::lock_document(tx, meta).await?;
-                sqlx::query_scalar("SELECT user_id FROM document_members WHERE document_id = $1")
-                    .bind(id_to_uuid(meta))
-                    .fetch_all(&mut **tx)
-                    .await?
-            }
-            None => Vec::new(),
-        };
+        if let Some(meta) = meta {
+            super::members::lock_document(tx, meta).await?;
+        }
         let documents = delete_channel_in(tx, channel, sweep_due).await?;
-        deleted.push(DeletedChannel {
-            meta,
-            documents,
-            members: members.into_iter().map(uuid_row_to_id).collect(),
-        });
+        deleted.push(DeletedChannel { meta, documents });
     }
     Ok(deleted)
 }
 
-/// What [`delete_channel`] removed.
+/// A channel a transaction deleted.
 pub struct DeletedChannel {
     /// Its `meta`, absent only for a channel whose `meta` was never
     /// registered.
     pub meta: Option<Id<Document>>,
     /// Every document the channel grouped, marked for deletion.
     pub documents: Vec<Id<Document>>,
-    /// The members of its `meta`, as the delete found them.
-    pub members: Vec<Id<User>>,
 }
 
-/// [`delete_channel`] inside `tx`.
+/// Deletes a channel inside `tx`, and marks the delete of every document it
+/// groups (`SRV-142`). The caller empties them, and the pass finishes any it
+/// misses (`SRV-165`).
 ///
 /// The channel row is locked first. A document joining the channel takes a
 /// key share on that row, so none lands between the listing and the delete.

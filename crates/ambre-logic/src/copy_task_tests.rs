@@ -1,4 +1,6 @@
 use super::*;
+use crate::delta_cut::DELTA_GOAL;
+use ambre_core::{Count, Octets};
 
 /// `DUP-009`: a long document leaves in several deltas, each under the goal,
 /// and they carry the whole of it.
@@ -20,7 +22,8 @@ fn a_long_document_is_cut_into_deltas() {
         .expect("a cell");
     }
     doc.commit();
-    let deltas = deltas_of(&doc, ambre_core::PeerId::new(5)).expect("the deltas");
+    let end = doc.oplog_vv().get(&5).copied().expect("the end");
+    let deltas = cut(&doc, loro::IdSpan::new(5, 0, end)).expect("the deltas");
     assert!(deltas.len() > 1);
     let read = loro::LoroDoc::new();
     for delta in &deltas {

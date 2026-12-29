@@ -412,3 +412,62 @@ fn a_suggested_letter_takes_the_mark() {
     assert_eq!(runs(&rig, block), [run("ab", &[]), run("xy", &["b"])]);
     assert_eq!(rig.logic.suggestions().len(), 1);
 }
+
+/// Select a range by its two ends, as a drag or Shift and an arrow does. No
+/// answer of the Logic thread comes in between.
+fn select(rig: &mut Rig, block: BlockId, from: u32, to: u32) {
+    rig.ui.cursor = Some(CursorPosition {
+        block_id: block,
+        offset: Pos::<DocChar>::new(to),
+        anchor: Some((block, Pos::<DocChar>::new(from))),
+    });
+}
+
+/// `PROSE-UI-760`: a mark pressed right after the selection moved turns what
+/// the document holds there, and not what the page last heard. Pressed twice
+/// at once, it leaves the text as it was.
+#[test]
+fn a_mark_pressed_before_the_answer_turns_what_the_document_holds() {
+    for (id, root) in PRESSED {
+        let mut rig = Rig::new(&["abcdef"]);
+        let block = rig.blocks()[0];
+        select(&mut rig, block, 0, 3);
+        rig.input(ProseInput::Format(id));
+        answer(&mut rig);
+        select(&mut rig, block, 3, 6);
+        ask_marks(&mut rig);
+        select(&mut rig, block, 0, 3);
+        rig.input(ProseInput::Format(id));
+        answer(&mut rig);
+        assert_eq!(runs(&rig, block), [run("abcdef", &[])], "{root:?} off");
+        select(&mut rig, block, 3, 6);
+        ask_marks(&mut rig);
+        rig.input(ProseInput::Format(id));
+        rig.input(ProseInput::Format(id));
+        answer(&mut rig);
+        assert_eq!(runs(&rig, block), [run("abcdef", &[])], "{root:?} twice");
+    }
+}
+
+/// `PROSE-UI-762`: a mark pressed right after the caret went into a marked
+/// text lets that mark go: the page reads the text it draws.
+#[test]
+fn a_mark_pressed_at_a_caret_before_the_answer_reads_the_text_drawn() {
+    // The page draws neither a superscript nor a subscript.
+    for (id, root) in &PRESSED[..5] {
+        let mut rig = Rig::new(&["abcd", "ef"]);
+        let (block, other) = (rig.blocks()[0], rig.blocks()[1]);
+        select(&mut rig, block, 0, 4);
+        rig.input(ProseInput::Format(*id));
+        answer(&mut rig);
+        caret(&mut rig, other, 1);
+        ask_marks(&mut rig);
+        caret(&mut rig, block, 2);
+        rig.input(ProseInput::Format(*id));
+        rig.type_text("x");
+        answer(&mut rig);
+        let mark = root.as_str();
+        let expected = [run("ab", &[mark]), run("x", &[]), run("cd", &[mark])];
+        assert_eq!(runs(&rig, block), expected, "{root:?}");
+    }
+}

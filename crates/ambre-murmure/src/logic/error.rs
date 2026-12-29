@@ -34,6 +34,11 @@ pub enum MurmureError {
     #[error("channel {0} is not public, so the catalogue cannot list it")]
     NotPublic(Id<Channel>),
 
+    /// Only a private channel holds its topic and its category in its `meta`
+    /// (`MURMURE-967`).
+    #[error("channel {0} is not private, so its own document places it nowhere")]
+    NotPrivate(Id<Channel>),
+
     /// Only a direct message takes a name from any member (`MURMURE-054`).
     #[error("channel {0} is not a direct message, so no member renames it")]
     NotDirect(Id<Channel>),

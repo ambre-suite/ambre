@@ -66,7 +66,7 @@ pub(crate) struct ShellWiring {
     pub(crate) tofu_confirm: RwSignal<Option<TofuPrompt>>,
     pub(crate) opened_file: RwSignal<Option<platform::OpenedFile>>,
     pub(crate) keys: crate::account::KeysSignals,
-    pub(crate) invite_role: RwSignal<Role>,
+    pub(crate) people: RwSignal<crate::people_form_state::State>,
     pub(crate) invite_link: RwSignal<Option<InviteLink>>,
     pub(crate) me: RwSignal<Option<Id<User>>>,
     /// The avatar pictures every face of the page reads (`PROFILE-001`).
@@ -96,7 +96,11 @@ pub(crate) struct ShellWiring {
 /// (which owns the `<canvas>`) plus the landing overlay shown on `/`. All
 /// reactive state is created here (the mount owner) and published via the slots
 /// so the imperative engine wiring in `main` can read it back.
-pub(crate) fn mount_shell(wiring: ShellWiring) {
+///
+/// The shell stands for as long as the handle does.
+pub(crate) fn mount_shell(
+    wiring: ShellWiring,
+) -> leptos::mount::UnmountHandle<impl leptos::tachys::view::Mountable> {
     let ShellWiring {
         to_logic,
         clipboard_paste,
@@ -113,7 +117,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         tofu_confirm,
         opened_file,
         keys,
-        invite_role,
+        people,
         invite_link,
         me,
         avatars,
@@ -189,7 +193,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         find: find_toile,
         cover: shell_cover,
     } = toile;
-    leptos::mount::mount_to_body(move || {
+    leptos::mount::mount_to(leptos::tachys::dom::body(), move || {
         // The store stays here (in the mount owner, NOT in the view): it is `Rc`
         // and the switchboard drives it. The shell sees only its toggle
         // signals (Send), so the `<Router>` subtree stays Send.
@@ -281,6 +285,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             held: crate::CapHold::Clear,
             gone: None,
             refused: None,
+            saves: crate::chrome_status::Saves::Kept,
         });
         *chrome_status_slot.borrow_mut() = Some(chrome_status);
 
@@ -321,6 +326,9 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             AppHandler::Murmure(ambre_murmure::chrome::MurmureHandler {
                 relay: murmure_relay,
                 send: commands::murmure_send(to_logic.clone()),
+                now: Callback::new(|()| {
+                    ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64)
+                }),
             })
         } else {
             AppHandler::Trame(trame_chrome::TrameHandler {
@@ -428,7 +436,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             tofu_confirm,
             opened_file,
             keys,
-            invite_role,
+            people,
             invite_link,
             me,
             peers,
@@ -480,5 +488,5 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 <AppRoot />
             </Router>
         }
-    });
+    })
 }

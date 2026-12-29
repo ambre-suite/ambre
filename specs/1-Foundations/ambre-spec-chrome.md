@@ -95,7 +95,7 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-091` | `POST` | Clearing a modal's open signal MUST hide the element. | this spec section 2 | `ambre_chrome::chrome_ui::a_modal_follows_its_signal_and_holds_the_loop_while_open` | none | verified |
 | `CHROME-088` | `POST` | Escape and a click on the backdrop MUST close a modal. | this spec section 2 | `ambre_chrome::chrome_ui::a_backdrop_click_dismisses_the_modal_and_clears_its_signal`; `::a_native_close_clears_the_signal_and_the_modal_reopens` -- Escape is the browser's own close, which the second test drives; `ambre_belt::frame::tests::a_modal_stops_the_frames_and_escape_gives_them_back` -- the browser tier: a trusted Escape from the driver closes the palette modal in the whole application | none | verified |
 | `CHROME-092` | `POST` | A dismissed modal MUST clear its signal. | this spec section 2 | `ambre_chrome::chrome_ui::a_backdrop_click_dismisses_the_modal_and_clears_its_signal`; `::a_native_close_clears_the_signal_and_the_modal_reopens` -- the second opens the modal again after the dismissal | none | verified |
-| `CHROME-106` | `FRAME` | A close that lands after its modal opened again MUST NOT close it, clear its signal, give the frame loop back or notify its caller. | this spec section 2; `CHROME-092` | `ambre_chrome::chrome_ui::a_close_landing_after_a_reopen_leaves_the_modal_open` -- the signal is cleared and set again before the queued event lands | none | verified |
+| `CHROME-106` | `FRAME` | A close that lands after its modal opened again MUST NOT close it, clear its signal, give the frame loop back or notify its caller. | this spec section 2; `CHROME-092` | `ambre_chrome::chrome_ui::a_close_landing_after_a_reopen_leaves_the_modal_open` -- the signal is cleared and set again before the queued event lands; `::a_close_landing_before_the_reopen_shows_undoes_nothing` -- the event lands once the modal is asked for again, and before it shows | none | verified |
 | `CHROME-089` | `FRAME` | Closing a modal MUST NOT leave the frame loop suspended. | this spec section 2; `ambre-spec-frame.md`, `CANVAS-012` | `ambre_chrome::chrome_ui::a_modal_follows_its_signal_and_holds_the_loop_while_open`; `::a_backdrop_click_dismisses_the_modal_and_clears_its_signal`; `::an_open_modal_unmounted_releases_the_loop` -- each close path returns the hold; `ambre_canvas::frame::tests::a_closed_modal_resumes_only_what_it_suspended` -- a release keeps the loop paused while the route is away; `ambre_belt::frame::tests::a_modal_stops_the_frames_and_escape_gives_them_back` -- the browser tier: the draw calls resume once a real Escape closes the palette | none | verified |
 
 ### 1.6 A drag drives a control
@@ -237,7 +237,8 @@ costs nothing.
 
 **A late close.** The element's close event is queued, so a modal can open again before the event of
 its last close lands. That event then describes a state already gone, and the component ignores it
-(`CHROME-106`).
+(`CHROME-106`). A close asked by the open signal gives the loop back and tells its caller at once, so
+nothing waits for the event. An event that lands 150 ms late was measured on a busy page.
 
 **The application's own chrome.** An application builds its specific components on this toolkit, in
 its own crate. Those are a formula bar, a filter popover, a selection toolbar and a style

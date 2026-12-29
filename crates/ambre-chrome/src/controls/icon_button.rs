@@ -151,6 +151,7 @@ pub fn IconButton(
     let described_by = move || described_by.clone().filter(|_| !spoken().is_empty());
     view! {
         <button
+            r#type="button"
             class=class
             node_ref=node
             tabindex=(tab == TabStop::Skipped).then_some("-1")

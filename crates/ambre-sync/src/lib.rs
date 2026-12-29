@@ -36,6 +36,8 @@ use ambre_protocol::ws::{WireFrame, decode_server_msg};
 use ed25519_dalek::SigningKey;
 use x25519_dalek::StaticSecret;
 
+/// The opens that wait for the inviter pins of the account.
+mod account_pins;
 /// What a document applied of each author's deltas, and the caps it checks them against.
 mod applied;
 /// The session handlers: sign-in, unlock, key setup and sign-out.
@@ -54,8 +56,6 @@ mod call_link;
 mod call_port;
 /// Who is in a call, for a reader of its call message.
 mod call_roster;
-/// The removal of a catalogue entry, signed and verified.
-mod catalogue;
 /// The census of a removal: the open of each document a removal caps.
 mod census;
 /// The key chain of one document.
@@ -125,6 +125,8 @@ mod numbers;
 mod peers;
 /// Compression and the cryptographic envelope of the three wire messages.
 mod pipeline;
+/// The name sealed beside a document, and the category of its channel.
+mod placed_name;
 /// The push subscription of this device (`ambre-spec-push.md`).
 mod push;
 /// What this client sent, and what it owes, around a rotation.

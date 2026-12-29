@@ -75,34 +75,32 @@ pub(super) fn cap_field(
                     })
                 />
             </div>
-            <div class="ambre-prose-minis ambre-prose-minis-2">
-                <SelectField
-                    property=prop(panel::DROP_CAP_LINES)
-                    choices=cap_lines
-                    value=Signal::derive(move || cap_reading(|cap| {
-                        Pick::CapLines(cap.map_or(3, |cap| cap.lines.get()))
-                    }))
-                    on_write=Callback::new(move |pick: Pick| {
-                        let Pick::CapLines(lines) = pick else { return };
-                        let lines = ambre_core::Bounded::<crate::message::DropCapLines>::new(lines);
-                        on_write.run(panel::drop_cap_write(None, lines, None));
-                    })
-                />
-                <SelectField
-                    property=prop(panel::DROP_CAP_FONT)
-                    choices=cap_fonts
-                    value=Signal::derive(move || cap_reading(|cap| {
-                        let font = cap.and_then(|cap| cap.font.clone());
-                        let index = panel::DROP_CAP_FONTS.iter().position(|(f, _)| *f == font);
-                        Pick::CapFont(index.unwrap_or(0))
-                    }))
-                    on_write=Callback::new(move |pick: Pick| {
-                        let Pick::CapFont(index) = pick else { return };
-                        let Some((font, _)) = panel::DROP_CAP_FONTS.get(index) else { return };
-                        on_write.run(panel::drop_cap_write(None, None, Some(font.clone())));
-                    })
-                />
-            </div>
+            <SelectField
+                property=prop(panel::DROP_CAP_LINES)
+                choices=cap_lines
+                value=Signal::derive(move || cap_reading(|cap| {
+                    Pick::CapLines(cap.map_or(3, |cap| cap.lines.get()))
+                }))
+                on_write=Callback::new(move |pick: Pick| {
+                    let Pick::CapLines(lines) = pick else { return };
+                    let lines = ambre_core::Bounded::<crate::message::DropCapLines>::new(lines);
+                    on_write.run(panel::drop_cap_write(None, lines, None));
+                })
+            />
+            <SelectField
+                property=prop(panel::DROP_CAP_FONT)
+                choices=cap_fonts
+                value=Signal::derive(move || cap_reading(|cap| {
+                    let font = cap.and_then(|cap| cap.font.clone());
+                    let index = panel::DROP_CAP_FONTS.iter().position(|(f, _)| *f == font);
+                    Pick::CapFont(index.unwrap_or(0))
+                }))
+                on_write=Callback::new(move |pick: Pick| {
+                    let Pick::CapFont(index) = pick else { return };
+                    let Some((font, _)) = panel::DROP_CAP_FONTS.get(index) else { return };
+                    on_write.run(panel::drop_cap_write(None, None, Some(font.clone())));
+                })
+            />
         </Field>
     }
 }

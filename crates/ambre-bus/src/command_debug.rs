@@ -33,6 +33,10 @@ impl core::fmt::Debug for SyncCommand {
                 .field("document_id", document_id)
                 .field("inviter", inviter)
                 .finish(),
+            Self::AccountInviters { pins } => f
+                .debug_struct("AccountInviters")
+                .field("pins", pins)
+                .finish(),
             Self::KeepLog { document_id, kept } => f
                 .debug_struct("KeepLog")
                 .field("document_id", document_id)
@@ -153,10 +157,15 @@ impl core::fmt::Debug for SyncCommand {
                 .field("visibility", visibility)
                 .field("name", name)
                 .finish(),
-            Self::NameChannel { meta, name } => f
+            Self::NameChannel {
+                meta,
+                name,
+                category,
+            } => f
                 .debug_struct("NameChannel")
                 .field("meta", meta)
                 .field("name", name)
+                .field("category", category)
                 .finish(),
             Self::CloseSegment {
                 channel_id,
@@ -314,13 +323,9 @@ impl core::fmt::Debug for SyncCommand {
                 .field("space_id", space_id)
                 .field("key", key)
                 .finish(),
-            Self::DeleteChannel {
-                channel_id,
-                catalogue,
-            } => f
+            Self::DeleteChannel { channel_id } => f
                 .debug_struct("DeleteChannel")
                 .field("channel_id", channel_id)
-                .field("catalogue", catalogue)
                 .finish(),
             Self::LeaveChannel {
                 channel_id,

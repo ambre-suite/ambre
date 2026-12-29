@@ -946,31 +946,34 @@ fn the_socket_reports_its_link_apart_from_any_document() {
     assert_eq!(links(&rx), [ambre_core::LinkState::Connected]);
 }
 
-/// `SYNC-343`: a failed listing reaches the Logic thread as a failure of
-/// the listing, and any other failed request as one of the service plane.
+/// `SYNC-343`, `SYNC-417`: a failed listing reaches the Logic thread as one
+/// of the listing. Any other failed request reads as one of the service
+/// plane. Each names the request that asked.
 #[test]
 fn a_failed_listing_reaches_logic_as_a_failure_of_the_listing() {
     use ambre_bus::ApiRequest;
     let (mut state, rx) = with_open_document();
-    for request in [ApiRequest::ListDocuments, ApiRequest::Rest] {
+    let asked =
+        [ApiRequest::ListDocuments, ApiRequest::Rest].map(|r| (Some(ambre_bus::next_request()), r));
+    for (id, request) in asked {
         state.handle_sync_event(SyncEvent::HttpError {
-            id: ambre_bus::next_request(),
+            id: id.expect("an id"),
             request,
             failure: ambre_core::ApiFailure::NoAnswer,
         });
     }
-    let failed: Vec<ApiRequest> = rx
+    let failed: Vec<_> = rx
         .try_iter()
         .filter_map(|event| match event {
             LogicEvent::ApiError {
+                id,
                 request,
                 failure: ambre_core::ApiFailure::NoAnswer,
-                ..
-            } => Some(request),
+            } => Some((id, request)),
             _ => None,
         })
         .collect();
-    assert_eq!(failed, [ApiRequest::ListDocuments, ApiRequest::Rest]);
+    assert_eq!(failed, asked);
 }
 
 /// `SYNC-070`: a dropped socket reports every open document disconnected.

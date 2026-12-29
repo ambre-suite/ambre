@@ -11,6 +11,7 @@ pub use closing::{Closed, SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE, SUCCESSOR_RET
 pub(crate) use confirming::reader_view;
 pub use finalizing::{FINALIZE_RETRY, FinalSnapshot};
 pub use folding::{FOLD_DELAY, FoldSnapshot, Settled};
+pub use pin_reading::PinStep;
 pub(crate) use pinning::read_pin;
 pub use records::SegmentCounts;
 use records::{
@@ -28,6 +29,8 @@ pub(crate) use {
     threading::named_receipts,
 };
 
+/// A document open for one read alone.
+mod alone;
 /// The edits and deletes that reach a locked segment.
 mod amending;
 /// The call messages of a channel.
@@ -44,6 +47,8 @@ mod folding;
 mod held;
 /// The older segments the view asks for, and their load.
 mod older;
+/// The words of the pinned messages, read out of each segment alone.
+mod pin_reading;
 /// The pins of the channel, and their cap.
 mod pinning;
 /// The read position, the unread counts, the messages and the search.

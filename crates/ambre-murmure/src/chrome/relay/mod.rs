@@ -8,6 +8,8 @@ pub use search::{SearchBox, SearchGroup, coverage};
 mod absorb;
 /// The palette, the message menu and the confirmations.
 mod actions;
+/// The link of a message: its copy, and what the page shows of one it opens.
+mod linking;
 /// The members, their presence, and the invites.
 mod members;
 /// The search box state and its result groups.

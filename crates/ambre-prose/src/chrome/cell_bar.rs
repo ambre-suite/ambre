@@ -11,13 +11,28 @@ use ambre_chrome::FormatBar;
 use ambre_chrome::cell::BorderGrid;
 use ambre_chrome::commands::Reach;
 use ambre_core::Flag as _;
-use ambre_core::{Css, Point, Px};
+use ambre_core::{Commands, Css, Point, Px, StaticKey};
 use leptos::prelude::*;
 
 use super::ProseSignals;
-use super::panel_table::{cell_editor, command_button, fill_field};
+use super::panel_table::{cell_editor, fill_field};
 use crate::ui::commands as registry;
 use crate::ui::panel_table::CELL_BORDERS;
+
+/// The button of a command in the bar: its glyph alone, as the bar over a text
+/// draws its marks. The tooltip holds the name.
+fn bar_button(id: StaticKey<Commands>, signals: ProseSignals) -> Option<impl IntoView> {
+    let command = ambre_chrome::commands::find(registry::COMMANDS, id)?;
+    Some(view! {
+        <ambre_chrome::CommandButton
+            command=command
+            icon=super::icon_of(command)
+            on_command=Callback::new(move |id| signals.format.set(Some(id)))
+            size=ambre_chrome::ControlSize::Large
+            look=ambre_chrome::IconLook::Ghost
+        />
+    })
+}
 
 /// The bar over the cells, at `anchor` on the page.
 pub(super) fn cell_bar(
@@ -32,7 +47,7 @@ pub(super) fn cell_bar(
         registry::TABLE_DELETE_ROWS,
     ]
     .into_iter()
-    .filter_map(|id| command_button(id, signals))
+    .filter_map(|id| bar_button(id, signals))
     .collect_view();
     view! {
         <div class="ambre-prose-format-bar ambre-prose-cell-bar" data-field="closed">
@@ -41,7 +56,7 @@ pub(super) fn cell_bar(
                 <span class="ambre-kit-control" data-reach=Reach::Property(CELL_BORDERS).marker()>
                     <BorderGrid line=signals.pen_line colour=signals.pen_colour on_edit=on_edit />
                 </span>
-                {command_button(registry::TABLE_MERGE, signals)}
+                {bar_button(registry::TABLE_MERGE, signals)}
                 <span class="ambre-format-sep" aria-hidden="true"></span>
                 {lines}
             </FormatBar>

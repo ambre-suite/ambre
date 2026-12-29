@@ -17,9 +17,10 @@ use leptos::prelude::*;
 /// The three shortcuts that head the channel list (`MURMURE-818`). `Unread` counts the channels
 /// of the space shown with unread messages (`MURMURE-819`), and a press narrows the list to them
 /// (`MURMURE-820`). `Followed threads` and `Bookmarks` open no view yet (`MURMURE-821`). No press
-/// sends anything (`MURMURE-822`).
+/// sends anything (`MURMURE-822`). Beside the count of `Unread` stands the control that marks
+/// everything read (`MURMURE-1000`), and it leaves with the count.
 #[component]
-pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
+pub fn Shortcuts(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
     let shown_space = relay.shown_space();
     let count = Memo::new(move |_| {
         let space = shown_space.get();
@@ -27,6 +28,11 @@ pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
             .sidebar
             .with(|s| crate::unread_channels(&s.sections_in(space)))
     });
+    let unread = Memo::new(move |_| !count.get().is_zero());
+    let mark_tip = crate::ui::commands::COMMANDS
+        .iter()
+        .find(|c| c.id == crate::ui::commands::MARK_ALL_READ)
+        .map(|command| Signal::stored(ambre_chrome::CommandTip::of(command)));
     let waiting = |class: &'static str, words: &'static str| {
         view! {
             <button r#type="button" class=format!("murmure-shortcut {class}") aria-disabled="true">
@@ -38,6 +44,7 @@ pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
     view! {
         <div class="murmure-shortcuts">
             {waiting("murmure-shortcut-threads", ambre_commands::tr!("Followed threads"))}
+            <div class="murmure-unread-row">
             <button
                 r#type="button"
                 class="murmure-shortcut murmure-shortcut-unread"
@@ -53,8 +60,31 @@ pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
                     })
                 }}
             </button>
+            <Show when=move || unread.get()>
+                {mark_tip.map(|tip| view! {
+                    <ambre_chrome::IconButton
+                        icon=icondata::LuCheckCheck
+                        tip=tip
+                        look=ambre_chrome::IconLook::Ghost
+                        class="murmure-mark-all"
+                        on_press=Callback::new(move |()| send.run(LogicCommand::MarkAllRead))
+                    />
+                })}
+            </Show>
+            </div>
             {waiting("murmure-shortcut-bookmarks", ambre_commands::tr!("Bookmarks"))}
         </div>
+    }
+}
+
+/// Say that everything is read, once the relay holds it (`MURMURE-1001`). A
+/// refusal shows its own words, and no such line.
+pub fn notify_read<S>(
+    toasts: ambre_chrome::Toasts,
+    ev: &ambre_bus::UiEvent<S, crate::message::Murmure>,
+) {
+    if matches!(ev, ambre_bus::UiEvent::EverythingRead) {
+        toasts.success(ambre_commands::tr!("Everything is marked read.").to_owned());
     }
 }
 

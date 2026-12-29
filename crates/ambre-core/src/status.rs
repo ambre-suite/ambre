@@ -425,6 +425,8 @@ pub enum LocalFailure {
     NoticeFailed,
     /// The name the user typed was refused.
     NameRefused,
+    /// The topic and the category of a channel did not write.
+    PlacingRefused,
     /// The relay refused an edit of this copy, so the copy is not the relay's.
     EditRefused,
     /// A wrap, a seal or an open of a key failed.
@@ -509,6 +511,7 @@ impl core::fmt::Debug for LocalFailure {
             Self::AlreadyMember => f.write_str("AlreadyMember"),
             Self::NoticeFailed => f.write_str("NoticeFailed"),
             Self::NameRefused => f.write_str("NameRefused"),
+            Self::PlacingRefused => f.write_str("PlacingRefused"),
             Self::EditRefused => f.write_str("EditRefused"),
             Self::Crypto => f.write_str("Crypto"),
             Self::Encode => f.write_str("Encode"),

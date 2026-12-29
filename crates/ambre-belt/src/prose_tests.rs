@@ -7,7 +7,7 @@ use crate::relay::Relay;
 
 #[cfg(test)]
 #[path = "prose_leave_tests.rs"]
-mod leave;
+pub(crate) mod leave;
 
 /// The WebDriver codes of the keys these tests press.
 const ENTER: &str = "\u{E007}";
@@ -24,7 +24,7 @@ const UP: &str = "\u{E013}";
 const DOWN: &str = "\u{E015}";
 
 /// Puts the caret in the document and types `text`, one key at a time.
-async fn write(page: &Page, text: &str) {
+pub(crate) async fn write(page: &Page, text: &str) {
     click_page(page).await;
     type_text(page, text).await;
 }
@@ -89,7 +89,7 @@ async fn export_markdown(page: &Page) -> String {
 
 /// Exports until the Markdown holds every one of `parts`, and answers it.
 /// A peer's change reaches the document a few frames after the count.
-async fn wait_markdown(page: &Page, parts: &[&str]) -> String {
+pub(crate) async fn wait_markdown(page: &Page, parts: &[&str]) -> String {
     let deadline = std::time::Instant::now() + STEP;
     loop {
         let text = export_markdown(page).await;
@@ -806,7 +806,7 @@ async fn invite_second(first: &Page) -> Page {
 
 /// Opens the document of `first` on `second`, from the invite link `first`
 /// copied.
-async fn open_document_of(second: &Page, first: &Page) {
+pub(crate) async fn open_document_of(second: &Page, first: &Page) {
     let path = first.invite_link().await;
     second
         .browser

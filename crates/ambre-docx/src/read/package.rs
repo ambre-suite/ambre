@@ -74,25 +74,38 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
         }
         !own
     });
-    // A file of the writer's role styles that sets its own line spacing
-    // keeps that alone: the rest is the role defaults (`ambre-spec-prose-import-export.md section 3`).
+    // A file of the writer's role styles may set its own size, space or line
+    // spacing. It keeps those alone, since the rest is the role defaults
+    // (`ambre-spec-prose-import-export.md section 3`).
     let writer_own = document.styles.is_empty() && !reader.own.is_empty();
+    let (role_run, role_paragraph) = &own_defaults;
     let defaults = defaults.map(|(run, paragraph)| {
-        let line_alone = ParagraphFormat {
-            line: own_defaults.1.line,
-            ..paragraph
-        } == own_defaults.1;
-        if (run.clone(), paragraph) == own_defaults {
-            (RunFormat::default(), ParagraphFormat::default())
-        } else if writer_own && run == own_defaults.0 && line_alone {
-            let line = ParagraphFormat {
-                line: paragraph.line,
-                ..ParagraphFormat::default()
-            };
-            (RunFormat::default(), line)
-        } else {
-            (run, paragraph)
+        let as_role = RunFormat {
+            size: role_run.size,
+            ..run.clone()
+        } == *role_run
+            && ParagraphFormat {
+                space_after: role_paragraph.space_after,
+                line: role_paragraph.line,
+                ..paragraph
+            } == *role_paragraph;
+        if (&run, &paragraph) != (role_run, role_paragraph) && !(writer_own && as_role) {
+            return (run, paragraph);
         }
+        let run = RunFormat {
+            size: run.size.filter(|_| run.size != role_run.size),
+            ..RunFormat::default()
+        };
+        let paragraph = ParagraphFormat {
+            space_after: paragraph
+                .space_after
+                .filter(|_| paragraph.space_after != role_paragraph.space_after),
+            line: paragraph
+                .line
+                .filter(|_| paragraph.line != role_paragraph.line),
+            ..ParagraphFormat::default()
+        };
+        (run, paragraph)
     });
     if let Some(defaults) = defaults {
         (document.default_run, document.default_paragraph) = defaults;
@@ -198,7 +211,10 @@ fn renamed_role(style: &WordStyle, own_styles: &[WordStyle]) -> bool {
 }
 
 fn writer_role_styles() -> Result<(Vec<WordStyle>, (RunFormat, ParagraphFormat)), DocxError> {
-    let root = xml::parse(&crate::write::styles::role_styles(None))?;
+    let root = xml::parse(&crate::write::styles::role_styles(
+        &RunFormat::default(),
+        ParagraphFormat::default(),
+    ))?;
     Ok((
         word_styles(&read_styles(&root), &BTreeMap::new()),
         read_defaults(&root),

@@ -1,7 +1,7 @@
 //! The actions of a message (`MURMURE-419`): what they target, the menu that
 //! lists them, and the edit, delete, reaction or question each leaves pending.
 
-use super::{COPY_TEXT, DELETE, EDIT, JOIN_CALL, MARK_UNREAD, REACT, REPLY};
+use super::{COPY_LINK, COPY_TEXT, DELETE, EDIT, JOIN_CALL, MARK_UNREAD, REACT, REPLY};
 use crate::message::LogicCommand;
 use crate::message::{HeldReply, HeldSend, Mention, MessageAt, MurmureCommand, StyleMark};
 use crate::{MessageRef, MurmurePane, Region};
@@ -100,6 +100,12 @@ pub enum MessageAction {
     Send(LogicCommand),
     /// Put this text on the clipboard.
     Copy(String),
+    /// Put the link of this message on the clipboard (`MURMURE-349`).
+    CopyLink {
+        channel: Id<Channel>,
+        at: MessageAt,
+        message: Id<Message>,
+    },
     /// Ask the member to confirm this deletion before it is sent.
     ConfirmDelete(PendingDelete),
     /// Load this message into the composer of its channel or its thread.
@@ -123,6 +129,16 @@ impl std::fmt::Debug for MessageAction {
             Self::Copy(text) => f
                 .debug_tuple("Copy")
                 .field(&Len::<Byte>::of(text.len()))
+                .finish(),
+            Self::CopyLink {
+                channel,
+                at,
+                message,
+            } => f
+                .debug_struct("CopyLink")
+                .field("channel", channel)
+                .field("at", at)
+                .field("message", message)
                 .finish(),
             Self::ConfirmDelete(delete) => f.debug_tuple("ConfirmDelete").field(delete).finish(),
             Self::Edit(edit) => f.debug_tuple("Edit").field(edit).finish(),
@@ -297,12 +313,13 @@ pub fn asked_all_title(members: ambre_core::Count<ambre_core::Members>) -> Strin
 
 /// The actions offered on `target` to the member `me`, in menu order. A
 /// notice takes no reply, a reply takes no thread of its own, and a message
-/// with no text no copy. Only the author deletes or edits a message. A reply
+/// with no text no copy. Every live message gives its link, to a viewer too
+/// (`MURMURE-349`). Only the author deletes or edits a message. A reply
 /// is edited in the composer of its thread (`MURMURE-526`).
 pub fn message_actions(target: &MessageTarget, me: Option<Id<User>>) -> Vec<StaticKey<Commands>> {
     let in_channel = matches!(target.at, MessageAt::Segment(_));
     let by_member = target.writer == Writer::Member;
-    let mut ids = Vec::with_capacity(7);
+    let mut ids = Vec::with_capacity(8);
     // A call that ended offers no join (`MURMURE-412`).
     if in_channel
         && target.deleted == crate::message::Deletion::Live
@@ -321,6 +338,9 @@ pub fn message_actions(target: &MessageTarget, me: Option<Id<User>>) -> Vec<Stat
     }
     if !target.text.is_empty() {
         ids.push(COPY_TEXT);
+    }
+    if by_member && target.deleted == crate::message::Deletion::Live {
+        ids.push(COPY_LINK);
     }
     let own =
         me == Some(target.author) && by_member && target.deleted == crate::message::Deletion::Live;
@@ -395,6 +415,11 @@ pub fn message_action(
             message: target.message,
         })),
         COPY_TEXT => Some(MessageAction::Copy(target.text.clone())),
+        COPY_LINK => Some(MessageAction::CopyLink {
+            channel: target.channel,
+            at: target.at,
+            message: target.message,
+        }),
         JOIN_CALL => target.call.as_ref().map(|view| MessageAction::JoinCall {
             call: view.call,
             channel: target.channel,

@@ -15,6 +15,7 @@ const LONG_PRESS: ambre_core::TimeSpan<ambre_core::FracMs> =
 impl MurmureView {
     /// A finger went down: it stops any motion left.
     pub fn touch_down(&mut self, at: ambre_core::Point<Px<View>>, now: Instant<PageLoad>) {
+        self.leave_linked();
         let at = self.lifted(at);
         self.kinetic.press(at, now);
         self.touched_at = Some(now);

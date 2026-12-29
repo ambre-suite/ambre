@@ -172,6 +172,9 @@ pub enum ListEdit {
     },
     /// Make each item a paragraph again.
     Off,
+    /// Off when each one is an item of this kind of list, else On. The Logic
+    /// thread reads the document as the command runs (`PROSE-UI-761`).
+    Toggle(ListStyle),
 }
 
 /// How a list item is marked (`features/ambre-spec-prose-lists.md section 3`).
@@ -191,6 +194,15 @@ pub enum ListStyle {
 /// The characters that start a list when a person types them at the start of a
 /// plain paragraph (`PROSE-FEAT-450`).
 pub use ambre_core::TypedMarker;
+
+impl ListStyle {
+    /// Whether the two are one kind of list: bulleted, numbered or a
+    /// checklist, whatever the numbers or the ticks.
+    #[must_use]
+    pub fn is_kind_of(self, other: Self) -> bool {
+        std::mem::discriminant(&self) == std::mem::discriminant(&other)
+    }
+}
 
 impl From<TypedMarker> for ListStyle {
     fn from(marker: TypedMarker) -> Self {

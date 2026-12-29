@@ -4030,6 +4030,11 @@ fn a_header_under_the_pointer_takes_its_tint() {
     }
 }
 
+/// What a chart hides of the cells, and where a new one stands.
+#[cfg(test)]
+#[path = "covering_tests.rs"]
+mod covering;
+
 /// What each press and each key does to a chart over the cells.
 #[cfg(test)]
 #[path = "floating_tests.rs"]

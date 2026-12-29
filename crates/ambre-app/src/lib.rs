@@ -44,7 +44,7 @@ use std::rc::Rc;
 #[cfg(target_arch = "wasm32")]
 use ambre_bus::conduit;
 #[cfg(target_arch = "wasm32")]
-use ambre_bus::{Embed, LogicEvent, MemberInfo, RestCommand, Role, SyncCommand};
+use ambre_bus::{Embed, LogicEvent, MemberInfo, RestCommand, SyncCommand};
 #[cfg(target_arch = "wasm32")]
 use ambre_chrome::{
     AppShell, CanvasCell, CanvasOverlay, CommandStates, ContentBar, ContextMenu, ContextRegion,
@@ -125,6 +125,9 @@ mod creating;
 /// What the page holds of the deletion of the account.
 #[cfg(target_arch = "wasm32")]
 mod deletion;
+/// The question before the user leaves a place, as a state.
+#[cfg(any(target_arch = "wasm32", test))]
+mod departure_form_state;
 /// The development sign-in, behind the `dev-login` feature (`ZK-045`).
 #[cfg(target_arch = "wasm32")]
 mod dev_login;
@@ -137,6 +140,9 @@ mod doc_list;
 /// The gallery page of the visual system, behind `chrome-gallery`.
 #[cfg(all(feature = "chrome-gallery", target_arch = "wasm32"))]
 mod gallery;
+/// The rows the message list holds, which a failed belt prints.
+#[cfg(all(feature = "dev-login", target_arch = "wasm32"))]
+mod held_rows;
 /// The home screen once a session holds.
 #[cfg(target_arch = "wasm32")]
 mod home;
@@ -170,6 +176,9 @@ mod notify;
 /// The launcher's one writer on the UI to Logic queue (`BUS-035`).
 #[cfg(target_arch = "wasm32")]
 mod outbox;
+/// The dialog of the members of a document or of a space, as a state.
+#[cfg(any(target_arch = "wasm32", test))]
+mod people_form_state;
 /// The link from the Logic thread to the local store.
 #[cfg(target_arch = "wasm32")]
 mod persist;

@@ -1014,7 +1014,7 @@ mod word {
     #[test]
     fn a_text_that_turns_off_its_style_goes_through_a_file() {
         use crate::logic::document::mark::MarkRoot;
-        use crate::message::{MarkAction, ReviewExport, StyleCommand, StyleEdit, WordExport};
+        use crate::message::{ReviewExport, StyleCommand, StyleEdit, WordExport};
         const LOOKS: [MarkRoot; 4] = [
             MarkRoot::Bold,
             MarkRoot::Italic,
@@ -1043,11 +1043,10 @@ mod word {
                     value: None,
                 },
             }));
-            state.handle_command(ProseCommand::FormatSelection {
+            state.handle_command(ProseCommand::ToggleSelectionMark {
                 anchor: at(0),
                 focus: at(5),
                 key: root.key(),
-                action: MarkAction::Remove,
             });
         }
         let looks = |state: &ProseState| -> Vec<(String, [Option<bool>; 4])> {

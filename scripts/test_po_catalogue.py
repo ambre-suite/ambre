@@ -63,6 +63,11 @@ class Check(unittest.TestCase):
         defects = self.run_check('fn f() { tr!("Close"); }', '\nmsgid "Close"\nmsgstr "Fermer"\n\nmsgid "Gone"\nmsgstr "Parti"\n')
         self.assertEqual(defects, ["fr.po: 'Gone' is read by no word"])
 
+    def test_an_entry_held_twice_is_refused(self):
+        entry = '\nmsgid "Close"\nmsgstr "Fermer"\n'
+        defects = self.run_check('fn f() { tr!("Close"); }', entry + entry)
+        self.assertEqual(defects, ["fr.po: 'Close' stands twice"])
+
     def test_a_fuzzy_entry_is_refused(self):
         defects = self.run_check('fn f() { tr!("Close"); }', '\n#, fuzzy\nmsgid "Close"\nmsgstr "Fermer"\n')
         self.assertEqual(defects, ["fr.po: 'Close' has no reviewed French"])

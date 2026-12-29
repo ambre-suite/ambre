@@ -24,6 +24,8 @@
 use ambre_core::Count;
 use std::collections::{HashMap, HashSet};
 
+/// The inviter pins of the account, between the settings document and the opens.
+mod account_inviters;
 /// The closed sums of the content plane over every application's command and event.
 pub mod app;
 /// The host tests of Murmure's channels, driven through the dispatch.
@@ -41,6 +43,8 @@ pub mod copy_task;
 mod data;
 /// The deck's PDF export, recorded one page per pass.
 mod deck_export;
+/// A long run of operations, cut into deltas the relay takes.
+mod delta_cut;
 /// The host tests of Murmure's direct messages, driven through the dispatch.
 #[cfg(test)]
 mod direct;

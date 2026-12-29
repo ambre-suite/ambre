@@ -207,7 +207,18 @@ fn a_confirmed_at_channel_sends_the_held_draft_again() {
 fn every_action_of_a_message_is_a_command_of_the_table() {
     let full = target(MessageAt::Segment(Id::<Segment>::mint()), "hi", false);
     let ids = message_actions(&full, Some(full.author));
-    assert_eq!(ids, [REPLY, REACT, MARK_UNREAD, COPY_TEXT, EDIT, DELETE]);
+    assert_eq!(
+        ids,
+        [
+            REPLY,
+            REACT,
+            MARK_UNREAD,
+            COPY_TEXT,
+            COPY_LINK,
+            EDIT,
+            DELETE
+        ]
+    );
     for id in ids {
         assert!(
             ambre_commands::find(COMMANDS, id).is_some(),
@@ -225,7 +236,7 @@ fn the_actions_follow_the_message() {
     let notice = target(segment, "joined", true);
     assert_eq!(message_actions(&notice, None), [MARK_UNREAD, COPY_TEXT]);
     let reply = target(MessageAt::Thread(Id::<Message>::mint()), "one", false);
-    assert_eq!(message_actions(&reply, None), [REACT, COPY_TEXT]);
+    assert_eq!(message_actions(&reply, None), [REACT, COPY_TEXT, COPY_LINK]);
     let deleted = target(segment, "", false);
     assert_eq!(message_actions(&deleted, None), [REPLY, MARK_UNREAD]);
     assert!(message_action(REPLY, &reply, None).is_none(), "not offered");
@@ -255,7 +266,7 @@ fn the_reply_on_a_copy_opens_the_thread_it_came_from() {
     copy.from_thread = Some(FromThread::Unloaded(thread));
     assert_eq!(
         message_actions(&copy, None),
-        [REPLY, REACT, MARK_UNREAD, COPY_TEXT]
+        [REPLY, REACT, MARK_UNREAD, COPY_TEXT, COPY_LINK]
     );
     let Some(MessageAction::Send(LogicCommand::Channel {
         channel_id,
@@ -275,7 +286,7 @@ fn only_the_author_deletes_a_message_and_only_once_confirmed() {
     let segment = MessageAt::Segment(Id::<Segment>::mint());
     let own = target(segment, "hi", false);
     let me = Some(own.author);
-    assert_eq!(message_actions(&own, None).last(), Some(&COPY_TEXT));
+    assert_eq!(message_actions(&own, None).last(), Some(&COPY_LINK));
     let other = Some(Id::<User>::mint());
     assert!(
         !message_actions(&own, other).contains(&DELETE),
@@ -283,7 +294,7 @@ fn only_the_author_deletes_a_message_and_only_once_confirmed() {
     );
     let reply = target(MessageAt::Thread(Id::<Message>::mint()), "one", false);
     let reply_ids = message_actions(&reply, Some(reply.author));
-    assert_eq!(reply_ids, [REACT, COPY_TEXT, EDIT, DELETE]);
+    assert_eq!(reply_ids, [REACT, COPY_TEXT, COPY_LINK, EDIT, DELETE]);
     let notice = target(segment, "joined", true);
     let notice_ids = message_actions(&notice, Some(notice.author));
     assert!(!notice_ids.contains(&DELETE), "a notice");

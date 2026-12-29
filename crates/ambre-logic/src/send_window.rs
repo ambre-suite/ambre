@@ -13,6 +13,7 @@
 //! test therefore drives it on a simulated clock. A state with no clock never
 //! holds a delta, since nothing could end its window.
 
+use crate::delta_cut::{DELTA_GOAL, cut};
 use ambre_core::{DeltaBytes, FracMs, Instant, Ms, PageLoad, Payload, TimeSpan};
 
 /// How long a window stays open after a delta leaves.
@@ -81,7 +82,8 @@ impl SendWindow {
 }
 
 /// The deltas that leave together, as one delta when they carry one run of one
-/// peer's operations, read back from the document that wrote them.
+/// peer's operations, read back from the document that wrote them. A run past
+/// [`DELTA_GOAL`] leaves in several, each one the relay takes (`SYNC-425`).
 ///
 /// The engine exports each command's operations past its cursor, so the
 /// deltas of one window are one peer's run, end to end. Any other shape, and
@@ -91,17 +93,19 @@ pub(crate) fn merge(
     doc: &loro::LoroDoc,
     deltas: Vec<Payload<DeltaBytes>>,
 ) -> Vec<Payload<DeltaBytes>> {
-    if deltas.len() < 2 {
+    // A lone delta the relay takes leaves as it is, with no second export.
+    if let [] | [_] = deltas.as_slice()
+        && deltas.iter().all(|delta| delta.len() <= DELTA_GOAL)
+    {
         return deltas;
     }
     let Some(run) = one_run(&deltas) else {
         return deltas;
     };
-    match doc.export(loro::ExportMode::updates_in_range(vec![run])) {
-        Ok(bytes) if !bytes.is_empty() => vec![Payload::<DeltaBytes>::new(bytes)],
-        Ok(_) => deltas,
+    match cut(doc, run) {
+        Ok(cut) => cut,
         Err(e) => {
-            tracing::warn!("Logic: the deltas of a window could not merge, they leave apart: {e}");
+            tracing::warn!("Logic: a window could not be exported again, it leaves as is: {e}");
             deltas
         }
     }
