@@ -7852,3 +7852,9 @@ ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle.0 
 ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle::joins() | ret | bool	generic	predicate
 ambre-prose | src/logic/lists.rs | crate::logic::lists | names_picked_style() | ret | bool	generic	predicate
 ambre-prose | src/logic/lists.rs | crate::logic::lists | plain_paragraph() | ret | bool	generic	predicate
+ambre-app | src/held_rows.rs | crate::held_rows | READ | const | LocalKey<RefCell<Option<Box<(dyn Fn()->Vec<String>+'static)>>>>	free-text	the rows of the message list, as a failed test of the browser prints them
+ambre-app | src/held_rows.rs | crate::held_rows | Read | alias | Box<dyn Fn()->Vec<String>>	free-text	the rows of the message list, as a failed test of the browser prints them
+ambre-app | src/held_rows.rs | crate::held_rows | held_rows() | ret | String	free-text	the rows of the message list, as a failed test of the browser prints them
+ambre-app | src/held_rows.rs | crate::held_rows | install(read) | param | impl Fn()->Vec<String>+'static	free-text	the rows of the message list, as a failed test of the browser prints them
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::outline() | ret | Vec<String>	free-text	the rows of the message list, as a failed test of the browser prints them
+ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::outline() | ret | impl Fn()->Vec<String>+use<>	free-text	the rows of the message list, as a failed test of the browser prints them
