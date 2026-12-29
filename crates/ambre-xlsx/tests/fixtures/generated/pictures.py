@@ -6,7 +6,8 @@
   and sized with its cells. A chart stands over them.
 - `pictures.ods` is LibreOffice's OpenDocument export of `pictures.xlsx`.
 - `pictures_resaved.xlsx` and `pictures_resaved.ods` are LibreOffice's saves
-  of the files the codec writes for `pictures.xlsx`.
+  of the files the codec writes for `pictures.xlsx`, and the two
+  `pictures_turned` files its saves of the same pictures on their side.
 
 LibreOffice stamps the date of the run into its files, so a new run changes
 the bytes and nothing the readers read.
@@ -69,8 +70,9 @@ def main():
                         "the_pictures_write_where_asked"],
                        check=True, env={**os.environ, "AMBRE_PICTURE_SAMPLES": work})
         for kind in ("xlsx", "ods"):
-            save_as(kind, HERE, Path(work) / f"pictures_resaved.{kind}")
-    for name in ("pictures.ods", "pictures_resaved.ods"):
+            for name in ("resaved", "turned"):
+                save_as(kind, HERE, Path(work) / f"pictures_{name}.{kind}")
+    for name in ("pictures.ods", "pictures_resaved.ods", "pictures_turned.ods"):
         without_previews(HERE / name)
 
 

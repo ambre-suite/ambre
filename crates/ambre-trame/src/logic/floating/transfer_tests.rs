@@ -255,7 +255,7 @@ fn an_imported_picture_loses_its_metadata() {
     use ambre_xlsx::book::BookSheet;
     let mut state = TrameState::with_peer(PeerId::new(1));
     let book = Book {
-        media: [Some(png(40, 30).into_role())].into_iter().collect(),
+        media: [written(&png(40, 30))].into_iter().collect(),
         sheets: Vec::<BookSheet>::new(),
         ..Book::default()
     };
@@ -355,5 +355,62 @@ fn a_print_keeps_its_sheet_while_its_files_come() {
             .iter()
             .any(|event| matches!(event, TrameEvent::Interop(answer) if *answer == stopped));
         assert_eq!(stopped, deleted);
+    }
+}
+
+/// A photograph of 40 by 20 pixels, held on its side by the camera.
+fn on_its_side() -> Payload<MediaBytes> {
+    let mut file = vec![0xFF, 0xD8];
+    file.extend(picture::orientation_segment(Orientation::Rotate90));
+    file.extend([0xFF, 0xC0, 0, 8, 8, 0, 20, 0, 40, 0]);
+    file.extend([0xFF, 0xDA, 0, 2, 1, 2, 3, 0xFF, 0xD9]);
+    Payload::new(file)
+}
+
+/// `TRAME-IO-141`: the drawing states the turn of a photograph and its file
+/// none, as Excel shows a file. The import puts the turn back in the file.
+#[test]
+fn a_photograph_on_its_side_leaves_upright_and_comes_back() {
+    for format in [SheetFile::Xlsx, SheetFile::Ods] {
+        let mut state = TrameState::with_peer(PeerId::new(1));
+        let mut relay = Relay::default();
+        insert(&mut state, &mut relay, 2, vec![on_its_side()]);
+        ask_export(&mut state, format);
+        relay.serve(&mut state);
+        let (file, report) = exported(convert(&mut state));
+        assert_eq!(pictures(&report, Outcome::Carried), 1);
+        let read = match format {
+            SheetFile::Xlsx => ambre_xlsx::read(&file),
+            SheetFile::Ods => ambre_xlsx::read_ods(&file),
+        };
+        let mut book = read.expect("a workbook").workbook;
+        let held = book.media.get(Pos::new(0)).cloned().flatten();
+        let held = held.expect("its file");
+        assert_eq!(held.turn, Orientation::Rotate90);
+        let plain: Payload<MediaBytes> = held.bytes.clone().into_role();
+        assert_eq!(picture::orientation_of(&plain), Orientation::Upright);
+
+        let mut back = TrameState::with_peer(PeerId::new(2));
+        let mut other = Relay::default();
+        ask_import(&mut back, file, format);
+        let told = other.serve(&mut back);
+        finished(&mut back, told);
+        assert_eq!(shown(&back), shown(&state), "{format:?}");
+        assert_eq!(other.0.first(), relay.0.first());
+
+        // A PNG holds no turn: it shows upright, and the report says so.
+        let still = png(40, 30).into_role();
+        book.media = [Some(PictureFile {
+            bytes: still,
+            ..held
+        })]
+        .into_iter()
+        .collect();
+        let written = ambre_xlsx::write(&book).expect("a workbook that writes");
+        let mut last = TrameState::with_peer(PeerId::new(3));
+        ask_import(&mut last, written.bytes, SheetFile::Xlsx);
+        let told = Relay::default().serve(&mut last);
+        let report = finished(&mut last, told);
+        assert_eq!(pictures(&report, Outcome::Approximated), 1);
     }
 }

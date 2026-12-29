@@ -71,13 +71,20 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         for object in objects {
             let kind = match object.kind {
                 NamedKind::Chart(part) => read_chart(&mut package, &part, &mut report)?,
-                NamedKind::Picture(part) => {
-                    report.record(XlsxConstruct::Picture, Outcome::Carried);
-                    Some(FloatingKind::Picture(media.slot(part)))
+                NamedKind::Picture(part, turn) => {
+                    let outcome = match turn {
+                        Some(_) => Outcome::Carried,
+                        None => Outcome::Approximated,
+                    };
+                    report.record(XlsxConstruct::Picture, outcome);
+                    Some(FloatingKind::Picture(
+                        media.slot(part, turn.unwrap_or_default()),
+                    ))
                 }
             };
+            let anchor = sheet.settled(object.anchor);
             sheet.floating.extend(kind.map(|kind| Floating {
-                anchor: object.anchor,
+                anchor,
                 description: object.description,
                 kind,
             }));

@@ -10,10 +10,10 @@ use ambre_bus::interop::Direction;
 use ambre_bus::{MediaRequest, Request};
 use ambre_convert::picture::{self, PictureShown};
 use ambre_core::index::{IdxVec, Pos};
-use ambre_core::{ContentHash, Count, MediaBytes, Octets, Payload, Seq, Validated};
+use ambre_core::{ContentHash, Count, MediaBytes, Octets, Orientation, Payload, Seq, Validated};
 use ambre_xlsx::book::{Book, BookBody};
-use ambre_xlsx::picture::MediaSlot;
-use ambre_xlsx::report::{Report as XlReport, XlsxConstruct};
+use ambre_xlsx::picture::{MediaSlot, PictureFile};
+use ambre_xlsx::report::{Outcome, Report as XlReport, XlsxConstruct};
 
 use super::record::Body;
 use crate::logic::hash::HashMap;
@@ -79,6 +79,8 @@ struct Uploaded {
     /// The upload that stores it, `None` once it answered.
     request: Option<Seq<Request>>,
     address: Option<Validated<ContentHash>>,
+    /// The file cannot hold the turn its workbook states, so it shows upright.
+    upright: bool,
 }
 
 /// A workbook read from a file, whose pictures are being stored. Nothing is
@@ -89,6 +91,20 @@ pub(super) struct Importing {
     book: Box<Book>,
     report: XlReport,
     file: SheetFile,
+}
+
+/// The stored picture `data` as a workbook holds it: its turn beside it, and
+/// out of its file.
+fn written(data: &Payload<MediaBytes>) -> Option<PictureFile> {
+    let turn = picture::orientation_of(data);
+    let bytes = match turn {
+        Orientation::Upright => data.clone(),
+        _ => picture::turned(data, Orientation::Upright).ok()?,
+    };
+    Some(PictureFile {
+        bytes: bytes.into_role(),
+        turn,
+    })
 }
 
 impl TrameState {
@@ -165,7 +181,7 @@ impl TrameState {
                     report,
                 } = *export;
                 let media = files.into_iter().map(|file| file.data);
-                book.media = media.map(|data| data.map(Payload::into_role)).collect();
+                book.media = media.map(|data| written(&data?)).collect();
                 let bytes = match ambre_convert::encode_workbook(&book) {
                     Ok(bytes) => bytes,
                     Err(error) => {
@@ -220,10 +236,13 @@ impl TrameState {
     ) -> TrameOutcome {
         let mut files = IdxVec::new();
         for data in std::mem::take(&mut book.media) {
-            let data = data.and_then(|data| {
-                let data: Payload<MediaBytes> = data.into_role();
+            let mut upright = false;
+            let data = data.and_then(|PictureFile { bytes, turn }| {
+                let data: Payload<MediaBytes> = bytes.into_role();
                 picture::native_size(&data).ok()?;
-                picture::stripped(&data).ok()
+                let data = picture::turned(&data, turn).ok()?;
+                upright = picture::orientation_of(&data) != turn;
+                Some(data)
             });
             let request = data.map(|data| {
                 let id = ambre_bus::next_request();
@@ -235,6 +254,7 @@ impl TrameState {
             files.push(Uploaded {
                 request,
                 address: None,
+                upright,
             });
         }
         let importing = Importing {
@@ -290,16 +310,26 @@ impl TrameState {
             mut report,
             file,
         } = importing;
-        let stored: IdxVec<MediaSlot, Option<Validated<ContentHash>>> =
-            files.into_iter().map(|file| file.address).collect();
         let objects = book.sheets.iter().flat_map(|sheet| &sheet.floating);
         for object in objects {
-            if let BookBody::Picture(slot) = object.body
-                && !matches!(stored.get(slot), Some(Some(_)))
-            {
-                report.lose(XlsxConstruct::Picture);
+            let BookBody::Picture(slot) = object.body else {
+                continue;
+            };
+            match files.get(slot) {
+                Some(Uploaded {
+                    address: Some(_),
+                    upright,
+                    ..
+                }) => {
+                    if *upright {
+                        report.settle(XlsxConstruct::Picture, Outcome::Approximated);
+                    }
+                }
+                _ => report.lose(XlsxConstruct::Picture),
             }
         }
+        let stored: IdxVec<MediaSlot, Option<Validated<ContentHash>>> =
+            files.into_iter().map(|file| file.address).collect();
         self.open_import(&book, &report, &stored, file, pace)
     }
 

@@ -1,7 +1,8 @@
 //! The pictures of a workbook: their files, each held once.
 
 use ambre_core::index::Axis;
-use ambre_core::{MediaBytes, PayloadKind};
+use ambre_core::{MediaBytes, Orientation, Payload, PayloadKind};
+use serde::{Deserialize, Serialize};
 
 /// The places of the files in [`Media`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -24,16 +25,25 @@ impl PayloadKind for PictureBytes {
 impl ambre_core::Becomes<MediaBytes> for PictureBytes {}
 impl ambre_core::Becomes<PictureBytes> for MediaBytes {}
 
+/// One picture file of a workbook, and how it turns to show. Neither Excel nor
+/// LibreOffice reads the orientation a photograph states, so the drawing
+/// states it, and the file holds none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PictureFile {
+    pub bytes: Payload<PictureBytes>,
+    pub turn: Orientation,
+}
+
 /// The files of a workbook on their way in and out of a package.
 #[cfg(feature = "codec")]
 pub(crate) use parts::{CitedMedia, WrittenMedia};
 
 #[cfg(feature = "codec")]
 mod parts {
-    use ambre_core::Payload;
     use ambre_core::index::{IdxVec, Pos};
+    use ambre_core::{Orientation, Payload};
 
-    use super::{MediaSlot, PictureBytes};
+    use super::{MediaSlot, PictureBytes, PictureFile};
     use crate::opc::{OpcError, PartBytes, PartName};
 
     /// A picture leaves as a part of its package, and comes from one.
@@ -72,18 +82,19 @@ mod parts {
         }
     }
 
-    /// The parts the pictures of a workbook cite, each once. The files are
-    /// read last, so a workbook of large pictures still gives its cells.
+    /// The parts the pictures of a workbook cite, each once for
+    /// each way it turns. The files are read last, so a workbook of large pictures still gives its cells.
     #[derive(Default)]
-    pub(crate) struct CitedMedia(IdxVec<MediaSlot, PartName>);
+    pub(crate) struct CitedMedia(IdxVec<MediaSlot, (PartName, Orientation)>);
 
     impl CitedMedia {
-        /// The place of the file `part` holds.
-        pub(crate) fn slot(&mut self, part: PartName) -> Pos<MediaSlot> {
-            let held = self.0.iter_enumerated().find(|(_, held)| **held == part);
+        /// The place of the file `part` holds, turned by `turn`.
+        pub(crate) fn slot(&mut self, part: PartName, turn: Orientation) -> Pos<MediaSlot> {
+            let cited = (part, turn);
+            let held = self.0.iter_enumerated().find(|(_, held)| **held == cited);
             match held.map(|(slot, _)| slot) {
                 Some(slot) => slot,
-                None => self.0.push(part),
+                None => self.0.push(cited),
             }
         }
 
@@ -93,11 +104,14 @@ mod parts {
         pub(crate) fn read(
             self,
             mut read: impl FnMut(&PartName) -> Result<Option<Payload<PartBytes>>, OpcError>,
-        ) -> IdxVec<MediaSlot, Option<Payload<PictureBytes>>> {
-            let file = |part| {
+        ) -> IdxVec<MediaSlot, Option<PictureFile>> {
+            let file = |(part, turn)| {
                 let bytes = read(&part).ok()??;
                 PictureFormat::of(bytes.as_bytes())?;
-                Some(bytes.into_role())
+                Some(PictureFile {
+                    bytes: bytes.into_role(),
+                    turn,
+                })
             };
             self.0.into_iter().map(file).collect()
         }
@@ -105,29 +119,29 @@ mod parts {
 
     /// The parts of the picture files, named before the sheets that cite them.
     #[derive(Default)]
-    pub(crate) struct WrittenMedia(IdxVec<MediaSlot, Option<PartName>>);
+    pub(crate) struct WrittenMedia(IdxVec<MediaSlot, Option<(PartName, Orientation)>>);
 
     impl WrittenMedia {
         /// Add each file of `media` through `add`, in `folder`.
         pub(crate) fn of(
-            media: &IdxVec<MediaSlot, Option<Payload<PictureBytes>>>,
+            media: &IdxVec<MediaSlot, Option<PictureFile>>,
             folder: &str,
             mut add: impl FnMut(PartName, PictureFormat, Payload<PartBytes>),
         ) -> Self {
             let numbered = media.iter().zip(1..);
-            let part = |(file, number): (&Option<Payload<PictureBytes>>, u32)| {
+            let part = |(file, number): (&Option<PictureFile>, u32)| {
                 let file = file.as_ref()?;
-                let format = PictureFormat::of(file.as_bytes())?;
+                let format = PictureFormat::of(file.bytes.as_bytes())?;
                 let name = format!("{folder}/image{number}.{}", format.extension());
                 let name = PartName::new(&name)?;
-                add(name.clone(), format, file.clone().into_role());
-                Some(name)
+                add(name.clone(), format, file.bytes.clone().into_role());
+                Some((name, file.turn))
             };
             Self(numbered.map(part).collect())
         }
 
-        /// The part that holds the file at `slot`.
-        pub(crate) fn part(&self, slot: Pos<MediaSlot>) -> Option<&PartName> {
+        /// The part that holds the file at `slot`, and how it turns.
+        pub(crate) fn part(&self, slot: Pos<MediaSlot>) -> Option<&(PartName, Orientation)> {
             self.0.get(slot)?.as_ref()
         }
     }

@@ -111,6 +111,8 @@ pub mod opaque;
 pub mod order;
 /// A one-based ordinal: [`Ordinal`].
 pub mod ordinal;
+/// How the stored pixels of a picture turn to show.
+pub mod orientation;
 /// The paragraph values Prose and Toile share: alignments, numberings, bullets.
 pub mod paragraph;
 /// Bytes that cross the threads, one generic type over a role marker.
@@ -245,6 +247,7 @@ pub use name::{
 pub use object_key::ObjectKey;
 pub use opaque::{Opaque, OpaqueKind, OpaqueLength, SealedAtRest, WireOpaque};
 pub use ordinal::{Ordinal, OrdinalKind};
+pub use orientation::Orientation;
 pub use paragraph::{
     OrderedStyle, OrderedStyleCode, TextAlign, TextAlignCode, TypedMarker, bullet_at,
 };

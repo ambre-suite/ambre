@@ -32,7 +32,7 @@ async fn wait_width(page: &Page, width: &str) {
 fn picture_of(bytes: Vec<u8>) -> Vec<u8> {
     let book = ambre_xlsx::read(&ambre_core::Payload::new(bytes)).expect("a workbook");
     let mut files = book.workbook.media.iter().flatten();
-    let file = files.next().expect("a picture").as_bytes().to_vec();
+    let file = files.next().expect("a picture").bytes.as_bytes().to_vec();
     assert!(files.next().is_none(), "one picture");
     file
 }

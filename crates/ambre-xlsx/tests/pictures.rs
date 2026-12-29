@@ -6,9 +6,10 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
-use ambre_core::{Count, Payload};
+use ambre_core::{Count, Orientation, Payload};
 use ambre_xlsx::Imported;
 use ambre_xlsx::floating::{Anchor, FloatingKind, Tie};
+use ambre_xlsx::picture::PictureFile;
 use ambre_xlsx::report::{Outcome, XlsxConstruct};
 
 fn read(name: &str) -> Imported {
@@ -26,20 +27,30 @@ fn read(name: &str) -> Imported {
     read.unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
-/// Write the two files LibreOffice resaves into `pictures_resaved`, when
+/// Write the files LibreOffice resaves into `pictures_resaved` and
+/// `pictures_turned`, the same pictures on their side, when
 /// `AMBRE_PICTURE_SAMPLES` names the folder. A run without it writes nothing.
 #[test]
 fn the_pictures_write_where_asked() {
     let Ok(folder) = std::env::var("AMBRE_PICTURE_SAMPLES") else {
         return;
     };
-    let book = read("pictures.xlsx").workbook;
-    let xlsx = ambre_xlsx::write(&book).unwrap_or_else(|e| panic!("{e}"));
-    let ods = ambre_xlsx::write_ods(&book).unwrap_or_else(|e| panic!("{e}"));
-    for (file, kind) in [(xlsx, "xlsx"), (ods, "ods")] {
-        let path = format!("{folder}/pictures_resaved.{kind}");
-        std::fs::write(&path, file.bytes.as_bytes()).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let resaved = read("pictures.xlsx").workbook;
+    let mut turned = resaved.clone();
+    turned.media = turned.media.into_iter().map(on_its_side).collect();
+    for (book, name) in [(resaved, "resaved"), (turned, "turned")] {
+        let xlsx = ambre_xlsx::write(&book).unwrap_or_else(|e| panic!("{e}"));
+        let ods = ambre_xlsx::write_ods(&book).unwrap_or_else(|e| panic!("{e}"));
+        for (file, kind) in [(xlsx, "xlsx"), (ods, "ods")] {
+            let path = format!("{folder}/pictures_{name}.{kind}");
+            std::fs::write(&path, file.bytes.as_bytes()).unwrap_or_else(|e| panic!("{path}: {e}"));
+        }
     }
+}
+
+fn on_its_side(file: Option<PictureFile>) -> Option<PictureFile> {
+    let turn = Orientation::Rotate90;
+    file.map(|file| PictureFile { turn, ..file })
 }
 
 /// One object of a file: its cell, its words, whether it takes the size of its
@@ -57,7 +68,7 @@ fn objects(book: &Imported) -> Vec<Vec<Shown>> {
             FloatingKind::Chart(_) => None,
             FloatingKind::Picture(slot) => {
                 let file = book.workbook.media.get(slot).cloned().flatten();
-                Some(file.expect("its file is here").as_bytes().to_vec())
+                Some(file.expect("its file is here").bytes.as_bytes().to_vec())
             }
         };
         (
@@ -107,4 +118,37 @@ fn the_pictures_of_four_files_read_alike() {
         assert_eq!(carried, Count::new(3), "{name}");
     }
     assert_eq!(first.workbook.media.len().get(), 2);
+}
+
+/// LibreOffice shows each picture on its side in the box the codec wrote, and
+/// saves it so. It names the cell of the corner it turned, and the box comes
+/// back on the cell it starts in, at its own size.
+#[test]
+fn the_pictures_on_their_side_keep_their_box() {
+    let places = |book: &Imported| -> Vec<(String, [i32; 2])> {
+        let sheets = book.workbook.sheets.iter();
+        let place = |sheet: &ambre_xlsx::model::Sheet, object: &ambre_xlsx::floating::Floating| {
+            let (Anchor::Corner { from, .. } | Anchor::Between { from, .. }) = object.anchor else {
+                panic!("each object holds to a cell")
+            };
+            let size = sheet.size_of(&object.anchor);
+            let sides = [size.width, size.height].map(|side| side.get().round() as i32);
+            (from.cell.to_string(), sides)
+        };
+        sheets
+            .flat_map(|sheet| {
+                let objects = sheet.floating.iter();
+                let pictures =
+                    objects.filter(|object| matches!(object.kind, FloatingKind::Picture(_)));
+                pictures.map(move |object| place(sheet, object))
+            })
+            .collect()
+    };
+    let drawn = places(&read("pictures.xlsx"));
+    for name in ["pictures_turned.xlsx", "pictures_turned.ods"] {
+        let book = read(name);
+        assert_eq!(places(&book), drawn, "{name}");
+        let mut files = book.workbook.media.iter().flatten();
+        assert!(files.all(|file| file.turn == Orientation::Rotate90));
+    }
 }

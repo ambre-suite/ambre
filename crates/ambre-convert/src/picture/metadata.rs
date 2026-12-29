@@ -119,18 +119,30 @@ fn is_metadata(marker: u8) -> bool {
 /// [`MediaFailure::Undecodable`] for a file that is neither a PNG nor a
 /// JPEG this reader can walk.
 pub fn stripped(bytes: &Payload<MediaBytes>) -> Result<Payload<MediaBytes>, MediaFailure> {
-    stripped_in(bytes.as_bytes()).map(Payload::new)
+    turned(bytes, orientation_of(bytes))
 }
 
-/// The kernel of [`stripped`]: a walk of the segments over plain bytes.
-fn stripped_in(bytes: &[u8]) -> Result<Vec<u8>, MediaFailure> {
+/// [`stripped`], the picture stated to turn by `turn` in place of what its
+/// file says. A PNG holds no turn, so it stays upright.
+///
+/// # Errors
+///
+/// Those of [`stripped`].
+pub fn turned(
+    bytes: &Payload<MediaBytes>,
+    turn: Orientation,
+) -> Result<Payload<MediaBytes>, MediaFailure> {
+    stripped_in(bytes.as_bytes(), turn).map(Payload::new)
+}
+
+/// The kernel of [`turned`]: a walk of the segments over plain bytes.
+fn stripped_in(bytes: &[u8], turn: Orientation) -> Result<Vec<u8>, MediaFailure> {
     if bytes.starts_with(&PNG_SIGNATURE) {
         return stripped_png(bytes);
     }
     if !bytes.starts_with(&JPEG_SOI) {
         return Err(MediaFailure::Undecodable);
     }
-    let turn = orientation_in(bytes);
     let mut out = Vec::with_capacity(bytes.len());
     out.extend_from_slice(&JPEG_SOI);
     if turn != Orientation::Upright {

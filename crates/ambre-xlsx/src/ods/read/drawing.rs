@@ -1,10 +1,11 @@
 //! The frames and the shapes a table holds. A chart and a picture are read,
 //! and the rest is counted and dropped.
 
-use ambre_core::{Point, Px, Size};
+use ambre_core::{Orientation, Point, Px, Size};
 
 use crate::cellref::CellRef;
 use crate::floating::{Anchor, Corner, Tie};
+use crate::ods::turn::Transform;
 use crate::ods::{Node, length_px};
 use crate::opc::PartName;
 use crate::report::{Outcome, Report, XlsxConstruct};
@@ -40,8 +41,9 @@ pub(super) struct NamedObject {
 pub(super) enum NamedKind {
     /// The content of the chart document.
     Chart(PartName),
-    /// The file of the picture.
-    Picture(PartName),
+    /// The file of the picture and its turn, `None` for one that is not by
+    /// quarters.
+    Picture(PartName, Option<Orientation>),
 }
 
 /// What `frame` holds. A frame in a cell stands `at` it, and one of the sheet
@@ -51,6 +53,7 @@ pub(super) fn read_frame(
     at: Option<CellRef>,
     report: &mut Report,
 ) -> Option<NamedObject> {
+    let transform = frame.attr("transform").map(Transform::of);
     let mut held = frame.children().iter();
     // A chart may keep a picture of itself, after its document. A drawing may
     // keep one Ambre does not store, before one it does.
@@ -70,20 +73,26 @@ pub(super) fn read_frame(
             };
             let image = frame.children().iter().find(stored).unwrap_or(image);
             let part = image.attr("href").and_then(PartName::new);
-            (XlsxConstruct::Picture, part.map(NamedKind::Picture))
+            let turn = transform
+                .as_ref()
+                .map_or(Some(Orientation::Upright), |transform| transform.turn);
+            let kind = part.map(|part| NamedKind::Picture(part, turn));
+            (XlsxConstruct::Picture, kind)
         }
         None => (XlsxConstruct::Shape, None),
     };
-    let object = kind.zip(anchor_of(frame, at)).map(|(kind, anchor)| {
-        let description = frame.child("desc").map(Node::text).unwrap_or_default();
-        let stacked = frame.attr("z-index").and_then(|z| z.parse().ok());
-        NamedObject {
-            anchor,
-            stacked: stacked.unwrap_or(0),
-            description: description.to_owned(),
-            kind,
-        }
-    });
+    let object = kind
+        .zip(anchor_of(frame, at, transform.as_ref()))
+        .map(|(kind, anchor)| {
+            let description = frame.child("desc").map(Node::text).unwrap_or_default();
+            let stacked = frame.attr("z-index").and_then(|z| z.parse().ok());
+            NamedObject {
+                anchor,
+                stacked: stacked.unwrap_or(0),
+                description: description.to_owned(),
+                kind,
+            }
+        });
     if object.is_none() {
         report.record(construct, Outcome::Dropped);
     }
@@ -92,13 +101,23 @@ pub(super) fn read_frame(
 
 /// How `frame` holds to the cells. One that names the cell of its end moves
 /// and resizes with them.
-fn anchor_of(frame: &Node, at: Option<CellRef>) -> Option<Anchor> {
+fn anchor_of(frame: &Node, at: Option<CellRef>, transform: Option<&Transform>) -> Option<Anchor> {
     let length = |name| frame.attr(name).and_then(length_px);
     let zero = Px::new(0.0);
     let place = |x, y| Point::new(length(x).unwrap_or(zero), length(y).unwrap_or(zero));
+    let size = length("width")
+        .zip(length("height"))
+        .map(|(width, height)| Size::new(width, height));
+    let (stands, size) = match (transform, size) {
+        (Some(transform), Some(size)) => {
+            let (at, size) = transform.shown(size);
+            (at, Some(size))
+        }
+        (_, size) => (place("x", "y"), size),
+    };
     let from = at.map(|cell| Corner {
         cell,
-        inset: place("x", "y"),
+        inset: stands,
     });
     let end = frame
         .attr("end-cell-address")
@@ -112,16 +131,12 @@ fn anchor_of(frame: &Node, at: Option<CellRef>) -> Option<Anchor> {
             tie: Tie::MovesAndSizes,
         });
     }
-    let (width, height) = (length("width")?, length("height")?);
-    if width.get() <= 0.0 || height.get() <= 0.0 {
+    let size = size?;
+    if size.width.get() <= 0.0 || size.height.get() <= 0.0 {
         return None;
     }
-    let size = Size::new(width, height);
     Some(match from {
         Some(from) => Anchor::Corner { from, size },
-        None => Anchor::Page {
-            at: place("x", "y"),
-            size,
-        },
+        None => Anchor::Page { at: stands, size },
     })
 }

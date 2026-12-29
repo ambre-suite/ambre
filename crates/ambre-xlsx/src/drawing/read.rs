@@ -4,10 +4,11 @@ use std::collections::HashSet;
 
 use ambre_chart_codec::drawingml;
 use ambre_core::index::Pos;
-use ambre_core::{Doc, Point, Px, Size};
+use ambre_core::{Doc, Orientation, Point, Px, Size};
 use ambre_opc::dom::{self, Element, Ns};
 
 use super::length::length_of;
+use super::turn;
 use crate::XlsxError;
 use crate::cellref::CellRef;
 use crate::chart_report::kept;
@@ -117,8 +118,8 @@ impl Reader<'_, '_, '_> {
     }
 
     /// The picture `item` shows. `None` for one whose file is outside of the
-    /// workbook. A crop or a turn is not read: the picture shows whole and
-    /// upright, and the report says so.
+    /// workbook. A crop is not read, nor a turn other than by quarters: the
+    /// picture shows whole and upright, and the report says so.
     fn picture(&mut self, anchor: &Element, item: &Element) -> Option<Floating> {
         let fill = item.child(Ns::Xdr, "blipFill")?;
         let id = fill.child(Ns::A, "blip")?.attr_in(Ns::R, "embed")?;
@@ -126,16 +127,28 @@ impl Reader<'_, '_, '_> {
         let RelTarget::Part(part) = &rel.target else {
             return None;
         };
-        let anchor = anchor_of(anchor)?;
+        let mut anchor = anchor_of(anchor)?;
         let cropped = fill.child(Ns::A, "srcRect").is_some_and(|crop| {
             let mut sides = ["l", "t", "r", "b"].iter();
             sides.any(|side| crop.attr(side).is_some_and(|by| by != "0"))
         });
-        let turned = item
+        let form = item
             .child(Ns::Xdr, "spPr")
-            .and_then(|properties| properties.child(Ns::A, "xfrm"))
-            .is_some_and(|form| form.attr("rot").is_some_and(|by| by != "0"));
-        let outcome = if cropped || turned {
+            .and_then(|properties| properties.child(Ns::A, "xfrm"));
+        let turn = form.map_or(Some(Orientation::Upright), turn::of);
+        // Two corners that only move the picture say its size through the lines
+        // of the program that wrote them. The form says it outright.
+        if let Anchor::Between {
+            from,
+            tie: Tie::Moves,
+            ..
+        } = anchor
+            && let Some(size) = form.and_then(|form| size_of(form.child(Ns::A, "ext")?))
+        {
+            let size = turn.unwrap_or_default().turned(size);
+            anchor = Anchor::Corner { from, size };
+        }
+        let outcome = if cropped || turn.is_none() {
             Outcome::Approximated
         } else {
             Outcome::Carried
@@ -144,7 +157,7 @@ impl Reader<'_, '_, '_> {
         Some(Floating {
             anchor,
             description: description_of(item, "nvPicPr"),
-            kind: FloatingKind::Picture(self.media.slot(part.clone())),
+            kind: FloatingKind::Picture(self.media.slot(part.clone(), turn.unwrap_or_default())),
         })
     }
 

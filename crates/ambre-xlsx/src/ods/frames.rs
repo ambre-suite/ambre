@@ -6,9 +6,10 @@ use std::collections::BTreeMap;
 
 use ambre_chart::FileChart;
 use ambre_chart_codec::odf;
-use ambre_core::{Doc, Payload, Point, Px, Size, Validated};
+use ambre_core::{Doc, Orientation, Payload, Point, Px, Size, Validated};
 
 use super::formula::cited_range;
+use super::turn;
 use super::write::part;
 use super::{escaped, length_pt};
 use crate::XlsxError;
@@ -39,7 +40,7 @@ impl Frames {
         let mut frames = Self::default();
         for (order, object) in sheet.floating.iter().enumerate() {
             let size = sheet.size_of(&object.anchor);
-            let (inner, construct) = match &object.kind {
+            let (inner, construct, turn) = match &object.kind {
                 FloatingKind::Chart(chart) => {
                     parts.charts = parts.charts.incremented();
                     let folder = format!("Object {}", parts.charts.get());
@@ -48,10 +49,10 @@ impl Frames {
                         "<draw:object xlink:href=\"./{folder}\" xlink:type=\"simple\" \
                          xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>"
                     );
-                    (inner, XlsxConstruct::Chart)
+                    (inner, XlsxConstruct::Chart, Orientation::Upright)
                 }
                 FloatingKind::Picture(slot) => {
-                    let Some(name) = parts.media.part(*slot) else {
+                    let Some((name, turn)) = parts.media.part(*slot) else {
                         report.record(XlsxConstruct::Picture, Outcome::Dropped);
                         continue;
                     };
@@ -60,16 +61,21 @@ impl Frames {
                          xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>",
                         name.as_str()
                     );
-                    (inner, XlsxConstruct::Picture)
+                    (inner, XlsxConstruct::Picture, *turn)
                 }
             };
-            let (cell, place) = place_of(sheet, object);
-            let frame = frame(object, &inner, order, &place, size);
+            let (cell, mut place) = place_of(sheet, object);
+            let (stands, mut whole) = turn::placed(place.at, size, turn);
+            // LibreOffice flattens a turned frame that names its end.
+            if turn != Orientation::Upright && place.end.take().is_some() {
+                whole = Outcome::Approximated;
+            }
+            let frame = frame(object, &inner, order, &place, &stands);
             match cell {
                 Some(cell) => frames.by_cell.entry(cell).or_default().push_str(&frame),
                 None => frames.of_sheet.push_str(&frame),
             }
-            report.record(construct, Outcome::Carried);
+            report.record(construct, whole);
         }
         if !frames.of_sheet.is_empty() {
             frames.of_sheet = format!("<table:shapes>{}</table:shapes>", frames.of_sheet);
@@ -188,13 +194,7 @@ fn place_of(sheet: &Sheet, object: &Floating) -> (Option<CellRef>, Place) {
 
 /// The frame around `inner`, a chart or a picture. It declares its own
 /// namespaces, so a workbook with no object keeps its bytes.
-fn frame(
-    object: &Floating,
-    inner: &str,
-    order: usize,
-    place: &Place,
-    size: Size<Px<Doc>>,
-) -> String {
+fn frame(object: &Floating, inner: &str, order: usize, place: &Place, stands: &str) -> String {
     let end = place.end.as_ref().map(|(cell, inset)| {
         format!(
             " table:end-cell-address=\"{}\" table:end-x=\"{}\" table:end-y=\"{}\"",
@@ -211,12 +211,8 @@ fn frame(
     format!(
         "<draw:frame xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" \
          xmlns:xlink=\"http://www.w3.org/1999/xlink\" draw:z-index=\"{order}\" \
-         svg:x=\"{}\" svg:y=\"{}\" svg:width=\"{}\" svg:height=\"{}\"{}>\
+         {stands}{}>\
          {inner}{description}</draw:frame>",
-        length_pt(place.at.x),
-        length_pt(place.at.y),
-        length_pt(size.width),
-        length_pt(size.height),
         end.unwrap_or_default(),
     )
 }

@@ -125,6 +125,24 @@ impl Sheet {
         }
     }
 
+    /// `anchor` on the cell its first corner stands in. LibreOffice names the
+    /// cell of the corner it turned, which the box starts before.
+    #[cfg(feature = "codec")]
+    pub(crate) fn settled(&self, mut anchor: Anchor) -> Anchor {
+        if let Anchor::Corner { from, .. } | Anchor::Between { from, .. } = &mut anchor {
+            // A rounded length may start a hair before its own cell.
+            let within = |side: Px<Doc>| side.get() > -1.0;
+            if within(from.inset.x) && within(from.inset.y) {
+                let zero = Px::new(0.0);
+                let inset = from.inset;
+                from.inset = Point::new(inset.x.max(zero), inset.y.max(zero));
+            } else {
+                *from = self.corner_at(self.place_of(*from));
+            }
+        }
+        anchor
+    }
+
     /// The cell that holds the point `at` of the sheet, and the place inside it.
     #[cfg(feature = "codec")]
     pub(crate) fn corner_at(&self, at: Point<Px<Doc>>) -> Corner {

@@ -27,7 +27,7 @@ pub struct Book {
     /// The files of the pictures over the cells, each once. `None` is a file
     /// that is not here: a picture that shows it is dropped, and the report
     /// says so.
-    pub media: IdxVec<crate::picture::MediaSlot, Option<Payload<crate::picture::PictureBytes>>>,
+    pub media: IdxVec<crate::picture::MediaSlot, Option<crate::picture::PictureFile>>,
 }
 
 /// The role of a style as Trame stores it: the postcard bytes of a

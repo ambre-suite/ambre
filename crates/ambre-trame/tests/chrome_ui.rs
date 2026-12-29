@@ -4313,10 +4313,7 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     button(&container, ".ambre-ctx-bare button").click();
     assert_eq!(
         ran.get_untracked(),
-        [
-            ambre_trame::ui::commands::INSERT_CHART,
-            ambre_trame::ui::commands::INSERT_PICTURE,
-        ]
+        [ambre_trame::ui::commands::INSERT_CHART]
     );
     assert!(ambre_chrome::unreached_controls(&container).is_empty());
     assert!(ambre_chrome::native_controls(&container).is_empty());

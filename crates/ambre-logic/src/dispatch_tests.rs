@@ -5374,8 +5374,8 @@ fn media_asked(
         .collect()
 }
 
-/// `TRAME-UI-403`, `TRAME-IO-135`, `TRAME-IO-137`: a picture the user picks
-/// writes nothing before its file is stored, and its upload leaves with the
+/// A picture the user picks writes nothing before its file is stored, and its
+/// upload leaves with the
 /// command. An Excel export asks for the file with its own command, and an
 /// import of the workbook stores it again.
 #[cfg(not(target_arch = "wasm32"))]

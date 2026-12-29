@@ -178,6 +178,11 @@ impl Report {
 
     /// Count as dropped one `construct` that the read had carried so far.
     pub fn lose(&mut self, construct: XlsxConstruct) {
+        self.settle(construct, Outcome::Dropped);
+    }
+
+    /// Count with `outcome` one `construct` that the read had carried so far.
+    pub fn settle(&mut self, construct: XlsxConstruct, outcome: Outcome) {
         let carried =
             |entry: &ReportEntry| entry.construct == construct && entry.outcome == Outcome::Carried;
         if let Some(entry) = self.entries.iter_mut().find(|entry| carried(entry)) {
@@ -185,7 +190,7 @@ impl Report {
         }
         self.entries
             .retain(|entry| !carried(entry) || entry.count != Count::ZERO);
-        self.record(construct, Outcome::Dropped);
+        self.record(construct, outcome);
     }
 
     /// Count `count` more `construct` with `outcome`. A zero count records

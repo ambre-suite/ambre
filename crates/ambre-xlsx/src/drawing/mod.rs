@@ -12,6 +12,9 @@ pub(crate) use write::write;
 /// The lengths of a drawing.
 mod length;
 
+/// The turn a drawing states for a picture.
+mod turn;
+
 /// The tests of the drawing.
 #[cfg(test)]
 #[path = "drawing_tests.rs"]

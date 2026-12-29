@@ -123,6 +123,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-118` | `POST` | An Excel export MUST write each data validation of each sheet, with its range, its rule, its alert style and its message. | this spec section 3; `TRAME-IO-117` | `ambre_trame::logic::xlsx_tests::data_validations_survive_an_import_and_an_export` -- the export reads back as the rules imported; `ambre_xlsx::validations::a_data_validation_reads_back_as_it_was_written` -- each kind and alert style through the writer and the reader, counted carried by both | none | verified |
 | `TRAME-IO-123` | `POST` | An Excel export MUST write each conditional format of each sheet, with its range, its test, its style and its rank, each stopping the rules after it. | this spec section 3; `TRAME-IO-122` | `ambre_trame::logic::xlsx_tests::conditional_formats_survive_an_import_and_an_export` -- the export reads back as the rules imported, ranked in Trame's order; `ambre_xlsx::conditional::a_conditional_format_reads_back_as_it_was_written` -- each test through the writer and the reader, counted carried by both; `ambre_trame::logic::xlsx_conditions::tests::a_trame_rule_leaves_as_excel_states_it` | none | verified |
 | `TRAME-IO-135` | `POST` | An Excel or OpenDocument export MUST carry each picture with its cell, its size, its description and its file. | this spec section 3 | `ambre_trame::logic::floating::transfer::tests::a_picture_comes_back_from_a_workbook_file`; `ambre_xlsx::picture::tests::a_picture_comes_back_from_both_files` | none | verified |
+| `TRAME-IO-141` | `POST` | An Excel or OpenDocument export MUST state the turn of a picture in its drawing, and none in its file. | this spec section 3; `TRAME-IO-135` | `ambre_trame::logic::floating::transfer::tests::a_photograph_on_its_side_leaves_upright_and_comes_back`; `ambre_xlsx::picture::tests::a_turned_picture_comes_back_from_both_files`; `ambre_xlsx::picture::tests::a_part_shown_at_two_turns_is_two_files` | none | verified |
 | `TRAME-IO-139` | `POST` | An export that waits for its pictures MUST hold the cells as the command found them. | this spec section 3 | `ambre_trame::logic::floating::transfer::tests::an_export_waits_for_its_pictures_and_keeps_its_cells` | none | verified |
 | `TRAME-IO-136` | `FAIL` | An export MUST count as dropped each picture whose file did not come or passes its bound. | this spec section 3; `ambre-spec-budgets.md section 6`; `INTEROP-003` | `ambre_trame::logic::floating::transfer::tests::a_picture_whose_file_is_gone_is_counted`; `ambre_trame::logic::floating::transfer::tests::an_export_holds_its_files_under_a_bound`; `ambre_xlsx::picture::tests::a_picture_without_its_file_is_named` | none | verified |
 | `TRAME-IO-133` | `POST` | An Excel export MUST round the percentage of a ranking to a whole one, hold its count to a thousand, and report either change as approximated. | this spec section 3; `TRAME-IO-123` | `ambre_trame::logic::xlsx_conditions::tests::a_rule_over_a_range_leaves_and_comes_back` | none | verified |
@@ -171,7 +172,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 * **Boundary.** a local file, in both directions, and nothing else. Every conversion stays in the
   Main instance, no plaintext file reaches the server, no round trip and no third-party bridge
   (`TRAME-IO-001`, `TRAME-IO-033`, `TRAME-IO-002`, `TRAME-IO-030`).
-* **Verification.** 106 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
+* **Verification.** 107 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
   gestures and their frame conditions. An import is one undo item, an empty file writes nothing, and
   an export or a save changes nothing. Every refusal answers, and the browser tier reads a file
   picked on a full queue land once it drains. A gate and `deny.toml` keep every conversion in the
@@ -426,6 +427,10 @@ import stores the files it read, then lands, so a colleague never sees a frame w
 Two pictures of one file share one part. The codec knows a file by its first bytes, never by its
 name.
 
+**A photograph on its side.** A JPEG may hold its pixels on their side and state the turn. Excel
+and LibreOffice ignore that statement, so an export writes the turn in the drawing instead. An
+import puts it back in the file (`TRAME-IO-141`).
+
 **The two formula dialects.** Each formula keeps its Excel text, and its Trame text when the
 translation reaches one. A formula without a Trame text stays Excel's (`TRAME-IO-056`):
 
@@ -444,7 +449,7 @@ report (`INTEROP-003`):
 | Outcome | On a read | On a write |
 |---|---|---|
 | carried | chart, picture, pivot table, sheet, cell, formula, shared formula, style, merge, column width, row height, hidden sheet, frozen pane, comment, hyperlink, data validation, conditional format | chart, picture, pivot table, sheet, cell, formula, style, merge, column width, row height, hidden sheet, frozen pane, comment, hyperlink, data validation, conditional format |
-| approximated | formula Trame cannot run, very hidden sheet, 1904 date system, alignment, border stroke, pattern fill, double underline, hyperlink over a range, conditional format whose style Trame draws in part, colour scale with an end on another number than the lowest, the median or the highest, bar in a gradient or not from zero, picture the file crops or turns, scale or ranking over several ranges, list validation whose unanchored source moves with each cell, pivot table that uses what Trame lacks | currency format: Trame draws the reader's currency, and the file names the generic sign; ranking of a share that is not whole, or of more than a thousand cells; pivot table another program lays out another way |
+| approximated | formula Trame cannot run, very hidden sheet, 1904 date system, alignment, border stroke, pattern fill, double underline, hyperlink over a range, conditional format whose style Trame draws in part, colour scale with an end on another number than the lowest, the median or the highest, bar in a gradient or not from zero, picture the file crops, or turns otherwise than by quarters, PNG picture the file turns, scale or ranking over several ranges, list validation whose unanchored source moves with each cell, pivot table that uses what Trame lacks | currency format: Trame draws the reader's currency, and the file names the generic sign; in OpenDocument, mirrored photograph and photograph on its side that resizes with its cells; ranking of a share that is not whole, or of more than a thousand cells; pivot table another program lays out another way |
 | dropped | chart of a kind Ambre does not draw, chart sheet, picture that is no PNG and no JPEG or that lies outside of the file, shape, macro, data validation of a kind Trame does not store, conditional format of a kind Trame does not draw or on a formula it cannot run, hyperlink to a place inside the workbook, defined name, table, protection, filter, link to another workbook, rich text runs, diagonal border, gradient fill, font effect, text rotation, hidden row or column, data table | a list rule whose value holds a comma or a quote, which a quoted list cannot spell; a picture whose file did not come |
 
 **Code:**

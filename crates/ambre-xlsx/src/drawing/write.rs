@@ -1,9 +1,10 @@
 //! The drawing of a sheet, its charts and its pictures, written from the model.
 
 use ambre_chart_codec::drawingml;
-use ambre_core::{Doc, Point, Px, Size};
+use ambre_core::{Doc, Orientation, Point, Px, Size};
 
 use super::length::units_of;
+use super::turn;
 use crate::XlsxError;
 use crate::floating::{Anchor, Corner, FloatingKind, Tie, WrittenParts};
 use crate::model::Sheet;
@@ -59,13 +60,14 @@ pub(crate) fn write(
                 (tag, XlsxConstruct::Chart)
             }
             FloatingKind::Picture(slot) => {
-                let Some(name) = parts.media.part(*slot) else {
+                let Some((name, turn)) = parts.media.part(*slot) else {
                     report.record(XlsxConstruct::Picture, Outcome::Dropped);
                     continue;
                 };
                 let id = package.relate(&drawing, IMAGE_REL, RelTarget::Part(name.clone()));
                 let tag = open_anchor(&mut out, &object.anchor);
-                picture(&mut out, described, sheet.size_of(&object.anchor), &id);
+                let size = sheet.size_of(&object.anchor);
+                picture(&mut out, described, size, *turn, &id);
                 (tag, XlsxConstruct::Picture)
             }
         };
@@ -157,8 +159,16 @@ fn properties(out: &mut XmlWriter, kind: &str, object: Described<'_>) {
     out.empty("xdr:cNvPr", &properties);
 }
 
-/// The picture that shows the file of the relation `id`, at `size`.
-fn picture(out: &mut XmlWriter, object: Described<'_>, size: Size<Px<Doc>>, id: &RelId) {
+/// The picture that shows the file of the relation `id` turned by `turn`, in a
+/// box of `size`.
+fn picture(
+    out: &mut XmlWriter,
+    object: Described<'_>,
+    size: Size<Px<Doc>>,
+    turn: Orientation,
+    id: &RelId,
+) {
+    let size = turn.turned(size);
     let zero = Px::new(0.0);
     out.open("xdr:pic", &[]);
     out.open("xdr:nvPicPr", &[]);
@@ -174,7 +184,7 @@ fn picture(out: &mut XmlWriter, object: Described<'_>, size: Size<Px<Doc>>, id: 
     out.close("a:stretch");
     out.close("xdr:blipFill");
     out.open("xdr:spPr", &[]);
-    out.open("a:xfrm", &[]);
+    out.open("a:xfrm", turn::attributes(turn));
     place(out, "a:off", Point::new(zero, zero));
     extent(out, "a:ext", size);
     out.close("a:xfrm");
