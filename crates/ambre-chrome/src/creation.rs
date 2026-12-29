@@ -58,12 +58,22 @@ pub fn CreationBar(
     let access = crate::PageAccess::here();
     let node = NodeRef::<html::Div>::new();
     crate::cover::watch_fixed(node, Surface::CreationBar, cover);
-    // The bar follows the role of the user (`CHROME-699`).
-    move || {
-        let buttons = entries
+    // The bar follows the role of the user (`CHROME-699`). A reason reads the
+    // selection, so the bar follows the answers, not what they read: drawn
+    // again under a press, it would lose the click (`CHROME-752`).
+    let offered = Memo::new(move |_| {
+        entries
             .iter()
             .filter(|command| access.offers(command.id))
-            .map(|&command| {
+            .map(|command| (command.id, access.why_off(command.id)))
+            .collect::<Vec<_>>()
+    });
+    move || {
+        let buttons = offered
+            .get()
+            .into_iter()
+            .filter_map(|(id, reason)| Some((ambre_commands::find(table, id)?, reason)))
+            .map(|(command, reason)| {
                 let id = command.id;
                 let rule = (rule_before == Some(id)).then(|| view! { <span class="sep"></span> });
                 let slot = slots
@@ -77,7 +87,6 @@ pub fn CreationBar(
                 });
                 // A command with no place where the caret is stays off,
                 // under a name that says why (`CHROME-709`).
-                let reason = access.why_off(id);
                 let button = match slot {
                     Some(view) => view.run(),
                     None if reason.is_some() => view! {

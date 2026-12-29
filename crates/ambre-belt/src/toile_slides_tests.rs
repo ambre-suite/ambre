@@ -6,6 +6,7 @@ use super::*;
 /// draw a frame that takes the rectangle inside it, so a drag of the frame
 /// moves both. `Ctrl+M`, the entry of Insert and the 4:3 shape of the Slides
 /// section each add a slide. `Ctrl+Z` and `Delete` are the ways back.
+/// A press on Insert just after a selection opens its menu (`CHROME-752`).
 ///
 /// Firefox mutes the tab on a `Ctrl+M` the page leaves it, and no driver reads
 /// that. The test reads instead that the page kept the key.
