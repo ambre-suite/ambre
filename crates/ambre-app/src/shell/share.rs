@@ -52,7 +52,7 @@ pub(crate) fn MurmureInviteLink(link: RwSignal<Option<InviteLink>>) -> impl Into
                 <InviteLinkField shown=Signal::from(link) />
                 <button
                     r#type="button"
-                    class="murmure-invite-link-close"
+                    class="ambre-btn-secondary murmure-invite-link-close"
                     on:click=move |_| link.set(None)
                 >
                     {ambre_chrome::commands::tr!("Close")}
@@ -118,7 +118,7 @@ fn InviteLinkField(shown: Signal<Option<InviteLink>>) -> impl IntoView {
                         }
                     />
                 </label>
-                <button r#type="button" class="ambre-share-link-copy" on:click=on_copy>
+                <button r#type="button" class="ambre-btn-secondary ambre-share-link-copy" on:click=on_copy>
                     {ambre_chrome::commands::tr!("Copy link")}
                 </button>
                 <span class="ambre-share-link-outcome" role="status">

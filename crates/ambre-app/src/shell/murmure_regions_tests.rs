@@ -6239,3 +6239,31 @@ async fn a_refused_pin_says_why() {
     assert_eq!(said(), "This message could not be pinned.");
     host.remove();
 }
+
+/// The link of the last invite is a card under the bar, on a desktop and on a
+/// phone. It takes no room from the controls of the channel.
+#[wasm_bindgen_test]
+async fn the_invite_link_floats_under_the_bar_of_the_channel() {
+    let acme = Acme::new();
+    for width in [1280, 390] {
+        let frame = acme.frame_at(width).await;
+        frame.select("general").await;
+        let header = ".murmure-channel-header";
+        let before = frame.width_of(header);
+        frame.invite_link.set(Some(super::InviteLink {
+            document_id: Id::<ambre_core::id::Document>::mint(),
+            inviter: ambre_core::FixedBytes::<ambre_core::InviterPin>::from_array([7; 32]),
+        }));
+        leptos::task::tick().await;
+        assert_eq!(frame.width_of(header), before, "at {width}");
+        let edge = |selector: &str| {
+            let el = frame.query(selector).expect("an element");
+            el.get_bounding_client_rect()
+        };
+        let card = edge(".murmure-invite-link");
+        assert!(card.top() >= edge(header).bottom() - 1.0, "at {width}");
+        assert!(card.left() >= 0.0 && card.right() <= f64::from(width));
+        frame.click(".murmure-invite-link-close").await;
+        assert!(frame.query(".murmure-invite-link").is_none());
+    }
+}
