@@ -14,14 +14,10 @@ pub use window::{OnScreen, Window, from_bottom, window};
 
 /// The rows of the message list and the list that folds them.
 mod messages;
-/// The line of a saved copy thrown away.
-mod refused;
 /// The rows of the list and the words each shows.
 mod row;
 /// The window of rows the view lays out.
 mod window;
-
-pub use refused::{DETAILS, RefusedCopy};
 
 pub use messages::{
     BAND_DAMAGED, BAND_KEYS, BAND_RETRY, Band, CALL_ENDED, CALL_LIVE, Conversations, DELETED,

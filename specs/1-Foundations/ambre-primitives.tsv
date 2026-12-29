@@ -1948,10 +1948,9 @@ ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::in_
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::mark_shown_read() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::on_jump() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/input.rs | crate::ui::view::input | MurmureView::paste(text) | param | &str	free-text	text, label or user content
-ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::press_row() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::run_focus() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::run_row() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::names() | ret | bool	generic	predicate answer: whether the page names who made a copy
+ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::retry_at() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::retry_focus() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::retry_row() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::scrolling() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::touch_move() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | WindowWidth::desktop_if(desktop) | param | bool	newtype-inner	the bool the one constructor of WindowWidth reads into its variant
@@ -6003,8 +6002,6 @@ ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | ThreadWords.last | f
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | face(name) | param | &str	free-text	the display name a face takes its initials from
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name() | ret | &str	free-text	the first word of a display name, a display label
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | first_name(name) | param | &str	free-text	a display name
-ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | RowWords::line(body) | param | String	free-text	text, label or user content
-ambre-murmure | src/ui/list/refused.rs | crate::ui::list::refused | RefusedCopy::words(name) | param | Option<String>	free-text	the shown name of a member
 ambre-murmure | src/ui/look.rs | crate::ui::look | chip() | ret | bool	generic	predicate result: whether a style draws its run on a chip
 ambre-murmure | src/ui/links.rs | crate::ui::links | LinkCheck.opens | field | Redacted<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
 ambre-murmure | src/ui/links.rs | crate::ui::links | LinkCheck.reads | field | Redacted<String>	free-text	a link's text or target a member wrote, or the host read from it, shown in the question before the link opens
@@ -6427,7 +6424,6 @@ ambre-docx | src/read/table_look.rs | crate::read::table_look | line_of(val) | p
 ambre-docx | src/write/context.rs | crate::write::context | edge_element(name) | param | &str	foreign-api	the name of a border element, w:top and its twins, as the writer spells it into the part
 ambre-murmure | src/chrome/pins.rs | crate::chrome::pins | full_words() | ret | String	free-text	the notice of a channel at its cap
 ambre-murmure | src/chrome/pins.rs | crate::chrome::pins | pinned_words() | ret | String	free-text	the notice of a pin
-ambre-murmure | src/chrome/refused_copy.rs | crate::chrome::refused_copy | person(did) | param | &'static str	free-text	what a member did, display text
 ambre-murmure | src/logic/channel/alone.rs | crate::logic::channel::alone | ChannelState::is_read_alone() | ret | bool	generic	state flag/predicate
 ambre-odt | src/read/borders.rs | crate::read::borders | edge_of(value) | param | &str	foreign-api	the fo:border value of a cell, as the file spells it, around its parse into an edge
 ambre-odt | src/write/styles.rs | crate::write::styles | edge_value() | ret | String	foreign-api	the fo:border value of one edge of a cell, as the writer spells it into the package

@@ -45,17 +45,13 @@ pub enum Row<'a> {
     },
     /// A segment that could not open.
     Band(&'a Band),
-    /// A saved copy a member refused (`MURMURE-239`).
-    Refused(&'a super::RefusedCopy),
 }
 
-/// What names a row across loads: its message, or the segment of its band or
-/// of the copy thrown away.
+/// What names a row across loads: its message, or the segment of its band.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RowKey {
     Message(Id<Message>),
     Band(Id<id::Segment>),
-    Refused(Id<id::Segment>),
 }
 
 /// One style over the body a row shows, in bytes of that body.
@@ -125,29 +121,6 @@ pub struct RowWords {
     /// The bytes of the edit marker after the body, which paint in the
     /// muted ink no body takes (`MURMURE-889`).
     pub edited: Option<Span<Byte>>,
-    /// The bytes of the words a press on the row runs, which paint as a link
-    /// (`MURMURE-1003`).
-    pub action: Option<Span<Byte>>,
-}
-
-impl RowWords {
-    /// A row that is one line of `body`, and nothing else.
-    pub(super) fn line(body: String, ink: BodyInk) -> Self {
-        Self {
-            header: None,
-            body,
-            ink,
-            marks: Vec::new(),
-            replies: None,
-            reactions: Vec::new(),
-            files: Vec::new(),
-            thread: None,
-            mentions: Vec::new(),
-            call: None,
-            edited: None,
-            action: None,
-        }
-    }
 }
 
 /// What the summary of a thread shows beside its count (`MURMURE-742`).
@@ -254,7 +227,6 @@ impl std::fmt::Debug for RowWords {
             .field("thread", &self.thread)
             .field("mentions", &self.mentions.len())
             .field("edited", &self.edited)
-            .field("action", &self.action)
             .field("call", &self.call)
             .finish()
     }
@@ -320,11 +292,11 @@ pub fn root_words(
 }
 
 impl<'a> Row<'a> {
-    /// The message of this row, `None` on a row that is no message.
+    /// The message of this row, `None` on a band.
     pub fn message(&self) -> Option<&'a MessageView> {
         match *self {
             Self::Message { message, .. } => Some(message),
-            Self::Band(_) | Self::Refused(_) => None,
+            Self::Band(_) => None,
         }
     }
 
@@ -338,10 +310,6 @@ impl<'a> Row<'a> {
         let (message, header) = match *self {
             Self::Message { message, header } => (message, header),
             Self::Band(band) => return band_words(band, time_of),
-            Self::Refused(copy) => {
-                let name = copy.author.and_then(&name_of);
-                return copy.words(name.map(ambre_core::Validated::into_string));
-            }
         };
         let name = |user| {
             name_of(user)
@@ -474,7 +442,6 @@ impl<'a> Row<'a> {
             mentions,
             call: call.filter(|_| message.deleted == Deletion::Live),
             edited,
-            action: None,
         }
     }
 
@@ -557,7 +524,19 @@ fn band_words(band: &Band, time_of: impl Fn(Instant<Authored>) -> String) -> Row
             time_of(band.to.unwrap_or(band.from))
         ),
     };
-    RowWords::line(body, BodyInk::Muted)
+    RowWords {
+        header: None,
+        body,
+        ink: BodyInk::Muted,
+        marks: Vec::new(),
+        replies: None,
+        reactions: Vec::new(),
+        files: Vec::new(),
+        thread: None,
+        mentions: Vec::new(),
+        call: None,
+        edited: None,
+    }
 }
 
 /// The first word of `name`, as a card names who started a call.

@@ -6964,34 +6964,3 @@ async fn the_page_of_a_left_direct_message_writes_to_the_same_person() {
         "{sent:?}"
     );
 }
-
-/// `MURMURE-1003`: the details of a saved copy name who made it and who reported
-/// it, in the same way. In a direct message no owner is there to be told.
-#[wasm_bindgen_test]
-async fn the_details_of_a_refused_copy_name_both_members() {
-    let acme = Acme::new();
-    let frame = acme.frame().await;
-    let (alice, bob) = direct_of_two(&acme, &frame, false).await;
-    let copy = ambre_murmure::ui::list::RefusedCopy {
-        segment: Id::<ambre_core::id::Segment>::mint(),
-        author: Some(alice),
-        reporter: Some(bob),
-    };
-    for (channel_id, owner) in [(acme.board, true), (acme.direct, false)] {
-        frame.relay.pane.set(MurmurePane::channel(channel_id));
-        frame.relay.refused_copy.set(Some(copy));
-        leptos::task::tick().await;
-        leptos::task::tick().await;
-        let shown = ".murmure-refused-copy[open]";
-        assert_eq!(
-            frame.texts(&format!("{shown} .murmure-member-who")),
-            ["Alice MartinMade the copy", "BobReported it"]
-        );
-        let hint = frame.texts(&format!("{shown} .murmure-refused-hint"));
-        assert_eq!(hint[0].contains("tell an owner"), owner, "{hint:?}");
-        frame.click(".murmure-refused-close").await;
-        leptos::task::tick().await;
-        assert!(frame.query(shown).is_none());
-        assert!(frame.relay.refused_copy.get_untracked().is_none());
-    }
-}

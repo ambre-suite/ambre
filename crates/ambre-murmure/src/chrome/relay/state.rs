@@ -106,9 +106,6 @@ pub struct MurmureRelay {
     /// The link the dialog asks about before it opens, its text naming
     /// another host (`MURMURE-898`). `None` once opened or cancelled.
     pub checking_link: RwSignal<Option<crate::ui::links::LinkCheck>>,
-    /// The saved copy whose details the dialog shows (`MURMURE-1003`). `None`
-    /// once closed.
-    pub refused_copy: RwSignal<Option<crate::ui::list::RefusedCopy>>,
     /// The target of the link under the pointer or a long press, which the
     /// status line shows (`MURMURE-899`).
     pub link_target: RwSignal<Option<ambre_core::LinkUrl>>,
@@ -226,7 +223,6 @@ impl MurmureRelay {
             editing: RwSignal::new(None),
             asking_all: RwSignal::new(None),
             checking_link: RwSignal::new(None),
-            refused_copy: RwSignal::new(None),
             link_target: RwSignal::new(None),
             row_bar: RwSignal::new(None),
             returned: RwSignal::new(None),

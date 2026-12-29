@@ -656,8 +656,6 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         },
         LogicEvent::SnapshotDropped {
             document_id: doc,
-            author: Some(user),
-            reporter: None,
             after: ambre_core::AfterDrop::Refinalize,
         },
         LogicEvent::ThreadActivity { document_id: doc },

@@ -12768,36 +12768,6 @@ msgstr "{name} est maintenant dans {category}."
 msgid "Everything is marked read."
 msgstr "Tout est marqué comme lu."
 
-msgid "{name}'s copy of older messages did not match, and was thrown away. No message is lost."
-msgstr "La copie d'anciens messages de {name} ne correspondait pas et a été jetée. Aucun message n'est perdu."
-
-msgid "A copy of older messages did not match, and was thrown away. No message is lost."
-msgstr "Une copie d'anciens messages ne correspondait pas et a été jetée. Aucun message n'est perdu."
-
-msgid "Details"
-msgstr "Détails"
-
-msgid "A saved copy did not match"
-msgstr "Une copie ne correspondait pas"
-
-msgid "A copy lets a newcomer open the channel quickly. This one was not the same as the messages, so it was thrown away and another device will make a new one."
-msgstr "Une copie permet à un nouveau venu d'ouvrir vite le canal. Celle-ci différait des messages : elle a été jetée, et un autre appareil en fera une nouvelle."
-
-msgid "Every message is still here."
-msgstr "Tous les messages sont encore là."
-
-msgid "Made the copy"
-msgstr "A fait la copie"
-
-msgid "Reported it"
-msgstr "L'a signalée"
-
-msgid "Once is often a device that was behind."
-msgstr "Une seule fois, c'est souvent un appareil en retard."
-
-msgid "If the same name comes back often, tell an owner of the space."
-msgstr "Si le même nom revient souvent, prévenez un propriétaire de l'espace."
-
 #: crates/ambre-prose/src/chrome/bands.rs
 msgid "Long date"
 msgstr "Date longue"

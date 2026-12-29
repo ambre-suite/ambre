@@ -2292,21 +2292,14 @@ fn peer_left_resolves_the_key_the_relay_named() {
     );
 }
 
-/// A dropped snapshot names its author and its reporter as users. Each
-/// member but the author finalizes the segment again when the relay asks.
+/// A dropped snapshot leaves one line in the console, which names no member
+/// and no document. Each member but the author finalizes the segment again
+/// when the relay asks.
 #[test]
-fn a_dropped_snapshot_names_its_author_and_reporter() {
+fn a_dropped_snapshot_leaves_one_line_that_names_nobody() {
     let (mut state, rx, doc, _key, signing_key, snapshot) = setup();
     let author = FixedBytes::<PublicKey>::from_array(signing_key.verifying_key().to_bytes());
     let reporter = FixedBytes::<PublicKey>::from_array([7u8; 32]);
-    let (alice, bob) = (Id::<User>::mint(), Id::<User>::mint());
-    let keys = &mut state
-        .documents
-        .get_mut(&doc)
-        .expect("document")
-        .signing_keys;
-    keys.insert(author, alice);
-    keys.insert(reporter, bob);
     let dropped = |state: &mut SyncState| {
         state.handle_ws_message(WsServerMsg::SnapshotDropped {
             document_id: doc,
@@ -2316,14 +2309,21 @@ fn a_dropped_snapshot_names_its_author_and_reporter() {
             after: ambre_core::AfterDrop::Refinalize,
         });
     };
-    dropped(&mut state);
+    let lines = crate::log::tests::lines_of(|| dropped(&mut state));
+    let [(tracing::Level::WARN, line)] = lines.as_slice() else {
+        panic!("one line, got {lines:?}");
+    };
+    assert!(
+        line.ends_with(": Sync: a member refused a saved copy, and the relay dropped it"),
+        "{line}"
+    );
     assert!(
         drain(&rx).iter().any(|e| matches!(
             e,
-            LogicEvent::SnapshotDropped { document_id, author: Some(a), reporter: Some(r), after: ambre_core::AfterDrop::Refinalize }
-                if *document_id == doc && *a == alice && *r == bob
+            LogicEvent::SnapshotDropped { document_id, after: ambre_core::AfterDrop::Refinalize }
+                if *document_id == doc
         )),
-        "both keys resolve, and this member finalizes again"
+        "this member finalizes again"
     );
     state.signing_key = Some(signing_key);
     dropped(&mut state);

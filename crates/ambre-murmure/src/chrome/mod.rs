@@ -29,8 +29,6 @@ mod pins;
 mod placing;
 /// The mute, the hide and the show of the channel shown.
 mod quiet;
-/// The details of a saved copy the relay threw away.
-mod refused_copy;
 /// The view state of the page, fed by the events of the Logic thread.
 mod relay;
 /// The bar of the main actions of a message.
@@ -60,7 +58,6 @@ pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts, no
 pub use pins::{PinList, notify_pin};
 pub use placing::{PlacingDialog, notify_placed};
 pub use quiet::ChannelQuiet;
-pub use refused_copy::RefusedCopyDialog;
 pub use relay::{
     MurmureRelay, Notice, PageVisibility, SearchBox, SearchGroup, UnprovenThreads, coverage,
 };

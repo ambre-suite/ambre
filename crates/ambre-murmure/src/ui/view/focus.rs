@@ -205,28 +205,27 @@ impl MurmureView {
         self.dirty = Repaint::Due;
     }
 
-    /// Run what the row under `y` at the last paint offers, when it is no
-    /// message. Answers whether it offered anything.
-    pub(super) fn press_row(&self, y: Px<View>) -> bool {
+    /// Ask again for the segment of the band under `y` at the last paint, if
+    /// its cause may clear (`MURMURE-513`). Answers whether one was asked.
+    pub(super) fn retry_at(&self, y: Px<View>) -> bool {
         let Some(i) = self.last.as_ref().and_then(|painted| painted.row_at(y)) else {
             return false;
         };
-        self.run_row(|_| Some(i))
+        self.retry_row(|_| Some(i))
     }
 
-    /// Run what the focused row offers, when it is no message.
-    pub(super) fn run_focus(&self) -> bool {
+    /// Ask again for the segment of the focused band (`MURMURE-513`).
+    pub(super) fn retry_focus(&self) -> bool {
         let Some(focus) = self.focus else {
             return false;
         };
-        self.run_row(|keys| row_of(keys, focus))
+        self.retry_row(|keys| row_of(keys, focus))
     }
 
-    /// Run what the row `pick` finds among the keys of the list shown offers.
-    /// A band whose cause may clear asks for its segment again
-    /// (`MURMURE-513`), and a copy thrown away shows its details
-    /// (`MURMURE-1003`). Only the channel region shows either.
-    fn run_row(&self, pick: impl Fn(&IdxVec<ListRow, RowKey>) -> Option<Pos<ListRow>>) -> bool {
+    /// Ask again for the row `pick` finds among the keys of the list shown,
+    /// when it is a band whose cause may clear. Only the channel region shows
+    /// bands.
+    fn retry_row(&self, pick: impl Fn(&IdxVec<ListRow, RowKey>) -> Option<Pos<ListRow>>) -> bool {
         let pane = (self.reads.pane)();
         let Some(channel_id) = pane
             .shown_channel()
@@ -242,26 +241,19 @@ impl MurmureView {
         let Some(i) = pick(&keys) else {
             return false;
         };
-        match (keys.get(i).copied(), list.rows().get(i).copied()) {
-            (Some(RowKey::Band(segment)), Some(Row::Band(band))) if band.retries() => {
-                self.send(LogicCommand::Channel {
-                    channel_id,
-                    command: MurmureCommand::Retry { segment },
-                });
-                true
-            }
-            (_, Some(Row::Refused(copy))) if self.names(copy) => {
-                (self.reads.show_refused)(*copy);
-                true
-            }
-            _ => false,
+        let (Some(RowKey::Band(segment)), Some(Row::Band(band))) =
+            (keys.get(i).copied(), list.rows().get(i).copied())
+        else {
+            return false;
+        };
+        if !band.retries() {
+            return false;
         }
-    }
-
-    /// Whether the page names who made `copy`, so its line offers the details.
-    fn names(&self, copy: &crate::ui::list::RefusedCopy) -> bool {
-        copy.author
-            .is_some_and(|who| (self.reads.name_of)(who).is_some())
+        self.send(LogicCommand::Channel {
+            channel_id,
+            command: MurmureCommand::Retry { segment },
+        });
+        true
     }
 
     /// The focused message as the target of its actions, held at the foot

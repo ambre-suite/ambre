@@ -108,8 +108,6 @@ pub struct PageReads {
     /// Ask before a link opens whose text names another host than its
     /// target. The page opens it on the user's yes alone (`MURMURE-898`).
     pub check_link: Rc<dyn Fn(crate::ui::links::LinkCheck)>,
-    /// Show the details of a saved copy thrown away (`MURMURE-1003`).
-    pub show_refused: Rc<dyn Fn(crate::ui::list::RefusedCopy)>,
     /// Show the target of the link under the pointer, or under a long
     /// press; `None` hides it (`MURMURE-899`).
     #[expect(

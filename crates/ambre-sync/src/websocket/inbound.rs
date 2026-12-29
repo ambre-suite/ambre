@@ -155,15 +155,17 @@ impl SyncState {
             WsServerMsg::SnapshotDropped {
                 document_id,
                 author,
-                reporter,
                 after,
                 ..
             } => {
-                // Both keys resolve as a cursor's does: the member list names
-                // the user.
-                let Some(doc_state) = self.documents.get(&document_id) else {
+                if !self.documents.contains_key(&document_id) {
                     return;
-                };
+                }
+                // No message is lost and the user can do nothing, so no page
+                // says it. The line names no member and no document.
+                crate::log::warning!(
+                    "Sync: a member refused a saved copy, and the relay dropped it"
+                );
                 // The author of the dropped snapshot would seal it again, so
                 // it leaves the segment to another member.
                 let own = self
@@ -172,9 +174,6 @@ impl SyncState {
                     .is_some_and(|key| key.verifying_key().to_bytes() == *author.as_array());
                 self.send_to_logic(LogicEvent::SnapshotDropped {
                     document_id,
-                    author: doc_state.resolve_ephemeral_author(&author),
-                    reporter: doc_state.resolve_ephemeral_author(&reporter),
-                    // The author would seal the same snapshot again.
                     after: if own {
                         ambre_core::AfterDrop::Keep
                     } else {

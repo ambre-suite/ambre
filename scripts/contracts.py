@@ -291,6 +291,8 @@ RETIRED = {
     "SYNC-373": "MURMURE-892",
     "MURMURE-466": "MURMURE-963",
     "MURMURE-893": "MURMURE-965",
+    # No page says that a saved copy was dropped, so there is no line to open.
+    "MURMURE-1003": "MURMURE-239",
 }
 
 # A finding that states no rule, and why. It is the `RETIRED` register applied to

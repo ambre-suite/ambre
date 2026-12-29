@@ -682,13 +682,8 @@ impl LogicState {
             }
 
             // A report dropped a snapshot (the Murmure segments spec).
-            LogicEvent::SnapshotDropped {
-                document_id,
-                author,
-                reporter,
-                after,
-            } => {
-                self.route(|m| m.snapshot_dropped(document_id, author, reporter, after));
+            LogicEvent::SnapshotDropped { document_id, after } => {
+                self.route(|m| m.snapshot_dropped(document_id, after));
             }
             LogicEvent::ThreadActivity { document_id } => {
                 self.route(|m| m.thread_activity(document_id))

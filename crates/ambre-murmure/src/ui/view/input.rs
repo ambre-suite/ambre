@@ -127,7 +127,7 @@ impl MurmureView {
                 }
                 // A click of the main button on a band asks for its segment
                 // again (`MURMURE-513`).
-                if drag == Some(Drag::Held) && self.press_row(pointer.y) {
+                if drag == Some(Drag::Held) && self.retry_at(pointer.y) {
                     return Consumed::Yes;
                 }
                 // A click that moved nothing may land on a link, which the
@@ -153,7 +153,7 @@ impl MurmureView {
                     Key::End => self.rest_at_latest(),
                     Key::ArrowDown => self.move_focus(Delta::<ListRow>::new(1)),
                     Key::ArrowUp => self.move_focus(Delta::<ListRow>::new(-1)),
-                    Key::Enter if self.run_focus() => {}
+                    Key::Enter if self.retry_focus() => {}
                     Key::Escape if self.mark_shown_read() || self.close_thread() => {}
                     _ => return Consumed::No,
                 }

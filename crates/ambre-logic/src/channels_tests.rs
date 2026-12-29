@@ -4124,11 +4124,11 @@ fn a_segment_that_fails_its_check_shows_as_damaged() {
     assert!(sent(&sync).contains(&Sent::Close(segment.document_id())));
 }
 
-/// A report dropped the final snapshot of a segment. The view names who
-/// sealed it and who reported it, and this client seals the segment
-/// again with no `meta` delta (the Murmure segments spec).
+/// A report dropped the final snapshot of a segment. The view is told
+/// nothing, and this client seals the segment again with no `meta` delta (the
+/// Murmure segments spec).
 #[test]
-fn a_dropped_final_snapshot_is_shown_and_sealed_again() {
+fn a_dropped_final_snapshot_is_sealed_again_and_told_to_no_page() {
     let (mut state, ui, sync) = harness();
     let (channel_id, closing) = closed_channel(&mut state, &sync);
     state.route(|m| {
@@ -4142,25 +4142,15 @@ fn a_dropped_final_snapshot_is_shown_and_sealed_again() {
     drain(&sync);
     drain(&ui);
 
-    let (author, reporter) = (Id::<User>::mint(), Id::<User>::mint());
     let dropped = |state: &mut LogicState, after| {
         state.handle_logic_event(LogicEvent::SnapshotDropped {
             document_id: closing.document_id(),
-            author: Some(author),
-            reporter: Some(reporter),
             after,
         });
     };
     dropped(&mut state, ambre_core::AfterDrop::Keep);
-    let shown = channel_events(&ui);
-    assert!(
-        matches!(
-            shown.as_slice(),
-            [(_, MurmureEvent::SnapshotDropped { segment, author: Some(a), reporter: Some(r) })]
-                if *segment == closing && *a == author && *r == reporter
-        ),
-        "the view was told {shown:?}"
-    );
+    let told = channel_events(&ui);
+    assert!(told.is_empty(), "the view was told {told:?}");
     command(&mut state, channel_id, MurmureCommand::Tick { now: at(1) });
     assert!(finalizes(&sync).is_empty(), "another member seals it");
 

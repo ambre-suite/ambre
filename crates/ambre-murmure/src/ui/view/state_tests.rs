@@ -100,8 +100,6 @@ struct Page {
     commands: Receiver<LogicCommand>,
     /// What the view said to a screen reader, oldest first.
     said: Rc<RefCell<Vec<String>>>,
-    /// Each copy thrown away whose details the view opened, oldest first.
-    refused: Rc<RefCell<Vec<crate::ui::list::RefusedCopy>>>,
     /// Each target the view handed the page, oldest first.
     acted: Rc<RefCell<Vec<Option<MessageTarget>>>>,
     /// The edit the page holds for the view to take.
@@ -209,8 +207,6 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let reduced = Rc::clone(&motion);
     let said_log = Rc::new(RefCell::new(Vec::new()));
     let said = Rc::clone(&said_log);
-    let refused_log = Rc::new(RefCell::new(Vec::new()));
-    let refused = Rc::clone(&refused_log);
     let acted_log = Rc::new(RefCell::new(Vec::new()));
     let acted = Rc::clone(&acted_log);
     let editing = Rc::new(RefCell::new(None::<PendingEdit>));
@@ -354,7 +350,6 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         }),
         leave_link: Rc::new(move || left_link.set(None)),
         show_row_bar: Rc::new(move |_, bar| shown_row_bars.borrow_mut().push(bar)),
-        show_refused: Rc::new(move |copy| refused.borrow_mut().push(copy)),
         pointing: Rc::new(move |_| leaves.get()),
         drafts: DraftShelf::default(),
         ask_emoji: Rc::new(move |in_thread| asks.borrow_mut().push(in_thread)),
@@ -410,7 +405,6 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         events,
         commands,
         said: said_log,
-        refused: refused_log,
         acted: acted_log,
         editing,
         me,
@@ -1976,54 +1970,6 @@ fn a_click_a_tap_or_enter_on_a_band_asks_for_it_again() {
         Instant::<PageLoad>::new(0.0)
     ));
     assert_eq!(retried(&page), [(channel, older)]);
-}
-
-/// `MURMURE-1003`: a click, a tap or Enter on the line of a copy thrown away
-/// opens its details. A line that names nobody opens nothing.
-#[test]
-fn a_click_a_tap_or_enter_on_a_refused_copy_opens_its_details() {
-    let mut page = page();
-    let channel = Id::<Channel>::mint();
-    let ada = Id::<User>::mint();
-    let segment = Id::<Segment>::mint();
-    let messages = vec![message(ada, Instant::<Authored>::new(10), "a")];
-    send(&page, channel, MurmureEvent::Messages { segment, messages });
-    page.pane.set(MurmurePane::channel(channel));
-    let dropped = |author| MurmureEvent::SnapshotDropped {
-        segment,
-        author,
-        reporter: None,
-    };
-    send(&page, channel, dropped(Some(ada)));
-    frame(&mut page.view);
-    let _ = reads(&page);
-    let opened = |page: &Page| page.refused.borrow_mut().drain(..).count();
-    let y = middle_of(&page.view, 1);
-    let up = InputEvent::PointerUp {
-        at: pointer(10.0, y),
-        button: PointerButton::Primary,
-        mods: ModifierKeys::NONE,
-    };
-    let zero = Instant::<PageLoad>::new(0.0);
-    button(&mut page, PointerButton::Primary, y);
-    assert!(page.view.handle_input(&up).is_yes());
-    assert_eq!(opened(&page), 1, "a click");
-    page.view.touch_down(pointer(10.0, y), zero);
-    assert_eq!(page.view.touch_up(Instant::<PageLoad>::new(50.0)), None);
-    assert_eq!(opened(&page), 1, "a tap");
-    while page.view.focused() != Some(RowKey::Refused(segment)) {
-        assert!(key(&mut page, Key::ArrowUp, ModifierKeys::NONE, zero));
-        frame(&mut page.view);
-    }
-    assert!(key(&mut page, Key::Enter, ModifierKeys::NONE, zero));
-    assert_eq!(opened(&page), 1, "Enter");
-
-    send(&page, channel, dropped(None));
-    frame(&mut page.view);
-    let y = middle_of(&page.view, 1);
-    page.view.touch_down(pointer(10.0, y), zero);
-    let _ = page.view.touch_up(Instant::<PageLoad>::new(50.0));
-    assert_eq!(opened(&page), 0, "nobody to name");
 }
 
 /// A segment before the history boundary stays closed: its band asks for

@@ -124,14 +124,6 @@ pub enum MurmureEvent {
     /// active segment under the identifier its new map derives
     /// (`MURMURE-002`), in a [`MurmureEvent::Messages`] of its own.
     Withdrawn { messages: Vec<Id<Message>> },
-    /// A member reported the snapshot of `segment` as false, and the relay
-    /// dropped it. The view names its author and the reporter; `None` for a
-    /// key no member holds any more (`MURMURE-239`).
-    SnapshotDropped {
-        segment: Id<Segment>,
-        author: Option<Id<User>>,
-        reporter: Option<Id<User>>,
-    },
     /// The older segment the view asked for cannot be read, for `cause`. It
     /// holds the messages from `from` until `to`; `to` is `None` when no
     /// later segment starts (`MURMURE-218`).

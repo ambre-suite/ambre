@@ -237,12 +237,6 @@ pub(super) fn body<'c>(
             italic: ambre_core::Slant::Italic,
             ..SpanShape::default()
         }))
-        // The words a press runs read as a link does (`MURMURE-1003`).
-        .chain(row.action.map(|range| SpanShape {
-            range,
-            underline: ambre_core::Underline::Underlined,
-            ..SpanShape::default()
-        }))
         .collect();
     cache.get_or_build_spans(font_cx, &row.body, FONT_BODY, width, &spans)
 }
