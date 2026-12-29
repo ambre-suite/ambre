@@ -136,6 +136,29 @@ async fn the_panel_and_the_menu_of_a_cell_insert_a_chart() {
     assert_eq!(field(&page, "Cells").await, "A1:C4");
 }
 
+/// `TRAME-UI-380`: the menu cuts the chart, and Ctrl+V brings it back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_chart_is_cut_and_pasted() {
+    let page = Page::new_document("trame").await;
+    type_months(&page).await;
+    page.press_on(".ambre-creation-bar [aria-label='Insert a chart']")
+        .await;
+    assert_eq!(field(&page, "Cells").await, "A1:C4");
+    focus_grid(&page).await;
+    chord(&page, SHIFT, F10).await;
+    press_menu_row(&page, "Cut").await;
+    let gone = "return ![...document.querySelectorAll('input')] \
+                .some(i => i.getAttribute('aria-label') === 'Cells');";
+    page.browser.wait_for("the cells", gone, STEP).await;
+    focus_grid(&page).await;
+    chord(&page, CONTROL, "v").await;
+    assert_eq!(field(&page, "Cells").await, "A1:C4");
+}
+
 /// The width and the height a PNG declares.
 fn png_size(png: &[u8]) -> (u32, u32) {
     assert_eq!(png.get(1..4), Some(&b"PNG"[..]));

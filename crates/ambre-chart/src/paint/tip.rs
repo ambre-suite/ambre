@@ -1,8 +1,8 @@
 //! What a chart says of the mark under the pointer (`CHART-060`).
 
 use ambre_client_core::CellFloat;
-use ambre_core::{Bounded, Px, Surface, Validated};
-use ambre_draw::{DrawSurface, Point, Rect};
+use ambre_core::{Bounded, Validated};
+use ambre_draw::{Brush, DrawSurface, Point, Rect};
 
 use super::inks::{ChartInks, Ink};
 use super::laid::Hit;
@@ -15,6 +15,9 @@ use crate::table::finite;
 /// The space the bubble leaves at the sides of its text, then above and
 /// below it.
 const PAD: (f64, f64) = (8.0, 4.0);
+
+/// The radius of the corners of the bubble.
+const ROUND: f64 = 6.0;
 
 /// How far the bubble stands from the point it names, past a hand pointer.
 const AWAY: f64 = 10.0;
@@ -122,8 +125,10 @@ impl MarkTip {
     /// any mark.
     pub fn paint<S: DrawSurface>(&self, at: Point, room: Rect, inks: &ChartInks, surface: &mut S) {
         let bounds = self.bounds(at, room);
-        surface.fill_rect(bounds, inks.text);
-        surface.stroke_rect(bounds, inks.surface, Px::<Surface>::new(1.0));
+        let card = kurbo::Shape::to_path(&bounds.to_rounded_rect(ROUND), 0.1);
+        surface.fill_path(&card, &Brush::Solid(inks.text));
+        let hairline = kurbo::Stroke::new(1.0);
+        surface.stroke_path(&card, &Brush::Solid(inks.surface), &hairline);
         surface.push_transform(ambre_draw::Affine::translate(
             bounds.origin().to_vec2() + ambre_draw::Vec2::from(PAD),
         ));

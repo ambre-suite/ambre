@@ -503,7 +503,11 @@ pub fn context_layout(
             rows.push(MenuRow::Separator);
             group(&mut rows, &[FREEZE_ROWS, UNFREEZE]);
         }
-        CtxScope::Chart => group(&mut rows, super::chart_commands::CHART_MENU),
+        CtxScope::Chart => {
+            group(&mut rows, &[CUT, COPY, PASTE]);
+            rows.push(MenuRow::Separator);
+            group(&mut rows, super::chart_commands::CHART_MENU);
+        }
         CtxScope::Corner => {
             // The corner selects the whole sheet: only whole-sheet ops apply.
             group(&mut rows, CORNER_SORT_GROUP);

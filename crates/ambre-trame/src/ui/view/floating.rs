@@ -409,6 +409,42 @@ impl TrameView {
         Consumed::Yes
     }
 
+    /// Cut or copy the selected chart (`TRAME-UI-380`). The Logic thread keeps
+    /// it for a paste in this document, and answers its cells for one
+    /// elsewhere.
+    pub(super) fn clip_chart(&mut self, write: ClipboardWrite) -> ambre_bus::CopyOutcome {
+        use ambre_bus::CopyOutcome;
+        let selected = self.state.floating.selected();
+        let Some(id) = selected
+            .filter(|view| matches!(view.body, crate::message::FloatingBody::Chart(_)))
+            .map(|view| view.id.clone())
+        else {
+            return CopyOutcome::Nothing;
+        };
+        let ticket = self.copies.ticket();
+        let sent = match write {
+            ClipboardWrite::Cut => self.send_floating(FloatingWrite::Cut { ticket, id }),
+            ClipboardWrite::Copy => self.send_command_lossless(TrameCommand::CopyChart(ticket, id)),
+        };
+        if sent.is_err() {
+            return CopyOutcome::Nothing;
+        }
+        self.copies.asked(ticket);
+        self.chart_held = Some(ticket);
+        self.cut_pending = None;
+        self.state.clipboard_anchor = None;
+        self.edit_dirty = true;
+        CopyOutcome::Deferred
+    }
+
+    /// Paste the chart held under `ticket`: beside the selected chart, or with
+    /// its corner on the active cell.
+    pub(super) fn paste_chart(&mut self, ticket: ambre_bus::CopyTicket) {
+        let near = self.state.floating.selected().map(|view| view.id.clone());
+        let at = self.state.active_cell();
+        let _ = self.send_floating(FloatingWrite::Paste { ticket, near, at });
+    }
+
     /// Copy the picture of `chart`. It takes the place of the last copy, so
     /// the cells of a cut stay where they are.
     fn copy_picture(&mut self, chart: Id<Floating>) {
@@ -418,6 +454,7 @@ impl TrameView {
             return;
         }
         self.copies.asked(ticket);
+        self.chart_held = None;
         self.cut_pending = None;
         self.state.clipboard_anchor = None;
         self.edit_dirty = true;

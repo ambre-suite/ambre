@@ -359,6 +359,9 @@ pub struct TrameView {
     /// copy took the cut back.
     pub(super) cut_pending: Option<ambre_bus::CopyTicket>,
 
+    /// The copy the Logic thread keeps a chart under, while it is the last one.
+    pub(super) chart_held: Option<ambre_bus::CopyTicket>,
+
     /// The copies of this grid. The host drains the last one through
     /// [`poll_clipboard`](TrameView::poll_clipboard) and mirrors it to the OS
     /// clipboard inside the transient-activation window. A same-tab paste reads

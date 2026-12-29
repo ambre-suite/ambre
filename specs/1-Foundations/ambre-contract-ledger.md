@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8078 rows: 7650 shipped, of which 19 loose. 428 unbuilt.**
+**8077 rows: 7649 shipped, of which 19 loose. 428 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2833 | 984 | 1298 | 1716 | 800 | 7631 |
+| `verified` | 2833 | 983 | 1298 | 1716 | 800 | 7630 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 193 | 41 | 29 | 15 | 150 | 428 |
@@ -113,7 +113,7 @@
 | `ambre-spec-trame-rows-and-columns.md` | 50 | 50 | 50 |  |  |
 | `ambre-spec-trame-selection.md` | 28 | 27 | 27 |  | 1 |
 | `ambre-spec-trame-shared-filter.md` | 54 | 50 | 50 |  | 4 |
-| `ambre-spec-trame-sheet-charts.md` | 24 | 24 | 24 |  |  |
+| `ambre-spec-trame-sheet-charts.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-trame-sheets.md` | 32 | 31 | 31 |  | 1 |
 | `ambre-spec-trame-sort.md` | 27 | 27 | 27 |  |  |
 | `ambre-spec-trame-status-bar.md` | 17 | 16 | 16 |  | 1 |
