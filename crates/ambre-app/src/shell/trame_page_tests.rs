@@ -225,6 +225,7 @@ impl Page {
         }
         {
             let mut host = self.host.borrow_mut();
+            host.serve_button_pastes();
             let AppView::Trame(view) = host.view_mut() else {
                 panic!("the page of a sheet")
             };
@@ -431,7 +432,7 @@ impl Page {
     pub(super) async fn refuse_document(&mut self, refusal: ambre_core::SchemaRefusal) {
         self.commands
             .chrome_status
-            .update(|status| status.refused = Some(refusal));
+            .update(|status| status.refused = Some(crate::chrome_status::Refused::Schema(refusal)));
         self.give_role(ambre_bus::Role::Viewer).await;
     }
 

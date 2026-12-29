@@ -102,6 +102,7 @@ fn paste(row: u32, col: u32) -> TrameCommand {
             rows: Len::<Row>::new(2),
             cols: Len::<Col>::new(2),
             cells,
+            blanks: Vec::new(),
         },
     }
 }

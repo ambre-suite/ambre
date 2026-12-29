@@ -184,9 +184,24 @@ commands! {
     // has no modifier to follow it with (`TRAME-UI-228`).
     OPEN_LINK = StaticKey::<Commands>::new("trame.link.open"), words!("Open link"), Some(StaticKey::<Icons>::new("open-in-new")), &[], LINK, ContextMenu;
     REMOVE_LINK = StaticKey::<Commands>::new("trame.link.remove"), words!("Remove link"), Some(StaticKey::<Icons>::new("link-off")), &[], LINK, ContextMenu;
+    // The grid reads these chords itself, a caret in a text field keeps them
+    // (`TRAME-UI-397`).
+    JUMP_UP = StaticKey::<Commands>::new("trame.jump.up"), words!("Go to the edge of the block, up"), None, &[KeyBinding::new(ModifierKeys::PRIMARY, Key::ArrowUp)], VIEW, ContextMenu;
+    JUMP_DOWN = StaticKey::<Commands>::new("trame.jump.down"), words!("Go to the edge of the block, down"), None, &[KeyBinding::new(ModifierKeys::PRIMARY, Key::ArrowDown)], VIEW, ContextMenu;
+    JUMP_LEFT = StaticKey::<Commands>::new("trame.jump.left"), words!("Go to the edge of the block, left"), None, &[KeyBinding::new(ModifierKeys::PRIMARY, Key::ArrowLeft)], VIEW, ContextMenu;
+    JUMP_RIGHT = StaticKey::<Commands>::new("trame.jump.right"), words!("Go to the edge of the block, right"), None, &[KeyBinding::new(ModifierKeys::PRIMARY, Key::ArrowRight)], VIEW, ContextMenu;
+    SELECT_UP = StaticKey::<Commands>::new("trame.select.up"), words!("Select to the edge of the block, up"), None, &[KeyBinding::new(ModifierKeys::PRIMARY_SHIFT, Key::ArrowUp)], VIEW, ContextMenu;
+    SELECT_DOWN = StaticKey::<Commands>::new("trame.select.down"), words!("Select to the edge of the block, down"), None, &[KeyBinding::new(ModifierKeys::PRIMARY_SHIFT, Key::ArrowDown)], VIEW, ContextMenu;
+    SELECT_LEFT = StaticKey::<Commands>::new("trame.select.left"), words!("Select to the edge of the block, left"), None, &[KeyBinding::new(ModifierKeys::PRIMARY_SHIFT, Key::ArrowLeft)], VIEW, ContextMenu;
+    SELECT_RIGHT = StaticKey::<Commands>::new("trame.select.right"), words!("Select to the edge of the block, right"), None, &[KeyBinding::new(ModifierKeys::PRIMARY_SHIFT, Key::ArrowRight)], VIEW, ContextMenu;
     // Last, so the palette keeps the rows of the mockup on top. The chord
     // rides the browser `paste` event, as a paste does (`TRAME-UI-174`).
     PASTE_PLAIN = shared::PASTE_PLAIN, words!("Paste as plain text"), Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_PLAIN_CHORDS, CLIPBOARD, ContextMenu;
+    // One part of the copied cells (`TRAME-UI-390`).
+    PASTE_VALUES = StaticKey::<Commands>::new("trame.paste.values"), words!("Paste values"), Some(StaticKey::<Icons>::new("paste-values")), &[], CLIPBOARD, ContextMenu;
+    PASTE_FORMULAS = StaticKey::<Commands>::new("trame.paste.formulas"), words!("Paste formulas"), Some(StaticKey::<Icons>::new("paste-formulas")), &[], CLIPBOARD, ContextMenu;
+    PASTE_FORMATS = StaticKey::<Commands>::new("trame.paste.formats"), words!("Paste formats"), Some(StaticKey::<Icons>::new("paste-formats")), &[], CLIPBOARD, ContextMenu;
+    PASTE_TURNED = StaticKey::<Commands>::new("trame.paste.turned"), words!("Paste rows as columns"), Some(StaticKey::<Icons>::new("paste-turned")), &[], CLIPBOARD, ContextMenu;
 }
 
 /// The commands that change no document: the page of a reader keeps these
@@ -206,6 +221,14 @@ pub const READS: &[StaticKey<Commands>] = &[
     PALETTE,
     OPEN_LINK,
     NEXT_CHART,
+    JUMP_UP,
+    JUMP_DOWN,
+    JUMP_LEFT,
+    JUMP_RIGHT,
+    SELECT_UP,
+    SELECT_DOWN,
+    SELECT_LEFT,
+    SELECT_RIGHT,
     COPY_CHART_PICTURE,
     SAVE_CHART_PICTURE,
     // It opens the popover, which offers a reader a view of their own.
@@ -274,6 +297,14 @@ pub const UNTAGGED: &[StaticKey<Commands>] = &[
     IMPORT_ODS,
     ADD_SHEET,
     NEXT_CHART,
+    JUMP_UP,
+    JUMP_DOWN,
+    JUMP_LEFT,
+    JUMP_RIGHT,
+    SELECT_UP,
+    SELECT_DOWN,
+    SELECT_LEFT,
+    SELECT_RIGHT,
 ];
 
 /// One row of the Export submenu, its words in each language.

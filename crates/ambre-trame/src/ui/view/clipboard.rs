@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::{LAST_COL, LAST_ROW};
+use ambre_core::{CellsPart, PasteForm};
 
 impl TrameView {
     /// The selected text inside the open editor (copy / Ctrl+Insert), or `None`
@@ -127,7 +128,15 @@ impl TrameView {
     /// the blob's decoded Ambre payload (cross-tab/app internal round-trip), else
     /// the `text/plain` mirror as literal cells.
     pub fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, from: PasteSource) {
+        let part = match blob.form {
+            PasteForm::Cells(part) => Some(part),
+            PasteForm::Rich | PasteForm::Plain => None,
+        };
         if self.is_editing() {
+            // A text field takes no format.
+            if part == Some(CellsPart::Formats) {
+                return;
+            }
             // In-cell edit: a typed payload is meaningless inside a text field;
             // route the text through the same insertion path as typing.
             // The paste event already settled its default, so the answer
@@ -136,7 +145,7 @@ impl TrameView {
             return;
         }
         if from == PasteSource::Own
-            && blob.form != ambre_core::PasteForm::Plain
+            && blob.form == PasteForm::Rich
             && let Some(ticket) = self.chart_held
         {
             self.paste_chart(ticket);
@@ -151,15 +160,20 @@ impl TrameView {
         let payload = source
             .ambre
             .as_ref()
-            .filter(|_| source.form != ambre_core::PasteForm::Plain)
+            .filter(|_| source.form != PasteForm::Plain)
             .and_then(|bytes| {
                 postcard::from_bytes::<crate::message::ClipboardPayload>(bytes.as_bytes()).ok()
             });
+        if let Some(part) = part {
+            let text = source.text.clone();
+            self.grid_paste_part(part, payload, &text);
+            return;
+        }
         // The cut moves its block while the clipboard still holds it. A copy
         // taken elsewhere since pastes as a copy (`TRAME-386`).
         let cut = self
             .cut_pending
-            .filter(|_| from == PasteSource::Own && blob.form != ambre_core::PasteForm::Plain);
+            .filter(|_| from == PasteSource::Own && blob.form != PasteForm::Plain);
         match payload {
             Some(payload) => self.grid_paste_payload(payload, cut),
             None => self.grid_paste_text(&blob.text),
@@ -200,6 +214,41 @@ impl TrameView {
         // the pasted block reads back as a single selection (`trame-clipboard`).
         self.select_pasted_region(at, extent);
         self.state.clipboard_anchor = None;
+        self.needs_full = true;
+    }
+
+    /// Paste one `part` of the copied cells at the active cell
+    /// (`TRAME-UI-390`). A text from another application has values alone, and
+    /// no format.
+    fn grid_paste_part(
+        &mut self,
+        part: CellsPart,
+        copied: Option<crate::message::ClipboardPayload>,
+        text: &str,
+    ) {
+        let target = self.state.active_cell();
+        let payload = copied
+            .or_else(|| {
+                (part != CellsPart::Formats)
+                    .then(|| crate::message::ClipboardPayload::of_text(target, text))
+                    .flatten()
+            })
+            // The Logic thread answers why nothing is pasted.
+            .unwrap_or_default();
+        let extent = (!payload.covers_none()).then(|| match part {
+            CellsPart::Turned => crate::message::turned_extent(payload.rows, payload.cols),
+            _ => (payload.rows, payload.cols),
+        });
+        let sent = self.send_command_lossless(TrameCommand::PastePart {
+            part,
+            target,
+            payload,
+        });
+        if sent.is_err() {
+            tracing::error!("Trame: the paste was refused, the selection stays where it was");
+        } else if let Some((rows, cols)) = extent {
+            self.select_pasted_region(target, MergeSpan::new(rows, cols));
+        }
         self.needs_full = true;
     }
 

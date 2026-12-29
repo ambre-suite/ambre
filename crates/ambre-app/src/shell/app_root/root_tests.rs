@@ -2557,8 +2557,10 @@ fn TakeNavigate(held: RouterNavigate) -> impl IntoView {
 /// `CHROME-756`, `CHROME-754`: the page of a document this build does not read
 /// shows a card. It offers a reload while one may bring a newer build, and else
 /// says whom to ask. A document of the trash keeps the card of the trash.
+/// `CHROME-763`: one that needs its invite link asks for it.
 #[wasm_bindgen_test]
 async fn the_page_of_a_document_not_read_shows_its_card() {
+    use crate::chrome_status::Refused;
     use crate::platform::Offered;
     use ambre_core::SchemaRefusal::{Newer, Unreadable};
     let id = Id::<Document>::mint();
@@ -2594,7 +2596,7 @@ async fn the_page_of_a_document_not_read_shows_its_card() {
             "could not read",
         ),
     ] {
-        status.update(|s| s.refused = Some(refusal));
+        status.update(|s| s.refused = Some(Refused::Schema(refusal)));
         settle().await;
         let text = shown(".ambre-gone-card").unwrap();
         assert!(text.starts_with(head) && text.contains(says), "{text}");
@@ -2603,6 +2605,12 @@ async fn the_page_of_a_document_not_read_shows_its_card() {
         assert_eq!(button.trim(), "Reload");
         assert!(shown(".ambre-gone-home").is_some());
     }
+    status.update(|s| s.refused = Some(Refused::NeedsLink));
+    settle().await;
+    let text = shown(".ambre-gone-card").unwrap();
+    assert!(text.starts_with("Open the invite link once"), "{text}");
+    assert!(!text.contains("Plan"), "nothing of it opened: {text}");
+    assert!(shown(".ambre-btn-primary").is_some_and(|button| button.trim() == "Reload"));
 
     status.update(|s| s.gone = Some(ambre_bus::TrashState::InTrash));
     settle().await;

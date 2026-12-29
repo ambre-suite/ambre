@@ -18,15 +18,22 @@ impl Drop for Mounted {
     }
 }
 
+impl Mounted {
+    /// What `mount` mounts, under an owner of its own.
+    pub(super) fn of<H: 'static>(mount: impl FnOnce() -> H) -> Self {
+        let owner = Owner::new();
+        let handle = owner.with(mount);
+        Self {
+            owner,
+            handle: Some(Box::new(handle)),
+        }
+    }
+}
+
 /// Mount `view` into `target` under an owner of its own.
 pub(super) fn mount_owned<N: IntoView + 'static>(
     target: web_sys::HtmlElement,
     view: impl FnOnce() -> N + 'static,
 ) -> Mounted {
-    let owner = Owner::new();
-    let handle = owner.with(|| leptos::mount::mount_to(target, view));
-    Mounted {
-        owner,
-        handle: Some(Box::new(handle)),
-    }
+    Mounted::of(|| leptos::mount::mount_to(target, view))
 }

@@ -62,10 +62,19 @@ pub(super) fn document() -> web_sys::Document {
     web_sys::window().and_then(|w| w.document()).unwrap()
 }
 
+thread_local! {
+    /// The shell of the page that stands, until the next page or its own drop.
+    static STANDING: std::cell::RefCell<Option<super::test_mount::Mounted>> =
+        const { std::cell::RefCell::new(None) };
+}
+
 /// Take what an earlier page left in the body, a panicked test's included. The
-/// page mounts after its mark. The comments that hold its place go with it, or
-/// it would go on mounting its menus there.
+/// shell goes first: a shell never unmounted keeps each node it built, and a
+/// suite of such pages fills the memory of the browser. Each page mounts after
+/// its mark. The comments that hold its place go with it, or it would go on
+/// mounting its menus there.
 pub(super) fn clear_body() {
+    drop(STANDING.take());
     while let Some(mark) = document().query_selector("[data-page]").unwrap() {
         while let Some(after) = mark.next_sibling() {
             after.parent_node().unwrap().remove_child(&after).unwrap();
@@ -245,7 +254,7 @@ pub(super) fn mount(
     let mark = document().create_element("i").unwrap();
     mark.set_attribute("data-page", "").unwrap();
     body.append_child(&mark).unwrap();
-    super::mount_shell(super::ShellWiring {
+    let wiring = super::ShellWiring {
         to_logic: outbox.clone(),
         clipboard_paste: paste,
         raf: ambre_canvas::RafControl::new(),
@@ -279,7 +288,9 @@ pub(super) fn mount(
         sheets: shown.sheets,
         trame: shown.trame,
         toile: shown.toile,
-    });
+    };
+    let standing = super::test_mount::Mounted::of(|| super::mount_shell(wiring));
+    STANDING.set(Some(standing));
     read(&shell.0.chrome_status).update(|s| {
         s.hydrating = crate::Hydration::Idle;
         s.connected = ambre_core::LinkState::Connected;

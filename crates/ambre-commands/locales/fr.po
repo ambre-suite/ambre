@@ -13783,3 +13783,62 @@ msgid "{cell} is a text. It is left out of the figures, with {count} more."
 msgid_plural "{cell} is a text. It is left out of the figures, with {count} more."
 msgstr[0] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autre."
 msgstr[1] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autres."
+
+msgid "open the invite link once, on any of your devices"
+msgstr "ouvrez le lien d'invitation une fois, sur l'un de vos appareils"
+
+msgid "You were invited to a space. Open its invite link once, on any of your devices, to read it."
+msgstr "Vous avez été invité dans un espace. Ouvrez son lien d'invitation une fois, sur l'un de vos appareils, pour le lire."
+
+msgid "Open the invite link once"
+msgstr "Ouvrez le lien d'invitation une fois"
+
+msgid "This document was shared with you. To read it, open its invite link here. If you opened it on another of your devices, reload this page. Whoever invited you can send the link again."
+msgstr "Ce document a été partagé avec vous. Pour le lire, ouvrez ici son lien d'invitation. Si vous l'avez ouvert sur un autre de vos appareils, rechargez cette page. La personne qui vous a invité peut renvoyer le lien."
+
+msgid "Paste values"
+msgstr "Coller les valeurs"
+
+msgid "Paste formulas"
+msgstr "Coller les formules"
+
+msgid "Paste formats"
+msgstr "Coller les formats"
+
+msgid "Paste rows as columns"
+msgstr "Coller les lignes en colonnes"
+
+msgid "the clipboard holds no cells of a sheet; copy cells first"
+msgstr "le presse-papiers ne contient aucune cellule d'une feuille ; copiez d'abord des cellules"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Go to the edge of the block, up"
+msgstr "Aller au bord du bloc, vers le haut"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Go to the edge of the block, down"
+msgstr "Aller au bord du bloc, vers le bas"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Go to the edge of the block, left"
+msgstr "Aller au bord du bloc, vers la gauche"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Go to the edge of the block, right"
+msgstr "Aller au bord du bloc, vers la droite"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select to the edge of the block, up"
+msgstr "Sélectionner jusqu’au bord du bloc, vers le haut"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select to the edge of the block, down"
+msgstr "Sélectionner jusqu’au bord du bloc, vers le bas"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select to the edge of the block, left"
+msgstr "Sélectionner jusqu’au bord du bloc, vers la gauche"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select to the edge of the block, right"
+msgstr "Sélectionner jusqu’au bord du bloc, vers la droite"

@@ -245,6 +245,7 @@ fn a_paste_and_a_fill_leave_a_name_in_place() {
         bold: ambre_core::Weight::Regular,
         italic: ambre_core::Slant::Upright,
         style: crate::CellStyle::default(),
+        value: None,
     };
     state.handle_command(TrameCommand::PasteRange {
         target_row: Pos::<Row>::new(2),
@@ -255,6 +256,7 @@ fn a_paste_and_a_fill_leave_a_name_in_place() {
             rows: Len::<Row>::new(1),
             cols: Len::<Col>::new(1),
             cells: vec![formula("=SUM(TOTAL)+A1")],
+            blanks: Vec::new(),
         },
     });
     assert_eq!(read_raw(&mut state, 2, 1), "=SUM(TOTAL)+B3");

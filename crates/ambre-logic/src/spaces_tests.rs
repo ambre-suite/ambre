@@ -242,6 +242,33 @@ fn a_space_with_nothing_readable_fails_to_open() {
     assert!(state.rt().spaces().next().is_none());
 }
 
+/// A space with no pin tells the view that it needs its invite link. Any other
+/// failure tells that it could not open.
+#[test]
+fn a_space_with_no_pin_asks_for_its_invite_link() {
+    for (cause, needs_link) in [
+        (ambre_bus::OpenFailure::NeedsLink, true),
+        (ambre_bus::OpenFailure::KeyUnsigned, false),
+    ] {
+        let (mut state, ui, _sync) = harness();
+        let space_id = Id::<Space>::mint();
+        state.handle_logic_command(LogicCommand::OpenSpace { space_id });
+        state.handle_logic_event(LogicEvent::DocumentOpenFailed {
+            document_id: space_id.document_id(),
+            cause,
+        });
+        let told = drain(&ui);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [UiEvent::Space { event, .. }]
+                    if matches!(event, SpaceEvent::NeedsLink) == needs_link
+            ),
+            "{cause:?}: {told:?}"
+        );
+    }
+}
+
 // --- Creating a public channel ---
 
 /// The relay creates the channel and answers its sealed key. The

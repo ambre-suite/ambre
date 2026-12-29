@@ -36,6 +36,8 @@ use ambre_protocol::ws::{WireFrame, decode_server_msg};
 use ed25519_dalek::SigningKey;
 use x25519_dalek::StaticSecret;
 
+/// The opens that wait for the inviter pins of the account.
+mod account_pins;
 /// What a document applied of each author's deltas, and the caps it checks them against.
 mod applied;
 /// The session handlers: sign-in, unlock, key setup and sign-out.

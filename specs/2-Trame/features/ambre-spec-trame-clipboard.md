@@ -56,6 +56,13 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-443` | `POST` | A paste longer than one growth of the sheet MUST land whole, and a cell too far past the others MUST add no line. | this spec section 3; `TRAME-243` | `ambre_trame::logic::tests::group10::a_paste_longer_than_one_growth_lands_whole` | none | verified |
 | `TRAME-UI-065` | `POST` | A paste MUST prefer this tab's own copy while the clipboard still carries its ownership token. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_paste_takes_the_highest_rung_it_can_serve` -- the kept copy answers on the token; `ambre_app::host::pipe::tests::a_paste_event_and_the_paste_button_end_in_one_call` -- the token read back decides it, in the browser tier | none | verified |
 | `TRAME-UI-174` | `POST` | A plain paste MUST land the plain-text mirror as literal cells, whatever typed payload the clipboard or this tab's own copy holds. | this spec section 4; `PROSE-UI-227` | `ambre_trame::ui::view::view_tests::a_plain_paste_lands_the_text_alone` -- the kept copy and the typed payload stay unread on this tab's token; `ambre_trame::ui::commands::tests::the_cell_menu_lists_the_rows_of_the_mockup` -- the cell menu offers the entry; `::the_keymap_binds_no_clipboard_chord` -- the chord reaches the browser `paste` event; `ambre_app::shell::trame_entries::the_plain_paste_chord_lands_the_text` | none | verified |
+| `TRAME-UI-390` | `POST` | A paste of the values MUST write what each copied formula shows, a number with every digit. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::clipboard::tests::the_values_are_what_the_formulas_show`; `ambre_trame::ui::view::view_tests::a_special_paste_sends_the_part_it_brings` -- the view sends the part, and a pending cut stays pending; `ambre_app::shell::trame_entries::each_special_paste_brings_its_own_part` -- in the browser, from the menu | none | verified |
+| `TRAME-UI-391` | `POST` | A paste of the formulas MUST write each copied text, and each formula shifted as in a plain copy. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::clipboard::tests::the_values_and_the_formulas_keep_the_format_of_the_place`; `ambre_app::shell::trame_entries::each_special_paste_brings_its_own_part` -- in the browser, from the menu | none | verified |
+| `TRAME-UI-392` | `POST` | A paste of the formats MUST give each cell of the place the format of its copied cell, blank or not. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::clipboard::tests::the_formats_come_alone` -- one undo gives back the formats; `ambre_app::shell::trame_entries::each_special_paste_brings_its_own_part` -- in the browser, from the menu | none | verified |
+| `TRAME-UI-393` | `POST` | A paste of the rows as columns MUST bring the texts, the formulas and the formats, each formula reading the cells that turned with it. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::clipboard::tests::the_rows_become_columns`; `::a_border_turns_with_its_cell`; `ambre_trame::logic::formula::turn::tests::a_relative_reference_turns_with_its_block`; `::an_anchored_reference_stays`; `::whole_columns_become_whole_rows`; `ambre_app::shell::trame_entries::each_special_paste_brings_its_own_part` -- in the browser, from the palette | none | verified |
+| `TRAME-UI-394` | `FRAME` | A paste of the values or of the formulas MUST NOT change the format of the place. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::clipboard::tests::the_values_and_the_formulas_keep_the_format_of_the_place` | none | verified |
+| `TRAME-UI-395` | `FRAME` | A paste of the formats MUST NOT change a text. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::clipboard::tests::the_formats_come_alone` | none | verified |
+| `TRAME-UI-396` | `FAIL` | Given a clipboard with no cell of a sheet, a paste of the formats MUST be refused, and the refusal MUST ask to copy cells first. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::clipboard::tests::the_formats_of_no_cell_are_refused`; `ambre_trame::ui::view::view_tests::a_foreign_text_turns_and_brings_no_format` -- a text of another application | none | verified |
 | `TRAME-UI-303` | `POST` | A clipboard chord MUST stay with the browser, and the copy, cut and paste events it raises MUST act on the selected cells. A paste MUST leave its block selected. | this spec section 4; `ambre-spec-commands.md`, `UI-THREAD-011` | `ambre_app::shell::trame_entries::the_clipboard_chords_ride_the_events_of_the_browser` -- the six chords, then a copy, a cut and a paste | none | verified |
 | `TRAME-UI-062` | `FRAME` | A paste that skips blanks MUST NOT touch the destination of a blank source cell. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced. A plain paste clears that destination | unimplemented |
 
@@ -64,7 +71,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** the OS clipboard carries the selection out of the application, in plaintext, by the
   user's own gesture. `ambre-spec-clipboard.md` fixes what it may hold and the window it may be
   written in. Nothing here reaches the relay or holds a key.
-* **Verification.** 23 `verified`, 1 `unimplemented`. What holds is the rules that live in the Logic
+* **Verification.** 30 `verified`, 1 `unimplemented`. What holds is the rules that live in the Logic
   thread, and peers that paste and cut over each other's edits converge. Above the seam, a native
   test drives the view. The kept copy answers on the token, and a cut sends one command with its
   paste. The token itself is browser state, held in the browser tier.
@@ -97,8 +104,9 @@ section 3` declares each.
 | Shape | Direction | Carries |
 |---|---|---|
 | `TrameCommand::CopyRange`, `CutRange` | UI to Logic | the ticket of the copy. The Logic thread resolves the selection it already tracks, and a cut also holds its block |
-| `TrameEvent::Clipboard(ClipboardPayload)` | Logic to UI | the source origin, the extent, and one entry per non-blank cell: raw text, bold, italic, style |
+| `TrameEvent::Clipboard(ClipboardPayload)` | Logic to UI | the source origin, the extent, and one entry per non-blank cell: raw text, what a formula shows, bold, italic, style. The blank cells with a format stand apart |
 | `TrameCommand::PasteRange { target_row, target_col, payload }` | UI to Logic | the landing cell and the typed payload |
+| `TrameCommand::PastePart { part, target, payload }` | UI to Logic | the part to bring, the landing cell and the typed payload |
 | `TrameCommand::PasteCut { ticket, target, payload }` | UI to Logic | the cut to move, the landing cell, and the payload to paste when the block can no longer move |
 
 **The transport** is the app-agnostic `ClipboardBlob { text, html, ambre }` of `ambre-bus`. It is
@@ -180,7 +188,17 @@ A test loop timed each command three times, in a native release build in a cloud
 | `Ctrl+Insert`, `Shift+Insert`, `Shift+Delete` | the legacy set, mapped to the same three intents (`ambre-spec-commands.md`, `UI-THREAD-011`) (`TRAME-UI-303`) |
 | the context menu | `Cut`, `Copy`, `Paste` and `Paste as plain text`, cell scope only (`features/ambre-spec-trame-context-menu.md section 3`) (`TRAME-UI-085`) |
 | `Ctrl+Shift+V`, or its menu entry | the plain-text mirror alone, as literal cells (`TRAME-UI-174`) |
+| `Paste values`, `Paste formulas`, `Paste formats`, `Paste rows as columns` | one part of the copied cells (`TRAME-UI-390` to `TRAME-UI-396`) |
 | `Escape` | drops the marching ants and cancels a pending cut (`TRAME-UI-301`) |
+
+**The special paste** has four entries, under the paste in the menu of a cell, and in the palette.
+Each is always a copy: a pending cut keeps its cells and waits for its plain paste.
+
+* A truth value and an error have no plain text, so the values write each as a
+  formula of its own, as `=TRUE`. A text that reads as a number keeps the quote that makes it a text.
+* A turned reference keeps its distance with the two axes exchanged: a total under a column becomes a
+  total at the end of a row. A reference fixed on both axes stays, and `$A1` becomes `A$1`.
+* A text of another application has values alone. It turns, and it has no format to paste.
 
 **Inside an edit session** the selection of the text wins: a copy returns the selected substring and
 a cut deletes it. The grid range is only consulted in navigation mode.
@@ -211,6 +229,7 @@ a cut deletes it. The grid range is only consulted in navigation mode.
 | A rule or a format the block holds a part of stays | a split into the parts, as Excel does | one register holds one rectangle, so a split writes up to four new rules for one. Two peers that each split one rule leave both sets. |
 | A thread stays when its cell goes to another sheet | a copy of the thread in the map of that sheet | the copy would be this user's write, so each reply would name an author who did not write it. |
 | The typed payload is opaque bytes under a private MIME type | one interchange format shared by every app | it is the cross-app follow-up, not this. Each app owns its own shape, and the plain-text mirror is what crosses to other applications. |
+| The special paste has four entries | a dialog that also adds, subtracts and multiplies, as Excel has | ruled by the owner on 2026-12-28: four lines name what they do, and a dialog asks for a choice at each paste. |
 | A pasted formula shifts, a pasted literal does not | keeping the source references as they are | a reference is relative unless a `$` anchors it (`TRAME-367`), as in Excel and Sheets. A paste that shifted nothing would break every formula it moved, and leave the `$` with nothing to say. |
 
 ---

@@ -64,12 +64,13 @@ pub(crate) async fn settings_document_via(
 impl SyncState {
     /// Finds the settings document of the account once the session is
     /// ready, and names it to the Logic thread, which opens it.
-    pub(crate) fn find_settings_document(&self) {
+    pub(crate) fn find_settings_document(&mut self) {
         let (Some(tx), Some(exchange_key), Some(author)) = (
             self.event_tx.clone(),
             self.exchange_key.clone(),
             self.author(),
         ) else {
+            self.pins_lost();
             return;
         };
         let root = Url::<crate::http::ApiRoot>::of(self.url_scheme, &self.api_base);
@@ -82,6 +83,7 @@ impl SyncState {
                 }
                 Err(error) => {
                     crate::log::warning!("Sync: no settings document this session: {error}");
+                    let _ = tx.send(SyncEvent::NoSettings);
                 }
             }
         });

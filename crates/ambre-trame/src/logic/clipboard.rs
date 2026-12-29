@@ -15,7 +15,19 @@
 use super::*;
 use crate::logic::formula::shift::shift_formula;
 use crate::logic::formula::text::CellText;
+use crate::logic::formula::turn::turn_formula;
+use ambre_core::CellsPart;
 use ambre_core::Flag as _;
+
+ambre_core::define_flag! {
+    /// Whether pasted cells bring their format.
+    enum PastedFormat {
+        /// The destination keeps its own.
+        Kept,
+        /// The format comes with the cell.
+        Brought,
+    }
+}
 
 impl TrameState {
     /// Paste `payload` with its top-left landing on `target`
@@ -33,6 +45,107 @@ impl TrameState {
         &mut self,
         target: CellPos,
         payload: ClipboardPayload,
+    ) -> TrameOutcome {
+        self.paste_cells(target, payload, PastedFormat::Brought)
+    }
+
+    /// Paste one `part` of `payload` on `target`, as one undo item
+    /// (`TRAME-UI-390` to `TRAME-UI-393`).
+    pub(super) fn paste_part(
+        &mut self,
+        part: CellsPart,
+        target: CellPos,
+        mut payload: ClipboardPayload,
+    ) -> TrameOutcome {
+        if payload.covers_none() {
+            return TrameOutcome::display_only(vec![TrameEvent::Error {
+                refusal: crate::message::TrameRefusal::NoCellsCopied,
+            }]);
+        }
+        match part {
+            CellsPart::Values => {
+                for cell in &mut payload.cells {
+                    if let Some(value) = cell.value.take() {
+                        cell.raw = value;
+                    }
+                }
+                self.paste_cells(target, payload, PastedFormat::Kept)
+            }
+            CellsPart::Formulas => self.paste_cells(target, payload, PastedFormat::Kept),
+            CellsPart::Formats => self.paste_formats(target, &payload),
+            CellsPart::Turned => {
+                let source = CellPos::new(payload.src_row, payload.src_col);
+                let mut payload = payload.turned();
+                for cell in &mut payload.cells {
+                    let (dr, dc) = crate::message::turned_extent(cell.dr, cell.dc);
+                    let from = CellPos::new(source.row + dr, source.col + dc);
+                    let to = CellPos::new(target.row + cell.dr, target.col + cell.dc);
+                    let raw = CellText::<SourceForm>::new(std::mem::take(&mut cell.raw));
+                    cell.raw = turn_formula(&raw, from, to).into_string();
+                }
+                // Each formula already reads from where it lands.
+                (payload.src_row, payload.src_col) = (target.row, target.col);
+                self.paste_cells(target, payload, PastedFormat::Brought)
+            }
+        }
+    }
+
+    /// Paste the formats of `payload` alone. The destination takes the format
+    /// of every copied cell, blank or not, and no text changes
+    /// (`TRAME-UI-392`).
+    fn paste_formats(&mut self, target: CellPos, payload: &ClipboardPayload) -> TrameOutcome {
+        let last = MergeSpan::new(payload.rows, payload.cols).last_from(target);
+        let block = CellRect::spanning(target, last);
+        let mut formats: std::collections::BTreeMap<CellPos, ClipboardCell> =
+            std::collections::BTreeMap::new();
+        // A plain cell of the source takes a format away, so each format the
+        // block holds is written over. A whole column costs its own formats.
+        let held = self.styles.keys().chain(&self.bold).chain(&self.italic);
+        for at in held.filter(|at| block.contains(**at)) {
+            let plain = ClipboardCell {
+                style: self.style_base.clone(),
+                ..ClipboardCell::default()
+            };
+            formats.insert(*at, plain);
+        }
+        for cell in payload.cells.iter().chain(&payload.blanks) {
+            let at = CellPos::new(target.row + cell.dr, target.col + cell.dc);
+            formats.insert(at, cell.clone());
+        }
+        let gate = self.gate();
+        for (at, cell) in formats {
+            if self.covered.contains(&at) || !self.opens(&gate, CellRect::cell(at)) {
+                continue;
+            }
+            // A plain format needs no line of its own.
+            let plain = cell.bold == Weight::Regular
+                && cell.italic == Slant::Upright
+                && cell.style == self.style_base;
+            if plain && !self.holds_format(at) {
+                continue;
+            }
+            match self.materialize(at) {
+                Ok(_) => self.apply_pasted_style(at, &cell),
+                Err(refused) => self.write_refusals.push(WriteRefusal::from(refused)),
+            }
+        }
+        let mut outcome = self.finish_cell_writes();
+        outcome.display.insert(0, self.style_state_event());
+        outcome
+    }
+
+    /// Whether the cell `at` has a format of its own.
+    fn holds_format(&self, at: CellPos) -> bool {
+        self.styles.contains_key(&at) || self.bold.contains(&at) || self.italic.contains(&at)
+    }
+
+    /// Write the cells of `payload` with its top-left on `target`, each with
+    /// its format when `format` brings it.
+    fn paste_cells(
+        &mut self,
+        target: CellPos,
+        payload: ClipboardPayload,
+        format: PastedFormat,
     ) -> TrameOutcome {
         if payload.cells.is_empty() {
             return TrameOutcome::display_only(vec![]);
@@ -69,16 +182,19 @@ impl TrameState {
             // reports it. A cell with no line is blank and unstyled already, so
             // an empty unstyled paste leaves nothing to refuse (`TRAME-243`).
             if let Err(refused) = self.materialize(at) {
-                let styled = cell.bold == Weight::Bold
-                    || cell.italic == Slant::Italic
-                    || cell.style != self.style_base;
+                let styled = format == PastedFormat::Brought
+                    && (cell.bold == Weight::Bold
+                        || cell.italic == Slant::Italic
+                        || cell.style != self.style_base);
                 if !text.as_str().is_empty() || styled {
                     self.write_refusals.push(WriteRefusal::from(refused));
                 }
                 continue;
             }
             self.write_cell_of(at, &text, &mut others);
-            self.apply_pasted_style(at, cell);
+            if format == PastedFormat::Brought {
+                self.apply_pasted_style(at, cell);
+            }
         }
 
         self.finish_cell_writes()
@@ -113,8 +229,14 @@ impl TrameState {
     ) -> ClipboardPayload {
         let first = bounds.top_left;
         let mut cells = Vec::new();
+        let mut blanks = Vec::new();
         for pos in positions {
             let raw = self.cell_source(pos);
+            // What a formula shows, for the paste of the values.
+            let value = raw.is_formula().then(|| {
+                let value = self.engine.evaluated_value(self.active_cell_id(pos));
+                literal_text(value.unwrap_or(CellValue::Empty))
+            });
             // A figure of a pivot table leaves as its value, a title as its
             // words.
             let face = self.face_at(pos);
@@ -127,13 +249,16 @@ impl TrameState {
             } else {
                 raw.into_string()
             };
-            if raw.is_empty() {
-                continue;
-            }
-            cells.push(ClipboardCell {
+            let part = match raw.is_empty() {
+                true if !self.holds_format(pos) => continue,
+                true => &mut blanks,
+                false => &mut cells,
+            };
+            part.push(ClipboardCell {
                 dr: pos.row.len_from(first.row),
                 dc: pos.col.len_from(first.col),
                 raw,
+                value,
                 bold: Weight::from_bool(face.weight == Weight::Bold || self.bold.contains(&pos)),
                 italic: Slant::from_bool(self.italic.contains(&pos)),
                 style: face.style,
@@ -145,6 +270,7 @@ impl TrameState {
             rows: bounds.row_count(),
             cols: bounds.col_count(),
             cells,
+            blanks,
         }
     }
 
@@ -182,10 +308,15 @@ impl TrameState {
     }
 }
 
-/// The text a cell stores to read as `value` again. A text that would read as
-/// a number or a formula stands behind the quote prefix.
+/// The text a cell stores to read as `value` again (`TRAME-UI-390`). A number
+/// is written whole, whatever its format hides. A text that would read as a
+/// number or a formula stands behind the quote prefix.
 fn literal_text(value: CellValue) -> String {
     match value {
+        // Neither has a plain text: a formula of the value alone is one.
+        CellValue::Boolean(true) => "=TRUE".to_owned(),
+        CellValue::Boolean(false) => "=FALSE".to_owned(),
+        CellValue::Error(_) if parses(&value.to_display()) => format!("={}", value.to_display()),
         CellValue::Text(text)
             if text.starts_with(['=', ambre_xlsx::book::QUOTE_PREFIX])
                 || crate::logic::formula::types::finite_number(&text).is_some() =>
@@ -195,3 +326,18 @@ fn literal_text(value: CellValue) -> String {
         value => value.to_display(),
     }
 }
+
+/// Whether the text `shown` of an error is one a formula can write.
+fn parses(shown: &str) -> bool {
+    matches!(
+        crate::logic::formula::parser::parse_formula(shown),
+        Ok(crate::logic::formula::types::Expr::Literal(
+            CellValue::Error(_)
+        ))
+    )
+}
+
+/// The unit tests of the special paste.
+#[cfg(test)]
+#[path = "clipboard_tests.rs"]
+mod tests;

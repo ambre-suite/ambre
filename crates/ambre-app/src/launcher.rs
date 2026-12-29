@@ -583,7 +583,9 @@ pub fn main() {
         sheets,
         trame: trame_signals,
         toile: toile_signals,
-    });
+    })
+    // The shell stands for the life of the page.
+    .forget();
     let commands = commands_slot
         .borrow()
         .clone()
@@ -718,6 +720,14 @@ pub fn main() {
             avatars::CanvasFaces::None
         },
     );
+    // An invite link pasted over the page it opens changes the fragment alone,
+    // which loads nothing. The page loads again, as from any other page
+    // (`SYNC-431`).
+    leptos::prelude::window_event_listener(leptos::ev::hashchange, |_| {
+        if route::current_inviter().is_some() {
+            crate::platform::reload();
+        }
+    });
     if boot_is_murmure {
         murmure_mirror.keep_presence();
         murmure_mirror.ring_here();

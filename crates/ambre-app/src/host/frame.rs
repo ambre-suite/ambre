@@ -361,6 +361,15 @@ impl FrameHost {
         }
     }
 
+    /// Service any Paste-button read the shell decoded inside the click
+    /// gesture. The token answers rung 2, and the active view takes the blob
+    /// (`UI-THREAD-024`, `UI-THREAD-025`).
+    pub(crate) fn serve_button_pastes(&mut self) {
+        while let Ok(paste) = self.paste_rx.try_recv() {
+            super::pipe::button_paste(self, paste);
+        }
+    }
+
     /// Service a `paste` event with the shared clipboard transport blob.
     /// `source` says whether the clipboard still holds this tab's ownership token.
     pub fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, source: PasteSource) {
@@ -513,13 +522,7 @@ impl FrameHost {
         self.view.update();
         let t_after_drain = Instant::<PageLoad>::new(self.perf.now());
 
-        // Service any Paste-button read the shell decoded inside the click
-        // gesture. The token answers rung 2, and the active view takes the blob
-        // (`UI-THREAD-024`, `UI-THREAD-025`).
-        while let Ok(paste) = self.paste_rx.try_recv() {
-            super::pipe::button_paste(self, paste);
-        }
-
+        self.serve_button_pastes();
         self.publish_copy();
 
         // Deliver any lazily-fetched font faces (CJK/Arabic/Devanagari) that

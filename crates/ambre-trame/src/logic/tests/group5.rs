@@ -499,6 +499,7 @@ fn paste_reindexes_relative_formula() {
                 ..Default::default()
             },
         ],
+        blanks: Vec::new(),
     };
     state.handle_command(TrameCommand::PasteRange {
         target_row: Pos::<Row>::new(2),

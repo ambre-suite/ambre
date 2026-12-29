@@ -253,6 +253,7 @@ impl StoreLedger {
             SealedWrite::ForgetSession { .. }
             | SealedWrite::ReadBack { .. }
             | SealedWrite::KeepInviter(_)
+            | SealedWrite::AccountInviters(_)
             | SealedWrite::KeepSettings
             | SealedWrite::KeepLog(_)
             | SealedWrite::Reload

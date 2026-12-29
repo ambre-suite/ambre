@@ -29,6 +29,8 @@ pub mod failure;
 pub mod interop;
 /// The codec of the fragment of an invite link.
 pub mod invite_link;
+/// The inviter pins the settings document carries to every device of the account.
+pub mod inviter_pins;
 /// The document locale, the reader locale and the forms each one formats.
 pub mod locale;
 /// The pattern language a number is shown through, in a cell and on the axis of a chart.

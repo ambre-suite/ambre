@@ -68,6 +68,9 @@ pub(crate) async fn file_bytes(
 /// (permission denied, unsupported) earns a log line, not a failure -- Ctrl+V
 /// still works. A `Plain` form keeps the text alone, for the paste-as-plain-text
 /// entry (`PROSE-UI-227`).
+///
+/// Any other form travels with the blob, and the view
+/// reads the part it names.
 pub(crate) async fn paste_from_clipboard(
     read_promise: js_sys::Promise,
     clipboard: web_sys::Clipboard,
@@ -105,6 +108,7 @@ pub(crate) async fn paste_from_clipboard(
         };
         token = None;
     }
+    blob.form = form;
 
     // The host compares the token and pastes through the active view
     // (`UI-THREAD-024`, `UI-THREAD-025`).

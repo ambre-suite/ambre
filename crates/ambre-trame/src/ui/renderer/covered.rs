@@ -1,5 +1,5 @@
 //! What the objects over the cells hide of the marks of the cells
-//! (`TRAME-UI-390`). The cells lie in the persistent layer, under the objects.
+//! (`TRAME-UI-402`). The cells lie in the persistent layer, under the objects.
 //! Their selection, their borders and their buttons lie in the overlay, so each
 //! one draws only where no object stands.
 

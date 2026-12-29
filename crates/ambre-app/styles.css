@@ -3759,7 +3759,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .murmure-unread-row:has(.murmure-mark-all) > .murmure-shortcut {
-    padding-right: calc(var(--space-4) + 32px);
+    padding-right: calc(var(--space-4) + var(--control-lg));
 }
 
 .murmure-unread-row > .murmure-mark-all {
@@ -3888,7 +3888,7 @@ button.ambre-code-name:focus-visible {
 
 .murmure-create-who .murmure-entry-icon {
     flex: none;
-    margin-top: 3px;
+    margin-top: calc(1px + var(--space-1));
 }
 
 .murmure-create-who b {
@@ -4111,7 +4111,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .murmure-section[data-group="hidden"] .murmure-entry {
-    padding-right: calc(var(--space-4) + 28px);
+    padding-right: calc(var(--space-4) + var(--control));
 }
 
 .murmure-section[data-group="hidden"] .murmure-entry:not([aria-current="page"]) {
@@ -5594,7 +5594,7 @@ button.ambre-code-name:focus-visible {
 }
 
 .murmure-members-claim > span:first-child {
-    margin-top: 2px;
+    margin-top: var(--space-1);
 }
 
 .murmure-members-claim[data-tone="warning"] {
@@ -9285,6 +9285,10 @@ button.ambre-code-name:focus-visible {
        the surface, its rows an icon, a name and a chord (CHROME-356). Each
        length takes the nearest token: the mockup's 11 px radius reads 12. */
     min-width: 252px;
+    /* A menu taller than the window scrolls (CHROME-764). */
+    box-sizing: border-box;
+    max-height: 100dvh;
+    overflow-y: auto;
     margin: 0;
     padding: var(--space-3);
     list-style: none;

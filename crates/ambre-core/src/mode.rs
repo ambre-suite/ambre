@@ -150,6 +150,22 @@ pub enum PasteForm {
     Rich,
     /// The plain text alone: the formatting is dropped.
     Plain,
+    /// One part of the cells of a sheet.
+    Cells(CellsPart),
+}
+
+/// The part of copied cells a special paste brings to a sheet
+/// (`trame-clipboard`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum CellsPart {
+    /// What each formula shows, a number kept as a number.
+    Values,
+    /// The texts and the formulas, over the format already there.
+    Formulas,
+    /// The formats, over the texts already there.
+    Formats,
+    /// The texts and the formats, the rows turned into columns.
+    Turned,
 }
 
 /// Where a comment thread stands: open, or resolved. Resolving destroys

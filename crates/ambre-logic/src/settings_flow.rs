@@ -193,6 +193,7 @@ impl LogicState {
     /// The name the device kept stays: it holds no setting.
     pub(crate) fn settings_signed_out(&mut self) {
         self.held_settings.clear();
+        self.account_inviters = Default::default();
         self.settings_reload = SettingsReload::NotOwed;
         if let Some(session) = self.settings.take() {
             self.send_to_persist(session.document_id(), PersistWrite::Erase);
@@ -287,7 +288,8 @@ impl LogicState {
     /// view the defaults, and the view would write them over the boot hint.
     /// An owed reload follows the first copy that holds every change
     /// (`SETTINGS-062`).
-    fn settings_changed(&mut self) {
+    pub(crate) fn settings_changed(&mut self) {
+        self.exchange_inviters();
         if let Some(session) = &self.settings {
             let settings = session.loaded_settings();
             let copy = session.copy();

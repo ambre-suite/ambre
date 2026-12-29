@@ -67,3 +67,24 @@ fn an_answer_that_failed_is_told() {
     assert_eq!(warning_of(&answered(ambre_bus::AnswerOutcome::Done)), None);
     assert_eq!(warning_of(&answered(ambre_bus::AnswerOutcome::Gone)), None);
 }
+
+/// `MURMURE-1005`: a space with no pin asks for its invite link, and any
+/// other failure keeps the notice of a space that could not open.
+#[test]
+fn a_space_with_no_pin_asks_for_its_link() {
+    let told = |event| {
+        let event: crate::message::UiEvent = UiEvent::Space {
+            space_id: Id::<ambre_core::id::Space>::mint(),
+            event,
+        };
+        warning_of(&event)
+    };
+    assert_eq!(
+        told(SpaceEvent::NeedsLink),
+        Some(ambre_commands::shown(&SPACE_NEEDS_LINK))
+    );
+    assert_eq!(
+        told(SpaceEvent::OpenFailed),
+        Some(ambre_commands::shown(&SPACE_NOT_OPENED))
+    );
+}

@@ -174,6 +174,7 @@ fn sync_variant(cmd: &SyncCommand) -> &'static str {
         SyncCommand::Rest { .. } => "Rest",
         SyncCommand::OpenDocument { .. } => "OpenDocument",
         SyncCommand::PinInviter { .. } => "PinInviter",
+        SyncCommand::AccountInviters { .. } => "AccountInviters",
         SyncCommand::KeepLog { .. } => "KeepLog",
         SyncCommand::PinMurmureInviter { .. } => "PinMurmureInviter",
         SyncCommand::CloseDocument { .. } => "CloseDocument",
@@ -314,7 +315,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 }
 
 /// The number of arms of `sync_variant` and of `event_variant`.
-const SYNC_VARIANTS: usize = 58;
+const SYNC_VARIANTS: usize = 59;
 const EVENT_VARIANTS: usize = 74;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
@@ -362,6 +363,9 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         SyncCommand::PinInviter {
             document_id: doc,
             inviter: FixedBytes::from_array([5; 32]),
+        },
+        SyncCommand::AccountInviters {
+            pins: vec![(doc, FixedBytes::from_array([5; 32]))],
         },
         SyncCommand::KeepLog {
             document_id: doc,
@@ -684,6 +688,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         },
         LogicEvent::InviterProven {
             document_id: doc,
+            rooted: ambre_bus::ProofReach::Alone,
             inviter: FixedBytes::from_array([8; 32]),
         },
         LogicEvent::LogKept {

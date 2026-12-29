@@ -2,6 +2,17 @@
 
 use super::*;
 
+/// Whether a proved inviter pin is the one way to open its document, on a
+/// device that kept none (`SYNC-432`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum ProofReach {
+    /// The document has a log of its own, and nothing else roots it.
+    Alone,
+    /// The document follows the log of its channel, or the members of its
+    /// space root it (`SYNC-237`).
+    Followed,
+}
+
 /// Event sent from the Sync thread to the Logic thread. Crosses the Sync-worker
 /// `postMessage` boundary, hence postcard-serialized (`Serialize`/`Deserialize`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -154,6 +165,8 @@ pub enum LogicEvent {
     /// local store keeps it for the sessions after (`SYNC-238`).
     InviterProven {
         document_id: Id<Document>,
+        /// Whether another open brings the same proof.
+        rooted: ProofReach,
         inviter: ambre_core::FixedBytes<ambre_core::InviterPin>,
     },
 

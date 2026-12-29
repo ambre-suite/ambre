@@ -8088,3 +8088,15 @@ ambre-app | src/held_rows.rs | crate::held_rows | install(read) | param | impl F
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::outline() | ret | Vec<String>	free-text	the rows of the message list, as a failed test of the browser prints them
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | MurmureView::outline() | ret | impl Fn()->Vec<String>+use<>	free-text	the rows of the message list, as a failed test of the browser prints them
 ambre-toile | src/ui/view/bridge.rs | crate::ui::view::bridge | ToileView::dresses() | ret | bool	generic	predicate result: whether the open editor holds the letters of an element
+ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | document_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a document
+ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | key_of() | ret | String	foreign-api	the key Loro files the entry under, the frozen prefix then the document
+ambre-logic | src/account_inviters.rs | crate::account_inviters | LogicState::land_inviters() | ret | bool	generic	predicate: whether a pin was written
+ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::drop_inviters() | ret | bool	generic	predicate: whether a pin was there to take out
+ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::keep_inviters() | ret | bool	generic	predicate: whether a pin was written
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | TrameState::holds_format() | ret | bool	generic	predicate result: whether a cell has a format of its own
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | parses() | ret | bool	generic	predicate result: whether a formula can write the text of an error
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | parses(shown) | param | &str	free-text	the shown text of a formula error, handed to the parser
+ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardCell.value | field | Option<String>	free-text	the text that writes what a formula shows, as raw is the text of the cell
+ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::covers_none() | ret | bool	generic	predicate result: whether the payload covers no cell
+ambre-trame | src/ui/view/clipboard.rs | crate::ui::view::clipboard | TrameView::grid_paste_part(text) | param | &str	free-text	the plain text of the clipboard, which a paste reads when no copy of a sheet made it
+ambre-trame | src/logic/content_end.rs | crate::logic::content_end | TrameState::holds_something() | ret | bool	generic	predicate result: whether a cell, or the merged block over it, holds something

@@ -144,6 +144,11 @@ impl std::fmt::Debug for TrameCommand {
                 target_col,
                 payload,
             } => fields!("PasteRange", target_row, target_col, payload),
+            Self::PastePart {
+                part,
+                target,
+                payload,
+            } => fields!("PastePart", part, target, payload),
             Self::PasteCut {
                 ticket,
                 target,
