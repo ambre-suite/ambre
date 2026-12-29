@@ -230,7 +230,7 @@ fn a_spoken_line_draws_no_toast() {
     let line = root
         .query_selector("[aria-live=\"polite\"] > .ambre-toast-spoken")
         .unwrap()
-        .expect("the line in the live region");
+        .unwrap();
     assert_eq!(line.text_content().as_deref(), Some("Member revoked"));
     assert!(!line.has_attribute("aria-hidden"));
 
