@@ -7738,14 +7738,8 @@ ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Num
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Label::Text.0 | field | String	free-text	the text of a cell, and its letters
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Rank.accents | field | String	free-text	the text of a cell, and its letters
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | Rank.letters | field | String	free-text	the text of a cell, and its letters
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | base_letters() | ret | impl Iterator<Item=char>	free-text	the text of a cell, and its letters
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | base_letters(ch) | param | char	free-text	the text of a cell, and its letters
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | decomposed() | ret | impl Iterator<Item=char>	free-text	the text of a cell, and its letters
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | decomposed(text) | param | &str	free-text	the text of a cell, and its letters
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | fifteen_digits() | ret | f64	math	a term inside a formula: a number of a cell, of no unit
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | fifteen_digits(n) | param | f64	math	a term inside a formula: a number of a cell, of no unit
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | is_accent() | ret | bool	generic	predicate
-ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | is_accent(ch) | param | char	free-text	the text of a cell, and its letters
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | part_of() | ret | f64	math	a term inside a formula: a number of a cell, of no unit
 ambre-trame | src/logic/pivot/label.rs | crate::logic::pivot::label | part_of(n) | param | f64	math	a term inside a formula: a number of a cell, of no unit
 ambre-trame | src/logic/pivot/pass.rs | crate::logic::pivot::pass | Pass::keeps() | ret | bool	generic	predicate
@@ -7937,3 +7931,19 @@ ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle.0 
 ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle::joins() | ret | bool	generic	predicate
 ambre-prose | src/logic/lists.rs | crate::logic::lists | names_picked_style() | ret | bool	generic	predicate
 ambre-prose | src/logic/lists.rs | crate::logic::lists | plain_paragraph() | ret | bool	generic	predicate
+ambre-trame | src/chrome/form_actions.rs | crate::chrome::form_actions | save(name) | param | &'static str	free-text	the full name of a Save button, words of the catalogue a screen reader says
+ambre-trame | src/chrome/form_actions.rs | crate::chrome::form_actions | save_and_cancel(name) | param | &'static str	free-text	the full name of a Save button, words of the catalogue a screen reader says
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | accents() | ret | impl Iterator<Item=char>+'_	generic	the folded chars of a cell text, each accent after its letter
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | accents(text) | param | &str	generic	a cell text whose accents a sort reads
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | base_letters() | ret | impl Iterator<Item=char>	generic	the plain letters one letter sorts with
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | base_letters(ch) | param | char	generic	one folded char of a cell text
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | case_order(a) | param | &str	generic	one of the two cell texts whose capitals are ordered
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | case_order(b) | param | &str	generic	the other cell text whose capitals are ordered
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | collate(a) | param | &str	generic	one of the two cell texts a sort orders
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | collate(b) | param | &str	generic	the other cell text a sort orders
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | decomposed() | ret | impl Iterator<Item=char>	generic	the chars of a text, each accent after its letter, by the table of Unicode
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | is_accent() | ret | bool	generic	predicate result: whether a char is an accent on the letter before it
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | is_accent(ch) | param | char	generic	one char of a decomposed text
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | letters() | ret | impl Iterator<Item=char>	generic	the plain letters of a text, its accents left out
+ambre-trame | src/logic/formula/collation.rs | crate::logic::formula::collation | letters(decomposed) | param | impl Iterator<Item=char>	generic	the chars of a decomposed text
+ambre-trame | src/logic/formula/types/anchored.rs | crate::logic::formula::types::anchored | AxisId<Pos<L>>::words() | ret | (u64,u32,u64)	generic	the three words a hash reads of an axis: two of its line or one of its place, and which of the two it is
