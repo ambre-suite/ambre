@@ -50,7 +50,7 @@ ambre-app | src/host/frame.rs | crate::host::frame | FrameHost.web_frames_empty 
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::captures_pointer() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drop_text(text) | param | String	free-text	dropped text
-ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::open_input() | ret | bool	generic	whether the input goes through from now on
+ambre-app | src/host/letters.rs | crate::host::letters | FrameHost::open_input() | ret | bool	generic	whether the input goes through from now on
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(message) | param | &str	free-text	message
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::sync_children() | ret | bool	generic	predicate result
 ambre-app | src/host/picture.rs | crate::host::picture | page_of() | ret | Option<String>	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
