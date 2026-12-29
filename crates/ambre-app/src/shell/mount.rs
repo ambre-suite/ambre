@@ -278,6 +278,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             connected: ambre_core::LinkState::Disconnected,
             held: crate::CapHold::Clear,
             gone: None,
+            refused: None,
         });
         *chrome_status_slot.borrow_mut() = Some(chrome_status);
 

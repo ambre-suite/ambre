@@ -420,9 +420,9 @@ impl InlineEditor {
         self.dress(font_cx);
         let key = match intent {
             EditIntent::Newline => Some(ItemKey::Enter),
-            EditIntent::Backspace | EditIntent::EraseWord(StepDirection::Backward) => {
-                Some(ItemKey::Backspace)
-            }
+            EditIntent::Backspace
+            | EditIntent::EraseWord(StepDirection::Backward)
+            | EditIntent::EraseLine => Some(ItemKey::Backspace),
             _ => None,
         };
         if let Some(key) = key {

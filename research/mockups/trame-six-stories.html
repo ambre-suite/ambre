@@ -116,7 +116,7 @@ const ib=(act,t,l,dis)=>`<button class="ib" data-act="${act}" aria-label="${l}" 
 function sheet(){
  const [r0,c0,r1,c1]=rect(),named=S.names.find(n=>n[1]===text());
  let h=`<div class="fb"><input class="num" id="box" style="width:110px" aria-label="Cell or name" value="${esc(S.tab==="names"&&named?named[0]:text())}"><span class="fx">${S.tab==="names"?"=SUM("+(S.names[0]?S.names[0][0]:"C2:C8")+")":esc(S.a[0]?ROWS[S.a[0]-1][S.a[1]]:HEAD[S.a[1]])}</span>${S.tab==="views"?`<button class="btn" data-act="fmenu" aria-expanded="${S.filterMenu}">Filter</button>`:""}${S.tab==="prot"&&writer()?`<button class="btn" data-act="write">Type in the cell</button>`:""}</div>`;
- if(S.tab==="views"&&S.view!==null){const v=S.view<0?["Only for me","Status","Late"]:S.views[S.view];h+=`<div class="vbar"><b>${esc(v[0])}: ${v[1]} is ${v[2]}</b><span>Nobody else sees this filter.</span>${S.view<0&&writer()?`<button class="btn" data-act="vsave">Save for everyone</button>`:""}<button class="btn" data-act="leave">Leave</button></div>`;}
+ if(S.tab==="views"&&S.view!==null){const v=S.view<0?["Only for me","Status","Late"]:S.views[S.view];h+=`<div class="vbar"><b>${esc(v[0])}: ${v[1]} is ${v[2]}</b><span>${S.view<0?"Nobody else sees this filter.":"Open for you alone."}</span>${S.view<0&&writer()?`<button class="btn" data-act="vsave">Save for everyone</button>`:""}<button class="btn" data-act="leave">Leave</button></div>`;}
  h+=`<div class="gridbox"><table aria-label="Expenses"><tr><th></th>${[...COL].map(c=>`<th>${c}</th>`).join("")}</tr>`;
  [HEAD,...ROWS].forEach((row,r)=>{
   if(S.tab==="views"&&S.view!==null&&r){const v=S.view<0?["","Status","Late"]:S.views[S.view];if(row[HEAD.indexOf(v[1])]!==v[2])return;}

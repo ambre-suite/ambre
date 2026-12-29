@@ -32,6 +32,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `UI-THREA
 | `UI-THREAD-093` | `INV` | The command key with M MUST make no chord, since the system minimises the window on it. The control key with M MUST stay one. | this spec section 2, ruled by the owner on 2026-12-26 | `ambre_toile::tests::chrome_keys::ctrl_and_m_add_a_slide_and_the_command_key_does_not` -- wasm tier, both key events read by the one function that makes a chord | none | verified |
 | `UI-THREAD-076` | `OBS` | A chip MUST write a two-step chord as its two chords apart by a space, as `Ctrl+K K`. | this spec section 2, the two-step chord | `ambre_commands::keybinding::tests::a_two_step_chord_writes_its_steps_apart_by_a_space`; `ambre_commands::tests::the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word` -- the chip of a command is its first chord, else its two-step chord | none | verified |
 | `UI-THREAD-078` | `OBS` | A chip MUST write a slash word as a slash, then the label of its item of the slash menu in lowercase, in the interface language. | this spec section 2, the slash word | `ambre_commands::tests::the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word` -- `/table` in English and `/tableau` in French, and no chord for `aria-keyshortcuts` | none | verified |
+| `UI-THREAD-096` | `INV` | In a text under edit, the chords that move or erase by word, by line and by text MUST be those of the keyboard of the machine. Off a Mac, `Alt` with Left, Right, Backspace or Delete MUST stay with the browser. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_commands::text_chord::tests::each_keyboard_has_its_chords_of_a_text`; `::the_boot_sets_the_keyboard_the_chords_read`; `ambre_app::shell::text_chord::a_paragraph_answers_the_chords_of_the_keyboard`; `::a_cell_under_edit_answers_the_chords_of_the_keyboard`; `::the_text_of_a_shape_answers_the_chords_of_the_keyboard` -- wasm tier, from the key pressed to the text held, on the two keyboards; `::alt_with_an_arrow_stays_with_the_browser_outside_a_text` -- a sheet and a board | none | verified |
+| `UI-THREAD-097` | `INV` | The boot MUST read the platform once, and only the chords of a text MUST depend on it. | this spec section 2, ruled by the owner on 2026-12-29 | `ambre_belt::opening::tests::the_keyboard_of_a_mac_is_read_at_the_boot` -- browser tier, a page whose browser names a Mac, and one whose browser names Linux; type-level -- the keyboard is a private cell of `text_chord`, which hands out what a chord does in a text and never the keyboard | none | verified |
 
 ### 1.2 Resolve a chord
 
@@ -70,7 +72,7 @@ The user presses a chord, then a second chord. The table answers with one comman
 * **Boundary.** none: an identity is a string in memory. It reaches no relay, holds no key and
   opens no socket, and the payload it produces is sealed by the thread that sends it
   (`ambre-spec-zero-knowledge.md`).
-* **Verification.** 21 `verified`. The host tier holds every rule that is pure data: resolution,
+* **Verification.** 23 `verified`. The host tier holds every rule that is pure data: resolution,
   refusal, displacement, isolation, the fold and the browser's own chords. It also reads each
   table's whole description, a chord collision included. The browser tier reads the labels the
   button bars announce, and a menu row has no label of its own to show.
@@ -173,6 +175,26 @@ written "Ctrl+K", which the fold makes true everywhere: a machine whose accelera
 key answers the control key as well. One chord stays apart: the command key and M are the system's
 (`UI-THREAD-093`).
 
+**The chords of a text.** The table above never asks which machine it runs on. A text under edit
+does, since a Mac moves by word with Option and any other keyboard with `Ctrl`. The boot reads the
+platform once (`UI-THREAD-097`), and one function says what a chord does in a text
+(`UI-THREAD-096`):
+
+| Chord, `Shift` extending a move | Off a Mac | On a Mac |
+| :--- | :--- | :--- |
+| `Ctrl` or Command, with Left or Right | by word | to the ends of the line drawn |
+| `Ctrl` or Command, with Up or Down | what the application does with it | to the ends of the text |
+| `Ctrl` or Command, with Backspace | erases the word before | erases up to the start of the line drawn |
+| `Ctrl` or Command, with Delete | erases the word after | what Delete does alone |
+| `Alt` or Option, with Left or Right | the browser's | by word |
+| `Alt` or Option, with Backspace or Delete | the browser's | erases a word |
+
+On a Mac the control key still folds into the accelerator, so `Ctrl` answers there as Command does.
+A field of the browser, in a dialog or in the formula bar, takes these chords from the system.
+
+**Known limit.** The composer of Murmure does not read this function yet. There `Alt` and `Ctrl`
+both move by word on every keyboard.
+
 **The two-step chord.** A command may answer a chord, then a second chord. The table keeps each
 pair beside the chords, and reads each key press with the first step the press before it armed:
 
@@ -269,7 +291,7 @@ changes nothing does not refresh them.
 | The registry is filled before the next surface is written | filling it after those surfaces, once 68 commands have become several hundred | a label at the view is copied once per view, so every surface still unwritten pays the duplication again: the palette, which can borrow no label from any menu, and the whole Prose toolbar |
 | Runtime state is derived on each query, never stored on the description | caching enabled and toggled on the command | a stored state is a second copy of what the document already knows, and the two agree until one path forgets to refresh. Deriving is the same rule `UI-THREAD-003` states for every piece of interface state |
 | Copy, cut and paste ride the browser's events | decoding the three chords in the keyboard path beside every other command | the browser raises them with the clipboard attached, and decoding the chords again means guessing when the browser will also act. What the chords must agree on is the identity they name, so the table describes the three intents and the seeding refuses to bind their chords |
-| The two accelerator keys fold, they are not mapped per platform | reading the platform at boot and translating each table entry into the local accelerator | a table that names one platform's accelerator is a table per platform, and the second one is written by whoever notices the first is wrong. The price is that a Mac's own control chords reach the same command as its command chords, which costs a text navigation the operating system offers and no application here implements |
+| The two accelerator keys fold, they are not mapped per platform | reading the platform at boot and translating each table entry into the local accelerator | a table that names one platform's accelerator is a table per platform, and the second one is written by whoever notices the first is wrong. The price is that a Mac's own control chords reach the same command as its command chords. The owner allowed one use of the platform on 2026-12-29, and no other: the chords that move and erase in a text (`UI-THREAD-096`), which no table declares |
 | The shared chords live in the identity crate, not in an application | each application declaring the alias beside its own table, which is where the Ctrl+Y alias sat | the pair `Ctrl+Shift+Z` and `Ctrl+Y` is one decision, and an application that declares it a second time is where the two drift apart. The crate that owns what a chord is owns which chords the universal operations answer |
 | The title is its words in each language, on the description | a static label on the description | it makes a command untranslatable, and a title is read by every view |
 | The title is its words in each language, on the description | a translation table in the shared crate | it makes the leaf own the words of every application. The words stay on the description each view derives from |

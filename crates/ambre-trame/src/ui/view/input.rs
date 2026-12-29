@@ -395,6 +395,14 @@ impl TrameView {
                     {
                         Consumed::Yes
                     }
+                    // Alt with Left or Right goes through the pages of the
+                    // browser, but on a Mac (`UI-THREAD-096`).
+                    Key::ArrowLeft | Key::ArrowRight
+                        if ambre_commands::text_chord(*key, *mods)
+                            == Some(ambre_commands::TextChord::Browser) =>
+                    {
+                        Consumed::No
+                    }
                     Key::ArrowUp => {
                         self.nav_move(Delta::<Row>::new(-1), Delta::<Col>::ZERO, ext);
                         Consumed::Yes

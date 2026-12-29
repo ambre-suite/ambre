@@ -50,7 +50,7 @@ ambre-app | src/host/frame.rs | crate::host::frame | FrameHost.web_frames_empty 
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::captures_pointer() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drop_text(text) | param | String	free-text	dropped text
-ambre-app | src/host/letters.rs | crate::host::letters | FrameHost::open_input() | ret | bool	generic	whether the input goes through from now on
+ambre-app | src/host/opening.rs | crate::host::opening | FrameHost::open_input() | ret | bool	generic	whether the input goes through from now on
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(message) | param | &str	free-text	message
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::sync_children() | ret | bool	generic	predicate result
 ambre-app | src/host/picture.rs | crate::host::picture | page_of() | ret | Option<String>	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
@@ -144,6 +144,7 @@ ambre-app | src/route.rs | crate::route | parse(path) | param | &str	generic	gen
 ambre-app | src/route.rs | crate::route | slug_to_type(slug) | param | &str	generic	generic codec/parser/bytes API
 ambre-app | src/route.rs | crate::route | type_slug() | ret | &'static str	generic	generic codec/parser/bytes API
 ambre-app | src/shell/app_root/gone.rs | crate::shell::app_root::gone | card_view(head) | param | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/shell/app_root/gone.rs | crate::shell::app_root::gone | refused_head() | ret | &'static str	free-text	the head of the card of a document this build does not read, which a person reads and no code matches back
 ambre-app | src/shell/app_root/root.rs | crate::shell::app_root::root | follow_shell_nav(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::key() | ret | bool	generic	predicate result
 ambre-app | src/shell/mount.rs | crate::shell::mount | ShellWiring.presenter_notes | field | RwSignal<String>	free-text	presenter notes text
@@ -5940,7 +5941,6 @@ ambre-commands | src/failure.rs | crate::failure | auth() | ret | String	free-te
 ambre-commands | src/failure.rs | crate::failure | fatal() | ret | &'static str	free-text	the words a user reads for a fatal stop, in the interface language
 ambre-commands | src/failure.rs | crate::failure | local() | ret | String	free-text	the words a user reads for a failed local store, in the interface language
 ambre-commands | src/failure.rs | crate::failure | open() | ret | String	free-text	the words a user reads for a document that did not open, in the interface language
-ambre-commands | src/failure.rs | crate::failure | schema() | ret | String	free-text	the words a user reads for a refused document, in the interface language
 ambre-commands | src/failure.rs | crate::failure | stop() | ret | String	free-text	the words a user reads for a stopped conversion, in the interface language
 ambre-commands | src/failure.rs | crate::failure | weakness() | ret | &'static str	free-text	the words a user reads for a weak passphrase, in the interface language
 ambre-commands | src/interop.rs | crate::interop | NAMED_PER_OUTCOME | const | usize	foreign-api	the bound Iterator::take reads, its one call

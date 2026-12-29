@@ -163,6 +163,10 @@ mod sync_badge;
 /// A mount for the wasm tests of the shell that cleans all it mounted.
 #[cfg(test)]
 mod test_mount;
+/// The chords of a text on the two keyboards.
+#[cfg(test)]
+#[path = "text_chord_tests.rs"]
+mod text_chord;
 /// What a board lays out stays inside its canvas, its group or its window.
 #[cfg(test)]
 #[path = "toile_edges_tests.rs"]

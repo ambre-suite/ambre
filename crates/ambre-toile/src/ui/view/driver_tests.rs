@@ -1419,11 +1419,11 @@ fn the_board_editor_drives_the_shared_core() {
             EditIntent::Backspace,
         ),
         (
-            key(Key::ArrowLeft, ModifierKeys::ALT),
+            key(Key::ArrowLeft, ModifierKeys::PRIMARY),
             left(ambre_canvas::Extend::Move, ambre_canvas::Stride::Word),
         ),
         (
-            key(Key::ArrowRight, ModifierKeys::ALT_SHIFT),
+            key(Key::ArrowRight, ModifierKeys::PRIMARY_SHIFT),
             right(ambre_canvas::Extend::Select, ambre_canvas::Stride::Word),
         ),
         (text("X"), EditIntent::Insert("X".to_owned())),

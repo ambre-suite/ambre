@@ -64,6 +64,18 @@ pub(crate) fn browser_language() -> ambre_client_core::DocumentLocale {
     )
 }
 
+/// The keyboard of this machine, which only the chords of a text read
+/// (`UI-THREAD-097`).
+pub(crate) fn keyboard() -> ambre_chrome::commands::Keyboard {
+    let platform = web_sys::window().and_then(|window| window.navigator().platform().ok());
+    // Every Mac names itself "MacIntel", whatever its processor.
+    if platform.is_some_and(|name| name.starts_with("Mac")) {
+        ambre_chrome::commands::Keyboard::Mac
+    } else {
+        ambre_chrome::commands::Keyboard::Other
+    }
+}
+
 /// localStorage key of the boot hint: the theme and the interface language
 /// of the account, in the clear, read before the unlock (`SETTINGS-028`).
 const BOOT_HINT_KEY: ambre_core::StaticKey<ambre_core::StorageKeys> =

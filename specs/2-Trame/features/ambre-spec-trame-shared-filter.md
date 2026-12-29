@@ -81,6 +81,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-090` | `POST` | Saving, renaming and deleting a filter view MUST each be one write of the workbook and one undo item. Each command of a view MUST answer with the views of the sheet and the one open. | this spec section 3; section 4 | `ambre_trame::logic::tests::group23::each_write_of_a_view_is_one_undo_item`; `ambre_trame::logic::tests::group21::each_view_command_answers_with_the_list` | none | verified |
 | `TRAME-FEAT-091` | `POST` | A saved filter view MUST reach every member and survive a reload. | this spec section 3 | `ambre_trame::logic::tests::group23::a_saved_view_reaches_every_member_and_survives_a_reload` | none | verified |
 | `TRAME-FEAT-097` | `POST` | A filter view saved without a column and a condition MUST keep what the sheet shows: the view open, else the shared filter. With neither, the save MUST change nothing and say why. | this spec section 3 | `ambre_trame::logic::tests::group23::a_save_without_a_criterion_keeps_what_the_sheet_shows` | none | verified |
+| `TRAME-FEAT-112` | `POST` | A temporary view saved for everyone MUST be the view its user has open from then on, with the same rows. No other save MUST open a view. | this spec section 3; section 4; `TRAME-FEAT-098` | `ambre_trame::logic::tests::group23::a_temporary_view_once_saved_is_the_one_open`; `ambre_app::shell::trame_entries::a_user_filters_for_their_eyes_alone` -- wasm tier, the bar shows the name and offers no second save | none | verified |
 | `TRAME-FEAT-098` | `POST` | A member MUST be able to open a filter view that is never saved, for themselves alone, even without the right to write; leaving it MUST forget it. | this spec section 3 | `ambre_trame::logic::tests::group23::a_temporary_view_filters_without_a_write` -- it writes nothing, the role gate lets it pass, and the writes of a view are gated | none | verified |
 | `TRAME-FEAT-099` | `POST` | A member's rename of a view MUST reach the list of every member. A member's delete of the view another user has open MUST show that user the shared filter again. | this spec section 3 | `ambre_trame::logic::tests::group23::a_members_delete_closes_the_view_another_has_open` | none | verified |
 | `TRAME-FEAT-014` | `FRAME` | Opening or leaving a filter view MUST NOT emit any CRDT delta: which view a user has open is theirs alone, and no member receives it. | this spec section 3 | `ambre_trame::logic::tests::group21::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- the document's version does not move; `ambre_trame::logic::tests::group23::a_saved_view_reaches_every_member_and_survives_a_reload` -- the member who saved it does not see it open | none | verified |
@@ -104,7 +105,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 51 `verified`, 4 `unimplemented`. The definition is one register, so a
+* **Verification.** 52 `verified`, 4 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.
@@ -278,10 +279,13 @@ The list arrives through a read-only round trip -- `RequestActiveColumnValues`, 
 * hit-testing uses the geometry the drawing uses, so a click lands on the row the user sees.
 
 **An open filter view** shows a slim bar under the formula bar. The bar names the view, says that
-nobody else sees it, and offers a labelled Leave (`TRAME-UI-244`). Its menu deletes a saved view. On a
-temporary one, "Save for everyone" keeps it under the first free name `View N`. The panel lists the
-saved views, and renames one in its place (`TRAME-UI-329`). A phone hides the formula bar out of an
-edit, and never this one, whose buttons go to a second line (`TRAME-UI-382`).
+nobody else sees it, and offers a labelled Leave (`TRAME-UI-244`). Its menu deletes a saved view. A
+phone hides the formula bar out of an edit, and never this one, whose buttons go to a second line
+(`TRAME-UI-382`).
+
+On a temporary view, "Save for everyone" keeps it under the first free name `View N`. The bar then
+shows that name and "Open for you alone.", with the saved view open (`TRAME-FEAT-112`). The panel
+lists the saved views, and renames one in its place (`TRAME-UI-329`).
 
 The header strips draw on the grey of the grid
 lines, a neutral token. The headers of the active cell stay the only accent ones

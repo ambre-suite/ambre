@@ -1,6 +1,6 @@
 //! The keys the view acts on, read from a key and its modifiers.
 
-use ambre_commands::{FunctionKey, Key, KeyChar, ModifierKeys};
+use ambre_commands::{FunctionKey, Key, KeyChar, ModifierKeys, TextChord};
 use ambre_core::Flags;
 
 use crate::ui::zoom::ZoomStep;
@@ -40,6 +40,21 @@ pub enum ProseKey {
 }
 
 impl ProseKey {
+    /// What the key does with `mods` in a text, on the keyboard of the page
+    /// (`UI-THREAD-096`).
+    pub(super) fn chord(self, mods: Flags<ModifierKeys>) -> Option<TextChord> {
+        let key = match self {
+            Self::Left => Key::ArrowLeft,
+            Self::Right => Key::ArrowRight,
+            Self::Up => Key::ArrowUp,
+            Self::Down => Key::ArrowDown,
+            Self::Backspace => Key::Backspace,
+            Self::Delete => Key::Delete,
+            _ => return None,
+        };
+        ambre_commands::text_chord(key, mods)
+    }
+
     /// The key a pressed key stands for under the chord's modifiers.
     /// `None` for a key the view leaves to the host.
     #[must_use]

@@ -5,7 +5,7 @@ use crate::message::{DocChar, ProseCommand};
 use crate::ui::caret::Direction;
 use crate::ui::presence::Told;
 use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
-use ambre_commands::{ModifierKeys, SelectionMode};
+use ambre_commands::{ModifierKeys, SelectionMode, TextChord, TextReach};
 use ambre_core::Flags;
 use ambre_core::StepDirection;
 use ambre_core::index::Span;
@@ -640,10 +640,21 @@ impl ProseUiState {
         if self.cursor.is_none() {
             return Consumed::No;
         }
+        if let Some(TextChord::Move(way, reach)) = key.chord(mods) {
+            let back = way == StepDirection::Backward;
+            let direction = match reach {
+                TextReach::Word if back => Direction::WordLeft,
+                TextReach::Word => Direction::WordRight,
+                TextReach::Line if back => Direction::LineStart,
+                TextReach::Line => Direction::LineEnd,
+                TextReach::Text if back => Direction::DocStart,
+                TextReach::Text => Direction::DocEnd,
+            };
+            self.move_cursor(direction, SelectionMode::from_mods(mods));
+            return Consumed::Yes;
+        }
         let direction = match key {
-            ProseKey::Left if ctrl => Direction::WordLeft,
             ProseKey::Left => Direction::Left,
-            ProseKey::Right if ctrl => Direction::WordRight,
             ProseKey::Right => Direction::Right,
             ProseKey::Up => Direction::Up,
             ProseKey::Down => Direction::Down,
@@ -654,9 +665,11 @@ impl ProseUiState {
             ProseKey::PageUp => Direction::PageUp,
             ProseKey::PageDown => Direction::PageDown,
             ProseKey::Backspace => {
-                return self.delete(StepDirection::Backward, erased_by(mods), send);
+                return self.delete(StepDirection::Backward, erased_by(key, mods), send);
             }
-            ProseKey::Delete => return self.delete(StepDirection::Forward, erased_by(mods), send),
+            ProseKey::Delete => {
+                return self.delete(StepDirection::Forward, erased_by(key, mods), send);
+            }
             ProseKey::Enter => return self.split(send),
             ProseKey::Escape => {
                 if !self.escape_band() && !self.escape_note() {

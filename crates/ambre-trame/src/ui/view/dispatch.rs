@@ -126,14 +126,9 @@ impl TrameView {
                     self.edit_dirty = true;
                 }
             }
-            // Both schema notices are the chrome's to toast. Announcing them here
-            // too puts them on the a11y path, which is the only surface a
-            // screen-reader user has for either (`SCHEMA-003`, `SCHEMA-008`).
-            TrameEvent::DocumentRefused { refusal } => {
-                let words = ambre_commands::failure::schema(&refusal);
-                tracing::warn!("[UI] Trame refused a document: {words}");
-                self.text_input.announce(&words);
-            }
+            // The notice is the chrome's to toast. Announcing it here too puts
+            // it on the a11y path, which is the only surface a screen-reader
+            // user has for it (`SCHEMA-003`).
             TrameEvent::UndecodableRecords => {
                 tracing::warn!("[UI] Trame met a register it cannot decode");
                 self.text_input.announce(ambre_commands::tr!(

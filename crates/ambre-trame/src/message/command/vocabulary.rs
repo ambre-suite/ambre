@@ -553,7 +553,8 @@ pub enum TrameCommand {
     /// (`trame-shared-filter`): a document write, one undo item, which every
     /// member sees. `criterion` is the column and the condition; `None`
     /// saves what the sheet shows now: the open view, else the shared
-    /// filter. Replies with
+    /// filter. A temporary view saved so stays open, as the saved one.
+    /// Replies with
     /// [`TrameEvent::FilterViewSaved`](super::super::TrameEvent::FilterViewSaved).
     SaveFilterView {
         name: String,

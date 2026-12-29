@@ -1,6 +1,7 @@
-//! The input of a view whose document opens: what is typed waits, then reaches
-//! the view or is told lost.
+//! The input of a page while its document opens: what is held, and what is
+//! told lost (`ambre-spec-launcher.md`, the loading screen).
 
+use super::frame::FrameHost;
 use super::*;
 use crate::creating::{self, Letters};
 use crate::input_gate::{Held, Typed};
