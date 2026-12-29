@@ -153,9 +153,11 @@ fn a_link_to_a_reply_marks_it_in_its_thread() {
         reply: Some(reply),
         ..link()
     };
+    let asked = ambre_bus::next_request();
     let linked = Linked {
         link,
         marking: Marking::Marked,
+        asked,
     };
     let channel = MurmurePane::channel(link.channel);
     let thread = MurmurePane::Thread {
@@ -165,12 +167,14 @@ fn a_link_to_a_reply_marks_it_in_its_thread() {
     let root = LinkedRow {
         message: link.at.message,
         marking: Marking::Plain,
+        asked,
     };
     assert_eq!(linked.row(Region::Channel, channel), Some(root));
     assert_eq!(linked.row(Region::Thread, channel), None);
     let marked = LinkedRow {
         message: reply,
         marking: Marking::Marked,
+        asked,
     };
     assert_eq!(linked.row(Region::Thread, thread), Some(marked));
     let elsewhere = MurmurePane::channel(Id::<Channel>::mint());

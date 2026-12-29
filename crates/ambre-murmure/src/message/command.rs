@@ -159,6 +159,24 @@ pub enum MurmureCommand {
         segment: Id<Segment>,
         message: Id<Message>,
     },
+    /// Pin `message` of `segment` for every member of the channel
+    /// (`MURMURE-340`). The answer is [`MurmureEvent::PinAnswered`].
+    ///
+    /// [`MurmureEvent::PinAnswered`]: crate::message::MurmureEvent::PinAnswered
+    Pin {
+        segment: Id<Segment>,
+        message: Id<Message>,
+        /// The instant the member pinned, stamped by the view.
+        now: Instant<Authored>,
+    },
+    /// Take the pin of `message` away, whoever pinned it (`MURMURE-343`).
+    Unpin { message: Id<Message> },
+    /// The user opened the list of pins. The segments the channel does not
+    /// hold are read, each alone (`MURMURE-345`). The answer is
+    /// [`MurmureEvent::Pins`].
+    ///
+    /// [`MurmureEvent::Pins`]: crate::message::MurmureEvent::Pins
+    ListPins,
     /// Upload a file for the composer, under the channel's `meta`, through
     /// the shared media flow (`MURMURE-132`). The answer is the
     /// `MediaUploaded` of request `id`, or an `ApiError` naming it. The view
@@ -204,6 +222,8 @@ impl MurmureCommand {
             | Self::EditMessage { .. }
             | Self::DeleteMessage { .. }
             | Self::Reply { .. }
+            | Self::Pin { .. }
+            | Self::Unpin { .. }
             // A file uploads only for a message to carry it.
             | Self::UploadFile { .. }
             // The removal it runs again writes the log of the `meta`.
@@ -219,7 +239,8 @@ impl MurmureCommand {
             | Self::Typing { .. }
             | Self::Retry { .. }
             | Self::SeekRoot { .. }
-            | Self::SeekMessage { .. } => false,
+            | Self::SeekMessage { .. }
+            | Self::ListPins => false,
             // An import writes and an export reads (`INTEROP-005`,
             // `INTEROP-006`).
             Self::Interop(command) => command.is_mutating(),
@@ -258,6 +279,9 @@ impl ambre_bus::Mutation for MurmureCommand {
             | Self::Retry { .. }
             | Self::SeekRoot { .. }
             | Self::SeekMessage { .. }
+            | Self::Pin { .. }
+            | Self::Unpin { .. }
+            | Self::ListPins
             | Self::ListMembers { .. }
             | Self::UploadFile { .. }
             | Self::FetchFile { .. }

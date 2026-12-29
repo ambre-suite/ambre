@@ -69,18 +69,30 @@ impl MurmureRelay {
             self.space.set(Some(space));
         }
         let mut commands: Vec<_> = self.select(link.channel).into_iter().collect();
-        self.linked.set(Some(Linked {
-            link,
-            marking: Marking::Marked,
-        }));
-        commands.push(LogicCommand::Channel {
-            channel_id: link.channel,
-            command: MurmureCommand::SeekMessage {
-                segment: link.at.segment,
-                message: link.at.message,
-            },
-        });
+        commands.extend(self.seek_message(link.channel, link.at, link.reply));
         commands
+    }
+
+    /// Bring the list of `channel`, shown already, to the message at `at`, or
+    /// its thread to `reply`. The engine loads its segment first.
+    pub(in crate::chrome) fn seek_message(
+        &self,
+        channel: Id<Channel>,
+        at: MessageRef,
+        reply: Option<Id<Message>>,
+    ) -> Vec<LogicCommand> {
+        self.linked.set(Some(Linked {
+            link: MessageLink { channel, at, reply },
+            marking: Marking::Marked,
+            asked: ambre_bus::next_request(),
+        }));
+        vec![LogicCommand::Channel {
+            channel_id: channel,
+            command: MurmureCommand::SeekMessage {
+                segment: at.segment,
+                message: at.message,
+            },
+        }]
     }
 
     /// The row `region` rests on for the link the page followed.
@@ -129,6 +141,7 @@ impl MurmureRelay {
                     reply: None,
                 },
                 marking: Marking::Plain,
+                asked: ambre_bus::next_request(),
             }));
         }
     }

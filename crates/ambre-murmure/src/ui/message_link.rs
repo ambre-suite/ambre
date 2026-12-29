@@ -5,8 +5,9 @@
 //! the page reads no identifier of a link (`ZK-074`).
 
 use crate::{MessageRef, MurmurePane, Region, Sidebar};
+use ambre_bus::Request;
 use ambre_core::id::{Channel, Id, Message, Segment};
-use ambre_core::{Name, Validated};
+use ambre_core::{Name, Seq, Validated};
 
 /// The page a link opens. It names no space and no channel.
 const PAGE: &str = "/murmure";
@@ -135,6 +136,8 @@ pub struct LinkedRow {
     pub message: Id<Message>,
     /// Whether the list marks it.
     pub marking: Marking,
+    /// Which press asked for it: a second one brings the list there again.
+    pub asked: Seq<Request>,
 }
 
 /// The link the page followed, until the next press of the user. While it
@@ -146,6 +149,8 @@ pub struct Linked {
     /// Whether the message is shown marked. The start of the history, shown
     /// in place of an older message, is not.
     pub marking: Marking,
+    /// Which press asked for it.
+    pub asked: Seq<Request>,
 }
 
 impl Linked {
@@ -163,12 +168,14 @@ impl Linked {
                 } else {
                     self.marking
                 },
+                asked: self.asked,
             }),
             (Region::Thread, MurmurePane::Thread { channel: of, root }) => {
                 let reply = reply.filter(|_| of == channel && root.message == at.message)?;
                 Some(LinkedRow {
                     message: reply,
                     marking: self.marking,
+                    asked: self.asked,
                 })
             }
             (Region::Thread, _) => None,

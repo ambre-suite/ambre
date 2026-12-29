@@ -27,17 +27,7 @@ impl MurmureRelay {
         let Some(place) = self.sidebar.with(|s| s.place_of(channel)) else {
             return Vec::new();
         };
-        let on_space = place.space().and_then(|space| {
-            self.sidebar
-                .with(|s| s.space_heads().into_iter().find(|h| h.space == space))
-                .and_then(|head| head.role)
-        });
-        let me = self.me.get();
-        let own = self.channel_members.with(|held| {
-            let rows = held.get(&channel)?;
-            rows.iter().find(|m| Some(m.user_id) == me).map(|m| m.role)
-        });
-        ChannelAct::offered(place, on_space, own)
+        ChannelAct::offered(place, self.space_role(place), self.own_role(channel))
     }
 
     /// Whether `channel` has a menu.
@@ -153,6 +143,7 @@ pub fn ChannelMenu(
                 relay.pane.set(MurmurePane::Members { channel });
                 command
             }
+            ChannelAct::Pins => relay.show_pins(channel),
             ChannelAct::Mute => {
                 let level = match muting {
                     Muting::Heard => NotifyLevel::Mentions,
@@ -195,6 +186,7 @@ pub fn ChannelMenu(
             .map(|act| {
                 let (icon, label) = match act {
                     ChannelAct::Members => ("murmure-i-users", ambre_commands::tr!("Members")),
+                    ChannelAct::Pins => ("murmure-i-pin", ambre_commands::tr!("Pinned messages")),
                     ChannelAct::Mute => match muting {
                         Muting::Heard => ("murmure-i-bell", ambre_commands::tr!("Mute")),
                         Muting::Muted => ("murmure-i-bell", ambre_commands::tr!("Unmute")),
@@ -216,8 +208,12 @@ pub fn ChannelMenu(
                         ("murmure-i-trash", ambre_commands::tr!("Delete channel"))
                     }
                 };
+                let count = (act == ChannelAct::Pins)
+                    .then(|| relay.pins.with(|p| p.count(channel)))
+                    .filter(|count| !count.is_zero());
                 let word = match act {
                     ChannelAct::Members => "members",
+                    ChannelAct::Pins => "pins",
                     ChannelAct::Mute => "mute",
                     ChannelAct::Hide => "hide",
                     ChannelAct::Leave => "leave",
@@ -234,6 +230,7 @@ pub fn ChannelMenu(
                     >
                         <span class=icon aria-hidden="true"></span>
                         {label}
+                        {count.map(|count| view! { <small>{count.get()}</small> })}
                     </button>
                 }
             })

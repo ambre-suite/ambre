@@ -3,7 +3,7 @@
 use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
 use super::held::{Created, Held};
 use super::records::{listed_from, live_segments, segment_entries};
-use super::{amending, closing, finalizing, folding, pinning, sweeping, threading};
+use super::{amending, closing, finalizing, folding, pin_reading, pinning, sweeping, threading};
 use crate::logic::delta::{self, Arrival, LeftOut, Refusal, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind};
 use crate::logic::error::MurmureError;
@@ -171,6 +171,9 @@ pub struct ChannelState {
     /// The read of the threads a removal names, while it runs
     /// (`SYNC-321`).
     pub(super) sweep: Option<sweeping::Sweep>,
+    /// The pinned messages of the segments the channel does not hold
+    /// (`MURMURE-345`).
+    pub(super) pin_reads: pin_reading::PinReads,
 }
 
 impl ChannelState {
@@ -359,6 +362,7 @@ impl ChannelState {
             cut: HashMap::new(),
             told_order: RefCell::default(),
             sweep: None,
+            pin_reads: pin_reading::PinReads::default(),
         }
     }
 
@@ -676,7 +680,7 @@ impl ChannelState {
     pub fn holds(&self, document_id: Id<Document>) -> bool {
         self.doc(document_id).is_some()
             || self.is_pending(document_id)
-            || self.is_swept(document_id)
+            || self.is_read_alone(document_id)
     }
 
     /// Every document the channel holds or is loading, so a close can end
@@ -688,6 +692,7 @@ impl ChannelState {
             .chain(self.pending.keys().map(Id::<Segment>::document_id))
             .chain(self.amendments_pending.keys().copied())
             .chain(self.threads_pending.keys().copied())
+            .chain(self.pin_reads.reading.as_ref().map(|r| r.document_id))
             .collect()
     }
 

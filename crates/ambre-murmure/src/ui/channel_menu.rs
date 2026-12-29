@@ -12,6 +12,8 @@ use ambre_core::{Authored, Instant, Seq, Visibility};
 pub enum ChannelAct {
     /// Shows who reads the channel.
     Members,
+    /// Shows the pinned messages of the channel.
+    Pins,
     /// Mutes the channel, or lets it sound again.
     Mute,
     /// Hides the channel from the sidebar, or shows it again.
@@ -29,9 +31,9 @@ impl ChannelAct {
     /// an owner of its own: the space does not even know it exists.
     #[must_use]
     pub fn offered(place: ChannelPlace, space: Option<Role>, own: Option<Role>) -> Vec<Self> {
-        let mut acts = vec![Self::Members, Self::Mute, Self::Hide];
+        let mut acts = vec![Self::Members, Self::Pins, Self::Mute, Self::Hide];
         let owner = match place {
-            ChannelPlace::Direct => return acts,
+            ChannelPlace::Direct => return vec![Self::Members, Self::Mute, Self::Hide],
             ChannelPlace::Public(_) => space,
             ChannelPlace::Private(_) => own,
         };

@@ -5707,7 +5707,13 @@ async fn the_menu_of_a_channel_opens_from_its_name_and_its_row() {
     leptos::task::tick().await;
     assert_eq!(
         frame.acts(),
-        ["Members", "Mute", "Hide", "Leave channel"],
+        [
+            "Members",
+            "Pinned messages",
+            "Mute",
+            "Hide",
+            "Leave channel"
+        ],
         "a viewer deletes nothing"
     );
     leptos::task::tick().await;
@@ -5737,7 +5743,14 @@ async fn the_menu_of_a_channel_opens_from_its_name_and_its_row() {
     frame.right_click("general").await;
     assert_eq!(
         frame.acts(),
-        ["Members", "Mute", "Hide", "Leave channel", "Delete channel"]
+        [
+            "Members",
+            "Pinned messages",
+            "Mute",
+            "Hide",
+            "Leave channel",
+            "Delete channel"
+        ]
     );
     let menu = frame.query(".murmure-channel-menu").unwrap();
     assert!(
@@ -5769,7 +5782,13 @@ async fn a_private_channel_opens_before_the_user_leaves_it() {
     frame.right_click("board").await;
     assert_eq!(
         frame.acts(),
-        ["Members", "Mute", "Hide", "Leave channel..."],
+        [
+            "Members",
+            "Pinned messages",
+            "Mute",
+            "Hide",
+            "Leave channel..."
+        ],
         "the owner of the space owns no private channel"
     );
     frame.click("[data-act=\"leave\"]").await;
@@ -5985,4 +6004,238 @@ async fn the_invite_list_stays_open_while_the_sidebar_changes() {
     leptos::task::tick().await;
     leptos::task::tick().await;
     assert!(frame.query(".murmure-invite-picker").is_none());
+}
+
+/// The pins event of `channel`: each pin on its message, as the engine sends
+/// it. A pin with no message is still loading.
+fn pins(channel_id: Id<Channel>, pinned: &[Option<MessageView>]) -> UiEvent {
+    use ambre_murmure::message::{MurmureEvent, Pin, PinShown, PinView};
+    let pins = pinned
+        .iter()
+        .map(|message| PinView {
+            pin: Pin {
+                segment: Id::<Segment>::mint(),
+                message: message
+                    .as_ref()
+                    .map_or_else(Id::<ambre_core::id::Message>::mint, |m| m.id),
+                pinned_at: Instant::<Authored>::new(5),
+            },
+            shown: message.clone().map_or(PinShown::Loading, |message| {
+                PinShown::Message(Box::new(message))
+            }),
+        })
+        .collect();
+    UiEvent::Channel {
+        channel_id,
+        event: MurmureEvent::Pins { pins },
+    }
+}
+
+/// `MURMURE-781`, `MURMURE-339`, `MURMURE-347`: the header
+/// counts the pins, and its press opens the list, in the order the engine
+/// gives. It asks for the pins, and moves no read cursor. A press brings the
+/// channel to the message, and the list stays open beside it.
+#[wasm_bindgen_test]
+async fn the_header_counts_the_pins_and_opens_their_list() {
+    use ambre_murmure::message::MurmureCommand;
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.select("general").await;
+    assert_eq!(
+        frame.named_button(".murmure-pins-toggle"),
+        "Pinned messages"
+    );
+    let words = |text: &str| MessageView {
+        id: Id::<ambre_core::id::Message>::mint(),
+        text: text.to_owned(),
+        ..plain_message()
+    };
+    let newest = words("Room 4, at nine");
+    frame
+        .absorb(pins(
+            acme.general,
+            &[Some(newest.clone()), None, Some(words("The plan"))],
+        ))
+        .await;
+    leptos::task::tick().await;
+    assert_eq!(
+        frame.named_button(".murmure-pins-toggle"),
+        "Pinned messages, 3"
+    );
+    frame.sent.set(Vec::new());
+    frame.click(".murmure-pins-toggle").await;
+    leptos::task::tick().await;
+    assert_eq!(
+        frame.texts(".murmure-pin-text"),
+        ["Room 4, at nine", "Loading...", "The plan"]
+    );
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent[..],
+            [LogicCommand::Channel {
+                channel_id,
+                command: MurmureCommand::ListPins,
+            }] if channel_id == acme.general
+        ),
+        "the list alone, and no cursor: {sent:?}"
+    );
+    frame.click(".murmure-pin-show").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent[1..],
+            [LogicCommand::Channel {
+                channel_id,
+                command: MurmureCommand::SeekMessage { message, .. },
+            }] if channel_id == acme.general && message == newest.id
+        ),
+        "{sent:?}"
+    );
+    assert!(frame.query(".murmure-pins").is_some(), "the list stays");
+    frame.click(".murmure-pins .murmure-thread-close").await;
+    assert!(frame.query(".murmure-pins").is_none());
+}
+
+/// The menu of the channel opens the same list of pins as the header.
+/// With no pin, the list says what a pin is for.
+#[wasm_bindgen_test]
+async fn the_menu_of_the_channel_opens_an_empty_list_of_pins() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.select("general").await;
+    frame.click(".murmure-channel-menu-toggle").await;
+    leptos::task::tick().await;
+    frame.click(".murmure-channel-act[data-act=\"pins\"]").await;
+    leptos::task::tick().await;
+    assert_eq!(frame.texts(".murmure-pins-empty b"), ["Nothing is pinned"]);
+    assert!(frame.query(".murmure-pin").is_none());
+}
+
+/// `MURMURE-343`: an editor unpins one message from the list,
+/// and the press names it alone. A viewer reads the list, with no way to
+/// unpin. A phone gives the whole width to the list, and a press on a message
+/// goes back to the channel.
+#[wasm_bindgen_test]
+async fn an_editor_unpins_from_the_list_and_a_viewer_cannot() {
+    use ambre_murmure::message::MurmureCommand;
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.select("general").await;
+    let message = plain_message();
+    let listed = pins(acme.general, &[Some(message.clone())]);
+    frame.absorb(listed).await;
+    frame.click(".murmure-pins-toggle").await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-pin-show").is_some());
+    assert!(frame.query(".murmure-pin-unpin").is_none(), "a viewer");
+    frame
+        .absorb(acme.catalogue_as(ambre_bus::Role::Editor))
+        .await;
+    leptos::task::tick().await;
+    frame.sent.set(Vec::new());
+    frame.click(".murmure-pin-unpin").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent[..],
+            [LogicCommand::Channel {
+                channel_id,
+                command: MurmureCommand::Unpin { message: unpinned },
+            }] if channel_id == acme.general && unpinned == message.id
+        ),
+        "{sent:?}"
+    );
+
+    let phone = acme.frame_at(390).await;
+    phone.select("general").await;
+    phone.absorb(pins(acme.general, &[Some(message)])).await;
+    phone.relay.pane.set(MurmurePane::Pins {
+        channel: acme.general,
+    });
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(phone.regions().await.shown(), (false, false, true));
+    phone.click(".murmure-pin-show").await;
+    leptos::task::tick().await;
+    assert_eq!(phone.regions().await.shown(), (false, true, false));
+}
+
+/// `MURMURE-341`: a channel at its cap refuses the pin and says so, with the
+/// way to its list. A message pinned says for whom, and offers its undo.
+#[wasm_bindgen_test]
+async fn a_refused_pin_says_why() {
+    use ambre_murmure::message::{MurmureCommand, MurmureEvent, PinAnswer};
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.select("general").await;
+    let toasts = ambre_chrome::Toasts::new();
+    let send = {
+        let sent = frame.sent;
+        Callback::new(move |command| sent.update(|s| s.push(command)))
+    };
+    let message = Id::<Message>::mint();
+    let tell = |answer| {
+        let ev = UiEvent::Channel {
+            channel_id: acme.general,
+            event: MurmureEvent::PinAnswered { message, answer },
+        };
+        ambre_murmure::chrome::notify_pin(toasts, frame.relay, send, &ev);
+    };
+    let host = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&host).unwrap();
+    let mount: web_sys::HtmlElement = host.clone().dyn_into().unwrap();
+    let _notices = mount_to(
+        mount,
+        move || view! { <ambre_chrome::ToastHost toasts=toasts /> },
+    );
+    // The newest notice comes last.
+    let last = |part: &str| {
+        let shown = host
+            .query_selector_all(&format!(".ambre-toast-{part}"))
+            .unwrap();
+        shown
+            .item(shown.length().checked_sub(1).expect("a notice"))
+            .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
+            .expect("an element")
+    };
+    let said = || last("message").text_content().unwrap_or_default();
+    frame.absorb(pins(acme.general, &[None, None])).await;
+    frame.sent.set(Vec::new());
+    tell(PinAnswer::Full);
+    leptos::task::tick().await;
+    assert_eq!(
+        said(),
+        "2 messages are pinned in #general. Unpin one first."
+    );
+    assert_eq!(last("action").text_content().unwrap(), "Show pins");
+    last("action").click();
+    assert!(matches!(
+        frame.relay.pane.get_untracked(),
+        MurmurePane::Pins { channel } if channel == acme.general
+    ));
+    // The list then asks for its pins.
+    leptos::task::tick().await;
+    frame.sent.set(Vec::new());
+
+    tell(PinAnswer::Pinned);
+    leptos::task::tick().await;
+    assert_eq!(said(), "Pinned for everyone in #general.");
+    assert_eq!(last("action").text_content().unwrap(), "Undo");
+    last("action").click();
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent[..],
+            [LogicCommand::Channel {
+                command: MurmureCommand::Unpin { message: undone },
+                ..
+            }] if undone == message
+        ),
+        "{sent:?}"
+    );
+    tell(PinAnswer::Refused);
+    leptos::task::tick().await;
+    assert_eq!(said(), "This message could not be pinned.");
+    host.remove();
 }

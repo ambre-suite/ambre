@@ -136,7 +136,7 @@ pub use controls::{
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use creation_menu::CreationMenu;
-pub use day::day_of;
+pub use day::{day_of, moment_of};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{ConfirmDialog, Dialog, Dismissal, ModalHold};
 pub use find::{

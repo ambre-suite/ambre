@@ -9,6 +9,7 @@
 place	kind	name	code
 crates/ambre-murmure/src/chrome/handler.rs	nothing	the code that runs a command
 crates/ambre-murmure/src/chrome/header.rs	button	Channel header
+crates/ambre-murmure/src/chrome/relay/actions.rs#menu_entries	menu	Message menu
 crates/ambre-murmure/src/chrome/spaces.rs	button	Sidebar
 crates/ambre-murmure/src/ui/commands/call.rs	button	Call controls
 crates/ambre-murmure/src/ui/commands/message.rs#BAR_ACTIONS	button	Message bar

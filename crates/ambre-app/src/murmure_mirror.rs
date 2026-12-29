@@ -24,6 +24,8 @@ use crate::outbox::ShellOutbox;
 pub(crate) struct MurmureMirror {
     chrome: MurmureRelay,
     to_logic: ShellOutbox,
+    /// Where the answer to a pin shows.
+    toasts: ambre_chrome::Toasts,
     /// Whether the page asked for the notification permission. The
     /// permission is asked once per page.
     notice_asked: Rc<Cell<notify::Question>>,
@@ -34,7 +36,11 @@ pub(crate) struct MurmureMirror {
 
 impl MurmureMirror {
     /// A mirror that has asked no permission yet.
-    pub(crate) fn new(chrome: MurmureRelay, to_logic: ShellOutbox) -> Self {
+    pub(crate) fn new(
+        chrome: MurmureRelay,
+        to_logic: ShellOutbox,
+        toasts: ambre_chrome::Toasts,
+    ) -> Self {
         let open_noticed: Rc<dyn Fn(Id<Channel>, Option<MessageRef>)> = {
             let tx = to_logic.clone();
             Rc::new(move |channel, at| {
@@ -46,9 +52,18 @@ impl MurmureMirror {
         Self {
             chrome,
             to_logic,
+            toasts,
             notice_asked: Rc::new(Cell::new(notify::Question::Unasked)),
             open_noticed,
         }
+    }
+
+    /// Sends a command of the chrome to the Logic thread.
+    fn send(&self) -> leptos::prelude::Callback<ambre_murmure::message::LogicCommand> {
+        let tx = self.to_logic.clone();
+        leptos::prelude::Callback::new(move |command: ambre_murmure::message::LogicCommand| {
+            tx.send(command.map(AppCommand::embed));
+        })
     }
 
     /// Let a call of a direct message ring this page. Only a Murmure page shows the ring
@@ -88,6 +103,7 @@ impl MurmureMirror {
         for command in self.chrome.absorb(ev) {
             self.to_logic.send(command.map(AppCommand::embed));
         }
+        ambre_murmure::chrome::notify_pin(self.toasts, self.chrome, self.send(), ev);
         // A call message of a direct message rings the page (the Murmure calls spec, the
         // ring).
         if let UiEvent::CallCue { channel_id, cue } = ev {

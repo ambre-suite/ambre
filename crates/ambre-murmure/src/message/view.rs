@@ -150,6 +150,23 @@ pub struct Pin {
     pub pinned_at: Instant<Authored>,
 }
 
+/// One pin as the list of pins shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PinView {
+    pub pin: Pin,
+    pub shown: PinShown,
+}
+
+/// What the list shows of a pinned message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PinShown {
+    /// Its segment is not read yet.
+    Loading,
+    /// Its segment could not be read.
+    Unreadable,
+    Message(Box<MessageView>),
+}
+
 /// How many segments a channel lists.
 pub enum Segments {}
 

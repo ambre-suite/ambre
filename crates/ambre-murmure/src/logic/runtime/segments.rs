@@ -680,9 +680,8 @@ impl<D> Runtime<D> {
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;
         };
-        let meta = channel.meta_id();
         for document_id in channel.amendments_to_open() {
-            self.ask(super::channels::open_in_channel(meta, document_id));
+            self.open_shown(channel_id, document_id);
         }
     }
 

@@ -12,7 +12,7 @@ use leptos::prelude::*;
 /// The header of the current channel, in the command bar of the shell
 /// (`MURMURE-428`). It reads `#` and the name in bold, then the topic the
 /// space lists (`MURMURE-777`, `MURMURE-778`). The controls close it: the
-/// call controls the page passes, then the members and the search
+/// call controls the page passes, then the pins (`MURMURE-781`), the members and the search
 /// (`MURMURE-782`). Its back control goes to the pane before, and touches
 /// nothing but the pane (`MURMURE-168`, `MURMURE-169`). The stylesheet hides
 /// it for a channel beside the sidebar. A desktop docks a thread or the members
@@ -36,7 +36,7 @@ pub fn ChannelHeader(
     let backs = move || match pane.get() {
         MurmurePane::ChannelList => false,
         MurmurePane::Channel { .. } => true,
-        MurmurePane::Thread { .. } | MurmurePane::Members { .. } => {
+        MurmurePane::Thread { .. } | MurmurePane::Members { .. } | MurmurePane::Pins { .. } => {
             width.get() == crate::ui::view::WindowWidth::Narrow
         }
     };
@@ -84,7 +84,9 @@ pub fn ChannelHeader(
     let shown = move || match pane.get() {
         MurmurePane::Channel { .. } => "channel",
         MurmurePane::ChannelList => "list",
-        MurmurePane::Thread { .. } | MurmurePane::Members { .. } => "panel",
+        MurmurePane::Thread { .. } | MurmurePane::Members { .. } | MurmurePane::Pins { .. } => {
+            "panel"
+        }
     };
     let search_open = Signal::derive(move || relay.search.with(|s| s.open));
     let search_tip = crate::ui::commands::COMMANDS
@@ -137,6 +139,7 @@ pub fn ChannelHeader(
             <div class="murmure-channel-tools" hidden=move || ready.with(Option::is_some)>
                 {children.map(|children| children())}
                 <span class="murmure-channel-sep" aria-hidden="true"></span>
+                <PinsToggle relay=relay />
                 <Show when=move || has_members.get()>
                     <ambre_chrome::IconButton
                         icon=icondata::LuUsers
@@ -161,6 +164,48 @@ pub fn ChannelHeader(
                 })}
             </div>
         </div>
+    }
+}
+
+/// The pins control of the header, with the count of the pins (`MURMURE-781`).
+#[component]
+fn PinsToggle(relay: MurmureRelay) -> impl IntoView {
+    let pane = relay.pane;
+    let count = Memo::new(move |_| {
+        let channel = pane.get().shown_channel()?;
+        let count = relay.pins.with(|p| p.count(channel));
+        (!count.is_zero()).then_some(count.get())
+    });
+    let open = move || matches!(pane.get(), MurmurePane::Pins { .. });
+    let toggle = move |()| {
+        pane.update(|p| {
+            *p = match *p {
+                MurmurePane::Pins { channel } => MurmurePane::channel(channel),
+                other => match other.shown_channel() {
+                    Some(channel) => MurmurePane::Pins { channel },
+                    None => other,
+                },
+            }
+        })
+    };
+    view! {
+        <span class="murmure-pins-control">
+            <ambre_chrome::IconButton
+                icon=icondata::LuPin
+                label=Signal::derive(move || match count.get() {
+                    Some(count) => ambre_commands::trf!("Pinned messages, {}", count),
+                    None => ambre_commands::tr!("Pinned messages").to_owned(),
+                })
+                look=ambre_chrome::IconLook::Ghost
+                size=ambre_chrome::ControlSize::Large
+                class="murmure-pins-toggle"
+                pressed=Some(Signal::derive(move || ambre_chrome::Pressed::from_bool(open())))
+                on_press=Callback::new(toggle)
+            />
+            <Show when=move || count.get().is_some()>
+                <span class="murmure-pins-count" aria-hidden="true">{move || count.get()}</span>
+            </Show>
+        </span>
     }
 }
 

@@ -110,7 +110,9 @@ pub(crate) fn MurmureShell(
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
                 <Show
-                    when=move || matches!(pane.get(), MurmurePane::Members { .. })
+                    when=move || {
+                        matches!(pane.get(), MurmurePane::Members { .. } | MurmurePane::Pins { .. })
+                    }
                     // The thread is a canvas of its own, in the panel's cell
                     // (the Murmure message list spec). Its header sits over
                     // it, and the controls of its composer over its foot.
@@ -123,7 +125,12 @@ pub(crate) fn MurmureShell(
                         </div>
                     }
                 >
-                    <MemberList relay=relay send=send />
+                    <Show
+                        when=move || matches!(pane.get(), MurmurePane::Pins { .. })
+                        fallback=move || view! { <MemberList relay=relay send=send /> }
+                    >
+                        <PinList relay=relay send=send width=width />
+                    </Show>
                 </Show>
             </Panel>
         </AppShell>

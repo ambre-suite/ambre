@@ -55,6 +55,8 @@ pub mod notices;
 pub mod paint;
 /// The images a view decodes and plays.
 pub mod pictures;
+/// What the page knows of the pins of each channel.
+pub mod pins;
 /// The words a screen reader hears from the composer.
 pub(crate) mod read_aloud;
 /// The text a drag selects across messages.

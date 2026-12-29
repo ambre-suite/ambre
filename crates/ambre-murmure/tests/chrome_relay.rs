@@ -894,7 +894,8 @@ fn next_close(dialog: &web_sys::HtmlDialogElement) -> wasm_bindgen_futures::JsFu
 fn handler(relay: MurmureRelay) -> (MurmureHandler, RwSignal<Vec<LogicCommand>>) {
     let sent = RwSignal::new(Vec::new());
     let send = Callback::new(move |command| sent.update(|s| s.push(command)));
-    (MurmureHandler { relay, send }, sent)
+    let now = Callback::new(|()| Instant::<Authored>::new(7));
+    (MurmureHandler { relay, send, now }, sent)
 }
 
 /// The jump chords open the next or the previous channel with activity in
@@ -1032,7 +1033,8 @@ fn the_menu_of_a_message_runs_its_actions_on_it() {
             "Add reaction",
             "Mark unread",
             "Copy text",
-            "Copy link"
+            "Copy link",
+            "Pin to the channel"
         ]
     );
 
@@ -1140,6 +1142,68 @@ async fn a_press_on_mark_unread_sends_the_cursor_back() {
             command: MurmureCommand::MarkUnread { segment: s, message: m },
         }] if channel_id == direct && s == segment && m == message
     ));
+}
+
+/// `MURMURE-340`, `MURMURE-343`: a press on "Pin to the channel", in the menu
+/// of a message, asks for its pin. Once the channel lists it, the same menu
+/// offers its unpin alone. A reply is offered neither.
+#[wasm_bindgen_test]
+async fn a_press_in_the_menu_of_a_message_pins_and_unpins_it() {
+    use ambre_murmure::message::{Pin, PinShown, PinView};
+    let (_owner, relay, direct) = shown_direct();
+    let (segment, message) = (Id::<Segment>::mint(), Id::<Message>::mint());
+    let target = live_target(direct, MessageAt::Segment(segment), message);
+    let (pins, sent) = handler(relay);
+    relay.target.set(Some(target.clone()));
+    press_in_menu(relay, pins, "Pin to the channel").await;
+    let commands = sent.get_untracked();
+    assert!(
+        matches!(commands[..], [LogicCommand::Channel {
+            channel_id,
+            command: MurmureCommand::Pin { segment: s, message: m, now },
+        }] if channel_id == direct
+            && s == segment
+            && m == message
+            && now == Instant::<Authored>::new(7)),
+        "{commands:?}"
+    );
+
+    let pin = Pin {
+        segment,
+        message,
+        pinned_at: Instant::<Authored>::new(7),
+    };
+    relay.absorb(&Event::Channel {
+        channel_id: direct,
+        event: MurmureEvent::Pins {
+            pins: vec![PinView {
+                pin,
+                shown: PinShown::Loading,
+            }],
+        },
+    });
+    relay.target.set(Some(target));
+    assert!(!menu_labels(relay).contains(&"Pin to the channel".to_owned()));
+    let (unpins, sent) = handler(relay);
+    press_in_menu(relay, unpins, "Unpin").await;
+    let commands = sent.get_untracked();
+    assert!(
+        matches!(commands[..], [LogicCommand::Channel {
+            channel_id,
+            command: MurmureCommand::Unpin { message: m },
+        }] if channel_id == direct && m == message),
+        "{commands:?}"
+    );
+
+    let reply = live_target(direct, MessageAt::Thread(message), Id::<Message>::mint());
+    relay.target.set(Some(reply));
+    let labels = menu_labels(relay);
+    assert!(
+        !labels
+            .iter()
+            .any(|label| label.to_lowercase().contains("pin")),
+        "{labels:?}"
+    );
 }
 
 /// `MURMURE-349`, `MURMURE-350`: a press on "Copy link", in the menu of a

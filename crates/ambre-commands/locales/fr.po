@@ -9981,3 +9981,48 @@ msgstr "Rejoignez-le pour voir le message. Les membres du canal verront que vous
 
 msgid "Join and open the message"
 msgstr "Rejoindre et ouvrir le message"
+
+msgid "Pinned"
+msgstr "Épinglés"
+
+msgid "Close the pinned messages"
+msgstr "Fermer les messages épinglés"
+
+msgid "Nothing is pinned"
+msgstr "Rien n'est épinglé"
+
+msgid "Pin the messages people look for again: a decision, a date, a link."
+msgstr "Épinglez les messages que l'on recherche souvent : une décision, une date, un lien."
+
+msgid "Pinned messages"
+msgstr "Messages épinglés"
+
+msgid "Pinned messages, {}"
+msgstr "Messages épinglés, {}"
+
+msgid "Show in the channel"
+msgstr "Afficher dans le canal"
+
+msgid "Pin to the channel"
+msgstr "Épingler au canal"
+
+msgid "Show pins"
+msgstr "Voir les épinglés"
+
+msgid "This message could not be pinned."
+msgstr "Ce message n'a pas pu être épinglé."
+
+msgid "Pinned for everyone in {}."
+msgstr "Épinglé pour tout le monde dans {}."
+
+msgid "Pinned for everyone here."
+msgstr "Épinglé pour tout le monde ici."
+
+msgid "{count} messages are pinned in {name}. Unpin one first."
+msgstr "{count} messages sont épinglés dans {name}. Désépinglez-en un d'abord."
+
+msgid "{} messages are pinned here. Unpin one first."
+msgstr "{} messages sont épinglés ici. Désépinglez-en un d'abord."
+
+msgid "This message cannot be read for now."
+msgstr "Ce message ne peut pas être lu pour l'instant."

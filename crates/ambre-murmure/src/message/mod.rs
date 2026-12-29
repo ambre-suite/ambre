@@ -43,7 +43,8 @@ pub use content::{
     Picture, PictureFrame, ReplyEcho, StyleMark, TextStyle,
 };
 pub use event::{
-    MurmureConstruct, MurmureEvent, MurmureExport, MurmureImport, MurmureInterop, Unreadable,
+    MurmureConstruct, MurmureEvent, MurmureExport, MurmureImport, MurmureInterop, PinAnswer,
+    Unreadable,
 };
 pub use plane::{LogicCommand, Murmure, UiEvent};
 pub use space::{
@@ -52,6 +53,6 @@ pub use space::{
     PublicChannelDraft, SpaceCommand, SpaceEvent, is_keyword, name_in, same_name, shown_name_in,
 };
 pub use view::{
-    CallEnd, CallView, ChannelMatches, Deletion, MessageView, Notice, Pin, Pins, Reaction, Replies,
-    Revision, SearchMatch, Segments, ThreadHead,
+    CallEnd, CallView, ChannelMatches, Deletion, MessageView, Notice, Pin, PinShown, PinView, Pins,
+    Reaction, Replies, Revision, SearchMatch, Segments, ThreadHead,
 };

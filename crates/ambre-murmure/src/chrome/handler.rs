@@ -8,6 +8,7 @@ use crate::ui::commands::{
     KEYS, MARK_ALL_READ, MessageAction, NEXT_ACTIVITY, PALETTE, PREVIOUS_ACTIVITY, Picking, SEARCH,
     SHOW_SPACE,
 };
+use ambre_bus::{Authored, Instant};
 use ambre_chrome::{CommandHandler, KeyRoute, PaletteKey, ShellAction};
 use ambre_core::StepDirection;
 use ambre_core::index::Pos;
@@ -22,6 +23,8 @@ use std::convert::Infallible;
 pub struct MurmureHandler {
     pub relay: MurmureRelay,
     pub send: Callback<LogicCommand>,
+    /// The clock that stamps a pin.
+    pub now: Callback<(), Instant<Authored>>,
 }
 
 impl MurmureHandler {
@@ -83,6 +86,10 @@ impl CommandHandler for MurmureHandler {
         let shown = self.relay.pane.get_untracked().shown_channel();
         if let Some(verb) = crate::ui::commands::call_verb(id, shown) {
             return vec![ShellAction::Call(verb)];
+        }
+        if let Some(command) = self.relay.act_on_pin(id, self.now.run(())) {
+            self.send.run(command);
+            return Vec::new();
         }
         // An action of a message acts on the target of the menu. With none,
         // as from the palette, it does nothing (`MURMURE-419`).

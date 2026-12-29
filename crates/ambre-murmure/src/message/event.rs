@@ -1,7 +1,7 @@
 //! The event the engine answers a channel command with, and the interop
 //! vocabulary of Murmure.
 
-use super::{HeldSend, MessageView, Picture};
+use super::{HeldSend, MessageView, Picture, PinView};
 use ambre_core::ContentHash;
 use ambre_core::id::{Document, Id, Message, Segment, User};
 use ambre_core::{Authored, Instant};
@@ -135,6 +135,14 @@ pub enum MurmureEvent {
         from: Instant<Authored>,
         to: Option<Instant<Authored>>,
     },
+    /// The pins of the channel, newest first (`MURMURE-339`). The channel says
+    /// so when it opens with a pin, and each time they change.
+    Pins { pins: Vec<PinView> },
+    /// What came of a pin the user asked for (`MURMURE-340`).
+    PinAnswered {
+        message: Id<Message>,
+        answer: PinAnswer,
+    },
     /// The image `media_ref`, decoded for its preview, answering a
     /// `ShowPicture`. `None` when it could not be fetched or decoded: the
     /// view keeps its chip alone.
@@ -176,6 +184,17 @@ impl ambre_commands::interop::ConstructWords for MurmureConstruct {
     fn words(self) -> ambre_commands::TitleWords {
         match self {}
     }
+}
+
+/// What came of a pin the user asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PinAnswer {
+    /// Every member of the channel sees it in the list.
+    Pinned,
+    /// The channel holds as many pins as it can (`MURMURE-341`).
+    Full,
+    /// The message shows no more, or the channel refused the write.
+    Refused,
 }
 
 /// Why a segment cannot be read. The engine names the cause, and the list

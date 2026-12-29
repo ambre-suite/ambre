@@ -42,9 +42,8 @@ impl ChannelState {
         order: Option<Order>,
         payload: LoroPayloadRef<'_>,
     ) -> Result<Vec<MurmureEvent>, MurmureError> {
-        // A document open to read the threads a removal names keeps its
-        // bytes until it is read (`SYNC-321`).
-        if self.sweep_arrival(document_id, || Arrival::Bytes(payload.to_payload())) {
+        // A document open for one read keeps its bytes until it is read.
+        if self.arrive_alone(document_id, || Arrival::Bytes(payload.to_payload())) {
             return Ok(Vec::new());
         }
         // An amendments document still arriving keeps its bytes too. It has
@@ -168,9 +167,9 @@ impl ChannelState {
         if !self.holds(document_id) {
             return Err(MurmureError::NotHeld(document_id));
         }
-        if self.is_swept(document_id) {
+        if self.is_read_alone(document_id) {
             let update = delta::read(payload)?;
-            self.sweep_arrival(document_id, || Arrival::Signed {
+            self.arrive_alone(document_id, || Arrival::Signed {
                 seq,
                 update,
                 signer,

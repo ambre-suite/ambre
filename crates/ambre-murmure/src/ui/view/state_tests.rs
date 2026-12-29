@@ -6802,6 +6802,7 @@ fn a_link_marks_its_message_and_reads_nothing_until_a_press() {
         LinkedRow {
             message: named,
             marking: Marking::Marked,
+            asked: ambre_bus::next_request(),
         },
     )));
     assert!(frame(&mut page.view));
@@ -6843,6 +6844,7 @@ fn a_link_waits_for_a_message_that_is_not_loaded() {
             LinkedRow {
                 message,
                 marking: Marking::Marked,
+                asked: ambre_bus::next_request(),
             },
         ))
     };

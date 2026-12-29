@@ -136,7 +136,9 @@ impl<D> Runtime<D> {
             MurmureCommand::DeclineCall { call, .. } => {
                 channel.call_segment(*call).map(|segment| segment.document_id())
             }
-            MurmureCommand::Name { .. } => Some(channel.meta_id().document_id()),
+            MurmureCommand::Name { .. }
+            | MurmureCommand::Pin { .. }
+            | MurmureCommand::Unpin { .. } => Some(channel.meta_id().document_id()),
             // A reply changes in its thread, which the channel holds once
             // its root is on screen (the Murmure threads spec).
             MurmureCommand::React {
@@ -244,6 +246,7 @@ impl<D> Runtime<D> {
             MurmureCommand::LoadOlder { .. }
             | MurmureCommand::SeekRoot { .. }
             | MurmureCommand::SeekMessage { .. }
+            | MurmureCommand::ListPins
             | MurmureCommand::MarkRead
             | MurmureCommand::MarkUnread { .. }
             | MurmureCommand::MarkThreadRead { .. }
@@ -347,7 +350,7 @@ impl<D> Runtime<D> {
                 // Nothing to ask for when the segment is the oldest, or the
                 // one before it is loaded or on its way.
                 if let Some(older) = channel.request_older(segment) {
-                    self.ask(open_in_channel(meta_id, older.document_id()));
+                    self.open_shown(channel_id, older.document_id());
                 }
             }
             MurmureCommand::SeekRoot { thread } => {
@@ -362,6 +365,13 @@ impl<D> Runtime<D> {
                 channel.seek_message(segment, message);
                 self.advance_seek(channel_id);
             }
+            MurmureCommand::Pin {
+                segment,
+                message,
+                now,
+            } => self.pin_message(channel_id, segment, message, now),
+            MurmureCommand::Unpin { message } => self.unpin_message(channel_id, message),
+            MurmureCommand::ListPins => self.list_pins(channel_id),
             // A channel's files live under its meta, which outlives every
             // segment (the Murmure attachments spec). The answer reaches the
             // view under the request it named.
@@ -406,7 +416,7 @@ impl<D> Runtime<D> {
                 // serves a missing key and damaged bytes alike (the Murmure
                 // engine spec).
                 if let Some(segment) = channel.retry(segment) {
-                    self.ask(open_in_channel(meta_id, segment.document_id()));
+                    self.open_shown(channel_id, segment.document_id());
                 } else if channel.lacks_closing(segment) {
                     // The closing segment has no place to load into: the
                     // channel opens anew, from its local copies.

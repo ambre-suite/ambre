@@ -276,6 +276,13 @@ impl MurmureRelay {
                 }
                 Vec::new()
             }
+            UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::Pins { pins },
+            } => {
+                self.pins.update(|p| p.set(*channel_id, pins.clone()));
+                Vec::new()
+            }
             // The message of the link this page followed (`MURMURE-351`).
             UiEvent::Channel {
                 channel_id,
@@ -458,6 +465,7 @@ impl MurmureRelay {
             .update(|m| m.retain(|c, _| !channels.contains(c)));
         self.watching
             .update(|w| w.retain(|c, _| !channels.contains(c)));
+        self.pins.update(|p| p.forget(channels));
         let shown = self.pane.get_untracked().shown_channel();
         if shown.is_some_and(|c| channels.contains(&c)) {
             self.pane.set(MurmurePane::ChannelList);

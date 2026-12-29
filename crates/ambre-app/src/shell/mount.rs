@@ -316,6 +316,9 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             AppHandler::Murmure(ambre_murmure::chrome::MurmureHandler {
                 relay: murmure_relay,
                 send: commands::murmure_send(to_logic.clone()),
+                now: Callback::new(|()| {
+                    ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64)
+                }),
             })
         } else {
             AppHandler::Trame(trame_chrome::TrameHandler {

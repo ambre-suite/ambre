@@ -64,7 +64,7 @@ impl<D> Runtime<D> {
     /// reactions and messages specs). A change that wrote nothing sends
     /// nothing.
     pub(super) fn send_change(
-        &self,
+        &mut self,
         channel_id: Id<Channel>,
         reacted: Result<Option<Sent>, MurmureError>,
     ) {
@@ -79,6 +79,8 @@ impl<D> Runtime<D> {
                     channel_id,
                     event: sent.event,
                 });
+                // An edit or a delete may change what a pin shows.
+                self.tell_pins(channel_id);
             }
             Ok(None) => {}
             Err(error) => {

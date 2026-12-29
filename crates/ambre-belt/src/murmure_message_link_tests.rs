@@ -4,19 +4,22 @@
 use super::private_channel::{create_private, tap};
 use super::*;
 
-/// Copies the link of the message that holds `text`, from the menu its row
-/// opens under the keyboard, and answers what the clipboard then holds.
-async fn copy_link(page: &Page, text: &str) -> String {
+/// Presses the row `label` in the menu of the newest message, which holds
+/// `text`. The keyboard opens the menu, and the mouse presses its row.
+pub(super) async fn menu_row(page: &Page, text: &str, label: &str) {
     read_latest(page, CHANNEL, text).await;
     open_menu(page).await;
+    let label = Value::String(label.to_owned());
     let at = page
         .browser
         .wait_for(
-            "the row that copies the link",
-            "const b = [...document.querySelectorAll('.ambre-ctx-item')] \
-               .find(e => e.textContent.includes('Copy link')); if (!b) return false; \
-             const r = b.getBoundingClientRect(); \
-             return [r.x + r.width / 2, r.y + r.height / 2];",
+            &format!("the row {label} of the menu"),
+            &format!(
+                "const b = [...document.querySelectorAll('.ambre-ctx-item')] \
+                   .find(e => e.textContent.includes({label})); if (!b) return false; \
+                 const r = b.getBoundingClientRect(); \
+                 return [r.x + r.width / 2, r.y + r.height / 2];"
+            ),
             STEP,
         )
         .await;
@@ -25,6 +28,12 @@ async fn copy_link(page: &Page, text: &str) -> String {
         at[1].as_f64().expect("an ordinate"),
     );
     page.browser.perform(json!([drag(at, at, 0)])).await;
+}
+
+/// Copies the link of the message that holds `text`, from its menu, and
+/// answers what the clipboard then holds.
+async fn copy_link(page: &Page, text: &str) -> String {
+    menu_row(page, text, "Copy link").await;
     page.browser
         .wait_for(
             "the copy said",

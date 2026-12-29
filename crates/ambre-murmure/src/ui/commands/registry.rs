@@ -46,6 +46,10 @@ pub const MARK_UNREAD: StaticKey<Commands> =
 pub const COPY_TEXT: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.message.copy_text");
 /// Put the link of the message on the clipboard (`MURMURE-349`).
 pub const COPY_LINK: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.message.copy_link");
+/// Pin the message for every member of the channel (`MURMURE-340`).
+pub const PIN_MESSAGE: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.message.pin");
+/// Take the pin of the message away (`MURMURE-343`).
+pub const UNPIN_MESSAGE: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.message.unpin");
 /// Load a message of the member into the composer, to send it edited
 /// (`MURMURE-203`).
 pub const EDIT: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.message.edit");
@@ -119,6 +123,8 @@ const REACT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Add reac
 const COPY_TEXT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Copy text");
 
 const COPY_LINK_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Copy link");
+const PIN_MESSAGE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Pin to the channel");
+const UNPIN_MESSAGE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Unpin");
 
 const EDIT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Edit message");
 
@@ -161,8 +167,10 @@ pub const UNTAGGED: &[StaticKey<Commands>] = &[
     EDIT,
     JOIN_CALL,
     MARK_UNREAD,
+    PIN_MESSAGE,
     REACT,
     REPLY,
+    UNPIN_MESSAGE,
     NEXT_ACTIVITY,
     PREVIOUS_ACTIVITY,
     SEARCH,
@@ -302,6 +310,26 @@ pub const COMMANDS: &[Command] = &[
     Command {
         id: COPY_LINK,
         title: COPY_LINK_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: MESSAGE,
+        home: Home::ContextMenu,
+        description: None,
+    },
+    Command {
+        id: PIN_MESSAGE,
+        title: PIN_MESSAGE_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: MESSAGE,
+        home: Home::ContextMenu,
+        description: None,
+    },
+    Command {
+        id: UNPIN_MESSAGE,
+        title: UNPIN_MESSAGE_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],

@@ -699,7 +699,8 @@ pub fn main() {
         toile_panels: toile_relay,
     };
     // The Murmure chrome, fed from each event, and its presence refresh.
-    let murmure_mirror = murmure_mirror::MurmureMirror::new(murmure_relay, shell_outbox.clone());
+    let murmure_mirror =
+        murmure_mirror::MurmureMirror::new(murmure_relay, shell_outbox.clone(), toasts);
     // The avatar pictures each event asks for or drops (`PROFILE-003`).
     let mut avatar_painter = avatars::AvatarPainter::new(
         avatar_book,

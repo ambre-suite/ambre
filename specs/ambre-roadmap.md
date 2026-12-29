@@ -193,7 +193,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` Pinned messages | MVP | messages pinned to a channel for every member, in the `pinned` map of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |
 | `[ ]` A user names and leaves a direct message | MVP | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
 | `[ ]` A channel has a topic and a category | MVP | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
 | `[ ]` Do not disturb | MVP | a member silences the notifications for a time or by a daily schedule, on every device, and the others see it. The relay learns no more than it must to hold a push back. Done when a row binding each reads `verified` |
@@ -493,7 +492,7 @@ row reads `V1`.
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` A composed name that follows its members | V1 | the members a direct message shows are read with the listing: one who leaves, or changes their display name, shows as before until the next listing. A long list is drawn whole, where it should name a few and count the rest |
-| `[ ]` Pin, bookmark and copy link | V1 | a member keeps no message for later. A bookmark is personal, sits in the user settings, and lists under the Bookmarks shortcut. The menu of a message offers it beside the pin and the link, which the `Pinned messages` Story (`ambre-roadmap.md`) adds beside the link |
+| `[ ]` Pin, bookmark and copy link | V1 | a member keeps no message for later. A bookmark is personal, sits in the user settings, and lists under the Bookmarks shortcut. The menu of a message offers it beside the pin and the link, both built |
 | `[ ]` A copied quote that pastes back with its mentions | V1 | a copy from the list writes the `text/plain` mirror alone. The private type of `ambre-spec-clipboard.md` would carry the mentions and the message of each part, which a paste in the composer turns back into a quote. Nothing reads that type in Murmure yet |
 | `[ ]` Retrying a closing segment in place | V1 | a retry of the closing segment the channel opened without closes and reopens the whole channel, so its watchers and its typing go and come back. Loading it into the open channel needs the engine to adopt a closing segment after the open |
 | `[ ]` The caret after an undo | V1 | an undo or a redo in the composer puts the caret at the end of the draft, since the history keeps text alone. Each step would keep its caret, as Prose does |

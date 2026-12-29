@@ -317,6 +317,7 @@ impl<D> Runtime<D> {
             }
             self.emit_count(channel_id);
         }
+        self.tell_pins(channel_id);
         self.follow_close(channel_id);
         true
     }
@@ -445,6 +446,7 @@ impl<D> Runtime<D> {
             for cue in cues {
                 self.emit(UiEvent::CallCue { channel_id, cue });
             }
+            self.tell_pins(channel_id);
             self.follow_close(channel_id);
         }
         true

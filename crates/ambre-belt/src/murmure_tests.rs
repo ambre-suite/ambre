@@ -25,6 +25,10 @@ mod pasted_files;
 #[path = "murmure_message_link_tests.rs"]
 mod message_link;
 
+/// The pinned messages, from the menu that pins to who reads the list.
+#[path = "murmure_pins_tests.rs"]
+mod pins;
+
 /// A private channel, from its dialog to the member invited.
 #[path = "murmure_private_channel_tests.rs"]
 mod private_channel;

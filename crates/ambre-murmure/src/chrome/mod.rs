@@ -21,6 +21,8 @@ mod message_link;
 mod new_channel;
 /// The panels that float over the canvas.
 mod panels;
+/// The pinned messages of the channel shown, and the notices of a pin.
+mod pins;
 /// The mute, the hide and the show of the channel shown.
 mod quiet;
 /// The view state of the page, fed by the events of the Logic thread.
@@ -48,6 +50,7 @@ pub use member_list::MemberList;
 pub use message_link::LinkPage;
 pub use new_channel::{ChannelReady, NewChannelDialog};
 pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts};
+pub use pins::{PinList, notify_pin};
 pub use quiet::ChannelQuiet;
 pub use relay::{
     MurmureRelay, Notice, PageVisibility, SearchBox, SearchGroup, UnprovenThreads, coverage,

@@ -6,8 +6,10 @@ use crate::chrome::channel_list::GroupWords;
 use crate::message::LogicCommand;
 use crate::message::{MessageAt, MurmureCommand};
 use crate::ui::commands::{
-    AskedAll, COMMANDS, MessageAction, PendingEdit, message_action, message_actions,
+    AskedAll, COMMANDS, COPY_LINK, MessageAction, PIN_MESSAGE, PendingEdit, UNPIN_MESSAGE,
+    message_action, message_actions,
 };
+use crate::ui::pins::Pinning;
 use ambre_bus::{Authored, Instant, RestCommand};
 use ambre_chrome::{MenuEntry, PaletteEntry, PaletteKey};
 use ambre_core::Validated;
@@ -19,15 +21,24 @@ impl MurmureRelay {
     /// The menu of the target: one entry per action it offers, each a
     /// command of the table (`MURMURE-419`). Empty with no target.
     pub fn menu_entries(&self) -> Signal<Vec<MenuEntry>> {
-        let (target, me) = (self.target, self.me);
+        let relay = *self;
         Signal::derive(move || {
-            let me = me.get();
-            target.with(|target| {
+            let me = relay.me.get();
+            relay.target.with(|target| {
                 let Some(target) = target else {
                     return Vec::new();
                 };
-                message_actions(target, me)
-                    .into_iter()
+                let mut ids = message_actions(target, me);
+                let pin = match relay.pinning(target) {
+                    Pinning::Closed => None,
+                    Pinning::Pin => Some(PIN_MESSAGE),
+                    Pinning::Unpin => Some(UNPIN_MESSAGE),
+                };
+                if let Some(pin) = pin {
+                    let after = ids.iter().position(|id| *id == COPY_LINK);
+                    ids.insert(after.map_or(ids.len(), |link| link + 1), pin);
+                }
+                ids.into_iter()
                     .filter_map(|id| ambre_commands::find(COMMANDS, id))
                     .map(|command| MenuEntry::command(command, &ambre_chrome::language()))
                     .collect()
@@ -42,6 +53,35 @@ impl MurmureRelay {
         let action = message_action(id, &target, self.me.get_untracked())?;
         self.target.set(None);
         Some(action)
+    }
+
+    /// The pin or the unpin `id` asks of the target, stamped `now`, and the
+    /// menu closed. `None` with no target, or for one that takes neither.
+    pub(in crate::chrome) fn act_on_pin(
+        &self,
+        id: StaticKey<Commands>,
+        now: Instant<Authored>,
+    ) -> Option<LogicCommand> {
+        let target = self.target.get_untracked()?;
+        let MessageAt::Segment(segment) = target.at else {
+            return None;
+        };
+        let command = match (id, untrack(|| self.pinning(&target))) {
+            (PIN_MESSAGE, Pinning::Pin) => MurmureCommand::Pin {
+                segment,
+                message: target.message,
+                now,
+            },
+            (UNPIN_MESSAGE, Pinning::Unpin) => MurmureCommand::Unpin {
+                message: target.message,
+            },
+            _ => return None,
+        };
+        self.target.set(None);
+        Some(LogicCommand::Channel {
+            channel_id: target.channel,
+            command,
+        })
     }
 
     /// The command of the deletion the member confirmed, stamped `now`, and

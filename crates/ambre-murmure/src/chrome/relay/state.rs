@@ -165,6 +165,8 @@ pub struct MurmureRelay {
     /// What the user asked to leave or to delete, until the shell takes it
     /// (`SYNC-418`).
     pub parting: RwSignal<Option<crate::ui::channel_menu::Parting>>,
+    /// The pins of each channel (`MURMURE-339`).
+    pub(in crate::chrome) pins: RwSignal<crate::ui::pins::PinBoard>,
     /// The menu of a channel, `None` while none is open (`MURMURE-979`).
     pub(in crate::chrome) channel_menu: RwSignal<Option<crate::chrome::ChannelMenuAt>>,
     /// The channel whose hide waits for its confirmation (`MURMURE-282`).
@@ -238,6 +240,7 @@ impl MurmureRelay {
             space_screen: RwSignal::new(ambre_chrome::Openness::Closed),
             people: RwSignal::new(None),
             parting: RwSignal::new(None),
+            pins: RwSignal::new(crate::ui::pins::PinBoard::default()),
             channel_menu: RwSignal::new(None),
             hiding: RwSignal::new(None),
             gone: RwSignal::new(None),

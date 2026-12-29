@@ -9,7 +9,6 @@ use ambre_bus::OpenFailure;
 use ambre_bus::{ChannelDocument, ChannelDocumentKind};
 use ambre_bus::{Role, SyncCommand};
 use ambre_core::id::{Channel, Document, Id, Meta, Space};
-use std::collections::HashSet;
 
 impl<D> Runtime<D> {
     /// Ask the relay for the documents of a channel (the Murmure engine spec).
@@ -258,6 +257,10 @@ impl<D> Runtime<D> {
                 self.swept_ready(channel_id, document_id);
                 return true;
             }
+            if channel.is_pin_read(document_id) {
+                self.pin_read_ready(channel_id, document_id);
+                return true;
+            }
             // A probe is read for the segment its header names, then
             // closed: nothing holds it.
             if channel.is_probe(document_id) {
@@ -295,6 +298,7 @@ impl<D> Runtime<D> {
                         }
                         self.show_thread(channel_id, document_id);
                         self.emit_count(channel_id);
+                        self.tell_pins(channel_id);
                         // An amendments document or a thread takes the
                         // changes that waited on it, and a loaded segment
                         // may have some.
@@ -438,6 +442,7 @@ impl<D> Runtime<D> {
                 self.open_amendments(channel_id);
                 self.open_threads(channel_id);
                 self.emit_count(channel_id);
+                self.tell_pins(channel_id);
                 if empty {
                     self.open_before(channel_id, oldest);
                 }
@@ -459,9 +464,8 @@ impl<D> Runtime<D> {
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;
         };
-        let meta = channel.meta_id();
         if let Some(older) = channel.request_older(segment) {
-            self.ask(open_in_channel(meta, older.document_id()));
+            self.open_shown(channel_id, older.document_id());
         }
     }
 
@@ -469,10 +473,10 @@ impl<D> Runtime<D> {
     /// or tells the view what it found (the Murmure threads spec, and the
     /// Murmure message links spec).
     pub(super) fn advance_seek(&mut self, channel_id: Id<Channel>) {
-        let Some((meta, step)) = self
+        let Some(step) = self
             .channels
             .get_mut(&channel_id)
-            .and_then(|channel| Some((channel.meta_id(), channel.seek_step()?)))
+            .and_then(ChannelState::seek_step)
         else {
             return;
         };
@@ -490,7 +494,7 @@ impl<D> Runtime<D> {
                 },
             }),
             SeekStep::Load(segment) => {
-                self.ask(open_in_channel(meta, segment.document_id()));
+                self.open_shown(channel_id, segment.document_id());
             }
             SeekStep::Wait => {}
             SeekStep::Lost { thread } => {
@@ -539,6 +543,11 @@ impl<D> Runtime<D> {
                 tracing::warn!("Logic: {document_id} failed to open for a removal: {cause:?}");
                 channel.end_sweep();
                 self.sweep_failed(channel_id);
+                return true;
+            }
+            if channel.is_pin_read(document_id) {
+                tracing::warn!("Logic: {document_id} failed to open for a pin: {cause:?}");
+                self.pin_read_failed(channel_id, document_id);
                 return true;
             }
             // A missing key earns a band in the list. A transient failure
@@ -625,7 +634,7 @@ impl<D> Runtime<D> {
 
     /// The channel that holds `document_id`, whether it is open, opening or
     /// closed.
-    fn channel_anywhere(&self, document_id: Id<Document>) -> Option<Id<Channel>> {
+    pub(super) fn channel_anywhere(&self, document_id: Id<Document>) -> Option<Id<Channel>> {
         self.channels
             .iter()
             .find(|(_, c)| c.holds(document_id))
@@ -643,48 +652,6 @@ impl<D> Runtime<D> {
                     .find(|(_, c)| c.documents.contains(&document_id))
                     .map(|(id, _)| *id)
             })
-    }
-
-    /// A revoke capped a writer below a delta `document_id` applied, so the
-    /// state of its channel holds a write the log refuses (`SYNC-300`). A
-    /// merge cannot take that write out. The whole channel ends, and each
-    /// local copy of its documents leaves the store. The channel opens again
-    /// from the relay, which replays each document under the cap. Returns
-    /// `false` when no channel holds the document.
-    pub fn channel_reread(&mut self, document_id: Id<Document>) -> bool {
-        let Some(channel_id) = self.channel_anywhere(document_id) else {
-            return false;
-        };
-        let copies = self.documents_anywhere(channel_id);
-        self.end_channel(channel_id);
-        for document_id in copies {
-            self.store(document_id, StoreWrite::Erase);
-        }
-        self.open_channel(channel_id);
-        true
-    }
-
-    /// Every document of `channel_id` this thread knows, whether the channel
-    /// is open, opening or closed.
-    fn documents_anywhere(&self, channel_id: Id<Channel>) -> HashSet<Id<Document>> {
-        let open = self
-            .channels
-            .get(&channel_id)
-            .map(ChannelState::document_ids);
-        let opening = self
-            .opening
-            .get(&channel_id)
-            .and_then(Option::as_ref)
-            .map(OpeningChannel::document_ids);
-        let closed = self
-            .closed_channels
-            .get(&channel_id)
-            .map(|closed| closed.documents.clone());
-        [open, opening, closed]
-            .into_iter()
-            .flatten()
-            .flatten()
-            .collect()
     }
 
     /// The channel whose `meta` is `document_id`, whether it is open,
