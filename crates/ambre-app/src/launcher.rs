@@ -380,6 +380,8 @@ pub fn main() {
     // and gates both the render view (below) and the app-specific chrome (Find
     // panel, keymap). Toile binds its own, smaller chord set.
     let booted = route::booted_kind(&boot_route);
+    // The page before this one may have created the document (`CHROME-750`).
+    creating::arrive(boot_route.doc().map(|(_, id)| id));
     let boot_is_murmure = booted == ambre_bus::DocType::Murmure;
     // The status bar slot the Prose view fills with its five figures.
     let prose_figures = RwSignal::new(None::<ambre_prose::ui::state::StatusFigures>);

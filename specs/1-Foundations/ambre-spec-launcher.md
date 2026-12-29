@@ -154,6 +154,8 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-675` | `FRAME` | Until the loading screen leaves, a press, a key or a text MUST NOT reach a document that existed before the open. | this spec section 2, the loading screen | `ambre_app::input_gate::tests::an_open_document_drops_what_is_typed_under_its_loading_screen`; `ambre_app::host::frame::tests::a_page_that_opens_hands_no_input_to_its_view` -- wasm tier; `ambre_belt::opening::tests::a_slow_open_of_a_page_loses_no_letter_and_writes_none`; `ambre_belt::opening::tests::a_slow_open_of_a_sheet_loses_no_letter_and_writes_none` -- the open is held slow, and the document reads as before | none | verified |
 | `CHROME-676` | `POST` | Letters typed while a document just created here opens in place MUST land at its start, in order. | this spec section 2, the loading screen; `CHROME-675` | `ambre_app::input_gate::tests::a_new_document_keeps_its_first_letters_in_order`; `ambre_belt::opening::tests::a_new_document_keeps_the_letters_typed_while_it_opens` -- the open is held until the last letter | none | verified |
 | `CHROME-677` | `FAIL` | Given a new document that fails to open, or that the user leaves before it opens, the letters typed for it MUST be dropped, and a notice MUST say so. | this spec section 2, the loading screen; `CHROME-104` | `ambre_app::input_gate::tests::a_failed_open_tells_of_the_letters_it_drops`; `ambre_app::host::frame::tests::a_page_that_opens_hands_no_input_to_its_view` -- wasm tier, the notice | none | verified |
+| `CHROME-750` | `POST` | Letters typed on the page the browser loads for a document just created here MUST land at its start, in order. | this spec section 2, the loading screen; `CHROME-676`; `CHROME-083` | `ambre_app::creating::tests::the_page_loaded_for_a_new_document_keeps_its_first_letters` -- a reload, and the page of another document, drop them; `ambre_app::creating::tests::a_page_that_leaves_for_an_existing_document_records_nothing`; `ambre_belt::opening::tests::a_new_document_of_another_kind_keeps_the_letters_typed_while_it_opens` -- browser tier, a page created from the home, its open held until the last letter | none | verified |
+| `CHROME-751` | `FAIL` | Given letters typed on a page that leaves for a new document of another kind, they MUST NOT reach any storage, and the next page MUST say that they are lost. | this spec section 2, the loading screen; `CHROME-677` | `ambre_app::creating::tests::a_letter_typed_on_the_page_that_leaves_is_told_lost` -- the record names the document alone; `ambre_belt::opening::tests::a_new_document_of_another_kind_keeps_the_letters_typed_while_it_opens` -- browser tier, a letter typed as the page goes; `ambre_app::input_gate::tests::a_gate_holds_letters_alone` | none | verified |
 | `CHROME-655` | `POST` | A removal of this user from the open document MUST be said on its page at once. | this spec section 2; `ambre-spec-residency.md`, `RESID-050` | `ambre_app::switchboard::tests::a_member_removed_from_the_open_document_is_told` -- the removal raises an error notice and reads the list again, and a document the page does not show reads the list alone | none | verified |
 | `CHROME-127` | `FAIL` | Given an open that failed on a key no member signed, the notice MUST name a security fault, as an error, never as the warning of a failed open. | this spec section 2; `CHROME-104`; `ambre-spec-membership.md`, `SYNC-212` | `ambre_app::switchboard::tests::a_key_no_member_signed_is_shown_as_a_security_fault` -- the failed open raises an error that names a security fault, and a key not received keeps the plain warning | none | verified |
 | `CHROME-486` | `FAIL` | Given an open that failed on a document this device listed with an expiry time now past, the notice MUST name the expiry and its date, never the warning of a failed open. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-379`, `SRV-381`; `CHROME-104` | `ambre_app::shell::app_root::tests::the_header_and_a_failed_open_name_the_expiry` -- wasm tier, a failed open of a document listed with a past expiry shows the card that names the expiry and its date in place of the warning; `ambre_app::switchboard::tests::an_open_of_an_erased_document_is_a_failed_open` -- the word of an erased document reaches the notice as a failed open | none | verified |
@@ -295,7 +297,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 195 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 197 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -693,9 +695,14 @@ start (`CHROME-676`).
 A board gives a letter no place, so it keeps none. If the open fails, a notice
 says the letters are gone (`CHROME-677`).
 
-**Known limit.** A creation of another kind loads the page again (`CHROME-083`). The letters typed
-between the press and the start of the new page are lost, with no notice. They cannot cross the load
-in the session storage, which would hold them in clear text.
+**A creation of another kind** loads the page again (`CHROME-083`). It is the common case, since the
+home shows the view of a sheet. The page that leaves records the document it created in the session
+storage. The next one reads the record once, and holds the letters from its first text field on
+(`CHROME-750`). The letters typed on the page that leaves cannot cross the load. The record would hold
+them in clear text, so it says that some are lost, and the next page tells the user (`CHROME-751`).
+
+**Known limit.** What is typed between the two pages reaches no text field, and no notice tells it.
+That lasts until the wasm of the new page runs.
 
 **An open that fails.** The loading screen comes down, and a notice says the document could not
 open (`CHROME-104`). One cause changes the notice: a key no member signed. The relay chose that key,
