@@ -6,8 +6,8 @@ use ambre_core::{Becomes, Payload};
 use crate::model::{ImageBytes, NoteKind, WordDocument};
 use crate::opc::{self, PackageBytes, PackageWriter, PartBytes, PartName, RelKind, RelTarget};
 use crate::write::context::Context;
+use crate::write::sections;
 use crate::write::styles::{numbering, styles};
-use crate::write::values::section;
 use crate::xml::XmlWriter;
 use crate::{DocxError, rel};
 
@@ -53,10 +53,10 @@ const TYPE_COMMENTS: &str =
 const TYPE_COMMENTS_EXTENDED: &str =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml";
 
-const TYPE_HEADER: &str =
+pub(super) const TYPE_HEADER: &str =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml";
 
-const TYPE_FOOTER: &str =
+pub(super) const TYPE_FOOTER: &str =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml";
 
 const TYPE_CORE: &str = "application/vnd.openxmlformats-package.core-properties+xml";
@@ -97,6 +97,7 @@ pub fn write(document: &WordDocument) -> Result<Payload<PackageBytes>, DocxError
         images: 0,
         paragraphs: 0,
         lists,
+        closing: None,
         taken: crate::write::styles::taken_ids(&document),
     };
     context.relate_part(
@@ -112,14 +113,7 @@ pub fn write(document: &WordDocument) -> Result<Payload<PackageBytes>, DocxError
         settings(&document),
     );
 
-    let header = document
-        .header
-        .as_ref()
-        .map(|blocks| context.band(rel::HEADER, "header1.xml", TYPE_HEADER, blocks));
-    let footer = document
-        .footer
-        .as_ref()
-        .map(|blocks| context.band(rel::FOOTER, "footer1.xml", TYPE_FOOTER, blocks));
+    let settings_of_sections = sections::settings(&mut context, &document);
     if !document.footnotes.is_empty() {
         let bytes = context.notes(NoteKind::Footnote, &document.footnotes);
         context.relate_part(rel::FOOTNOTES, "word/footnotes.xml", TYPE_FOOTNOTES, bytes);
@@ -142,25 +136,7 @@ pub fn write(document: &WordDocument) -> Result<Payload<PackageBytes>, DocxError
     let mut xml = XmlWriter::new();
     xml.open("w:document", &namespaces());
     xml.open("w:body", &[]);
-    context.blocks(&mut xml, &document.body);
-    // Each band stands close enough to the edge to stay inside its margin,
-    // so the margin read back is the one written (`ambre-spec-prose-import-export.md section 3`).
-    let heights = (
-        document
-            .header
-            .as_deref()
-            .map(|blocks| crate::bands::band_height(&document, blocks)),
-        document
-            .footer
-            .as_deref()
-            .map(|blocks| crate::bands::band_height(&document, blocks)),
-    );
-    section(
-        &mut xml,
-        document.page.as_ref(),
-        (header.as_ref(), footer.as_ref()),
-        heights,
-    );
+    sections::body(&mut context, &mut xml, &document, settings_of_sections);
     xml.close("w:body");
     xml.close("w:document");
     let body = xml.finish();

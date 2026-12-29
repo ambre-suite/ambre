@@ -3,6 +3,6 @@
 
 pub use ambre_docx::model::{
     Alignment, ContextualSpacing, KeepLines, KeepNext, LineSpacing, ListKind, Margins,
-    NumberFormat, Orientation, PageSetup, ParagraphFormat, RunFormat, VerticalPosition,
-    WidowControl, WordStyle, WordStyleKind,
+    NumberFormat, Orientation, PageNumbering, PageSetup, PageStart, ParagraphFormat, RunFormat,
+    VerticalPosition, WidowControl, WordStyle, WordStyleKind,
 };

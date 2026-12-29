@@ -4242,6 +4242,10 @@ msgstr "Format"
 msgid "Format cells if"
 msgstr "Mettre en forme si"
 
+#: crates/ambre-prose/src/message/interop.rs
+msgid "format of a section"
+msgstr "format d'une section"
+
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_format_source.rs
 msgid "Format source"
 msgstr "Source du format"
@@ -7865,6 +7869,10 @@ msgstr "section"
 #: crates/ambre-prose/src/ui/a11y.rs
 msgid "Section break"
 msgstr "Saut de section"
+
+#: crates/ambre-prose/src/message/interop.rs
+msgid "section break"
+msgstr "saut de section"
 
 #: crates/ambre-prose/src/ui/object.rs
 msgid "Section break selected"

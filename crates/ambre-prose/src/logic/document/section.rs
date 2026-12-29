@@ -239,8 +239,23 @@ pub(crate) fn open_section(
     write_page(&attrs, page)
 }
 
+/// The block and the register of the band `key` of a break, `None` when the
+/// break names no block for it.
+#[must_use]
+pub(crate) fn band_slot(
+    attrs: &Fields<AttrKey>,
+    key: AttrKey,
+) -> Option<(TreeID, Fields<BandKey>)> {
+    let register = Fields::<BandKey>::new(map_read(attrs, key)?);
+    let block = read_string(&register, BandKey::Block)?;
+    Some((TreeID::try_from(&*block).ok()?, register))
+}
+
 /// Write the whole page of a part, each setting under its key.
-fn write_page(attrs: &Fields<AttrKey>, page: PageFormat) -> Result<(), WriteError> {
+///
+/// # Errors
+/// The refusal of the engine.
+pub(crate) fn write_page(attrs: &Fields<AttrKey>, page: PageFormat) -> Result<(), WriteError> {
     attrs.insert(AttrKey::Sheet, sheet_value(page.width, page.height))?;
     for (margin, to) in [
         (PageMargin::Top, page.margin_top),

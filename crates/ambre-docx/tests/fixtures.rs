@@ -1583,3 +1583,101 @@ fn a_picture_in_an_alternate_content_is_read() {
         decoded.report
     );
 }
+
+/// `PROSE-IO-219`: Prose starts each section on a new page. A section Word
+/// starts on the same page joins the one before. One it starts on an odd page
+/// starts on the next. Each is reported. A change of sheet starts a new page
+/// whatever the file says, as Word lays it out.
+#[test]
+fn a_section_of_another_start_is_named() {
+    let settings = |kind: &str, sheet: &str| {
+        format!("<w:sectPr><w:type w:val=\"{kind}\"/><w:pgSz {sheet}/></w:sectPr>")
+    };
+    let (upright, side) = (
+        "w:w=\"11906\" w:h=\"16838\"",
+        "w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"",
+    );
+    let read_with = |kind: &str, sheet: &str| {
+        let body = format!(
+            "<w:p><w:pPr>{}</w:pPr><w:r><w:t>one</w:t></w:r></w:p>\
+             <w:p><w:r><w:t>two</w:t></w:r></w:p>{}",
+            settings("nextPage", upright),
+            settings(kind, sheet)
+        );
+        let decoded = read(&package_with(&body, |_| {})).expect("reads");
+        let named = decoded
+            .report
+            .count(WordConstruct::Section, Outcome::Approximated)
+            .get();
+        (
+            decoded.document.sections.len(),
+            decoded.document.body.len(),
+            named,
+        )
+    };
+    assert_eq!(read_with("nextPage", side), (1, 1, 0));
+    assert_eq!(read_with("continuous", upright), (0, 2, 1));
+    assert_eq!(read_with("continuous", side), (1, 1, 0));
+    assert_eq!(read_with("oddPage", upright), (1, 1, 1));
+}
+
+/// `PROSE-IO-215`: a section that names no header draws the one of the
+/// section before. A small file cannot ask for a large header in each section.
+/// Past a bound, a section keeps the one before, and the report names it.
+#[test]
+fn the_bands_a_file_repeats_are_bounded() {
+    let read_with = |sections: usize, bytes: usize| {
+        let ends = |at: usize| match at % 3 {
+            2 => "<w:sectPr/>".to_owned(),
+            at => format!(
+                "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId{}\"/></w:sectPr>",
+                at + 1
+            ),
+        };
+        let mut body: String = (0..sections)
+            .map(|at| format!("<w:p><w:pPr>{}</w:pPr></w:p>", ends(at)))
+            .collect();
+        body.push_str("<w:p/><w:sectPr/>");
+        let bytes = package_with(&body, |writer| {
+            for band in ["one", "two"] {
+                let name = part(&format!("word/{band}.xml"));
+                writer.relate(
+                    &part("word/document.xml"),
+                    rel::HEADER,
+                    RelTarget::Part(name.clone()),
+                );
+                let text = band.repeat(bytes);
+                let xml = format!(
+                    "<w:hdr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">\
+                     <w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:hdr>"
+                );
+                writer.part(name, None, Payload::new(xml.into_bytes()));
+            }
+        });
+        read(&bytes).expect("reads")
+    };
+    let small = read_with(3, 1);
+    let shown: Vec<_> = small
+        .document
+        .sections
+        .iter()
+        .map(|section| section.header.is_some())
+        .collect();
+    assert_eq!(shown, [true, false, false], "{:?}", small.document);
+    assert!(small.report.is_lossless(), "{:?}", small.report);
+
+    let large = read_with(300, 100_000);
+    let copies = large
+        .document
+        .sections
+        .iter()
+        .filter(|section| section.header.is_some())
+        .count();
+    assert!(copies < 20, "{copies} copies of the header");
+    assert!(
+        !large
+            .report
+            .count(WordConstruct::Section, Outcome::Approximated)
+            .is_zero()
+    );
+}

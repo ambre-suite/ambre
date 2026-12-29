@@ -12,6 +12,8 @@ mod context;
 mod inlines;
 /// The package and its fixed parts.
 mod package;
+/// The sections of the body and their settings.
+mod sections;
 /// The list each numbered style names.
 mod style_lists;
 /// The styles and the numbering.

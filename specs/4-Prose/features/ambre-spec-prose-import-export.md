@@ -48,6 +48,12 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-210` | `IO` | A Word or an OpenDocument export MUST set each list item where the page sets it: one step per level under the bullet of the level, or at the indents the item or its style names. | this spec section 3; `PROSE-FEAT-375`; `PROSE-FEAT-379` | `ambre_odt::styles::each_level_of_a_list_is_written_with_its_step_and_its_bullet` -- in the two formats, and both readers take the step off again; `ambre_prose::logic::interop::apply::style_files_tests::an_item_placed_by_its_indents_leaves_where_the_page_sets_it` | none | verified |
 | `PROSE-IO-211` | `IO` | A to-do item MUST leave under a bullet that is its box, and a bullet that is a box MUST land as a to-do item. | this spec section 3; `PROSE-IO-006` | `ambre_prose_form::word_write::tests::a_box_travels_as_the_bullet_of_its_item` -- open and ticked, nested under a number | none | verified |
 | `PROSE-IO-212` | `IO` | A numbered item MUST leave in a list that counts it as the page numbers it. | this spec section 3; `PROSE-FEAT-374` | `ambre_prose_form::word_write::tests::a_number_leaves_in_the_list_that_counts_it` -- past a child of another kind, after a bullet that cuts the run, and under a second parent | none | verified |
+| `PROSE-IO-214` | `IO` | A Markdown or an HTML export MUST name each section whose format the file cannot hold. | this spec section 3; `PROSE-IO-018` | `ambre_prose::logic::interop::apply::section_files_tests::a_file_without_pages_names_the_sections_it_loses` | none | verified |
+| `PROSE-IO-215` | `IO` | Each section MUST go into a Word file and come back with its page, its orientation, its margins, its header, its footer and its page numbers. | this spec section 3, the sections; `PROSE-FEAT-545`; `PROSE-FEAT-547`; `PROSE-FEAT-548` | `ambre_prose::logic::interop::apply::section_files_tests::the_sections_of_a_document_go_through_a_file`; `ambre_docx::roundtrip::a_written_document_reads_back_whole` -- a proptest over the sections; `ambre_docx::fixtures::the_bands_a_file_repeats_are_bounded` | none | verified |
+| `PROSE-IO-216` | `IO` | Each section MUST go into an OpenDocument text and come back with the same. | this spec section 3, the sections; `PROSE-IO-215` | `ambre_prose::logic::interop::apply::section_files_tests::the_sections_of_a_document_go_through_a_file`; `ambre_odt::fixtures::the_sections_libreoffice_writes_read_from_each_format` -- LibreOffice wrote both files; `ambre_odt::fixtures::every_kind_of_section_survives_a_round_trip`; `ambre_odt::fixtures::a_master_page_starts_a_section_from_the_body_alone` | none | verified |
+| `PROSE-IO-217` | `IO` | An empty paragraph that an export adds to hold a section MUST NOT come back as text. | this spec section 3, the sections; `PROSE-FEAT-549` | `ambre_odt::fixtures::every_kind_of_section_survives_a_round_trip`; `ambre_docx::roundtrip::a_written_document_reads_back_whole` -- a section of no text and one that ends on a table | none | verified |
+| `PROSE-IO-218` | `IO` | A file with sections, brought into a document that holds text, MUST leave the page, the header and the footer of each section of that document. | this spec section 3, the sections; `PROSE-IO-165` | `ambre_prose::logic::interop::apply::section_files_tests::a_file_with_sections_keeps_those_of_the_document_it_joins` | none | verified |
+| `PROSE-IO-219` | `IO` | An import MUST name each section the file starts on the same page, or on an odd or an even one. | this spec section 3, the sections; `ambre-spec-prose-sections.md section 6` | `ambre_docx::fixtures::a_section_of_another_start_is_named` | none | verified |
 | `PROSE-IO-161` | `OBS` | A run that turns off the bold, the italic, the underline or the strike-through of its style MUST keep it off through a Word or OpenDocument import and export. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::interop::apply::tests::word::a_run_that_turns_off_the_bold_of_its_style_is_set_regular`; `::a_text_that_turns_off_its_style_goes_through_a_file` -- the four, in both formats | none | verified |
 | `PROSE-IO-162` | `OBS` | A Word heading MUST land with the alignment, the indents, the spacing and the line spacing it sets of its own, as a paragraph does, and a Word export MUST write them back. An own indent of zero that replaces no indent of its style sets nothing. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::word::a_word_heading_keeps_its_own_alignment_and_indent` | none | verified |
 | `PROSE-IO-163` | `OBS` | A Word picture alone in its paragraph MUST land with the room its line sets above it, as Word for Windows draws it: what the line spacing adds to a single line of the paragraph's text, or the floor of an at-least line over the picture's height, plus the paragraph's own space before, kept to the twip. A Word export MUST write that room back as the space before the picture's paragraph, and space that paragraph single when the document spaces its lines otherwise. | this spec section 3 | `ambre_prose_form::word_read::tests::a_picture_line_takes_what_the_spacing_adds_to_a_line_of_text`; `ambre_prose::logic::office_fixture_tests::every_text_fixture_lands_the_same_document_after_an_export_and_an_import` | none | verified |
@@ -250,7 +256,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 159 `verified`. The native file, the Markdown pair, the Word pair and the HTML
+* **Verification.** 165 `verified`. The native file, the Markdown pair, the Word pair and the HTML
   pair are built, and each runs in slices. The browser tier holds the download and the open from the
   home screen.
 
@@ -892,6 +898,31 @@ lands at the time the user chose the file, and the form marks its date as unknow
 reported, and its text kept (`PROSE-IO-080`, `PROSE-IO-082`). A footnote lands as a note of the
 document, its call a carrier after the text it ends (`PROSE-IO-169`).
 
+**The sections.** The form holds a section break between two blocks of the body, with the page, the
+bands and the numbers of the section it opens. Each format says it in its own way:
+
+| Of a section | Word | OpenDocument |
+|---|---|---|
+| its place | `w:sectPr` in its last paragraph, and at the end of the body for the last one | the master page its first paragraph or its first table names |
+| its page | `w:pgSz`, `w:pgMar` | the page layout of that master page |
+| the bands of the section before | no reference | the same bands, written again |
+| no band, after one that had some | a header of no text | a master page without the band |
+| its first page number | `w:pgNumType` | `style:page-number` |
+
+A section that ends on a table has no last paragraph in Word, and one of no text has no first block
+in OpenDocument. The writer adds an empty paragraph one point high there, and the reader leaves it
+out (`PROSE-IO-217`). OpenDocument cannot say that two sections share their bands. So a section whose
+own bands show the same as those before reads back as one that repeats them.
+
+What a file holds past the form is reported approximated (`PROSE-IO-219`). A section on the same page
+joins the one before it. One on an odd or an even page starts on the next page. A number that is not
+in digits becomes one, and a first page that is not page 1 becomes it. Word starts a new page where
+the sheet changes, whatever the file says, and so does the import. The bands a small file repeats are
+bounded: past the bound, a section draws those before it.
+
+Brought into a document that holds text, a file brings its later sections whole. Its first section
+takes the page of the place it lands in, as a file without sections does (`PROSE-IO-218`).
+
 **Dates.** Word writes `w:date` as the wall time of the author's clock, with a `Z` that does not
 mean UTC. A recent Word writes the true instant beside it, in `w16du:dateUtc`. The reader takes
 that instant when the part gives one.
@@ -952,6 +983,7 @@ The export writes the model `word_write` builds, so a link it keeps is one the W
 | `fo:break-before`, `fo:break-after` | a page or a column break |
 | `draw:frame` holding `draw:image` | a picture in the line; any other anchor is approximated as one |
 | the first master page | the page, the default header and the default footer |
+| a later `style:master-page-name` of the body | a section, on the page and with the bands of that master page |
 | `dc:title` of `meta.xml` | the title |
 
 What the reader does with a construct the model has no form for, in the Word reader's words:
@@ -959,7 +991,7 @@ What the reader does with a construct the model has no form for, in the Word rea
 | Construct | Outcome |
 |---|---|
 | a field, an index or a table of contents | approximated: the result it last showed |
-| a section | approximated: its content, in the flow |
+| a `text:section` | approximated: its content, in the flow |
 | a picture anchored to the page, the paragraph or a character | approximated: a picture in the line |
 | a numbering format outside the five of the model | approximated: decimal |
 | a deletion of several paragraphs | approximated: their text in the paragraph of the mark |
@@ -1010,6 +1042,7 @@ editor reads (`PROSE-IO-061`):
 | a code block | a fence carrying the language |
 | a picture | nothing, reported: the file could name no address |
 | a page break | a rule, and a warning: the format has no page (`PROSE-IO-018`) |
+| a section break | the same rule, and a warning that names the format of the section (`PROSE-IO-214`) |
 | a table of contents | a comment marker, which no reader renders |
 | a footnote | a reference and a definition |
 
@@ -1034,6 +1067,7 @@ destination, its paragraph or its block (`PROSE-IO-068`).
 | a code block | `pre` and `code`, carrying the language as a class |
 | a picture | `figure` holding `img`, its bytes inline as a `data:` address (`PROSE-IO-109`), and its caption as `figcaption` |
 | a page break, a rule | a rule carrying a page-break class, `hr` |
+| a section break | the rule of a page break, and a warning (`PROSE-IO-214`) |
 | a table of contents | a labelled `nav` holding an ordered list of the headings, approximated |
 | a footnote | a raised anchor to an entry of a closing list |
 

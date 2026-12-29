@@ -16,7 +16,7 @@ use ambre_prose_form::IrBlock;
 const ALICE: Id<User> = Id::from_bytes([1; 16]);
 
 /// The two formats a style crosses, each beside the format of its import.
-fn formats() -> [(ExportFormat, ImportFormat); 2] {
+pub(super) fn formats() -> [(ExportFormat, ImportFormat); 2] {
     let options = WordExport {
         review: ReviewExport::Omitted,
         zone: TimeZone::UTC,
@@ -31,7 +31,7 @@ fn formats() -> [(ExportFormat, ImportFormat); 2] {
 }
 
 /// The bytes of the file `format` writes of `state`.
-fn export(state: &mut ProseState, format: ExportFormat) -> Vec<u8> {
+pub(super) fn export(state: &mut ProseState, format: ExportFormat) -> Vec<u8> {
     let outcome =
         state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Export(format)));
     match outcome.display.into_iter().next() {
@@ -43,7 +43,7 @@ fn export(state: &mut ProseState, format: ExportFormat) -> Vec<u8> {
 }
 
 /// A fresh document that imported `bytes` as `format`.
-fn imported(bytes: Vec<u8>, format: ImportFormat) -> ProseState {
+pub(super) fn imported(bytes: Vec<u8>, format: ImportFormat) -> ProseState {
     let mut state = ProseState::new().expect("a document is built");
     state.set_user_id(ALICE);
     import_into(&mut state, bytes, format);
@@ -51,7 +51,7 @@ fn imported(bytes: Vec<u8>, format: ImportFormat) -> ProseState {
 }
 
 /// Import `bytes` as `format` into `state`.
-fn import_into(state: &mut ProseState, bytes: Vec<u8>, format: ImportFormat) {
+pub(super) fn import_into(state: &mut ProseState, bytes: Vec<u8>, format: ImportFormat) {
     let outcome = state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Import(
         ProseImport {
             format,

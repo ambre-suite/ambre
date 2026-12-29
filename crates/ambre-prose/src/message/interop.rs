@@ -212,6 +212,7 @@ const fn feature_words(c: UnsupportedFeature) -> ambre_commands::TitleWords {
         UnsupportedFeature::FontFamily => {
             ambre_commands::words!("font family not shipped")
         }
+        UnsupportedFeature::Section => ambre_commands::words!("format of a section"),
     }
 }
 /// The words of an element a reader does not recognise.
@@ -252,6 +253,7 @@ const fn block_words(c: LiftedBlock) -> ambre_commands::TitleWords {
         LiftedBlock::CodeBlock => ambre_commands::words!("code block"),
         LiftedBlock::Image => ambre_commands::words!("image"),
         LiftedBlock::PageBreak => ambre_commands::words!("page break"),
+        LiftedBlock::SectionBreak => ambre_commands::words!("section break"),
         LiftedBlock::Rule => ambre_commands::words!("rule"),
         LiftedBlock::TableOfContents => {
             ambre_commands::words!("table of contents")
@@ -435,6 +437,7 @@ pub enum LiftedBlock {
     CodeBlock,
     Image,
     PageBreak,
+    SectionBreak,
     Rule,
     TableOfContents,
 }
@@ -451,6 +454,7 @@ impl LiftedBlock {
             Self::CodeBlock => "code block",
             Self::Image => "image",
             Self::PageBreak => "page break",
+            Self::SectionBreak => "section break",
             Self::Rule => "rule",
             Self::TableOfContents => "table of contents",
         }

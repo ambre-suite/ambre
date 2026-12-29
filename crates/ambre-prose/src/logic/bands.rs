@@ -409,8 +409,22 @@ impl ProseState {
             .ok_or(refused(document::RefusalCause::BandBlockUnnamed))?;
         self.band_block(first)
             .ok_or(refused(document::RefusalCause::BandBlockUnnamed))?;
+        let register = self
+            .register(regular)
+            .ok_or(refused(document::RefusalCause::BandSettingRefused))?;
+        self.write_band_line(&block, &register, band)
+    }
+
+    /// Write `band` as the text of `block`, and show it in `register`.
+    pub(in crate::logic) fn write_band_line(
+        &self,
+        block: &TreeID,
+        register: &document::Fields<document::BandKey>,
+        band: &ambre_prose_form::IrBand,
+    ) -> Result<(), document::WriteError> {
+        let refused = |cause| document::WriteError::Refused(cause);
         let body = self
-            .body_of(&block)
+            .body_of(block)
             .ok_or(refused(document::RefusalCause::BandBlockUnnamed))?;
         if body.len_unicode() > 0 {
             body.delete(0, body.len_unicode())?;
@@ -430,9 +444,6 @@ impl ProseState {
                 }
             }
         }
-        let register = self
-            .register(regular)
-            .ok_or(refused(document::RefusalCause::BandSettingRefused))?;
         register.insert(document::BandKey::Enabled, true)?;
         let align = match band.align {
             Some(ambre_prose_form::style_model::Alignment::Center) => Align::Center,

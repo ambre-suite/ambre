@@ -9,7 +9,7 @@ use ambre_opc::MAX_TREE_NODES;
 use ambre_opc::tree::TreeNodes;
 
 use crate::OdtError;
-use crate::read::state::{Family, Reader, Scope};
+use crate::read::state::{Family, Reader};
 use crate::xml::{Element, Ns};
 
 /// The most grid columns or rows one repeat attribute adds. A hostile file
@@ -130,14 +130,8 @@ pub fn read_parts(
     if let Some(changes) = text.child(Ns::Text, "tracked-changes") {
         reader.read_changes(changes);
     }
-    reader.column = parts.styles.and_then(crate::read::frames::text_width);
-    let mut document = WordDocument {
-        body: reader.blocks(text, &mut Scope::default(), pictures)?,
-        ..WordDocument::default()
-    };
-    if let Some(styles) = parts.styles {
-        reader.master_page(styles, &mut document, pictures)?;
-    }
+    let mut document = WordDocument::default();
+    reader.sections(parts.styles, text, &mut document, pictures)?;
     document.title = parts
         .meta
         .and_then(|meta| meta.child(Ns::Office, "meta"))

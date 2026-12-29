@@ -24,6 +24,7 @@ use ambre_docx::model::{
     RevisionKind, Run, RunFormat, Table, TableCell, TableRow, VerticalPosition, WordDate, WordId,
 };
 
+use crate::word_section::{band, heights, parted, with_bands, word_section};
 use crate::zone::Zone;
 use crate::{
     Banding, FormReport, InlineCode, IrBlock, IrChange, IrImage, IrImageAlign, IrImageWrap,
@@ -89,26 +90,20 @@ pub fn write(ir: &ProseIr, zone: &Zone) -> (WordDocument, FormReport) {
     // A band whose line the form carries leaves as itself (`PROSE-IO-165`).
     document.header = ir.meta.header.as_ref().map(band);
     document.footer = ir.meta.footer.as_ref().map(band);
-    // A Prose band stands inside the margins and a Word band in them: the
-    // margin takes the height of the line back (`PROSE-IO-166`).
-    let heights = (
-        ir.meta.header.as_ref().map(|band| band.height),
-        ir.meta.footer.as_ref().map(|band| band.height),
-    );
-    if let Some(page) = &mut document.page {
-        if let Some(height) = heights.0 {
-            page.margins.top = PrintLength::new(page.margins.top.get() + height.get());
-        }
-        if let Some(height) = heights.1 {
-            page.margins.bottom = PrintLength::new(page.margins.bottom.get() + height.get());
-        }
-    }
+    // A margin of Word holds its band (`PROSE-IO-166`).
+    let mut drawn = heights(ir.meta.header.as_ref(), ir.meta.footer.as_ref());
+    document.page = document.page.map(|page| with_bands(page, drawn));
     if ir.meta.bands == Banding::Banded && ir.meta.header.is_none() && ir.meta.footer.is_none() {
         writer
             .warnings
             .unsupported(UnsupportedFeature::HeaderAndFooter);
     }
-    document.body = writer.blocks(&ir.blocks);
+    let (first, later) = parted(&ir.blocks);
+    document.body = writer.blocks(first);
+    document.sections = later
+        .into_iter()
+        .map(|(section, blocks)| word_section(section, &mut drawn, writer.blocks(blocks)))
+        .collect();
     document.footnotes = ir
         .footnotes
         .iter()
@@ -452,6 +447,9 @@ impl Writer<'_> {
                 inlines: vec![Inline::Break(BreakKind::Page)],
                 ..Paragraph::default()
             })),
+            // [`write`] parts the root there, and a section opens nowhere
+            // else.
+            IrBlock::SectionBreak(_) => {}
             IrBlock::HRule => self
                 .warnings
                 .unsupported(UnsupportedFeature::HorizontalRule),
@@ -628,27 +626,6 @@ fn author_name(name: Option<&ambre_core::Validated<ambre_core::DisplayName>>) ->
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "word_write_tests.rs"]
 mod tests;
-
-/// The Word paragraph of the line of a band (`PROSE-IO-165`).
-fn band(band: &crate::IrBand) -> Vec<Block> {
-    let inlines = band
-        .parts
-        .iter()
-        .map(|part| match part {
-            crate::IrBandPart::Text(text) => Inline::Run(Run::plain(text.clone())),
-            crate::IrBandPart::Field(kind) => Inline::Field(ambre_docx::model::Field {
-                kind: *kind,
-                format: RunFormat::default(),
-                shown: String::new(),
-            }),
-        })
-        .collect();
-    vec![Block::Paragraph(Paragraph {
-        align: band.align,
-        inlines,
-        ..Paragraph::default()
-    })]
-}
 
 /// The picture `image` as a frame at the top of the paragraph `next`, whose
 /// text runs beside it (`PROSE-IO-203`).

@@ -113,6 +113,7 @@ impl Reader {
                         .attr(Ns::Style, "list-style-name")
                         .filter(|name| !name.is_empty())
                         .map(str::to_owned),
+                    opening: crate::read::masters::Opening::read(style),
                     break_before: pick("break-before").and_then(break_kind),
                     break_after: pick("break-after").and_then(break_kind),
                     run: style
