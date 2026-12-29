@@ -126,12 +126,15 @@ impl MurmureRelay {
 
     /// The shown channel, when the user may invite into it: a private
     /// channel or a direct message of theirs. A space member joins a public
-    /// channel by themselves.
+    /// channel by themselves. Nobody joins a direct message the others left.
     pub fn invite_target(&self) -> Signal<Option<Id<Channel>>> {
-        let (sidebar, pane) = (self.sidebar, self.pane);
+        let (sidebar, pane, shut) = (self.sidebar, self.pane, self.shown_shut());
         Signal::derive(move || {
             let channel = pane.get().shown_channel()?;
             let place = sidebar.with(|s| s.place_of(channel))?;
+            if shut.get() {
+                return None;
+            }
             (!matches!(place, ChannelPlace::Public(_))).then_some(channel)
         })
     }
