@@ -8230,7 +8230,8 @@ button.ambre-code-name:focus-visible {
 
 /* Content a11y live region (ambre-canvas TextInput): visually hidden but
    exposed to assistive tech, announcing the focused cell as it changes. */
-.ambre-a11y-live {
+.ambre-a11y-live,
+.ambre-toast-spoken {
     position: absolute;
     width: 1px;
     height: 1px;

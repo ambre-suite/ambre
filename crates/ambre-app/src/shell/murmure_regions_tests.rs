@@ -4914,11 +4914,11 @@ async fn a_control_beside_the_unread_count_marks_everything_read() {
             ambre_murmure::chrome::notify_read(toasts, &ev);
             frame.absorb(ev).await;
             leptos::task::tick().await;
-            let shown = host.query_selector_all(".ambre-toast-message").unwrap();
+            let shown = host.query_selector_all(".ambre-toast-spoken").unwrap();
             assert_eq!(shown.length(), said);
         }
         assert_eq!(
-            host.query_selector(".ambre-toast-message")
+            host.query_selector(".ambre-toast-spoken")
                 .unwrap()
                 .and_then(|m| m.text_content())
                 .as_deref(),
@@ -6792,7 +6792,7 @@ async fn a_public_channel_gets_its_topic_and_a_new_category_from_its_menu() {
         frame.absorb(ev.clone()).await;
         ambre_murmure::chrome::notify_placed(toasts, frame.relay, &ev);
         leptos::task::tick().await;
-        let shown = host.query_selector_all(".ambre-toast-message").unwrap();
+        let shown = host.query_selector_all(".ambre-toast-spoken").unwrap();
         assert_eq!(shown.length(), said);
         if let Some(shown) = shown.item(0) {
             let words = shown.text_content().unwrap_or_default();
