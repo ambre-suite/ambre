@@ -5011,6 +5011,73 @@ async fn submit_form(frame: &Frame, class: &str, text: &str) {
     frame.click(&format!(".{class} button[type=submit]")).await;
 }
 
+/// Presses Enter in the field `selector`, after it takes `text`, with no paint between the two.
+fn type_then_enter(frame: &Frame, selector: &str, text: &str) {
+    let field: web_sys::HtmlInputElement = frame
+        .query(selector)
+        .expect("the field")
+        .dyn_into()
+        .unwrap();
+    field.set_value(text);
+    field
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Enter");
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
+    field.dispatch_event(&ev.unwrap()).unwrap();
+}
+
+/// `MURMURE-987`: an Enter that follows the last letter at once sends the form.
+/// The page has not drawn its button yet, and the browser sends no form whose
+/// button is off. A blank name still creates nothing.
+#[wasm_bindgen_test]
+async fn an_enter_right_after_the_name_creates_the_channel() {
+    let frame = empty_space(1025, ambre_bus::Role::Viewer).await;
+    frame
+        .click(".murmure-section[data-group=\"private\"] .murmure-section-add")
+        .await;
+    frame.sent.set(Vec::new());
+    type_then_enter(&frame, ".murmure-new-channel-field", " ");
+    assert!(frame.sent.get_untracked().is_empty(), "a blank name");
+    type_then_enter(&frame, ".murmure-new-channel-field", "budget");
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [LogicCommand::Space {
+                command: SpaceCommand::CreatePrivateChannel { draft, .. },
+                ..
+            }] if draft.name.as_str() == "budget"
+        ),
+        "{sent:?}"
+    );
+}
+
+/// `MURMURE-987`: an Enter right after the name creates the space, and one
+/// right after a link reads the link. A blank name creates nothing.
+#[wasm_bindgen_test]
+async fn an_enter_right_after_the_text_obeys_in_the_space_screen() {
+    let frame = Acme::new().frame().await;
+    frame.relay.open_space_screen();
+    leptos::task::tick().await;
+    frame.sent.set(Vec::new());
+    type_then_enter(&frame, ".murmure-new-space-field", " ");
+    assert!(frame.sent.get_untracked().is_empty(), "a blank name");
+    type_then_enter(&frame, ".murmure-join-space-field", "a link cut short");
+    leptos::task::tick().await;
+    assert_eq!(
+        attribute(&frame, ".murmure-sj-link", "data-refused").as_deref(),
+        Some("true"),
+        "the link was read"
+    );
+    type_then_enter(&frame, ".murmure-new-space-field", "Climbing Club");
+    let sent = frame.sent.get_untracked();
+    assert_eq!(sent.len(), 1, "{sent:?}");
+}
+
 /// `MURMURE-847`: the head of each public group offers its owner and its editors a `+` that shows
 /// on hover. A press opens the form that creates a public channel in that space, and the foot of
 /// the sidebar holds no control of the space. A viewer is offered no `+`, and no group but a

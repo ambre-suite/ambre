@@ -183,4 +183,4 @@ pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, CountedTitleOf, untipped_icons};
 pub use toast::{RaisedToast, ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};
-pub use typed_key::typed_key;
+pub use typed_key::{enter_submits, typed_key};

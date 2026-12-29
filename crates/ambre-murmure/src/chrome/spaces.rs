@@ -535,6 +535,7 @@ pub fn SpaceScreen(
                                     placeholder=ambre_commands::tr!("A team or a project")
                                     prop:value=move || draft.with(|d| d.name.clone())
                                     on:input=move |ev| draft.update(|d| d.name = event_target_value(&ev))
+                                    on:keydown=move |ev| ambre_chrome::enter_submits(&ev)
                                 />
                             </label>
                             <label class="murmure-field murmure-sj-initials">
@@ -583,6 +584,7 @@ pub fn SpaceScreen(
                         placeholder=ambre_commands::tr!("Paste the link the owner sent you")
                         prop:value=move || draft.with(|d| d.link.clone())
                         on:input=move |ev| draft.update(|d| d.set_link(event_target_value(&ev)))
+                        on:keydown=move |ev| ambre_chrome::enter_submits(&ev)
                     />
                 </label>
                 <button

@@ -108,6 +108,7 @@ pub fn NewChannelDialog(
                         placeholder=ambre_commands::tr!("new-channel")
                         prop:value=move || state.with(|s| s.name().to_owned())
                         on:input=move |ev| { relay.tell_new_channel(Msg::NameTyped(event_target_value(&ev))); }
+                        on:keydown=move |ev| ambre_chrome::enter_submits(&ev)
                     />
                 </label>
                 <Show when=move || state.with(State::is_refused)>
