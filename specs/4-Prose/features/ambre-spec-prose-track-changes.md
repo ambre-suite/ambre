@@ -279,3 +279,6 @@ popover sends.
   the text does not carry today.
 * **Nothing rules on who may accept.** Any collaborator may accept or reject any suggestion,
   including their own, and no rule says whether that is intended.
+* **A Backspace then a Delete, both pressed before any answer, mark two letters.** The same keys
+  pressed slowly mark one. The second key leaves the view before the answer to the first one says
+  where the caret stands. `PROSE-UI-730` holds for a run of either key.
