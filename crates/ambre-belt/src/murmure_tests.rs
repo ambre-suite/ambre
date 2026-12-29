@@ -425,10 +425,21 @@ async fn read_latest(page: &Page, selector: &str, text: &str) -> String {
     }
 }
 
-/// Fails with `what`, the rows the list of `page` holds in their order, and
-/// the console. It reads the rows for thirty seconds more, so the failure
-/// says whether a message comes late or never.
+/// Fails with `what`, the element that holds the keys, a picture, the rows the
+/// list of `page` holds in their order, and the console. It reads the rows for
+/// thirty seconds more, so the failure says whether a message comes late or
+/// never.
 async fn missed(page: &Page, what: &str) -> ! {
+    let focus = page
+        .browser
+        .script(
+            "const e = document.activeElement; \
+             return e ? `${e.tagName} ${e.className} ${e.id} ${e.value ?? ''}` : 'none';",
+            json!([]),
+        )
+        .await;
+    let shot = std::env::temp_dir().join("ambre-belt-missed.png");
+    let _ = std::fs::write(&shot, page.browser.screenshot().await);
     let mut seen = Vec::<(u64, String)>::new();
     let since = std::time::Instant::now();
     while since.elapsed() < std::time::Duration::from_secs(30) {
@@ -448,7 +459,7 @@ async fn missed(page: &Page, what: &str) -> ! {
         .collect::<Vec<_>>()
         .join("\n");
     let console = page.browser.console().await;
-    panic!("{what}\n{held}\nconsole {console:#?}");
+    panic!("{what}\nkeys on {focus}, picture {shot:?}\n{held}\nconsole {console:#?}");
 }
 
 /// Waits until the live region reads a message that holds `text`, and
