@@ -155,6 +155,13 @@ pub(super) fn kind_of(sheet: &StyleSheet, id: &StyleId) -> Option<StyleKind> {
         .map(|style| style.kind)
 }
 
+/// The key Ambre stores its own entry of a built-in under. A style of a file
+/// in the place of the same built-in has a lower id, so it wins
+/// (`PROSE-FEAT-361`).
+pub(super) fn override_key(built_in: BuiltInStyle) -> StyleId {
+    StyleId::new(format!("o:{}", built_in.name()))
+}
+
 /// The stored entry an edit of `style` writes into, and the built-in it must
 /// name when the edit mints it (`PROSE-STYLE-053`). A built-in with no live
 /// override writes into the key `o:` and its name. Two peers that edit it at
@@ -166,10 +173,7 @@ fn edit_target(
     if let Some(built_in) = BuiltInStyle::of(style) {
         return Ok(match sheet.override_entry(built_in) {
             Some((id, _)) => (id.clone(), None),
-            None => (
-                StyleId::new(format!("o:{}", built_in.name())),
-                Some(built_in),
-            ),
+            None => (override_key(built_in), Some(built_in)),
         });
     }
     match sheet.get(style) {

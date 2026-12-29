@@ -313,18 +313,25 @@ impl ProseState {
         Some(current)
     }
 
-    /// Mint one cell at the end of a row, holding one empty paragraph.
-    fn mint_cell(&self, row: &TreeID) -> Option<TreeID> {
+    /// Mint one cell at the end of a row, holding one empty paragraph with
+    /// `space` below it (`PROSE-UI-731`).
+    fn mint_cell(&self, row: &TreeID, space: Option<PrintLength<Pt>>) -> Option<TreeID> {
         let cell = document::create_block(&self.doc, Some(*row), BlockType::TableCell)?;
-        document::create_block(&self.doc, Some(cell), BlockType::Paragraph)?;
+        let text = document::create_block(&self.doc, Some(cell), BlockType::Paragraph)?;
+        super::spacing::write_tight(&self.doc, &text, space).ok()?;
         Some(cell)
     }
 
     /// Mint one row at the end of a table, holding `cols` cells.
-    fn mint_row(&self, table: &TreeID, cols: Len<Col>) -> Option<TreeID> {
+    fn mint_row(
+        &self,
+        table: &TreeID,
+        cols: Len<Col>,
+        space: Option<PrintLength<Pt>>,
+    ) -> Option<TreeID> {
         let row = document::create_block(&self.doc, Some(*table), BlockType::TableRow)?;
         for _ in 0..cols.get() {
-            self.mint_cell(&row)?;
+            self.mint_cell(&row, space)?;
         }
         Some(row)
     }
@@ -397,6 +404,17 @@ impl ProseState {
         rows: Len<Row>,
         cols: Len<Col>,
     ) -> Result<TreeID, ProseOutcome> {
+        self.mint_table_spaced(parent_id, after_id, (rows, cols), self.tight_space())
+    }
+
+    /// [`Self::mint_table`], each cell with `space` below its paragraph.
+    pub(super) fn mint_table_spaced(
+        &self,
+        parent_id: Option<TreeID>,
+        after_id: Option<TreeID>,
+        (rows, cols): (Len<Row>, Len<Col>),
+        space: Option<PrintLength<Pt>>,
+    ) -> Result<TreeID, ProseOutcome> {
         let table = self.mint_placed(parent_id, after_id, BlockType::Table)?;
         let Some(attrs) = self.table_attrs(&table) else {
             return Err(Self::err_write(WriteError::Refused(
@@ -419,7 +437,7 @@ impl ProseState {
             )));
         }
         for _ in 0..rows.get() {
-            if self.mint_row(&table, cols).is_none() {
+            if self.mint_row(&table, cols, space).is_none() {
                 return Err(Self::err_write(WriteError::Refused(
                     RefusalCause::TreeRefusedRow,
                 )));
@@ -444,7 +462,7 @@ impl ProseState {
             return Err(Self::err_no_block(&after));
         }
         let cols = Len::<Col>::of(document::col_widths(&tree, table).len());
-        let Some(row) = self.mint_row(table, cols) else {
+        let Some(row) = self.mint_row(table, cols, self.tight_space()) else {
             return Err(Self::err_write(WriteError::Refused(
                 RefusalCause::TreeRefusedRow,
             )));
@@ -529,8 +547,9 @@ impl ProseState {
         if at > widths.len() {
             return Err(ProseOutcome::refused(ProseRefusal::OutsideTheGrid));
         }
+        let space = self.tight_space();
         for row in &grid.rows {
-            let Some(cell) = self.mint_cell(row) else {
+            let Some(cell) = self.mint_cell(row, space) else {
                 return Err(Self::err_write(WriteError::Refused(
                     RefusalCause::TreeRefusedCell,
                 )));

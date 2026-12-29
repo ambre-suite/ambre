@@ -424,7 +424,8 @@ fn a_new_document_takes_the_serif_body_the_spacing_and_the_margins() {
     }
     let root = state.root_blocks()[0];
     let nine = Some(PrintLength::<Pt>::new(9.0));
-    assert_eq!(state.paragraph_style_of(&root).space_after, nine);
+    assert_eq!(state.body_space(), nine, "Body carries the space");
+    assert_eq!(state.paragraph_style_of(&root).space_after, None);
     state.handle_command(ProseCommand::InsertText {
         block_id: root,
         pos: Pos::<DocChar>::ZERO,
@@ -435,7 +436,7 @@ fn a_new_document_takes_the_serif_body_the_spacing_and_the_margins() {
         pos: Pos::<DocChar>::new(5),
     });
     let second = state.root_blocks()[1];
-    assert_eq!(state.paragraph_style_of(&second).space_after, nine);
+    assert_eq!(state.paragraph_style_of(&second).space_after, None);
     for _ in 0..4 {
         state.handle_command(ProseCommand::Undo);
     }
@@ -444,7 +445,7 @@ fn a_new_document_takes_the_serif_body_the_spacing_and_the_margins() {
         FontFamily::Other("Noto Serif".to_owned()),
         "an undo never retracts the opening of the document"
     );
-    assert_eq!(state.paragraph_style_of(&root).space_after, nine);
+    assert_eq!(state.body_space(), nine);
 }
 
 /// A new document indents no first line: the space after marks each

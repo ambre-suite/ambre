@@ -493,8 +493,12 @@ impl ProseState {
     }
 
     /// Write the body style of a new document on a new paragraph: the space
-    /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`).
+    /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`). A
+    /// document whose Body gives a space needs none on the paragraph.
     fn write_body_style(&self, target: &TreeID) -> Result<(), document::WriteError> {
+        if self.body_space().is_some() {
+            return Ok(());
+        }
         let tree = document::blocks(&self.doc);
         let Some(node) = document::node_of(&tree, target) else {
             return Err(document::WriteError::Refused(
@@ -503,7 +507,7 @@ impl ProseState {
         };
         node.insert(
             document::NodeKey::SpaceAfter,
-            f64::from(super::selection::NEW_SPACE_AFTER.get()),
+            f64::from(super::spacing::NEW_SPACE_AFTER.get()),
         )?;
         Ok(())
     }
