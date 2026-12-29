@@ -109,6 +109,14 @@ impl MarkedSpan {
     }
 }
 
+/// The marks of a paragraph style that a shaped text takes by span.
+const LINED: [MarkRoot; 4] = [
+    MarkRoot::Ink,
+    MarkRoot::Highlight,
+    MarkRoot::Underline,
+    MarkRoot::Strike,
+];
+
 /// The text of a block and the spans of it that carry a mark the shaper
 /// reads, in one walk over its runs.
 ///
@@ -117,22 +125,31 @@ impl MarkedSpan {
 /// dropped: the write path refused it already (`PROSE-FEAT-022`), so it came
 /// from a build that wrote it wrong.
 ///
+/// `paragraph` is the style of the block. Its colours and its lines go to every
+/// run that names none (`PROSE-FEAT-020`): a shaped text takes them by span
+/// alone. Its size, its font and its weight are defaults of the shape instead.
+///
 /// `shown` answers what a reference is drawn as, from the value its mark
 /// stores. A caller that draws nothing answers `None`.
 #[must_use]
 pub fn marked_text(
     text: &LoroText,
     sheet: &crate::logic::document::sheet::StyleSheet,
+    paragraph: Option<&crate::message::StyleId>,
     shown: &dyn Fn(&str) -> Option<ShownRef>,
 ) -> (String, Vec<MarkedSpan>) {
     let mut out = String::new();
     let mut spans = Vec::new();
+    let mut lined = paragraph
+        .map(|style| sheet.marks_of(style))
+        .unwrap_or_default();
+    lined.retain(|key, _| LINED.iter().any(|root| root.as_str() == key.as_str()));
     for delta in text.to_delta() {
         let TextDelta::Insert { insert, attributes } = delta else {
             continue;
         };
         // The marks of the character style of the run, under its own.
-        let styled = match attributes
+        let mut styled = match attributes
             .as_ref()
             .and_then(|marks| marks.get(MarkRoot::CharStyle.as_str()))
         {
@@ -141,6 +158,9 @@ pub fn marked_text(
             }
             _ => crate::logic::document::sheet::StyleMarks::new(),
         };
+        for (key, value) in &lined {
+            styled.entry(key.clone()).or_insert_with(|| value.clone());
+        }
         let own = |key: &str| {
             attributes
                 .as_ref()

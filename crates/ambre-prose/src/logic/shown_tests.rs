@@ -52,7 +52,7 @@ fn bold(state: &mut ProseState, (anchor, focus): (Spot, Spot), action: MarkActio
 fn drawn(state: &ProseState, block: BlockId) -> Vec<Option<Weight>> {
     let id = crate::logic::outcome::tree_id(block);
     let text = document::get_block_text(&state.doc, &id);
-    let (_, spans) = marked_text(&text, &state.sheet(), &|_| None);
+    let (_, spans) = marked_text(&text, &state.sheet(), None, &|_| None);
     spans.into_iter().map(|span| span.bold).collect()
 }
 
@@ -79,8 +79,8 @@ fn a_block_reads_the_look_its_style_gives() {
     assert_eq!((marks.bold, marks.italic), (TriState::Off, TriState::On));
 }
 
-/// `PROSE-UI-747`: a colour and an underline of a stored style read on the
-/// text of the paragraph that names it.
+/// `PROSE-UI-747`, `PROSE-FEAT-020`: a colour and an underline of a stored
+/// style read and draw on the text of the paragraph that names it.
 #[test]
 fn a_paragraph_reads_the_colour_and_the_line_of_its_style() {
     let (mut state, block) = titled(H1);
@@ -101,6 +101,25 @@ fn a_paragraph_reads_the_colour_and_the_line_of_its_style() {
     let ink = Some(ambre_core::Rgba::from_bits(0xc000_00ff));
     assert_eq!(marks.values.color, Reading::Uniform(ink));
     assert_eq!(marks.underline, TriState::On);
+    // The page draws both, and a colour of the text wins (`PROSE-FEAT-020`).
+    let blue = mark::validate_value(&MarkRoot::Ink.key(), Some("#0000ff")).expect("a colour");
+    let (anchor, focus) = spots(block, 0, 2);
+    state.handle_command(ProseCommand::MarkSelection {
+        anchor,
+        focus,
+        key: MarkRoot::Ink.key(),
+        value: Some(blue),
+    });
+    let id = crate::logic::outcome::tree_id(block);
+    let text = document::get_block_text(&state.doc, &id);
+    let (_, spans) = marked_text(&text, &state.sheet(), Some(&style), &|_| None);
+    let drawn: Vec<_> = spans
+        .iter()
+        .map(|span| (span.ink, span.underline))
+        .collect();
+    let line = ambre_core::Underline::Underlined;
+    let blue = Some(ambre_core::Rgba::from_bits(0x0000_ffff));
+    assert_eq!(drawn, [(blue, line), (ink, line)]);
 }
 
 /// `PROSE-FEAT-544`: bold off over two letters of a heading draws them
