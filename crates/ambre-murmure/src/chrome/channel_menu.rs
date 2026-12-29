@@ -9,7 +9,7 @@ use ambre_bus::ChannelPlace;
 use ambre_chrome::Show;
 use ambre_client_core::{ChannelVisibility, Muting, NotifyLevel, SettingChange};
 use ambre_core::id::{Channel, Id};
-use ambre_core::{Css, Px, Validated, Visibility};
+use ambre_core::{Css, Px, Visibility};
 use leptos::prelude::*;
 
 /// Where the menu of a channel hangs, in the coordinates of the window.
@@ -74,17 +74,10 @@ impl MurmureRelay {
         }
     }
 
-    /// The name of `channel` in a sentence: a public one carries its hash.
+    /// How a sentence names `channel`, known or not.
     pub(super) fn words_of(&self, channel: Id<Channel>) -> String {
-        let name = self.name_of(channel).map(Validated::into_string);
-        let public = self
-            .sidebar
-            .with_untracked(|s| matches!(s.place_of(channel), Some(ChannelPlace::Public(_))));
-        match name {
-            Some(name) if public => format!("#{name}"),
-            Some(name) => name,
-            None => ambre_commands::tr!("this channel").to_owned(),
-        }
+        self.called(channel)
+            .unwrap_or_else(|| ambre_commands::tr!("this channel").to_owned())
     }
 
     /// Keep what the page says once `channel` leaves it for the trash, when

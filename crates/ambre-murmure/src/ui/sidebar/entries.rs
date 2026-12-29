@@ -430,6 +430,16 @@ impl Sidebar {
             .map(|m| m.place)
     }
 
+    /// How a sentence names `channel`: a public one carries its hash, and
+    /// neither a private channel nor a direct message does.
+    pub fn called(&self, channel: Id<Channel>) -> Option<String> {
+        let name = self.name_of(channel)?.into_string();
+        Some(match self.place_of(channel) {
+            Some(ChannelPlace::Private(_) | ChannelPlace::Direct) => name,
+            Some(ChannelPlace::Public(_)) | None => format!("#{name}"),
+        })
+    }
+
     /// The spaces whose catalogue the page holds: those that opened. A join
     /// notes them before its reload (`MURMURE-772`).
     pub fn opened_spaces(&self) -> Vec<Id<Space>> {

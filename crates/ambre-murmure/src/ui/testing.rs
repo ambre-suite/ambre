@@ -79,7 +79,7 @@ pub fn channel_of(
         take_emoji: Rc::new(|_| None),
         take_files: Rc::new(|_| Vec::new()),
         take_bar: Rc::new(|_| None),
-        channel_name: Rc::new(|_| None),
+        called: Rc::new(|_| None),
         save_file: Rc::new(|_, _| {}),
         warn: Rc::new(|_| {}),
         call: Rc::new(|| None),

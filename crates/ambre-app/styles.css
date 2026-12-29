@@ -3849,6 +3849,7 @@ button.ambre-code-name:focus-visible {
 
 .murmure-section ul {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1px;
     margin: 0;
     padding: 0;
@@ -4198,11 +4199,6 @@ button.ambre-code-name:focus-visible {
     color: var(--text);
 }
 
-.murmure-channel-hash {
-    color: var(--text-faint);
-    font-weight: 500;
-}
-
 /* The name of a channel opens its menu (`MURMURE-979`). */
 .murmure-channel-menu-toggle {
     display: inline-flex;
@@ -4223,7 +4219,15 @@ button.ambre-code-name:focus-visible {
     background: var(--surface-2);
 }
 
+/* A name longer than its room ends on an ellipsis, before the chevron. */
+.murmure-channel-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .murmure-channel-menu-toggle .murmure-i-chevron {
+    flex: none;
     color: var(--text-faint);
 }
 
@@ -4441,6 +4445,15 @@ button.ambre-code-name:focus-visible {
     display: none;
 }
 
+/* The menu of the name holds the mute, the hide and the pins, so a phone
+   leaves the width to the name (`MURMURE-785`). A direct message has no pins
+   in its menu, and an open list keeps its control: both keep it. */
+.murmure-channel-header :is(.murmure-mute-toggle, .murmure-hide-toggle),
+.murmure-channel-header:has(.murmure-channel-title > .murmure-entry-icon)
+    .murmure-pins-control:not(:has([aria-pressed="true"])) {
+    display: none;
+}
+
 @media (max-width: 599px) {
     .ambre-commandbar:has(> .murmure-channel-header) {
         padding: 0 var(--space-3);
@@ -4493,8 +4506,13 @@ button.ambre-code-name:focus-visible {
         display: flex;
     }
 
-    .murmure-channel-header .murmure-search-toggle {
+    .murmure-channel-header :is(.murmure-search-toggle, .murmure-mute-toggle, .murmure-hide-toggle) {
         display: inline-grid;
+    }
+
+    .murmure-channel-header:has(.murmure-channel-title > .murmure-entry-icon)
+        .murmure-pins-control:not(:has([aria-pressed="true"])) {
+        display: inline-flex;
     }
 
     .murmure-channel-header .murmure-call-join-word {

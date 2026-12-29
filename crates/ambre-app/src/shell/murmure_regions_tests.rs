@@ -4236,9 +4236,10 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
     let acme = Acme::new();
     let frame = acme_with_a_topic(&acme, 1025).await;
     let header = ".ambre-commandbar > .murmure-channel-header";
+    let glyph = format!("{header} .murmure-channel-title > .murmure-entry-icon");
     assert_eq!(
-        frame.texts(&format!("{header} .murmure-channel-hash")),
-        ["#"]
+        attribute(&frame, &glyph, "data-kind").as_deref(),
+        Some("public")
     );
     assert_eq!(
         frame.texts(&format!("{header} .murmure-channel-name")),
@@ -4286,11 +4287,17 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
     frame.pane.set(MurmurePane::channel(acme.board));
     leptos::task::tick().await;
     assert!(frame.query(".murmure-channel-topic").is_none());
-    assert_eq!(frame.texts(".murmure-channel-hash"), ["#"]);
+    assert!(
+        frame
+            .query(".murmure-channel-title > .murmure-entry-icon")
+            .is_some()
+    );
     frame.pane.set(MurmurePane::channel(acme.direct));
     leptos::task::tick().await;
     assert!(
-        frame.query(".murmure-channel-hash").is_none(),
+        frame
+            .query(".murmure-channel-title > .murmure-entry-icon")
+            .is_none(),
         "a direct message"
     );
 
@@ -4522,7 +4529,13 @@ async fn a_live_call_offers_a_join_that_counts_its_members() {
             assert_eq!(frame.texts(".murmure-call-join-word"), ["Join \u{b7}"]);
         } else {
             assert_eq!(word, "none", "the phone keeps the count");
-            for gone in [".murmure-channel-topic", ".murmure-search-toggle"] {
+            for gone in [
+                ".murmure-channel-topic",
+                ".murmure-search-toggle",
+                ".murmure-mute-toggle",
+                ".murmure-hide-toggle",
+                ".murmure-pins-control",
+            ] {
                 assert_eq!(frame.style_of(gone, "display"), "none", "{gone}");
             }
             for kept in [
@@ -4536,6 +4549,50 @@ async fn a_live_call_offers_a_join_that_counts_its_members() {
         frame.absorb(answer(ambre_bus::CallMembers::Gone)).await;
         assert!(frame.query(".murmure-call-join").is_none());
         assert!(frame.query(".murmure-call-start").is_some());
+    }
+}
+
+/// `MURMURE-1004`: a name longer than its room ends on an ellipsis. The list never scrolls
+/// sideways, and the header of a phone keeps the chevron and every control in its width.
+#[wasm_bindgen_test]
+async fn a_long_name_is_cut_in_the_list_and_in_the_header_of_a_phone() {
+    let acme = Acme::new();
+    let long = "website-launch-press-kit-photos-texts-and-translations";
+    for width in [1025, 390] {
+        let frame = acme_with_a_topic(&acme, width).await;
+        let mut catalogue = acme.catalogue();
+        if let UiEvent::Space {
+            event: SpaceEvent::Catalogue { channels, .. },
+            ..
+        } = &mut catalogue
+        {
+            for entry in channels {
+                entry.name = name(long);
+            }
+        }
+        frame.absorb(catalogue).await;
+        let rect = |selector: &str| frame.query(selector).unwrap().get_bounding_client_rect();
+        if width == 1025 {
+            let list = frame.query(".murmure-channel-list").unwrap();
+            assert_eq!(
+                list.scroll_width(),
+                list.client_width(),
+                "no sideways scroll"
+            );
+            let entry = rect(".murmure-entry[aria-current=\"page\"]");
+            assert!(entry.right() <= rect(".murmure-channel-list").right());
+        } else {
+            let title = frame
+                .query(".murmure-channel-header .murmure-channel-name")
+                .unwrap();
+            assert!(
+                title.scroll_width() > title.client_width(),
+                "the name is cut"
+            );
+            let chevron = rect(".murmure-channel-menu-toggle .murmure-i-chevron");
+            assert!(chevron.right() <= rect(".murmure-channel-title").right() + 0.5);
+            assert!(rect(".murmure-members-toggle").right() <= 390.0);
+        }
     }
 }
 
@@ -5011,7 +5068,11 @@ async fn a_space_with_no_channel_shows_its_ready_card() {
     );
     assert_eq!(frame.texts(".murmure-channel-name"), ["Climbing Club"]);
     assert_eq!(frame.texts(".murmure-channel-topic"), ["Only you, for now"]);
-    assert!(frame.query(".murmure-channel-hash").is_none());
+    assert!(
+        frame
+            .query(".murmure-channel-title > .murmure-entry-icon")
+            .is_none()
+    );
     assert_eq!(frame.style_of(".murmure-channel-tools", "display"), "none");
     let top = |selector: &str| {
         frame

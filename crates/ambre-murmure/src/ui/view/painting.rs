@@ -383,12 +383,12 @@ impl MurmureView {
         // box of a thread names its channel (`MURMURE-801`).
         let name = match writes_in {
             Some(DraftOf::Channel(channel) | DraftOf::Thread(channel, _)) => {
-                (self.reads.channel_name)(channel)
+                (self.reads.called)(channel)
             }
             None => None,
         };
-        let words = crate::ui::composer::channel_hint(name.as_ref());
-        let also = crate::ui::composer::also_words(name.as_ref());
+        let words = crate::ui::composer::channel_hint(name.as_deref());
+        let also = crate::ui::composer::also_words(name.as_deref());
         let hint = crate::ui::composer::Hint {
             words: &words,
             also: &also,

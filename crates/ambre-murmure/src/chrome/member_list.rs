@@ -465,7 +465,7 @@ impl MurmureRelay {
 
     /// Where the channel shown lies. One not joined yet lies in the space
     /// that lists it.
-    fn shown_place(&self) -> Option<ChannelPlace> {
+    pub(super) fn shown_place(&self) -> Option<ChannelPlace> {
         let channel = self.pane.get().shown_channel()?;
         self.sidebar.with(|s| {
             s.place_of(channel)

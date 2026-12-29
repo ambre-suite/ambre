@@ -6424,7 +6424,6 @@ ambre-docx | src/read/table_look.rs | crate::read::table_look | Reader::table_lo
 ambre-docx | src/read/table_look.rs | crate::read::table_look | line_of(val) | param | &str	foreign-api	the w:val of a border element, as the file spells it, around its parse into a line
 ambre-docx | src/write/context.rs | crate::write::context | edge_element(name) | param | &str	foreign-api	the name of a border element, w:top and its twins, as the writer spells it into the part
 ambre-murmure | src/chrome/pins.rs | crate::chrome::pins | full_words() | ret | String	free-text	the notice of a channel at its cap
-ambre-murmure | src/chrome/pins.rs | crate::chrome::pins | hashed() | ret | Option<String>	free-text	the name of a channel with its mark, for a notice
 ambre-murmure | src/chrome/pins.rs | crate::chrome::pins | pinned_words() | ret | String	free-text	the notice of a pin
 ambre-murmure | src/chrome/refused_copy.rs | crate::chrome::refused_copy | person(did) | param | &'static str	free-text	what a member did, display text
 ambre-murmure | src/logic/channel/alone.rs | crate::logic::channel::alone | ChannelState::is_read_alone() | ret | bool	generic	state flag/predicate
@@ -7800,3 +7799,9 @@ ambre-xlsx | src/formula/tokens.rs | crate::formula::tokens | tokenize_start(tex
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | may_come_before() | ret | bool	generic	predicate or did-it-change return
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | reference_place(formula) | param | &str	free-text	the text of a formula as the user typed it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | typed_references(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-murmure | src/chrome/pins.rs | crate::chrome::pins | called() | ret | Option<String>	free-text	how a sentence names a channel, a display label
+ambre-murmure | src/chrome/relay/state.rs | crate::chrome::relay::state | MurmureRelay::called() | ret | Option<String>	free-text	how a sentence names a channel, a display label
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | also_words(called) | param | Option<&str>	free-text	how a sentence names a channel, a display label
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | channel_hint(called) | param | Option<&str>	free-text	how a sentence names a channel, a display label
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::called() | ret | Option<String>	free-text	how a sentence names a channel, a display label
+ambre-murmure | src/ui/view/page_reads.rs | crate::ui::view::page_reads | PageReads.called | field | Rc<dyn Fn(Id<Channel>)->Option<String>>	free-text	how a sentence names a channel, a display label

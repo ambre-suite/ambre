@@ -35,13 +35,14 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-382` | `INV` | A split view MUST exist at the desktop width alone. | this spec section 3; `ambre-spec-adaptive-layout.md section 2` | not built | unbuilt -- lands with the `Two channels side by side` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-428` | `OBS` | The command bar of the shell MUST hold the header of the current channel. | this spec section 3; `ambre-spec-chrome.md section 2` | `ambre_app::shell::murmure_regions::the_command_bar_holds_the_channel_header_and_no_status_bar_shows` -- the channel name is read inside the channel header, inside the command bar; `ambre_murmure::tests::chrome_relay::a_channel_named_shows_its_name_in_the_header` -- the name an open channel learns is the one the header reads | none | verified |
 | `MURMURE-429` | `OBS` | Murmure MUST show no status bar. | this spec section 3; `ambre-spec-chrome.md section 2` | `ambre_app::shell::murmure_regions::the_command_bar_holds_the_channel_header_and_no_status_bar_shows` -- the mounted shell holds no status bar, formula bar or tab strip | none | verified |
-| `MURMURE-777` | `OBS` | The channel header MUST show the name of the channel in bold after a `#`, on the ground of the page. | this spec section 3, the channel header; `MURMURE-428` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: `#` and the name, in bold, in a command bar on the ground of the page | none | verified |
+| `MURMURE-777` | `OBS` | The channel header MUST show the name of the channel in bold after the icon of its row in the sidebar, on the ground of the page. | this spec section 3, the channel header; `MURMURE-428` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the hash and the name, in bold, in a command bar on the ground of the page, and a lock before a private name | none | verified |
+| `MURMURE-1004` | `OBS` | The name of a channel longer than its room MUST end on an ellipsis, in the sidebar and in the header. | this spec section 3, the channel header | `ambre_app::shell::murmure_regions::a_long_name_is_cut_in_the_list_and_in_the_header_of_a_phone` -- wasm tier: the list never scrolls sideways, and a phone keeps the chevron and the members control in its width | none | verified |
 | `MURMURE-778` | `OBS` | Over the phone width, the channel header MUST show the topic of the channel after its name, in a muted ink. | this spec section 3, the channel header; `ambre-spec-murmure-channels.md` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the topic of the catalogue in the muted ink; `ambre_app::shell::murmure_regions::a_private_channel_is_placed_among_the_categories_of_its_space` -- wasm tier: the topic `meta` holds, for a private channel | none | verified |
 | `MURMURE-779` | `OBS` | While the shown channel holds a call the page is not in, the channel header MUST offer a join that counts the members in the call. | this spec section 3, the channel header; `features/ambre-spec-murmure-calls.md`, `MURMURE-599` | `ambre_murmure::ui::call_controls::tests::a_live_call_offers_a_join_that_counts_its_members`; `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- wasm tier: the green pill in place of the call button, and the button back once the call ended | none | verified |
 | `MURMURE-781` | `OBS` | The channel header MUST show the pins control with the count of the pins of the channel. | this spec section 3, the channel header; `features/ambre-spec-murmure-pins.md` | `ambre_app::shell::murmure_regions::the_header_counts_the_pins_and_opens_their_list` -- wasm tier; `ambre_belt::murmure::tests::pins::a_message_pinned_from_its_menu_shows_to_every_member` -- browser tier | none | verified |
 | `MURMURE-782` | `OBS` | Over the phone width, the channel header MUST end on the members control, when the channel has one, then the search control. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the members, then the search, close the header | none | verified |
 | `MURMURE-784` | `INV` | Each control of the channel header MUST carry an accessible name and take the keyboard focus. | this spec section 3, the channel header; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the back, the members and the search; `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- and the join, each a button with its name that takes the focus | none | verified |
-| `MURMURE-785` | `OBS` | Under the phone width, the channel header MUST show the back control, the name, the join with its count alone, and the members control. | this spec section 3, the channel header; `MURMURE-160` | `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- wasm tier at 390 pixels: the topic, the search and the word of the join hide, and the back, the name, the count and the members stay | none | verified |
+| `MURMURE-785` | `OBS` | Under the phone width, the channel header MUST show the back control, the name, the join with its count alone, and the members control. | this spec section 3, the channel header; `MURMURE-160` | `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- wasm tier at 390 pixels: the topic, the mute, the hide, the pins, the search and the word of the join hide, and the back, the name, the count and the members stay | none | verified |
 | `MURMURE-786` | `OBS` | Over the phone width, the header of a channel MUST show no back control. | this spec section 3, the channel header; `MURMURE-158`; `MURMURE-159` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: a channel hides the back control at 1025 pixels, and a thread in place of its channel shows it at 600; `ambre_app::shell::murmure_regions::a_desktop_thread_leaves_the_channel_header_with_no_back` -- wasm tier: a thread docked at 1025 and 1440 pixels leaves no back, a resize to 800 brings it back and one to 1440 takes it away | none | verified |
 | `MURMURE-486` | `OBS` | A space the user joined no channel of MUST show its channels to join. | this spec section 3; `MURMURE-164`; `ambre-spec-server.md`, `SRV-216` | `ambre_murmure::ui::sidebar::entries::tests::a_space_with_no_channel_of_the_user_shows_its_channels_to_join` -- a listed space with no channel is opened once, and its catalogue fills the section to join; `ambre_app::shell::murmure_regions::a_space_with_no_channel_of_the_user_shows_its_channels_to_join` -- the shell opens the space once and draws its channels to join alone | none | verified |
 | `MURMURE-488` | `OBS` | A space the user lost MUST leave the sidebar with every channel of it, and a pane showing one MUST go back to the channel list. | this spec section 3; `features/ambre-spec-murmure-spaces.md`, `MURMURE-487` | `ambre_murmure::ui::sidebar::entries::tests::a_space_lost_leaves_the_sidebar_with_every_channel_of_it` -- its joined, private and listed channels go, where another space and the direct messages stay; `ambre_app::shell::murmure_regions::a_space_lost_leaves_the_sidebar_with_its_channels` -- the shell leaves the channel shown and draws the direct messages alone, and a later listing shows the space again | none | verified |
@@ -131,7 +132,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-804` | `OBS` | Over the desktop width, the thread pane MUST head its canvas with `Thread` in bold, then a middle dot, `#` and the name of its channel in the faint ink, then a close at its right end. | this spec section 3, the thread pane; `MURMURE-158` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier at 1025 pixels: the words, the weight, the ink, a header 52 pixels tall over the canvas, and no header at 1024 pixels | none | verified |
+| `MURMURE-804` | `OBS` | Over the desktop width, the thread pane MUST head its canvas with `Thread` in bold, then a middle dot and its channel as a sentence names it, in the faint ink, then a close at its right end. | this spec section 3, the thread pane; `MURMURE-158` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier at 1025 pixels: the words, the weight, the ink, a header 52 pixels tall over the canvas, and no header at 1024 pixels | none | verified |
 | `MURMURE-855` | `OBS` | Over the desktop width, the docked thread MUST take a column 330 pixels wide, its border included, and the channel the rest. | this spec section 3, the thread pane; `MURMURE-158` | `ambre_app::shell::murmure_regions::the_docked_thread_takes_a_column_330_pixels_wide` -- wasm tier at 1025 and 1400 pixels: the panel 330 pixels wide and the three regions filling the frame, and the member list in the same column | none | verified |
 
 ### 1.11 Close the thread pane
@@ -166,7 +167,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 75 `verified`, 7 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 76 `verified`, 7 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -283,7 +284,7 @@ channel they left.
 | a forum icon | no forum | the `Forum channels` Story (`ambre-roadmap.md` V1) |
 
 **The channel header.** The command bar holds it, on the ground of the page and under a line
-(`MURMURE-428`). It reads `#` and the name in bold (`MURMURE-777`), then the topic of the
+(`MURMURE-428`). It reads the icon of the channel and its name in bold (`MURMURE-777`), then the topic of the
 channel, in a muted ink (`MURMURE-778`). The controls close it on the right, as icons.
 
 | Order | Control | Shows |
@@ -300,13 +301,20 @@ button with a name that takes the focus (`MURMURE-784`).
 
 The sidebar sits beside a channel over the phone width, so the header shows no back control
 there (`MURMURE-786`). A thread in place of its channel keeps its back control. Over the desktop
-width the thread docks beside the channel, so the header shows none there either. Under the phone width,
-the header keeps the back control, the name, the join as the phone and its count, and the members
-(`MURMURE-785`). The topic, the pins and the search leave it, since the width holds the name alone.
+width the thread docks beside the channel, so the header shows none there either.
+
+Under the phone width, the header keeps the back control, the name, the join as the phone and its
+count, and the members (`MURMURE-785`). The topic, the mute, the hide, the pins and the search leave it, since the width
+holds the name alone. The menu of the name holds the mute, the hide and the pins. A direct message
+keeps the control of its pins there, since its menu has none, and so does an open list of pins. A
+name that is still too long ends on an ellipsis (`MURMURE-1004`).
+
+**A channel in a sentence.** A public channel carries a `#` before its name. A private channel and
+a direct message carry none, since a hash would say that the whole space reads them.
 
 **The thread pane.** Over the desktop width the thread docks at the right of the channel. It takes a
 column 330 pixels wide, under a header of its own (`MURMURE-855`, `MURMURE-804`). It reads `Thread`
-in bold, then a middle dot, `#` and the name of its channel in the faint ink. A close ends it at the
+in bold, then a middle dot and the name of its channel in the faint ink. A close ends it at the
 right. It goes back to the channel at the root, as Escape in the thread does, and sends nothing
 (`MURMURE-805`, `MURMURE-803`).
 

@@ -46,6 +46,16 @@ async fn act(page: &Page, name: &str, act: &str) {
     open(page, name).await;
     let row = format!(".murmure-channel-act[data-act=\"{act}\"]");
     click_each(page, &[".murmure-channel-menu-toggle", &row]).await;
+    if act != "pins" {
+        // The leave of a private channel waits for the list of its members.
+        page.browser
+            .wait_for(
+                "the dialog of the act",
+                "return !!document.querySelector('dialog[open]');",
+                STEP,
+            )
+            .await;
+    }
 }
 
 /// Gives the open channel the topic `topic` in the new category `category`.
@@ -138,6 +148,9 @@ async fn close(page: &Page, screen: &str) {
         )
         .await;
     }
+    if screen == "menu" || screen == "direct-menu" {
+        press(page, &["\u{E00C}"]).await;
+    }
     page.browser
         .wait_for(
             "no panel and no dialog",
@@ -146,10 +159,7 @@ async fn close(page: &Page, screen: &str) {
              if (c) { c.click(); return false; } \
              const p = document.querySelector('.murmure-pins .murmure-thread-close'); \
              if (p) { p.click(); return false; } \
-             const m = document.querySelector('.murmure-channel-act'); \
-             if (m) { document.dispatchEvent(new KeyboardEvent('keydown', \
-               { key: 'Escape', bubbles: true })); \
-               document.querySelector('.murmure-channel-menu-toggle').click(); return false; } \
+             if (document.querySelector('.murmure-channel-act')) return false; \
              return !d;",
             STEP,
         )
@@ -234,6 +244,8 @@ async fn write_the_story_shots() {
     open(&other, "leadership").await;
     send(&other, CHANNEL, "I send it tonight.").await;
 
+    // The link of the last invite would cover the head of a phone.
+    click_shown(&page, ".murmure-invite-link-close").await;
     for theme in THEMES {
         emulate(&page.browser, &DEVICES[0], theme).await;
         app_theme(&page, theme).await;
@@ -250,7 +262,7 @@ async fn write_the_story_shots() {
     emulate(&page.browser, &DEVICES[0], "light").await;
     open(&other, &lea).await;
     act(&page, &karim, "leave").await;
-    click_shown(&page, ".ambre-departure-confirm").await;
+    private_channel::tap(&page, ".ambre-departure-confirm").await;
     for (side, name, shown) in [
         (&page, "direct-left", ".murmure-gone .murmure-write-to"),
         (&other, "direct-alone", ".murmure-alone"),

@@ -6,17 +6,18 @@ use crate::ui::markers::DraftEdit;
 use ambre_core::index::Span;
 use ambre_core::{Char, HistoryStep};
 
-/// `MURMURE-787`: an empty composer of a channel reads `Message #name` in
-/// the language of the page, and the words of old with no name known.
+/// `MURMURE-787`: an empty composer of a channel names it as a
+/// sentence does, in the language of the page. With no name known, it reads
+/// the words of old.
 #[test]
 fn an_empty_channel_reads_message_and_its_name() {
-    let name = ambre_core::Validated::<ambre_core::Name>::parse("design").expect("a name");
-    assert_eq!(channel_hint(Some(&name)), "Message #design");
+    assert_eq!(channel_hint(Some("#design")), "Message #design");
+    assert_eq!(channel_hint(Some("leadership")), "Message leadership");
     assert_eq!(channel_hint(None), "Write a message");
     ambre_commands::show_locale(ambre_commands::Locale::Fr);
-    let french = channel_hint(Some(&name));
+    let french = channel_hint(Some("#design"));
     ambre_commands::show_locale(ambre_commands::Locale::En);
-    assert_eq!(french, "Envoyer un message dans #design");
+    assert_eq!(french, "\u{c9}crire \u{e0} #design");
 }
 
 /// One or two names read in full, more read as a count of no one, and

@@ -1249,8 +1249,8 @@ msgid "Also send the reply to the channel"
 msgstr "Envoyer aussi la réponse dans le canal"
 
 #: crates/ambre-murmure/src/ui/composer/state.rs
-msgid "Also send to #{}"
-msgstr "Envoyer aussi dans #{}"
+msgid "Also send to {}"
+msgstr "Envoyer aussi à {}"
 
 #: crates/ambre-murmure/src/ui/composer/state.rs
 msgid "Also send to the channel"
@@ -5638,10 +5638,6 @@ msgstr "Écrire"
 msgctxt "data_panel"
 msgid "Message"
 msgstr "Message"
-
-#: crates/ambre-murmure/src/ui/composer/state.rs
-msgid "Message #{name}"
-msgstr "Envoyer un message dans #{name}"
 
 #: crates/ambre-murmure/src/chrome/row_bar.rs
 msgid "Message actions"
@@ -12556,8 +12552,8 @@ msgstr "Ce message est plus ancien que l’historique gardé par ce canal."
 msgid "The message of that link could not be loaded."
 msgstr "Le message de ce lien n’a pas pu être chargé."
 
-msgid "Link copied. Only members of #{} can open it."
-msgstr "Lien copié. Seuls les membres de #{} peuvent l’ouvrir."
+msgid "Link copied. Only members of {} can open it."
+msgstr "Lien copié. Seuls les membres de {} peuvent l’ouvrir."
 
 msgid "Link copied. Only the members here can open it."
 msgstr "Lien copié. Seuls les membres de cette conversation peuvent l’ouvrir."

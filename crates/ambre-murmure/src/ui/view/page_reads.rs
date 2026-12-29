@@ -137,9 +137,9 @@ pub struct PageReads {
     /// Take what a press on a control of the composer asked of the region:
     /// a mention or a send (`MURMURE-792`, `MURMURE-793`).
     pub take_bar: Rc<dyn Fn(Region) -> Option<BarPress>>,
-    /// The name of a channel, `None` when the page knows none. An empty
-    /// composer names its channel (`MURMURE-787`).
-    pub channel_name: Rc<dyn Fn(Id<Channel>) -> Option<ambre_core::Validated<ambre_core::Name>>>,
+    /// How a sentence names a channel, `None` when the page knows no name.
+    /// An empty composer names its channel (`MURMURE-787`).
+    pub called: Rc<dyn Fn(Id<Channel>) -> Option<String>>,
     /// Hand the page a file a click on its chip fetched: an image opens at
     /// full size, any other file is saved.
     pub save_file: SaveFile,

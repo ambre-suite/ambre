@@ -345,8 +345,13 @@ impl MurmureRelay {
         Some(press)
     }
 
-    /// The name the sidebar shows for `channel`, read once: the composer
-    /// names its channel while empty (`MURMURE-787`).
+    /// How a sentence names `channel`, read once: the composer names its
+    /// channel while empty (`MURMURE-787`).
+    pub fn called(&self, channel: Id<Channel>) -> Option<String> {
+        self.sidebar.with_untracked(|s| s.called(channel))
+    }
+
+    /// The name the sidebar shows for `channel`, read once.
     pub fn name_of(&self, channel: Id<Channel>) -> Option<Validated<Name>> {
         self.sidebar.with_untracked(|s| s.name_of(channel))
     }

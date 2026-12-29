@@ -381,7 +381,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
                 None
             }
         }),
-        channel_name: Rc::new(|_| ambre_core::Validated::<ambre_core::Name>::parse("design").ok()),
+        called: Rc::new(|_| Some("#design".to_owned())),
         save_file: Rc::new(move |file: &Attachment, data| {
             saves.borrow_mut().push((file.clone(), data));
         }),

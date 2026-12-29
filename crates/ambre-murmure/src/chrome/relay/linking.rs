@@ -36,11 +36,10 @@ impl MurmureRelay {
             },
         };
         let direct = self.sidebar.with_untracked(|s| s.is_direct(channel));
-        let said = match self.name_of(channel).filter(|_| !direct) {
-            Some(name) => ambre_commands::trf!(
-                "Link copied. Only members of #{} can open it.",
-                name.as_str()
-            ),
+        let said = match self.called(channel).filter(|_| !direct) {
+            Some(name) => {
+                ambre_commands::trf!("Link copied. Only members of {} can open it.", name)
+            }
             None => {
                 ambre_commands::tr!("Link copied. Only the members here can open it.").to_owned()
             }

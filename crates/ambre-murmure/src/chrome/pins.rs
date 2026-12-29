@@ -200,15 +200,14 @@ pub fn notify_pin<S>(
     }
 }
 
-/// The name of `channel` with its hash, `None` for a direct message.
-fn hashed(relay: MurmureRelay, channel: Id<Channel>) -> Option<String> {
+/// How a sentence names `channel`, `None` for a direct message.
+fn called(relay: MurmureRelay, channel: Id<Channel>) -> Option<String> {
     let direct = relay.sidebar.with_untracked(|s| s.is_direct(channel));
-    let name = relay.name_of(channel).filter(|_| !direct)?;
-    Some(format!("#{}", name.as_str()))
+    relay.called(channel).filter(|_| !direct)
 }
 
 fn pinned_words(relay: MurmureRelay, channel: Id<Channel>) -> String {
-    match hashed(relay, channel) {
+    match called(relay, channel) {
         Some(name) => ambre_commands::trf!("Pinned for everyone in {}.", name),
         None => ambre_commands::tr!("Pinned for everyone here.").to_owned(),
     }
@@ -216,7 +215,7 @@ fn pinned_words(relay: MurmureRelay, channel: Id<Channel>) -> String {
 
 fn full_words(relay: MurmureRelay, channel: Id<Channel>) -> String {
     let count = relay.pins.with_untracked(|p| p.count(channel).get());
-    match hashed(relay, channel) {
+    match called(relay, channel) {
         Some(name) => ambre_commands::trf!(
             "{count} messages are pinned in {name}. Unpin one first.",
             count = count,

@@ -5,6 +5,7 @@ use super::member_list::{MemberRow, member_view};
 use super::{MurmureRelay, spaces};
 use crate::MurmurePane;
 use crate::message::LogicCommand;
+use ambre_bus::ChannelPlace;
 use ambre_chrome::Show;
 use ambre_core::{Css, Flag as _, Px, Validated};
 use leptos::prelude::*;
@@ -52,10 +53,19 @@ pub fn ChannelHeader(
         })
     };
     let company = relay.shown_company();
-    let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
+    let has_members = relay.has_members();
     // A space that waits for its first channel names itself in place of the channel
     // (`MURMURE-824`).
     let ready = relay.ready_space();
+    // The glyph before the name is the one of its row in the sidebar: `#`, or a lock. A direct
+    // message is named by its people, and carries none.
+    let kind = Memo::new(move |_| match relay.shown_place() {
+        _ if ready.with(Option::is_some) => None,
+        Some(ChannelPlace::Direct) => None,
+        Some(ChannelPlace::Private(_)) => Some("private"),
+        Some(ChannelPlace::Public(_)) => Some("public"),
+        None => pane.get().shown_channel().map(|_| "public"),
+    });
     let title = move || match ready.get() {
         Some(head) => spaces::head_name(&head),
         None => name.get().map(Validated::into_string).unwrap_or_default(),
@@ -115,9 +125,9 @@ pub fn ChannelHeader(
                 />
             </Show>
             <h2 class="murmure-channel-title">
-                <Show when=move || hashed.get() && ready.with(Option::is_none)>
-                    <span class="murmure-channel-hash" aria-hidden="true">"#"</span>
-                </Show>
+                {move || kind.get().map(|kind| view! {
+                    <span class="murmure-entry-icon" data-kind=kind aria-hidden="true"></span>
+                })}
                 <Show
                     when=move || menu_of().is_some()
                     fallback=move || view! { <span class="murmure-channel-name">{title}</span> }
@@ -231,15 +241,18 @@ pub fn ThreadHeader(
     /// The name of the thread's channel.
     relay: MurmureRelay,
 ) -> impl IntoView {
-    let name = relay.channel_name();
+    let name = move || {
+        let channel = pane.get().shown_channel()?;
+        relay.sidebar.with(|s| s.called(channel))
+    };
     view! {
         <div class="murmure-thread-header">
             <h2 class="murmure-thread-title">
                 {ambre_commands::tr!("Thread")}
                 <span class="murmure-thread-channel">
                     {move || {
-                        name.get()
-                            .map(|name| format!("\u{b7} #{}", name.as_str()))
+                        name()
+                            .map(|name| format!("\u{b7} {name}"))
                             .unwrap_or_default()
                     }}
                 </span>
