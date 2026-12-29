@@ -158,14 +158,18 @@ fn a_command_of_a_block_asks_for_its_block() {
         ..Place::default()
     };
     for (menu, block, words) in [
-        (c::PICTURE_MENU, Block::Picture, "Select a picture first"),
         (
-            c::CONTENTS_MENU,
+            c::PICTURE_MENU.as_slice(),
+            Block::Picture,
+            "Select a picture first",
+        ),
+        (
+            c::CONTENTS_MENU.as_slice(),
             Block::Contents,
             "Put the caret in a table of contents first",
         ),
     ] {
-        for id in menu {
+        for &id in menu {
             assert_eq!(why(Place::default(), id), Some(words), "{id:?}");
             assert_eq!(why(on(block), id), None, "{id:?}");
         }

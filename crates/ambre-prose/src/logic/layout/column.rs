@@ -3,6 +3,7 @@
 //! constraint of placement holds in it. Its slices exist for the window the
 //! view asks for (`PROSE-125`).
 
+use super::beside::Opened;
 use crate::logic::layout::measure::BlockLine;
 use crate::logic::layout::place::{BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
 use crate::message::Page;
@@ -28,6 +29,7 @@ pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement
     let mut placed: Vec<BlockLayout> = Vec::with_capacity(blocks.len());
     let mut y = pad;
     let mut pending: Option<Px<Doc>> = None;
+    let mut opened: Option<Opened> = None;
     for block in blocks {
         let height = if block.block_type.ends_page() {
             // A manual break is a print rule: the flow keeps its entry, so
@@ -36,7 +38,10 @@ pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement
         } else {
             block.height
         };
-        let top = y + pending.map_or(Px::<Doc>::ZERO, |after| after.max(block.space_before));
+        let top = y + match opened {
+            Some(opened) => opened.gap(y, pending.unwrap_or(Px::<Doc>::ZERO), block),
+            None => pending.map_or(Px::<Doc>::ZERO, |after| after.max(block.space_before)),
+        };
         let notes = flowed_notes(block, top + height, slice);
         let foot = if notes.is_empty() {
             Px::<Doc>::ZERO
@@ -45,13 +50,24 @@ pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement
         };
         let mut entry = flowed(block, top, height + foot, slice);
         entry.notes = notes;
+        entry.opened = Opened::by(block, top).or(opened.filter(|_| block.runs_beside()));
         placed.push(entry);
+        if block.opens_beside() {
+            // The text after it starts at its top (`PROSE-FEAT-537`).
+            opened = Opened::by(block, top);
+            y = top;
+            pending = None;
+            continue;
+        }
+        if !block.runs_beside() {
+            opened = None;
+        }
         y = top + height + foot;
         if !block.block_type.ends_page() {
             pending = Some(block.space_after);
         }
     }
-    let end = y + pad;
+    let end = opened.map_or(y, |opened| y.max(opened.bottom())) + pad;
     Placement {
         blocks: placed,
         page_count: Len::<Page>::through(slice_of(end - Px::<Doc>::new(0.5), slice)),
@@ -128,5 +144,6 @@ fn flowed(block: &MeasuredBlock, top: Px<Doc>, height: Px<Doc>, slice: Px<Doc>) 
         head: Px::<Doc>::ZERO,
         notes: Vec::new(),
         foot_height: Px::<Doc>::ZERO,
+        opened: None,
     }
 }

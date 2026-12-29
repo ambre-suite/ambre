@@ -43,6 +43,17 @@ pub enum ImageWrap {
     Side,
 }
 
+impl ImageWrap {
+    /// The other of the two.
+    #[must_use]
+    pub const fn other(self) -> Self {
+        match self {
+            Self::Alone => Self::Side,
+            Self::Side => Self::Alone,
+        }
+    }
+}
+
 impl ImageAlign {
     /// The stored byte (`ambre-spec-prose-schema.md section 3`).
     #[must_use]

@@ -1622,6 +1622,24 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     grid-column: 1 / -1;
 }
 
+/* The text beside a picture: two choices in words, over the whole section. */
+.ambre-prose-beside {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-beside .ambre-kit-segmented {
+    flex-wrap: nowrap;
+}
+
+.ambre-prose-beside .ambre-segments {
+    flex: 1;
+}
+
+.ambre-prose-beside .ambre-kit-segmented button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
 .ambre-prose-words {
     box-sizing: border-box;
     width: 100%;

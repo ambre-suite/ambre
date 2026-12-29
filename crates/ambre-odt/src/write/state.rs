@@ -49,6 +49,7 @@ impl<'a> Writer<'a> {
                 text_prefix,
                 paragraphs: Vec::new(),
                 texts: Vec::new(),
+                frames: Vec::new(),
                 lists: Vec::new(),
                 tables: Vec::new(),
             },
