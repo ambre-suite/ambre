@@ -113,11 +113,7 @@ pub(super) fn settle<At: Copy>(
         .iter()
         .filter(|(one, _)| !here(named(one)))
         .collect();
-    let met: BTreeSet<&str> = report
-        .rebuilt
-        .keys()
-        .map(|one| one.place.as_str())
-        .collect();
+    let met: BTreeSet<String> = report.rebuilt.keys().map(named).collect();
     let closed: Vec<_> = known
         .iter()
         .filter(|again| (again.at)(at))

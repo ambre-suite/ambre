@@ -1207,9 +1207,10 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # test-walk -- a press on every control of a page, for each state of the user
-  # and each kind of selection (`CHROME-726`). The nightly lane alone: a branch
-  # runs two of the walks at the end of `test-wasm`. One job per application,
-  # so a dead control of one hides none of another.
+  # and each kind of selection (`CHROME-726`), and a reading of the look of each
+  # screen (`CHROME-735`). The nightly lane alone: a branch runs two of the walks
+  # at the end of `test-wasm`. One job per application, so a dead control of one
+  # hides none of another.
   # ---------------------------------------------------------------------------
   test-walk:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -1219,7 +1220,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [prose, trame, toile]
+        app: [prose, trame, toile, murmure]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
