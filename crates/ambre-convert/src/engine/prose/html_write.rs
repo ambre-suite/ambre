@@ -22,8 +22,9 @@ use ambre_core::Flag as _;
 use ambre_prose_form::link::{openable, within_href_max};
 use ambre_prose_form::{
     Banding, DropCap, DropCapPosition, FormReport, InlineCode, IrBlock, IrComment, IrImage,
-    IrImageAlign, IrListStyle, IrLook, IrOrderedStyle, IrRun, IrSuggestion, IrTableRow, Merging,
-    OwnStyle, Paging, ProseIr, Subscript, Superscript, UnsupportedFeature, drop_cap_letter,
+    IrImageAlign, IrImageWrap, IrListStyle, IrLook, IrOrderedStyle, IrRun, IrSuggestion,
+    IrTableRow, Merging, OwnStyle, Paging, ProseIr, Subscript, Superscript, UnsupportedFeature,
+    drop_cap_letter,
 };
 
 /// The stylesheet every file carries in its head: the file needs no other
@@ -342,15 +343,40 @@ impl Writer<'_> {
         self.out.push_str("</p>\n");
     }
 
+    /// Open the figure of a picture that stands on lines of its own.
+    fn figure(&mut self, align: IrImageAlign) {
+        match align {
+            IrImageAlign::Center => self.out.push_str("<figure style=\"text-align:center\">"),
+            IrImageAlign::Right => self.out.push_str("<figure style=\"text-align:right\">"),
+            IrImageAlign::Block | IrImageAlign::Left => self.out.push_str("<figure>"),
+        }
+    }
+
     /// A picture as a figure: its bytes inline as a `data:` address, so the
     /// file names nothing outside itself and stays inert (`PROSE-IO-064`).
     /// A picture whose bytes the export could not get is its alternative
     /// text in brackets, and a line of the report (`PROSE-IO-008`).
     fn image(&mut self, image: &IrImage) {
-        match image.align {
-            IrImageAlign::Center => self.out.push_str("<figure style=\"text-align:center\">"),
-            IrImageAlign::Right => self.out.push_str("<figure style=\"text-align:right\">"),
-            IrImageAlign::Block | IrImageAlign::Left => self.out.push_str("<figure>"),
+        match (image.wrap, image.align) {
+            (IrImageWrap::Beside(distance), side) if side != IrImageAlign::Center => {
+                let (float, near) = match side {
+                    IrImageAlign::Right => ("right", "left"),
+                    _ => ("left", "right"),
+                };
+                // The caption keeps to the width of the picture, as on the page.
+                let _ = write!(
+                    self.out,
+                    "<figure style=\"float:{float};margin:0;margin-{near}:{0}pt;margin-bottom:{0}pt;\
+                     width:{1}pt\">",
+                    distance.get(),
+                    image.width.get()
+                );
+            }
+            (IrImageWrap::Unknown, _) => {
+                self.report.approximated(UnsupportedFeature::TextBeside);
+                self.figure(image.align);
+            }
+            _ => self.figure(image.align),
         }
         match &image.bytes {
             Some(bytes) => {

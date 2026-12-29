@@ -65,6 +65,8 @@ mod marks;
 pub(crate) mod notes;
 /// The outcome of one command, and the renames between a block id and a CRDT id.
 pub mod outcome;
+/// The text beside a picture, set by a command, a file or a copy.
+mod picture_wrap;
 /// The picture commands and the answers of the media flow.
 mod pictures;
 /// The presence sample of the cursor, outbound and inbound.

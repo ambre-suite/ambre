@@ -8,6 +8,8 @@
 
 /// The blocks of a part.
 mod blocks;
+/// The place of a floating picture, and the text beside it.
+mod floating;
 /// The runs of a paragraph.
 mod inlines;
 /// The package and its parts.

@@ -796,7 +796,7 @@ What the reader does with a construct the model has no form for:
 
 | Construct | Outcome |
 |---|---|
-| a computed field, a content control, a tracked move, a floating picture, a section past the first | approximated: the last result, the content, a deletion and an insertion, a picture on its side with no wrap (`PROSE-IO-190`), the first section |
+| a computed field, a content control, a tracked move, a floating picture, a section past the first | approximated: the last result, the content, a deletion and an insertion, a picture where its frame has no twin (`PROSE-IO-202`), the first section |
 | a tracked format change | dropped: the format now in force is kept |
 | a shape, a chart, a text box, an embedded object, an equation, a bookmark | dropped |
 | a header or a footer for a first or an even page | dropped: the default band is kept |
@@ -856,7 +856,7 @@ values. So the mapping writes and reads the structures below, and the report nam
 | the page | approximated: an A4 page | the flag alone |
 | a to-do item, inline code, merged cells, a list past nine levels | approximated: a bullet, a monospace run, single cells, the ninth level (`PROSE-IO-006`) | -- |
 | a style, a colour, a size, a family, a cell format, a header and a footer | dropped | the flag alone |
-| a picture | carried, with its bytes, its size and its alignment (`PROSE-IO-108`) | carried: stored through the media flow, then written as a picture block (`PROSE-FEAT-319`) |
+| a picture | carried, with its bytes, its size, its alignment and the text beside it (`PROSE-IO-108`, `PROSE-IO-203`) | carried: stored through the media flow, then written as a picture block (`PROSE-FEAT-319`) |
 | a code language, a rule, a table of contents, a cross reference | dropped | -- |
 
 An imported thread and an imported suggestion carry the name the file gives. They also carry the

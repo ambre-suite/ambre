@@ -9157,6 +9157,10 @@ msgstr "texte"
 msgid "Text around the picture"
 msgstr "Texte autour de l'image"
 
+#: crates/ambre-prose/src/message/interop.rs
+msgid "text beside a picture"
+msgstr "texte à côté d'une image"
+
 #: crates/ambre-prose/src/chrome/panel_picture.rs
 msgid "Text beside it"
 msgstr "Texte à côté"

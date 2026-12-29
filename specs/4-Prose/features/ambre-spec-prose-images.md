@@ -32,6 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-317` | `OBS` | A picture wider than the text MUST be drawn at the text's width, its ratio kept. | this spec section 3 | `ambre_prose::logic::document::picture::tests::a_picture_wider_than_the_column_is_scaled_to_it`; `ambre_prose::ui::paint::tests::a_picture_wider_than_the_text_is_drawn_at_its_width` | none | verified |
 | `PROSE-UI-599` | `OBS` | A picture dragged over the page MUST show a line at the gap between two blocks nearest to the pointer. | this spec section 4; `PROSE-FEAT-211` | `ambre_prose::ui::file_drag::tests::a_dragged_picture_takes_the_nearest_gap_between_two_blocks`; `::a_picture_over_a_nested_item_lands_after_the_whole_item`; `::the_line_crosses_the_text_at_the_gap`; `ambre_app::shell::prose_file_drop::tests::pictures_dropped_on_the_page_land_under_the_pointer` -- wasm tier, from the drag events of the page | none | verified |
 | `PROSE-IO-108` | `IO` | A picture MUST come back from a Word and an OpenDocument export with its bytes, its alternative text, its size and its alignment. | this spec section 3; `features/ambre-spec-prose-import-export.md section 3` | `ambre_prose::logic::picture_interop_tests::a_picture_comes_back_from_a_word_and_an_opendocument_export`; `::an_alignment_comes_back_from_each_office_export_and_is_drawn` -- each of the four, drawn in place once it is back | none | verified |
+| `PROSE-IO-203` | `IO` | A picture with text beside it MUST come back from a Word and an OpenDocument export before that text, on its side and at its distance. | this spec section 3; `PROSE-FEAT-537` | `ambre_prose_form::word_write::tests::a_picture_comes_back_before_the_text_beside_it`; `ambre_prose::logic::picture_interop_tests::the_text_beside_a_picture_comes_back_from_each_office_export`; `ambre_docx::roundtrip::a_written_document_reads_back_whole` -- property | none | verified |
 | `PROSE-UI-046` | `OBS` | A picture that failed for good MUST paint a mark distinct from the loading placeholder. | this spec section 4 | `ambre_prose::ui::paint::tests::a_failed_picture_paints_a_mark_the_placeholder_does_not` | none | verified |
 | `PROSE-UI-145` | `OBS` | A picture that failed for good MUST offer the gesture that asks for it again. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_failed_picture_asks_for_it_again` -- a press on it sends the retry and moves no caret | none | verified |
 | `PROSE-UI-146` | `OBS` | A picture not yet resolved MUST paint a neutral placeholder carrying its alternative text. | this spec section 4 | `ambre_prose::ui::paint::tests::a_waiting_picture_paints_a_placeholder_with_its_alternative_text` | none | verified |
@@ -130,6 +131,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-107` | `POST` | A PDF export MUST draw each picture whose bytes came back in the box the page gives it. | this spec section 3; `features/ambre-spec-prose-pdf-export.md section 3` | `ambre_prose::logic::print::tests::a_printed_page_draws_a_fetched_picture` -- one encoded picture drawn, its bytes the ones answered, and the written file holds an image; `ambre_prose::logic::print::tests::a_printed_picture_stands_as_it_was_taken` | none | verified |
 | `PROSE-IO-188` | `POST` | A PDF export MUST draw each picture where the page draws it, as its alignment names. | this spec section 3; `PROSE-UI-492` | `ambre_prose::logic::print::tests::a_printed_picture_stands_where_its_alignment_puts_it` | none | verified |
 | `PROSE-IO-189` | `POST` | An HTML export MUST write a centred or a right alignment on the figure of the picture. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::an_alignment_comes_back_from_each_office_export_and_is_drawn` -- the style of each figure | none | verified |
+| `PROSE-IO-204` | `POST` | An HTML export MUST float the figure of a picture with text beside it. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::the_text_beside_a_picture_comes_back_from_each_office_export` -- the style of the figure at each side | none | verified |
+| `PROSE-IO-205` | `POST` | A picture whose frame cannot hold its place MUST leave alone on its lines, named in the report. | this spec section 3 | `ambre_prose_form::word_write::tests::a_picture_a_frame_cannot_hold_stands_alone` -- no text after it, a caption, and a word this build does not know | none | verified |
 | `PROSE-IO-109` | `POST` | An HTML export MUST hold each picture inline as a `data:` address, so the file names nothing outside itself. | this spec section 3; `PROSE-IO-064` | `ambre_prose::logic::picture_interop_tests::an_html_export_holds_each_picture_as_a_data_address` | none | verified |
 
 ### 1.9 Import a file carrying a picture
@@ -142,7 +145,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-319` | `POST` | An import MUST store each distinct picture once. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::an_import_lands_once_every_picture_is_stored` -- three pictures, two of them one file, ask two uploads | none | verified |
 | `PROSE-FEAT-325` | `FRAME` | An import MUST NOT write to the document until every upload of its pictures answered. | this spec section 3; `PROSE-IO-011` | `ambre_prose::logic::picture_interop_tests::an_import_lands_once_every_picture_is_stored` -- the snapshot is unchanged after one answer of two | none | verified |
 | `PROSE-IO-187` | `POST` | An import from Word or OpenDocument MUST give a picture the alignment of its paragraph, or of the style that paragraph names. | this spec section 3 | `ambre_prose_form::word_read::tests::a_picture_takes_the_alignment_of_the_style_of_its_paragraph` -- the paragraph's own alignment wins; `ambre_prose::logic::picture_interop_tests::an_alignment_comes_back_from_each_office_export_and_is_drawn` | none | verified |
-| `PROSE-IO-190` | `POST` | A floating picture whose frame names a side MUST land on that side, and the report MUST name the picture. | this spec section 3 | `ambre_docx::fixtures::a_floating_picture_reads_with_the_side_its_frame_names`; `ambre_odt::fixtures::a_floating_picture_lands_on_the_side_its_frame_names` -- the side wins over the paragraph's, and a distance names none | none | verified |
+| `PROSE-IO-190` | `POST` | A floating picture whose frame names a side MUST land on that side. | this spec section 3 | `ambre_docx::fixtures::a_floating_picture_reads_with_the_side_its_frame_names`; `ambre_odt::fixtures::a_floating_picture_lands_on_the_side_its_frame_names` -- the side wins over the paragraph's | none | verified |
+| `PROSE-IO-201` | `POST` | A floating picture that lets the text run around it MUST land with its text beside it, on the side nearest to its frame and at the distance the frame keeps. | this spec section 3; `PROSE-FEAT-537` | `ambre_docx::floating::tests::a_frame_reads_on_the_side_it_is_nearest_to` -- by a side and by a distance; `ambre_docx::fixtures::a_floating_picture_reads_with_the_side_its_frame_names`; `ambre_odt::fixtures::a_floating_picture_lands_on_the_side_its_frame_names` | none | verified |
+| `PROSE-IO-202` | `POST` | The report MUST name a floating picture that lands otherwise than its frame states. | this spec section 3 | `ambre_docx::floating::tests::a_wrap_with_no_twin_reads_as_the_nearest`; `ambre_docx::fixtures::a_floating_picture_reads_with_the_side_its_frame_names`; `ambre_odt::fixtures::a_floating_picture_lands_on_the_side_its_frame_names` -- one on its side is not named | none | verified |
 | `PROSE-FEAT-321` | `POST` | A picture whose upload failed MUST be left out and named in the report, and the rest of the file MUST land. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::a_picture_whose_upload_failed_is_left_out_and_named` | none | verified |
 
 ### 1.10 Decode a picture that arrived
@@ -214,7 +219,7 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 115 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
+* **Verification.** 120 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
   answers driven by hand, and the recording surface. The alignment control is on the wasm tier.
 
 ---
@@ -276,8 +281,7 @@ alignment of its picture, and nine elevenths of the size of the text (`PROSE-UI-
 `Left` draws as `Block` and stays its own value, so a document that holds it comes back as it was
 written. Word and OpenDocument write no difference between the two, so an import reads `Block`. An
 import reads the alignment of the paragraph a picture stands in. A floating picture that names its
-own side stands on that side instead (`PROSE-IO-190`). One placed by a distance takes the alignment
-of its paragraph. Its wrap is lost, and the report names the picture.
+own side stands on that side instead (`PROSE-IO-190`).
 
 **The text beside a picture.** It is an attribute of its own (`PROSE-186`), so a document that only
 aligns its pictures never starts to wrap. A picture stands alone or has text beside it, on the side
@@ -297,6 +301,23 @@ its alignment leaves. There is no picture behind or over the text.
   past the foot breaks between pages as any other.
 * The middle leaves no side to the text. A command that puts the text beside moves a centred picture
   to the left (`PROSE-FEAT-542`). An alignment to the middle, set later, stands the picture alone.
+
+**The text beside a picture, in a file.** Word and OpenDocument hold the picture as a frame at the
+top of a paragraph, and the text of that paragraph runs around it. An export puts the picture in the
+paragraph or the heading that follows it. An import takes it back out, before that text
+(`PROSE-IO-203`). HTML floats the figure (`PROSE-IO-204`).
+
+| What the frame of the file states | What lands |
+|---|---|
+| the text around its box, at the left or the right of the column | the same, not named in the report (`PROSE-IO-201`) |
+| the text around the outline of the picture | the text beside its box, named in the report (`PROSE-IO-202`) |
+| a place given by a distance | the side it is nearest to, named unless it stands on that side |
+| a place away from the top of its paragraph | the top of that paragraph, named |
+| the middle, or no text around it: over, behind, above and below | the picture alone, named |
+
+A frame of Word holds no caption, and it needs a text to stand in. So a picture with a caption leaves
+alone on its lines, and the report names it (`PROSE-IO-205`). So does one with a list, a drop cap or
+no text after it.
 
 **How an address becomes pixels.** The Logic thread asks, the Sync worker fetches and opens, and
 the answer comes back as the plaintext (`ambre-spec-media.md`). The Logic thread makes no network
@@ -564,9 +585,8 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
   failed until a reader asks again.
 * **An export waits on the Sync worker's answer.** A download the worker never answers holds the
   export, and a later export replaces it.
-* **The files do not carry the text beside a picture.** An export writes the picture alone, and an
-  import loses the wrap of a floating one.
-  The `Text wrapped around a picture` Story (`ambre-roadmap.md` E5) carries it.
+* **An HTML file read back stands every picture alone.** The import reads no style of a figure, the
+  alignment included.
 * **An alignment over a selection of text aligns its paragraphs alone.** A picture inside the
   selection keeps its place: only the picture a press selected takes the command.
 * **A Markdown export drops each picture.** The file could name no address, and the report says so.

@@ -401,6 +401,7 @@ ambre-docx | src/write/values.rs | crate::write::values | distance() | ret | Str
 ambre-docx | src/write/package.rs | crate::write::package | NS_W16DU | const | &str	foreign-api	the namespace URI of Word's w16du part, which carries a date's UTC instant
 ambre-docx | src/write/inlines.rs | crate::write::inlines | date_attrs() | ret | Vec<(&'static str,String)>	foreign-api	the date attributes of an annotation, by qualified name, in the text Word reads
 ambre-docx | src/write/inlines.rs | crate::write::inlines | run_properties(style) | param | Option<&str>	foreign-api	the character style id the run names, written as the file spelled it
+ambre-docx | src/write/inlines.rs | crate::write::inlines | anchor() | ret | &'static str	foreign-api	the qualified name of the element it opened
 ambre-docx | src/write/package.rs | crate::write::package | namespaces() | ret | [(&'static str,&'static str);10]	foreign-api	the prefix and URI of each namespace the document part declares
 ambre-docx | src/xml.rs | crate::xml | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-docx | src/xml.rs | crate::xml | Attr.value | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
@@ -4537,6 +4538,7 @@ ambre-prose-form | src/word_read.rs | crate::word_read | display_name(author) | 
 ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_has_page_break() | ret | bool	generic	predicate
 ambre-prose-form | src/word_read.rs | crate::word_read | paragraph_text() | ret | String	free-text	the text of a comment paragraph, user text
 ambre-prose-form | src/word_read.rs | crate::word_read | Reader.style_formats | field | BTreeMap<String,ambre_docx::model::ParagraphFormat>	foreign-api	the style ids the file spells, as WordStyle.id holds them, each with the format its chain gives
+ambre-prose-form | src/word_read.rs | crate::word_read | floats() | ret | bool	generic	predicate
 ambre-prose-form | src/word_write.rs | crate::word_write | CODE_FONT | const | &str	foreign-api	the family name Word reads in the run fonts element
 ambre-prose-form | src/word_write.rs | crate::word_write | author_name() | ret | String	foreign-api	the author text a Word annotation carries, which the model holds as text
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | author_text() | ret | String	foreign-api	the author text an annotation entry of the document stores
@@ -6334,6 +6336,10 @@ ambre-docx | src/read/table_look.rs | crate::read::table_look | line_of(val) | p
 ambre-docx | src/write/context.rs | crate::write::context | edge_element(name) | param | &str	foreign-api	the name of a border element, w:top and its twins, as the writer spells it into the part
 ambre-odt | src/read/borders.rs | crate::read::borders | edge_of(value) | param | &str	foreign-api	the fo:border value of a cell, as the file spells it, around its parse into an edge
 ambre-odt | src/write/styles.rs | crate::write::styles | edge_value() | ret | String	foreign-api	the fo:border value of one edge of a cell, as the writer spells it into the package
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::frame() | ret | String	foreign-api	the style:name of a graphic style, as the writer spells it into a part
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::frame_name() | ret | String	foreign-api	the style:name of a graphic style, as the writer spells it into a part
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::frame_name(at) | param | usize	generic	the index of a frame style in its list
+ambre-odt | src/write/styles.rs | crate::write::styles | frame_style(name) | param | &str	foreign-api	the style:name of a graphic style, as the writer spells it into a part
 ambre-chrome | src/cell/actions.rs | crate::cell::actions | CellFill(reset_label) | param | &'static str	free-text	text, label or user content
 ambre-chrome | src/cell/actions.rs | crate::cell::actions | cell_parts() | ret | Vec<String>	foreign-api	the data-cell-part names the DOM holds, which a test compares
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | data_tools_v15() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
