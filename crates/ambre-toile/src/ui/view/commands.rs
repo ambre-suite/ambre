@@ -8,7 +8,10 @@ impl ToileView {
     /// (`TOILE-UI-599`).
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn run_chord(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
-        if let Some(reason) = self.menu_scope().why_off(id) {
+        // Without the data of the selection, the Logic thread judges alone.
+        let off = (self.selection_held() == super::state::SelectionHeld::Whole)
+            .then(|| self.menu_scope().why_off(id));
+        if let Some(reason) = off.flatten() {
             self.notices.publish(ambre_commands::shown(&reason));
             return;
         }

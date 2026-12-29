@@ -3661,6 +3661,44 @@ fn the_bar_hides_during_a_move() {
     );
 }
 
+/// `TOILE-UI-603`: the panel and the bar wait for the data of each selected
+/// element, and no longer. One a peer deleted leaves the selection.
+#[test]
+fn the_panel_and_the_bar_wait_for_each_selected_element() {
+    use super::super::state::SelectionHeld;
+    let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
+    let data = |ids: &[(&str, Rect)], missing: Vec<Id<Element>>| ToileEvent::SelectionData {
+        elements: ids.iter().map(|&(id, at)| sticky(id, at)).collect(),
+        framed: Vec::new(),
+        missing,
+        own: Default::default(),
+        texts: Vec::new(),
+    };
+    assert_eq!(
+        rig.view.selection_held(),
+        SelectionHeld::Whole,
+        "nothing is selected"
+    );
+    rig.view.selection = vec![eid("a")];
+    assert_eq!(rig.view.selection_held(), SelectionHeld::Part);
+    rig.answer(data(&[("a", A)], Vec::new()));
+    assert_eq!(rig.view.selection_held(), SelectionHeld::Whole);
+    rig.view.selection = vec![eid("a"), eid("b")];
+    assert_eq!(
+        rig.view.selection_held(),
+        SelectionHeld::Part,
+        "the data holds one of the two"
+    );
+    rig.answer(data(&[("a", A), ("b", B)], Vec::new()));
+    assert_eq!(rig.view.selection_held(), SelectionHeld::Whole);
+    rig.answer(data(&[("a", A)], vec![eid("b")]));
+    assert_eq!(
+        rig.view.selection_held(),
+        SelectionHeld::Whole,
+        "the lost one is waited for no more"
+    );
+}
+
 /// `TOILE-UI-597`: the bar goes once the canvas shows no part of the
 /// selection, and comes back with it.
 #[test]

@@ -325,7 +325,9 @@ impl ToileView {
     #[cfg(target_arch = "wasm32")]
     pub(super) fn publish_float_bar(&self) {
         let next = self.float_bar_at(canvas_client_offset());
-        let waits = next.is_none() && !self.machine.is_active() && self.awaits_data();
+        // A drag hides the bar at once, whatever the data (`TOILE-UI-170`).
+        let waits =
+            self.selection_held() == super::state::SelectionHeld::Part && !self.machine.is_active();
         if !waits && self.float_bar.get_untracked() != next {
             self.float_bar.set(next);
         }
@@ -339,7 +341,7 @@ impl ToileView {
     /// stays as it was.
     #[cfg(target_arch = "wasm32")]
     pub(super) fn publish_panel_models(&self) {
-        if self.awaits_data() {
+        if self.selection_held() == super::state::SelectionHeld::Part {
             return;
         }
         let model = self.panel_model();
@@ -357,13 +359,17 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn publish_panel_models(&self) {}
 
-    /// Whether the data of the selection is still on its way. The panel and
-    /// the bar then keep what they show, and the elements they show it with
-    /// (`TOILE-UI-602`). An edit names its own shape (`TOILE-UI-540`).
-    #[cfg(target_arch = "wasm32")]
-    fn awaits_data(&self) -> bool {
-        !self.selection.is_empty()
-            && !(self.selection_data.iter()).any(|e| self.selection.contains(&e.id))
+    /// How much of the selection the view has the data of. Over a part, the panel
+    /// and the bar then keep what they show, and the elements they show it
+    /// with (`TOILE-UI-602`). With the data of a part alone, the bar would
+    /// stand over that part (`TOILE-UI-603`). An edit names its own shape
+    /// (`TOILE-UI-540`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn selection_held(&self) -> super::state::SelectionHeld {
+        let held = |id| self.selection_data.iter().any(|e| &e.id == id);
+        <super::state::SelectionHeld as ambre_core::Flag>::from_bool(
+            self.selection.iter().all(held),
+        )
     }
 
     /// What the panel and the bar show: the text under edit, the selected

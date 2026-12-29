@@ -54,20 +54,11 @@ fn property_title(id: StaticKey<ambre_core::Properties>) -> String {
 /// The space between the selection and the bar above it.
 const LIFT: ambre_core::Px<ambre_core::Css> = ambre_core::Px::<ambre_core::Css>::new(36.0);
 
-/// The left, the top and the right of the canvas, which hold the bar back (`TOILE-UI-596`), as
-/// the stylesheet reads them. Without a canvas the window holds it.
-fn edges() -> [String; 3] {
-    let canvas = document()
-        .query_selector(".ambre-canvas")
-        .ok()
-        .flatten()
-        .map(|el| el.get_bounding_client_rect());
-    let px = |at: Option<f64>, none: &str| at.map_or(none.to_owned(), |at| format!("{at}px"));
-    [
-        px(canvas.as_ref().map(|at| at.left()), "0px"),
-        px(canvas.as_ref().map(|at| at.top()), "0px"),
-        px(canvas.as_ref().map(|at| at.right()), "100vw"),
-    ]
+/// The box of the canvas, which holds the bar back (`TOILE-UI-596`). Without
+/// a canvas the window holds it.
+fn canvas_box() -> Option<web_sys::DomRect> {
+    let canvas = document().query_selector(".ambre-canvas").ok().flatten();
+    canvas.map(|el| el.get_bounding_client_rect())
 }
 
 /// The floating selection toolbar. `bar` is the per-frame published placement +
@@ -229,9 +220,9 @@ pub fn SelectionToolbar(
                     // Anchor: fixed at the selection's top-edge midpoint; the CSS
                     // lifts the bar above it with a gap (`.ambre-selbar` transform),
                     // and keeps it inside the canvas.
-                    let edge = move |nth: usize| {
+                    let edge = move |of: fn(web_sys::DomRect) -> f64, none: &'static str| {
                         at.track();
-                        edges().into_iter().nth(nth).unwrap_or_default()
+                        canvas_box().map_or(none.to_owned(), |canvas| format!("{}px", of(canvas)))
                     };
                     let text = kind.get() == panel::PanelKind::Text;
                     let lead = b.lead.and_then(lead_button);
@@ -306,9 +297,9 @@ pub fn SelectionToolbar(
                             style=("--x", along)
                             style=("--y", down)
                             style=("--lift", format!("{}px", LIFT.get()))
-                            style=("--west", move || edge(0))
-                            style=("--roof", move || edge(1))
-                            style=("--east", move || edge(2))
+                            style=("--west", move || edge(|canvas| canvas.left(), "0px"))
+                            style=("--roof", move || edge(|canvas| canvas.top(), "0px"))
+                            style=("--east", move || edge(|canvas| canvas.right(), "100vw"))
                             style:left=along
                             style:top=down
                             style=("--keyboard", move || format!("{}px", keyboard.get().get()))
