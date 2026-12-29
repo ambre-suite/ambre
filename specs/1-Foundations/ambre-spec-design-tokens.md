@@ -30,6 +30,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `UI-THREA
 | `UI-THREAD-070` | `INV` | Each chrome colour and the canvas selection MUST hold the value of the shared chrome mockup in both themes, but the light strong border. The light strong border is a shade darker, so the border of a control reads on the sunken ground. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::the_chrome_colours_are_the_mockup_values_but_the_light_strong_border` -- reads the light and dark blocks of the mockup and of the generated sheet, twelve colours each, the canvas selection against the accent, and fails when the kept difference disappears | none | verified |
 | `UI-THREAD-071` | `INV` | The chrome text MUST take the body size, which is the body size of the shared chrome mockup. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::the_chrome_text_takes_the_body_size_of_the_mockup` -- the body and the shell rules read the body size, and the mockup body sets that size | none | verified |
 | `UI-THREAD-072` | `INV` | The Ambre menu, the avatar menu, the context menu and the palette MUST lie on the surface, as each popover of the shared chrome mockup does. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::every_popover_lies_on_the_surface` -- reads the background of the mockup popover and palette, and of the three shell rules | none | verified |
+| `UI-THREAD-098` | `INV` | Each ink of a text of the chrome, the muted one and the faint one included, MUST read at the AA ratio for body text on the page, on the surface and on the sunken ground, in both themes. The muted ink and the faint one MUST stay apart. | this spec section 2; `ambre-spec-accessibility.md` | `ambre_canvas::theme::canvas_palette_tests::each_ink_of_the_chrome_passes_aa_and_the_two_greys_stay_apart` -- three inks on three grounds at 4.5:1 or more, and the two greys at 1.3:1 or more of each other, in both themes | none | verified |
+| `UI-THREAD-099` | `OBS` | The hint of an empty field MUST take a grey of the chrome, never the grey of the browser. | this spec section 2; `UI-THREAD-098` | `ambre_canvas::theme::stylesheet_tests::the_hint_of_an_empty_field_takes_a_grey_of_the_chrome` -- the shell sheet inks every hint, at full opacity, and a rule that names one field reads one of the two greys | none | verified |
 | `UI-THREAD-094` | `INV` | The design-token source, generated Rust constants and generated stylesheet MUST be owned by a graphics-independent theme crate, not by the GPU renderer crate. | this spec section 2; `ambre-spec-architecture.md` (`ARCH-165`) | not built | unbuilt -- lands with the `The view foundations do not depend on the GPU runtime` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Switch the theme
@@ -56,7 +58,7 @@ A page opens. It takes the theme the system asks for, before the first frame.
 * **Boundary.** none: a token is a colour and a number, generated into the binary. Nothing here
   reaches the relay, holds a key or opens a socket. The chosen theme leaves sealed, in the user
   settings (`ZK-054`).
-* **Verification.** 13 `verified`, 1 `unimplemented`. A drift check keeps the two committed sides on
+* **Verification.** 15 `verified`, 1 `unimplemented`. A drift check keeps the two committed sides on
   one source; host tests read the generated sheets, and a browser test drives a switch.
 
 ---
@@ -178,10 +180,10 @@ The user touches one thing: the theme control. Everything else is what they see.
 * **The scale is what the shell used, not a designed one.** The ladder keeps every spacing the
   sheet carried, rounding an odd one to its even neighbour. Three dialog headings of three sizes
   became one heading. Nothing yet rules on how many steps a ladder may hold.
-* **Contrast is ruled for the canvas text alone.** The canvas text on its grounds reads at the AA
-  ratio (`UI-THREAD-069`). The chrome palette is the palette of the mockup (`UI-THREAD-070`). No
-  rule states a minimum ratio between a chrome text colour and its ground
-  (`ambre-spec-accessibility.md`).
+* **Contrast is unruled on the hovered ground, and for a colour that is no ink.** The canvas text
+  and each ink of the chrome read at the AA ratio on their grounds (`UI-THREAD-069`,
+  `UI-THREAD-098`). The faint ink on a hovered row does not: it reads at 4.2:1 in light and at
+  4.0:1 in dark. No rule covers the accent or a state colour (`ambre-spec-accessibility.md`).
 * **Nothing rules on a third theme, or on the system preference.** The switch has two values and
   the page never reads what the operating system asks for.
 * **The scales have no unit in the source.** They are unitless integers, read as pixels by one half and as
