@@ -447,6 +447,7 @@ fn a_failed_open_ends_the_loading_screen() {
         held: crate::CapHold::Clear,
         gone: None,
         refused: None,
+        saves: crate::chrome_status::Saves::Kept,
     };
 
     let mut left = loading;
@@ -529,6 +530,7 @@ fn on(current: Option<Id<Document>>) -> Shown {
             held: crate::CapHold::Clear,
             gone: None,
             refused: None,
+            saves: crate::chrome_status::Saves::Kept,
         },
     }
 }
@@ -1070,6 +1072,7 @@ fn the_header_follows_the_routed_document_alone() {
             held: crate::CapHold::Clear,
             gone: None,
             refused: None,
+            saves: crate::chrome_status::Saves::Kept,
         })
     );
     let ev = ready(routed);
@@ -1082,6 +1085,7 @@ fn the_header_follows_the_routed_document_alone() {
             held: crate::CapHold::Clear,
             gone: None,
             refused: None,
+            saves: crate::chrome_status::Saves::Kept,
         })
     );
     // A ready event of a page already shown raises no screen again.
@@ -1174,6 +1178,7 @@ fn a_murmure_header_follows_the_link_of_any_opened_document() {
                 held: crate::CapHold::Clear,
                 gone: None,
                 refused: None,
+                saves: crate::chrome_status::Saves::Kept,
             }))
         );
     }
@@ -1429,6 +1434,80 @@ fn a_change_the_cap_refused_holds_the_sync_state_until_room() {
         [Effect::ShowDocuments(..), Effect::Status(status)]
             if status.held == crate::CapHold::Clear
     ));
+}
+
+/// `CHROME-757`: the page shows the state of its edits that asks the most of
+/// the user, its own document or one shown inside it. A document that opens
+/// again starts afresh, and so does another page.
+#[test]
+fn the_page_shows_the_worst_state_of_the_edits_of_its_documents() {
+    use crate::chrome_status::Saves;
+    use ambre_bus::Sending;
+    let mut switchboard = Switchboard::new(Page::Document);
+    let (doc, child, next) = (
+        Id::<Document>::mint(),
+        Id::<Document>::mint(),
+        Id::<Document>::mint(),
+    );
+    let mut told = |document_id, sending, role, on_page| {
+        let event = UiEvent::Sending {
+            document_id,
+            sending,
+            role,
+        };
+        match switchboard
+            .service(&event, on(Some(on_page)), &nobody())
+            .as_slice()
+        {
+            [Effect::Status(status)] => status.saves,
+            _ => panic!("the status alone changes"),
+        }
+    };
+    let editor = Role::Editor;
+    assert_eq!(told(doc, Sending::Retries, editor, doc), Saves::Retries);
+    assert_eq!(told(child, Sending::Stopped, editor, doc), Saves::Stopped);
+    assert_eq!(
+        told(child, Sending::Stopped, Role::Viewer, doc),
+        Saves::Barred
+    );
+    assert_eq!(told(child, Sending::Flows, editor, doc), Saves::Retries);
+    assert_eq!(told(doc, Sending::Flows, editor, doc), Saves::Kept);
+    assert_eq!(told(doc, Sending::Stopped, editor, doc), Saves::Stopped);
+    assert_eq!(told(next, Sending::Flows, editor, next), Saves::Kept);
+    told(next, Sending::Stopped, editor, next);
+    let ready = UiEvent::DocumentReady {
+        document_id: next,
+        role: editor,
+    };
+    assert!(
+        switchboard
+            .service(&ready, on(Some(next)), &nobody())
+            .iter()
+            .any(|effect| matches!(effect, Effect::Status(s) if s.saves == Saves::Kept))
+    );
+}
+
+/// `CHROME-757`: a channel has no page of its own, so Murmure says it in a
+/// notice, and says nothing once the edits leave again.
+#[test]
+fn a_channel_whose_edits_stop_says_so_in_a_notice() {
+    use ambre_bus::Sending;
+    let mut switchboard = Switchboard::new(Page::Murmure);
+    let mut said = |sending| {
+        let event = UiEvent::Sending {
+            document_id: Id::<Document>::mint(),
+            sending,
+            role: Role::Editor,
+        };
+        switchboard
+            .service(&event, on(None), &nobody())
+            .iter()
+            .filter_map(|effect| notice(effect).map(|(_, words)| words.to_owned()))
+            .collect::<Vec<_>>()
+    };
+    assert!(said(Sending::Stopped)[0].contains("Reload the page"));
+    assert!(said(Sending::Retries)[0].contains("Ambre sends them"));
+    assert!(said(Sending::Flows).is_empty());
 }
 
 /// `CHROME-587`: a failed listing reaches the home, never a toast. Any other
@@ -2160,6 +2239,7 @@ fn an_open_of_an_erased_document_is_a_failed_open() {
                 hydrating: Hydration::Idle,
                 gone: None,
                 refused: None,
+                saves: crate::chrome_status::Saves::Kept,
                 ..
             }),
             Effect::OpenFailed { document_id, .. }

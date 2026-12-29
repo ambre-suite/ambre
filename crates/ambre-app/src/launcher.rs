@@ -1212,7 +1212,7 @@ pub fn main() {
         // A write of a reader did not leave, and nothing was drawn. One
         // notice stands however many letters they type (`BUS-050`).
         if relay_tx.take_read_only_attempt() {
-            toasts.raise_once(ambre_chrome::ToastKind::Info, shell::read_only_words());
+            shell::say_read_only(chrome_status.get_untracked(), toasts);
         }
 
         // Raise what the view could not show on the board.

@@ -229,6 +229,8 @@ mod trame_reader;
 #[cfg(test)]
 #[path = "trame_walk_tests.rs"]
 mod trame_walk;
+/// The notice of a page whose edits no longer reach the relay.
+mod unsaved;
 /// The walk over every control of a page.
 #[cfg(test)]
 #[path = "walk_tests.rs"]
@@ -236,10 +238,12 @@ mod walk;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
-pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
+use commands::read_only_words;
+pub(crate) use commands::{AppHandler, CommandPath, spends};
 #[cfg(all(test, target_arch = "wasm32"))]
 pub(crate) use departure::DepartureDialog;
 pub(crate) use departure::Departures;
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;
+pub(crate) use unsaved::say_read_only;

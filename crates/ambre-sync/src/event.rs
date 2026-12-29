@@ -51,6 +51,11 @@ pub(super) enum SyncEvent {
         document_id: Id<Document>,
         ticket: ambre_core::Seq<generation::ResendTicket>,
     },
+    /// Fired a period after a batch of the edits that waited their turn: send
+    /// the next one (`SYNC-424`).
+    QueueDue {
+        document_id: Id<Document>,
+    },
     /// Fired at the end of the period of the read cursors owed: send them,
     /// one request per document (`SYNC-269`).
     CursorsDue,

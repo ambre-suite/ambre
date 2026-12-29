@@ -1295,9 +1295,9 @@ fn a_right_given_back_after_a_refusal_reopens_the_document_first() {
         )),
     });
     rig.state.answer_pass();
-    rig.state.handle_logic_event(LogicEvent::SyncWarning {
+    rig.state.handle_logic_event(LogicEvent::Sending {
         document_id,
-        code: ambre_bus::sync_warning::SyncWarningCode::EditRefused,
+        sending: ambre_bus::Sending::Stopped,
     });
     role(&mut rig, Role::Viewer);
     rig.sync.try_iter().for_each(drop);
@@ -1362,6 +1362,115 @@ fn a_right_given_back_after_a_refusal_reopens_the_document_first() {
         "the page heard {told:?}"
     );
     let _ = edit(&mut rig, "as an editor again");
+}
+
+/// `BUS-070`, `BUS-071`: once the relay refuses an edit, the document takes no
+/// more of them. The page hears why before the role that falls with it. A
+/// page opened again from the store of the device sends what waited, once. To a
+/// user who became a reader, it sends nothing and keeps the text.
+#[test]
+fn a_document_whose_edits_stopped_takes_no_more_and_a_reload_sends_them() {
+    use ambre_bus::Sending;
+    for (now, sends) in [(Role::Editor, 1), (Role::Viewer, 0)] {
+        let (mut rig, persist) = unidentified(DocType::Trame);
+        let document_id = rig.document_id;
+        let identify = |state: &mut LogicState, peer, nonce: u8| {
+            state.handle_logic_event(LogicEvent::SessionIdentity {
+                document_id,
+                peer,
+                entry: crate::test_entry(peer),
+                nonce: FixedBytes::from_array([nonce; 16]),
+            });
+        };
+        let write = |state: &mut LogicState, row, text: &str| {
+            state.handle_logic_command(LogicCommand::App {
+                document_id,
+                command: AppCommand::Trame(gestures::write(
+                    Pos::<Row>::new(row),
+                    Pos::<Col>::new(1),
+                    text,
+                )),
+            });
+            state.answer_pass();
+        };
+        let version = |state: &LogicState| state.docs[&document_id].state.crdt().oplog_vv();
+        identify(&mut rig.state, ALICE, 7);
+        ready(&mut rig);
+        write(&mut rig.state, 1, "kept");
+        let kept = version(&rig.state);
+        rig.ui.try_iter().for_each(drop);
+        rig.state.handle_logic_event(LogicEvent::Sending {
+            document_id,
+            sending: Sending::Stopped,
+        });
+        let told: Vec<_> = rig
+            .ui
+            .try_iter()
+            .filter_map(|event| match event {
+                UiEvent::Sending { sending, role, .. } => Some((Some(sending), role)),
+                UiEvent::DocumentRole { role, .. } => Some((None, role)),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            matches!(
+                told.as_slice(),
+                [(Some(Sending::Stopped), mine), (None, Role::Viewer)]
+                    if mine.can_write_document()
+            ),
+            "the page heard {told:?}"
+        );
+        rig.sync.try_iter().for_each(drop);
+        write(&mut rig.state, 2, "refused");
+        assert_eq!(version(&rig.state), kept, "an edit that never leaves");
+        assert!(
+            !rig.sync
+                .try_iter()
+                .any(|cmd| matches!(cmd, SyncCommand::SendUpdate { .. }))
+        );
+
+        let (mut snapshot, mut deltas) = (None, Vec::new());
+        for (_, write) in persist.try_iter() {
+            match write {
+                PersistWrite::Snapshot(bytes) => {
+                    snapshot = Some(bytes);
+                    deltas.clear();
+                }
+                PersistWrite::Delta(delta) => deltas.push(delta),
+                _ => {}
+            }
+        }
+        let (mut page, _persist) = unidentified(DocType::Trame);
+        // The same document, in the page the reload boots.
+        page.state.handle_logic_command(LogicCommand::OpenDocument {
+            document_id,
+            doc_type: DocType::Trame,
+        });
+        page.state
+            .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+                document_id,
+                doc_type: DocType::Trame,
+                snapshot,
+                deltas,
+                sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+                read: ambre_bus::CopyRead::AtBoot,
+            });
+        identify(&mut page.state, ambre_core::PeerId::new(0xA2), 8);
+        page.state.handle_logic_event(LogicEvent::DocumentReady {
+            document_id,
+            role: now,
+        });
+        let sent = page
+            .sync
+            .try_iter()
+            .filter(|cmd| {
+                matches!(cmd, SyncCommand::SendUnsent { payload, .. } if authors(payload) == [ALICE])
+            })
+            .count();
+        assert_eq!(sent, sends, "{now:?}");
+        let held = version(&page.state);
+        assert_eq!(held.get(&ALICE.get()), kept.get(&ALICE.get()), "{now:?}");
+    }
 }
 
 /// `AUTHOR-028`: an earlier session the relay holds whole sends nothing

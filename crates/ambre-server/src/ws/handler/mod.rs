@@ -31,9 +31,9 @@ use crate::ws::pubsub_hub::{ConnectionId, Topic};
 
 /// The membership a socket holds on each document it watches.
 mod access;
+use access::{Membership, membership_still_valid, verify_document_access};
 #[cfg(test)]
 use access::{drop_lost_routes, sweep_revoked};
-use access::{membership_still_valid, verify_document_access};
 
 /// The call socket, an endpoint of its own (`SRV-049`).
 mod call;

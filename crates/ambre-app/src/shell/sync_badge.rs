@@ -6,6 +6,7 @@
 // ============================================================================
 
 use super::super::{ChromeStatus, Hydration};
+use crate::chrome_status::Saves;
 use ambre_chrome::Show;
 use leptos::prelude::*;
 
@@ -17,6 +18,23 @@ pub(super) enum SyncShown {
     /// While the link is down or the page syncs again alone: Murmure, where a message
     /// that sent already says so (`CHROME-397`).
     OnTrouble,
+}
+
+/// Why the edits of the page are not saved, for the pointer that rests on the
+/// sync state (`CHROME-757`).
+fn unsaved_title(saves: Saves) -> Option<&'static str> {
+    match saves {
+        Saves::Kept => None,
+        Saves::Retries => Some(ambre_chrome::commands::tr!(
+            "The server does not take your last changes yet. They are kept on this device, and Ambre sends them again by itself."
+        )),
+        Saves::Stopped => Some(ambre_chrome::commands::tr!(
+            "The server refused your last changes. They are kept on this device, and a reload of the page sends them."
+        )),
+        Saves::Barred => Some(ambre_chrome::commands::tr!(
+            "The server refused your last changes, since you can only read this document now. They are kept on this device alone."
+        )),
+    }
 }
 
 /// The header's sync state: a coloured dot and its label, at the states `shown` keeps.
@@ -32,11 +50,21 @@ pub(super) fn SyncBadge(status: Signal<ChromeStatus>, shown: SyncShown) -> impl 
                     now.hydrating != Hydration::Idle
                         || !now.connected.is_connected()
                         || now.held != crate::CapHold::Clear
+                        || now.saves != Saves::Kept
                 }
             }
         }>
             {move || {
                 let now = status.get();
+                if let Some(title) = unsaved_title(now.saves) {
+                    return view! {
+                        <span class="ambre-sync ambre-sync-held" title=title>
+                            <span class="dot held"></span>
+                            <span>{ambre_chrome::commands::tr!("Not saved")}</span>
+                        </span>
+                    }
+                    .into_any();
+                }
                 match now.held {
                     // A change the cap refused reads Not saved, in the danger
                     // colour, on a phone too (`CHROME-482`).

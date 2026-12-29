@@ -167,3 +167,34 @@ fn deltas_that_are_no_single_run_leave_apart() {
     let two = vec![ours[0].clone(), theirs[0].clone()];
     assert_eq!(merge(&other, two.clone()), two, "two peers merge nothing");
 }
+
+/// `SYNC-425`: a paste or an import past the largest delta of the relay leaves
+/// in several. A reader that takes them holds the whole of it.
+#[test]
+fn a_delta_past_the_goal_leaves_in_several() {
+    let doc = loro::LoroDoc::new();
+    doc.set_peer_id(7).expect("a peer");
+    let mut noise: u64 = 1;
+    let mut text = String::new();
+    while text.len() < 5 * 1024 * 1024 {
+        // Text no compression shrinks under the goal.
+        noise = noise
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
+        text.push_str(&format!("{noise:x}"));
+    }
+    doc.get_text("body").insert(0, &text).expect("one paste");
+    doc.commit();
+    let whole = doc.export(loro::ExportMode::all_updates()).expect("all");
+    let whole = Payload::<DeltaBytes>::new(whole);
+    assert!(whole.len() > DELTA_GOAL);
+
+    let sent = merge(&doc, vec![whole]);
+    assert!(sent.len() > 1);
+    let reader = loro::LoroDoc::new();
+    for delta in &sent {
+        assert!(delta.len() <= DELTA_GOAL, "{:?}", delta.len());
+        reader.import(delta.as_bytes()).expect("it imports");
+    }
+    assert_eq!(reader.get_text("body").to_string(), text);
+}

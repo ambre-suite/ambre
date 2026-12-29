@@ -292,6 +292,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::SegmentFoldFailed { .. } => "SegmentFoldFailed",
         LogicEvent::AmendmentsFolded { .. } => "AmendmentsFolded",
         LogicEvent::DeltasLocked { .. } => "DeltasLocked",
+        LogicEvent::Sending { .. } => "Sending",
         LogicEvent::DeltasCapped { .. } => "DeltasCapped",
         LogicEvent::ChannelJoined { .. } => "ChannelJoined",
         LogicEvent::DirectMessageOpened { .. } => "DirectMessageOpened",
@@ -853,6 +854,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         LogicEvent::AmendmentsFolded {
             document_id: segment.document_id(),
             amendments: Id::<Document>::mint(),
+        },
+        LogicEvent::Sending {
+            document_id: segment.document_id(),
+            sending: ambre_bus::Sending::Retries,
         },
         LogicEvent::DeltasLocked {
             document_id: segment.document_id(),

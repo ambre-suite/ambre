@@ -43,6 +43,9 @@ mod frame;
 /// The computed style of each primitive of the gallery page.
 #[cfg(test)]
 mod gallery;
+/// The gate between a relay and its database.
+#[cfg(test)]
+mod gate;
 /// One IME composition cycle in Prose and in Trame.
 #[cfg(test)]
 mod ime;
@@ -103,3 +106,6 @@ mod trame_grid;
 /// The trash and the copy of a document.
 #[cfg(test)]
 mod trash;
+/// The edits a relay did not take.
+#[cfg(test)]
+mod unsent;

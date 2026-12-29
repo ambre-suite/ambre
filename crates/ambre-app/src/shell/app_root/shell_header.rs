@@ -456,7 +456,12 @@ pub(crate) fn HeaderTitle(
     // The chords of Print, Rename and Keyboard shortcuts answer while the
     // menu is closed (`CHROME-372`).
     if let Some(menu) = file_menu {
-        super::super::header::listen_to_file_chords(menu, on_command, shortcuts_open, toasts);
+        super::super::header::listen_to_file_chords(
+            menu,
+            on_command,
+            shortcuts_open,
+            toasts.zip(duplicate.map(|(_, status)| status)),
+        );
     }
     let navigate = leptos_router::hooks::use_navigate();
     let go_home = Callback::new(move |ev: web_sys::MouseEvent| {

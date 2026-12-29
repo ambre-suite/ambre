@@ -244,7 +244,7 @@ pub(crate) fn listen_to_file_chords(
     menu: &'static FileMenu,
     on_command: Callback<StaticKey<Commands>>,
     shortcuts_open: RwSignal<ambre_chrome::Openness>,
-    toasts: Option<ambre_chrome::Toasts>,
+    refusal: Option<(ambre_chrome::Toasts, Signal<ChromeStatus>)>,
 ) {
     let access = ambre_chrome::PageAccess::here();
     let keys = window_event_listener(leptos::ev::keydown, move |ev| {
@@ -265,8 +265,8 @@ pub(crate) fn listen_to_file_chords(
             FileChord::Rename
                 if untrack(|| access.writing()) == ambre_chrome::Writing::ReadOnly =>
             {
-                if let Some(toasts) = toasts {
-                    toasts.raise_once(ambre_chrome::ToastKind::Info, super::read_only_words());
+                if let Some((toasts, status)) = refusal {
+                    super::say_read_only(status.get_untracked(), toasts);
                 }
             }
             FileChord::Rename => edit_the_name(),

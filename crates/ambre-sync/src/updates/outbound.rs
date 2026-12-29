@@ -140,12 +140,19 @@ impl SyncState {
     /// created or owes a rotation. The body carries its nonce, so a frame
     /// sent again later keeps the PeerID it was written under.
     pub(crate) fn send_body(&mut self, document_id: Id<Document>, body: UpdateFrame) {
+        self.send_in_turn(document_id, body, Turn::Last);
+    }
+
+    /// As [`Self::send_body`], for a body whose turn is `turn`.
+    fn send_in_turn(&mut self, document_id: Id<Document>, body: UpdateFrame, turn: Turn) {
         // Each arm that drops the frame wipes it (`UpdateFrame::wipe`).
         let (Some(signing_key), Some(pub_key)) = (self.signing_key.clone(), self.author_pub_key())
         else {
             body.wipe();
             return;
         };
+        let connected = self.ws_connected();
+        let held = self.inbound_held == crate::InboundHold::Held;
         // The storage cap holds the document: the edit waits, unsealed, behind
         // the deltas the relay refused (`SYNC-338`).
         if let Some(held) = self
@@ -188,6 +195,24 @@ impl SyncState {
             body.wipe();
             return;
         }
+        // One operation past the bound of the relay cannot be cut. The relay
+        // would close the socket on it, and a queue would send it at each
+        // reconnect (`SYNC-426`).
+        if body.len() > LARGEST_BODY {
+            crate::log::warning!("[Sync] edit too large for the relay: doc={document_id}");
+            body.wipe();
+            let change = doc_state.rekey.edit_lost();
+            self.tell_sending(document_id, change);
+            return;
+        }
+        // With no socket, a relay that fails or a full log, the edit waits its
+        // turn unsealed (`SYNC-424`). A hold of ours keeps the sealed envelopes
+        // for the reopen instead (`SYNC-059`).
+        let offline = !connected && !held;
+        if turn == Turn::Last && (offline || doc_state.rekey.must_wait()) {
+            doc_state.rekey.wait_turn(body);
+            return;
+        }
         // A walk of the log owed holds the edit unsealed: the key may be
         // the relay's (`SYNC-232`). Past its bound, the walk drops what it
         // held, and the document sends nothing more until it reopens
@@ -199,13 +224,8 @@ impl SyncState {
                 crate::log::warning!(
                     "[Sync] edits dropped: doc={document_id} walks its log too long"
                 );
-                // The refusal checked above was not held yet, so this drop is
-                // the first one to report.
-                doc_state.rekey.edit_lost();
-                self.send_to_logic(LogicEvent::SyncWarning {
-                    document_id,
-                    code: SyncWarningCode::EditRefused,
-                });
+                let change = doc_state.rekey.edit_lost();
+                self.tell_sending(document_id, change);
                 return;
             }
         };
@@ -242,13 +262,7 @@ impl SyncState {
             payload: body,
         };
         match self.documents.get_mut(&document_id) {
-            Some(doc_state) => {
-                if doc_state.rekey.record_sent(sent) {
-                    crate::log::warning!(
-                        "[Sync] unconfirmed log full doc={document_id}, oldest forgotten"
-                    );
-                }
-            }
+            Some(doc_state) => doc_state.rekey.record_sent(sent),
             None => sent.payload.wipe(),
         }
     }
@@ -330,7 +344,7 @@ impl SyncState {
             }
         }
         for body in waiting {
-            self.send_body(document_id, body);
+            self.send_in_turn(document_id, body, Turn::First);
         }
     }
 
@@ -361,7 +375,7 @@ impl SyncState {
             );
             return;
         }
-        let Some(bodies) = doc_state.rekey.clock_refused(&signature) else {
+        let Some(bodies) = doc_state.rekey.clock_refused(&signature, expected) else {
             return;
         };
         crate::log::info!(
@@ -371,7 +385,7 @@ impl SyncState {
         // The clocks of the deltas taken back are void: the relay took none.
         doc_state.local_clock = expected.before();
         for body in bodies {
-            self.send_body(document_id, body);
+            self.send_in_turn(document_id, body, Turn::First);
         }
     }
 
@@ -396,7 +410,7 @@ impl SyncState {
             ambre_core::RefusalCode::StorageFull => {
                 self.handle_delta_capped(document_id, &signature);
             }
-            _ => self.hold_refused(document_id, &signature, HoldCause::Refused(code)),
+            _ => self.hold_refused(document_id, &signature, code),
         }
     }
 
@@ -416,6 +430,7 @@ impl SyncState {
             return;
         };
         doc_state.local_clock = clock.before();
+        let answered = doc_state.rekey.answered();
         let first = doc_state.capped.is_none();
         // A channel takes its messages back, and drops this hold once it has
         // (`SYNC-340`): the deltas go to the Logic thread, unsealed.
@@ -431,6 +446,7 @@ impl SyncState {
         let earlier = std::mem::replace(held, bodies);
         held.extend(earlier);
         crate::log::warning!("[Sync] delta refused on the storage cap doc={document_id}");
+        self.tell_sending(document_id, answered);
         if let Some(deltas) = channel {
             self.send_to_logic(LogicEvent::DeltasCapped {
                 document_id,
@@ -538,6 +554,8 @@ impl SyncState {
         let Some(bodies) = doc_state.rekey.delta_locked(signature) else {
             return;
         };
+        let answered = doc_state.rekey.answered();
+        self.tell_sending(document_id, answered);
         let deltas = bodies
             .into_iter()
             .filter_map(|body| pipeline::split_update_body(body).ok())
@@ -556,25 +574,37 @@ impl SyncState {
         &mut self,
         document_id: Id<Document>,
         signature: &FixedBytes<Signature>,
-        cause: HoldCause,
+        code: ambre_core::RefusalCode,
     ) {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };
-        if !doc_state.rekey.delta_refused(signature) {
+        let change = doc_state.rekey.delta_refused(signature);
+        if change == Change::Turned {
+            crate::log::warning!("[Sync] delta refused doc={document_id}: {code}");
+        }
+        self.tell_sending(document_id, change);
+    }
+
+    /// Tells the Logic thread how the edits of `document_id` leave from now
+    /// on, when an answer of the relay turned it (`BUS-070`).
+    pub(super) fn tell_sending(&self, document_id: Id<Document>, change: Change) {
+        if change == Change::Same {
             return;
         }
-        crate::log::warning!("[Sync] delta refused doc={document_id}: {cause}");
-        self.send_to_logic(LogicEvent::SyncWarning {
-            document_id,
-            code: SyncWarningCode::EditRefused,
-        });
+        if let Some(doc_state) = self.documents.get(&document_id) {
+            self.send_to_logic(LogicEvent::Sending {
+                document_id,
+                sending: doc_state.rekey.sending(),
+            });
+        }
     }
 
     /// The relay failed to sequence our delta signed `signature` through a
     /// fault of its own (`SRV-186`). It leaves again after a delay that
-    /// doubles at each failure since the last echo. Past the budget the
-    /// document holds it, as for a refusal (`SYNC-159`).
+    /// doubles at each failure since the last echo, up to a period it keeps
+    /// until the relay answers. The page then hears that the edits wait
+    /// (`SYNC-159`).
     fn handle_delta_failed(&mut self, document_id: Id<Document>, signature: FixedBytes<Signature>) {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
@@ -583,26 +613,26 @@ impl SyncState {
         // the next failure takes the one after it: only order is compared.
         let ticket = self.resend_ticket.issue();
         let Some(failure) = doc_state.rekey.failed(&signature, ticket) else {
-            // A delta this log forgot: answer, so the fence never stands.
+            // A delta this log forgot, or one behind a delta that waits: answer,
+            // so the fence never stands.
             self.ws_send(&WsClientMsg::ClockResync {
                 document_id,
                 signature,
             });
             return;
         };
-        match resend_retry_delay(failure) {
-            Some(delay) => {
-                crate::log::warning!("[Sync] delta failed doc={document_id} (failure {failure})");
-                let retry = SyncEvent::ResendRetry {
-                    document_id,
-                    ticket,
-                };
-                self.arm_event_timer(retry, delay);
-            }
-            None => {
-                self.hold_refused(document_id, &signature, HoldCause::Failed(failure));
-            }
-        }
+        let change = if failure > RESEND_RETRY_LIMIT {
+            doc_state.rekey.retries()
+        } else {
+            Change::Same
+        };
+        crate::log::warning!("[Sync] delta failed doc={document_id} (failure {failure})");
+        self.tell_sending(document_id, change);
+        let retry = SyncEvent::ResendRetry {
+            document_id,
+            ticket,
+        };
+        self.arm_event_timer(retry, resend_retry_delay(failure));
     }
 
     /// A resend timer fired. Unless a later failure or a refusal made it
@@ -629,8 +659,67 @@ impl SyncState {
             document_id,
             signature,
         });
-        for body in bodies {
-            self.send_body(document_id, body);
+        // One batch asks the relay enough. The others follow its first echo.
+        if let Some(doc_state) = self.documents.get_mut(&document_id) {
+            doc_state.rekey.wait_first(bodies);
+        }
+        self.send_batch(document_id);
+    }
+
+    /// A replay of `document_id` told what the relay holds. The deltas a
+    /// dropped socket lost leave again, then the edits made since
+    /// (`SYNC-424`).
+    pub(crate) fn link_back(&mut self, document_id: Id<Document>) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        if let Some(first) = doc_state.rekey.link_back() {
+            doc_state.local_clock = first.before();
+        }
+        self.start_queue(document_id);
+    }
+
+    /// The timer of the queue of `document_id` fired.
+    pub(crate) fn queue_due(&mut self, document_id: Id<Document>) {
+        if let Some(doc_state) = self.documents.get_mut(&document_id) {
+            doc_state.rekey.queue_due();
+        }
+        self.start_queue(document_id);
+    }
+
+    /// Sends the edits that waited their turn, a batch each period, unless a
+    /// timer paces them already or the relay still takes none.
+    pub(super) fn start_queue(&mut self, document_id: Id<Document>) {
+        let starts = self
+            .documents
+            .get_mut(&document_id)
+            .is_some_and(|doc_state| doc_state.rekey.starts_queue());
+        if starts {
+            self.send_batch(document_id);
+            self.arm_event_timer(SyncEvent::QueueDue { document_id }, QUEUE_PERIOD);
         }
     }
+
+    fn send_batch(&mut self, document_id: Id<Document>) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        for body in doc_state.rekey.next_batch() {
+            self.send_in_turn(document_id, body, Turn::First);
+        }
+    }
+}
+
+/// The time between two batches of the edits that waited their turn
+/// (`ambre-spec-budgets.md section 8`).
+const QUEUE_PERIOD: ambre_core::TimeSpan<ambre_core::Ms> =
+    ambre_core::TimeSpan::<ambre_core::Ms>::new(1_000);
+
+/// Where a body leaves among those of its document.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Turn {
+    /// Behind every edit that waits.
+    Last,
+    /// Now: it left once already, or it is the next of the queue.
+    First,
 }

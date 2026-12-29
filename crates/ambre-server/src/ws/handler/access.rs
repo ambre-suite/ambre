@@ -3,25 +3,39 @@
 
 use super::*;
 
+/// What a re-read of a membership found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Membership {
+    /// The user is a member.
+    Held,
+    /// The user is no member any more, and the subscription is gone.
+    Lost,
+    /// The store did not answer.
+    Unread,
+}
+
 /// Re-verifies membership using the short [`MEMBERSHIP_RECHECK_TTL`] cache (H8)
 /// and reports whether the caller still has access to `doc_id`.
 ///
-/// Returns `true` immediately while the cached check is fresh. Once it is stale
+/// Answers [`Membership::Held`] immediately while the cached check is fresh. Once it is stale
 /// it hits `document_members`. On a revoked membership it drops the subscription,
 /// clears the cached timestamp, and unsubscribes the Redis session. Every hot
 /// path (update, presence, replay) then stops serving a member revoked
 /// mid-session. The caller decides whether to notify the client.
+///
+/// A store that fails says nothing of the membership. The frame is not served,
+/// and the subscription stands for the next one (`SRV-505`).
 pub(super) async fn membership_still_valid(
     state: &Arc<AppState>,
     conn: &mut WsConnectionState,
     doc_id: Id<Document>,
-) -> bool {
+) -> Membership {
     let fresh = conn
         .doc_access_verified_at
         .get(&doc_id)
         .is_some_and(|t| t.elapsed() < MEMBERSHIP_RECHECK_TTL);
     if fresh {
-        return true;
+        return Membership::Held;
     }
     match verify_document_access(&state.db, doc_id, conn.user_id).await {
         Ok(role) => {
@@ -29,7 +43,11 @@ pub(super) async fn membership_still_valid(
             // Refresh the cached write capability too: a mid-session role change
             // (for example editor demoted to viewer) takes effect within the TTL.
             conn.doc_write.insert(doc_id, DocWrite::of(role));
-            true
+            Membership::Held
+        }
+        Err(e) if e.is_infrastructure() => {
+            tracing::error!("membership read failed: {e}");
+            Membership::Unread
         }
         Err(_) => {
             // The session no longer watches, so it leaves the count; a member
@@ -42,7 +60,7 @@ pub(super) async fn membership_still_valid(
             conn.doc_write.remove(&doc_id);
             // The channel stays known until the unsubscribe, which leaves its
             // topic as it leaves the document's.
-            false
+            Membership::Lost
         }
     }
 }

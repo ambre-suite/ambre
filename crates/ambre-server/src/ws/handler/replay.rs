@@ -27,7 +27,7 @@ pub(crate) async fn handle_request_missing(
 
     // Re-check membership on the short TTL (H8): a member revoked mid-session must
     // not be able to keep pulling the full history down from storage.
-    if !membership_still_valid(state, conn, document_id).await {
+    if membership_still_valid(state, conn, document_id).await != Membership::Held {
         return;
     }
 

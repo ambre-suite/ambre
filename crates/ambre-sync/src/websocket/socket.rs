@@ -392,6 +392,13 @@ impl SyncState {
         self._onmessage = None;
         self._onclose = None;
         self._onerror = None;
+        // A hold of ours keeps the frames it stops, and sends them at the
+        // reopen (`SYNC-059`).
+        if self.inbound_held != crate::InboundHold::Held {
+            for doc_state in self.documents.values_mut() {
+                doc_state.rekey.link_lost();
+            }
+        }
         for doc_id in self.documents.keys().copied().collect::<Vec<_>>() {
             self.send_to_logic(LogicEvent::ConnectionStatus {
                 document_id: doc_id,

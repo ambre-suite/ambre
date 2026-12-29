@@ -4,39 +4,30 @@ use super::*;
 /// sequence. Each later failure doubles it (`ambre-spec-budgets.md` section 8).
 pub(super) const RESEND_RETRY_BASE: TimeSpan<Ms> = TimeSpan::<Ms>::new(1_000);
 
-/// The failures Sync sends again after. One more holds the document
-/// (`ambre-spec-budgets.md` section 8, `SYNC-159`).
+/// The failures whose delay doubles. One more tells the page that the edits
+/// wait (`ambre-spec-budgets.md` section 8, `SYNC-159`).
 pub(super) const RESEND_RETRY_LIMIT: ambre_core::Count<ambre_core::Failures> =
     ambre_core::Count::<ambre_core::Failures>::new(5);
 
-/// Why a document holds its edits: the relay refused one, or failed to
-/// sequence one past the retry budget. It prints the cause the warning reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum HoldCause {
-    /// A refusal the relay named.
-    Refused(ambre_core::RefusalCode),
-    /// The failures counted since the last echo.
-    Failed(ambre_core::Count<ambre_core::Failures>),
-}
+/// The delay of each failure past those: a relay down for an hour is asked
+/// 120 times by a document that waits (`ambre-spec-budgets.md` section 8).
+pub(super) const RESEND_RETRY_PERIOD: TimeSpan<Ms> = TimeSpan::<Ms>::new(30_000);
 
-impl std::fmt::Display for HoldCause {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Refused(code) => write!(f, "{code}"),
-            Self::Failed(failure) => write!(f, "sequencing failed {failure} times"),
-        }
-    }
-}
+/// The largest edit that is sealed. The relay takes a delta of 4 MiB, and an
+/// update of Murmure grows to the next multiple of 1 MiB
+/// (`ambre-spec-budgets.md` section 8, `SYNC-426`).
+pub(super) const LARGEST_BODY: ambre_core::Count<ambre_core::Octets> =
+    ambre_core::Count::<ambre_core::Octets>::new(5 * 512 * 1024);
 
 /// The delay before sending again after the `failure`-th failure since the
-/// last echo, counted from one. Past the budget there is none.
-pub(super) fn resend_retry_delay(
-    failure: ambre_core::Count<ambre_core::Failures>,
-) -> Option<TimeSpan<Ms>> {
+/// last echo, counted from one. It doubles within the budget, then stays.
+pub(super) fn resend_retry_delay(failure: ambre_core::Count<ambre_core::Failures>) -> TimeSpan<Ms> {
     let first = ambre_core::Count::<ambre_core::Failures>::new(1);
-    (first..=RESEND_RETRY_LIMIT)
-        .contains(&failure)
-        .then(|| RESEND_RETRY_BASE.doubled(failure.minus(first)))
+    if failure > RESEND_RETRY_LIMIT {
+        RESEND_RETRY_PERIOD
+    } else {
+        RESEND_RETRY_BASE.doubled(failure.max(first).minus(first))
+    }
 }
 
 impl SyncState {

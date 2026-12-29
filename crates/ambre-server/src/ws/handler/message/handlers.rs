@@ -1,6 +1,6 @@
 // ambre-server/src/ws/handler/message/handlers.rs
 use super::push_wake::{Posting, wake_devices};
-use super::refusals::{delta_refusal, refusal, refuse_delta, refuse_fenced};
+use super::refusals::{delta_refusal, fail_delta, refusal, refuse_delta, refuse_fenced};
 use super::*;
 
 // Per-message WebSocket handlers (subscribe/update/ephemeral) and their unit
@@ -343,10 +343,17 @@ pub(crate) async fn handle_routed_update(
     if conn.doc_write.get(&doc_id) != Some(&DocWrite::Allowed) {
         conn.doc_access_verified_at.remove(&doc_id);
     }
-    if !membership_still_valid(state, conn, doc_id).await {
-        let detail = "document access revoked";
-        refuse_delta(outbound_tx, &update, RefusalCode::Forbidden, detail).await;
-        return;
+    match membership_still_valid(state, conn, doc_id).await {
+        Membership::Held => {}
+        Membership::Lost => {
+            let detail = "document access revoked";
+            refuse_delta(outbound_tx, &update, RefusalCode::Forbidden, detail).await;
+            return;
+        }
+        Membership::Unread => {
+            fail_delta(conn, outbound_tx, &update, "membership unread").await;
+            return;
+        }
     }
 
     // Enforce the write role (owner/editor). Every REST write path gates on the
@@ -385,11 +392,12 @@ pub(crate) async fn handle_routed_update(
     // it. The refusal comes before the clock, so it takes no number
     // (`SRV-384`). With no cap, nothing is read (`SRV-385`).
     if let Err(e) = conn.stored_counts.admit(state, doc_id, cipher_len).await {
-        let code = e.code();
         if e.is_infrastructure() {
             tracing::error!("storage cap read failed: {e}");
+            fail_delta(conn, outbound_tx, &update, "storage cap unread").await;
+        } else {
+            refuse_delta(outbound_tx, &update, e.code(), "storage cap").await;
         }
-        refuse_delta(outbound_tx, &update, code, "storage cap").await;
         return;
     }
 
@@ -719,7 +727,7 @@ pub(crate) async fn handle_ephemeral(
     // Re-check membership on the same short TTL as `handle_update` (H8): a member
     // revoked mid-session must stop broadcasting presence too, not only sequenced
     // updates. Fire-and-forget, so a failed recheck just drops silently.
-    if !membership_still_valid(state, conn, doc_id).await {
+    if membership_still_valid(state, conn, doc_id).await != Membership::Held {
         return;
     }
 

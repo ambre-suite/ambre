@@ -349,7 +349,7 @@ impl LogicState {
                         self.settings_signed_out();
                         self.docs.clear();
                         self.evicted.clear();
-                        self.refused.clear();
+                        self.reopening.clear();
                         self.store_full.clear();
                         self.route(|m| m.logout());
                         self.locale_seeds.clear();
@@ -896,10 +896,15 @@ impl LogicState {
                 if self.duplicate_warned(document_id, code) {
                     return;
                 }
-                if code == ambre_bus::sync_warning::SyncWarningCode::EditRefused {
-                    self.edit_refused(document_id);
-                }
                 self.send_to_ui(UiEvent::SyncWarning { document_id, code });
+            }
+            LogicEvent::Sending {
+                document_id,
+                sending,
+            } => {
+                if !self.duplicate_sending(document_id, sending) {
+                    self.sending_changed(document_id, sending);
+                }
             }
 
             // -- Sharing (server push) -----------------------------------------

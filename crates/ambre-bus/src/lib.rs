@@ -64,6 +64,8 @@ pub mod rest;
 mod rest_rows;
 /// The values of the service plane with rules of their own.
 mod rest_values;
+/// Whether the edits of a document leave for the relay.
+mod sending;
 /// The open sessions of an account, as the settings list them.
 mod sessions;
 /// The Logic thread's outbound handle to the Sync worker.
@@ -119,6 +121,7 @@ pub use rest::{
     RecordRow, RecoveryWords, Request, RestCommand, RestEvent, RowLabel, RowPlace, SealedRow,
     StorageUse, TrashAct, TrashState, TrashStay, next_request,
 };
+pub use sending::Sending;
 pub use sessions::{Browser, DeviceName, OpenSession, SessionAsk, SessionPlace, System};
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};
