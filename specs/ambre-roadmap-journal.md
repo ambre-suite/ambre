@@ -1269,6 +1269,9 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A file dropped on a document is imported | MVP | a dropped file is left to the browser, and only the Ambre menu imports it. A picture lands where the pointer lets it go. A document asks the same questions as the menu. The owner ruled it on 2026-12-26. Done when a row binding each reads `verified` |
 | `[x]` A member votes for a note | MVP | the board stores a vote, and no surface casts one. A button on the selected note adds or takes back the vote of the user, and the note shows its total. There is no session and no timer. Done when a row binding each reads `verified` |
 | `[x]` A line of the board offers its lists and its ends | MVP | a board gets lettered and roman lists by a paste alone, and an arrow takes its end from its tool alone. The panel offers each list, and a cap for each end. Done when a row binding each reads `verified` |
+| `[x]` A style pressed at the caret holds for the next letters | MVP | with a caret and no selection, Bold, Italic, Underline, Strikethrough, Inline code, Superscript and Subscript are enabled and do nothing. The next letters take the style, as in Word, and a caret move drops it. The owner asked for it on 2026-12-26. Done when a row binding each reads `verified` |
+| `[x]` The case of a text changes | MVP | a text typed in capitals is typed again. A command turns the selection into lower case, upper case, or a capital per word or per sentence, by the rules of the language, in one undo. Done when a row binding each reads `verified` |
+| `[x]` A writer inserts a special character | MVP | a sign the keyboard lacks is copied from elsewhere. A list opens from the palette and from the creation bar, searched by name, with the last signs used. Done when a row binding each reads `verified` |
 
 ### Murmure
 

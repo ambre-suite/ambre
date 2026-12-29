@@ -4,7 +4,9 @@
 // shares (`PROSE-FEAT-040`). The page view publishes them; this reads them.
 // ============================================================================
 
-use ambre_client_core::{FormattingMarks, SettingChange, SettingValue, SettingWord, UserSettings};
+use ambre_client_core::{
+    FormattingMarks, LastSigns, SettingChange, SettingValue, SettingWord, UserSettings,
+};
 use ambre_core::{Doc, Scale, StaticKey, StorageKeys, View};
 use ambre_prose::ui::column::PageBreaks;
 use ambre_prose::ui::ruler::RulerShown;
@@ -129,6 +131,48 @@ pub(crate) fn bind_marks(
         (MARKS_KEY, |settings| settings.prose_marks),
         SettingChange::ProseMarks,
     );
+}
+
+/// Bind the last special characters this user inserted to the account
+/// (`SETTINGS-085`).
+///
+/// This device keeps none of them outside the account, since they tell what a
+/// user writes. Those inserted before the account answers go before the ones
+/// it holds.
+pub(crate) fn bind_signs(
+    last: RwSignal<LastSigns>,
+    account: RwSignal<Option<UserSettings>>,
+    outbox: crate::outbox::ShellOutbox,
+) {
+    // What the account holds, `None` until it answers.
+    let held = StoredValue::new(None);
+    Effect::new(move |_| {
+        let Some(settings) = account.get() else {
+            return;
+        };
+        let answer = settings.prose_signs;
+        let first = held.get_value().is_none();
+        held.set_value(Some(answer));
+        let now = if first {
+            last.get_untracked().over(answer)
+        } else {
+            answer
+        };
+        last.set(now);
+    });
+    let outbox = StoredValue::new_local(outbox);
+    Effect::new(move |_| {
+        let now = last.get();
+        if held.get_value().is_none_or(|held| held == now) {
+            return;
+        }
+        held.set_value(Some(now));
+        outbox.with_value(|outbox| {
+            outbox.send(ambre_logic::app::LogicCommand::ChangeSetting {
+                change: SettingChange::ProseSigns(now),
+            });
+        });
+    });
 }
 
 /// Bind one view choice of this user to the account: the word `key` this

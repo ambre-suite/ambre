@@ -9,6 +9,8 @@ mod notes;
 /// The words and the frames drawn over the canvas.
 mod overlay;
 pub use notes::{ProseNoteTip, ProseNoteTipProps};
+/// The case button of the Text section.
+mod case_menu;
 /// The sections of a table in the context panel: Cell, Rows and columns, Table.
 mod cell_bar;
 /// The files dropped on the page.
@@ -102,6 +104,9 @@ pub use selected_count::menu_count;
 /// The picker of a cross reference.
 mod ref_picker;
 pub use ref_picker::{ProseRefPicker, ProseRefPickerProps};
+/// The picker of a special character.
+mod sign_picker;
+pub use sign_picker::{ProseSignPicker, ProseSignPickerProps};
 /// The size picker of a new table.
 mod table_picker;
 pub use table_picker::{ProseTablePicker, ProseTablePickerProps, table_entry};

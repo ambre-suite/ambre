@@ -187,6 +187,7 @@ impl ProseState {
                     text,
                     html: Some(html),
                     payload,
+                    held,
                 },
                 Ok(_),
             ) if !clipboard::is_own(payload.as_ref()) => {
@@ -199,6 +200,7 @@ impl ProseState {
                         text,
                         html: None,
                         payload,
+                        held,
                     }),
                 );
                 return ProseOutcome::nothing();

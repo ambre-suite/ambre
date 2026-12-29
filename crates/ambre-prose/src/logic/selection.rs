@@ -148,6 +148,28 @@ impl ProseState {
         self.commit_with(links)
     }
 
+    /// Write the marks pressed at a caret over the text typed there. The
+    /// caller commits (`PROSE-FEAT-522`).
+    pub(super) fn write_held(
+        &self,
+        id: &TreeID,
+        typed: Span<DocChar>,
+        held: crate::message::HeldMarks,
+    ) -> Result<(), ProseOutcome> {
+        let on = ambre_core::Opaque::default();
+        let writes: Vec<_> = held
+            .iter()
+            .map(|(root, action)| {
+                let applied = action == crate::message::MarkAction::Apply;
+                (root, applied.then_some(&on))
+            })
+            .collect();
+        if writes.is_empty() || typed.is_empty() {
+            return Ok(());
+        }
+        self.write_span(id, typed, &writes)
+    }
+
     /// Write each mark of `writes` over one span of one block, or take it off
     /// with `None`. The caller checked each value, and commits.
     ///

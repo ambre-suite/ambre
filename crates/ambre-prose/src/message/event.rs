@@ -27,7 +27,7 @@ pub enum ChangeOrigin {
     Remote,
     Local,
     /// The view deleted this text while suggesting. The document keeps it, and
-    /// marks what was not marked yet (`PROSE-UI-730`).
+    /// marks what was not marked yet (`PROSE-UI-708`).
     Marked,
 }
 

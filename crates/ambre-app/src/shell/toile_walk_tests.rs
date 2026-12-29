@@ -154,86 +154,26 @@ async fn open(kind: Kind, state: State) -> Page {
 
 type Known = Gap<(State, Kind)>;
 
-/// Whether what is selected takes no text: the board draws none of its own.
-const fn textless(kind: Kind) -> bool {
-    matches!(kind, Kind::Group | Kind::Frame | Kind::Picture)
-}
-
 /// Whether what is selected was put last, so it stands in front of the rest.
 const fn in_front(kind: Kind) -> bool {
     matches!(kind, Kind::Arrow | Kind::Frame | Kind::Note | Kind::Picture)
 }
 
 /// The controls that do nothing and must not. The list only shrinks.
-const GAPS: &[Known] = &[
-    Gap {
-        cause: "no row says which of the three modes is on",
-        at: |_| true,
-        controls: &[
-            "ambre-palette-row \"Pointer: automatic\"",
-            "ambre-palette-row \"Pointer: mouse (wheel zooms)\"",
-            "ambre-palette-row \"Pointer: trackpad (wheel pans)\"",
-        ],
+const GAPS: &[Known] = &[Gap {
+    cause: "a list needs a paragraph, and an empty text holds none",
+    at: |(state, kind)| {
+        state != State::Reader
+            && matches!(
+                kind,
+                Kind::Shape | Kind::Several | Kind::Locked | Kind::Note
+            )
     },
-    Gap {
-        cause: "the marks of a text show enabled on what takes no text",
-        at: |(state, kind)| {
-            state != State::Reader && (textless(kind) || matches!(kind, Kind::Locked))
-        },
-        controls: &[
-            "ambre-icon-button \"Bold\"",
-            "ambre-icon-button \"Italic\"",
-            "ambre-icon-button \"Strikethrough\"",
-            "ambre-icon-button \"Underline\"",
-        ],
-    },
-    Gap {
-        cause: "a list needs a paragraph, and an empty text holds none",
-        at: |(state, kind)| {
-            state != State::Reader
-                && matches!(
-                    kind,
-                    Kind::Shape | Kind::Several | Kind::Locked | Kind::Note
-                )
-        },
-        controls: &[
-            "ambre-icon-button \"Bulleted list\"",
-            "ambre-icon-button \"Numbered list\"",
-        ],
-    },
-    Gap {
-        cause: "a locked shape refuses the edit that its panel offers",
-        at: |(state, kind)| state != State::Reader && kind == Kind::Locked,
-        controls: &[
-            "ambre-icon-button \"Align bottom\"",
-            "ambre-icon-button \"Align left\"",
-            "ambre-icon-button \"Align right\"",
-            "ambre-icon-button \"Align top\"",
-            "ambre-icon-button \"Justify\"",
-            "ambre-swatch \"Apricot\"",
-            "chord Ctrl+Shift+L",
-            "chord Ctrl+[",
-            "chord Ctrl+]",
-            "chord Ctrl+Shift+[",
-            "chord Ctrl+Shift+]",
-        ],
-    },
-    Gap {
-        cause: "a locked shape refuses the edit that its panel offers",
-        at: |at| at == (State::Phone, Kind::Locked),
-        controls: &["ambre-quick-entry \"Bring to front\""],
-    },
-    Gap {
-        cause: "a reader is offered the order of the slides",
-        at: |(state, _)| state == State::Reader,
-        controls: &["refused: ambre-menu-item \"Slide order\""],
-    },
-    Gap {
-        cause: "the menu here holds no command a reader runs, so no menu opens",
-        at: |(state, kind)| state == State::Reader && matches!(kind, Kind::Arrow | Kind::Board),
-        controls: &["chord Menu"],
-    },
-];
+    controls: &[
+        "ambre-icon-button \"Bulleted list\"",
+        "ambre-icon-button \"Numbered list\"",
+    ],
+}];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so.

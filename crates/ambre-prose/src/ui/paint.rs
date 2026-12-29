@@ -27,6 +27,7 @@ use crate::ui::walk::{
 };
 pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, ThemeInks};
 
+use super::held::held_span;
 use super::object::rule_item;
 use super::paint_code::{code_ground, fill_code};
 #[cfg(test)]
@@ -312,7 +313,10 @@ impl ProseUiState {
         let marks = [crate::logic::layout::measure::MarkedSpan {
             start: Pos::<Byte>::ZERO,
             end: Len::<Byte>::of(text.len()).as_end(),
-            ..run.map(|run| run.marks_before(at)).unwrap_or_default()
+            ..held_span(
+                self.held_marks(),
+                run.map(|run| run.marks_before(at)).unwrap_or_default(),
+            )
         }];
         // A shape is kept only in the style and the marks it was made in: the
         // same text typed elsewhere is shaped again (`PROSE-UI-200`).

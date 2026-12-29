@@ -70,6 +70,13 @@ fn rect_of(cell: &CellShape) -> Option<CellRect> {
     ))
 }
 
+impl CellRange {
+    /// Whether it takes `cell` in.
+    pub(super) fn holds(&self, cell: &CellShape) -> bool {
+        rect_of(cell).is_some_and(|rect| rect.overlaps(self.rect))
+    }
+}
+
 /// The rectangle of the whole table.
 fn whole_of(shape: &TableShape) -> Option<CellRect> {
     shape

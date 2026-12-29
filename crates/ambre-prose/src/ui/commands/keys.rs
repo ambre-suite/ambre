@@ -3,7 +3,7 @@
 use ambre_commands::{Command, Keymap};
 
 use super::{
-    ALIGNMENTS, COMMANDS, COPY_FORMAT, FIND, FOOTNOTE, FORMAT_BAR, FORMATTING_MARKS,
+    ALIGNMENTS, CHANGE_CASE, COMMANDS, COPY_FORMAT, FIND, FOOTNOTE, FORMAT_BAR, FORMATTING_MARKS,
     HEADING_LEVELS, LINK, LINK_CHORD, MOVE_DOWN, MOVE_UP, PALETTE, PASTE_FORMAT, REPLACE,
     SUGGEST_CHANGES,
 };
@@ -23,6 +23,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
             FORMATTING_MARKS,
             COPY_FORMAT,
             PASTE_FORMAT,
+            CHANGE_CASE,
             FOOTNOTE,
             MOVE_UP,
             MOVE_DOWN,
