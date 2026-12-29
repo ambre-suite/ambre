@@ -127,7 +127,7 @@ impl Palette {
 
     /// The colour a colour element names, or `None` for the automatic
     /// colour. A theme colour and a tint resolve to the colour they draw.
-    pub(super) fn color(&self, element: &Element) -> Option<Rgb> {
+    pub(crate) fn color(&self, element: &Element) -> Option<Rgb> {
         if element.attr("auto") == Some("1") || element.attr("auto") == Some("true") {
             return None;
         }

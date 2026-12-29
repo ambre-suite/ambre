@@ -182,8 +182,8 @@ async fn the_settings_dialog_offers_the_language_of_the_browser() {
     container.remove();
 }
 
-/// Settings holds the devices of a call, out of a call too. The choice of microphone is a
-/// select its label names (the Murmure calls spec, the devices).
+/// Settings holds the devices of a call, out of a call too. The choice of microphone is
+/// the shared list, which its label names (the Murmure calls spec, the devices).
 #[wasm_bindgen_test]
 async fn the_settings_dialog_holds_the_devices_of_a_call() {
     use wasm_bindgen::JsCast as _;
@@ -213,24 +213,26 @@ async fn the_settings_dialog_holds_the_devices_of_a_call() {
         }
     }));
     leptos::task::tick().await;
-    let select = container
-        .query_selector(".ambre-settings-devices select.murmure-call-microphone")
+    let choice = container
+        .query_selector(".ambre-settings-devices .murmure-call-microphone")
         .expect("a selector")
         .expect("the choice of microphone");
-    let label = select
-        .closest("label")
-        .expect("a selector")
-        .and_then(|l| l.text_content())
-        .unwrap_or_default();
+    let label = choice.text_content().unwrap_or_default();
     assert!(label.starts_with("Microphone"), "{label}");
-    assert!(
-        select
-            .dyn_ref::<web_sys::HtmlSelectElement>()
-            .expect("a select")
-            .length()
-            >= 1,
-        "the default microphone at least"
-    );
+    let find = |selector: &str| choice.query_selector(selector).expect("a selector");
+    let trigger = find(".ambre-select-trigger").expect("the shared list");
+    let name = trigger.get_attribute("aria-label");
+    assert_eq!(name.as_deref(), Some("Microphone"));
+    let trigger: web_sys::HtmlElement = trigger.unchecked_into();
+    let expanded = |t: &web_sys::HtmlElement| t.get_attribute("aria-expanded");
+    trigger.click();
+    leptos::task::tick().await;
+    assert_eq!(expanded(&trigger).as_deref(), Some("true"));
+    // A press on a row picks it and closes the list: it never opens it again.
+    let row = find("[role=option]").expect("the default microphone at least");
+    row.unchecked_into::<web_sys::HtmlElement>().click();
+    leptos::task::tick().await;
+    assert_eq!(expanded(&trigger).as_deref(), Some("false"));
     container.remove();
 }
 

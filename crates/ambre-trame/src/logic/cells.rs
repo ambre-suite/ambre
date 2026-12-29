@@ -352,6 +352,7 @@ impl TrameState {
     /// ops may have added rows/columns the cache does not yet know about.
     pub(super) fn rebuild_index(&mut self) {
         self.index = self.axes().index();
+        self.engine.moved();
         self.note_index_read(&self.index);
     }
 

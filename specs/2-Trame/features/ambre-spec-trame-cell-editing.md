@@ -37,7 +37,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-201` | `OBS` | The name box of the formula bar MUST take 78 CSS pixels. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the box of the name box | none | verified |
 | `TRAME-UI-202` | `OBS` | Between the name box and the content, the formula bar MUST show the mark `fx` in italics, in the face of the bar. The shared chrome mockup sets it in its page serif, which the chrome never names (`CHROME-201`). | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the text, the slant and the order of the three | none | verified |
 | `TRAME-UI-203` | `OBS` | The name box and the content of the formula bar MUST take the platform's monospace face at 13 pixels. The mockup sets 12.5 pixels of JetBrains Mono, but the chrome loads no web face and its type scale holds no half step. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the computed face and size of both | none | verified |
-| `TRAME-UI-208` | `OBS` | On a phone, the formula bar MUST show while a cell is edited. | this spec section 4; `ambre-spec-adaptive-layout.md`; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
+| `TRAME-UI-208` | `OBS` | On a phone, the formula bar MUST show while a cell is edited. | this spec section 4; `ambre-spec-adaptive-layout.md`; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_trame::tests::chrome_ui::a_phone_shows_the_formula_bar_while_a_cell_is_edited` -- wasm tier, the row is gone with no session and shows with one | none | verified |
+| `TRAME-UI-366` | `OBS` | While a formula is edited, each reference MUST show in one colour in the cell, in the formula bar and on the frame of its cells. Two that name the same cells MUST share it. | this spec section 4, the references of a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::the_grid_frames_the_cells_a_formula_reads`; `ambre_trame::ui::formula_refs::tests::a_reference_keeps_one_colour`; `ambre_trame::tests::chrome_ui::the_bar_colours_the_references_of_a_formula` -- wasm tier, the letters under the field; `ambre_trame::ui::formula_refs::tests::the_ink_of_the_bar_holds_the_whole_text` | none | verified |
+| `TRAME-UI-365` | `OBS` | The field of a formula edited in a cell MUST show the whole formula inside the grid. It grows to the right, then to the left, then wraps. | this spec section 4, the references of a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::the_field_of_a_formula_is_shown_whole` -- the last column in view, which the window cuts; `ambre_canvas::editor::tests::a_word_past_the_width_breaks_when_the_host_asks` | none | verified |
 | `TRAME-UI-284` | `INV` | The orders of the lines kept for a view that lags MUST stay within their row of the budget register. A position on an order let go MUST be refused. | this spec section 3, the lines a command names; `ambre-spec-budgets.md section 6` | `ambre_trame::logic::shown_lines::tests::a_sleeping_view_keeps_three_orders` -- fifty inserts of a peer with no answer of the view; `::a_layout_let_go_is_refused_until_the_view_catches_up` -- and a view up to date keeps none | none | verified |
 
 ### 1.2 Open an edit session and type
@@ -52,6 +54,12 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-214` | `POST` | A session opened by a typed character that is no `=` MUST commit and move on a bare arrow. A session opened another way MUST move the caret on it, and `F2` MUST toggle the two. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_arrow_commits_after_a_typed_entry_and_moves_the_caret_after_f2` -- a typed entry, `F2` both ways, a session opened on `F2`, a typed formula | none | verified |
 | `TRAME-UI-255` | `POST` | While a formula is open in a cell, `F4` MUST turn the reference the caret touches to the next of `$A$1`, `A$1`, `$A1` and `A1`. | this spec section 4; `features/ambre-spec-trame-formula-engine.md section 4` | `ambre_trame::ui::view::view_tests::f4_turns_the_reference_at_the_caret_of_the_editor`; `ambre_xlsx::formula::tests::f4_turns_the_reference_under_the_caret_through_the_four_forms`; `::f4_turns_each_reference_of_a_sweep_alike_and_keeps_it_swept`; `::f4_leaves_what_is_no_reference`; `ambre_canvas::editor::tests::a_rewrite_sets_the_text_and_the_selection`; `ambre_belt::trame_grid::tests::f4_anchors_a_reference_and_a_copy_holds_it` | none | verified |
 | `TRAME-UI-256` | `POST` | `F4` in the formula bar MUST turn the reference its caret touches as it does in the cell, with the caret left after the reference. | this spec section 4; `TRAME-UI-255` | `ambre_belt::trame_grid::tests::f4_anchors_a_reference_and_a_copy_holds_it` -- two presses in the bar, the caret read after each, then the commit | none | verified |
+| `TRAME-UI-367` | `POST` | While a formula is edited, a press or a drag on the grid MUST write its cells where a reference can stand. The next press MUST replace that reference until a key follows it. | this spec section 4, the references of a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::a_press_writes_the_cell_where_a_reference_may_stand`; `ambre_trame::ui::view::view_tests::picking::a_drag_writes_the_range_and_shift_stretches_it`; `ambre_trame::ui::view::view_tests::picking::a_press_on_a_header_writes_the_whole_line`; `ambre_trame::ui::view::view_tests::picking::a_press_before_the_paint_waits_for_the_typed_key`; `ambre_xlsx::formula::tests::a_reference_stands_after_a_sign_a_parenthesis_or_a_separator` | none | verified |
+| `TRAME-UI-360` | `POST` | Where no reference can stand, a press on the grid MUST commit the formula and select the cell under it. | this spec section 4, the references of a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::a_press_elsewhere_ends_the_formula` | none | verified |
+| `TRAME-UI-361` | `POST` | A formula MUST stay open when the user shows another sheet, and a reference picked there MUST name that sheet. Its commit and its cancel MUST show the sheet of the formula again. | this spec section 4, the references of a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::a_formula_stays_open_on_another_sheet_and_names_it`; `ambre_trame::ui::view::view_tests::picking::a_plain_text_is_written_when_the_sheet_changes` -- a text that is no formula is written on its own sheet; `ambre_trame::ui::formula_refs::tests::a_reference_names_its_sheet` | none | verified |
+| `TRAME-UI-362` | `POST` | A drag on the corner of a frame MUST resize its reference, and a drag on its side MUST move it. Both MUST keep the `$` marks. | this spec section 4, the references of a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::a_drag_on_a_frame_resizes_or_moves_its_reference`; `ambre_trame::ui::formula_refs::tests::a_reference_is_spelled_with_its_marks` | none | verified |
+| `TRAME-UI-363` | `POST` | In a typed formula, an arrow MUST pick the cell beside the edited one where a reference can stand, and move the caret elsewhere. `Shift` MUST stretch the reference. | this spec section 4, the references of a formula, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::an_arrow_picks_a_cell_where_a_reference_may_stand` | none | verified |
+| `TRAME-UI-364` | `POST` | While a formula is edited, a `$` button beside it MUST turn the reference at the caret as `F4` does, and leave the focus where it is. | this spec section 4, the references of a formula; `TRAME-UI-255`, ruled by the owner on 2026-12-28 | `ambre_trame::ui::view::view_tests::picking::the_anchor_button_turns_the_reference_at_the_caret`; `ambre_trame::tests::chrome_ui::the_anchor_button_turns_the_reference_in_the_bar` -- wasm tier, with the caret and the focus of the bar | none | verified |
 | `TRAME-UI-056` | `FRAME` | A composition in progress MUST NOT reach the document before it ends. | this spec section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- a composition update and its end send no write | none | verified |
 
 ### 1.3 Commit the edit
@@ -192,7 +200,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 92 `verified`, 5 `unimplemented`. What holds is the commit path into the
+* **Verification.** 101 `verified`, 4 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate and the protections hold through a write, a commit and a merged delta.
@@ -244,11 +252,14 @@ editor: Option<CellEditor>,             // the open session, or navigation mode
 seed: Option<EditSeed>,                 // the text the session started from (`TRAME-UI-252`)
 pending_commit: Option<PendingCommit>,  // a commit deferred to the paint flush (`TRAME-UI-051`)
 editor_text_drag: bool,                 // a pointer drag selecting text inside the cell
+pick: Option<Pick>,                     // the reference the last press or arrow wrote (`TRAME-UI-367`)
+editor_field: Option<Rect>,             // where the last paint drew the edit field (`TRAME-UI-365`)
 ```
 
 ```rust
 pub struct CellEditor {
     pub at: CellPos,
+    pub(crate) sheet: Id<Sheet>,  // the sheet of the cell, on screen or not (`TRAME-UI-361`)
     pub session: Token<EditSession>, // the token the edit events echo
     pub(crate) core: TextEditor,  // the shared buffer, caret and selection (`TRAME-UI-050`)
 }
@@ -324,6 +335,9 @@ A text typed on the grid replaces the cell, so its session carries no `seen`.
 * `logic/edit_anchor.rs` -- the pin, `begin_cell_edit`, `commit_cell_edit`, `follow_edit_anchor`;
 * `chrome/commands.rs` -- the toast for a lost edit;
 * `ui/view/editing.rs` -- the whole edit-mode input routing;
+* `ui/view/picking.rs` -- the presses, the drags and the arrows that write a reference;
+* `ui/formula_refs.rs` -- the references of a formula, their cells, their colours and their text;
+* `ui/renderer/edit.rs` -- `lay_edit`, the field and the flush, before anything is drawn over the grid;
 * `ui/grid/cell.rs` -- `CellEditor` and its delegation to the shared core;
 * `ui/view/frame.rs` -- the formula-bar mirror and the deferred commit drain.
 
@@ -451,10 +465,10 @@ from a range. `chrome/commands.rs` turns each event into a toast.
 | a double-click on the cell | the same as `F2` (`TRAME-UI-156`) |
 | typing in the formula bar | the bar's text; the in-cell editor opens without stealing focus (`TRAME-UI-155`, `TRAME-UI-092`) |
 
-**Two modes, as Excel's.** A session opened by a typed character starts in Enter mode, unless the
-character is `=`. Every other session starts in Edit mode: `F2`, a double-click, the formula bar
-and a typed formula. Excel and LibreOffice Calc work so (`research/ambre-trame-choices-study.md`
-section 4). A formula starts in Edit mode because an arrow would commit it half typed.
+**Three modes, as Excel's.** A session opened by a typed character starts in Enter mode, unless the
+character is `=`. A typed formula starts in Formula mode, where an arrow picks a cell. Every other
+session starts in Edit mode: `F2`, a double-click and the formula bar. Excel and LibreOffice Calc
+work so (`research/ambre-trame-choices-study.md` section 4). No arrow commits a formula half typed.
 
 **Keys, while a session is open.** An open editor claims the keyboard. Every key below acts on the
 buffer, and the grid map of `features/ambre-spec-trame-selection.md section 4` applies only when no
@@ -471,7 +485,8 @@ session is open. The two undo chords are read before that split and reach the do
 | a bare arrow, in Enter mode | commits and moves one cell that way (`TRAME-UI-214`) |
 | `Up`, `Down`, in Edit mode | move the caret between the cell's lines, and never move to another cell (`TRAME-UI-159`) |
 | `Left`, `Right`, in Edit mode, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis (`TRAME-UI-159`) |
-| `F2` | turns Enter mode into Edit mode and back (`TRAME-UI-214`) |
+| an arrow, in Formula mode | picks a cell where a reference may stand, and moves the caret elsewhere (`TRAME-UI-363`) |
+| `F2` | turns Enter mode or Formula mode into Edit mode and back (`TRAME-UI-214`) |
 | `F4` | turns the reference at the caret through its four `$` forms (`TRAME-UI-255`) |
 | `Backspace`, `Delete`, a printable character | edit the buffer (`TRAME-UI-159`) |
 | `Ctrl+A` | selects the whole buffer, never the grid (`TRAME-UI-297`) |
@@ -490,13 +505,46 @@ alone, as in `A:C`, has two forms.
 A text that is no formula, and a caret on no reference, keep
 the text. Neither Chrome nor Firefox binds `F4` alone, and the bar claims the key before the page.
 
+**The references of a formula.** While a formula is edited, each reference takes one of six colours,
+in the order of the formula. The seventh takes the first one again. The cells it reads stand in a
+frame of that colour, on the sheet it names (`TRAME-UI-366`). The frame shows them to a user who
+does not tell the colours apart. The owner ruled these gestures on 2026-12-28, as
+the mockup of the daily gestures of Trame in `research/mockups` draws them.
+
+A reference may stand after `=`, `(`, a separator, `:` or a sign, and over a reference or a text the
+user selected. There, a press on a cell writes it, a drag writes the range, and a press on a header
+writes the line (`TRAME-UI-367`). `Shift` and a press stretch the last one. The selection of the grid
+does not move. Elsewhere, as after `=A1`, the press commits and selects, as in Excel (`TRAME-UI-360`).
+
+A press reads the formula with each typed key in it. When a key waits for the paint flush, the press
+waits behind it, and so does what follows.
+
+The frame of a reference is held by its side, to move it, and by its corner, to resize it
+(`TRAME-UI-362`). A finger takes the corner alone, for a drag elsewhere scrolls the sheet. A frame
+over whole lines has no corner on the screen, so it is not held.
+
+A formula stays open while the user reads another sheet (`TRAME-UI-361`). The bar shows it, and a
+reference picked there takes the name of the sheet, in quotes when it needs them. A text that is no
+formula is written on its own sheet as the user leaves it.
+
+A press on the grid while the formula bar has the focus writes at the caret of the bar. The focus
+then moves to the cell, with the caret after the reference.
+
+The field over the cell shows the formula whole (`TRAME-UI-365`). It is as wide as the formula, from
+the cell to the right edge of the grid, then to its left edge. Past that width it wraps, inside a
+word too, for a formula holds no space. Any
+other text wraps to the width of its cell, as the cell will show it.
+
+A `$` button stands beside the formula while one is edited (`TRAME-UI-364`). It does what `F4` does,
+which a phone has not.
+
 **A command of the chrome.** The palette and the creation bar hand a view command to the grid, such
 as the function that opens the editor on `=`. The grid runs it at its next frame or before its next
 input, whichever comes first, so what is typed at once follows it. A commit that waits for its
 flush lands before the command (`TRAME-UI-253`).
 
 The function opens a cell that is not being edited on `=`. On an open text it puts `=` in front, and
-leaves a text that already starts with `=` as it is (`TRAME-UI-254`). The session is then in Edit
+leaves a text that already starts with `=` as it is (`TRAME-UI-254`). The session is then in Formula
 mode. With the focus in the formula bar, the same rule applies to the text of the bar.
 
 **A list cell.** A cell a list rule covers draws an arrow at its right edge while it is active
@@ -505,12 +553,12 @@ mode. With the focus in the formula bar, the same rule applies to the text of th
 `Escape` closes. The menu holds the focus, so the grid under it stays put until it closes
 (`TRAME-UI-248`). On a phone the values are a sheet at the foot of the window (`TRAME-UI-249`).
 
-**Pointer.** A press inside the edited cell starts a text selection; a press anywhere else commits
-and selects the cell under it. A right-click commits too, so the menu opens on the cell it points
-at. A double-click inside selects the word.
+**Pointer.** A press inside the edit field starts a text selection. A press anywhere else commits
+and selects the cell under it, unless a formula takes it (`TRAME-UI-367`). A right-click commits
+too, so the menu opens on the cell it points at. A double-click inside selects the word.
 
 **The formula bar**, above the grid, is DOM chrome: a name box and a text input. A phone shows
-no formula bar, and the cell edits in place (`TRAME-UI-208`).
+the bar while a cell is edited, and gives its row to the grid otherwise (`TRAME-UI-208`).
 
 | Part | Behaviour |
 |---|---|
@@ -570,6 +618,10 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 | A filled selection is one batch command | one command per cell, in a loop | a stream of one command per cell would be one undo item per cell, and an undo of "type this everywhere" must be one step |
 | Both completions are answered on the UI thread | asking the Logic thread for the candidate list on each keystroke | a completion appears between two keystrokes, and a round trip cannot promise that. The function catalogue is fixed at compile time and the neighbouring values are already in the current window |
 
+| A press on the grid writes a reference only where one may stand | writing one at the caret whatever stands before it, as Google Sheets does for some texts | after `=A1` the press would read `=A1B2`, which names no cell. A user who finished a formula expects the press to end it, as in Excel |
+| An edit field wider than its cell for a formula alone | the same growth for each text | a text wraps in its cell once committed, so a wide field would show another layout than the result |
+| The frames are drawn over the grid and in the letters | a colour on the letters alone | a user who does not tell two colours apart still sees which cells are read |
+
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
@@ -590,9 +642,6 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **Autocompletion** (`TRAME-UI-057`, `TRAME-UI-058`). Neither exists in the code. There is no
   completion module, no static function list, no dropdown, and no function of either name anywhere
   in the workspace. What exists is a design, and the path it names is empty.
-* **The pointer maps to one line.** `editor_local_point` returns a local `y` of zero, so a click in
-  a multi-line cell resolves against the first line. `Alt+Enter` and the up and down caret moves are
-  built, which is what makes the gap visible.
 * **A structural delete passes no validation.** A cell write, an edit commit, a paste, a fill and a
   replace-all take the gate. A delete of a row moves values under a rule, and no rule states whether
   it must.

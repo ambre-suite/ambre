@@ -125,7 +125,9 @@ impl ProseState {
         // (`PROSE-IO-100`).
         let landed = self.land_conversion();
         let outcome = self.land_drop(drop).named(ProseCommand::INSERT_IMAGE_NAME);
-        Some(self.carry_landed(landed, outcome))
+        let mut outcome = self.carry_landed(landed, outcome);
+        self.report_history(&mut outcome);
+        Some(outcome)
     }
 
     /// Write the pictures that were stored, one after the other. The author

@@ -11825,7 +11825,7 @@ msgstr "Aucun nombre dans ces cellules pour l’instant"
 msgid "A newer version of Ambre draws this object"
 msgstr "Une version plus récente d’Ambre dessine cet objet"
 
-#: crates/ambre-trame/src/ui/floating/spoken.rs
+#: crates/ambre-trame/src/ui/data_tools.rs crates/ambre-trame/src/ui/floating/spoken.rs
 msgid "Bars"
 msgstr "Barres"
 
@@ -12258,6 +12258,54 @@ msgstr "Trois parties au plus : au-dessus de zéro, sous zéro, zéro."
 msgid "No digit in the pattern. Write 0 or # where the number goes."
 msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."
 
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Scale of two colours"
+msgstr "Dégradé de deux couleurs"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Scale of three colours"
+msgstr "Dégradé de trois couleurs"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest values"
+msgstr "Valeurs les plus hautes"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest values"
+msgstr "Valeurs les plus basses"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest values, in percent"
+msgstr "Valeurs les plus hautes, en pourcentage"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest values, in percent"
+msgstr "Valeurs les plus basses, en pourcentage"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest"
+msgstr "La plus basse"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Middle"
+msgstr "Au milieu"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest"
+msgstr "La plus haute"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "The usual colour"
+msgstr "La couleur habituelle"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Write a whole number above 0."
+msgstr "Écrivez un nombre entier au-dessus de 0."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Write a percentage above 0, and 100 at most."
+msgstr "Écrivez un pourcentage au-dessus de 0, et de 100 au plus."
+
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move down: nothing stands below"
 msgstr "Descendre : rien ne se trouve en dessous"
@@ -12285,3 +12333,9 @@ msgstr "AAAA-MM-JJ"
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "these rows or columns hold no two cells in use: nothing was merged"
 msgstr "ces lignes ou ces colonnes n’ont pas deux cellules utilisées : rien n’a été fusionné"
+
+msgid "Turn the anchors"
+msgstr "Changer les $ de la référence"
+
+msgid "Turn the anchors (F4)"
+msgstr "Changer les $ de la référence (F4)"

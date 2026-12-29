@@ -18,8 +18,11 @@
 //! Run with no operation named, as `cargo bench` does, every operation runs
 //! once: a smoke test.
 
+use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
+use ambre_core::{Rgb, Seq};
 use ambre_trame::logic::TrameState;
+use ambre_trame::message::{CellPos, CellRect, CondFormatKind, CondStyle, Weight};
 use ambre_trame::{ClipboardCell, ClipboardPayload, Col, Row, TrameCommand, TrameEvent};
 use std::hint::black_box;
 
@@ -154,11 +157,12 @@ fn insert_middle_row(st: &mut TrameState) {
 
 /// Write a number into column A of the middle row, as one edit.
 fn write_middle_cell(st: &mut TrameState) {
-    st.enter_text(
-        Pos::<Row>::new(FORMULAS / 2),
-        Pos::<Col>::new(0),
-        "7".to_owned(),
-    );
+    write(st, (FORMULAS / 2, 0), "7");
+}
+
+/// Write `text` in the cell at a row and a column.
+fn write(st: &mut TrameState, (row, col): (u32, u32), text: &str) {
+    st.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     st.handle_command(TrameCommand::CommitEdit);
 }
 
@@ -302,6 +306,42 @@ fn checked_after_undo(st: &mut TrameState) {
     checked(st);
 }
 
+/// The colours of a scale of three over both columns of the sheet.
+fn scale_both_columns(st: &mut TrameState) {
+    let at = |row, col| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
+    st.handle_command(TrameCommand::AddCondFormat {
+        // The first sheet of every workbook.
+        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
+        range: CellRect::spanning(at(0, 0), at(FORMULAS - 1, 1)),
+        rule: CondFormatKind::ColorScale3 {
+            min_color: Rgb::BLACK,
+            mid_color: Rgb::from_bits(0x80_80_80),
+            max_color: Rgb::WHITE,
+        },
+        style: CondStyle {
+            fg: None,
+            bg: None,
+            bold: Weight::Regular,
+        },
+    });
+}
+
+/// The first screen after a write, as the view asks for it. The script counts
+/// inside `pass_over` alone: the pass over the two columns of the scale.
+fn first_screen(st: &mut TrameState) -> Option<Rgb> {
+    let told = st.handle_command(TrameCommand::ScrollViewport {
+        version: Seq::new(1),
+        row_start: Pos::<Row>::new(0),
+        row_end: Pos::<Row>::new(50),
+        col_start: Pos::<Col>::new(0),
+        col_end: Pos::<Col>::new(20),
+    });
+    told.display.into_iter().find_map(|event| match event {
+        TrameEvent::ViewportData { cells, .. } => cells.first()?.bg,
+        _ => None,
+    })
+}
+
 /// Each operation the script may name, with the function that runs it.
 const OPERATIONS: &[(&str, fn())] = &[
     ("structural_edit", || {
@@ -414,6 +454,21 @@ const OPERATIONS: &[(&str, fn())] = &[
         ambre_budget_trame_cell_write_undo(&mut st);
         ambre_budget_trame_cell_write_redo(&mut st);
         assert!(shows_a(&mut st, FORMULAS / 2, "7"), "the write is back");
+    }),
+    ("scale_pass", || {
+        let mut st = sheet();
+        scale_both_columns(&mut st);
+        write_middle_cell(&mut st);
+        assert_eq!(first_screen(&mut st), Some(Rgb::BLACK));
+    }),
+    ("scale_pass_by_formula", || {
+        let mut st = sheet();
+        // A formula of the range reads a cell outside of it.
+        write(&mut st, (FORMULAS / 2, 0), "=D1");
+        scale_both_columns(&mut st);
+        write(&mut st, (0, 3), "7");
+        assert_eq!(first_screen(&mut st), Some(Rgb::BLACK));
+        assert!(shows_a(&mut st, FORMULAS / 2, "7"), "the formula followed");
     }),
     ("remote_batch", || {
         let mut author = sheet();

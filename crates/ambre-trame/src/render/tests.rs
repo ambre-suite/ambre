@@ -1,6 +1,7 @@
 // ambre-trame/src/render/tests.rs
 // Renderer unit tests (moved verbatim out of render.rs).
 
+use super::content::{Under, bar_ground, rgb};
 use super::*;
 use crate::logic::test_support::at;
 use ambre_canvas::{TextCache, Theme};
@@ -890,6 +891,153 @@ fn glyphs_scale_with_the_zoom() {
     // Line metrics round to whole pixels, so the ratio is near four, not exact.
     let ratio = four / one;
     assert!((3.5..4.5).contains(&ratio), "zoom 1: {one}, zoom 4: {four}");
+}
+
+/// `TRAME-UI-347`: a bar lies between its two fractions of the cell, over the
+/// fill and under the text. One of no width draws nothing.
+#[test]
+fn a_bar_lies_over_the_fill_and_under_the_text() {
+    let l = layout();
+    let share = |n| ambre_core::Bounded::<ambre_core::UnitFraction>::new(n).expect("a share");
+    let blue = Rgb::from_bits(0x63_8E_C6);
+    let mut c = CellContent::plain("12");
+    c.bar = Some(crate::message::CellBar {
+        from: share(0.25),
+        to: share(0.75),
+        color: blue,
+    });
+    let fills = |ops: &[DrawOp]| -> Vec<Rect> {
+        ops.iter()
+            .filter_map(|op| match op {
+                DrawOp::FillRect { rect, .. } => Some(*rect),
+                _ => None,
+            })
+            .collect()
+    };
+    let ops = draw_one(&l, 0, 0, c);
+    // The cell is 80 by 20 at (50, 24), and the bar keeps 2 px from its edges.
+    let bar = Rect::new(52.0 + 19.0, 26.0, 52.0 + 57.0, 42.0);
+    assert_eq!(fills(&ops), [l.cell_rect(at(0, 0)), bar]);
+    let last_fill = ops
+        .iter()
+        .rposition(|op| matches!(op, DrawOp::FillRect { .. }));
+    let text = ops
+        .iter()
+        .position(|op| matches!(op, DrawOp::Glyphs { .. }));
+    assert!(text.is_some() && last_fill < text, "the text comes last");
+    c.bar = c.bar.map(|bar| crate::message::CellBar {
+        to: bar.from,
+        ..bar
+    });
+    assert_eq!(fills(&draw_one(&l, 0, 0, c)).len(), 1);
+}
+
+/// `TRAME-UI-350`: the text of a cell reads over its bar, in either theme and
+/// whatever the colour of the bar.
+#[test]
+fn a_text_reads_over_its_bar() {
+    let of = |c: Color| {
+        let c = c.to_rgba8();
+        Rgb::from_channels(c.r, c.g, c.b)
+    };
+    for theme in [ambre_canvas::Theme::Light, ambre_canvas::Theme::Dark] {
+        let palette = theme.palette();
+        let under = Under {
+            fill: palette.content_bg,
+            ink: palette.cell_text,
+        };
+        for bar in [0xA9_D8_B5, 0x63_8E_C6, 0xFF_FF_FF, 0x00_00_00, 0xF8_69_6B] {
+            let drawn = of(bar_ground(Rgb::from_bits(bar), under));
+            let contrast = drawn.contrast(of(under.ink));
+            assert!(contrast >= 4.5, "{theme:?}, {bar:06x}: {contrast}");
+        }
+    }
+}
+
+/// The colour of the first text drawn among `ops`.
+fn ink_of(ops: &[DrawOp]) -> Rgb {
+    ops.iter()
+        .find_map(|op| match op {
+            DrawOp::Glyphs { color, .. } => *color,
+            _ => None,
+        })
+        .map(|c| {
+            let c = c.to_rgba8();
+            Rgb::from_channels(c.r, c.g, c.b)
+        })
+        .expect("the text is drawn")
+}
+
+/// `content` drawn as a cell, then as a merged block, in `theme`.
+fn both_ways(theme: Theme, content: CellContent<'_>) -> [Vec<DrawOp>; 2] {
+    let l = layout();
+    let palette = theme.palette();
+    let (mut s, mut fc, mut tc) = harness();
+    let pen = TextPen {
+        font_cx: &mut fc,
+        cache: &mut tc,
+        pass: TextPass::WithText,
+    };
+    draw_cells_on(&mut s, &l, palette, pen, [(at(0, 0), content)], |_| true);
+    let cell = s.ops().to_vec();
+    let (mut s, mut fc, mut tc) = harness();
+    let pen = TextPen {
+        font_cx: &mut fc,
+        cache: &mut tc,
+        pass: TextPass::WithText,
+    };
+    let span = crate::CellRect::spanning(at(0, 0), at(1, 1)).extent();
+    draw_merges_on(&mut s, &l, palette, pen, [(at(0, 0), span, content)]);
+    [cell, s.ops().to_vec()]
+}
+
+/// `TRAME-UI-348`: a text that names no colour reads over the fill of its cell
+/// in either theme, and one that names a colour keeps it.
+#[test]
+fn a_text_reads_over_the_fill_of_its_cell() {
+    let fills = [
+        0xF3_B7_A8, 0xFF_F2_CC, 0xFF_FF_FF, 0x1F_1F_1F, 0x00_00_00, 0x76_76_76, 0xC0_00_00,
+    ];
+    for theme in [Theme::Light, Theme::Dark] {
+        for fill in fills.map(Rgb::from_bits) {
+            let mut content = CellContent::plain("12");
+            content.bg = Some(fill);
+            for ops in both_ways(theme, content) {
+                let contrast = ink_of(&ops).contrast(fill);
+                assert!(contrast >= 4.5, "{theme:?}, {fill}: {contrast}");
+            }
+            content.fg = Some(fill);
+            for ops in both_ways(theme, content) {
+                assert_eq!(ink_of(&ops), fill, "a colour picked stays");
+            }
+        }
+    }
+}
+
+/// `TRAME-UI-350`: over a fill and a bar at once, the text of a cell that names
+/// no colour reads on both.
+#[test]
+fn a_text_reads_over_a_fill_and_its_bar() {
+    let colours = [
+        0xF3_B7_A8, 0xFF_FF_FF, 0x1F_1F_1F, 0x00_00_00, 0x76_76_76, 0xC0_00_00,
+    ];
+    for theme in [Theme::Light, Theme::Dark] {
+        for fill in colours.map(Rgb::from_bits) {
+            for bar in colours.map(Rgb::from_bits) {
+                let mut content = CellContent::plain("12");
+                content.bg = Some(fill);
+                let ink = ink_of(&both_ways(theme, content)[0]);
+                let under = Under {
+                    fill: rgb(fill),
+                    ink: rgb(ink),
+                };
+                let ground = bar_ground(bar, under).to_rgba8();
+                let ground = Rgb::from_channels(ground.r, ground.g, ground.b);
+                let contrast = ground.contrast(ink);
+                assert!(contrast >= 4.5, "{theme:?}, {fill}, {bar}: {contrast}");
+            }
+        }
+    }
 }
 
 #[test]

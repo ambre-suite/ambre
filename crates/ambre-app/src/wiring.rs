@@ -77,6 +77,8 @@ pub(super) struct Wiring {
     pub(super) formula_text: RwSignal<String>,
     /// Formula bar: commit/cancel action from the HTML input.
     pub(super) formula_action: RwSignal<Option<FormulaAction>>,
+    /// What the open edit session of the grid holds, for the formula bar.
+    pub(super) live_edit: RwSignal<ambre_trame::render::LiveEdit>,
     /// Shared filter popover open state (`trame-shared-filter`); `None` = closed.
     pub(super) filter_popover: RwSignal<Option<trame_chrome::FilterPopoverState>>,
     /// The active column's distinct visible values, feeding the popover's "by

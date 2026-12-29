@@ -167,6 +167,7 @@ pub fn main() {
     let sheet_setup = RwSignal::new(None);
     let formula_text = RwSignal::new(String::new());
     let formula_action = RwSignal::new(None::<FormulaAction>);
+    let live_edit = RwSignal::new(ambre_trame::render::LiveEdit::Closed);
 
     // TOFU share-dialog signals (`ambre-spec-key-verification.md`), created here in the
     // launcher owner and shared with both `AppRoot` (dialog) and the switchboard (trust decision + phase-2 dispatch).
@@ -307,6 +308,7 @@ pub fn main() {
         sheet_setup,
         formula_text,
         formula_action,
+        live_edit,
         sel_stats,
         ctx_scope,
         zoom,
@@ -1358,6 +1360,7 @@ pub fn main() {
                         sheet_setup: RwSignal::new(None),
                         formula_text: ch_formula_text,
                         formula_action: ch_formula_action,
+                        live_edit: RwSignal::new(ambre_trame::render::LiveEdit::Closed),
                         sel_stats: ch_tr_sel_stats,
                         ctx_scope: ch_tr_ctx_scope,
                         zoom: ch_tr_zoom,

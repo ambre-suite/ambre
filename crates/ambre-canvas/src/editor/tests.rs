@@ -745,3 +745,23 @@ fn a_word_erased_ends_where_a_move_by_word_does() {
     ed.flush(&mut fcx, Px::<View>::new(1000.0), Scale::<Doc, View>::ONE);
     assert_eq!(ed.text(), "");
 }
+
+/// A formula holds no space. A host that asks for it gets a word broken at the
+/// wrap width, with colours pinned or not. Another host keeps the word whole.
+#[test]
+fn a_word_past_the_width_breaks_when_the_host_asks() {
+    for spans in [Vec::new(), vec![span(0..4)]] {
+        for (word_break, breaks) in [
+            (ambre_core::WordBreak::Whole, false),
+            (ambre_core::WordBreak::Anywhere, true),
+        ] {
+            let mut fcx = shipped();
+            let mut ed = TextEditor::new("abcdefghijklmnopqrstuvwxyz", style());
+            ed.set_word_break(word_break);
+            ed.flush(&mut fcx, Px::<View>::new(60.0), Scale::<Doc, View>::ONE);
+            ed.set_spans(&mut fcx, spans.clone());
+            let lines = ed.layout().map_or(0, |layout| layout.len());
+            assert_eq!(lines > 1, breaks, "{word_break:?}: {lines} lines");
+        }
+    }
+}

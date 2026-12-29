@@ -14,14 +14,14 @@
 // ============================================================================
 
 use ambre_commands::TitleWords;
-use ambre_core::{Commands, PanelSections, Rgb, StaticKey};
+use ambre_core::{Bounded, Commands, Count, PanelSections, Rgb, StaticKey};
 
 use super::commands as cmd;
 use super::names::NameList;
 use super::panel;
 use crate::message::{
-    CondFormatEntry, CondFormatKind, CondStyle, ListArrow, RuleScope, SheetProtections,
-    ValidationEntry, ValidationKind, Weight,
+    CondFormatEntry, CondFormatKind, CondStyle, ListArrow, Percent, Ranks, RuleScope,
+    SheetProtections, ValidationEntry, ValidationKind, Weight,
 };
 
 pub use super::panel::{COND_FORMATS, NAMES, PROTECTIONS, VALIDATION};
@@ -190,12 +190,25 @@ pub enum Condition {
     IsError,
     /// A formula that holds true for the cell.
     Formula,
+    /// The colour of the number's place, between two colours.
+    ScaleTwo,
+    /// The same, with a third colour on the median.
+    ScaleThree,
+    /// A bar in the cell, as long as its number.
+    Bar,
+    /// One of the highest numbers of the range.
+    Highest,
+    /// One of the lowest numbers of the range.
+    Lowest,
+    /// One of the highest numbers, counted in percent of the range.
+    HighestPercent,
+    /// One of the lowest numbers, counted in percent of the range.
+    LowestPercent,
 }
 
 /// The conditions, and their labels, in the order of the list
-/// (`TRAME-UI-236`). A colour scale, a data bar and a top rank come from
-/// an Excel file. They show in the list of rules; the panel creates none.
-pub const CONDITIONS: [(Condition, TitleWords); 10] = [
+/// (`TRAME-UI-236`).
+pub const CONDITIONS: [(Condition, TitleWords); 17] = [
     (
         Condition::GreaterThan,
         ambre_commands::words!("Greater than"),
@@ -215,23 +228,156 @@ pub const CONDITIONS: [(Condition, TitleWords); 10] = [
     ),
     (Condition::IsError, ambre_commands::words!("Is an error")),
     (Condition::Formula, ambre_commands::words!("Formula is")),
+    (
+        Condition::ScaleTwo,
+        ambre_commands::words!("Scale of two colours"),
+    ),
+    (
+        Condition::ScaleThree,
+        ambre_commands::words!("Scale of three colours"),
+    ),
+    (Condition::Bar, ambre_commands::words!("Bars")),
+    (Condition::Highest, ambre_commands::words!("Highest values")),
+    (Condition::Lowest, ambre_commands::words!("Lowest values")),
+    (
+        Condition::HighestPercent,
+        ambre_commands::words!("Highest values, in percent"),
+    ),
+    (
+        Condition::LowestPercent,
+        ambre_commands::words!("Lowest values, in percent"),
+    ),
 ];
 
 impl Condition {
     /// How many values the condition reads: none, one or two.
     pub fn operands(self) -> usize {
         match self {
-            Self::IsEmpty | Self::IsNotEmpty | Self::IsError => 0,
+            Self::IsEmpty
+            | Self::IsNotEmpty
+            | Self::IsError
+            | Self::ScaleTwo
+            | Self::ScaleThree
+            | Self::Bar => 0,
             Self::Between => 2,
             _ => 1,
         }
     }
+
+    /// The colours the condition draws with, in the order the form lays them.
+    /// None for a condition that draws a style (`TRAME-UI-345`).
+    #[must_use]
+    pub const fn stops(self) -> &'static [Stop] {
+        match self {
+            Self::ScaleTwo => &[Stop::Lowest, Stop::Highest],
+            Self::ScaleThree => &[Stop::Lowest, Stop::Middle, Stop::Highest],
+            Self::Bar => &[Stop::Bar],
+            _ => &[],
+        }
+    }
 }
 
-/// The condition the list shows for a stored rule, or `None` for a rule the
-/// panel cannot create (a scale, a bar, a rank).
-pub fn condition(kind: &CondFormatKind) -> Option<Condition> {
-    Some(match kind {
+/// One colour of a scale or of a bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stop {
+    /// On the lowest number.
+    Lowest,
+    /// On the median.
+    Middle,
+    /// On the highest number.
+    Highest,
+    /// The bar itself.
+    Bar,
+}
+
+impl Stop {
+    /// The name of its field.
+    #[must_use]
+    pub fn label(self) -> TitleWords {
+        match self {
+            Self::Lowest => ambre_commands::words!("Lowest"),
+            Self::Middle => ambre_commands::words!("Middle"),
+            Self::Highest => ambre_commands::words!("Highest"),
+            Self::Bar => ambre_commands::words!("Colour"),
+        }
+    }
+}
+
+/// The colours the form holds for a scale and for a bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Colours {
+    lowest: Rgb,
+    middle: Rgb,
+    highest: Rgb,
+    bar: Rgb,
+}
+
+/// The red, yellow and green of the mockup, pale enough for the ink of a number.
+/// A bar takes the green.
+impl Default for Colours {
+    fn default() -> Self {
+        Self {
+            lowest: Rgb::from_bits(0xF3_B7_A8),
+            middle: Rgb::from_bits(0xF6_EE_B8),
+            highest: Rgb::from_bits(0xA9_D8_B5),
+            bar: Rgb::from_bits(0xA9_D8_B5),
+        }
+    }
+}
+
+impl Colours {
+    /// The colours `rule` draws with, the default ones for the rest.
+    #[must_use]
+    pub fn of(rule: &CondFormatKind) -> Self {
+        let mut colours = Self::default();
+        match rule {
+            CondFormatKind::ColorScale2 {
+                min_color,
+                max_color,
+            } => {
+                colours.lowest = *min_color;
+                colours.highest = *max_color;
+            }
+            CondFormatKind::ColorScale3 {
+                min_color,
+                mid_color,
+                max_color,
+            } => {
+                colours.lowest = *min_color;
+                colours.middle = *mid_color;
+                colours.highest = *max_color;
+            }
+            CondFormatKind::DataBar { color } => colours.bar = *color,
+            _ => {}
+        }
+        colours
+    }
+
+    /// The colour of `stop`.
+    #[must_use]
+    pub const fn at(&self, stop: Stop) -> Rgb {
+        match stop {
+            Stop::Lowest => self.lowest,
+            Stop::Middle => self.middle,
+            Stop::Highest => self.highest,
+            Stop::Bar => self.bar,
+        }
+    }
+
+    /// Set the colour of `stop`.
+    pub const fn set(&mut self, stop: Stop, colour: Rgb) {
+        match stop {
+            Stop::Lowest => self.lowest = colour,
+            Stop::Middle => self.middle = colour,
+            Stop::Highest => self.highest = colour,
+            Stop::Bar => self.bar = colour,
+        }
+    }
+}
+
+/// The condition the list shows for a stored rule.
+pub fn condition(kind: &CondFormatKind) -> Condition {
+    match kind {
         CondFormatKind::GreaterThan(_) => Condition::GreaterThan,
         CondFormatKind::LessThan(_) => Condition::LessThan,
         CondFormatKind::Between { .. } => Condition::Between,
@@ -242,13 +388,39 @@ pub fn condition(kind: &CondFormatKind) -> Option<Condition> {
         CondFormatKind::IsNotEmpty => Condition::IsNotEmpty,
         CondFormatKind::IsError => Condition::IsError,
         CondFormatKind::Formula(_) => Condition::Formula,
-        _ => return None,
-    })
+        CondFormatKind::ColorScale2 { .. } => Condition::ScaleTwo,
+        CondFormatKind::ColorScale3 { .. } => Condition::ScaleThree,
+        CondFormatKind::DataBar { .. } => Condition::Bar,
+        CondFormatKind::TopN(_) => Condition::Highest,
+        CondFormatKind::BottomN(_) => Condition::Lowest,
+        CondFormatKind::TopNPercent(_) => Condition::HighestPercent,
+        CondFormatKind::BottomNPercent(_) => Condition::LowestPercent,
+    }
 }
 
-/// The rule a condition and its typed values make, or `None` when a value
-/// is missing. A formula is read as typed, its leading `=` included.
-pub fn build_condition(condition: Condition, values: &[String]) -> Option<CondFormatKind> {
+/// The number of cells a ranking marks, as typed. `None` for a text that is
+/// not a whole number above zero.
+fn ranks(text: &str) -> Option<Count<Ranks>> {
+    let count: u32 = text.trim().parse().ok()?;
+    (count > 0).then(|| Count::new(count))
+}
+
+/// The share a ranking marks, as typed, with a comma or a point. `None` for a
+/// text that is no number above zero and at most a hundred.
+fn share(text: &str) -> Option<Bounded<Percent>> {
+    let text = text.trim().trim_end_matches('%').trim_end();
+    let share: f32 = text.replace(',', ".").parse().ok()?;
+    Bounded::<Percent>::new(share).filter(|_| share > 0.0)
+}
+
+/// The rule a condition, its typed values and its colours make, or `None` when
+/// a value is missing or does not read. A formula is read as typed, its leading
+/// `=` included.
+pub fn build_condition(
+    condition: Condition,
+    values: &[String],
+    colours: &Colours,
+) -> Option<CondFormatKind> {
     let value = |at: usize| values.get(at).filter(|v| !v.trim().is_empty()).cloned();
     Some(match condition {
         Condition::GreaterThan => CondFormatKind::GreaterThan(value(0)?),
@@ -266,6 +438,20 @@ pub fn build_condition(condition: Condition, values: &[String]) -> Option<CondFo
         Condition::Formula => CondFormatKind::Formula(crate::message::CellText::<
             crate::message::SourceForm,
         >::new(value(0)?)),
+        Condition::ScaleTwo => CondFormatKind::ColorScale2 {
+            min_color: colours.lowest,
+            max_color: colours.highest,
+        },
+        Condition::ScaleThree => CondFormatKind::ColorScale3 {
+            min_color: colours.lowest,
+            mid_color: colours.middle,
+            max_color: colours.highest,
+        },
+        Condition::Bar => CondFormatKind::DataBar { color: colours.bar },
+        Condition::Highest => CondFormatKind::TopN(ranks(&value(0)?)?),
+        Condition::Lowest => CondFormatKind::BottomN(ranks(&value(0)?)?),
+        Condition::HighestPercent => CondFormatKind::TopNPercent(share(&value(0)?)?),
+        Condition::LowestPercent => CondFormatKind::BottomNPercent(share(&value(0)?)?),
     })
 }
 

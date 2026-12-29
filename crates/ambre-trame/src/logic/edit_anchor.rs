@@ -70,7 +70,7 @@ pub(super) fn end_of<L: Line>(known: &IdxVec<L, Uid>, index: &SheetIndex) -> Pos
 #[derive(Debug, Clone)]
 pub(super) struct EditAnchor {
     /// The UI's token for the session, echoed in every event about it.
-    session: ambre_bus::Token<crate::EditSession>,
+    pub(super) session: ambre_bus::Token<crate::EditSession>,
     /// The sheet the session opened on.
     sheet: Id<Sheet>,
     row: Pin<Row>,

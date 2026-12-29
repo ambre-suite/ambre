@@ -27,7 +27,7 @@ mod stats;
 /// The event vocabulary of Trame and its display types.
 mod vocabulary;
 
-pub use vocabulary::{CellValueKind, ListArrow, Merge, RowFilter};
+pub use vocabulary::{CellBar, CellValueKind, ListArrow, Merge, RowFilter};
 pub use vocabulary::{
     CondFormatPriority, DisplayCell, FrozenView, Overwide, SheetTab, SheetVisibility, TabStrip,
     TrameEvent,
