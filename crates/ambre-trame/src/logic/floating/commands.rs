@@ -10,11 +10,11 @@ use super::write::{
     put_description, put_order, put_register, put_series, put_setting, put_shown, put_source,
 };
 use crate::TrameEvent;
-use crate::logic::cells::ids_exhausted;
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{Fields, FloatingKey, SheetRoot};
 use crate::logic::following::FollowingRange;
 use crate::logic::hash::HashMap;
+use crate::logic::unwritten::ids_exhausted;
 use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{
     CellRect, ChartSource, CornerTie, FloatingPlace, FloatingWrite, SeriesChange, StackEnd,
@@ -34,6 +34,21 @@ impl TrameState {
             }
             FloatingWrite::Duplicate { id } => {
                 let Some(record) = self.copied(&id) else {
+                    return TrameOutcome::display_only(Vec::new());
+                };
+                return self.add_floating(&record);
+            }
+            FloatingWrite::Cut { ticket, id } => {
+                let mut answer = self.copy_chart(ticket, &id);
+                if !self.holds_chart(ticket) {
+                    return answer;
+                }
+                let mut gone = self.write_floating(FloatingWrite::Remove { id });
+                gone.display.append(&mut answer.display);
+                return gone;
+            }
+            FloatingWrite::Paste { ticket, near, at } => {
+                let Some(record) = self.pasted(ticket, near.as_ref(), at) else {
                     return TrameOutcome::display_only(Vec::new());
                 };
                 return self.add_floating(&record);
@@ -233,7 +248,7 @@ impl TrameState {
         self.edit_floating(id, |entry| put_source(&Fields::new(entry), &chart))
     }
 
-    fn record_of(&self, id: &Id<Floating>) -> Option<FloatingRecord> {
+    pub(super) fn record_of(&self, id: &Id<Floating>) -> Option<FloatingRecord> {
         let held = self.floating_records(&self.active_sheet);
         held.into_iter()
             .find(|(held, _)| held == id)

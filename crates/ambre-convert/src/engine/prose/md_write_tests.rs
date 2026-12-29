@@ -139,7 +139,7 @@ fn blocks_and_marks_write_as_markdown() {
     };
     let both = IrRun {
         bold: Some(Weight::Bold),
-        italic: Slant::Italic,
+        italic: Some(Slant::Italic),
         ..IrRun::plain("both")
     };
     let link = IrRun {
@@ -249,11 +249,11 @@ fn what_markdown_lacks_is_reported_once_each() {
     let mut doc = ir(vec![
         para(vec![
             IrRun {
-                underline: ambre_core::Underline::Underlined,
+                underline: Some(ambre_core::Underline::Underlined),
                 ..IrRun::plain("u")
             },
             IrRun {
-                underline: ambre_core::Underline::Underlined,
+                underline: Some(ambre_core::Underline::Underlined),
                 styled: OwnStyle::Styled,
                 comments: vec![ambre_core::index::Pos::<IrThread>::ZERO],
                 ..IrRun::plain("v")

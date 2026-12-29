@@ -120,6 +120,14 @@ pub(crate) struct Growth<L: AxisOrder> {
     pub(super) axis: std::marker::PhantomData<fn() -> L>,
 }
 
+/// A line past the used range, as the next write would add it.
+pub(crate) struct ComingLine {
+    /// The line it hangs after.
+    pub(super) before: Before,
+    pub(super) generation: Version<LineGeneration>,
+    pub(crate) uid: Uid,
+}
+
 /// One derived line of a [`Growth`]: the record it writes and the element it
 /// pushes.
 pub(super) struct GrowthStep {

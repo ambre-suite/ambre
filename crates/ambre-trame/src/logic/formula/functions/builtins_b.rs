@@ -479,11 +479,12 @@ pub(crate) fn keys_ascending<'a>(keys: impl Iterator<Item = &'a CellValue>) -> b
 }
 
 /// Ordering between two cells: numeric when both coerce to numbers, otherwise a
-/// case-insensitive lexical comparison.
+/// comparison of the texts whatever their case. It is the order of a sort, so a
+/// sorted key column always reads as ascending (`TRAME-441`).
 pub(crate) fn compare_cells(a: &CellValue, b: &CellValue) -> Option<std::cmp::Ordering> {
     match (a.as_number(), b.as_number()) {
         (Ok(x), Ok(y)) => x.partial_cmp(&y),
-        _ => Some(crate::logic::formula::text::fold_cmp(
+        _ => Some(crate::logic::formula::collation::collate(
             &a.to_display(),
             &b.to_display(),
         )),

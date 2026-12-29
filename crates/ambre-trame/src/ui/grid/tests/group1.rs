@@ -684,6 +684,7 @@ fn select_rect_keeps_unmerged_cells_selected() {
         corner: CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
         extra: Vec::new(),
         kind: SelKind::Cells,
+        ..Selection::default()
     };
     assert_eq!(state.selection_rects(), vec![rect(0, 0, 1, 1)]);
 

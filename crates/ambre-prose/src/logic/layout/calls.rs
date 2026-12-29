@@ -166,8 +166,8 @@ fn shape(
         size: None,
         call: None,
         reference: None,
-        underline: ambre_core::Underline::default(),
-        strike: ambre_core::Strikethrough::default(),
+        underline: None,
+        strike: None,
         highlight: None,
         ..span.clone()
     }];

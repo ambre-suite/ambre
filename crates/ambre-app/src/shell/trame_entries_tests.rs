@@ -39,6 +39,7 @@ async fn each_scope_opens_its_own_entries() {
             "Sort Z to A",
             "Filter the column",
             "Merge cells",
+            "Insert a chart",
             "Data validation...",
             "Conditional formatting...",
             "Protect cells...",
@@ -428,6 +429,10 @@ async fn a_typed_pattern_shows_its_result_then_formats_the_cell() {
     const ROW: &str = ".ambre-trame-pattern-row button";
     let mut page = Page::with(&[(0, 0, "1234.5"), (1, 0, "n/a")]).await;
     page.press_point(cell(0, 0)).await;
+    // `TRAME-UI-385`: the form waits behind the last row of the list.
+    assert!(page.all(FIELD).is_empty(), "no form before the choice");
+    page.press_labelled(".ambre-select-option", "Your own pattern")
+        .await;
     assert_eq!(page.texts(RESULT), ["Type a pattern to see the result."]);
     page.writes();
     page.type_in(FIELD, "0.00\" kg\"").await;
@@ -447,6 +452,8 @@ async fn a_typed_pattern_shows_its_result_then_formats_the_cell() {
     page.press_labelled(ROW, "Apply").await;
     assert_eq!(page.text(0, 0), "1,235");
     page.press_point(cell(1, 0)).await;
+    page.press_labelled(".ambre-select-option", "Your own pattern")
+        .await;
     page.press_labelled(ROW, "Percent").await;
     assert_eq!(
         page.texts(RESULT),
@@ -455,6 +462,7 @@ async fn a_typed_pattern_shows_its_result_then_formats_the_cell() {
     page.press_point(cell(0, 0)).await;
     page.press_labelled(ROW, "General").await;
     assert_eq!(page.text(0, 0), "1234.5");
+    assert!(page.all(FIELD).is_empty(), "a cell with no format");
 }
 
 /// `TRAME-UI-225`, then `TRAME-FEAT-058`, `TRAME-FEAT-061`, `TRAME-FEAT-066`,
@@ -979,6 +987,10 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     for value in ["3", "4"] {
         page.press_on(ADD).await;
         page.type_in(VALUE, value).await;
+        // `TRAME-UI-386`: the form ends on words.
+        let ends =
+            page.texts("[data-section=\"trame.cond_formats\"] .ambre-trame-form-actions button");
+        assert_eq!(ends, ["Save", "Cancel"]);
         page.press_on(SAVE).await;
     }
     let lines = |page: &Page| page.texts("[data-rule] .ambre-trame-name-go > span");
@@ -1047,6 +1059,7 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
 async fn a_user_filters_for_their_eyes_alone() {
     const FILTER: &str = ".ambre-filter-popover";
     const BAR: &str = ".ambre-trame-view-bar";
+    const NOTE: &str = ".ambre-trame-view-note";
     let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
     page.choose_at(cell(1, 0), "Filter the column").await;
     page.writes();
@@ -1054,11 +1067,13 @@ async fn a_user_filters_for_their_eyes_alone() {
         .await;
     assert!(page.all(FILTER).is_empty(), "the popover closed");
     assert_eq!(page.all(BAR).len(), 1, "the bar names the view");
+    assert_eq!(page.texts(NOTE), ["Nobody else sees this filter."]);
     let sent = page.writes();
     assert!(sent.iter().all(|c| !c.is_mutating()), "{sent:?}");
 
     page.press_on(".ambre-trame-view-save").await;
     assert_eq!(page.texts(".ambre-trame-view-name"), ["View 1"]);
+    assert_eq!(page.texts(NOTE), ["Open for you alone."]);
     assert!(page.all(".ambre-trame-view-save").is_empty(), "saved once");
     page.press_on(".ambre-trame-view-leave").await;
     assert!(page.all(BAR).is_empty(), "the view is left");

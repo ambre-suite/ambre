@@ -158,6 +158,8 @@ pub(crate) mod paint_marks;
 mod paint_sheet;
 /// The layout the view holds and the scroll over its pages.
 mod scroll;
+/// The place of each page on the canvas, and the part it belongs to.
+mod sheet;
 pub use scroll::WINDOW_SLACK;
 
 /// A picture with text beside it, under a press and while the user types.

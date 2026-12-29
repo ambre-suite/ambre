@@ -300,18 +300,23 @@ pub(super) fn run_properties(xml: &mut XmlWriter, format: &RunFormat, style: Opt
     }
     match format.bold {
         Some(ambre_core::Weight::Bold) => xml.empty("w:b", &[]),
-        // A regular weight turns off the bold of the style (`ambre-spec-prose-import-export.md section 3`).
+        // A regular weight turns off the bold of the style, as the slant and
+        // the two lines below turn off theirs (`ambre-spec-prose-import-export.md section 3`).
         Some(ambre_core::Weight::Regular) => xml.empty("w:b", &[("w:val", "0")]),
         None => {}
     }
-    if format.italic.as_bool() {
-        xml.empty("w:i", &[]);
+    match format.italic {
+        Some(ambre_core::Slant::Italic) => xml.empty("w:i", &[]),
+        Some(ambre_core::Slant::Upright) => xml.empty("w:i", &[("w:val", "0")]),
+        None => {}
     }
     if format.casing.as_bool() {
         xml.empty("w:caps", &[]);
     }
-    if format.strike.as_bool() {
-        xml.empty("w:strike", &[]);
+    match format.strike {
+        Some(ambre_core::Strikethrough::Struck) => xml.empty("w:strike", &[]),
+        Some(ambre_core::Strikethrough::Plain) => xml.empty("w:strike", &[("w:val", "0")]),
+        None => {}
     }
     if let Some(color) = format.color {
         xml.empty("w:color", &[("w:val", &hex(color))]);
@@ -319,8 +324,9 @@ pub(super) fn run_properties(xml: &mut XmlWriter, format: &RunFormat, style: Opt
     if let Some(size) = format.size {
         xml.empty("w:sz", &[("w:val", &half_points(size))]);
     }
-    if format.underline.as_bool() {
-        xml.empty("w:u", &[("w:val", "single")]);
+    if let Some(line) = format.underline {
+        let line = if line.as_bool() { "single" } else { "none" };
+        xml.empty("w:u", &[("w:val", line)]);
     }
     if let Some(fill) = format.fill {
         xml.empty(

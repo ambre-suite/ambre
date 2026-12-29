@@ -97,6 +97,16 @@ impl TrameState {
         texts
     }
 
+    /// Where the block of the cut `ticket` stands today, and on which sheet.
+    pub(in crate::logic) fn cut_block(
+        &self,
+        ticket: CopyTicket,
+    ) -> Option<(Pos<EngineSheet>, CellRect)> {
+        let cut = self.cut.as_ref().filter(|cut| cut.answers(ticket))?;
+        let placed = self.place_cut(cut)?;
+        Some((*self.engine_sheet_by_id.get(&placed.sheet)?, placed.used))
+    }
+
     /// Where the block of `cut` stands today. `None` once its sheet or one of
     /// its lines went, or once a cell of it holds another text.
     pub(super) fn place_cut(&self, cut: &HeldCut) -> Option<Placed> {

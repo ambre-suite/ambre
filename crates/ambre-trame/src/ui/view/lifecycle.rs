@@ -147,6 +147,7 @@ impl TrameView {
             text_pass: TextPass::WithText,
             draw_stats: DrawStats::default(),
             initial_viewport_sent: false,
+            told_language: ambre_commands::Locale::En,
             window: WindowRead::Stale,
             stats_owed: false,
             pending_viewport: ViewportQueue::default(),
@@ -160,6 +161,7 @@ impl TrameView {
             drag_point: None,
             pointer: None,
             cut_pending: None,
+            chart_held: None,
             copies: ambre_bus::KeptCopy::default(),
             picture_steps: Vec::new(),
         }

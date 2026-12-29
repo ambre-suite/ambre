@@ -489,6 +489,7 @@ struct ValueFold {
     space_before: Fold<PrintLength<Pt>>,
     space_after: Fold<PrintLength<Pt>>,
     lone_lines: Fold<crate::message::LoneLines>,
+    same_style_gap: Fold<crate::message::SameStyleGap>,
     keep_together: Fold<crate::message::KeepTogether>,
     keep_with_next: Fold<crate::message::KeepWithNext>,
     kind: Fold<Option<crate::message::ParagraphKind>>,
@@ -513,6 +514,7 @@ impl ValueFold {
             space_before: self.space_before.reading(PrintLength::<Pt>::ZERO),
             space_after: self.space_after.reading(PrintLength::<Pt>::ZERO),
             lone_lines: self.lone_lines.reading(crate::message::LoneLines::Guarded),
+            same_style_gap: self.same_style_gap.reading(Default::default()),
             keep_together: self.keep_together.reading(Default::default()),
             keep_with_next: self.keep_with_next.reading(Default::default()),
             kind: match self.kind {
@@ -594,6 +596,8 @@ impl MarkFold {
     ) {
         let v = &mut self.values;
         v.lone_lines = std::mem::take(&mut v.lone_lines).with(breaks.lone_lines);
+        v.same_style_gap = std::mem::take(&mut v.same_style_gap)
+            .with(paragraph.same_style_gap.unwrap_or_default());
         v.keep_together = std::mem::take(&mut v.keep_together).with(breaks.keep_together);
         v.keep_with_next = std::mem::take(&mut v.keep_with_next).with(breaks.keep_with_next);
         v.named = std::mem::take(&mut v.named).with(named);

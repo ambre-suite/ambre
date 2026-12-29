@@ -18,6 +18,7 @@ use crate::formula::Formula;
 use crate::model::{Cell, Content, FrozenPane, Sheet, Value, Visibility, Workbook};
 use crate::opc::PartName;
 use crate::opc::odf::{OdfType, OdfWriter};
+use crate::pivot::{OWN_PART, own_part};
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::{Exported, XlsxError};
 
@@ -31,6 +32,7 @@ const NAMESPACES: &str = "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:o
      xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" \
      xmlns:of=\"urn:oasis:names:tc:opendocument:xmlns:of:1.2\" \
      xmlns:calcext=\"urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0\" \
+     xmlns:tableooo=\"http://openoffice.org/2009/table\" \
      xmlns:ambre=\"urn:ambre:spreadsheet:1.0\" \
      office:version=\"1.3\"";
 
@@ -140,12 +142,13 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
     }
     automatic.push_str(&written.automatic);
 
+    let pivots = super::pivot::tables_xml(workbook, &mut report);
     let content = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
          <office:document-content {NAMESPACES}>\
          <office:font-face-decls>{}</office:font-face-decls>\
          <office:automatic-styles>{automatic}</office:automatic-styles>\
-         <office:body><office:spreadsheet>{tables}</office:spreadsheet></office:body>\
+         <office:body><office:spreadsheet>{tables}{pivots}</office:spreadsheet></office:body>\
          </office:document-content>",
         written.fonts
     );
@@ -168,6 +171,9 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         OdfType::XML,
         Payload::new(styles_part.into_bytes()),
     );
+    if let Some(own) = own_part(workbook) {
+        package.part(part(OWN_PART)?, OdfType::XML, own);
+    }
     if let Some(settings) = settings_xml(workbook, &mut report) {
         package.part(
             part("settings.xml")?,

@@ -14,7 +14,7 @@ ambre_core::crdt_names! {
         Meta = ambre_core::crdt::FoundationRoot::Meta.as_str(),
         /// The block hierarchy.
         Blocks = "blocks",
-        /// The user's own paragraph styles. The nine built-in names are
+        /// The user's own paragraph styles. The ten built-in names are
         /// compiled in and never stored (`PROSE-093`).
         Styles = "styles",
         /// The comments, the suggestions and the footnotes, one entry each,
@@ -121,7 +121,7 @@ ambre_core::crdt_names! {
     pub(crate) enum NodeKey: FieldKey {
         /// The block type discriminant.
         Type = "t",
-        /// The style id: a key in `styles`, or one of the nine built-in names.
+        /// The style id: a key in `styles`, or one of the ten built-in names.
         Style = "s",
         /// The type-specific attribute map, keyed by [`AttrKey`].
         Attrs = "a",
@@ -147,7 +147,7 @@ ambre_core::crdt_names! {
         /// Such a block is a root of the block tree kept out of the body
         /// flow, and the note's entry names it (`PROSE-FEAT-305`).
         Note = "nb",
-        /// The nine paragraph-style keys, flat in the node map, one key per
+        /// The paragraph-style keys, flat in the node map, one key per
         /// property (`PROSE-030`).
         Align = "align",
         IndentFirst = "indent_first",
@@ -160,6 +160,9 @@ ambre_core::crdt_names! {
         KeepTogether = "keep_together",
         KeepWithNext = "keep_with_next",
         LoneLines = "lone_lines",
+        /// `true` adds no space toward a neighbour of the same style, the
+        /// contextual spacing of Word (`PROSE-UI-752`).
+        CloseGap = "close_gap",
         /// The text a list item draws around its number, or its bullet:
         /// `%` stands for the number, as `(%)` or `%-`.
         ListMarker = "list_marker",

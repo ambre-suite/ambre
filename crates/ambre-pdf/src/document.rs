@@ -11,7 +11,7 @@ use ambre_client_core::FileBytes;
 use ambre_core::Payload;
 use ambre_core::index::{Len, Pos};
 use ambre_draw::list::{
-    DrawOp, PrintDocument, PrintLink, PrintMeta, PrintTarget, PrintedPages, color_of,
+    DrawOp, PrintDocument, PrintLink, PrintMeta, PrintPage, PrintTarget, PrintedPages, color_of,
 };
 use ambre_draw::{DrawSurface, EncodedImage, ImageKey, ImageSource};
 use krilla::Data;
@@ -54,9 +54,9 @@ pub enum PdfWriteError {
 /// [`PdfWriteError::Empty`] for a document with no page, and
 /// [`PdfWriteError::Serialize`] when krilla refuses the bytes.
 pub fn write_document(document: &PrintDocument) -> Result<Payload<FileBytes>, PdfWriteError> {
-    let Some(size) = document.page.filter(|_| !document.pages.is_empty()) else {
+    if document.page.is_none() || document.pages.is_empty() {
         return Err(PdfWriteError::Empty);
-    };
+    }
     // One krilla font per face, built once: krilla subsets each font once
     // per document, whatever the run count.
     let fonts: Vec<Option<Font>> = document
@@ -64,9 +64,6 @@ pub fn write_document(document: &PrintDocument) -> Result<Payload<FileBytes>, Pd
         .iter()
         .map(|face| Font::new(Data::from(face.bytes.as_bytes().to_vec()), face.index.get()))
         .collect();
-    let settings = PageSettings::from_wh(size.width.get(), size.height.get())
-        .or_else(|| PageSettings::from_wh(1.0, 1.0))
-        .unwrap_or_default();
     let mut pdf = krilla::Document::new();
     if let Some(metadata) = metadata_of(&document.meta) {
         pdf.set_metadata(metadata);
@@ -74,7 +71,7 @@ pub fn write_document(document: &PrintDocument) -> Result<Payload<FileBytes>, Pd
     let count = Len::<PrintedPages>::of(document.pages.len());
     for (index, ops) in document.pages.iter().enumerate() {
         let here = Pos::<PrintedPages>::from_usize(index);
-        let mut page = pdf.start_page_with(settings.clone());
+        let mut page = pdf.start_page_with(settings_of(document.size_of(here)));
         {
             let mut surface = page.surface();
             let mut s = KrillaSurface::new(&mut surface);
@@ -90,6 +87,13 @@ pub fn write_document(document: &PrintDocument) -> Result<Payload<FileBytes>, Pd
     pdf.finish()
         .map(Payload::<FileBytes>::new)
         .map_err(|e| PdfWriteError::Serialize(format!("{e:?}")))
+}
+
+/// The settings of a page of `size`. A size krilla refuses is a point across.
+fn settings_of(size: Option<PrintPage>) -> PageSettings {
+    size.and_then(|size| PageSettings::from_wh(size.width.get(), size.height.get()))
+        .or_else(|| PageSettings::from_wh(1.0, 1.0))
+        .unwrap_or_default()
 }
 
 /// The metadata `meta` names, or `None` when it names nothing. krilla then

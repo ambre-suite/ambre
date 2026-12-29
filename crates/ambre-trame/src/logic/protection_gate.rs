@@ -83,6 +83,7 @@ impl TrameState {
             | C::SetCellsBatch { .. }
             | C::ClearSelection
             | C::SetCellStyle { .. }
+            | C::ToggleCellStyle { .. }
             | C::PasteRange { .. }
             | C::PasteCut { .. }
             | C::FillRange { .. }
@@ -98,6 +99,10 @@ impl TrameState {
             // every reader.
             | C::ScrollViewport { .. }
             | C::Floating { .. }
+            // It writes settings, and no cell.
+            | C::Pivot { .. }
+            | C::RequestPivotSource
+            | C::RequestPivotLabels { .. }
             | C::SetActiveCell { .. }
             | C::Shows { .. }
             | C::BeginCellEdit { .. }
@@ -116,6 +121,7 @@ impl TrameState {
             | C::RequestCellList
             | C::RequestFilterViews { .. }
             | C::CopyRange(_)
+            | C::CopyChart(..)
             | C::CutRange(_)
             | C::FindNext { .. }
             | C::ActivateSheet { .. }
@@ -124,7 +130,9 @@ impl TrameState {
             | C::MoveSheet { .. }
             | C::SetSheetVisibility { .. }
             | C::SetDocumentLocale { .. }
+            | C::SeedDocumentLocale { .. }
             | C::SetReaderLocale { .. }
+            | C::SetLanguage { .. }
             | C::SetPageSetup { .. }
             | C::Freeze(_)
             | C::DefineName { .. }

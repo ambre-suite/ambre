@@ -156,16 +156,15 @@ impl ProseUiState {
     /// no height.
     fn object_box(&self, block: BlockId) -> Option<PictureBox> {
         let page = self.block_layout(block)?.last_page();
-        let layout = &self.shaped.layout;
         let (pieces, _) = self.pieces(page);
         let piece = pieces.into_iter().find(|piece| {
             let held = self.shaped.block(piece.index);
             held.is_some_and(|held| held.block_id == tree_id(block))
         })?;
-        let top = self.column.page_top_y(page) + layout.body_top() + piece.fragment.top;
+        let corner = self.text_corner(page);
         Some(PictureBox {
-            origin: Point::new(layout.margin_left, top),
-            size: Size::new(layout.content_width, piece.fragment.height),
+            origin: Point::new(corner.x, corner.y + piece.fragment.top),
+            size: Size::new(self.part(page).sheet.content_width, piece.fragment.height),
         })
     }
 
@@ -198,7 +197,7 @@ impl ProseUiState {
             }
             ObjectSelected::PageBreak(_) => {
                 let at = BreakLine {
-                    top: Px::<Surface>::ZERO,
+                    onto: ambre_draw::Affine::IDENTITY,
                     x0: rect.x0,
                     x1: rect.x1,
                     y: rect.y0,

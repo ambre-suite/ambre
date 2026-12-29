@@ -125,6 +125,7 @@ pub fn read_parts(
     for root in [parts.styles, Some(parts.content)].into_iter().flatten() {
         reader.read_styles(root);
     }
+    reader.drop_repeated_spaces();
     reader.own = own_styles(&reader);
     if let Some(changes) = text.child(Ns::Text, "tracked-changes") {
         reader.read_changes(changes);

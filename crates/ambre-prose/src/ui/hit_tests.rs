@@ -15,10 +15,12 @@ fn drawn_at(ui: &ProseUiState, index: usize, offset: u32) -> (f32, f32) {
     let block = &layout.blocks[index];
     let run = ui.shaped.blocks[&block.block_id].data();
     let caret = run.caret_box(Pos::<RunChar>::new(offset));
-    let x =
-        layout.margin_left + run.indent() + Px::<Doc>::new(caret.x0 as f32) + Px::<Doc>::new(0.5);
+    let x = layout.first_part.sheet.margin_left
+        + run.indent()
+        + Px::<Doc>::new(caret.x0 as f32)
+        + Px::<Doc>::new(0.5);
     let y_doc = ui.column.page_top_y(block.page_start)
-        + layout.body_top()
+        + layout.first_part.body_top()
         + block.y_in_page
         + Px::<Doc>::new((caret.y0 + caret.y1) as f32 / 2.0);
     let scale = ui.viewport.scale();

@@ -18,6 +18,7 @@ use leptos::prelude::*;
 
 use super::color::{theme_bg_default, theme_fg_default};
 use super::data_panel::DataSignals;
+use super::form_actions::save_and_cancel;
 use super::panel::{label, reach};
 use crate::message::{RuleScope, TrameCommand, Weight};
 use crate::ui::cond_format_form_state::{Draft, Msg, Operand, Place, Refused, Row, State, Toward};
@@ -346,20 +347,11 @@ fn fields(
             {move || refusal(refused.get()).map(|words| view! {
                 <p class="ambre-trame-protect-note" role="alert">{words}</p>
             })}
-            <div class="ambre-trame-rule-actions">
-                <IconButton
-                    look=IconLook::Ghost
-                    icon=icondata::LuCheck
-                    label=ambre_commands::tr!("Save the format")
-                    on_press=Callback::new(move |()| send.run(Msg::SavePressed))
-                />
-                <IconButton
-                    look=IconLook::Ghost
-                    icon=icondata::LuX
-                    label=ambre_commands::tr!("Cancel")
-                    on_press=Callback::new(move |()| send.run(Msg::CancelPressed))
-                />
-            </div>
+            {save_and_cancel(
+                ambre_commands::tr!("Save the format"),
+                Callback::new(move |()| send.run(Msg::SavePressed)),
+                Callback::new(move |()| send.run(Msg::CancelPressed)),
+            )}
         </div>
     }
     .into_any()

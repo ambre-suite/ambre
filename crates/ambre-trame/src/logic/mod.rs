@@ -41,7 +41,9 @@ pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 
 /// The height a row nobody sized takes from its text.
 mod auto_height;
-/// The cell read and write, the materialization and the stable-id index.
+/// The write of a cell's text, one or a batch.
+mod cell_writes;
+/// The cell read, the materialization and the stable-id index.
 mod cells;
 /// The copy and the paste of a range (`trame-clipboard`).
 mod clipboard;
@@ -121,6 +123,8 @@ mod outcome;
 pub(crate) mod packing;
 /// The page setup a sheet stores.
 mod page_setup;
+/// The pivot tables of a sheet: a source summed by category.
+mod pivot;
 /// The PDF export of a sheet.
 mod print;
 /// The charts of a printed sheet.
@@ -158,12 +162,16 @@ mod sync;
 pub mod test_support;
 /// A number pattern tried on the active cell.
 mod try_pattern;
+/// Why a write found no line to land on.
+mod unwritten;
 /// The data validations: the store, and the warning on a remote write.
 mod validation_form;
 /// The gate every local write path takes against the data validations.
 mod validation_gate;
 /// The data validations of a sheet, and the warning on a remote write.
 mod validations;
+/// The cells a window shows.
+mod window;
 /// The Excel import.
 mod xlsx;
 /// What a cell of an Excel file becomes, and back.
@@ -243,7 +251,6 @@ mod rename_name_tests;
 #[path = "cut/convergence_tests.rs"]
 mod cut_convergence_tests;
 
-use cells::Unmaterialized;
 #[cfg(test)]
 pub(super) use document::schema::SCHEMA_VERSION;
 pub(super) use document::schema::{
@@ -254,7 +261,9 @@ pub(super) use document::schema::{
 use formula_ctx::TrameCtx;
 #[cfg(test)]
 pub(super) use helpers::condition_pass;
-pub(super) use helpers::{clear_loro_map, compare_cell_values, expr_to_name_target, filter_pass};
+pub(super) use helpers::{
+    clear_loro_map, compare_cases, compare_cell_values, expr_to_name_target, filter_pass,
+};
 pub use outcome::TrameOutcome;
 #[cfg(test)]
 pub(super) use packing::col_to_alpha;
@@ -263,3 +272,4 @@ pub use print::PrintPace;
 use scaffold::{scaffold_identity, write_scaffold};
 pub use state::TrameState;
 use state::{TrackedSelection, WriteRefusal};
+use unwritten::Unmaterialized;

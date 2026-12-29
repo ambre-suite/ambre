@@ -69,6 +69,22 @@ fn sort(state: &mut TrameState, rows: (u32, u32), col: u32, ascending: bool) -> 
     )
 }
 
+/// Sort the rows from the first to `last` by A, then by B.
+fn sort_by_both(state: &mut TrameState, last: u32) {
+    let level = |col| SortKey {
+        col: Len::<Col>::new(col),
+        order: SortOrder::Ascending,
+    };
+    state.sort_rect_multi(
+        crate::CellRect::spanning(
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+            crate::CellPos::new(Pos::<Row>::new(last), Pos::<Col>::new(1)),
+        ),
+        vec![level(0), level(1)],
+        HeaderRow::Absent,
+    );
+}
+
 fn filter(state: &mut TrameState, col: u32, kind: FilterKind) -> TrameOutcome {
     state.filter_column(Pos::<Col>::new(col), kind)
 }
@@ -468,14 +484,47 @@ fn equal_keys_keep_their_order() {
     assert_eq!(read_col(&mut state, 1, 3, 82), vec!["x", "y", "w", "z"]);
 }
 
-/// A sort orders text whatever its case, as Excel does. Two texts that fold
-/// equal keep the order they had (`TRAME-255`, `TRAME-180`).
+/// A sort orders text whatever its case, and a small letter goes before its
+/// capital when nothing else tells two rows apart (`TRAME-255`).
 #[test]
 fn a_sort_orders_text_whatever_its_case() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["b", "A", "C", "a"]);
     sort(&mut state, (0, 3), 0, true);
-    assert_eq!(read_col(&mut state, 0, 3, 85), vec!["A", "a", "b", "C"]);
+    assert_eq!(read_col(&mut state, 0, 3, 85), vec!["a", "A", "b", "C"]);
+    // A second level still orders the rows of one town, whatever its case.
+    let mut state = TrameState::new();
+    seed_col_a(&mut state, &["Paris", "paris", "Paris"]);
+    for (row, amount) in ["2", "3", "1"].iter().enumerate() {
+        set(&mut state, row as u32, 1, amount);
+    }
+    sort_by_both(&mut state, 2);
+    assert_eq!(read_col(&mut state, 1, 2, 86), vec!["1", "2", "3"]);
+}
+
+/// `TRAME-441`: an accented name stands with its letter, in a sort by one
+/// column, by two, and in the list of the filter. A lookup reads the sorted
+/// column as ascending.
+#[test]
+fn a_sort_puts_an_accented_name_with_its_letter() {
+    let names = ["zoe", "\u{c9}mile", "Eric", "12", "Emile", "eva"];
+    let ordered = ["12", "Emile", "\u{c9}mile", "Eric", "eva", "zoe"];
+    let mut state = TrameState::new();
+    seed_col_a(&mut state, &names);
+    let TrameEvent::ColumnValues { values, .. } = state.active_column_values().display.remove(0)
+    else {
+        panic!("the filter asked for its values");
+    };
+    assert_eq!(values, ordered);
+    sort(&mut state, (0, 5), 0, true);
+    assert_eq!(read_col(&mut state, 0, 5, 87), ordered);
+    set(&mut state, 0, 2, "=MATCH(\"eva\",A1:A6,1)");
+    assert_eq!(read_cell(&mut state, 0, 2), "5");
+
+    let mut state = TrameState::new();
+    seed_col_a(&mut state, &names);
+    sort_by_both(&mut state, 5);
+    assert_eq!(read_col(&mut state, 0, 5, 88), ordered);
 }
 
 /// Values of different types order by the type rank: numbers, then text,

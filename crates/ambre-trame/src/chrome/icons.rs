@@ -68,6 +68,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         // The sum glyph of the mockup's creation bar.
         "function-variant" => icondata::LuSigma,
         "chart-column" => icondata::LuChartColumn,
+        "table-pivot" => icondata::LuTableProperties,
         "image" => icondata::LuImage,
         "image-down" => icondata::LuImageDown,
         "bring-to-front" => icondata::LuBringToFront,

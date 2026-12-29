@@ -22,6 +22,7 @@ use crate::message::{
     BlockType, CrossRefKind, CrossRefTarget, FootnoteCall, Page, RefGroup, RefTarget,
     ResolvedCrossRef,
 };
+use ambre_core::Rank;
 
 /// The record's wire form. `postcard` prefixes a label with its length, so
 /// no character of it can be read as a delimiter.
@@ -153,7 +154,7 @@ pub fn place(layout: &PageLayout, target: CrossRefTarget) -> Option<(TreeID, Pos
 }
 
 /// The page a target starts on in the layout a reference is drawn on.
-pub type PageOf<'a> = dyn Fn(CrossRefTarget) -> Option<Pos<Page>> + 'a;
+pub type PageOf<'a> = dyn Fn(CrossRefTarget) -> Option<Rank<Page>> + 'a;
 
 /// The number of each note, read once for all the references of one pass.
 #[derive(Default)]
@@ -203,10 +204,12 @@ pub fn targets(document: &LoroDoc, roots: &Roots, layout: Option<&PageLayout>) -
     };
     let mut starts = std::collections::HashMap::new();
     let mut notes = std::collections::HashMap::new();
-    for placed in layout.iter().flat_map(|layout| &layout.blocks) {
-        starts.insert(placed.block_id, placed.page_start.number());
-        for note in &placed.notes {
-            notes.insert(note.footnote_id, note.page.number());
+    if let Some(layout) = layout {
+        for placed in &layout.blocks {
+            starts.insert(placed.block_id, layout.number_of(placed.page_start));
+            for note in &placed.notes {
+                notes.insert(note.footnote_id, layout.number_of(note.page));
+            }
         }
     }
     let page = |id: TreeID| {
@@ -277,7 +280,7 @@ pub fn resolve(
         return Some(label.clone());
     }
     let tree = document::blocks_read(document, roots)?;
-    let page = || page_of(target).map(|page| page.number().to_string());
+    let page = || page_of(target).map(|page| page.to_string());
     match target {
         CrossRefTarget::Block(block) => {
             let id = tree_id(block);
@@ -312,7 +315,10 @@ pub fn resolve_all(
     roots: &Roots,
     layout: Option<&PageLayout>,
 ) -> Vec<ResolvedCrossRef> {
-    let page = |target| place(layout?, target).map(|(_, page)| page);
+    let page = |target| {
+        let layout = layout?;
+        place(layout, target).map(|(_, page)| layout.number_of(page))
+    };
     let ordinals = Ordinals::default();
     document::anchors(
         document,

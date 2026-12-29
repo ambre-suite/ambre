@@ -85,7 +85,8 @@ type Line = (f32, f32, f32, f32, u32);
 
 /// The top of a block of a flow, from the top of its column.
 fn absolute(layout: &ShapedLayout, entry: &BlockLayout) -> f32 {
-    entry.page_start.get() as f32 * layout.layout.page_height.get() + entry.y_in_page.get()
+    entry.page_start.get() as f32 * layout.layout.first_part.sheet.page_height.get()
+        + entry.y_in_page.get()
 }
 
 fn lines_of(layout: &ShapedLayout, id: BlockId) -> Vec<Line> {
@@ -158,7 +159,7 @@ fn the_text_runs_beside_the_picture_then_under_it() {
     for align in [ImageAlign::Left, ImageAlign::Right] {
         let mut scene = scene((200.0, 100.0), align, &[words(900)]);
         let layout = scene.state.shaped_layout();
-        let content = layout.layout.content_width.get();
+        let content = layout.layout.first_part.sheet.content_width.get();
         let (left, right, top, bottom, _) = picture_box(&layout, scene.picture);
         assert_eq!(shape(&layout, scene.picture).beside, TextBeside::Runs);
         let lines = lines_of(&layout, scene.texts[0]);
@@ -454,7 +455,7 @@ proptest! {
         let layout = scene.state.shaped_layout();
         nothing_over(&layout, &scene)?;
         let (.., top, bottom, page) = picture_box(&layout, scene.picture);
-        let body = layout.layout.body_height().get();
+        let body = layout.layout.first_part.body_height().get();
         prop_assert!(bottom <= body + 0.1 || top <= 0.0);
         if plan.align == ImageAlign::Left && bottom - top < body - 80.0 {
             for id in &scene.texts {

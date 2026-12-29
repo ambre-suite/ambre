@@ -61,6 +61,8 @@ pub struct SelectionRules {
 /// The sections the panel shows, in the order of [`panel::SECTIONS`]
 /// (`CHROME-436`, `TRAME-UI-233`).
 ///
+/// The pivot table is first, over one or while the user makes one.
+///
 /// `opened` holds the sections the "+" row or the cell menu opened empty
 /// since the selection last changed. The validation section shows over a
 /// rule or when opened. The conditional section shows over a format or
@@ -95,6 +97,7 @@ pub fn sections(
                         .as_ref()
                         .zip(rules.selection)
                         .is_some_and(|(sheet, selection)| names.meets(sheet, selection)),
+                    panel::PIVOT => false,
                     panel::COMMENTS => thread == ThreadHere::Present,
                     _ => true,
                 }
@@ -102,14 +105,15 @@ pub fn sections(
         .collect()
 }
 
-/// The entries of the "+" row: one per section of [`ADDABLE`] the panel
+/// The entries of the "+" row. A chart of the selection comes first, and
+/// always (`TRAME-UI-378`). Then comes one per section of [`ADDABLE`] the panel
 /// does not show (`TRAME-UI-234`). Each is also an entry of the cell menu.
 pub fn add_offers(shown: &[StaticKey<PanelSections>]) -> Vec<StaticKey<Commands>> {
-    ADDABLE
+    let sections = ADDABLE
         .into_iter()
         .filter(|(section, _)| !shown.contains(section))
-        .map(|(_, command)| command)
-        .collect()
+        .map(|(_, command)| command);
+    std::iter::once(cmd::INSERT_CHART).chain(sections).collect()
 }
 
 /// The sections the "+" row opens empty, each with its command, in the

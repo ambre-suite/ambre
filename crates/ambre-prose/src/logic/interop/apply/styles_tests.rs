@@ -39,7 +39,7 @@ fn a_word_id_names_the_built_in_it_takes_the_place_of() {
 fn a_run_format_crosses_the_store_whole() {
     let format = RunFormat {
         bold: Some(ambre_core::Weight::Bold),
-        italic: ambre_core::Slant::Italic,
+        italic: Some(ambre_core::Slant::Italic),
         position: VerticalPosition::Superscript,
         size: ambre_core::FontSize::new(14.0),
         color: Some(ambre_core::Rgb::from_bits(0x00_80_40)),
@@ -101,4 +101,56 @@ fn the_document_wins_over_the_file() {
         import.character(Some(&aside)),
         Some(StyleId::new("Aside".to_owned()))
     );
+}
+
+/// `PROSE-IO-208`: the list style of a file is known by its id, or by its
+/// name when Word spells the id in another language. An item of that style
+/// stores none, and an item with no style in the same file stands in Body.
+#[test]
+fn an_item_of_the_list_style_of_a_file_reads_list() {
+    let id = |id: &str| ambre_core::Redacted::new(id.to_owned());
+    let body = StyleId::new("body".to_owned());
+    for (spelled, name) in [
+        ("ListParagraph", "List Paragraph"),
+        ("Paragraphedeliste", "List Paragraph"),
+        ("List_20_Paragraph", "List Paragraph"),
+    ] {
+        let list = WordStyle {
+            name: name.to_owned(),
+            paragraph: ParagraphFormat {
+                contextual: Some(ContextualSpacing::On),
+                ..ParagraphFormat::default()
+            },
+            ..word(spelled, WordStyleKind::Paragraph)
+        };
+        let file = styles(vec![list, word("Fancy", WordStyleKind::Paragraph)]);
+        let mut import = ImportStyles::of(&file, &StyleSheet::default());
+        let entry = &import.written[0].1;
+        assert_eq!(entry.overrides, Some(BuiltInStyle::List), "{spelled}");
+        assert_eq!(
+            entry.paragraph.same_style_gap,
+            Some(crate::message::SameStyleGap::Closed)
+        );
+        assert_eq!(import.item(Some(&id(spelled))), None, "{spelled}");
+        assert_eq!(import.item(None), Some(body.clone()));
+        assert_eq!(
+            import.item(Some(&id("Fancy"))),
+            Some(StyleId::new("Fancy".to_owned()))
+        );
+        // A document that sets List of its own keeps it, and the items of the
+        // file name the style of the file.
+        import.yield_to(&StyleSheet::of([(
+            StyleId::new("o:list".to_owned()),
+            NamedStyle {
+                overrides: Some(BuiltInStyle::List),
+                ..NamedStyle::default()
+            },
+        )]));
+        assert_eq!(
+            import.item(Some(&id(spelled))),
+            Some(StyleId::new(spelled.to_owned()))
+        );
+    }
+    let bare = ImportStyles::of(&styles(Vec::new()), &StyleSheet::default());
+    assert_eq!(bare.item(None), None, "a format with no styles");
 }

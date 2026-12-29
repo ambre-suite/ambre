@@ -16,9 +16,11 @@ pub struct IrRun {
     /// Bold, regular over a bold style, or `None` for the weight of the
     /// style (`PROSE-IO-161`).
     pub bold: Option<Weight>,
-    pub italic: Slant,
-    pub underline: Underline,
-    pub strikethrough: Strikethrough,
+    /// Italic, upright over an italic style, or `None` for the slant of the
+    /// style, as the two lines below (`PROSE-IO-161`).
+    pub italic: Option<Slant>,
+    pub underline: Option<Underline>,
+    pub strikethrough: Option<Strikethrough>,
     /// Capitals drawn over the text as typed (`PROSE-IO-164`).
     pub casing: ambre_core::Casing,
     pub superscript: Superscript,

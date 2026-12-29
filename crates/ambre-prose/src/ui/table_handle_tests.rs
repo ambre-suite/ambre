@@ -57,7 +57,8 @@ fn the_handle_shows_while_the_table_holds_the_caret() {
             crate::logic::layout::run::Affinity::Downstream,
         )
         .expect("the first cell is laid out");
-    let left = ui.shaped.layout.margin_left + ui.text_left(cell_block(&logic, table, 0, 0));
+    let left = ui.shaped.layout.first_part.sheet.margin_left
+        + ui.text_left(cell_block(&logic, table, 0, 0));
     assert!(handle.x1 < f64::from(left.get()), "left of the first cell");
     assert!(handle.y1 < f64::from(top.get()), "above the first row");
 }

@@ -147,6 +147,26 @@ fn a_press_elsewhere_ends_the_formula() {
     assert_eq!(rig.view.state.active_cell(), at(1, 1));
 }
 
+/// `TRAME-UI-360`: a formula that does not read is finished as Enter finishes
+/// it. The cell takes every letter typed, and opens on them again.
+#[test]
+fn a_press_finishes_a_formula_that_does_not_read_as_enter_does() {
+    for typed in ["=A9)", "=SUM(A9", "=1 2"] {
+        let mut entered = Rig::formula(typed);
+        entered.key(Key::Enter);
+        entered.frame();
+        let mut pressed = Rig::formula(typed);
+        pressed.press(1, 1, ModifierKeys::NONE);
+        pressed.release(1, 1);
+        pressed.frame();
+        let sent = pressed.sent();
+        assert_eq!(committed(&sent), Some(typed));
+        assert_eq!(committed(&entered.sent()), Some(typed));
+        assert_eq!(pressed.view.state.active_cell(), at(1, 1));
+        assert_eq!(pressed.view.cell_seed(at(4, 4)), typed);
+    }
+}
+
 /// `TRAME-UI-367`: a press right after a key, before any paint, reads the
 /// formula with that key in it.
 #[test]

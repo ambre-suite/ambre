@@ -11,6 +11,7 @@ use ambre_core::{
 };
 
 use crate::logic::document::MetaKey;
+use crate::logic::layout::pass::PartLayout;
 use crate::logic::layout::run::{BandRun, LayoutVersion, ParleyRunData, RunChar};
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{
@@ -237,10 +238,20 @@ impl ProseUiState {
         anchor.0 == focus.0 || !(self.is_band(anchor.0) || self.is_band(focus.0))
     }
 
+    /// The part that draws the band `id`: the one of the page the caret is
+    /// on, else the first that draws it. Two parts may draw one band.
+    fn band_part(&self, id: &loro::TreeID) -> Option<&PartLayout> {
+        let layout = &self.shaped.layout;
+        let on = self.band.page.map(|page| layout.part_on(page));
+        on.into_iter()
+            .chain(layout.parts())
+            .find(|part| part.bands.holds(id))
+    }
+
     /// The band whose text `block` is.
     fn band_named(&self, block: BlockId) -> Option<BandFocus> {
-        let bands = &self.shaped.layout.bands;
         let id = tree_id(block);
+        let bands = self.band_part(&id)?.bands;
         let (side, target) = match bands.register_of(&id)? {
             MetaKey::Header => (BandSide::Header, HfTarget::Regular),
             MetaKey::HeaderFirst => (BandSide::Header, HfTarget::FirstPage),
@@ -301,8 +312,7 @@ impl ProseUiState {
 
     /// Which of the two blocks of a side `page` draws.
     fn band_target(&self, page: Option<Pos<Page>>) -> HfTarget {
-        let own = self.shaped.layout.bands.different_first_page.has_own();
-        if own && page == Some(Pos::<Page>::ZERO) {
+        if page.is_some_and(|page| self.part(page).draws_first(page)) {
             HfTarget::FirstPage
         } else {
             HfTarget::Regular
@@ -321,7 +331,8 @@ impl ProseUiState {
         if self.band.access == ReadsOnly::Reads || self.shaped.layout.page_count.is_zero() {
             return;
         }
-        let bands = &self.shaped.layout.bands;
+        let on = page.or_else(|| self.page_in_view());
+        let bands = self.part(on.unwrap_or(Pos::<Page>::ZERO)).bands;
         let shown = match side {
             BandSide::Header => bands.header_enabled,
             BandSide::Footer => bands.footer_enabled,
@@ -392,7 +403,7 @@ impl ProseUiState {
         // The left edge of the frame first, then the caret.
         self.viewport.scroll_x = self.column.clamp_scroll_x(
             &self.viewport,
-            self.shaped.layout.margin_left - FRAME_SIDE * 2.0,
+            self.column.page_left(page) + self.part(page).sheet.margin_left - FRAME_SIDE * 2.0,
         );
         self.reveal_caret();
     }
@@ -486,8 +497,7 @@ impl ProseUiState {
     /// The side whose margin holds a point of a page, outside every text of
     /// the page (`PROSE-UI-620`). `None` on a flow, which has no margin.
     pub(crate) fn margin_at(&self, at: Point<Px<View>>) -> Option<(BandSide, Pos<Page>)> {
-        let layout = &self.shaped.layout;
-        if layout.flow.is_some() {
+        if self.shaped.layout.flow.is_some() {
             return None;
         }
         let DocPos::OnPage {
@@ -496,9 +506,10 @@ impl ProseUiState {
         else {
             return None;
         };
-        if y_in_page < layout.margin_top {
+        let sheet = &self.part(page).sheet;
+        if y_in_page < sheet.margin_top {
             Some((BandSide::Header, page))
-        } else if y_in_page >= layout.margin_top + layout.content_height {
+        } else if y_in_page >= sheet.margin_top + sheet.content_height {
             Some((BandSide::Footer, page))
         } else {
             None
@@ -550,7 +561,8 @@ impl ProseUiState {
             return;
         };
         let caret = run.caret_box_at(laid, self.caret_affinity);
-        let x = self.shaped.layout.margin_left + run.indent() + Px::<Doc>::new(caret.x0 as f32);
+        let page = self.band.page.unwrap_or(Pos::<Page>::ZERO);
+        let x = self.text_corner(page).x + run.indent() + Px::<Doc>::new(caret.x0 as f32);
         let (from, to) = (x - FRAME_SIDE * 2.0, x + FRAME_SIDE * 2.0);
         let visible = self.viewport.visible_width();
         let scroll = self.viewport.scroll_x;
@@ -577,7 +589,7 @@ impl ProseUiState {
             BandSide::Header => (base, base + slot.bottom),
             BandSide::Footer => (
                 base + slot.top - FRAME_ROOM - LABEL_ROOM,
-                base + self.shaped.layout.page_height,
+                base + self.part(page).sheet.page_height,
             ),
         })
     }
@@ -605,16 +617,17 @@ impl ProseUiState {
     /// The body of `page` from the top of its sheet: what lies between its
     /// header and its footer.
     fn body_of(&self, page: Pos<Page>) -> (Px<Doc>, Px<Doc>) {
-        let layout = &self.shaped.layout;
-        let bottom = layout.margin_top + layout.content_height;
-        let (header, footer) = layout.bands_on_page(page);
+        let part = self.part(page);
+        let top = part.sheet.margin_top;
+        let bottom = top + part.sheet.content_height;
+        let (header, footer) = part.bands_on_page(page);
         let slots = self.band_slots(page);
         let slot = |band: Option<crate::logic::document::Band>| {
             let block = band?.block?;
             slots.iter().find(|slot| slot.block == block)
         };
         (
-            slot(header).map_or(layout.margin_top, |slot| slot.bottom),
+            slot(header).map_or(top, |slot| slot.bottom),
             slot(footer).map_or(bottom, |slot| slot.top),
         )
     }
@@ -632,9 +645,9 @@ impl ProseUiState {
             .band_slots(page)
             .into_iter()
             .find(|slot| slot.block == tree_id(block))?;
-        let layout = &self.shaped.layout;
+        let sheet = self.part(page).sheet;
         let point = |x, y| self.column.doc_to_screen(&self.viewport, page, x, y);
-        let left = layout.margin_left;
+        let left = sheet.margin_left;
         // The body starts where the band ends, so the frame takes its room in
         // the margin alone.
         let (above, below) = match focus.side {
@@ -642,7 +655,7 @@ impl ProseUiState {
             BandSide::Footer => (Px::<Doc>::ZERO, FRAME_ROOM),
         };
         let at = point(left - FRAME_SIDE, slot.top - above);
-        let right = left + layout.content_width + FRAME_SIDE;
+        let right = left + sheet.content_width + FRAME_SIDE;
         let end = point(right, slot.bottom + below);
         let bodies = self.column.visible_pages(&self.viewport).into_iter();
         let bodies = bodies.flatten().map(|page| {
@@ -650,9 +663,9 @@ impl ProseUiState {
             let at = self
                 .column
                 .doc_to_screen(&self.viewport, page, Px::<Doc>::ZERO, from);
-            let end = self
-                .column
-                .doc_to_screen(&self.viewport, page, layout.page_width, to);
+            let end =
+                self.column
+                    .doc_to_screen(&self.viewport, page, self.column.page_width(page), to);
             (at, (end.x - at.x, end.y - at.y))
         });
         let empty = self.block_len(block).is_zero() && self.composing.is_empty();

@@ -385,7 +385,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     {grouping_toggle(grouping)}
                 </div>
             </Field>
-            <Field label=ambre_commands::tr!("All formats")>{number_format(style, on_style, None)}</Field>
+            <Field label=ambre_commands::tr!("All formats")>{number_format(style, on_style, None, Some(pattern))}</Field>
             {pattern.view()}
         }
         .into_any()
@@ -665,6 +665,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             })
             .next()
     };
+    super::pivot_panel::follow(data, selection, active_sheet, on_data);
     // One order of sections over a lone cell and a range (`CHROME-436`).
     // The data sections and the comments show over what they edit, and the
     // "+" row before Sheet opens the others.
@@ -675,24 +676,24 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 !crate::ui::comments::threads_at(all, at).is_empty(),
             )
         });
-        data.opened.with(|opened| {
-            data.rules.with(|rules| {
-                data.names
-                    .with(|names| crate::ui::data_tools::sections(rules, names, thread, opened))
-            })
+        let mut opened = data.opened.get();
+        if data.pivot.with(crate::ui::pivot_form_state::State::shows) {
+            opened.push(panel::PIVOT);
+        }
+        data.rules.with(|rules| {
+            data.names
+                .with(|names| crate::ui::data_tools::sections(rules, names, thread, &opened))
         })
     });
     let sections = Signal::derive(move || {
         let keys = shown.get();
         // The row keeps its key, so its body reads the sections itself.
-        let add = (!crate::ui::data_tools::add_offers(&keys).is_empty()).then(|| {
-            PanelSection::bare(panel::ADD_ROW, move || {
-                super::data_panel::add_row(shown, data, on_command)
-            })
+        let add = PanelSection::bare(panel::ADD_ROW, move || {
+            super::data_panel::add_row(shown, data, on_command)
         });
         keys.iter()
             .flat_map(|&key| {
-                let row = (key == panel::SHEET).then(|| add.clone()).flatten();
+                let row = (key == panel::SHEET).then(|| add.clone());
                 row.into_iter().chain(section_of(key))
             })
             .collect::<Vec<_>>()
@@ -726,7 +727,11 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     });
     // A selected chart has the panel, in place of the cells (`TRAME-UI-332`).
     // Its controls read the chart, so a new value builds no section again.
+    // A pivot table being made has it before the chart.
     let parts = Memo::new(move |_| {
+        if data.pivot.with(|pivot| pivot.draft().is_some()) {
+            return None;
+        }
         data.chart.with(|chart| {
             chart
                 .as_ref()

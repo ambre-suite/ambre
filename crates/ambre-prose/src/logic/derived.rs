@@ -117,7 +117,7 @@ impl ProseState {
         let Some(paginator) = self.paginator.as_ref() else {
             return Vec::new();
         };
-        toc::all(&self.doc, &self.roots, &paginator.layout().blocks)
+        toc::all(&self.doc, &self.roots, paginator.layout())
             .into_iter()
             .map(|(id, built)| ProseEvent::TocUpdated {
                 block_id: block_id(id),
@@ -149,15 +149,12 @@ impl ProseState {
     /// test and for the view's own reads (`PROSE-FEAT-003`).
     #[must_use]
     pub fn table_of_contents(&self, id: &crate::message::BlockId) -> Option<TableOfContents> {
-        let blocks = self
-            .paginator
-            .as_ref()
-            .map(|paginator| paginator.layout().blocks.as_slice())
-            .unwrap_or_default();
+        let none = crate::logic::layout::pass::PageLayout::default();
+        let layout = self.paginator.as_ref().map(|paginator| paginator.layout());
         toc::one(
             &self.doc,
             &self.roots,
-            blocks,
+            layout.unwrap_or(&none),
             &crate::logic::outcome::tree_id(*id),
         )
     }

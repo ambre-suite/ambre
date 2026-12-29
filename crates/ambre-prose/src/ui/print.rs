@@ -12,8 +12,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use ambre_core::Count;
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Count, Px, Surface};
 use ambre_draw::{Color, DocumentWalk, DrawSurface, Rect};
 use loro::TreeID;
 
@@ -111,13 +111,10 @@ impl ProseUiState {
         page: Pos<Page>,
     ) -> Vec<PrintedBlock> {
         let mut frame = Frame::default();
-        self.resolve_page(&mut frame, page, Px::<Surface>::ZERO);
-        let width = Px::<Surface>::new(f64::from(self.shaped.layout.page_width.get()));
-        let height = Px::<Surface>::new(f64::from(self.shaped.layout.page_height.get()));
+        let sheet = self.sheet_rect(page).with_origin((0.0, 0.0));
+        self.resolve_page(&mut frame, page, sheet);
         let view = PageView {
             palette: &PRINT_PALETTE,
-            width,
-            height,
             pages: &frame.pages,
             pictures: &self.pictures,
             underlays: Underlays::Walked,
@@ -126,11 +123,7 @@ impl ProseUiState {
             runs: None,
             highlights_walked: Count::<Highlights>::ZERO,
         };
-        walk.walk(
-            &view,
-            Rect::new(0.0, 0.0, width.get(), height.get()),
-            surface,
-        );
+        walk.walk(&view, sheet, surface);
         frame.pages.iter().flat_map(printed_blocks).collect()
     }
 }

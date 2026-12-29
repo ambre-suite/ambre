@@ -571,3 +571,74 @@ fn a_doughnut_draws_a_ring_per_series() {
     }
     assert!(said.contains(&"3") && said.contains(&"4"), "{said:?}");
 }
+
+/// What the first mark of `chart` says, as a name and a value.
+fn first_words(chart: &Chart) -> (String, String) {
+    let words = chart.laid().targets[0]
+        .hit
+        .read(&chart.drawing(), &Words)
+        .expect("a mark of this drawing");
+    let text = |text: &Validated<ChartText>| text.as_str().to_owned();
+    (text(&words.name), text(&words.value))
+}
+
+/// `CHART-060`: a mark says its series, its label and its value, and what its
+/// kind adds.
+#[test]
+fn a_mark_says_what_it_is_worth() {
+    let said = |name: &str, value: &str| (name.to_owned(), value.to_owned());
+    let columns = Chart::of(ChartKind::Columns, &[&[1.0, 5.0], &[2.0, 3.0]]);
+    assert_eq!(first_words(&columns), said("Series 0, Label 0", "1"));
+
+    // A lone series of a pie leaves its name out: the slices are the labels.
+    let pie = Chart::of(ChartKind::Pie, &[&[3.0, 1.0]]);
+    assert_eq!(first_words(&pie), said("Label 0", "3 (75%)"));
+    let rings = Chart::of(ChartKind::Doughnut, &[&[3.0, 1.0], &[1.0, 1.0]]);
+    assert_eq!(first_words(&rings), said("Series 0, Label 0", "3 (75%)"));
+
+    let mut cloud = Chart::of(ChartKind::Scatter, &[&[7.0, 9.0]]);
+    cloud.days = Some(vec![2.0, 4.0]);
+    assert_eq!(first_words(&cloud), said("Series 0", "2; 7"));
+}
+
+/// `CHART-060`: the slices drawn as one say their share together.
+#[test]
+fn the_pooled_slice_says_its_share() {
+    let values: Vec<f64> = (1..=40).map(f64::from).collect();
+    let chart = Chart::of(ChartKind::Pie, &[&values]);
+    let (laid, drawing) = (chart.laid(), chart.drawing());
+    let last = laid.targets.last().expect("the pooled slice");
+    let said = last.hit.read(&drawing, &Words).expect("words");
+    assert_eq!(said.name.as_str(), "Other");
+    let kept: f64 = drawing.series[0]
+        .runs
+        .iter()
+        .flatten()
+        .map(|mark| mark.share.get())
+        .sum();
+    let left = format!("{:.0}%", (1.0 - kept) * 100.0);
+    assert_eq!(said.value.as_str(), left);
+    assert!(kept < 1.0, "some slices are drawn as one");
+}
+
+/// `CHART-060`: the bubble stands above the mark, below it where the room is
+/// short, and never past an edge.
+#[test]
+fn the_bubble_stays_in_its_room() {
+    let mut font_cx = shipped_font_context();
+    let mut layout_cx = LayoutContext::new();
+    let tip = Shaper {
+        font_cx: &mut font_cx,
+        layout_cx: &mut layout_cx,
+    }
+    .tip(Validated::new("North, March: 1200"));
+    let room = Rect::new(50.0, 20.0, 450.0, 320.0);
+    let free = tip.bounds(Point::new(200.0, 200.0), room);
+    assert!(free.y1 < 200.0 && free.x0 < 200.0 && free.x1 > 200.0);
+    for at in [(51.0, 21.0), (449.0, 21.0), (51.0, 319.0), (449.0, 319.0)] {
+        let at = Point::from(at);
+        let bounds = tip.bounds(at, room);
+        assert_eq!(room.union(bounds), room, "inside the room at {at:?}");
+        assert!(!bounds.contains(at), "beside the mark at {at:?}");
+    }
+}

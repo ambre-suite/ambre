@@ -391,6 +391,11 @@ pub(super) struct PrintJob {
     total: Count<Steps>,
 }
 
+/// The ground of a title on a page or in a file, which are always light.
+pub(in crate::logic) fn light_header() -> ambre_core::Rgb {
+    ambre_draw::list::rgba_of(Theme::Light.palette().header_bg).rgb()
+}
+
 impl TrameState {
     /// Whether a PDF export runs (`TRAME-IO-076`).
     #[must_use]
@@ -408,6 +413,7 @@ impl TrameState {
     /// (`TRAME-IO-075`), and [`StopCause::PastBound`] when it would cut into
     /// more than the page bound (`TRAME-IO-108`).
     pub fn print_start(&mut self, options: PdfExport) -> Result<(), StopCause> {
+        self.settle_whole_pivots();
         let Some(used) = self.print_extent() else {
             return Err(StopCause::NothingToConvert);
         };
@@ -608,7 +614,9 @@ impl TrameState {
         } = *job;
         self.file_jobs.ask(
             ambre_bus::next_request(),
-            Conversion::WritePdf { document },
+            Conversion::WritePdf {
+                document: Box::new(document),
+            },
             super::interop::FileJob::WritePdf { filename },
         );
         TrameOutcome::display_only(Vec::new())

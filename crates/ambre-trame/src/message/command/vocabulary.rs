@@ -142,6 +142,11 @@ pub enum TrameCommand {
     /// [`DataReset`]: super::super::TrameEvent::DataReset
     SetCellStyle { patch: StylePatch },
 
+    /// Turn `toggle` over the selection, to the opposite of what the active
+    /// cell holds when the command runs (`TRAME-440`). It writes and replies as
+    /// [`SetCellStyle`](TrameCommand::SetCellStyle) does.
+    ToggleCellStyle { toggle: StyleToggle },
+
     /// Set the link of the active cell to `link`, or take it off with `None`
     /// (`trame-cell-links`). A merged block's master carries it. The cell
     /// keeps its text: the link lives in its own map. A cell with no text
@@ -298,6 +303,14 @@ pub enum TrameCommand {
     /// [`TrameEvent::Clipboard`](super::super::TrameEvent::Clipboard), which echoes the
     /// ticket. Non-mutating.
     CopyRange(ambre_bus::CopyTicket),
+    /// Keep a chart of the active sheet for the next
+    /// [`Paste`](crate::message::FloatingWrite::Paste) of this ticket, and
+    /// answer the cells it reads as [`CopyRange`](TrameCommand::CopyRange)
+    /// does (`TRAME-UI-380`). Non-mutating.
+    CopyChart(
+        ambre_bus::CopyTicket,
+        ambre_core::id::Id<ambre_core::id::Floating>,
+    ),
     /// Answer the tracked selection as [`CopyRange`](TrameCommand::CopyRange)
     /// does, and remember it as the block the next
     /// [`PasteCut`](TrameCommand::PasteCut) of this ticket moves
@@ -484,6 +497,11 @@ pub enum TrameCommand {
     SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale,
     },
+    /// Write the locale a new document takes from its creator (`LOCALE-019`).
+    /// It opens the document, so no undo takes it back (`UNDO-032`).
+    SeedDocumentLocale {
+        locale: ambre_client_core::DocumentLocale,
+    },
 
     /// Change the page setup of a sheet, the active one when `sheet_id` is
     /// `None` (`TRAME-IO-022`). One undo item. A patch that leaves no
@@ -505,6 +523,10 @@ pub enum TrameCommand {
     SetReaderLocale {
         reader: ambre_client_core::ReaderLocale,
     },
+
+    /// The language of the interface, which the words of a pivot table show
+    /// in. Local view state: nothing is written.
+    SetLanguage { language: ambre_commands::Locale },
 
     /// Move `sheet_id` to position `to_index` in the tab strip (one
     /// `LoroMovableList` move op). Pure presentation: never touches a reference
@@ -663,6 +685,20 @@ pub enum TrameCommand {
         /// The sheet the user sees.
         sheet_id: Id<Sheet>,
         write: crate::message::FloatingWrite,
+    },
+
+    /// Make, set or delete a pivot table (`trame-pivot-tables`). Undoable.
+    Pivot { write: crate::message::PivotWrite },
+
+    /// The source the form of a new pivot table starts from, replied as a
+    /// [`TrameEvent::PivotProposed`](super::super::TrameEvent::PivotProposed). Read-only.
+    RequestPivotSource,
+
+    /// The labels of one column of a pivot table, replied as a
+    /// [`TrameEvent::PivotLabels`](super::super::TrameEvent::PivotLabels). Read-only.
+    RequestPivotLabels {
+        id: Id<ambre_core::id::Pivot>,
+        column: Id<ambre_core::id::PivotColumn>,
     },
 
     /// Open a thread on the active cell, seeded with a first reply holding

@@ -136,7 +136,9 @@ fn read_back(run: &ShapedRun) -> String {
     )
     .expect("the host links the engine");
     let Ok(ambre_convert::Converted::File(bytes)) =
-        converter.convert(&ambre_convert::Conversion::WritePdf { document })
+        converter.convert(&ambre_convert::Conversion::WritePdf {
+            document: Box::new(document),
+        })
     else {
         panic!("the page writes");
     };

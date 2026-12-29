@@ -75,7 +75,7 @@ impl TrameState {
             return refused(TrameRefusal::TooManyFilterViews);
         }
         let Some(uid) = self.mint_uid() else {
-            return TrameOutcome::display_only(vec![super::cells::ids_exhausted()]);
+            return TrameOutcome::display_only(vec![super::unwritten::ids_exhausted()]);
         };
         let id = Id::<FilterView>::mint_from(uid.peer, uid.counter);
         self.write_view(sheet_id, &id, &FilterViewRecord { name, col, kind });
@@ -289,8 +289,7 @@ impl TrameState {
             .into_iter()
             .filter(|&row| {
                 let value = self
-                    .engine
-                    .evaluated_value(self.active_cell_id(CellPos::new(row, col)))
+                    .value_at(CellPos::new(row, col))
                     .unwrap_or(CellValue::Empty);
                 !filter_pass(&kind, &value)
             })

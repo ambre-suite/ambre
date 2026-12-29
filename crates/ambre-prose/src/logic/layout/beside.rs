@@ -7,6 +7,7 @@
 //! picture and the lines beside it on one page (`PROSE-FEAT-539`).
 
 use super::effective::EffectiveStyle;
+use super::gap::Spaces;
 use super::measure::BlockLine;
 use super::place::{MeasuredBlock, NoteCall};
 use crate::message::{BlockType, KeepTogether, KeepWithNext};
@@ -133,8 +134,8 @@ pub(super) struct Running {
     room: BesideRoom,
     /// The next free height, from the top of the picture.
     y: Px<Doc>,
-    /// The trailing margin of the text before, `None` at the first text.
-    pending: Option<Px<Doc>>,
+    /// The spaces of the text before, `None` at the first text.
+    pending: Option<Spaces>,
 }
 
 impl Running {
@@ -149,13 +150,13 @@ impl Running {
             return None;
         }
         self.room
-            .below(self.top_of(style.space_before))?
+            .below(self.top_of(Spaces::of_style(style)))?
             .for_text(style, block_type, content)
     }
 
-    fn top_of(self, before: Px<Doc>) -> Px<Doc> {
+    fn top_of(self, next: Spaces) -> Px<Doc> {
         self.pending
-            .map_or(Px::ZERO, |after| self.y + after.max(before))
+            .map_or(Px::ZERO, |before| self.y + before.gap(next))
     }
 
     /// The room open after `block`, the next of the flow. In a flow the notes
@@ -178,8 +179,8 @@ impl Running {
             return None;
         }
         Some(Self {
-            y: open.top_of(block.space_before) + block.height,
-            pending: Some(block.space_after),
+            y: open.top_of(Spaces::of(block)) + block.height,
+            pending: Some(Spaces::of(block)),
             ..open
         })
     }
@@ -224,9 +225,9 @@ impl Opened {
     /// The gap over `block` when the next free height is `y`. The first text
     /// beside the picture has none. A block that stands under it starts at
     /// the foot of the picture.
-    pub(super) fn gap(self, y: Px<Doc>, pending: Px<Doc>, block: &MeasuredBlock) -> Px<Doc> {
+    pub(super) fn gap(self, y: Px<Doc>, pending: Spaces, block: &MeasuredBlock) -> Px<Doc> {
         let first = y <= self.top;
-        let plain = pending.max(block.space_before);
+        let plain = pending.gap(Spaces::of(block));
         if block.runs_beside() {
             return if first { Px::ZERO } else { plain };
         }
@@ -253,10 +254,10 @@ pub(super) fn group_at(blocks: &[MeasuredBlock]) -> Option<Group<'_>> {
         notes: Vec::new(),
     };
     let mut y = Px::<Doc>::ZERO;
-    let mut pending: Option<Px<Doc>> = None;
+    let mut pending: Option<Spaces> = None;
     let mut keeps = false;
     for block in rest {
-        let top = pending.map_or(Px::ZERO, |after| y + after.max(block.space_before));
+        let top = pending.map_or(Px::ZERO, |before| y + before.gap(Spaces::of(block)));
         let Some(room) = block.beside.filter(|_| block.runs_beside()) else {
             // A heading beside the picture takes the first lines after it.
             if keeps && !block.block_type.ends_page() {
@@ -279,7 +280,7 @@ pub(super) fn group_at(blocks: &[MeasuredBlock]) -> Option<Group<'_>> {
         keeps = block.keep_with_next == KeepWithNext::WithNext
             || block.block_type == BlockType::Heading;
         y = top + block.height;
-        pending = Some(block.space_after);
+        pending = Some(Spaces::of(block));
     }
     Some(group)
 }

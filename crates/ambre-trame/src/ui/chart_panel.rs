@@ -2,8 +2,8 @@
 //! it becomes (`features/ambre-spec-trame-sheet-charts.md` section 4).
 
 use ambre_chart::{
-    AxisLook, AxisRole, AxisSetting, AxisSide, BarGap, ChartChoices, ChartKind, ChartSetting,
-    ChartText, Crowding, EmptyCells, FileAcross, FormatCode, LegendPlace, MarkerDots,
+    AxisLook, AxisRole, AxisSetting, AxisSide, BarGap, BarOrder, ChartChoices, ChartKind,
+    ChartSetting, ChartText, Crowding, EmptyCells, FileAcross, FormatCode, LegendPlace, MarkerDots,
     SeriesSetting, SeriesShape, Smoothing, Stacking, ValueLabels,
 };
 use ambre_client_core::NumberForms;
@@ -401,6 +401,12 @@ impl ChartParts {
         )
     }
 
+    /// The bars lie down, so they start from the top or from the bottom.
+    #[must_use]
+    pub const fn orders_bars(self) -> bool {
+        matches!(self.0, ChartKind::Bars)
+    }
+
     #[must_use]
     pub const fn has_lines(self) -> bool {
         matches!(
@@ -462,6 +468,17 @@ impl Named for LegendPlace {
             Self::Hidden => tr!("None"),
             Self::Below => tr!("Below"),
             Self::Right => tr!("Right"),
+        }
+    }
+}
+
+impl Named for BarOrder {
+    const ALL: &'static [Self] = &[Self::FromTop, Self::FromFoot];
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::FromTop => tr!("Top"),
+            Self::FromFoot => tr!("Bottom"),
         }
     }
 }

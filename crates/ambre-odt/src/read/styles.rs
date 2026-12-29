@@ -87,6 +87,11 @@ impl Reader {
                         widow_control: pick("widows")
                             .and_then(|count| count.trim().parse::<u32>().ok())
                             .map(|count| ambre_docx::model::WidowControl::from_bool(count >= 2)),
+                        contextual: paragraph
+                            .and_then(|p| p.attr(Ns::Style, "contextual-spacing"))
+                            .map(|value| {
+                                ambre_docx::model::ContextualSpacing::from_bool(value == "true")
+                            }),
                         line: paragraph.and_then(line_spacing),
                     },
                     name: decode_name(display).to_lowercase(),
@@ -149,6 +154,41 @@ impl Reader {
                 };
                 self.styles.insert((family, name.to_owned()), def);
             }
+        }
+    }
+
+    /// Take off each style with a contextual spacing the spaces its parents
+    /// already give. An OpenDocument writer repeats them there, and they are
+    /// no choice of the style.
+    pub(super) fn drop_repeated_spaces(&mut self) {
+        let repeated: Vec<_> = self
+            .styles
+            .iter()
+            .filter(|(_, def)| def.format.contextual.is_some())
+            .map(|((family, name), def)| {
+                let (mut before, mut after) = (None, None);
+                let mut next = def.parent.clone();
+                for _ in 0..MAX_CHAIN {
+                    let Some(parent) = next
+                        .take()
+                        .and_then(|name| self.styles.get(&(*family, name)))
+                    else {
+                        break;
+                    };
+                    before = before.or(parent.format.space_before);
+                    after = after.or(parent.format.space_after);
+                    next.clone_from(&parent.parent);
+                }
+                ((*family, name.clone()), before, after)
+            })
+            .collect();
+        for (key, before, after) in repeated {
+            let Some(def) = self.styles.get_mut(&key) else {
+                continue;
+            };
+            let format = &mut def.format;
+            format.space_before = format.space_before.filter(|own| Some(*own) != before);
+            format.space_after = format.space_after.filter(|own| Some(*own) != after);
         }
     }
 

@@ -158,8 +158,8 @@ fn an_empty_paragraph_and_a_page_break_read_apart() {
     ui.formatting_marks = FormattingMarks::Shown;
     let surface = paint(&mut ui);
     let layout = &ui.shaped.layout;
-    let left = f64::from(layout.margin_left.get());
-    let right = left + f64::from(layout.content_width.get());
+    let left = f64::from(layout.first_part.sheet.margin_left.get());
+    let right = left + f64::from(layout.first_part.sheet.content_width.get());
     let dots: Vec<_> = surface
         .ops()
         .iter()

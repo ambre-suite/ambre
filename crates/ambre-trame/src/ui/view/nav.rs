@@ -5,7 +5,7 @@ use super::*;
 use crate::message::Selected;
 use ambre_commands::SelectionMode;
 use ambre_core::index::{Delta, Pos};
-use ambre_core::{Point, Px, View};
+use ambre_core::{Point, Px, StepDirection, View};
 
 impl TrameView {
     /// Move the active cell by `dr` rows and `dc` columns. With `extend`
@@ -13,6 +13,30 @@ impl TrameView {
     pub(crate) fn nav_move(&mut self, dr: Delta<Row>, dc: Delta<Col>, extend: SelectionMode) {
         let mv = self.state.move_cursor(dr, dc, extend);
         self.apply_cursor_move(mv);
+    }
+
+    /// Go to the next cell of the row, or back with `Backward`, and keep the
+    /// run of `Tab` (`TRAME-UI-384`).
+    pub(super) fn step_tab(&mut self, way: StepDirection) {
+        let run = self.state.selection.tab_run();
+        let from = self.state.active_cell().col;
+        let step = Delta::<Col>::new(match way {
+            StepDirection::Forward => 1,
+            StepDirection::Backward => -1,
+        });
+        self.nav_move(Delta::<Row>::ZERO, step, SelectionMode::Move);
+        self.state.selection.go_on_tabbing(run, from);
+    }
+
+    /// Go to the row under, at the column the run of `Tab` began in when one
+    /// goes on (`TRAME-UI-384`).
+    pub(super) fn step_enter(&mut self) {
+        let from = self.state.active_cell();
+        let under = self
+            .state
+            .step_from(from, Delta::<Row>::new(1), Delta::<Col>::ZERO);
+        let col = self.state.selection.tab_run().unwrap_or(under.col);
+        self.nav_goto(CellPos::new(under.row, col), SelectionMode::Move);
     }
 
     /// Jump the active cell to absolute `at` (Home / End / Ctrl+Home /

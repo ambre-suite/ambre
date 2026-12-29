@@ -425,21 +425,20 @@ impl TrameView {
                     // a range extender. preventDefault keeps the browser from
                     // moving focus off the canvas.
                     Key::Tab if !mods.contains(ModifierKeys::PRIMARY) => {
-                        let step = Delta::<Col>::new(if mods.contains(ModifierKeys::SHIFT) {
-                            -1
+                        self.step_tab(if mods.contains(ModifierKeys::SHIFT) {
+                            StepDirection::Backward
                         } else {
-                            1
+                            StepDirection::Forward
                         });
-                        self.nav_move(Delta::<Row>::ZERO, step, SelectionMode::Move);
                         Consumed::Yes
                     }
                     Key::Enter if !mods.contains(ModifierKeys::PRIMARY) => {
-                        let step = Delta::<Row>::new(if mods.contains(ModifierKeys::SHIFT) {
-                            -1
+                        if mods.contains(ModifierKeys::SHIFT) {
+                            let up = Delta::<Row>::new(-1);
+                            self.nav_move(up, Delta::<Col>::ZERO, SelectionMode::Move);
                         } else {
-                            1
-                        });
-                        self.nav_move(step, Delta::<Col>::ZERO, SelectionMode::Move);
+                            self.step_enter();
+                        }
                         Consumed::Yes
                     }
                     // Page Down / Up move by a full viewport height.

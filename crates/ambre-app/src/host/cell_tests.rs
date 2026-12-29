@@ -574,3 +574,12 @@ async fn a_measured_cell_owes_a_present_until_one_reaches_it() {
     let _ = frame(&mut cells);
     assert_eq!(shown(&cells), Shown::Current, "the present reached it");
 }
+
+/// `CANVAS-120`: the pointer that leaves a canvas is an event of its own, so
+/// the view takes away what it showed under it.
+#[wasm_bindgen_test]
+fn a_pointer_that_leaves_says_so() {
+    let left = web_sys::PointerEvent::new("pointerleave").unwrap();
+    let said = super::pointer_input(&left, pointer(0.0, 0.0));
+    assert!(matches!(said, Some(InputEvent::PointerLeave)));
+}

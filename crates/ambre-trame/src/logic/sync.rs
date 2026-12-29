@@ -195,6 +195,7 @@ impl TrameState {
         events.push(self.sheet_comments());
         events.push(self.locale_state_event());
         events.extend(self.told_floating());
+        events.extend(self.told_pivots());
         self.report_selection(&mut events);
         events.push(self.undo_state_event());
         events
@@ -307,6 +308,7 @@ impl TrameState {
         // A load names the locale to the view (`LOCALE-021`).
         events.push(self.locale_state_event());
         self.report_selection(&mut events);
+        self.follow_pivots(&mut events, super::pivot::After::Other);
         self.tell_floating(&mut events);
         self.tell_names(&mut events);
         self.tell_lines_moved(&mut events);
@@ -409,6 +411,7 @@ impl TrameState {
             events.push(TrameEvent::DataReset);
         }
         self.report_selection(&mut events);
+        self.follow_pivots(&mut events, super::pivot::After::Other);
         self.tell_floating(&mut events);
         self.tell_names(&mut events);
         self.tell_lines_moved(&mut events);

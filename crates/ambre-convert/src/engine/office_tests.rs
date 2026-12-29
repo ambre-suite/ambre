@@ -173,6 +173,7 @@ fn a_book_written_by_the_module_reads_back_through_it() {
         validations: Vec::new(),
         conditional_formats: Vec::new(),
         charts: Vec::new(),
+        pivots: Vec::new(),
     };
     let book = Book {
         sheets: vec![
@@ -205,6 +206,7 @@ fn a_book_written_by_the_module_reads_back_through_it() {
                 validations: Vec::new(),
                 conditional_formats: Vec::new(),
                 charts: Vec::new(),
+                pivots: Vec::new(),
             },
         ],
         styles: vec![Payload::new(Vec::new())],

@@ -58,6 +58,8 @@ pub(super) fn combine_button(
     let open = RwSignal::new(Openness::Closed);
     let root = NodeRef::<html::Span>::new();
     ambre_chrome::close_outside(open, root);
+    let popover = NodeRef::<html::Div>::new();
+    ambre_chrome::place_on_open(root, popover);
     let choose = Callback::new(move |id| {
         on_command.run(id);
         open.set(Openness::Closed);
@@ -73,7 +75,7 @@ pub(super) fn combine_button(
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
             />
             <Show when=move || open.get() == Openness::Open fallback=|| ()>
-                <div class="ambre-color-popover toile-combine-popover">{entries(model, choose)}</div>
+                <div class="ambre-color-popover toile-combine-popover" node_ref=popover>{entries(model, choose)}</div>
             </Show>
         </span>
     }

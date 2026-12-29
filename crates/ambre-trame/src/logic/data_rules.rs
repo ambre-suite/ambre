@@ -96,8 +96,7 @@ impl TrameState {
             _ => Vec::new(),
         };
         let current = self
-            .engine
-            .evaluated_value(self.active_cell_id(at))
+            .value_at(at)
             .map(|v| v.to_display())
             .unwrap_or_default();
         TrameOutcome::display_only(vec![TrameEvent::CellList {

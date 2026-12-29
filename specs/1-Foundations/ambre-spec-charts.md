@@ -40,6 +40,7 @@ prefix is `CHART`.
 | `CHART-057` | `OBS` | A chart with nothing to draw MUST say why, in its own box. | this spec section 3, the values | `ambre_chart::reduce::tests::a_chart_with_no_mark_says_why`; `ambre_trame::logic::floating::tests::each_kind_draws_or_says_why_over_each_range` -- each kind over thirteen shapes of range; `ambre_trame::logic::print::tests::a_chart_with_nothing_to_draw_says_why` -- in a PDF, by the painter of the screen | none | verified |
 | `CHART-058` | `OBS` | A scatter MUST place its points at 1, 2 and 3 when fewer than half of the filled cells of its first line are numbers. | this spec section 3, the values | `ambre_trame::logic::floating::tests::a_scatter_over_texts_counts_its_points` | none | verified |
 | `CHART-059` | `OBS` | A doughnut MUST draw one ring per series, the first inside, and a label MUST keep its colour in each ring. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_chart::paint::tests::a_doughnut_draws_a_ring_per_series`; `ambre_chart::reduce::tests::the_rings_pool_the_same_places` | none | verified |
+| `CHART-060` | `OBS` | A mark under the pointer MUST name its series, its label and its value. | this spec section 3, the painter, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::a_mark_says_what_it_is_worth`; `ambre_chart::paint::tests::the_pooled_slice_says_its_share`; `ambre_chart::paint::tests::the_bubble_stays_in_its_room` | none | verified |
 | `CHART-021` | `OBS` | The first six colours MUST be six that colour-blind readers tell apart, in light and in dark. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_six_colours_stay_apart_for_a_colour_blind_reader` | none | verified |
 | `CHART-022` | `OBS` | A series past the sixth colour MUST carry a dash the first six lack. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::a_repeated_colour_takes_a_dash` | none | verified |
 | `CHART-023` | `OBS` | A series MUST keep its colour when another series goes. | this spec section 3, the painter | `ambre_chart::paint::tests::a_series_keeps_its_colour_when_another_goes` | none | verified |
@@ -59,7 +60,7 @@ prefix is `CHART`.
 | `CHART-035` | `IO` | The workbook a PowerPoint export embeds MUST hold the values of its chart and nothing else. | this spec section 3, the files | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHART-050` | `OBS` | The main axis of a chart stacked to 100 % MUST read in percent. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_axis_of_a_full_stack_reads_in_percent`; `ambre_chart_codec::drawingml::tests::another_program_draws_the_axes_where_ambre_does` | none | verified |
 | `CHART-051` | `OBS` | A series of a scatter past 300 dots MUST draw each one smaller and with no ring. | this spec section 3, the painter | `ambre_chart::paint::tests::a_dense_scatter_draws_small_dots` | none | verified |
-| `CHART-052` | `OBS` | Horizontal bars MUST stand in the order the chart stores: from the top, or from the foot as Excel draws them. | this spec section 3, the files | `ambre_chart::paint::tests::bars_from_the_foot_turn_the_labels_and_the_series_over`; `ambre_chart_codec::drawingml::tests::the_bars_of_a_file_keep_their_order` | none | verified |
+| `CHART-052` | `OBS` | Horizontal bars MUST stand in the order the chart stores: from the top, or from the foot as Excel draws them. | this spec section 3, the files | `ambre_chart::paint::tests::bars_from_the_foot_turn_the_labels_and_the_series_over`; `ambre_chart_codec::drawingml::tests::the_bars_of_a_file_keep_their_order`; `ambre_trame::ui::view::view_tests::chart_panel::the_bars_start_from_the_bottom_and_from_the_top_again` | none | verified |
 | `CHART-053` | `OBS` | A written workbook that holds a chart MUST hold a theme whose six accents are the six colours of Ambre. | this spec section 3, the files; `CHART-021` | `ambre_chart_codec::theme::tests::the_accents_of_the_theme_are_the_colours_of_a_chart`; `ambre_xlsx::drawing::tests::a_workbook_with_a_chart_holds_its_theme` | none | verified |
 | `CHART-054` | `OBS` | A chart written into an `.ods` file MUST follow the cells it cites, not a copy of their values. | this spec section 3, the files | `ambre_chart_codec::odf::tests::a_chart_that_cites_cells_follows_them_and_keeps_a_typed_name`; `ambre_xlsx::fixtures::libreoffice_links_the_charts_the_codec_writes_to_their_cells` | none | verified |
 
@@ -99,7 +100,7 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 56 `verified`, 3 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 57 `verified`, 3 `unimplemented`. The model, the reductions and the painter are
   built, and a sheet shows its charts (`2-Trame/features/ambre-spec-trame-sheet-charts.md`).
 
 ---
@@ -183,6 +184,10 @@ dots would hide the cloud, so they go (`CHART-051`).
 Ambre adds a few words of its own, such as the name of the pooled slices of a pie. The Logic thread writes
 the PDF, so the command brings it the language (`CHART-056`).
 
+**The words of a mark** follow its kind (`CHART-060`). A scatter gives the X and the value. A slice adds
+its share, and leaves the series out when the pie has one alone. The slices drawn as one give their share
+together. The bubble that holds the words stays whole inside its room.
+
 **The text** a screen reader hears is built from the same values as the drawing (`CHART-027`).
 
 **The files.** One codec writes the chart parts of Excel and PowerPoint, and one those of
@@ -221,7 +226,7 @@ a file, and `crates/ambre-trame/src/logic/floating/files.rs` writes it in the do
 |---|---|
 | a press on a kind, in the panel or in the bar above the chart | the chart redraws as that kind and keeps every other setting |
 | Data, Look, Axes, Description, in the panel | one section opens, with the settings of section 3 |
-| the pointer over a mark | its series, its label and its value, for a reader too |
+| the pointer over a mark | its series, its label and its value, for a reader too (`CHART-060`) |
 | Copy as a picture, Save as a picture | the chart alone, in the light colours (`CHART-026`, `CHART-048`), as a PNG at twice its size, for a reader too |
 
 The mockup the owner approved is `research/mockups/charts.html`. Making, moving, resizing and deleting

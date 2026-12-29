@@ -21,6 +21,7 @@ mod marks;
 /// What a move writes, read before the first write.
 mod writes;
 
+pub(super) use cells::used_part;
 pub(super) use held::HeldCut;
 pub(super) use marks::Mark;
 pub(super) use writes::{Step, Writes};

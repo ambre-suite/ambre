@@ -170,7 +170,7 @@ impl ProseView {
         if shown.notes.with_untracked(|told| *told != notes) {
             shown.notes.set(notes);
         }
-        let bands = &self.state.shaped.layout.bands;
+        let bands = &self.state.shaped.layout.first_part.bands;
         if shown.bands.with_untracked(|told| told != bands) {
             shown.bands.set(*bands);
         }

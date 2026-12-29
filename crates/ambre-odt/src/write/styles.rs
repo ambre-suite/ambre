@@ -2,12 +2,12 @@
 //! the values the format spells.
 
 use ambre_core::Flag as _;
-use ambre_core::{PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
+use ambre_core::{Bounded, PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
 use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
-    Alignment, BreakKind, DropCap, LineSpacing, ListKind, MarkerText, NumberFormat, Orientation,
-    ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop, VerticalPosition, WordDocument,
-    WordStyleKind,
+    Alignment, BreakKind, DropCap, LIST_STEP, LineSpacing, ListDepth, ListKind, MarkerText,
+    NumberFormat, Orientation, ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop,
+    VerticalPosition, WordDocument, WordStyleKind,
 };
 
 use crate::read::COLON;
@@ -285,14 +285,15 @@ impl Styles {
 /// holds, the plain bullet where it holds nothing.
 fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Option<MarkerText>)>]) {
     xml.open("text:list-style", &[("style:name", name)]);
-    for (level, held) in levels.iter().enumerate() {
-        let number = (level + 1).to_string();
+    for (at, held) in (0_u8..).zip(levels.iter()) {
+        let depth = Bounded::<ListDepth>::saturating_from(i64::from(at));
+        let number = (at + 1).to_string();
         // A list of no marker of its own draws the plain one
         // (`ambre-spec-prose-import-export.md section 3`).
         let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
         let marker = held
             .and_then(|(_, marker)| marker)
-            .unwrap_or(MarkerText::plain(kind));
+            .unwrap_or(MarkerText::plain(kind, depth));
         let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
         match kind {
             ListKind::Numbered(format) => {
@@ -307,18 +308,44 @@ fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Optio
                 if !suffix.is_empty() {
                     attrs.push(("style:num-suffix", &suffix));
                 }
-                xml.empty("text:list-level-style-number", &attrs);
+                xml.open("text:list-level-style-number", &attrs);
+                level_indents(xml, depth);
+                xml.close("text:list-level-style-number");
             }
             ListKind::Bullet => {
                 let bullet = marker.before.unwrap_or('\u{2022}').to_string();
-                xml.empty(
+                xml.open(
                     "text:list-level-style-bullet",
                     &[("text:level", &number), ("text:bullet-char", &bullet)],
                 );
+                level_indents(xml, depth);
+                xml.close("text:list-level-style-bullet");
             }
         }
     }
     xml.close("text:list-style");
+}
+
+/// The indent of one level: its text one step past the level above, its
+/// marker hanging in that step. LibreOffice sets a level of none flush, its
+/// bullet against the text.
+fn level_indents(xml: &mut XmlWriter, depth: Bounded<ListDepth>) {
+    let left = length(LIST_STEP * f32::from(depth.get() + 1));
+    let hanging = length(-LIST_STEP);
+    xml.open(
+        "style:list-level-properties",
+        &[("text:list-level-position-and-space-mode", "label-alignment")],
+    );
+    xml.empty(
+        "style:list-level-label-alignment",
+        &[
+            ("text:label-followed-by", "listtab"),
+            ("text:list-tab-stop-position", &left),
+            ("fo:text-indent", &hanging),
+            ("fo:margin-left", &left),
+        ],
+    );
+    xml.close("style:list-level-properties");
 }
 
 /// The ODF name of the style a model names by `id`. A Word role id becomes
@@ -377,13 +404,47 @@ pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
         }
         xml.open("style:style", &attrs);
         if style.kind == WordStyleKind::Paragraph {
-            paragraph_properties(xml, &style.paragraph);
+            let format = with_spaces(document, parent.as_deref(), &style.paragraph);
+            paragraph_properties(xml, &format);
         }
         if style.run != RunFormat::default() {
             text_properties(xml, &style.run);
         }
         xml.close("style:style");
     }
+}
+
+/// `format`, with the two spaces its parent `parent` gives beside a contextual
+/// spacing. LibreOffice holds the three as one value, so a style that sets
+/// the last alone loses the spaces it derives. The reader takes them off again.
+pub(super) fn with_spaces(
+    document: &WordDocument,
+    parent: Option<&str>,
+    format: &ParagraphFormat,
+) -> ParagraphFormat {
+    let mut spaced = *format;
+    if format.contextual.is_none() {
+        return spaced;
+    }
+    let mut next = parent.map(str::to_owned);
+    // A chain never holds more styles than the document, so a cycle ends.
+    for _ in 0..document.styles.len() {
+        let Some(style) = next.take().and_then(|name| {
+            document
+                .styles
+                .iter()
+                .find(|style| odf_name(&style.id) == name.as_str())
+        }) else {
+            break;
+        };
+        spaced.space_before = spaced.space_before.or(style.paragraph.space_before);
+        spaced.space_after = spaced.space_after.or(style.paragraph.space_after);
+        next = style
+            .based_on
+            .as_deref()
+            .map(|id| odf_name(id).into_owned());
+    }
+    spaced
 }
 
 /// The paragraph default style: the line spacing every paragraph that sets
@@ -440,6 +501,9 @@ fn paragraph_props(format: &ParagraphFormat) -> Vec<(&'static str, String)> {
         props.push(("fo:widows", count.to_owned()));
         props.push(("fo:orphans", count.to_owned()));
     }
+    if let Some(contextual) = format.contextual {
+        props.push(("style:contextual-spacing", contextual.as_bool().to_string()));
+    }
     // A share of a line is a percentage of the single line, 12 pt in the
     // model (`ambre-spec-prose-import-export.md section 3`).
     match format.line {
@@ -463,23 +527,32 @@ fn text_properties(xml: &mut XmlWriter, format: &RunFormat) {
     let mut props: Vec<(&str, &str)> = Vec::new();
     match format.bold {
         Some(Weight::Bold) => props.push(("fo:font-weight", "bold")),
-        // A regular weight turns off a bold style (`ambre-spec-prose-import-export.md section 3`).
+        // A regular weight turns off a bold style, as the slant and the two
+        // lines below turn off theirs (`ambre-spec-prose-import-export.md section 3`).
         Some(Weight::Regular) => props.push(("fo:font-weight", "normal")),
         None => {}
     }
-    if format.italic == Slant::Italic {
-        props.push(("fo:font-style", "italic"));
+    match format.italic {
+        Some(Slant::Italic) => props.push(("fo:font-style", "italic")),
+        Some(Slant::Upright) => props.push(("fo:font-style", "normal")),
+        None => {}
     }
-    if format.underline == Underline::Underlined {
-        props.push(("style:text-underline-style", "solid"));
-        props.push(("style:text-underline-width", "auto"));
-        props.push(("style:text-underline-color", "font-color"));
+    match format.underline {
+        Some(Underline::Underlined) => {
+            props.push(("style:text-underline-style", "solid"));
+            props.push(("style:text-underline-width", "auto"));
+            props.push(("style:text-underline-color", "font-color"));
+        }
+        Some(Underline::Plain) => props.push(("style:text-underline-style", "none")),
+        None => {}
     }
     if format.casing == ambre_core::Casing::Capitals {
         props.push(("fo:text-transform", "uppercase"));
     }
-    if format.strike == Strikethrough::Struck {
-        props.push(("style:text-line-through-style", "solid"));
+    match format.strike {
+        Some(Strikethrough::Struck) => props.push(("style:text-line-through-style", "solid")),
+        Some(Strikethrough::Plain) => props.push(("style:text-line-through-style", "none")),
+        None => {}
     }
     match format.position {
         VerticalPosition::Superscript => props.push(("style:text-position", "super 58%")),

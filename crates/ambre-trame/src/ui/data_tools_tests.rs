@@ -102,7 +102,9 @@ fn a_data_section_shows_over_a_rule_or_once_opened() {
     );
 }
 
-/// `TRAME-UI-234`: the "+" row offers each data section the panel hides,
+/// `TRAME-UI-378`: the "+" row offers a chart of the selection first.
+///
+/// `TRAME-UI-234`: then it offers each data section the panel hides,
 /// and each of its entries opens that section. The cell menu reaches each.
 #[test]
 fn the_plus_row_offers_the_hidden_data_sections() {
@@ -115,6 +117,7 @@ fn the_plus_row_offers_the_hidden_data_sections() {
     assert_eq!(
         add_offers(&plain),
         [
+            cmd::INSERT_CHART,
             cmd::DATA_VALIDATION,
             cmd::COND_FORMAT,
             cmd::PROTECT,
@@ -131,6 +134,7 @@ fn the_plus_row_offers_the_hidden_data_sections() {
     assert_eq!(
         add_offers(&opened),
         [
+            cmd::INSERT_CHART,
             cmd::COND_FORMAT,
             cmd::PROTECT,
             cmd::NAME_CELLS,
@@ -223,12 +227,12 @@ fn the_comments_show_over_a_thread_or_once_opened() {
             &ruled,
             &crate::ui::names::tests::listed(),
             ThreadHere::Present,
-            &[]
+            &[panel::PIVOT]
         ),
         panel::SECTIONS,
         "every section, in the order of the panel"
     );
-    assert!(add_offers(&panel::SECTIONS).is_empty());
+    assert_eq!(add_offers(&panel::SECTIONS), [cmd::INSERT_CHART]);
 }
 
 /// `TRAME-UI-235`: the list offers each kind the store keeps, once, and a

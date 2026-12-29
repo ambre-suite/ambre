@@ -85,6 +85,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::ClearSelection => f.write_str("ClearSelection"),
             Self::CommitEdit => f.write_str("CommitEdit"),
             Self::SetCellStyle { patch } => fields!("SetCellStyle", patch),
+            Self::ToggleCellStyle { toggle } => fields!("ToggleCellStyle", toggle),
             // A `LinkUrl` prints its length alone.
             Self::SetCellLink { link } => fields!("SetCellLink", link),
             Self::MoveRow { from, to } => fields!("MoveRow", from, to),
@@ -125,6 +126,11 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestUsedRange => f.write_str("RequestUsedRange"),
             Self::RequestColumnContent { col } => fields!("RequestColumnContent", col),
             Self::CopyRange(ticket) => f.debug_tuple("CopyRange").field(ticket).finish(),
+            Self::CopyChart(ticket, chart) => f
+                .debug_tuple("CopyChart")
+                .field(ticket)
+                .field(chart)
+                .finish(),
             Self::CutRange(ticket) => f.debug_tuple("CutRange").field(ticket).finish(),
             Self::ApplyFilterToActiveColumn { kind } => {
                 fields!("ApplyFilterToActiveColumn", kind)
@@ -174,9 +180,11 @@ impl std::fmt::Debug for TrameCommand {
             Self::CreateSheet { name } => fields!("CreateSheet", name),
             Self::RenameSheet { sheet_id, name } => fields!("RenameSheet", sheet_id, name),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
+            Self::SeedDocumentLocale { locale } => fields!("SeedDocumentLocale", locale),
             Self::SetPageSetup { sheet_id, patch } => fields!("SetPageSetup", sheet_id, patch),
             Self::Freeze(intent) => f.debug_tuple("Freeze").field(intent).finish(),
             Self::SetReaderLocale { reader } => fields!("SetReaderLocale", reader),
+            Self::SetLanguage { language } => fields!("SetLanguage", language),
             Self::MoveSheet { sheet_id, to_index } => fields!("MoveSheet", sheet_id, to_index),
             Self::DeleteSheet { sheet_id } => fields!("DeleteSheet", sheet_id),
             Self::SetSheetVisibility {
@@ -238,6 +246,9 @@ impl std::fmt::Debug for TrameCommand {
                 .field("sheet_id", sheet_id)
                 .field("write", write)
                 .finish(),
+            Self::Pivot { write } => fields!("Pivot", write),
+            Self::RequestPivotSource => f.write_str("RequestPivotSource"),
+            Self::RequestPivotLabels { id, column } => fields!("RequestPivotLabels", id, column),
             Self::Protection(write) => f.debug_tuple("Protection").field(write).finish(),
             Self::AddComment { text, now } => f
                 .debug_struct("AddComment")

@@ -203,9 +203,11 @@ fn command_to_app_maps_intents() {
         chrome::command_to_app(REDO),
         Some(TrameCommand::Redo)
     ));
-    // BOLD is intercepted into a SetCellStyle patch by the launcher; no direct
-    // AppCommand here.
-    assert!(chrome::command_to_app(BOLD).is_none());
+    // The Logic thread reads which way a toggle turns (`TRAME-440`).
+    assert!(matches!(
+        chrome::command_to_app(BOLD),
+        Some(TrameCommand::ToggleCellStyle { .. })
+    ));
     // "Sort range..." is a UI-only intent the launcher intercepts to open the
     // SortDialog (the dialog emits SortSelectionMulti itself); no direct mapping.
     assert!(chrome::command_to_app(chrome::SORT_RANGE_MULTI).is_none());
@@ -1525,12 +1527,8 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Merge"
         ]
     );
-    // `CHROME-415`: the number section ends on the list of every format, then
-    // the pattern field.
-    assert_eq!(
-        labels(panel::NUMBER),
-        ["Format", "All formats", "Your own pattern"]
-    );
+    // `CHROME-415`: the number section ends on the list of every format.
+    assert_eq!(labels(panel::NUMBER), ["Format", "All formats"]);
     let in_cell = |selector: &str| {
         container
             .query_selector_all(&format!(
@@ -4162,7 +4160,8 @@ async fn an_opened_section_outlives_the_size_of_a_row() {
 /// `TRAME-UI-233`, `TRAME-UI-234`, `TRAME-UI-239`, `CHROME-436`: over a
 /// selection that holds a rule, the validation section shows the rule and
 /// its save writes the form. The "+" row opens the comments the selection
-/// does not show, before Sheet.
+/// does not show, before Sheet. It also charts the selection
+/// (`TRAME-UI-378`).
 #[wasm_bindgen_test]
 async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     use ambre_bus::{CellPos, CellRect};
@@ -4174,11 +4173,12 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     let at = |row: u32, col: u32| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
     let data = chrome::DataSignals::new();
     let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let ran = RwSignal::new(Vec::new());
     let container = mount_in_container(move || {
         let content = chrome::trame_panel(chrome::TramePanelSignals {
             style: StyleState::new(),
             theme: RwSignal::new(ambre_canvas::Theme::Light),
-            on_command: Callback::new(|_| {}),
+            on_command: Callback::new(move |id| ran.update(|all| all.push(id))),
             on_style: Callback::new(|_| {}),
             on_link: Callback::new(|_| {}),
             selection: RwSignal::new(panel::PanelSelection::default()),
@@ -4262,7 +4262,7 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     sent.set(Vec::new());
     button(
         &container,
-        &format!("{validation} .ambre-trame-rule-actions button"),
+        &format!("{validation} .ambre-trame-form-actions button"),
     )
     .click();
     assert!(sent.with_untracked(|all| matches!(
@@ -4284,8 +4284,14 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
             .query_selector_all(".ambre-ctx-bare button")
             .unwrap()
             .length(),
-        3,
-        "conditional formatting, the protection and the names are left to open"
+        4,
+        "the chart, then the conditional formatting, the protection and the names"
+    );
+    // The first entry charts the selection, and opens no section.
+    button(&container, ".ambre-ctx-bare button").click();
+    assert_eq!(
+        ran.get_untracked(),
+        [ambre_trame::ui::commands::INSERT_CHART]
     );
     assert!(ambre_chrome::unreached_controls(&container).is_empty());
     assert!(ambre_chrome::native_controls(&container).is_empty());

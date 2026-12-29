@@ -70,7 +70,7 @@ impl TrameView {
         // The cells behind a selected chart stay as they are: a cut would
         // empty cells the user does not see selected (`TRAME-UI-335`).
         if self.state.floating.selected().is_some() {
-            return CopyOutcome::Nothing;
+            return self.clip_chart(write);
         }
         // Copy is authoritative (Logic reads the full doc), so we cannot decide
         // emptiness from the viewport cache without reintroducing the limit. Only
@@ -100,6 +100,7 @@ impl TrameView {
             return CopyOutcome::Nothing;
         }
         self.copies.asked(ticket);
+        self.chart_held = None;
         self.state.clipboard_anchor = Some(self.state.selection.selected().every_cell());
         self.cut_pending = (write == ClipboardWrite::Cut).then_some(ticket);
         self.edit_dirty = true; // repaint the marching-ants overlay
@@ -134,6 +135,16 @@ impl TrameView {
             let _ = self.handle_input(&InputEvent::Text { text: blob.text });
             return;
         }
+        if from == PasteSource::Own
+            && blob.form != ambre_core::PasteForm::Plain
+            && let Some(ticket) = self.chart_held
+        {
+            self.paste_chart(ticket);
+            return;
+        }
+        // The cells take the rest, and the user sees which: a chart selected
+        // over them would hide the change (`TRAME-UI-335`).
+        self.select_floating(None);
         // The kept copy serves on this tab's token, whatever the asynchronous
         // OS write did; otherwise the OS blob does (`UI-THREAD-053`).
         let source = ambre_bus::ClipboardBlob::source(self.copies.kept(), &blob, from);

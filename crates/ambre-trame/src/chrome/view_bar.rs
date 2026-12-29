@@ -31,9 +31,14 @@ pub fn FilterViewBar(
     };
     move || {
         let open = views.with(ViewList::open_view)?;
-        let name = match open {
-            OpenView::Saved { name, .. } => name,
-            OpenView::Temporary => ambre_commands::tr!("Only for me").to_owned(),
+        // A saved view stands in the list of each member: what is private is
+        // that it is open.
+        let (name, note) = match open {
+            OpenView::Saved { name, .. } => (name, ambre_commands::tr!("Open for you alone.")),
+            OpenView::Temporary => (
+                ambre_commands::tr!("Only for me").to_owned(),
+                ambre_commands::tr!("Nobody else sees this filter."),
+            ),
         };
         // A reader leaves the view, and saves or deletes none (`CHROME-696`).
         let action = views
@@ -96,7 +101,7 @@ pub fn FilterViewBar(
                 <leptos_icons::Icon icon=icondata::LuFunnel />
                 <span class="ambre-trame-view-name" title=name.clone()>{name.clone()}</span>
                 <span class="ambre-trame-view-note">
-                    {ambre_commands::tr!("Nobody else sees this filter.")}
+                    {note}
                 </span>
                 {entry.map(|entry| view! { <span class="ambre-trame-view-anchor">
                     <IconButton

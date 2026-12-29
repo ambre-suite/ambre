@@ -523,17 +523,18 @@ impl DocState {
         }
     }
 
-    /// The command that writes `locale` into this document's register.
+    /// The command that writes the locale a new document takes from its
+    /// creator (`LOCALE-019`).
     pub(super) fn locale_command(&self, locale: ambre_client_core::DocumentLocale) -> AppCommand {
         match self {
             DocState::Trame(_) => {
-                AppCommand::Trame(ambre_trame::TrameCommand::SetDocumentLocale { locale })
+                AppCommand::Trame(ambre_trame::TrameCommand::SeedDocumentLocale { locale })
             }
             DocState::Toile(_) => {
-                AppCommand::Toile(ambre_toile::ToileCommand::SetDocumentLocale { locale })
+                AppCommand::Toile(ambre_toile::ToileCommand::SeedDocumentLocale { locale })
             }
             DocState::Prose(_) => {
-                AppCommand::Prose(ambre_prose::ProseCommand::SetDocumentLocale { locale })
+                AppCommand::Prose(ambre_prose::ProseCommand::SeedDocumentLocale { locale })
             }
         }
     }

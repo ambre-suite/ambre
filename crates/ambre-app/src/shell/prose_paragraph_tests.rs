@@ -6,7 +6,7 @@ use ambre_chrome::commands::ModifierKeys;
 use ambre_core::{PrintLength, Pt};
 use ambre_prose::message::{
     BlockId, BlockInit, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LoneLines,
-    ProseCommand, StyleCommand, StyleEdit, TabAlignment, TabLeader,
+    ProseCommand, SameStyleGap, StyleCommand, StyleEdit, TabAlignment, TabLeader,
 };
 use wasm_bindgen::JsCast as _;
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -99,6 +99,22 @@ async fn the_check_boxes_set_the_page_breaks() {
     page.press_control("Clear: Avoid lone lines").await;
     assert_eq!(style(&page, first).lone_lines, None);
     assert_eq!(check(&page, "Avoid lone lines"), (true, false));
+}
+
+/// `PROSE-UI-753`: the check box closes the space toward a neighbour of the
+/// same style. The head of the fold names it, and its cross gives it back.
+#[wasm_bindgen_test]
+async fn the_check_box_closes_the_space_in_one_style() {
+    const LABEL: &str = "No space between paragraphs of the same style";
+    let (mut page, [block, _]) = two().await;
+    let gap = |page: &Page| page.state.paragraph_style_of(&block).same_style_gap;
+    page.press_labelled(CHECKS, LABEL).await;
+    assert_eq!(gap(&page), Some(SameStyleGap::Closed));
+    assert_eq!(page.texts(HIDDEN), ["Close in the same style"]);
+    page.press_labelled(CHECKS, LABEL).await;
+    assert_eq!(gap(&page), Some(SameStyleGap::Kept));
+    page.press_control(&format!("Clear: {LABEL}")).await;
+    assert_eq!(gap(&page), None);
 }
 
 /// `PROSE-UI-721`: a stop is added, moved, aligned, given a leader and removed

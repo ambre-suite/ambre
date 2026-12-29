@@ -237,17 +237,19 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         // their intents into its own commands (`ARCH-018`). The switchboard
         // reads both back through the slot.
         let trame_locale = RwSignal::new(None::<ambre_trame::ui::locale::LocaleView>);
+        let hidden_sheets = RwSignal::new(Vec::new());
         let trame_relay = trame_chrome::TrameRelay {
             sort_dialog,
             filter_popover,
             filter_values,
             sheets,
-            // The tab menu alone reads it, through the relay.
-            hidden_sheets: RwSignal::new(Vec::new()),
+            hidden_sheets,
             sel_stats,
             locale: trame_locale,
             threads: RwSignal::new(Vec::new()),
             data: trame_chrome::DataSignals {
+                sheets,
+                hidden_sheets,
                 chart: trame_chart,
                 ..trame_chrome::DataSignals::new()
             },

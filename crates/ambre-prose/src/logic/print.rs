@@ -33,6 +33,7 @@ use loro::TreeID;
 
 use super::ProseState;
 use crate::logic::document;
+use crate::logic::layout::geometry::PageBox;
 use crate::logic::layout::run::{RunChar, ShapedRun};
 use crate::message::Page;
 use crate::message::{BlockType, ConversionReport, DocChar, PdfExport, ProseConstruct};
@@ -137,14 +138,16 @@ impl ProseState {
             return Err(InteropError::Stopped(ambre_core::StopCause::FontsLoading));
         }
         let tree = document::blocks(&self.doc);
-        let body_top = layout.body_top();
         let places = layout
             .blocks
             .iter()
             .map(|block| {
                 (
                     block.block_id,
-                    (block.page_start, body_top + block.y_in_page),
+                    (
+                        block.page_start,
+                        layout.part_on(block.page_start).body_top() + block.y_in_page,
+                    ),
                 )
             })
             .collect();
@@ -200,10 +203,7 @@ impl ProseState {
         let stored = document::read_locale(&self.doc, &self.roots);
         let document_locale =
             DocumentLocale::from_register(stored.as_ref().map(ambre_core::Validated::as_str));
-        let mut document = PrintDocument::new(PrintPage {
-            width: layout.page_width.to_pt(),
-            height: layout.page_height.to_pt(),
-        });
+        let mut document = PrintDocument::new(sheet_size(&layout.first_part.sheet));
         document.meta = PrintMeta {
             title: self.title(),
             language: ambre_client_core::locale::resolve(Some(&options.language), &document_locale),
@@ -349,6 +349,8 @@ impl ProseState {
             })
             .collect();
         let scale = Affine::scale(1.0 / f64::from(Pt::DOC_PX));
+        let sheet = sheet_size(&job.view.shaped.layout.part_on(page).sheet);
+        job.document.resize(sheet);
         let mut recorder = ListRecorder::new(&mut job.document, &mut job.tables);
         recorder.push_transform(scale);
         let printed = job.view.print_page(&mut recorder, page);
@@ -376,6 +378,15 @@ impl ProseState {
         job.shaped
             .retain(|(id, _)| carried.iter().any(|(next, _)| next == id));
         Step::Drew
+    }
+}
+
+/// The size of the pages of `sheet`, in the points of the file
+/// (`PROSE-FEAT-545`).
+fn sheet_size(sheet: &PageBox) -> PrintPage {
+    PrintPage {
+        width: sheet.page_width.to_pt(),
+        height: sheet.page_height.to_pt(),
     }
 }
 

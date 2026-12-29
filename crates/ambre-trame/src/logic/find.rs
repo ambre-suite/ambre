@@ -75,12 +75,7 @@ impl TrameState {
         // A find matches what this reader sees (`TRAME-108`).
         let forms = self.shown_forms();
         let mut matches: Vec<CellPos> = Vec::new();
-        for at in self
-            .index
-            .used_range()
-            .into_iter()
-            .flat_map(CellRect::cells)
-        {
+        for at in self.used_range().into_iter().flat_map(CellRect::cells) {
             // The displayed value, format included (`TRAME-UI-078`).
             let text = self.displayed_text(at, &forms);
             if !text.is_empty() && cell_matches(&text, &needle, options.extent) {

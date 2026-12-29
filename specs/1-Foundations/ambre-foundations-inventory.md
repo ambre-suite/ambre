@@ -38,7 +38,7 @@
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 108 |  |
 | `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 86 |  |
 | `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 20 |  |
-| `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 31 |  |
+| `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 32 |  |
 | `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 86 |  |
 | `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 74 | 1 |
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
@@ -46,13 +46,13 @@
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `architecture` | How the client is split, and why. | partial | 168 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
-| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 59 |  |
+| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 60 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 90 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 34 |  |
-| `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 14 |  |
+| `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 16 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 20 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
-| `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 26 | 2 |
+| `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 27 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 203 | 1 |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 168 |  |
@@ -63,7 +63,7 @@
 | `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 41 |  |
 | `server` | The one process every client talks to. | partial | 228 | 1 |
-| `shell` | Where each command of a document page lives. | partial | 367 | 3 |
+| `shell` | Where each command of a document page lives. | partial | 368 | 3 |
 | `sync` | The one part of the client that talks to the network. | partial | 119 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 23 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3072 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3078 contract rows, 19 loose.**

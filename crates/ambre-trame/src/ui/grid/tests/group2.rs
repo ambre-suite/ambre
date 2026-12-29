@@ -22,6 +22,7 @@ fn snap_active_to_master_rehomes_after_merge() {
         corner: CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
         extra: Vec::new(),
         kind: SelKind::Cells,
+        ..Selection::default()
     };
     assert!(state.snap_active_to_master(), "covered active cell snaps");
     assert_eq!(
@@ -75,6 +76,7 @@ fn snap_keeps_multi_block_fill_selection() {
         corner: CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
         extra: Vec::new(),
         kind: SelKind::Cells,
+        ..Selection::default()
     };
     state.selection = filled.clone();
     assert!(
@@ -91,6 +93,7 @@ fn snap_keeps_multi_block_fill_selection() {
         corner: CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
         extra: Vec::new(),
         kind: SelKind::Cells,
+        ..Selection::default()
     };
     assert!(
         state.snap_active_to_master(),

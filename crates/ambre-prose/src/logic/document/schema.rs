@@ -31,7 +31,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(10);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(11);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -98,6 +98,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(9),
         to: Version::new(10),
         apply: references_v10,
+    },
+    SchemaMigration {
+        from: Version::new(10),
+        to: Version::new(11),
+        apply: marks_off_v11,
     },
 ];
 
@@ -213,6 +218,17 @@ fn no_title_v9(doc: &LoroDoc) -> Result<(), String> {
 /// block, by a value this version reads alike. A version 9 reply holds no
 /// time of a correction, and an absent one reads as never corrected.
 fn references_v10(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 10 to 11: a text or a style turns off the italic, the underline and
+/// the strike-through its style gives (`PROSE-FEAT-544`).
+///
+/// The step rewrites nothing but the register. A version 10 document holds no
+/// such mark, so each text shows what its styles give, the version 10 rule.
+fn marks_off_v11(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

@@ -2487,7 +2487,7 @@ fn click_in(root: &web_sys::Element, selector: &str, label: &str) -> bool {
 /// `TOILE-087`: the web dialog places the address it normalised, and keeps a
 /// refused one in the dialog, beside the field, with nothing placed.
 #[wasm_bindgen_test]
-fn the_web_dialog_places_a_normalised_address_and_keeps_a_refusal() {
+async fn the_web_dialog_places_a_normalised_address_and_keeps_a_refusal() {
     use ambre_toile::chrome::{AddressError, EmbedTarget};
     let (root, dialogs, placed) = mount_choosers(Vec::new(), Id::<Document>::mint());
     dialogs.embed_web_open.set(ambre_chrome::Openness::Open);
@@ -2504,6 +2504,14 @@ fn the_web_dialog_places_a_normalised_address_and_keeps_a_refusal() {
         ambre_chrome::Openness::Open,
         "the refusal closed the dialog"
     );
+    leptos::task::tick().await;
+    let field = root
+        .query_selector(".ambre-embed-web input")
+        .unwrap()
+        .expect("the address field");
+    assert_eq!(field.get_attribute("aria-invalid").as_deref(), Some("true"));
+    let words = root.text_content().unwrap_or_default();
+    assert!(words.contains("There is no other document yet."));
 
     dialogs.embed_web_text.set("example.com".to_owned());
     assert!(click_in(&root, ".ambre-embed-web", "Embed"));
@@ -2984,6 +2992,10 @@ async fn the_palette_publishes_the_edge_it_covers_and_clears_it_when_it_hides() 
 async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
     use ambre_client_core::cover::{Cover, Covered, Surface};
     let sheet = with_shell_stylesheet();
+    // The bar places itself with a space token of the theme.
+    let tokens = document().create_element("style").unwrap();
+    tokens.set_text_content(Some(ambre_canvas::theme::THEME_CSS));
+    document().head().unwrap().append_child(&tokens).unwrap();
     let bar = RwSignal::new(Some(FloatBar {
         at: css_point(400.0, 300.0),
         count: Count::<Elements>::new(1),
@@ -3024,6 +3036,7 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
 
     root.remove();
     sheet.remove();
+    tokens.remove();
 }
 
 // -- The context panel (`ambre-spec-shell.md` section 2) ---------------------

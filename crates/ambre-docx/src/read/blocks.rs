@@ -40,8 +40,6 @@ impl Reader {
         parent: &Element,
         out: &mut Vec<Block>,
     ) -> Result<(), DocxError> {
-        // The style of the paragraph last pushed, and its contextual spacing.
-        let mut last_spacing: Option<(String, bool)> = None;
         for element in parent.elements() {
             if element.ns != Ns::W {
                 if element.is(Ns::Mc, "AlternateContent") {
@@ -56,24 +54,8 @@ impl Reader {
             }
             match element.name() {
                 "p" => {
-                    let mut paragraph = self.paragraph(package, context, element)?;
-                    let spacing = Some(self.spacing_of(element));
-                    // Contextual spacing: no space between two neighbours of
-                    // one style, each on its own side (`ambre-spec-prose-import-export.md section 3`).
-                    if let (Some(Block::Paragraph(previous)), Some((style, before)), Some(spaced)) =
-                        (out.last_mut(), spacing.as_ref(), last_spacing.as_ref())
-                        && spaced.0 == *style
-                    {
-                        if spaced.1 {
-                            previous.format.space_after = Some(PrintLength::ZERO);
-                        }
-                        if *before {
-                            paragraph.format.space_before = Some(PrintLength::ZERO);
-                        }
-                    }
-                    last_spacing = spacing;
+                    let paragraph = self.paragraph(package, context, element)?;
                     out.push(Block::Paragraph(paragraph));
-                    continue;
                 }
                 "tbl" => {
                     let table = self.table(package, context, element)?;
@@ -179,15 +161,8 @@ impl Reader {
         // The list level's indents stand under the paragraph's own. Those
         // the writer gives a level of no indent of its own read as none, so a
         // written list reads back as it left.
-        let depth = paragraph
-            .list
-            .map_or(0.0, |list| f32::from(list.level.get()));
-        let written = |level: &ListLevel| {
-            level.indent_left == Some(PrintLength::new(36.0 * (depth + 1.0)))
-                && level.indent_first == Some(PrintLength::new(-18.0))
-        };
-        if let Some((_, level)) = listed
-            && !written(&level)
+        if let Some((member, level)) = listed
+            && !crate::model::is_stepped(member.level, level.indent_left, level.indent_first)
             && paragraph.format.indent_left.is_none()
             && paragraph.format.indent_first.is_none()
         {
@@ -278,24 +253,6 @@ impl Reader {
             font: font.flatten().map(ambre_core::FontFamily::from_label),
             distance,
         })
-    }
-
-    /// The style a paragraph names, and whether it asks for contextual
-    /// spacing: its own `w:contextualSpacing`, or its style chain's.
-    fn spacing_of(&self, element: &Element) -> (String, bool) {
-        let properties = element.child(Ns::W, "pPr");
-        let style = properties
-            .and_then(|p| p.child(Ns::W, "pStyle"))
-            .and_then(|s| s.w_attr("val"))
-            .unwrap_or_default();
-        let contextual = crate::read::styles::contextual(properties)
-            .or_else(|| {
-                self.style_chain(Some(style).filter(|s| !s.is_empty()))
-                    .into_iter()
-                    .find_map(|def| def.contextual)
-            })
-            .unwrap_or(false);
-        (style.to_owned(), contextual)
     }
 
     fn role(&self, style: Option<&str>, properties: Option<&Element>) -> ParagraphRole {
@@ -405,7 +362,7 @@ impl Reader {
                 kind,
                 // The marker the writer gives a list of no marker of its own
                 // reads as none.
-                marker: crate::model::MarkerText::own(defined.marker, kind),
+                marker: crate::model::MarkerText::own(defined.marker, kind, level),
             },
             defined,
         ))

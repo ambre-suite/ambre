@@ -6,6 +6,7 @@ use super::*;
 /// draw a frame that takes the rectangle inside it, so a drag of the frame
 /// moves both. `Ctrl+M`, the entry of Insert and the 4:3 shape of the Slides
 /// section each add a slide. `Ctrl+Z` and `Delete` are the ways back.
+/// A press on Insert just after a selection opens its menu (`CHROME-752`).
 ///
 /// Firefox mutes the tab on a `Ctrl+M` the page leaves it, and no driver reads
 /// that. The test reads instead that the page kept the key.
@@ -69,6 +70,14 @@ async fn a_frame_is_drawn_and_a_slide_is_added_from_the_keys() {
     select_all_until(&page, "3 elements selected").await;
 
     deselect(&page).await;
+    // The section reads the deck once it shows, and its rows move the button.
+    page.browser
+        .wait_for(
+            "the three slides of the section",
+            "return document.querySelectorAll('.toile-slide-row').length === 3 || null;",
+            STEP,
+        )
+        .await;
     press_entry(&page, PANEL, "Shape of the new slide").await;
     press_entry(&page, ".toile-new-slide-list", "Standard, 4:3").await;
     page.wait_announced("Frame").await;

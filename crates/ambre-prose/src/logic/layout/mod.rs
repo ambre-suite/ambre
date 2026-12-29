@@ -8,6 +8,8 @@
 
 /// Every family label resolved to a face the shaper holds.
 pub mod fonts;
+/// The space between two blocks that follow each other.
+pub mod gap;
 /// The page box and the two bands cut out of it.
 pub mod geometry;
 /// The effective style of one block, and the height its shaped lines take.
@@ -53,6 +55,8 @@ pub(crate) mod markers;
 mod note_plan;
 /// The shaping of one paragraph, and the line breaks of a justified one.
 mod paragraph_build;
+/// The parts of a layout, one per section break that opens one.
+pub mod part;
 /// What a picture costs, and the room it opens.
 mod picture;
 /// What each cross reference of a layout is drawn as, kept between two.

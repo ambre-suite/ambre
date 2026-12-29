@@ -32,9 +32,9 @@ impl ProseUiState {
         let (table, shape, _, _) = self.cell_place(cursor.block_id)?;
         let index = self.flow_index(&table)?;
         let (page, piece) = self.flow_piece(index, Px::<Doc>::ZERO)?;
-        let layout = &self.shaped.layout;
-        let left = layout.margin_left + shape.col_x.iter().next().copied()?;
-        let top = self.column.page_top_y(page) + layout.body_top() + piece.top - piece.run_top;
+        let corner = self.text_corner(page);
+        let left = corner.x + shape.col_x.iter().next().copied()?;
+        let top = corner.y + piece.top - piece.run_top;
         let scale = f64::from(self.viewport.scale());
         let side = f64::from(HANDLE_SIDE.get()) / scale;
         let gap = f64::from(HANDLE_GAP.get()) / scale;

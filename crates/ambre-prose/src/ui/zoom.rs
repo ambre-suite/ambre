@@ -84,7 +84,7 @@ impl ProseUiState {
         self.zoom_to(next)
     }
 
-    /// Zoom so a page fills the width of the canvas, a band of ground on
+    /// Zoom so the widest page fills the width of the canvas, a band of ground on
     /// each side (`PROSE-UI-298`). Before a layout, nothing moves.
     pub fn fit_to_window(&mut self) -> ZoomChange {
         match self.column.fit_width(&self.viewport) {
@@ -130,7 +130,7 @@ impl ProseUiState {
             Px::<View>::new(self.viewport.width.get() - ground),
             self.viewport.height,
         );
-        let content = ambre_core::Vector::new(self.column.page_width, bottom - top);
+        let content = ambre_core::Vector::new(self.column.width, bottom - top);
         let Some(framed) = Zoom::at(ZOOM_RANGE, self.viewport.zoom).framing(content, room) else {
             return ZoomChange::Same;
         };

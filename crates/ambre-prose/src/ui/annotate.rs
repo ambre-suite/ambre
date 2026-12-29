@@ -304,21 +304,16 @@ impl ProseUiState {
         piece: Fragment,
         at: Point<Px<Doc>>,
     ) -> Point<Px<View>> {
-        let layout = &self.shaped.layout;
+        let part = self.part(page);
         let indent = self
             .flow_index(&tree_id(block))
             .and_then(|index| self.shaped.block(index))
             .and_then(|b| self.shaped.blocks.get(&b.block_id))
             .map_or(Px::<Doc>::ZERO, |run| run.data().indent());
-        let scale = self.viewport.scale();
-        let page_x = layout.margin_left + indent + at.x;
-        let page_y = layout.body_top() + piece.top + (at.y - piece.run_top);
-        Point::new(
-            self.column.left(&self.viewport) + Px::<View>::new(page_x.get() * scale),
-            Px::<View>::new(
-                (self.column.page_top_y(page) + page_y - self.viewport.scroll_y).get() * scale,
-            ),
-        )
+        let page_x = part.sheet.margin_left + indent + at.x;
+        let page_y = part.body_top() + piece.top + (at.y - piece.run_top);
+        self.column
+            .doc_to_screen(&self.viewport, page, page_x, page_y)
     }
 
     /// The piece of the text `span` of `block`'s laid run drawn under a canvas
