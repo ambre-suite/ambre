@@ -219,8 +219,9 @@ async fn the_only_owner_picks_the_next_one_and_leaves() {
 #[wasm_bindgen_test]
 async fn members_that_did_not_load_offer_a_retry() {
     let page = Page::new();
+    let name = ambre_core::Validated::<ambre_core::Name>::parse("Plan".to_owned()).unwrap();
     page.departures
-        .leave_document(space().document_id(), None, Some(user(1)));
+        .leave_document(space().document_id(), Some(&name), Some(user(1)));
     settle().await;
     let (id, _) = page.asked();
     page.refuse(id).await;

@@ -791,6 +791,7 @@ async fn a_member_leaves_a_shared_document_from_its_row() {
         shared("Viewed", Role::Viewer, someone),
     ];
     let home = mount(docs, Listing::Arrived);
+    home.wiring.me.set(Some(Id::<User>::mint()));
     tick().await;
     let leave = || count(&home.root, ".ambre-home-rowmenu .ambre-home-leave");
     for (name, expected) in [("Mine", 0), ("Edited", 1), ("Viewed", 1)] {
