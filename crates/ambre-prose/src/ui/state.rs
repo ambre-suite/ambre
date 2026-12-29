@@ -189,7 +189,10 @@ pub struct ProseUiState {
     pub(crate) backed: Vec<ambre_core::Seq<crate::message::TextAck>>,
     /// The label of a page break, shaped in the interface language while the
     /// marks show (`PROSE-UI-434`).
-    pub(crate) break_label: Option<(String, crate::logic::layout::run::ShapedRun)>,
+    /// The section whose panel changes the page of the whole document, by the
+    /// break that opens it.
+    pub(crate) whole_from: Option<Option<loro::TreeID>>,
+    pub(crate) break_label: Option<super::paint_marks::BreakLabels>,
     /// The flow last asked of the Logic thread, `Some(None)` for the pages,
     /// so a frame does not ask twice for the same (`PROSE-UI-354`).
     pub(crate) asked_flow: Option<Option<ambre_core::Px<ambre_core::Doc>>>,
@@ -289,6 +292,9 @@ pub struct ProseUiState {
     /// A block asked to show that the layout in force does not carry. The
     /// view scrolls to it once a layout does (`PROSE-UI-212`).
     pub(crate) awaited_reveal: Option<BlockId>,
+    /// The block of a caret the document placed. The next layout that holds it
+    /// brings the caret into the window (`PROSE-UI-773`).
+    pub(crate) placed_reveal: Option<BlockId>,
     /// The pages last asked of the Logic thread, first and last, so a frame
     /// does not ask twice for the same (`PROSE-UI-211`).
     pub(crate) asked_pages: Option<(Pos<Page>, Pos<Page>)>,
@@ -599,12 +605,16 @@ impl ProseUiState {
                 self.index_highlights();
             }
             ProseEvent::RevealBlock { page, .. } => self.reveal_page = Some(*page),
-            ProseEvent::CaretPlaced { block, offset } => self.place_caret(*block, *offset),
+            ProseEvent::CaretPlaced { block, offset } => {
+                self.place_caret(*block, *offset);
+                self.follow_placed(*block);
+            }
             ProseEvent::BlockSplit { new_block, .. } => {
                 if let Some(split) = self.splitting.as_mut() {
                     split.new_block = Some(*new_block);
                 }
                 self.place_caret(*new_block, Pos::<DocChar>::ZERO);
+                self.follow_placed(*new_block);
             }
             ProseEvent::FindResults {
                 reveal,

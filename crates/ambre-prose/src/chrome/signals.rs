@@ -195,6 +195,13 @@ pub struct ProseSignals {
     /// The bands of the document, whose settings the Page section shows
     /// (`PROSE-UI-616`).
     pub bands: RwSignal<crate::logic::document::Bands>,
+    /// The section the user works in, in a document of several
+    /// (`PROSE-UI-763`).
+    pub section: RwSignal<Option<crate::ui::section::SectionShown>>,
+    /// A press of a control of the section, until the view drains it.
+    pub section_pick: RwSignal<Option<crate::ui::section::SectionPick>>,
+    /// The names of the sections in view (`PROSE-UI-768`).
+    pub section_names: RwSignal<crate::ui::section::SectionNames>,
     /// What the chrome shows of the footnotes.
     pub notes: RwSignal<crate::ui::note::NotesShown>,
     /// A press of a control of the bands, until the view drains it.
@@ -330,6 +337,9 @@ impl ProseSignals {
             bands: RwSignal::new(crate::logic::document::Bands::default()),
             notes: RwSignal::new(crate::ui::note::NotesShown::default()),
             band_pick: RwSignal::new(None),
+            section: RwSignal::new(None),
+            section_pick: RwSignal::new(None),
+            section_names: RwSignal::default(),
             name: RwSignal::new(None),
             file_title: RwSignal::new(None),
             writing: RwSignal::new(ambre_chrome::Writing::Allowed),
@@ -403,13 +413,12 @@ impl ProseSignals {
         })
     }
 
-    /// The command of the page format the context panel asked for, taken
-    /// out of its signal. One command carries the whole format, so one undo
-    /// takes it back (`PROSE-UI-252`). `None` when no write waits.
-    pub fn take_page_write(&self) -> Option<crate::message::ProseCommand> {
+    /// The page format the context panel asked for, taken out of its signal.
+    /// `None` when no write waits.
+    pub fn take_page_write(&self) -> Option<crate::logic::document::PageFormat> {
         let format = self.page_write.get_untracked()?;
         self.page_write.set(None);
-        Some(crate::message::ProseCommand::SetPageFormat { format })
+        Some(format)
     }
 
     /// Take in the history's availability from a Prose

@@ -48,7 +48,9 @@ impl ProseUiState {
             Some(BlockType::Table | BlockType::TableRow | BlockType::TableCell) => {
                 ambre_commands::tr!("Table cell")
             }
-            Some(BlockType::PageBreak | BlockType::SectionBreak | BlockType::HRule) => {
+            Some(BlockType::PageBreak) => ambre_commands::tr!("Page break"),
+            Some(BlockType::SectionBreak) => ambre_commands::tr!("Section break"),
+            Some(BlockType::HRule) => {
                 ambre_commands::tr!("Separator")
             }
             Some(BlockType::Paragraph) | None if in_cell => {

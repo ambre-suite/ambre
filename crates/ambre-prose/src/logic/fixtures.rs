@@ -549,6 +549,7 @@ fn build_styled_document(seed: FixtureSeed) -> Result<ProseState, FixtureError> 
     run(
         &mut state,
         ProseCommand::InsertFooterField {
+            part: None,
             field: HeaderField::PageNumber,
             target: HfTarget::Regular,
             pos: Pos::<DocChar>::ZERO,

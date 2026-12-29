@@ -118,6 +118,7 @@ impl ProseUiState {
             Some(BlockType::Table) => ambre_commands::tr!("Table").to_owned(),
             Some(BlockType::Toc) => ambre_commands::tr!("Table of contents").to_owned(),
             Some(BlockType::PageBreak) => ambre_commands::tr!("Page break").to_owned(),
+            Some(BlockType::SectionBreak) => ambre_commands::tr!("Section break").to_owned(),
             Some(BlockType::HRule) => ambre_commands::tr!("Separator").to_owned(),
             _ if start.is_empty() => ambre_commands::tr!("Paragraph").to_owned(),
             _ => start,

@@ -90,6 +90,15 @@ pub const HEADER_SHOWN: StaticKey<Properties> = StaticKey::new("prose.page.heade
 pub const FOOTER_SHOWN: StaticKey<Properties> = StaticKey::new("prose.page.footer");
 /// Whether the first page has bands of its own.
 pub const FIRST_PAGE: StaticKey<Properties> = StaticKey::new("prose.page.first_page");
+/// Whether a control of the page changes this section or the document
+/// (`PROSE-UI-764`).
+pub const SECTION_REACH: StaticKey<Properties> = StaticKey::new("prose.section.reach");
+/// Whether a section repeats the bands of the one before (`PROSE-UI-765`).
+pub const SECTION_BANDS: StaticKey<Properties> = StaticKey::new("prose.section.bands");
+/// Whether the page numbers of a section continue (`PROSE-UI-766`).
+pub const SECTION_NUMBERS: StaticKey<Properties> = StaticKey::new("prose.section.numbers");
+/// The number of the first page of a section (`PROSE-UI-766`).
+pub const SECTION_START: StaticKey<Properties> = StaticKey::new("prose.section.start");
 /// A field in the band that holds the caret (`PROSE-UI-612`).
 pub const BAND_FIELD: StaticKey<Properties> = StaticKey::new("prose.band.field");
 /// How many levels of headings a table of contents lists (`PROSE-UI-582`).
@@ -126,6 +135,10 @@ properties! {
     HEADER_SHOWN: HEADER_SHOWN, words!("Header");
     FOOTER_SHOWN: FOOTER_SHOWN, words!("Footer");
     FIRST_PAGE: FIRST_PAGE, words!("Different first page");
+    SECTION_REACH: SECTION_REACH, words!("Applies to");
+    SECTION_BANDS: SECTION_BANDS, words!("Same as the section before");
+    SECTION_NUMBERS: SECTION_NUMBERS, words!("Page numbers");
+    SECTION_START: SECTION_START, words!("First page number");
     BAND_FIELD: BAND_FIELD, words!("Field");
     CONTENTS_DEPTH: CONTENTS_DEPTH, words!("Levels");
     CONTENTS_NUMBERS: CONTENTS_NUMBERS, words!("Show numbers");

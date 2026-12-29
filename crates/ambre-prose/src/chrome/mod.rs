@@ -16,6 +16,9 @@ mod cell_bar;
 /// The files dropped on the page.
 mod file_drop;
 pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries};
+/// The controls of a section, and its name over the page.
+mod section;
+pub use section::{ProseSectionNames, ProseSectionNamesProps, break_entries};
 /// The handle beside a block.
 mod block_handle;
 pub use block_handle::{ProseBlockHandle, ProseBlockHandleProps};

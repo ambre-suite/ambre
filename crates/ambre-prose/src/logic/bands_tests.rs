@@ -277,6 +277,7 @@ fn a_field_lands_in_the_target_block_as_one_marked_character() {
     });
     let before = state.bands();
     state.handle_command(ProseCommand::InsertHeaderField {
+        part: None,
         field: HeaderField::PageNumber,
         target: HfTarget::Regular,
         pos: Pos::<DocChar>::new(5),
@@ -300,6 +301,7 @@ fn a_position_past_the_end_is_clamped_to_it() {
         text: "ab".to_owned(),
     });
     state.handle_command(ProseCommand::InsertHeaderField {
+        part: None,
         field: HeaderField::Title,
         target: HfTarget::Regular,
         pos: Pos::<DocChar>::new(99),
@@ -312,6 +314,7 @@ fn a_field_in_the_first_page_block_is_refused_while_the_setting_is_off() {
     let (mut state, _) = with_header();
     let before = state.document().oplog_vv();
     let outcome = state.handle_command(ProseCommand::InsertFooterField {
+        part: None,
         field: HeaderField::PageCount,
         target: HfTarget::FirstPage,
         pos: Pos::<DocChar>::ZERO,
@@ -328,6 +331,7 @@ fn the_date_field_stores_a_format_and_no_date() {
         now: Instant::<Authored>::new(1_700_000_000_000),
     });
     state.handle_command(ProseCommand::InsertHeaderField {
+        part: None,
         field: HeaderField::Date(DateFieldFormat::Long),
         target: HfTarget::Regular,
         pos: Pos::<DocChar>::ZERO,
@@ -343,6 +347,7 @@ fn the_date_field_stores_a_format_and_no_date() {
 fn typing_beside_a_field_never_extends_it_and_a_deletion_takes_it_whole() {
     let (mut state, header) = with_header();
     state.handle_command(ProseCommand::InsertHeaderField {
+        part: None,
         field: HeaderField::PageNumber,
         target: HfTarget::Regular,
         pos: Pos::<DocChar>::ZERO,
@@ -476,6 +481,7 @@ fn two_readers_resolve_one_date_from_the_stamp_and_never_their_clock() {
     });
     send(&shown, &mut bob);
     let field = alice.handle_command(ProseCommand::InsertHeaderField {
+        part: None,
         field: HeaderField::Date(DateFieldFormat::Iso),
         target: HfTarget::Regular,
         pos: Pos::<DocChar>::ZERO,
@@ -496,6 +502,7 @@ fn two_readers_resolve_one_date_from_the_stamp_and_never_their_clock() {
 fn the_date_is_drawn_in_the_document_language() {
     let (mut state, header) = with_header();
     state.handle_command(ProseCommand::InsertHeaderField {
+        part: None,
         field: HeaderField::Date(DateFieldFormat::Long),
         target: HfTarget::Regular,
         pos: Pos::<DocChar>::ZERO,
@@ -526,6 +533,7 @@ fn the_date_is_drawn_in_the_document_language() {
 fn a_set_locale_redraws_the_date_and_moves_no_block() {
     let (mut state, header) = with_header();
     state.handle_command(ProseCommand::InsertHeaderField {
+        part: None,
         field: HeaderField::Date(DateFieldFormat::Long),
         target: HfTarget::Regular,
         pos: Pos::<DocChar>::ZERO,
@@ -570,6 +578,7 @@ fn a_field_is_resolved_from_the_page_it_is_drawn_on() {
         (Pos::<DocChar>::new(5), HeaderField::PageNumber),
     ] {
         state.handle_command(ProseCommand::InsertHeaderField {
+            part: None,
             field,
             target: HfTarget::Regular,
             pos,
@@ -668,6 +677,7 @@ fn a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it() {
 fn a_page_number_lands_at_the_end_of_a_footer_that_shows() {
     let mut state = ProseState::new().expect("a fresh document");
     let number = ProseCommand::InsertPageNumber {
+        part: None,
         target: HfTarget::Regular,
     };
     state.handle_command(number.clone());

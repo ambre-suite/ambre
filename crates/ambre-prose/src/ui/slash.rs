@@ -10,7 +10,7 @@ use crate::logic::layout::run::Affinity;
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{
-    BlockId, BlockInit, BlockType, HeadingLevel, ListStyle, OrderedStyle, ProseCommand,
+    BlockId, BlockInit, BlockType, BreakKind, HeadingLevel, ListStyle, OrderedStyle, ProseCommand,
 };
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
@@ -46,7 +46,8 @@ pub enum SlashCommand {
     Table,
     Code,
     Rule,
-    PageBreak,
+    /// A page break or a section break at the caret (`PROSE-UI-770`).
+    Break(BreakKind),
     Toc,
     /// The picker of a cross reference, which the item opens.
     Reference,
@@ -75,8 +76,8 @@ pub struct SlashItem {
     pub command: SlashCommand,
 }
 
-/// The fourteen items, in the order the menu lists them.
-pub const ITEMS: [SlashItem; 14] = [
+/// The fifteen items, in the order the menu lists them.
+pub const ITEMS: [SlashItem; 15] = [
     SlashItem {
         label: ambre_commands::words!("Text"),
         command: SlashCommand::Paragraph,
@@ -118,8 +119,12 @@ pub const ITEMS: [SlashItem; 14] = [
         command: SlashCommand::Rule,
     },
     SlashItem {
-        label: ambre_commands::words!("Page break"),
-        command: SlashCommand::PageBreak,
+        label: crate::ui::commands::PAGE_BREAK_ITEM,
+        command: SlashCommand::Break(BreakKind::Page),
+    },
+    SlashItem {
+        label: crate::ui::commands::SECTION_BREAK_ITEM,
+        command: SlashCommand::Break(BreakKind::Section),
     },
     SlashItem {
         label: ambre_commands::words!("Table of contents"),
@@ -148,7 +153,7 @@ impl SlashCommand {
     /// The one command this item sends, addressed to the block the menu
     /// recorded (`PROSE-UI-174`). A heading turns that block; every other
     /// item lands after it. `None` for the special characters, whose picker
-    /// writes.
+    /// writes, and for a break, which needs the place of the caret.
     #[must_use]
     pub fn resolve(self, origin: crate::message::BlockId) -> Option<ProseCommand> {
         let after = |init: BlockInit| ProseCommand::InsertBlock {
@@ -173,8 +178,7 @@ impl SlashCommand {
             Self::Code => after(BlockInit::CodeBlock { lang: None }),
             Self::Rule => after(BlockInit::HRule),
             Self::Reference => ProseCommand::ListRefTargets,
-            Self::Sign => return None,
-            Self::PageBreak => after(BlockInit::PageBreak),
+            Self::Sign | Self::Break(_) => return None,
             Self::Toc => ProseCommand::InsertToc {
                 parent_id: None,
                 after_id: Some(origin),

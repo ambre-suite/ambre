@@ -199,6 +199,10 @@ impl ProseUiState {
             self.open_sign_picker();
             return Consumed::Yes;
         }
+        if let crate::ui::slash::SlashCommand::Break(kind) = item.command {
+            self.insert_break(kind, send);
+            return Consumed::Yes;
+        }
         if let Some(command) = item.command.resolve(menu.origin.0) {
             send(command);
         }
