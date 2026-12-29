@@ -40,6 +40,7 @@ gets there: it rides the chord path instead.
 | `CHROME-103` | `POST` | A key on a pipe its view marks as not typed text MUST reach the keymap. | this spec section 2; `features/ambre-spec-toile-tools.md`, `TOILE-UI-393` | `ambre_app::platform::browser::tests::a_pipe_that_is_not_typing_gives_its_keys_to_the_keymap` -- in the browser, a key on a pipe so marked reaches the keymap, and stays on the pipe once it is typed text again | none | verified |
 | `CHROME-702` | `POST` | A character typed while no text field holds the focus MUST be typed text when the pipe takes text, and a key of the keymap otherwise. | this spec section 2; `features/ambre-spec-toile-text-editing.md`, `TOILE-UI-060` | `ambre_app::platform::browser::tests::a_character_off_the_pipe_is_text_when_the_pipe_takes_text` -- the focus on a button, the state a press of a control leaves; `ambre_belt::toile::tests::the_letters_behind_a_new_text_of_a_board_all_land` -- the letters behind a command of the palette | none | verified |
 | `CHROME-730` | `POST` | An arrow pressed with Alt, and a function key, MUST reach the keymap while the pipe holds the focus. | this spec section 2; `PROSE-UI-728`; `features/ambre-spec-prose-block-moves.md`, `PROSE-UI-700` | `ambre_app::platform::browser::tests::an_arrow_held_with_alt_on_the_pipe_is_a_chord` | none | verified |
+| `CHROME-734` | `FRAME` | F11 and F12 MUST stay with the browser, and F5 and Shift+F5 as well except on a board, which presents. | this spec section 2; `CHROME-730`; `TOILE-UI-436` | `ambre_app::platform::browser::tests::the_function_keys_of_the_browser_stay_with_it` -- wasm tier | none | verified |
 
 ### 1.3 Compose with an input method
 
@@ -66,7 +67,7 @@ The browser maps every clipboard chord, the legacy set included, onto three even
   is the first hop of that path, and the figure is measured nowhere.
 * **Boundary.** the operating system clipboard, and nothing else. What the copy and the paste may
   carry is `UI-THREAD-006`; the pipe opens no socket, holds no key and writes no store.
-* **Verification.** 18 `verified`. The wasm tier wires the six listeners onto a real pipe and raises
+* **Verification.** 19 `verified`. The wasm tier wires the six listeners onto a real pipe and raises
   the events an input method and the keyboard send. It reads the shipped styles back as computed.
   Each view is held on host for the keys it leaves to the text path, and for the caret its paint
   hands the pipe.

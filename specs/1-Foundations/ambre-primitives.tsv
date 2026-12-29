@@ -7521,7 +7521,8 @@ ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::chosen_text() | ret | String	free-text	the selected text
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::word_at() | ret | Range<usize>	local	indexes into the letters of the paragraph
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph::words() | ret | impl Iterator<Item=Range<usize>>	local	indexes into the letters of the paragraph
-ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | ProseState::rewrite_letters(text) | param | &str	free-text	the document text written over a run
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | ProseState::rewrite_marked(text) | param | &str	free-text	the document text written over a run
+ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | rewrite_plain(text) | param | &str	free-text	the document text written over a run
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.letters | field | Range<usize>	local	indexes into the letters of the paragraph
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.text | field | String	free-text	the document text written over a run
 ambre-draw | src/text.rs | crate::text | EMOJI_SYMBOLS | const | [u64;7]	generic	one bit per code point of two Unicode blocks, set for a symbol the emoji face draws

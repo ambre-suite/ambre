@@ -335,6 +335,46 @@ fn press_on_body(key: &str, code: &str, ctrl: bool) -> bool {
     ev.default_prevented()
 }
 
+/// `CHROME-734`: reload, full screen and the tools of the browser stay with it in
+/// every application, but F5 on a board, which presents it.
+#[wasm_bindgen_test]
+fn the_function_keys_of_the_browser_stay_with_it() {
+    type Bind = fn(&mut Keymap);
+    const RELOAD: &[(&str, bool)] = &[("F5", false), ("F5", true)];
+    let binds: [(Bind, &'static [(&'static str, bool)]); 4] = [
+        (ambre_prose::ui::commands::bind_keys, RELOAD),
+        (crate::trame_chrome::bind_keys, RELOAD),
+        (crate::toile_chrome::bind_keys, &[]),
+        (ambre_murmure::ui::commands::bind_keys, RELOAD),
+    ];
+    let pipe = leptos::prelude::document().body().expect("a body");
+    for (bind, reload) in binds {
+        for (key, shift) in [("F11", false), ("F12", false)].iter().chain(reload) {
+            Owner::new().with(|| {
+                let mut keymap = Keymap::new();
+                bind(&mut keymap);
+                let palette = RwSignal::new(ambre_chrome::Openness::Closed);
+                let _listeners = listen_chords(keymap, palette, move |id, _, event| {
+                    event.prevent_default();
+                    panic!("{key} runs {id:?}");
+                })
+                .expect("the listeners");
+                let init = web_sys::KeyboardEventInit::new();
+                init.set_key(key);
+                init.set_code(key);
+                init.set_shift_key(*shift);
+                init.set_bubbles(true);
+                init.set_cancelable(true);
+                let ev =
+                    web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+                        .expect("a key event");
+                pipe.dispatch_event(&ev).expect("dispatched");
+                assert!(!ev.default_prevented(), "{key}");
+            });
+        }
+    }
+}
+
 /// Press `Ctrl+Alt` and a key on the body, with Prose's keymap listening.
 /// Answers the commands that ran, and whether the browser lost the key.
 fn press_with_ctrl_alt(

@@ -3,15 +3,17 @@
 
 use std::ops::Range;
 
+use ambre_core::Id;
+use ambre_core::id::Suggestion;
 use ambre_core::index::{Delta, Len, Pos, Span};
-use loro::TreeID;
+use loro::{LoroText, TreeID};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::logic::document;
 use crate::logic::document::letter_case::{self, CaseRules};
 use crate::logic::document::mark::MarkRoot;
 use crate::logic::outcome::{ProseOutcome, tree_id};
-use crate::message::{BlockId, CaseStep, DocChar, LetterCase, MarkKey};
+use crate::message::{BlockId, CaseStep, DocChar, LetterCase, MarkKey, SuggestionKind};
 
 use super::ProseState;
 
@@ -35,12 +37,24 @@ enum Written {
     ByTheDocument,
 }
 
+/// What a write over a run of marks owes to the run.
+#[derive(Clone, Debug)]
+enum RunKind {
+    /// No suggestion, link or thread: the letters written take every mark.
+    Plain,
+    /// The suggestions of the run. A link or a thread may be on it too.
+    Marked(Vec<(SuggestionKind, Id<Suggestion>)>),
+}
+
 /// A paragraph the command reads whole, since a word may start before the
 /// selection.
 struct Paragraph {
     block: TreeID,
     letters: Vec<Letter>,
     text: String,
+    /// Each run, read once: a read per write makes the cost of a long
+    /// paragraph the square of its length.
+    runs: Vec<RunKind>,
     /// The letters the command may write, by index.
     chosen: Range<usize>,
 }
@@ -269,6 +283,7 @@ impl ProseState {
         caret: Option<Pos<DocChar>>,
     ) -> Option<Paragraph> {
         let mut letters = Vec::new();
+        let mut runs = Vec::new();
         let mut at = 0;
         for (run, delta) in self.body_of(&block)?.to_delta().into_iter().enumerate() {
             let loro::TextDelta::Insert { insert, attributes } = delta else {
@@ -281,6 +296,17 @@ impl ProseState {
                         .is_some_and(|root| wanted.contains(&root))
                 })
             };
+            let keys = attributes.iter().flat_map(|marks| marks.keys());
+            let proposed: Vec<_> = keys
+                .filter_map(|key| document::suggest::of_key(key))
+                .collect();
+            let tied = holds(&[MarkRoot::Link, MarkRoot::Comment]);
+            // One entry per run, a run left out below included.
+            runs.push(if proposed.is_empty() && !tied {
+                RunKind::Plain
+            } else {
+                RunKind::Marked(proposed)
+            });
             let start = at;
             at += insert.chars().count();
             if holds(&[MarkRoot::Deletion]) {
@@ -304,6 +330,7 @@ impl ProseState {
             block,
             text: letters.iter().map(|letter| letter.c).collect(),
             letters,
+            runs,
             chosen,
         };
         if let Some(caret) = caret {
@@ -347,7 +374,12 @@ impl ProseState {
             if suggesting {
                 self.propose_replace(&block, range, &rewrite.text)?;
             } else {
-                self.rewrite_letters(&block, range, &rewrite.text)?;
+                match paragraph.runs.get(from.run) {
+                    Some(RunKind::Marked(proposed)) => {
+                        self.rewrite_marked(&block, range, &rewrite.text, proposed)?;
+                    }
+                    Some(RunKind::Plain) | None => rewrite_plain(&body, range, &rewrite.text)?,
+                }
             }
             let after = body.len_unicode();
             let by = Delta::<DocChar>::from_len(Len::of(after.abs_diff(before)));
@@ -368,26 +400,43 @@ impl ProseState {
 
     /// Write `text` over `range`, with every mark of the letters it replaces:
     /// text that is a suggestion stays one (`PROSE-FEAT-531`).
-    fn rewrite_letters(
+    fn rewrite_marked(
         &mut self,
         block: &TreeID,
         range: Span<DocChar>,
         text: &str,
+        proposed: &[(SuggestionKind, Id<Suggestion>)],
     ) -> Result<(), ProseOutcome> {
-        let proposed = document::suggest::runs(&self.doc, block, range.start, range.end);
         self.replace_range(block, range, text)?;
         let Some(body) = self.body_of(block) else {
             return Err(Self::err_no_block(block));
         };
         let length = ambre_core::char_len(text).as_axis::<DocChar>();
         let written = Span::<DocChar>::from_len(range.start, length);
-        for (kind, id) in proposed.into_iter().flat_map(|run| run.marks) {
-            let key = document::suggest::mark_key(kind, &id);
+        for (kind, id) in proposed {
+            let key = document::suggest::mark_key(*kind, id);
             body.mark(written.to_usize_range(), key.as_str(), id.to_hyphenated())
                 .map_err(Self::err_write)?;
         }
         Ok(())
     }
+}
+
+/// Write `text` over `range`, a part of one run that holds no suggestion, no
+/// link and no thread. It goes in after the first letter, so it takes the
+/// marks of that letter.
+fn rewrite_plain(body: &LoroText, range: Span<DocChar>, text: &str) -> Result<(), ProseOutcome> {
+    let (start, end) = (range.start.to_usize(), range.end.to_usize());
+    let at = start + 1;
+    let write = || {
+        body.insert(at, text)?;
+        // The end first, so the start of the range does not move.
+        if end > at {
+            body.delete(at + text.chars().count(), end - at)?;
+        }
+        body.delete(start, 1)
+    };
+    write().map_err(ProseState::err_write)
 }
 
 /// The unit tests of the `letter_cases` module.
