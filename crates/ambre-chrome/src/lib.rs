@@ -113,8 +113,8 @@ pub use actions::{
 };
 pub use ambre_commands::CallVerb;
 pub use app_shell::{
-    AppShell, CanvasCell, CanvasOverlay, ContextRegion, FormulaBar, Header, Panel, RowShown,
-    ShellRegion, ShellRows, Sidebar, StatusBar, Tabs, Toolbar,
+    AppShell, CanvasCell, CanvasOverlay, ContentBar, ContextRegion, FormulaBar, Header, Panel,
+    RowShown, ShellRegion, ShellRows, Sidebar, StatusBar, Tabs, Toolbar,
 };
 pub use avatar::{
     Avatar, AvatarBook, HeldPicture, NotAPictureSource, PictureSource, avatar_face, avatar_initials,

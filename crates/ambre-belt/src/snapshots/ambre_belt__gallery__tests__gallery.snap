@@ -128,7 +128,7 @@ frame ambre-icon-button#3 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border
 frame ambre-icon-button#3 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92) | outline 2px solid rgb(180, 83, 11) +2px
 frame ambre-icon-button#3 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92)
 frame ambre-ctx-section-head#4 hover | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(31, 27, 22)
-frame ambre-ctx-section-head#4 focus-visible | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(154, 145, 132) | outline 2px solid rgb(180, 83, 11) +2px
+frame ambre-ctx-section-head#4 focus-visible | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(154, 145, 132) | outline 2px solid rgb(180, 83, 11) +-2px
 frame ambre-ctx-section-head#4 active | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(154, 145, 132)
 frame ambre-icon-button#5 hover | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(31, 27, 22)
 frame ambre-icon-button#5 focus-visible | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(111, 103, 92) | outline 2px solid rgb(180, 83, 11) +2px
@@ -262,7 +262,7 @@ frame ambre-icon-button#3 hover | w 28px | h 28px | pad 0px 0px 0px 0px | border
 frame ambre-icon-button#3 focus-visible | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137) | outline 2px solid rgb(236, 138, 60) +2px
 frame ambre-icon-button#3 active | w 28px | h 28px | pad 0px 0px 0px 0px | border 1px solid rgba(0, 0, 0, 0) | radius 8px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137)
 frame ambre-ctx-section-head#4 hover | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(238, 232, 223)
-frame ambre-ctx-section-head#4 focus-visible | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(123, 114, 102) | outline 2px solid rgb(236, 138, 60) +2px
+frame ambre-ctx-section-head#4 focus-visible | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(123, 114, 102) | outline 2px solid rgb(236, 138, 60) +-2px
 frame ambre-ctx-section-head#4 active | pad 12px 14px 10px 14px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 11px/600 | fg rgb(123, 114, 102)
 frame ambre-icon-button#5 hover | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(238, 232, 223)
 frame ambre-icon-button#5 focus-visible | w 24px | h 26px | pad 0px 0px 0px 0px | border none | radius 0px | bg rgba(0, 0, 0, 0) | font 13px/400 | fg rgb(165, 154, 137) | outline 2px solid rgb(236, 138, 60) +2px

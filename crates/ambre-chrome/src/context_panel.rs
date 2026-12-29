@@ -354,8 +354,8 @@ thread_local! {
 }
 
 /// Open the context panel and unfold section `key`, then bring it into
-/// view. A palette command that names a folded section, such as Show the
-/// format source of Prose, calls it.
+/// view and give it the keyboard focus. A command that opens a section, such
+/// as Conditional formatting... of Trame, calls it.
 pub fn show_section(key: StaticKey<PanelSections>) {
     // Each panel of the page reads the ask while the event runs, so the
     // ask ends with it.
@@ -364,7 +364,8 @@ pub fn show_section(key: StaticKey<PanelSections>) {
     ASKED_SECTION.with(|asked| asked.set(None));
 }
 
-/// Bring section `key` into view once the panel has drawn it.
+/// Bring section `key` into view once the panel has drawn it. Its head takes
+/// the focus, unless the section holds it already.
 fn reveal(panel: NodeRef<leptos::html::Aside>, key: StaticKey<PanelSections>) {
     request_animation_frame(move || {
         let Some(aside) = panel.get_untracked() else {
@@ -372,6 +373,14 @@ fn reveal(panel: NodeRef<leptos::html::Aside>, key: StaticKey<PanelSections>) {
         };
         let query = format!("[data-section=\"{}\"]", key.as_str());
         if let Ok(Some(section)) = aside.query_selector(&query) {
+            let active = section.owner_document().and_then(|d| d.active_element());
+            let head = section.query_selector(".ambre-ctx-section-head");
+            if !section.contains(active.as_deref())
+                && let Ok(Some(head)) = head
+                && let Ok(head) = head.dyn_into::<web_sys::HtmlElement>()
+            {
+                let _ = head.focus();
+            }
             section.scroll_into_view();
         }
     });
@@ -424,6 +433,16 @@ pub fn ContextPanel(
     // folds on its first showing alone, so a user's unfold holds.
     let seen = StoredValue::new(HashSet::<StaticKey<PanelSections>>::new());
     let panel_ref = NodeRef::<leptos::html::Aside>::new();
+    // The first section names the kind of what is selected. Another kind
+    // starts at the top, and the same one keeps its place (`CHROME-746`).
+    let scrolled = NodeRef::<leptos::html::Div>::new();
+    let kind = Memo::new(move |_| sections.with(|all| all.first().map(|first| first.key)));
+    Effect::new(move |_| {
+        // A memo nobody reads follows nothing, so read it.
+        if let (Some(_), Some(scrolled)) = (kind.get(), scrolled.get()) {
+            scrolled.set_scroll_top(0);
+        }
+    });
     crate::cover::watch_fixed(
         panel_ref,
         ambre_client_core::cover::Surface::ContextPanel,
@@ -635,7 +654,7 @@ pub fn ContextPanel(
                     })}
                 </header>
                 {move || lead.get().map(|line| view! { <p class="ambre-ctx-lead">{line}</p> })}
-                <div class="ambre-ctx-sections">
+                <div class="ambre-ctx-sections" node_ref=scrolled>
                     <For
                         each=move || {
                             let writing = access.writing();

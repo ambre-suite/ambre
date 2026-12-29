@@ -292,9 +292,7 @@ impl StyleSheet {
     pub fn marks_of(&self, id: &StyleId) -> StyleMarks {
         let mut out = StyleMarks::new();
         for style in self.chain(id) {
-            for (key, value) in &style.marks {
-                out.entry(key.clone()).or_insert_with(|| value.clone());
-            }
+            lay_under(&mut out, &style.marks);
         }
         out
     }
@@ -376,17 +374,35 @@ pub fn styled_marks(
     paragraph: Option<&StyleId>,
     sheet: &StyleSheet,
 ) -> StyleMarks {
-    let character = character_style_of(inline);
-    let mut out = paragraph.map(|id| sheet.marks_of(id)).unwrap_or_default();
-    if let Some(id) = character.as_ref() {
-        out.extend(sheet.marks_of(id));
+    let mut out = inline.clone();
+    for id in [character_style_of(inline).as_ref(), paragraph]
+        .into_iter()
+        .flatten()
+    {
+        lay_under(&mut out, &sheet.marks_of(id));
     }
-    out.extend(
-        inline
-            .iter()
-            .map(|(key, value)| (key.clone(), value.clone())),
-    );
     out
+}
+
+/// Lay the marks of a further level under `nearer`: each key it lacks. Bold
+/// and regular name one property, the weight, so the nearer of the two hides
+/// the other (`PROSE-FEAT-544`).
+fn lay_under(nearer: &mut StyleMarks, further: &StyleMarks) {
+    let weighed = nearer.keys().any(|key| other_weight(key).is_some());
+    for (key, value) in further {
+        if !(weighed && other_weight(key).is_some()) {
+            nearer.entry(key.clone()).or_insert_with(|| value.clone());
+        }
+    }
+}
+
+/// The mark that names the other weight, when `key` names one.
+fn other_weight(key: &MarkKey) -> Option<MarkRoot> {
+    match MarkRoot::exactly(key)? {
+        MarkRoot::Bold => Some(MarkRoot::Regular),
+        MarkRoot::Regular => Some(MarkRoot::Bold),
+        _ => None,
+    }
 }
 
 /// The character style a run names: the value of its `cs` mark.
@@ -660,9 +676,12 @@ pub(crate) fn write_entry(
             write_paragraph_style(&Fields::<NodeKey>::new(entry.map().clone()), style)?;
         }
         EntryWrite::Mark(key, value) => {
-            entry
-                .ensure_mergeable_map(StyleKey::Run)?
-                .insert(key.as_str(), value.as_str())?;
+            let run = entry.ensure_mergeable_map(StyleKey::Run)?;
+            run.insert(key.as_str(), value.as_str())?;
+            if let Some(other) = other_weight(key).filter(|other| run.get(other.as_str()).is_some())
+            {
+                run.delete(other.as_str())?;
+            }
         }
         EntryWrite::Reset(properties) => {
             for property in properties {

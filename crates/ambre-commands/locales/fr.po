@@ -7346,6 +7346,10 @@ msgctxt "sign"
 msgid "Registered sign"
 msgstr "Signe marque déposée"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Regular weight"
+msgstr "Graisse normale"
+
 #: crates/ambre-prose/src/chrome/annotations.rs
 msgid "Reject"
 msgstr "Rejeter"

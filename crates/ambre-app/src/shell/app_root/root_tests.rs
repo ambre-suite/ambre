@@ -2554,7 +2554,7 @@ fn TakeNavigate(held: RouterNavigate) -> impl IntoView {
     })));
 }
 
-/// `CHROME-753`, `CHROME-754`: the page of a document this build does not read
+/// `CHROME-756`, `CHROME-754`: the page of a document this build does not read
 /// shows a card. It offers a reload while one may bring a newer build, and else
 /// says whom to ask. A document of the trash keeps the card of the trash.
 #[wasm_bindgen_test]

@@ -32,7 +32,7 @@ pub(super) struct ChromeStatus {
     /// What the relay said of the open document: in the trash, or erased.
     /// `None` while it opens and writes as usual (`CHROME-662`).
     pub(super) gone: Option<ambre_bus::TrashState>,
-    /// Why this build shows nothing of the open document (`CHROME-753`).
+    /// Why this build shows nothing of the open document (`CHROME-756`).
     pub(super) refused: Option<ambre_core::SchemaRefusal>,
 }
 

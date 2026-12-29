@@ -1058,6 +1058,8 @@ async fn a_user_filters_for_their_eyes_alone() {
     assert!(sent.iter().all(|c| !c.is_mutating()), "{sent:?}");
 
     page.press_on(".ambre-trame-view-save").await;
+    assert_eq!(page.texts(".ambre-trame-view-name"), ["View 1"]);
+    assert!(page.all(".ambre-trame-view-save").is_empty(), "saved once");
     page.press_on(".ambre-trame-view-leave").await;
     assert!(page.all(BAR).is_empty(), "the view is left");
     page.press_on("[aria-label=\"Rename the view\"]").await;
@@ -1078,4 +1080,70 @@ async fn a_user_filters_for_their_eyes_alone() {
         .await;
     assert_eq!(page.all(BAR).len(), 1, "a reader has a view");
     assert!(page.all(".ambre-trame-view-save").is_empty());
+}
+
+/// `CHROME-745`: Conditional formatting... from the palette brings its section
+/// into view, with the keyboard focus on it.
+#[wasm_bindgen_test]
+async fn a_command_that_opens_a_section_shows_it() {
+    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Desktop);
+    let mut page = Page::with(&[(0, 0, "3"), (1, 0, "4")]).await;
+    page.select_range((0, 0), (1, 0)).await;
+    page.choose_in_palette("Conditional formatting...").await;
+    page.settle_later().await;
+    let head = page.el("[data-section=\"trame.cond_formats\"] .ambre-ctx-section-head");
+    let list = page.el(".ambre-ctx-sections").get_bounding_client_rect();
+    let at = head.get_bounding_client_rect();
+    assert!(
+        at.top() >= list.top() - 1.0 && at.bottom() <= list.bottom() + 1.0,
+        "the head stands at {} in {}..{}",
+        at.top(),
+        list.top(),
+        list.bottom()
+    );
+    let focused = document().active_element();
+    assert!(
+        head.is_same_node(focused.as_deref()),
+        "the head has the focus"
+    );
+}
+
+/// `TRAME-UI-382`: on a phone, the bar of a view shows in a row of its own, in
+/// an edit and out of one. Its name, its note and its buttons stay inside.
+#[wasm_bindgen_test]
+async fn the_bar_of_a_view_fits_a_phone() {
+    let _styled = crate::shell::walk::Styled::of(crate::shell::walk::Width::Phone);
+    let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
+    let holds = |page: &Page, when: &str| {
+        let bar = page.el(".ambre-trame-view-bar").get_bounding_client_rect();
+        let grid = page.el(".ambre-content").get_bounding_client_rect();
+        let across = page.el(".ambre-shell").get_bounding_client_rect();
+        assert!(bar.height() > 0.0, "{when}: the bar shows");
+        assert_eq!(bar.width(), across.width(), "{when}: a row of its own");
+        assert_eq!(bar.bottom(), grid.top(), "{when}: over the grid");
+        for part in page.all(".ambre-trame-view-bar > *") {
+            let at = part.get_bounding_client_rect();
+            let inside = at.left() >= bar.left() && at.right() <= bar.right();
+            assert!(
+                inside,
+                "{when}: {} ends at {}",
+                part.class_name(),
+                at.right()
+            );
+        }
+    };
+    const PHONE: &str = "390px";
+    let shell = page.el(".ambre-shell");
+    shell.style().set_property("width", PHONE).unwrap();
+    page.choose_at(cell(1, 0), "Filter the column").await;
+    page.press_labelled(".ambre-filter-popover button", "Only for me")
+        .await;
+    holds(&page, "a view of one's own");
+    page.press_key("F2", NONE).await;
+    holds(&page, "in an edit");
+    page.press_on(".ambre-trame-view-save").await;
+    assert_eq!(page.all(".ambre-trame-view-anchor").len(), 1, "it is open");
+    holds(&page, "a saved view");
+    page.press_on(".ambre-trame-view-leave").await;
+    assert!(page.all(".ambre-trame-view-bar").is_empty());
 }

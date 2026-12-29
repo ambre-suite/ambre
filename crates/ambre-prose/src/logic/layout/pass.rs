@@ -680,6 +680,7 @@ fn measure_one(
             let (text, mut marks) = crate::logic::layout::measure::marked_text(
                 &document::get_block_text(document, id),
                 &defaults.styles,
+                document::sheet::style_of_block(tree, id).as_ref(),
                 &|value| Some(scope.refs.shown(document, scope.roots, *id, value)),
             );
             super::calls::number(&mut marks, &text, scope.notes.numbers_of(id));

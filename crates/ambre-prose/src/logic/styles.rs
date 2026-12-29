@@ -640,7 +640,8 @@ impl ProseState {
             None,
             Some(style.clone()),
         );
-        fold.take(&sheet.marks_of(style));
+        let defaults = document::read_defaults(&self.doc, &self.roots);
+        fold.take(&super::shown::marks_of_style(style, &sheet, &defaults));
         let marks = fold.finish();
         let mut outcome = ProseOutcome::nothing();
         outcome

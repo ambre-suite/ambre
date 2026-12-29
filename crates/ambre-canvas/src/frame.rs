@@ -32,8 +32,9 @@ pub enum Cover {
 
 /// Handle to gate the rAF loop, so the chrome can freeze the canvas behind a
 /// fullscreen `<dialog>` or the launcher. While suspended the loop keeps
-/// ticking but does no work: no dispatch, no render. The canvas holds its last
-/// frame, a `backdrop-filter: blur()` over it is free, and the GPU stays idle.
+/// ticking and draws nothing. The canvas holds its last frame, a
+/// `backdrop-filter: blur()` over it is free, and the GPU stays idle. Behind a
+/// modal the view still takes its answers ([`drive_frame`]).
 ///
 /// Two writers share it, and neither may undo the other. The route sets
 /// `away` while the launcher covers the canvas. Each open modal takes a hold
@@ -83,22 +84,51 @@ impl RafControl {
             });
     }
 
-    /// Whether the frame runs on the next tick.
-    pub fn is_running(&self) -> bool {
-        !self.away.load(Ordering::Relaxed) && self.holds.load(Ordering::Relaxed) == 0
+    /// What the next tick does.
+    pub fn state(&self) -> LoopState {
+        if self.away.load(Ordering::Relaxed) {
+            LoopState::Away
+        } else if self.holds.load(Ordering::Relaxed) > 0 {
+            LoopState::Held
+        } else {
+            LoopState::Running
+        }
     }
+}
+
+/// What the loop does of a tick, past the relay.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoopState {
+    /// The whole frame.
+    Running,
+    /// A modal covers the canvas: the view takes its answers and draws
+    /// nothing.
+    Held,
+    /// The launcher covers the canvas, and no document shows.
+    Away,
 }
 
 /// Run one tick of the loop.
 ///
 /// The `relay` (Logic to Sync, the dispatcher, the route poll) runs on every
 /// tick, paused or not. The `frame` drains the view's inbound queue and draws.
-/// Paused, it runs not at all (`CANVAS-058`): no dispatch, no render, and so
-/// no present, which leaves the last frame on screen (`CANVAS-012`).
-pub fn drive_frame(control: &RafControl, relay: impl FnOnce(), frame: impl FnOnce()) {
+/// Paused, it runs not at all (`CANVAS-058`), so nothing is presented and the
+/// last frame stays on screen (`CANVAS-012`).
+///
+/// Behind a modal, `hear` runs in its place (`CANVAS-119`). The view takes the
+/// answers of the Logic thread and publishes what the reasons of a command
+/// read. The palette is a modal, and its rows follow the document.
+pub fn drive_frame(
+    control: &RafControl,
+    relay: impl FnOnce(),
+    hear: impl FnOnce(),
+    frame: impl FnOnce(),
+) {
     relay();
-    if control.is_running() {
-        frame();
+    match control.state() {
+        LoopState::Running => frame(),
+        LoopState::Held => hear(),
+        LoopState::Away => {}
     }
 }
 

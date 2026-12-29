@@ -172,11 +172,6 @@ impl ProseState {
         };
         let defaults = document::read_defaults(&self.doc, &self.roots);
         let shown = resolve(&look, context, &defaults);
-        // A bold mark wins over a regular one, and a regular one over the
-        // weight of the block (`PROSE-IO-161`).
-        let regular = look.contains_key(MarkRoot::Regular.as_str())
-            && !look.contains_key(MarkRoot::Bold.as_str());
-        let weight = if regular { Weight::Regular } else { shown.bold };
         put(
             &mut look,
             MarkRoot::FontSize,
@@ -191,7 +186,7 @@ impl ProseState {
         }
         Look {
             marks: look,
-            weight,
+            weight: shown.bold,
         }
     }
 

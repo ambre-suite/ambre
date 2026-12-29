@@ -235,6 +235,39 @@ fn a_temporary_view_filters_without_a_write() {
     }
 }
 
+/// The temporary view saved is the one its user has open from then on, and
+/// the grid shows the same rows. A save of another criterion, and a save out
+/// of a view, open nothing (`TRAME-FEAT-112`).
+#[test]
+fn a_temporary_view_once_saved_is_the_one_open() {
+    let (mut me, mut peer) = pair();
+    let open = |state: &mut TrameState| {
+        state.handle_command(TrameCommand::OpenTemporaryView {
+            sheet_id: sheet(),
+            criterion: criterion("2").expect("a criterion"),
+        });
+    };
+    open(&mut me);
+    let other = save(&mut me, "other", criterion("3"));
+    let (_, active, temporary) = listed(&other.display).expect("the list");
+    assert_eq!((active, temporary), (None, criterion("2")));
+
+    let out = save(&mut me, "mine", None);
+    let id = saved_id(&out);
+    let (_, active, temporary) = listed(&out.display).expect("the list");
+    assert_eq!((active, temporary), (Some(id), None));
+    assert_eq!(hidden(&mut me), [true, true, false, false]);
+
+    peer.apply_remote(&other.update.expect("the first save"));
+    let events = peer.apply_remote(&out.update.expect("the second save"));
+    let (views, active, _) = listed(&events).expect("the peer's list");
+    assert_eq!((views.len(), active), (2, None), "it opens for me alone");
+
+    peer.filter_column(Pos::<Col>::new(0), above("3"));
+    let shared = save(&mut peer, "shared", None);
+    assert_eq!(listed(&shared.display).and_then(|l| l.1), None);
+}
+
 /// A member's rename reaches the panel, and a member's delete of the view
 /// this user has open shows the shared filter again (`TRAME-FEAT-099`).
 #[test]

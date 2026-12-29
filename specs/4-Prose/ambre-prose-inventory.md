@@ -29,7 +29,7 @@
 | `prose-headings` | Six levels of section title. | implemented | 15 |  |
 | `prose-images` | A picture in the document. | implemented | 121 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 153 |  |
-| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 56 |  |
+| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 57 |  |
 | `prose-letter-case` | A text typed in the wrong case is not typed again. | implemented | 9 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 40 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
@@ -48,10 +48,10 @@
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 55 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 26 |  |
-| `prose-page-rendering` | What a page looks like on the canvas. | partial | 55 |  |
+| `prose-page-rendering` | What a page looks like on the canvas. | partial | 56 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
-| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 121 |  |
+| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 122 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 50 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**38 features: 33 implemented, 4 partial, 1 design-only. 1702 contract rows, 0 loose.**
+**38 features: 33 implemented, 4 partial, 1 design-only. 1705 contract rows, 0 loose.**

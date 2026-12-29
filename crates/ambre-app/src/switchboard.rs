@@ -724,7 +724,7 @@ impl Switchboard {
                 }
             }
             // This build shows nothing of the document, so its page says so in
-            // place of the content, until it opens again (`CHROME-753`).
+            // place of the content, until it opens again (`CHROME-756`).
             UiEvent::DocumentRefused {
                 document_id,
                 refusal,

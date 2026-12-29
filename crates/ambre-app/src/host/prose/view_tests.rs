@@ -1011,3 +1011,45 @@ fn a_letter_after_a_command_of_a_control_waits_for_it() {
         "{sent:?}"
     );
 }
+
+/// `CANVAS-119`: an answer that lands behind a modal, such as the palette,
+/// reaches what the reasons of a command read, with no frame.
+#[wasm_bindgen_test]
+fn an_answer_behind_a_modal_reaches_the_reasons() {
+    use ambre_prose::message::EditMode;
+    let document = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a page");
+    let cell = document.create_element("div").expect("a cell");
+    let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<4>;
+    let (to_logic, _queue) = ambre_bus::conduit::local(slots());
+    let (to_ui, from_logic) = ambre_bus::conduit::local(slots());
+    let document_id = Id::<Document>::mint();
+    let annotations = ProseSignals::new();
+    let mut view = ProseView::new(
+        document_id,
+        Size::new(Px::new(800), Px::new(600)),
+        ProseWiring {
+            to_logic: Port::direct(to_logic),
+            from_logic: Feed::direct(from_logic),
+            text_input: TextInput::create(&document, &cell),
+            theme_ctl: ThemeControl::new(Theme::Dark),
+            figures: RwSignal::new(None),
+            zoom: RwSignal::new(ambre_core::Scale::ONE),
+            annotations,
+            busy_pub: BusyPublisher::new(),
+            notices: NoticePublisher::new(),
+        },
+    );
+    assert_eq!(annotations.place.get_untracked().mode, EditMode::Editing);
+    let sent = to_ui.try_send(UiEvent::Viewport {
+        document_id,
+        event: ambre_prose::message::ProseEvent::SuggestionsUpdated {
+            mode: EditMode::Suggesting,
+            suggestions: Vec::new(),
+        },
+    });
+    assert!(sent.is_ok());
+    view.hear();
+    assert_eq!(annotations.place.get_untracked().mode, EditMode::Suggesting);
+}
