@@ -3,6 +3,7 @@
 
 use ambre_core::Flag as _;
 use ambre_core::{PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
+use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
     Alignment, BreakKind, DropCap, LineSpacing, ListKind, MarkerText, NumberFormat, Orientation,
     ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop, VerticalPosition, WordDocument,
@@ -12,6 +13,36 @@ use ambre_docx::model::{
 use crate::read::COLON;
 use crate::write::parts::HEADINGS;
 use crate::xml::XmlWriter;
+
+/// The style of a frame at the top of its paragraph, with the text beside it.
+fn frame_style(xml: &mut XmlWriter, name: &str, beside: &Beside) {
+    let distance = length(beside.distance);
+    let (left, right, side) = match beside.side {
+        Side::Left => ("0pt", distance.as_str(), "left"),
+        Side::Right => (distance.as_str(), "0pt", "right"),
+    };
+    xml.open(
+        "style:style",
+        &[("style:name", name), ("style:family", "graphic")],
+    );
+    xml.empty(
+        "style:graphic-properties",
+        &[
+            ("fo:margin-left", left),
+            ("fo:margin-right", right),
+            ("fo:margin-top", "0pt"),
+            ("fo:margin-bottom", &distance),
+            ("style:wrap", "parallel"),
+            ("style:number-wrapped-paragraphs", "no-limit"),
+            ("style:wrap-contour", "false"),
+            ("style:vertical-pos", "top"),
+            ("style:vertical-rel", "paragraph"),
+            ("style:horizontal-pos", side),
+            ("style:horizontal-rel", "page-content"),
+        ],
+    );
+    xml.close("style:style");
+}
 
 /// The kind and the marker of one level of a list, as its first paragraph
 /// gave them.
@@ -25,6 +56,8 @@ pub(super) struct Styles {
     pub(super) paragraphs: Vec<ParagraphStyle>,
     /// Each run format, with the named text style it derives from.
     pub(super) texts: Vec<(RunFormat, Option<String>)>,
+    /// Each frame with the text beside it.
+    pub(super) frames: Vec<Beside>,
     /// Each list's levels: its kind, and its marker when it is not the
     /// plain one.
     pub(super) lists: Vec<Vec<ListLevel>>,
@@ -90,8 +123,27 @@ impl Styles {
         Some(format!("{}{}", self.text_prefix, at + 1))
     }
 
+    /// The style of a frame with the text beside it.
+    pub(super) fn frame(&mut self, beside: Beside) -> String {
+        let at = match self.frames.iter().position(|held| *held == beside) {
+            Some(at) => at,
+            None => {
+                self.frames.push(beside);
+                self.frames.len() - 1
+            }
+        };
+        self.frame_name(at)
+    }
+
+    fn frame_name(&self, at: usize) -> String {
+        format!("{}Frame{}", self.paragraph_prefix, at + 1)
+    }
+
     pub(super) fn write(&self) -> String {
         let mut xml = XmlWriter::fragment();
+        for (at, beside) in self.frames.iter().enumerate() {
+            frame_style(&mut xml, &self.frame_name(at), beside);
+        }
         for (at, style) in self.paragraphs.iter().enumerate() {
             let name = format!("{}{}", self.paragraph_prefix, at + 1);
             xml.open(

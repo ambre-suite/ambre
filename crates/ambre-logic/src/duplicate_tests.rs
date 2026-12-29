@@ -565,6 +565,31 @@ fn an_edit_during_a_copy_is_in_it_whole_or_not_at_all() {
     );
 }
 
+/// `RESID-053`: this build cannot read the source, so a copy of it would be a
+/// blank page.
+#[test]
+fn a_source_this_build_cannot_read_makes_no_copy() {
+    let mut bench = Bench::opened(&[]);
+    bench.ready(bench.source);
+    bench.state.handle_logic_event(LogicEvent::RemoteSnapshot {
+        document_id: bench.source,
+        payload: ambre_core::Payload::new(b"no engine reads this".to_vec()),
+        covered_seq: Seq::<Relay>::new(9),
+    });
+    bench.forget();
+    bench.duplicate();
+    let (id, _) = bench.asked();
+    let copy = Id::<Document>::mint();
+    bench.answer(
+        id,
+        RestEvent::DocumentCreated {
+            document_id: copy,
+            doc_type: DocType::Prose,
+        },
+    );
+    assert_eq!(bench.outcomes(), [Err(DuplicateFailure::Unreadable)]);
+}
+
 /// `DUP-007`: the converter thread goes away with the read, then
 /// with the write. The copy fails as any other step does.
 #[test]

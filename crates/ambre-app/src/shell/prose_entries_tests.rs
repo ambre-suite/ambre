@@ -729,3 +729,23 @@ async fn a_key_the_page_has_no_use_for_stays_the_browsers() {
     assert!(!page.press_key_on(&pipe, "l", PRIMARY).await);
     assert!(page.press_key_on(&pipe, "ArrowRight", NONE).await);
 }
+
+/// `PROSE-UI-740`, `PROSE-UI-741`: Ctrl with Backspace takes the word before
+/// the caret, and Ctrl with Delete the one after it. Option does the same on
+/// a Mac. One undo brings each back.
+#[wasm_bindgen_test]
+async fn ctrl_or_option_with_backspace_or_delete_takes_a_word() {
+    for held in [PRIMARY, ModifierKeys::ALT] {
+        let mut page = Page::with(&["one two three"]).await;
+        page.press_key("End", PRIMARY).await;
+        page.press_key("Backspace", held).await;
+        assert_eq!(page.text(), "one two ");
+        page.press_key("z", PRIMARY).await;
+        assert_eq!(page.text(), "one two three");
+        page.press_key("Home", NONE).await;
+        page.press_key("Delete", held).await;
+        assert_eq!(page.text(), " two three");
+        page.press_key("z", PRIMARY).await;
+        assert_eq!(page.text(), "one two three");
+    }
+}

@@ -600,3 +600,25 @@ async fn the_snap_toggle_of_the_status_bar_acts_for_this_user_alone() {
     assert_ne!(turned, None, "the toggle says its state");
     assert!(page.acts().is_empty(), "the board keeps nothing of it");
 }
+
+/// `TOILE-UI-595`: in the text of a shape, Ctrl with Backspace and with Delete
+/// each take a word, and Option does on a Mac. The shape stays on the board.
+#[wasm_bindgen_test]
+async fn ctrl_or_option_takes_a_word_in_the_text_of_a_shape() {
+    for held in [ModifierKeys::PRIMARY, ModifierKeys::ALT] {
+        let mut page = Page::open().await;
+        page.load_letters().await;
+        page.double_press(middle(0)).await;
+        page.type_in(".ambre-input", "one two three").await;
+        page.press_key("Backspace", held).await;
+        page.press_key("Home", ModifierKeys::NONE).await;
+        page.press_key("Delete", held).await;
+        page.press_key("Escape", ModifierKeys::NONE).await;
+        let first = page.elements().into_iter().next().expect("a shape");
+        let DisplayGeom::Rect(body) = first.geom else {
+            panic!("a rectangle");
+        };
+        assert_eq!(body.text(), " two ", "{held:?}");
+        assert_eq!(page.board(), "abc");
+    }
+}

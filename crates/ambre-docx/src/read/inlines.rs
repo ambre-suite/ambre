@@ -4,6 +4,7 @@
 use ambre_core::{LinkUrl, PrintLength};
 
 use crate::construct::WordConstruct;
+use crate::floating::Fit;
 use crate::model::{
     BreakKind, Image, ImageFormat, Inline, Link, LinkTarget, NoteKind, Revision, RevisionKind, Run,
     RunFormat, WordId,
@@ -216,7 +217,19 @@ impl Reader {
             if child.ns != Ns::W {
                 if child.is(Ns::Mc, "AlternateContent") {
                     // A run's alternate content is a drawing or a symbol.
-                    self.report.record(WordConstruct::Drawing, Outcome::Dropped);
+                    // LibreOffice writes a floating picture in one.
+                    let drawing = child
+                        .elements()
+                        .find_map(|choice| choice.child(Ns::W, "drawing"));
+                    match drawing {
+                        Some(drawing) => {
+                            if let Some(image) = self.drawing(package, context, drawing)? {
+                                flush(&mut text, out);
+                                out.push(Inline::Image(image));
+                            }
+                        }
+                        None => self.report.record(WordConstruct::Drawing, Outcome::Dropped),
+                    }
                 }
                 continue;
             }
@@ -388,7 +401,13 @@ impl Reader {
             self.report.record(WordConstruct::Drawing, Outcome::Dropped);
             return Ok(None);
         };
-        if frame.name() == "anchor" {
+        let floats = frame.name() == "anchor";
+        let (beside, fit) = if floats {
+            crate::read::floating::frame(frame, self.column).beside()
+        } else {
+            (None, Fit::Exact)
+        };
+        if fit == Fit::Nearest {
             self.report
                 .record(WordConstruct::FloatingPicture, Outcome::Approximated);
         }
@@ -418,7 +437,9 @@ impl Reader {
             place: frame
                 .child(Ns::Wp, "positionH")
                 .and_then(|p| p.child(Ns::Wp, "align"))
-                .and_then(|side| alignment(side.text().trim())),
+                .and_then(|side| alignment(side.text().trim()))
+                .or_else(|| beside.map(|beside| beside.side.alignment())),
+            beside,
         }))
     }
 

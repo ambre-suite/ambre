@@ -44,6 +44,7 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
         comments_started: BTreeSet::new(),
         fields: Fields::default(),
         pending_starts: Vec::new(),
+        column: None,
     };
     reader.note_macros(&mut package)?;
     let main_rels = package.relationships(&main)?;
@@ -101,6 +102,10 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
         .child(Ns::W, "body")
         .ok_or(DocxError::MissingPart("word/document.xml body"))?;
     let context = PartContext::new(&main_rels);
+    reader.column = body
+        .child(Ns::W, "sectPr")
+        .and_then(page_setup)
+        .map(|page| page.text_width());
     document.body = reader.blocks(&mut package, &context, body)?;
     if let Some(section) = body.child(Ns::W, "sectPr") {
         document.page = page_setup(section);

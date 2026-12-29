@@ -69,7 +69,7 @@ impl DataSignals {
                 o.push(section);
             }
         });
-        ambre_chrome::show_panel();
+        ambre_chrome::show_section(section);
         true
     }
 }

@@ -2,6 +2,7 @@
 
 use ambre_core::Flag as _;
 
+use crate::floating::{Beside, Side};
 use crate::model::{
     BreakKind, Image, Inline, Link, LinkTarget, NoteKind, RevisionKind, Run, RunFormat,
     VerticalPosition, WordDate,
@@ -115,16 +116,25 @@ impl Context {
         let label = format!("Picture {number}");
         xml.open("w:r", &[]);
         xml.open("w:drawing", &[]);
-        xml.open(
-            "wp:inline",
-            &[
-                ("distT", "0"),
-                ("distB", "0"),
-                ("distL", "0"),
-                ("distR", "0"),
-            ],
-        );
+        let frame = match &image.beside {
+            Some(beside) => anchor(xml, beside),
+            None => {
+                xml.open(
+                    "wp:inline",
+                    &[
+                        ("distT", "0"),
+                        ("distB", "0"),
+                        ("distL", "0"),
+                        ("distR", "0"),
+                    ],
+                );
+                "wp:inline"
+            }
+        };
         xml.empty("wp:extent", &[("cx", &cx), ("cy", &cy)]);
+        if image.beside.is_some() {
+            xml.empty("wp:wrapSquare", &[("wrapText", "bothSides")]);
+        }
         xml.empty(
             "wp:docPr",
             &[
@@ -171,10 +181,43 @@ impl Context {
         xml.close("pic:pic");
         xml.close("a:graphicData");
         xml.close("a:graphic");
-        xml.close("wp:inline");
+        xml.close(frame);
         xml.close("w:drawing");
         xml.close("w:r");
     }
+}
+
+/// Open the frame of a picture at the top of its paragraph, with the text
+/// beside it. Answers its tag.
+fn anchor(xml: &mut XmlWriter, beside: &Beside) -> &'static str {
+    let distance = emu(beside.distance);
+    let (left, right, side) = match beside.side {
+        Side::Left => ("0", distance.as_str(), "left"),
+        Side::Right => (distance.as_str(), "0", "right"),
+    };
+    xml.open(
+        "wp:anchor",
+        &[
+            ("distT", "0"),
+            ("distB", &distance),
+            ("distL", left),
+            ("distR", right),
+            ("simplePos", "0"),
+            ("relativeHeight", "1"),
+            ("behindDoc", "0"),
+            ("locked", "0"),
+            ("layoutInCell", "1"),
+            ("allowOverlap", "0"),
+        ],
+    );
+    xml.empty("wp:simplePos", &[("x", "0"), ("y", "0")]);
+    xml.open("wp:positionH", &[("relativeFrom", "column")]);
+    xml.leaf("wp:align", &[], side);
+    xml.close("wp:positionH");
+    xml.open("wp:positionV", &[("relativeFrom", "paragraph")]);
+    xml.leaf("wp:posOffset", &[], "0");
+    xml.close("wp:positionV");
+    "wp:anchor"
 }
 
 /// The date attributes of an annotation. `w:date` holds the wall time, with

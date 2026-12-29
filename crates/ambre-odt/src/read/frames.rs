@@ -2,6 +2,7 @@
 
 use ambre_core::{Bounded, PrintLength};
 use ambre_docx::WordConstruct;
+use ambre_docx::floating::Fit;
 use ambre_docx::model::{
     GridSpan, Image, ImageFormat, Inline, RowRole, Table, TableCell, TableRow, TableRules,
     VerticalMerge, WordDocument,
@@ -18,6 +19,28 @@ use crate::xml::{Element, Ns};
 
 /// A width past any page: 200 inches.
 const WIDER_THAN_A_PAGE: PrintLength<ambre_core::Pt> = PrintLength::new(14_400.0);
+
+/// The page layout `master` names.
+fn page_layout<'a>(styles: &'a Element, master: &Element) -> Option<&'a Element> {
+    let name = master.attr(Ns::Style, "page-layout-name")?;
+    styles
+        .child(Ns::Office, "automatic-styles")
+        .into_iter()
+        .chain(styles.child(Ns::Office, "styles"))
+        .flat_map(Element::elements)
+        .find(|e| e.is(Ns::Style, "page-layout") && e.attr(Ns::Style, "name") == Some(name))
+}
+
+/// The width of the text of the first master page of `styles`.
+pub(super) fn text_width(styles: &Element) -> Option<PrintLength<ambre_core::Pt>> {
+    let master = styles
+        .child(Ns::Office, "master-styles")
+        .and_then(|m| m.child(Ns::Style, "master-page"))?;
+    let page = page_layout(styles, master)?
+        .child(Ns::Style, "page-layout-properties")
+        .and_then(page_setup)?;
+    Some(page.text_width())
+}
 
 impl Reader {
     /// A frame or a shape: a picture in the text, or a construct the model
@@ -85,16 +108,22 @@ impl Reader {
             return Ok(());
         };
         let floats = element.attr(Ns::Text, "anchor-type") != Some("as-char");
-        if floats {
-            self.report
-                .record(WordConstruct::FloatingPicture, Outcome::Approximated);
-        }
-        let place = self
-            .chain(Family::Graphic, element.attr(Ns::Draw, "style-name"))
+        let chain = self.chain(Family::Graphic, element.attr(Ns::Draw, "style-name"));
+        let place = chain
             .iter()
             .filter(|_| floats)
             .find_map(|def| def.place)
             .and_then(crate::read::state::FramePlace::side);
+        let (beside, fit) = if floats {
+            let styles = chain.iter().map(|def| &def.floating);
+            crate::read::floating::frame(element, styles, place, self.column).beside()
+        } else {
+            (None, Fit::Exact)
+        };
+        if fit == Fit::Nearest {
+            self.report
+                .record(WordConstruct::FloatingPicture, Outcome::Approximated);
+        }
         let length = |name: &str| {
             element
                 .attr(Ns::Svg, name)
@@ -113,7 +142,8 @@ impl Reader {
             height: length("height"),
             format,
             bytes,
-            place,
+            place: place.or_else(|| beside.map(|beside| beside.side.alignment())),
+            beside,
         }));
         Ok(())
     }
@@ -332,14 +362,7 @@ impl Reader {
         let Some(master) = master else {
             return Ok(());
         };
-        let layout = master.attr(Ns::Style, "page-layout-name").and_then(|name| {
-            styles
-                .child(Ns::Office, "automatic-styles")
-                .into_iter()
-                .chain(styles.child(Ns::Office, "styles"))
-                .flat_map(Element::elements)
-                .find(|e| e.is(Ns::Style, "page-layout") && e.attr(Ns::Style, "name") == Some(name))
-        });
+        let layout = page_layout(styles, master);
         document.page = layout
             .and_then(|l| l.child(Ns::Style, "page-layout-properties"))
             .and_then(page_setup);

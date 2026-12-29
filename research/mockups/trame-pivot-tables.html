@@ -89,7 +89,7 @@ td.stop{background:var(--accent-soft);color:var(--accent);font-weight:600}td.src
 <div class="wrap">
   <header>
     <h1>Trame: pivot tables</h1>
-    <p class="lead">A pivot table sums a long list by category. This one works: change its panel, or an amount in Orders. This page is a proposal and states no rule: the specs are normative. The design stands in <code>research/ambre-trame-pivot-study.md</code>.</p>
+    <p class="lead">A pivot table sums a long list by category. This one works: change its panel, or an amount in Orders. The owner approved it on 2026-12-28. It states no rule: the specs are normative. The design stands in <code>research/ambre-trame-pivot-study.md</code>.</p>
   </header>
   <div class="controls" id="controls"></div>
   <div id="stage"></div>
@@ -100,7 +100,7 @@ td.stop{background:var(--accent-soft);color:var(--accent);font-weight:600}td.src
       <li>Excel asks before it writes over filled cells.</li>
       <li>Google Sheets has four lists with an Add button, and refreshes on its own.</li>
       <li>Google Sheets shows an error when a filled cell is in the way.</li></ul></section>
-    <section class="card"><h2>The proposal</h2><ul>
+    <section class="card"><h2>What Ambre does</h2><ul>
       <li>Four lists with an Add button, as in Google Sheets. They work by touch and by keyboard, with no drag.</li>
       <li>The table follows its source, for every member at once. There is no Refresh button.</li>
       <li>The document stores the settings alone. Each device works out the figures.</li>
@@ -108,7 +108,7 @@ td.stop{background:var(--accent-soft);color:var(--accent);font-weight:600}td.src
       <li>A cell you filled is never written over.</li>
       <li>A text among the numbers is named in the panel, never dropped without a word.</li></ul></section>
   </div>
-  <section class="card"><h2>Seven questions for the owner</h2><p class="lead">The first answer of each is the one proposed.</p><ol>
+  <section class="card"><h2>Eight answers of the owner, 2026-12-28</h2><p class="lead">The first answer of each is the one approved.</p><ol>
     <li><b>Place.</b> A new pivot table stands on <b>a new sheet</b>, or at a cell you choose, in the same form. Or on a new sheet alone, which is simpler and drops the tables Excel puts beside other cells?</li>
     <li><b>Refresh.</b> <b>Always on its own.</b> Or a Refresh button, as in Excel?</li>
     <li><b>A cell in the way.</b> The table <b>stops and names the cell</b>, and nothing is lost. Or it offers to write over the cell, as in Excel?</li>
@@ -116,22 +116,25 @@ td.stop{background:var(--accent-soft);color:var(--accent);font-weight:600}td.src
     <li><b>Figures.</b> Sum, count, average, smallest, largest, and the share of the total. <b>Those six.</b> Lines that fold, computed fields and slicers wait for V1. Or lines that fold now?</li>
     <li><b>Typing on a figure.</b> <b>Refused, with a word that names the source.</b> The list of the rows behind a figure waits for V1. Or that list now?</li>
     <li><b>Excel files.</b> A pivot table that uses something Ambre lacks lands as <b>plain figures</b>, and the report says so. Or it lands as a pivot table without that part, whose figures may then differ from the file?</li>
+    <li><b>A row typed under the source.</b> A source taken from the filled cells <b>counts it at once</b>, with no gesture. A range typed by hand stays as typed.</li>
   </ol></section>
 </div>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const F=["Date","Region","Product","Seller","Units","Amount"],BASE=[["2026-01-12","North","Paint","Lea",12,1440],["2026-01-20","South","Wood","Noe",4,480],["2026-02-03","North","Lamps","Lea",7,630],["2026-02-17","South","Paint","Ines",9,1080],["2026-03-05","East","Wood","Noe",15,1800],["2026-03-21","North","Paint","Tom",5,600],["2026-04-02","South","Lamps","Ines",11,990],["2026-04-19","East","Paint","Lea",3,360],["2026-05-08","North","Wood","Tom",8,960],["2026-05-23","South","Paint","Noe",6,720],["2026-06-11","East","Lamps","Ines",10,900],["2026-06-27","North","Lamps","Lea",2,180]];
-const FNS=["Sum","Count","Average","Smallest","Largest"],PART=["Month","Quarter","Year","Each date"],MON=["January","February","March","April","May","June"];
+const FNS=["Sum","Count","Average","Smallest","Largest"],PART=["Month","Quarter","Year","Each date"],MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const S={scene:"build",theme:"",tab:1};let rows,P,id=1;
-const CTL=[["Scene","scene",[["start","Start"],["build","Build"],["way","A cell in the way"],["text","A text among numbers"],["empty","Empty"]]],["Theme","theme",[["","Device"],["light","Light"],["dark","Dark"]]]];
+const CTL=[["Scene","scene",[["start","Start"],["build","Build"],["way","A cell in the way"],["text","A text among numbers"],["grow","A row typed under"],["empty","Empty"]]],["Theme","theme",[["","Device"],["light","Light"],["dark","Dark"]]]];
 const field=(f,x)=>({id:id++,f,part:"Month",desc:false,...x}),val=(f,fn,share)=>({id:id++,f,fn,share:!!share});
 function scene(){rows=structuredClone(BASE);S.tab=1;P={rows:[field(1),field(2)],cols:[],vals:[val(5,"Sum")],off:{},filters:[],totals:true,made:true,block:null};
  if(S.scene==="start"){P.made=false;S.tab=0;P.place="new";}if(S.scene==="empty"){P.rows=[];P.vals=[];}
  if(S.scene==="way"){P.rows=[field(1)];P.cols=[field(0,{part:"Quarter"})];P.block=[3,2,"Call Tom"];}
+ if(S.scene==="grow"){rows.push(["2026-07-02","North","Paint","Ines",20,2400]);S.tab=0;}
  if(S.scene==="text")rows[4][5]="1 800 euros";}
-const label=(r,x)=>{const v=r[x.f];if(x.f)return String(v);const m=+v.slice(5,7);return x.part==="Month"?MON[m-1]:x.part==="Quarter"?"Q"+Math.ceil(m/3):x.part==="Year"?v.slice(0,4):v;};
-const rank=(r,x)=>x.f?String(r[x.f]):x.part==="Each date"?r[0]:x.part==="Month"?r[0].slice(0,7):x.part==="Year"?r[0].slice(0,4):r[0].slice(0,4)+Math.ceil(+r[0].slice(5,7)/3);
+const source=()=>`Orders!A1:F${rows.length+1}`;
+const label=(r,x)=>{const v=r[x.f];if(v==="")return "(empty)";if(x.f)return String(v);const m=+v.slice(5,7);return x.part==="Month"?MON[m-1]:x.part==="Quarter"?"Q"+Math.ceil(m/3):x.part==="Year"?v.slice(0,4):v;};
+const rank=(r,x)=>r[x.f]===""?"~":x.f?String(r[x.f]):x.part==="Each date"?r[0]:x.part==="Month"?r[0].slice(0,7):x.part==="Year"?r[0].slice(0,4):r[0].slice(0,4)+Math.ceil(+r[0].slice(5,7)/3);
 const kept=()=>rows.filter(r=>P.filters.every(f=>!(P.off[f]??[]).includes(String(r[f]))));
 function keys(list,x){const m=new Map();for(const r of list)m.set(label(r,x),rank(r,x));return [...m].sort((a,b)=>(a[1]<b[1]?-1:a[1]>b[1]?1:0)*(x.desc?-1:1)).map(k=>k[0]);}
 function agg(list,v){const n=list.map(r=>r[v.f]).filter(x=>v.fn==="Count"?x!=="":typeof x==="number");if(!n.length)return "";const s=n.reduce((a,b)=>a+b,0);return v.fn==="Sum"?s:v.fn==="Count"?n.length:v.fn==="Average"?s/n.length:v.fn==="Smallest"?Math.min(...n):Math.max(...n);}
@@ -148,9 +151,9 @@ function table(){const all=kept(),R=P.rows,vs=P.vals,out=[];if(!R.length&&!P.col
  (function walk(l,i,pre){if(i>=R.length)return;for(const k of keys(l,R[i])){const s=l.filter(r=>label(r,R[i])===k),row=R.map((_,j)=>j===i?[k,i<R.length-1?"sub":""]:["",""]);if(i===R.length-1)out.push([...row,...cells(s)]);else{out.push([...row,...cells(s).map(c=>P.totals?[c[0],"n sub"]:["",""])]);walk(s,i+1);}}})(all,0);
  if(P.totals&&R.length||!R.length&&vs.length)out.push([...lead.map((_,j)=>[j?"":"Total","t"]),...cells(all).map(c=>[c[0],"n t"])]);
  return out;}
-function grid(){let g=[],head;if(S.tab===0){g=[F.map(x=>[x,"h"]),...rows.map((r,i)=>r.map((x,c)=>[x,(typeof x==="number"?"n ":"")+(c>3?"src":""),i+"."+c]))];}else{g=table();
+function grid(){let g=[],head;if(S.tab===0){g=[F.map(x=>[x,"h"]),...rows.map((r,i)=>r.map((x,c)=>[x,(typeof x==="number"?"n ":"")+(c>3?"src":""),i+"."+c])),F.map((_,c)=>["","src new",rows.length+"."+c])];}else{g=table();
   if(P.block&&g.length){const [r,c,t]=P.block;if(r<g.length&&c<g[0].length){g=[[["#BLOCKED!","stop first"]]];while(g.length<=r)g.push([]);g[r][c]=[t,"stop"];S.blocked=true;}else{S.blocked=false;while(g.length<=r)g.push([]);g[r][c]=[t,""];}}else S.blocked=false;}
- const w=Math.max(6,...g.map(r=>r.length)),h=Math.max(S.tab?12:13,g.length+1);const L=c=>c<26?String.fromCharCode(65+c):"A"+String.fromCharCode(39+c);
+ const w=Math.max(6,...g.map(r=>r.length)),h=Math.max(S.tab?12:14,g.length+1);const L=c=>c<26?String.fromCharCode(65+c):"A"+String.fromCharCode(39+c);
  head=`<tr><th></th>${Array.from({length:w},(_,c)=>`<th>${L(c)}</th>`).join("")}</tr>`;
  return head+Array.from({length:h},(_,r)=>`<tr><th>${r+1}</th>${Array.from({length:w},(_,c)=>{const [t,k,e]=g[r]?.[c]??["",""];return `<td class="${k??""}" ${e&&k.includes("src")?`contenteditable="plaintext-only" data-src="${e}" aria-label="${F[+e.split(".")[1]]}"`:S.tab&&t!==""&&t!==P.block?.[2]?'data-out="1"':""}>${esc(t??"")}</td>`;}).join("")}</tr>`).join("");}
 const opts=(list,cur)=>list.map((x,i)=>`<option value="${i}" ${x===cur?"selected":""}>${esc(x)}</option>`).join("");
@@ -159,10 +162,10 @@ const add=(area,list)=>`<select class="sel" data-add="${area}" aria-label="Add t
 const tools=(a,i,n,name)=>`<button data-act="up.${a}.${i}" aria-label="Move ${name} up" ${i?"":"disabled"}>\u2191</button><button data-act="down.${a}.${i}" aria-label="Move ${name} down" ${i<n-1?"":"disabled"}>\u2193</button><button data-act="del.${a}.${i}" aria-label="Remove ${name}">\u00d7</button>`;
 const lane=(a,title)=>`<div class="area"><h4>${title}</h4>${P[a].map((x,i)=>`<div class="chip"><div class="top"><b>${F[x.f]}</b>${tools(a,i,P[a].length,F[x.f])}</div>${x.f?"":`<select class="sel" data-part="${a}.${i}" aria-label="Group the dates by">${opts(PART,x.part)}</select>`}<select class="sel" data-desc="${a}.${i}" aria-label="Order of ${F[x.f]}"><option value="0">${x.f?"A to Z":"Oldest first"}</option><option value="1" ${x.desc?"selected":""}>${x.f?"Z to A":"Newest first"}</option></select></div>`).join("")}${add(a,free())}</div>`;
 function panel(){
- if(!P.made)return `<h3>New pivot table</h3><label>Source<input class="num" value="Orders!A1:F13" aria-label="Source"></label><p class="warn">Taken from the filled cells around yours. Its first row names the columns.</p><label class="ck"><input type="radio" name="place" data-place="new" ${P.place==="new"?"checked":""}>On a new sheet</label><label class="ck"><input type="radio" name="place" data-place="cell" ${P.place==="cell"?"checked":""}>At a cell</label>${P.place==="cell"?`<input class="num" value="Orders!H1" aria-label="Cell">`:""}<button class="btn p" data-act="make">Create</button>`;
- if(S.tab===0)return `<h3>Orders</h3><p class="warn">The source of the pivot table. Change a number, then open Summary: the table has followed.</p><button class="btn p" data-act="tab.1">Open Summary</button>`;
+ if(!P.made)return `<h3>New pivot table</h3><label>Source<input class="num" value="${source()}" aria-label="Source"></label><p class="warn">Taken from the filled cells around yours. Its first row names the columns. A row typed just under it counts too.</p><label class="ck"><input type="radio" name="place" data-place="new" ${P.place==="new"?"checked":""}>On a new sheet</label><label class="ck"><input type="radio" name="place" data-place="cell" ${P.place==="cell"?"checked":""}>At a cell</label>${P.place==="cell"?`<input class="num" value="Orders!H1" aria-label="Cell">`:""}<button class="btn p" data-act="make">Create</button>`;
+ if(S.tab===0)return `<h3>Orders</h3><p class="warn">The source of the pivot table. Change a number, or type a row just under the last one, then open Summary: the table has followed.</p><button class="btn p" data-act="tab.1">Open Summary</button>`;
  const bad=P.vals.flatMap(v=>v.fn==="Count"?[]:rows.map((r,i)=>typeof r[v.f]==="number"?null:"ABCDEF"[v.f]+(i+2)).filter(Boolean));
- return `<h3>Pivot table</h3><label>Source<input class="num" value="Orders!A1:F13" aria-label="Source"></label>${S.blocked?`<p class="warn" role="status"><b>C4 is in the way.</b> The table needs A1:${"ABCDEFGH"[(P.cols.length?keys(kept(),P.cols[0]).length+(P.totals?1:0):1)*P.vals.length+P.rows.length-1]}${table().length}. Move that cell, or empty it, and the table comes back.</p><button class="btn" data-act="clear">Empty C4</button>`:""}${bad.length?`<p class="warn" role="status"><b>Orders!${bad[0]} is a text.</b> It is left out of the figures${bad.length>1?`, with ${bad.length-1} more`:""}.</p>`:""}
+ return `<h3>Pivot table</h3><label>Source<input class="num" value="${source()}" aria-label="Source"></label>${S.blocked?`<p class="warn" role="status"><b>C4 is in the way.</b> The table needs A1:${"ABCDEFGH"[(P.cols.length?keys(kept(),P.cols[0]).length+(P.totals?1:0):1)*P.vals.length+P.rows.length-1]}${table().length}. Move that cell, or empty it, and the table comes back.</p><button class="btn" data-act="clear">Empty C4</button>`:""}${bad.length?`<p class="warn" role="status"><b>Orders!${bad[0]} is a text.</b> It is left out of the figures${bad.length>1?`, with ${bad.length-1} more`:""}.</p>`:""}
  ${!P.rows.length&&!P.cols.length&&!P.vals.length?`<p class="warn">Start with a column under Rows, then one under Values.</p>`:""}
  ${lane("rows","Rows")}${lane("cols","Columns")}<div class="area"><h4>Values</h4>${P.vals.map((v,i)=>`<div class="chip"><div class="top"><b>${F[v.f]}</b>${tools("vals",i,P.vals.length,F[v.f])}</div><select class="sel" data-fn="${i}" aria-label="Figure for ${F[v.f]}">${opts(FNS,v.fn)}</select><label class="ck"><input type="checkbox" data-share="${i}" ${v.share?"checked":""}>As a share of the total</label></div>`).join("")}${add("vals",F.map((x,i)=>[x,i]))}</div>
  <div class="area"><h4>Filters</h4>${P.filters.map((f,i)=>`<div class="chip"><div class="top"><b>${F[f]}</b><button data-act="del.filters.${i}" aria-label="Remove ${F[f]}">\u00d7</button></div><div class="vals">${[...new Set(rows.map(r=>String(r[f])))].sort().map(x=>`<label class="ck"><input type="checkbox" data-keep="${f}|${esc(x)}" ${(P.off[f]??[]).includes(x)?"":"checked"}>${esc(x)}</label>`).join("")}</div></div>`).join("")}${add("filters",F.map((x,i)=>[x,i]).filter(([,i])=>!P.filters.includes(i)))}</div>
@@ -174,11 +177,11 @@ function render(){document.documentElement.dataset.theme=S.theme;
 const ACT={make(){P.made=true;P.rows=[];P.vals=[];S.tab=1;if(P.place==="cell")S.toast="In the app the table would stand at H1 of Orders.";},tab(i){S.tab=+i;},clear(){P.block=null;},drop(){P.rows=[];P.cols=[];P.vals=[];P.filters=[];S.toast="Deleted. In the app, one undo brings it back.";},
  up(a,i){const l=P[a];[l[i-1],l[i]]=[l[i],l[i-1]];},down(a,i){ACT.up(a,+i+1);},del(a,i){const [x]=P[a].splice(i,1);if(a==="filters")delete P.off[x];}};
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled){S.toast="";if(b.dataset.set){const [c,i]=b.dataset.set.split("."),[,k,o]=CTL[c];S[k]=o[i][0];if(k==="scene")scene();}else if(b.dataset.act){const [f,...a]=b.dataset.act.split(".");ACT[f](...a);}render();}
- else if(e.target.closest("[data-out]")){S.toast="This figure comes from Orders!A1:F13. Change it there.";render();}});
+ else if(e.target.closest("[data-out]")){S.toast=`This figure comes from ${source()}. Change it there.`;render();}});
 document.addEventListener("change",e=>{const d=e.target.dataset,v=e.target.value;S.toast="";if(d.add){if(v==="")return;const f=+v;d.add==="vals"?P.vals.push(val(f,f>3?"Sum":"Count")):d.add==="filters"?P.filters.push(f):P[d.add].push(field(f));}
  else if(d.part){const [a,i]=d.part.split(".");P[a][i].part=PART[v];}else if(d.desc){const [a,i]=d.desc.split(".");P[a][i].desc=v==="1";}else if(d.fn)P.vals[d.fn].fn=FNS[v];else if(d.share)P.vals[d.share].share=e.target.checked;
  else if(d.keep){const [f,x]=d.keep.split("|"),o=P.off[f]??=[];e.target.checked?o.splice(o.indexOf(x),1):o.push(x);}else if("totals" in d)P.totals=e.target.checked;else if(d.place)P.place=d.place;else return;render();});
-document.addEventListener("focusout",e=>{const d=e.target.dataset?.src;if(!d)return;const [r,c]=d.split("."),t=e.target.textContent.trim();rows[r][c]=t!==""&&!isNaN(t)?+t:t;});
+document.addEventListener("focusout",e=>{const d=e.target.dataset?.src;if(!d)return;const [r,c]=d.split("."),t=e.target.textContent.trim();if(!rows[r]){if(t==="")return;rows[r]=F.map(()=>"");setTimeout(render);}rows[r][c]=t!==""&&!isNaN(t)?+t:t;});
 document.addEventListener("keydown",e=>{if(e.target.dataset?.src&&e.key==="Enter"){e.preventDefault();e.target.blur();}});
 for(const [k,v] of new URLSearchParams(location.search))if(k in S)S[k]=v;
 scene();render();

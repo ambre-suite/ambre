@@ -61,13 +61,14 @@ impl Paginator {
         (document, roots): (&LoroDoc, &Roots),
         ids: &[TreeID],
     ) -> Vec<(TreeID, ShapedRun)> {
+        let rooms = self.with_rooms(ids);
         pass::reshape(
             &mut self.measurer,
             (document, roots, &self.refs),
             (self.page_box.content_width, &self.defaults),
             &self.toc_pages,
             &self.notes,
-            ids,
+            &rooms,
         )
     }
 
@@ -233,13 +234,13 @@ impl Paginator {
                 block.run = None;
             }
         }
-        let wanted: Vec<TreeID> = self
+        let wanted: Vec<_> = self
             .measured
             .get(shown)
             .unwrap_or_default()
             .iter()
             .filter(|block| block.run.is_none() && block.text_len.is_some())
-            .map(|block| block.block_id)
+            .map(|block| (block.block_id, block.beside))
             .collect();
         let before = self.measurer.shaped();
         let runs = pass::reshape(
@@ -287,13 +288,40 @@ impl Paginator {
         pages.start.min(last).through(last)
     }
 
+    /// Each block of `ids` with the room a picture before it left to it.
+    fn with_rooms(
+        &self,
+        ids: &[TreeID],
+    ) -> Vec<(TreeID, Option<crate::logic::layout::beside::BesideRoom>)> {
+        ids.iter()
+            .map(|id| {
+                let at = self.order.get(id).map(|at| at.to_usize());
+                let block = at.and_then(|at| self.measured.get(at));
+                (*id, block.and_then(|block| block.beside))
+            })
+            .collect()
+    }
+
     /// The blocks a page of `pages` shows, a continuation included, by their
     /// place in the flow.
     fn blocks_between(&self, pages: Span<Page>) -> Span<Flow> {
         let first = pages.start;
         let last = pages.last().unwrap_or(pages.start);
         let all = &self.layout.blocks;
-        let start = all.partition_point(|block| block.last_page() < first);
+        let mut start = all.partition_point(|block| block.last_page() < first);
+        // A slice of a flow may end the text beside a picture before the
+        // picture itself: the picture still shows.
+        let beside = all.get(..start).unwrap_or_default().iter().rev();
+        let beside = beside.take_while(|block| block.opened.is_some()).count();
+        for back in 1..=beside {
+            if all
+                .get(start - back)
+                .is_some_and(|block| block.last_page() >= first)
+            {
+                start -= back;
+                break;
+            }
+        }
         let end = all.partition_point(|block| block.page_start <= last);
         Span::<Flow>::from_usize_range(start..end.max(start))
     }

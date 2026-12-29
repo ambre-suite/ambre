@@ -8,7 +8,8 @@
 
 use super::children::{leave_child, paint_children, reconcile_children, remap_for_child};
 use super::*;
-use crate::input_gate::{InputGate, Typed};
+use crate::creating;
+use crate::input_gate::InputGate;
 use ambre_core::{CanvasCss, Px, View};
 use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
 
@@ -66,9 +67,9 @@ pub struct FrameHost {
     /// The pastes whose clipboard read is under way (`UI-THREAD-083`).
     held_pastes: super::paste::HeldPastes,
     /// What the view takes while its document opens (`CHROME-675`).
-    gate: InputGate,
+    pub(super) gate: InputGate,
     /// Where a paste that inserted nothing says why.
-    notices: ambre_canvas::NoticePublisher,
+    pub(super) notices: ambre_canvas::NoticePublisher,
     /// Where the files of a paste go.
     pasted_files: super::paste::FileSink,
     /// Clipboard reads the Paste button hands over, already decoded by the shell.
@@ -244,6 +245,7 @@ impl FrameHost {
     /// caller should `preventDefault()` on the originating DOM event.
     pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
         if let Some(consumed) = self.gate.stop(ev) {
+            creating::typed(self.gate.letters());
             return consumed;
         }
         super::paste::settle_before(self, ev);
@@ -401,36 +403,6 @@ impl FrameHost {
     /// captures although the view did not consume the press.
     pub fn drags_text(&self) -> bool {
         self.view.drags_text()
-    }
-
-    /// The document of the view opens: stop every input (`CHROME-675`). The
-    /// letters held for a document left before it opened are lost, and said so.
-    pub(super) fn close_input(&mut self, typed: Typed) {
-        self.drop_input();
-        self.gate.close(typed);
-    }
-
-    /// Let the input through once the view shows its document, first what a
-    /// new document held (`CHROME-676`). Answers whether it does. The page
-    /// of a dead thread shows its own message, so it waits for nothing.
-    pub(super) fn open_input(&mut self) -> bool {
-        if !self.view.shows_content() && fatal_message().is_none() {
-            return false;
-        }
-        self.view.start_caret();
-        for ev in self.gate.open().into_iter().flatten() {
-            let _ = self.view.handle_input(&ev);
-        }
-        true
-    }
-
-    /// The open failed, or the user left: say so if letters were typed for it (`CHROME-677`).
-    pub(super) fn drop_input(&mut self) {
-        if self.gate.give_up() {
-            self.notices.publish(ambre_chrome::commands::tr!(
-                "What you typed while the document opened was not kept."
-            ));
-        }
     }
 
     /// Switch the active document on the live view, keeping the GPU surface.

@@ -20,8 +20,8 @@ use crate::logic::document::picture::{self, ImageRecord, Want};
 use crate::logic::document::{self, AttrKey};
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{
-    AspectLock, BlockType, DecodedPicture, DisplaySize, DropPlace, ImageAlign, ImageWrap,
-    MediaFailure, MediaRequest, ProseRefusal,
+    AspectLock, BlockType, DecodedPicture, DisplaySize, DropPlace, ImageAlign, MediaFailure,
+    MediaRequest, ProseRefusal,
 };
 use crate::message::{BlockId, ProseEvent};
 
@@ -169,36 +169,6 @@ impl ProseState {
         written.map(|()| id).map_err(Self::err_write)
     }
 
-    /// Write a picture an import carries, its texts and alignment with it.
-    /// The commit is the import's own.
-    pub(super) fn write_imported_image(
-        &mut self,
-        parent_id: Option<TreeID>,
-        after_id: Option<TreeID>,
-        address: &Validated<ContentHash>,
-        (alt, caption): (&Validated<AltText>, &Validated<Caption>),
-        size: DisplaySize,
-        align: ImageAlign,
-    ) -> Result<TreeID, ProseOutcome> {
-        let id = self.write_image(parent_id, after_id, address, alt, size)?;
-        let tree = document::blocks(&self.doc);
-        let attrs = document::node_of(&tree, &id).and_then(|node| document::attrs_at(&node));
-        let written = attrs.map(|attrs| {
-            attrs
-                .insert(AttrKey::ImageCaption, LoroValue::from(caption.as_str()))
-                .and_then(|()| {
-                    attrs.insert(AttrKey::ImageAlign, LoroValue::I64(i64::from(align.byte())))
-                })
-        });
-        match written {
-            Some(Ok(())) => Ok(id),
-            Some(Err(e)) => Err(Self::err_write(e)),
-            None => Err(Self::err_write(document::WriteError::Refused(
-                document::RefusalCause::AttrMapRefused,
-            ))),
-        }
-    }
-
     /// Check a file the reader chose, decode it, and store it through the
     /// media flow. The block is written when the address comes back
     /// (`PROSE-FEAT-316`). A file this build cannot read is refused before
@@ -296,55 +266,6 @@ impl ProseState {
         )
     }
 
-    /// Store where the text runs around the picture, and nothing else. Alone
-    /// is the absent key (`PROSE-186`).
-    pub(super) fn set_image_wrap(&mut self, id: &TreeID, wrap: ImageWrap) -> ProseOutcome {
-        if self.image_record(id).is_none() {
-            return ProseOutcome::refused(ProseRefusal::NotAPicture(block_id(*id)));
-        }
-        match wrap {
-            ImageWrap::Side => self.write_attrs(
-                id,
-                &[(
-                    AttrKey::ImageWrap,
-                    ambre_core::crdt::CrdtName::as_str(document::picture::WrapWord::Side).into(),
-                )],
-            ),
-            ImageWrap::Alone => {
-                let tree = document::blocks(&self.doc);
-                let attrs = document::node_of(&tree, id).and_then(|node| document::attrs_at(&node));
-                if let Some(attrs) = attrs.filter(|attrs| attrs.contains(AttrKey::ImageWrap))
-                    && let Err(e) = attrs.delete(AttrKey::ImageWrap)
-                {
-                    return Self::err_write(e);
-                }
-                self.commit_with(Vec::new())
-            }
-        }
-    }
-
-    /// Store the distance between the picture and the text beside it, and
-    /// nothing else (`PROSE-187`).
-    pub(super) fn set_image_distance(
-        &mut self,
-        id: &TreeID,
-        distance: ambre_core::PrintLength<ambre_core::Pt>,
-    ) -> ProseOutcome {
-        if self.image_record(id).is_none() {
-            return ProseOutcome::refused(ProseRefusal::NotAPicture(block_id(*id)));
-        }
-        if !document::picture::admits_distance(distance) {
-            return ProseOutcome::refused(ProseRefusal::PictureDistance);
-        }
-        self.write_attrs(
-            id,
-            &[(
-                AttrKey::ImageDistance,
-                LoroValue::Double(f64::from(distance.get())),
-            )],
-        )
-    }
-
     /// Store a text on the field it names, on that block alone
     /// (`PROSE-FEAT-219`, `PROSE-FEAT-220`).
     fn set_image_text(&mut self, id: &TreeID, field: (AttrKey, LoroValue)) -> ProseOutcome {
@@ -382,7 +303,11 @@ impl ProseState {
     }
 
     /// Write `fields` on the attribute map of `id`, then commit.
-    fn write_attrs(&mut self, id: &TreeID, fields: &[(AttrKey, LoroValue)]) -> ProseOutcome {
+    pub(super) fn write_attrs(
+        &mut self,
+        id: &TreeID,
+        fields: &[(AttrKey, LoroValue)],
+    ) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
         let Some(attrs) = document::node_of(&tree, id).and_then(|node| document::attrs_at(&node))
         else {

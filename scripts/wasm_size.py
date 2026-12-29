@@ -52,8 +52,9 @@ ROOT = Path(__file__).resolve().parent.parent
 # the owner's ruling of 2026-12-26: a ceiling stops no story of the MVP. It
 # held 4,130,000 until the notes of a page passed it by 2,040 bytes that day,
 # then 4,200,000 until the pictures of a text left 22,338 bytes of it, then
-# 4,350,000 until the charts of a sheet left 12,837 bytes of it.
-BUDGET = 4_500_000
+# 4,350,000 until the charts of a sheet left 12,837 bytes of it, then 4,500,000
+# until the text beside a picture and the functions of a formula left 43,478.
+BUDGET = 4_620_000
 
 # The raw wasm bytes of the first download, the two raw ceilings that fail a
 # build. Main sits at least 2 % above the measure of `main`, rounded up to
@@ -93,9 +94,12 @@ BUDGET = 4_500_000
 # day, for the member who leaves a space. Main then rose to 13,600,000, when the
 # contents, the pictures and the code of a text took it to 13,245,970, with room
 # for the charts and the rules of a sheet. The charts took it to 13,938,818, so
-# it holds 14,400,000, with room for the pivot tables and the versions. A trim at the end of the MVP follows.
+# it held 14,400,000. The text beside a picture, the functions of a formula and
+# the refusal of a newer document took it to 14,387,796 on 2026-12-29. It holds
+# 14,800,000, with room for the spaces of Murmure, the sections of a text, the
+# pivot tables and the versions. A trim at the end of the MVP follows.
 CEILINGS = {
-    "Main": 14_400_000,
+    "Main": 14_800_000,
     "Sync": 1_650_000,
 }
 

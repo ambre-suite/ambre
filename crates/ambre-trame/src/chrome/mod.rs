@@ -48,6 +48,8 @@ mod data_panel;
 mod find;
 /// The formula bar: the name box, the `fx` mark and the editable input.
 mod formula_bar;
+/// The functions and the arguments shown under the formula bar.
+mod formula_help;
 /// What each command of the sheet means, for the shell (`ARCH-018`).
 mod handler;
 /// The icon asset of each icon handle a command declares.

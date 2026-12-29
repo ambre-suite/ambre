@@ -101,6 +101,7 @@ fn ir_image(
         alt: record.alt.clone(),
         caption: record.caption.clone(),
         align: form_align(record.align),
+        wrap: form_wrap(record),
         width: pt(record.size.width),
         height: pt(record.size.height),
         address: record.address.clone(),
@@ -108,6 +109,19 @@ fn ir_image(
         indent: paragraph.indent_left.unwrap_or_default(),
         // The room above the picture, which its line set (`PROSE-IO-163`).
         room: paragraph.space_before.unwrap_or_default(),
+    }
+}
+
+/// The text beside a picture, as the form carries it.
+pub(in crate::logic) fn form_wrap(
+    record: &crate::logic::document::picture::ImageRecord,
+) -> ambre_prose_form::IrImageWrap {
+    match record.wrap {
+        Some(crate::message::ImageWrap::Alone) => ambre_prose_form::IrImageWrap::Alone,
+        Some(crate::message::ImageWrap::Side) => {
+            ambre_prose_form::IrImageWrap::Beside(record.distance)
+        }
+        None => ambre_prose_form::IrImageWrap::Unknown,
     }
 }
 
@@ -269,6 +283,7 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
     if let Some(id) = character.and_then(|id| maps.sheet.live_of(&id)) {
         let flags = [
             MarkRoot::Bold,
+            MarkRoot::Regular,
             MarkRoot::Italic,
             MarkRoot::Underline,
             MarkRoot::Strike,
@@ -276,9 +291,17 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             MarkRoot::Superscript,
             MarkRoot::Subscript,
         ];
+        // A weight of the run hides that of its style (`PROSE-FEAT-544`).
+        let weight = |key: &crate::message::MarkKey| {
+            [MarkRoot::Bold, MarkRoot::Regular]
+                .iter()
+                .any(|root| key.as_str() == root.as_str())
+        };
+        let weighed = marks.iter().any(|(held, _)| weight(held));
         for (key, value) in maps.sheet.marks_of(&id) {
             let flag = flags.iter().any(|root| key.as_str() == root.as_str());
-            if flag && !marks.iter().any(|(held, _)| *held == key) {
+            let held = marks.iter().any(|(held, _)| *held == key) || (weighed && weight(&key));
+            if flag && !held {
                 marks.push((key, LoroValue::from(value.as_str())));
             }
         }

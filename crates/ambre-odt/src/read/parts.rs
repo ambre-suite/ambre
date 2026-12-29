@@ -129,6 +129,7 @@ pub fn read_parts(
     if let Some(changes) = text.child(Ns::Text, "tracked-changes") {
         reader.read_changes(changes);
     }
+    reader.column = parts.styles.and_then(crate::read::frames::text_width);
     let mut document = WordDocument {
         body: reader.blocks(text, &mut Scope::default(), pictures)?,
         ..WordDocument::default()

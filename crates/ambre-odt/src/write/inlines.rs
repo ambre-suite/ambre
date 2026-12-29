@@ -286,15 +286,19 @@ impl<'a> Writer<'a> {
         let width = length(image.width);
         let height = length(image.height);
         let mut xml = XmlWriter::fragment();
-        xml.open(
-            "draw:frame",
-            &[
-                ("draw:name", &name),
-                ("text:anchor-type", "as-char"),
-                ("svg:width", &width),
-                ("svg:height", &height),
-            ],
-        );
+        let style = image.beside.map(|beside| self.styles.frame(beside));
+        let mut attrs = vec![("draw:name", name.as_str())];
+        match &style {
+            // The text beside it is the paragraph that holds it.
+            Some(style) => {
+                attrs.push(("draw:style-name", style));
+                attrs.push(("text:anchor-type", "paragraph"));
+            }
+            None => attrs.push(("text:anchor-type", "as-char")),
+        }
+        attrs.push(("svg:width", &width));
+        attrs.push(("svg:height", &height));
+        xml.open("draw:frame", &attrs);
         xml.empty(
             "draw:image",
             &[

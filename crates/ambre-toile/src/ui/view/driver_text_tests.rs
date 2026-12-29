@@ -452,3 +452,32 @@ fn the_bar_stands_over_a_text_under_edit() {
     assert_eq!(editing(&rig), Some(eid("r")));
     assert_eq!(bar(&rig).map(|bar| bar.at), Some(before.at));
 }
+
+/// `TOILE-UI-595`: Ctrl and Option take a word with Backspace and with Delete,
+/// and Ctrl moves by word as Option does. The element stays, and at the start
+/// of an item the key leaves the list, as Backspace does.
+#[test]
+fn ctrl_with_backspace_or_delete_erases_a_word_of_the_text() {
+    for held in [ModifierKeys::PRIMARY, ModifierKeys::ALT] {
+        let mut rig = editing_rig("one two three four".into());
+        rig.key(Key::End, ModifierKeys::NONE);
+        rig.key(Key::Backspace, held);
+        rig.key(Key::ArrowLeft, held);
+        rig.key(Key::ArrowLeft, held);
+        rig.key(Key::Delete, held);
+        rig.paint();
+        assert_eq!(editing(&rig), Some(eid("r")), "the shape is still there");
+        let body = closed(&mut rig).expect("the text changed");
+        assert_eq!(body.text(), "one  three ", "{held:?}");
+    }
+    let mut rig = editing_rig(dressed());
+    rig.key(Key::End, ModifierKeys::PRIMARY);
+    for _ in 0..2 {
+        rig.key(Key::Backspace, ModifierKeys::PRIMARY);
+        rig.paint();
+    }
+    let body = closed(&mut rig).expect("the text changed");
+    assert_eq!(body.text(), "one two\n");
+    let last = body.paragraphs().last().expect("a paragraph");
+    assert!(last.2.list.is_none(), "the item left its list");
+}

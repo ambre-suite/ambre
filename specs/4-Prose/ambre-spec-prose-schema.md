@@ -215,7 +215,7 @@ function is total (`PROSE-007`).
 | Mark key | Value | `ExpandType` | Owning feature |
 |---|---|---|---|
 | `b`, `i`, `u`, `s`, `sup`, `sub`, `c` | none: the key's presence is the value | `After` | inline-styles |
-| `rg` | none: the key's presence is the value -- the regular weight over a bold style, which a `b` on the same text overrides (`PROSE-IO-161`) | `After` | import-export |
+| `rg` | none: the key's presence is the value -- the regular weight over a bold style, which a `b` on the same text overrides (`PROSE-IO-161`, `PROSE-FEAT-544`) | `After` | import-export, inline-styles |
 | `cp` | none: the key's presence is the value -- capitals drawn over the text as typed, which stays as typed (`PROSE-IO-164`) | `After` | import-export |
 | `a` | the URL | `None` | inline-styles |
 | `fg`, `bg` | `"#rrggbb"`, or `"#rrggbbaa"` when the alpha is not opaque | `After` | inline-styles |

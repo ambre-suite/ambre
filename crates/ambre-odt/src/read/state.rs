@@ -88,6 +88,8 @@ pub(super) enum DeclaredDropCap {
 pub(super) struct StyleDef {
     /// Where the frame of a graphic style stands across its area.
     pub(super) place: Option<FramePlace>,
+    /// How a graphic style lets the text run around its frame.
+    pub(super) floating: crate::read::floating::Floating,
     /// The display name, decoded and in lower case: the role a named style
     /// gives.
     pub(super) name: String,
@@ -266,6 +268,9 @@ pub(super) struct Scope {
 #[derive(Default)]
 pub(super) struct Reader {
     pub(super) report: WordReport,
+    /// The width of the text of the page, which a floating picture placed by
+    /// a distance is read against.
+    pub(super) column: Option<PrintLength<Pt>>,
     /// The line spacing of the paragraph default style, which every
     /// paragraph that sets none takes (`ambre-spec-prose-import-export.md section 3`).
     pub(super) default_line: Option<ambre_docx::model::LineSpacing>,

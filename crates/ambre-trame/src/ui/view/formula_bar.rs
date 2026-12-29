@@ -1,7 +1,8 @@
 //! The formula bar as the view sees it for one frame (`trame-cell-editing`).
 
 use super::TrameView;
-use crate::render::{FormulaAction, LiveEdit};
+use crate::render::FormulaAction;
+use crate::ui::completion::LiveEdit;
 use ambre_core::index::Span;
 use ambre_core::text_offset::Byte;
 #[cfg(target_arch = "wasm32")]
@@ -108,7 +109,9 @@ impl TrameView {
     pub(crate) fn live_edit(&self) -> LiveEdit {
         match self.editor.as_ref() {
             None => LiveEdit::Closed,
-            Some(editor) if editor.text().starts_with('=') => LiveEdit::Formula,
+            Some(editor) if editor.text().starts_with('=') => {
+                LiveEdit::Formula(self.formula_help())
+            }
             Some(_) => LiveEdit::Text,
         }
     }

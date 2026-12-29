@@ -315,3 +315,54 @@ async fn a_name_typed_in_the_development_panel_signs_in_with_no_reload() {
     )
     .await;
 }
+
+/// `CHROME-750`, `CHROME-751`: the home shows a sheet view, so a page created
+/// there loads the browser page again. The letters typed on the page that
+/// loads land at the start of the document. One typed on the page that left is
+/// lost, and the user is told.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_new_document_of_another_kind_keeps_the_letters_typed_while_it_opens() {
+    let relay = std::sync::Arc::new(crate::relay::Relay::start().await);
+    let page = Page::home(relay).await;
+    page.sign_in(&format!("belt-{}", uuid::Uuid::new_v4()))
+        .await;
+    until(&page, "the home", "!!document.querySelector('.ambre-home')").await;
+    page.browser
+        .script(
+            "window.addEventListener('pagehide', () => { \
+               const pipe = document.querySelector('.ambre-input'); \
+               pipe.value = 'Z'; \
+               pipe.dispatchEvent(new InputEvent('input', \
+                 { data: 'Z', inputType: 'insertText', bubbles: true })); \
+             }); \
+             window.beltOldPage = true;",
+            json!([]),
+        )
+        .await;
+    page.relay().pause();
+    until(
+        &page,
+        "the creation control",
+        "(() => { const o = [...document.querySelectorAll('.ambre-home-create-btn, .ambre-home-kind')] \
+           .find(e => e.dataset.kind === 'prose'); o?.click(); return !!o; })()",
+    )
+    .await;
+    until(
+        &page,
+        "the new page, still opening, with the focus in its text field",
+        "!window.beltOldPage && location.pathname.startsWith('/prose/') \
+           && !!document.querySelector('.ambre-doc-loading') \
+           && document.activeElement?.className === 'ambre-input'",
+    )
+    .await;
+    page.type_keys("Hello").await;
+    assert!(loading(&page).await, "the open is held");
+    page.relay().resume();
+    page.wait_canvas().await;
+    page.wait_toast("was not kept").await;
+    holds(&page, "the letters", "prose", "Hello").await;
+}

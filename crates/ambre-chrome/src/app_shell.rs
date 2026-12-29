@@ -36,6 +36,14 @@ pub struct FormulaBar {
     children: ChildrenFn,
 }
 
+/// Content bar: a row over the content while there is something to say about
+/// what it shows, such as the open filter view of Trame. An empty one takes no
+/// height.
+#[slot]
+pub struct ContentBar {
+    children: ChildrenFn,
+}
+
 /// Tab strip: a thin band just below the content, above the status bar
 /// (app-provided content -- for example Trame's sheet tabs). Optional: apps with no
 /// tabbed content (Prose) omit it and the row collapses.
@@ -173,6 +181,7 @@ pub fn AppShell(
     header: Header,
     toolbar: Toolbar,
     #[prop(optional)] formula_bar: Option<FormulaBar>,
+    #[prop(optional)] content_bar: Option<ContentBar>,
     #[prop(optional)] tabs: Option<Tabs>,
     #[prop(optional)] status_bar: Option<StatusBar>,
     #[prop(optional)] sidebar: Option<Sidebar>,
@@ -214,6 +223,7 @@ pub fn AppShell(
             {formula_bar
                 .filter(|_| shown(rows.formula_bar))
                 .map(|fb| view! { <div class="ambre-formulabar">{(fb.children)()}</div> })}
+            {content_bar.map(|bar| view! { <div class="ambre-contentbar">{(bar.children)()}</div> })}
             <div class="ambre-body" data-focus=move || focus.get().as_str()>
                 {sidebar.map(|sidebar| {
                     view! {

@@ -157,6 +157,7 @@ fn shape(
         indent_first: Px::<Doc>::ZERO,
         drop_cap: None,
         beside_cap: None,
+        beside: None,
         ..style.clone()
     };
     let marks = [MarkedSpan {

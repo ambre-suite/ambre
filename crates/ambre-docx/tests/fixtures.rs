@@ -1447,19 +1447,41 @@ fn a_line_prose_cannot_draw_lands_as_a_solid_line_of_its_width() {
 }
 
 /// `PROSE-IO-190`: a floating picture reads with the side its frame names,
-/// and the report still names the picture, which lost its wrap. One placed by
-/// a distance names no side.
+/// and with its text beside it (`PROSE-IO-201`). The report names the picture
+/// that lands elsewhere than its frame: one in the middle, and one placed by a
+/// distance.
 #[test]
 fn a_floating_picture_reads_with_the_side_its_frame_names() {
+    use ambre_docx::floating::{Beside, Side};
     use ambre_docx::model::Alignment;
-    for (position, side) in [
-        ("<wp:align>right</wp:align>", Some(Alignment::End)),
-        ("<wp:align>center</wp:align>", Some(Alignment::Center)),
-        ("<wp:align>left</wp:align>", Some(Alignment::Start)),
-        ("<wp:posOffset>914400</wp:posOffset>", None),
+    for (position, side, beside, lost) in [
+        (
+            "<wp:align>right</wp:align>",
+            Some(Alignment::End),
+            Some((Side::Right, 9.0)),
+            0,
+        ),
+        (
+            "<wp:align>center</wp:align>",
+            Some(Alignment::Center),
+            None,
+            1,
+        ),
+        (
+            "<wp:align>left</wp:align>",
+            Some(Alignment::Start),
+            Some((Side::Left, 12.0)),
+            0,
+        ),
+        (
+            "<wp:posOffset>914400</wp:posOffset>",
+            Some(Alignment::Start),
+            Some((Side::Left, 12.0)),
+            1,
+        ),
     ] {
         let body = format!(
-            "<w:p><w:r><w:drawing><wp:anchor>\
+            "<w:p><w:r><w:drawing><wp:anchor distL=\"114300\" distR=\"152400\">\
              <wp:positionH relativeFrom=\"column\">{position}</wp:positionH>\
              <wp:extent cx=\"12700\" cy=\"12700\"/><wp:wrapSquare wrapText=\"bothSides\"/>\
              <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed=\"rId1\"/>\
@@ -1480,6 +1502,11 @@ fn a_floating_picture_reads_with_the_side_its_frame_names() {
             panic!("one picture, got {:?}", paragraphs[0].inlines);
         };
         assert_eq!(image.place, side, "{position}");
+        let beside = beside.map(|(side, distance)| Beside {
+            side,
+            distance: ambre_core::PrintLength::new(distance),
+        });
+        assert_eq!(image.beside, beside, "{position}");
         assert_eq!(
             decoded
                 .report
@@ -1488,7 +1515,53 @@ fn a_floating_picture_reads_with_the_side_its_frame_names() {
                     ambre_docx::Outcome::Approximated
                 )
                 .get(),
-            1
+            lost,
+            "{position}"
         );
     }
+}
+
+/// `PROSE-IO-206`: a picture in an alternate content, as `LibreOffice` writes
+/// a floating one, is read once and is not named.
+#[test]
+fn a_picture_in_an_alternate_content_is_read() {
+    let body = "<w:p><w:r><mc:AlternateContent \
+         xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">\
+         <mc:Choice Requires=\"wps\"><w:drawing><wp:anchor distL=\"107950\" distR=\"0\">\
+         <wp:positionH relativeFrom=\"margin\"><wp:align>right</wp:align></wp:positionH>\
+         <wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>635</wp:posOffset></wp:positionV>\
+         <wp:extent cx=\"12700\" cy=\"12700\"/><wp:wrapSquare wrapText=\"bothSides\"/>\
+         <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed=\"rId1\"/>\
+         </pic:blipFill></pic:pic></a:graphicData></a:graphic>\
+         </wp:anchor></w:drawing></mc:Choice>\
+         <mc:Fallback><w:pict/></mc:Fallback></mc:AlternateContent></w:r></w:p>";
+    let bytes = package_with(body, |writer| {
+        writer.relate(
+            &part("word/document.xml"),
+            rel::IMAGE,
+            RelTarget::Part(part("word/media/a.png")),
+        );
+        writer.part(part("word/media/a.png"), None, Payload::new(vec![0]));
+    });
+    let decoded = read(&bytes).expect("reads");
+    let paragraphs = paragraphs(&decoded.document.body);
+    let [Inline::Image(image)] = paragraphs[0].inlines.as_slice() else {
+        panic!("one picture, got {:?}", paragraphs[0].inlines);
+    };
+    assert_eq!(
+        image.beside,
+        Some(ambre_docx::floating::Beside {
+            side: ambre_docx::floating::Side::Right,
+            distance: ambre_core::PrintLength::new(8.5),
+        })
+    );
+    assert!(
+        decoded
+            .report
+            .entries()
+            .iter()
+            .all(|entry| entry.outcome == ambre_docx::Outcome::Carried),
+        "{:?}",
+        decoded.report
+    );
 }
