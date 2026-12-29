@@ -76,6 +76,9 @@ ambre_core::crdt_names! {
         /// The body of a sticky or a text element, a text container
         /// (`TOILE-030`).
         Body = "text",
+        /// The list of a body with no letter, which no mark can hold
+        /// (`TOILE-390`).
+        List = "list",
         /// The shape kind tag of a shape.
         Shape = "shape",
         /// The SVG path data of a vector node.

@@ -460,6 +460,53 @@ fn an_empty_last_paragraph_keeps_no_look() {
     assert_eq!(looks, [Some(TextAlign::Center), None]);
 }
 
+/// `TOILE-390`: the list picked on a shape with no letter stays, for a peer
+/// and for a copy too. The letters typed next are its item, and a second press
+/// takes the list off.
+#[test]
+fn a_text_with_no_letter_keeps_its_list() {
+    let list = |st: &ToileState, id: &Id<Element>| {
+        let body = body(st, id);
+        let kinds = body
+            .paragraphs()
+            .map(|(_, _, look)| look.list.map(|item| item.kind));
+        kinds.collect::<Vec<_>>()
+    };
+    let item = ListKind::Bullet;
+    let kind = ElementKind::Shape(ShapeKind::Rect);
+    for kind in [kind, ElementKind::Sticky, ElementKind::Text] {
+        let mut st = ToileState::new();
+        let id = create(&mut st, kind, "");
+        let press = |st: &mut ToileState| {
+            st.handle_command(ToileCommand::SwitchText {
+                ids: vec![id.clone()],
+                edit: TextEdit::List(Some(ListKind::Bullet)),
+            });
+        };
+        press(&mut st);
+        assert_eq!(list(&st, &id), [Some(item)], "{kind:?}");
+        assert_eq!(list(&peer_of(&st), &id), [Some(item)]);
+        let copy = made(&st.handle_command(ToileCommand::DuplicateElements {
+            ids: vec![id.clone()],
+            delta: Vec2::new(10.0, 10.0),
+        }));
+        assert_eq!(list(&st, &copy), [Some(item)], "a copy");
+        press(&mut st);
+        assert_eq!(list(&st, &id), [None], "a second press");
+        st.handle_command(ToileCommand::Undo);
+        assert_eq!(list(&st, &id), [Some(item)]);
+        edit(&mut st, &id, |body| {
+            body.splice(span(0, 0), "one", RunLook::default());
+        });
+        assert_eq!(list(&st, &id), [Some(item)], "the letters are the item");
+        press(&mut st);
+        edit(&mut st, &id, |body| {
+            body.splice(span(0, 3), "", RunLook::default());
+        });
+        assert_eq!(list(&st, &id), [None], "no list comes back");
+    }
+}
+
 /// A text whose bold letters all went reads plain. What is typed there next
 /// is plain too, and both peers read it so (`TOILE-327`).
 #[test]

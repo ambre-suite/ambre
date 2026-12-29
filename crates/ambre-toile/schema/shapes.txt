@@ -547,6 +547,7 @@ elements/*/layout_padding: binary
 elements/*/layout_sizing: i64
 elements/*/legend: string
 elements/*/link: binary
+elements/*/list: i64
 elements/*/locked: bool
 elements/*/main_format: string
 elements/*/main_grid: string

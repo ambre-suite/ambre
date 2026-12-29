@@ -516,6 +516,13 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
                 }
             })
         }
+        (ElementKey::List, geom) => {
+            let item = geom.body()?.empty_list()?;
+            Some(format!(
+                "an empty item {:?} at level {}",
+                item.kind, item.level
+            ))
+        }
         (ElementKey::Body, geom) if geom.body().is_some() => {
             Some(format!("shows {:?}", geom.body().map_or("", Body::text)))
         }

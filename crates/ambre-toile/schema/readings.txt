@@ -550,10 +550,10 @@ elements/*/gap = 80 => Gap(BarGap(80))
 elements/*/grid_cells/*/* = "Paper" => row 2, column 1 holds Text(5 chars)
 elements/*/grid_cells/*/* = 1.5 => row 2, column 2 holds Number(CellNumber(1.5))
 elements/*/grid_cells/*/* = 2025 => row 1, column 2 holds Number(CellNumber(2025.0))
-elements/*/grid_cols/* = "0000000000000001_00000012" => column 1 of the table
-elements/*/grid_cols/* = "0000000000000001_00000013" => column 2 of the table
-elements/*/grid_rows/* = "0000000000000001_00000010" => row 1 of the table
-elements/*/grid_rows/* = "0000000000000001_00000011" => row 2 of the table
+elements/*/grid_cols/* = "0000000000000001_00000013" => column 1 of the table
+elements/*/grid_cols/* = "0000000000000001_00000014" => column 2 of the table
+elements/*/grid_rows/* = "0000000000000001_00000011" => row 1 of the table
+elements/*/grid_rows/* = "0000000000000001_00000012" => row 2 of the table
 elements/*/h = 1 => 1 px tall
 elements/*/h = 10 => 10 px tall
 elements/*/h = 10 => 18 px tall
@@ -569,6 +569,7 @@ elements/*/layout_padding = 0000000000001040000000000000104000000000000010400000
 elements/*/layout_sizing = 1 => sized Hug
 elements/*/legend = "right" => Legend(Right)
 elements/*/link = 001768747470733a2f2f6578616d706c652e696e76616c6964 => links to "https://example.invalid"
+elements/*/list = 0 => an empty item Bullet at level 0
 elements/*/locked = false => unlocked
 elements/*/locked = true => locked
 elements/*/main_format = "0.0" => Axis(Main, Format(Some(3 chars)))
@@ -640,6 +641,7 @@ elements/*/type = "shape" => kind Shape(Flow(Parallelogram))
 elements/*/type = "shape" => kind Shape(Path)
 elements/*/type = "shape" => kind Shape(Rect)
 elements/*/type = "sticky" => kind Sticky
+elements/*/type = "text" => kind Text
 elements/*/underline = true => Underlined
 elements/*/url = "https://example.invalid" => embeds "https://example.invalid"
 elements/*/w = 1 => 1 px wide
@@ -660,20 +662,21 @@ elements/*/y = 200 => top edge at 200 px
 elements/*/y = 40 => top edge at 40 px
 elements/*/y = 60 => top edge at 60 px
 elements/*/y = 80 => top edge at 80 px
-layers/* = "C:0000000000000001_00000009" => painted 9 of 14
-layers/* = "E:0000000000000001_00000001" => painted 1 of 14
-layers/* = "E:0000000000000001_00000002" => painted 3 of 14
-layers/* = "E:0000000000000001_00000003" => painted 2 of 14
-layers/* = "E:0000000000000001_00000004" => painted 4 of 14
-layers/* = "E:0000000000000001_00000005" => painted 5 of 14
-layers/* = "E:0000000000000001_00000006" => painted 6 of 14
-layers/* = "E:0000000000000001_00000007" => painted 7 of 14
-layers/* = "E:0000000000000001_00000008" => painted 8 of 14
-layers/* = "E:0000000000000001_0000000b" => painted 10 of 14
-layers/* = "E:0000000000000001_0000000c" => painted 11 of 14
-layers/* = "E:0000000000000001_0000000d" => painted 12 of 14
-layers/* = "E:0000000000000001_0000000e" => painted 13 of 14
-layers/* = "E:0000000000000001_0000000f" => painted 14 of 14
+layers/* = "C:0000000000000001_0000000a" => painted 10 of 15
+layers/* = "E:0000000000000001_00000001" => painted 1 of 15
+layers/* = "E:0000000000000001_00000002" => painted 3 of 15
+layers/* = "E:0000000000000001_00000003" => painted 2 of 15
+layers/* = "E:0000000000000001_00000004" => painted 4 of 15
+layers/* = "E:0000000000000001_00000005" => painted 5 of 15
+layers/* = "E:0000000000000001_00000006" => painted 6 of 15
+layers/* = "E:0000000000000001_00000007" => painted 7 of 15
+layers/* = "E:0000000000000001_00000008" => painted 8 of 15
+layers/* = "E:0000000000000001_00000009" => painted 9 of 15
+layers/* = "E:0000000000000001_0000000c" => painted 11 of 15
+layers/* = "E:0000000000000001_0000000d" => painted 12 of 15
+layers/* = "E:0000000000000001_0000000e" => painted 13 of 15
+layers/* = "E:0000000000000001_0000000f" => painted 14 of 15
+layers/* = "E:0000000000000001_00000010" => painted 15 of 15
 media/*/h = 2 => read by no reader of this build
 media/*/mime = "image/png" => read by no reader of this build
 media/*/thumb = 89504e470d0a1a0a0000000d49484452000000010000000208060000009981b62700000015494441547801010a00f5ff00000000000000000000000a0001072729540000000049454e44ae426082 => thumbnail 1x2 px

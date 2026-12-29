@@ -58,6 +58,7 @@ engine. `TOILE-227` and `TOILE-228` are the halves those two hid. `TOILE-229`, `
 | `TOILE-388` | `CONC` | A value one peer writes in a column another peer deletes at once MUST NOT show in another column. | this spec section 5, `grid` | `ambre_toile::logic::state::charts::tests::a_value_in_a_removed_column_shows_nowhere` | none | verified |
 | `TOILE-389` | `INV` | A table on the board MUST hold the order of its rows in one list and that of its columns in another. | this spec section 3, `grid`; section 5 | `ambre_toile::logic::state::charts::tests::an_order_of_the_columns_and_a_new_row_both_stand` | none | verified |
 | `TOILE-328` | `INV` | A look MUST sit on letters, so an empty last paragraph MUST read as one with no look. | this spec section 3; `TOILE-327` | `ambre_toile::logic::state::bodies::tests::an_empty_last_paragraph_keeps_no_look` -- the look of the paragraph with letters stays, and the empty one reads plain | none | verified |
+| `TOILE-390` | `INV` | A text with no letter MUST keep the list its user picked, on a field of its element. | this spec section 3; `TOILE-328` | `ambre_toile::logic::state::bodies::tests::a_text_with_no_letter_keeps_its_list` -- for a peer, a copy and an undo, and gone once letters came; `ambre_belt::toile::tests::shapes::a_shape_with_no_text_takes_a_list` | none | verified |
 | `TOILE-329` | `INV` | A version 3 board MUST open with each body in one look and each style as it was. | this spec section 7; `SCHEMA-010` | `ambre_toile::logic::document::schema::tests::a_version_3_board_opens_with_plain_bodies` -- the body reads whole and plain, and takes a mark; `ambre_toile::message::tests::a_style_of_the_first_layout_reads_whole` -- a register of the older layout reads as the same style, with no alignment and no place | none | verified |
 | `TOILE-368` | `INV` | A shape whose tag this build cannot read MUST show as a rectangle, with its box, its style and its label. Each edit of this build MUST leave the stored tag as it was, and each copy MUST carry it. | this spec section 7; `SCHEMA-008` | `ambre_toile::logic::state::codec::tests::a_shape_tag_this_build_cannot_read_outlives_every_edit` -- a foreign tag through a move, a resize, a turn, a restyle, a label, a duplicate, a lock, a delete undone, a paste and a reopening | none | verified |
 | `TOILE-369` | `INV` | A version 4 board MUST open with each shape and each body as it was, and with no comment marked as edited. | this spec section 7; `SCHEMA-010` | `ambre_toile::logic::document::schema::tests::a_version_4_board_opens_as_it_was_drawn` -- the elements and the comments read the same before and after the step | none | verified |
@@ -66,7 +67,7 @@ engine. `TOILE-227` and `TOILE-228` are the halves those two hid. `TOILE-229`, `
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and the media entry holds a content hash, never the pixels
   (`features/ambre-spec-toile-media.md section 3`).
-* **Verification.** 23 `verified`. What holds is the table's shape: the container
+* **Verification.** 24 `verified`. What holds is the table's shape: the container
   per subject, and the composite key re-read as its pair. The key set a build writes is held too,
   append-only, by a CI gate, and so is the id width (`TOILE-231`). A note body merges character by
   character (`TOILE-030`). What is loose is the move-invariance two paste tests never walk.
@@ -152,6 +153,7 @@ lock and the style, and reads the box from the derived cache.
 | `link` | Binary | `postcard(LinkTarget)`; absent means no link | every | built |
 | `name` | String | the frame title, which Find reads | `frame` | design |
 | `text` | Text | the body, seeded at birth (`TOILE-030`, `TOILE-029`); for a shape, its label (`TOILE-309`) | `sticky`, `text`, and a `shape` of any tag but `line` and `path` | built |
+| `list` | `i64` | the list of a body with no letter, in the code of its mark (`TOILE-390`) | those of `text` | built |
 | `shape` | String | `rect`, `ellipse`, `triangle`, `diamond`, `parallelogram`, `cylinder`, `hexagon`, `line`, `path`; another tag shows as a rectangle (`TOILE-368`) | `shape` | built |
 | `path` | String | the SVG path data of a vector node | `shape` | built |
 | `points` | Binary | `postcard(Vec<StrokePoint>)`, the raw samples | `drawing` | built |

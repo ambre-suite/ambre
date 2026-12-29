@@ -645,6 +645,18 @@ pub(super) fn board_of_every_key() -> ToileState {
         base: "note".into(),
         text,
     });
+    // Version 6: the list of a text with no letter (`TOILE-390`).
+    let bare = create(
+        &mut st,
+        ElementKind::Text,
+        Point::new(300.0, 200.0),
+        InitContent::None,
+        None,
+    );
+    st.handle_command(ToileCommand::FormatText {
+        ids: vec![bare],
+        edit: TextEdit::List(Some(ListKind::Bullet)),
+    });
     // A rectangle carries its label from version 3 on (`TOILE-309`).
     st.handle_command(ToileCommand::SetText {
         id: rect.clone(),

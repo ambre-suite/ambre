@@ -70,10 +70,7 @@ impl Over {
 }
 
 /// The sections over the selected chart, for the parts its kind offers.
-pub(super) fn sections(
-    over: Over,
-    on_command: Callback<StaticKey<Commands>>,
-) -> Vec<PanelSection> {
+pub(super) fn sections(over: Over, on_command: Callback<StaticKey<Commands>>) -> Vec<PanelSection> {
     let Some(parts) = over.parts.get() else {
         return Vec::new();
     };
