@@ -21,6 +21,7 @@ use leptos::prelude::*;
 use super::style::StyleState;
 use crate::message::StylePatch;
 use crate::ui::commands as registry;
+use crate::ui::panel::BarOver;
 
 /// The room between the bottom of the range bar and the top edge of the
 /// range, as the mockup's `.near` leaves it.
@@ -40,29 +41,12 @@ pub fn RangeBar(
     /// The style patch sink.
     on_style: Callback<StylePatch>,
 ) -> impl IntoView {
-    // A command button with the glyph, the name and the chord its command
-    // declares (`UI-THREAD-019`).
-    let command = move |id: StaticKey<Commands>, pressed: Option<Signal<Pressed>>| {
-        ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-            let label = c.title.pick(&ambre_chrome::language()).into_string();
-            let icon = super::icons::of(c).unwrap_or(icondata::LuSquare);
-            view! {
-                <IconButton
-                    icon=icon
-                    label=label
-                    chord=c.chord()
-                    pressed=pressed
-                    size=ambre_chrome::ControlSize::Large
-                    reach=Some(Reach::Command(id))
-                    on_press=Callback::new(move |()| on_command.run(id))
-                />
-            }
-        })
-    };
+    let command = move |id, pressed| command_button(id, pressed, on_command);
     move || {
         // The bar ends 10 px above the range, as the mockup hangs it
         // (`CHROME-326`).
-        let at = super::handler::client_anchor(Some(anchor.get()?.at));
+        let anchor = anchor.get().filter(|bar| bar.over == BarOver::Range)?;
+        let at = super::handler::client_anchor(Some(anchor.at));
         let at = ambre_core::Point::new(at.x, at.y - RANGE_BAR_GAP);
         let merge = move || command(registry::merge_command(style.merged.get()), None);
         // One list of erased views: the bar adds no nested view type of its
@@ -90,10 +74,83 @@ pub fn RangeBar(
     }
 }
 
-/// The entries of the quick sheet of a phone: the entries of the range bar,
+/// A command button with the glyph, the name and the chord its command
+/// declares (`UI-THREAD-019`).
+pub(super) fn command_button(
+    id: StaticKey<Commands>,
+    pressed: Option<Signal<Pressed>>,
+    on_command: Callback<StaticKey<Commands>>,
+) -> Option<impl IntoView> {
+    ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
+        let label = c.title.pick(&ambre_chrome::language()).into_string();
+        let icon = super::icons::of(c).unwrap_or(icondata::LuSquare);
+        view! {
+            <IconButton
+                icon=icon
+                label=label
+                chord=c.chord()
+                pressed=pressed
+                size=ambre_chrome::ControlSize::Large
+                reach=Some(Reach::Command(id))
+                on_press=Callback::new(move |()| on_command.run(id))
+            />
+        }
+    })
+}
+
+/// The entry of the quick sheet that runs the command `id`.
+fn quick_command(id: StaticKey<Commands>) -> Option<ambre_chrome::QuickEntry> {
+    ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| ambre_chrome::QuickEntry {
+        reach: Reach::Command(id),
+        title: c.title,
+        icon: super::icons::of(c),
+    })
+}
+
+/// Whether the sheet holds a selection, as a phone reads it: a range of cells
+/// or a chart. A lone cell is the cursor (`CHROME-268`, `TRAME-UI-369`).
+pub fn selection_held(
+    cells: RwSignal<crate::ui::panel::PanelSelection>,
+    data: super::DataSignals,
+) -> ambre_chrome::Selection {
+    if cells.with(|cells| cells.cells.get() > 1) || data.chart.with(Option::is_some) {
+        ambre_chrome::Selection::Held
+    } else {
+        ambre_chrome::Selection::Empty
+    }
+}
+
+/// The entries of the quick sheet of a phone (`CHROME-474`). Over a selected
+/// chart they are those of its bar, and over cells those of the range bar
+/// (`TRAME-UI-369`).
+pub fn quick_entries(
+    style: StyleState,
+    data: super::DataSignals,
+) -> Signal<Vec<ambre_chrome::QuickEntry>> {
+    let cells = range_entries(style);
+    let chart = Memo::new(move |_| data.chart.with(Option::is_some));
+    Signal::derive(move || {
+        if !chart.get() {
+            return cells.get();
+        }
+        crate::ui::chart_commands::CHART_BAR
+            .iter()
+            .filter_map(|&reach| match reach {
+                Reach::Command(id) => quick_command(id),
+                Reach::Property(_) => Some(ambre_chrome::QuickEntry {
+                    reach,
+                    title: ambre_commands::words!("Chart"),
+                    icon: Some(icondata::LuChartColumn),
+                }),
+            })
+            .collect()
+    })
+}
+
+/// The entries of the range bar: the entries of the range bar,
 /// with merge or unmerge as the active cell reads (`CHROME-474`). A property
 /// has no glyph in its table, so the entry takes the glyph the bar draws.
-pub fn quick_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>> {
+fn range_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>> {
     Signal::derive(move || {
         let hidden = match style.merged.get() {
             crate::message::Merge::Single => registry::UNMERGE,
@@ -103,15 +160,7 @@ pub fn quick_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>>
             .iter()
             .filter(|&&reach| reach != Reach::Command(hidden))
             .filter_map(|&reach| match reach {
-                Reach::Command(id) => {
-                    ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-                        ambre_chrome::QuickEntry {
-                            reach,
-                            title: c.title,
-                            icon: super::icons::of(c),
-                        }
-                    })
-                }
+                Reach::Command(id) => quick_command(id),
                 // A property takes the short name and the glyph the bar
                 // draws, as the mockup's chips read `Fill` and `Format`.
                 Reach::Property(id) => {

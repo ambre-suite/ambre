@@ -1,6 +1,7 @@
 //! A chart of a sheet, from the creation bar to its panel.
 
 use super::*;
+use crate::murmure::tests::{F10, SHIFT};
 
 /// The value of the field a screen reader calls `name`, once the panel shows
 /// one.
@@ -37,6 +38,26 @@ async fn press_choice(page: &Page, name: &str) {
     page.browser.wait_for(name, &picked(name), STEP).await;
 }
 
+/// Fill A1:C4 with three months of two series, and stay beside them.
+async fn type_months(page: &Page) {
+    for (row, line) in [
+        ["Month", "Units", "Sales"],
+        ["Jan", "12", "30"],
+        ["Feb", "19", "24"],
+        ["Mar", "7", "41"],
+    ]
+    .iter()
+    .enumerate()
+    {
+        go_to(page, 0, row).await;
+        for text in line {
+            type_text(page, text).await;
+            press(page, &[TAB]).await;
+        }
+    }
+    wait_cell(page, 2, 3, "C4, 41").await;
+}
+
 /// `TRAME-UI-334`, `TRAME-UI-332`, `TRAME-UI-333`, `CHART-027`: the
 /// button of the bar charts the cells around the user, and says so. The panel
 /// shows them and takes a kind. `Escape` gives the panel back to the cells,
@@ -49,22 +70,7 @@ async fn press_choice(page: &Page, name: &str) {
 async fn a_chart_is_made_changed_and_deleted() {
     const DELETE: &str = "\u{E017}";
     let page = Page::new_document("trame").await;
-    for (row, line) in [
-        ["Month", "Units", "Sales"],
-        ["Jan", "12", "30"],
-        ["Feb", "19", "24"],
-        ["Mar", "7", "41"],
-    ]
-    .iter()
-    .enumerate()
-    {
-        go_to(&page, 0, row).await;
-        for text in line {
-            type_text(&page, text).await;
-            press(&page, &[TAB]).await;
-        }
-    }
-    wait_cell(&page, 2, 3, "C4, 41").await;
+    type_months(&page).await;
     page.press_on(".ambre-creation-bar [aria-label='Insert a chart']")
         .await;
     let said = |words: &str| {
@@ -87,7 +93,7 @@ async fn a_chart_is_made_changed_and_deleted() {
                 .some(i => i.getAttribute('aria-label') === 'Cells');";
     page.browser.wait_for("the cells", gone, STEP).await;
     page.wait_announced("C4, 41").await;
-    page.command("Select the next chart").await;
+    select_next_chart(&page).await;
     page.browser
         .wait_for("the kind", &picked("Lines"), STEP)
         .await;
@@ -95,8 +101,81 @@ async fn a_chart_is_made_changed_and_deleted() {
     press(&page, &[DELETE]).await;
     page.browser.wait_for("the cells", gone, STEP).await;
     chord(&page, CONTROL, "z").await;
-    page.command("Select the next chart").await;
+    select_next_chart(&page).await;
     page.browser
         .wait_for("the kind", &picked("Lines"), STEP)
         .await;
+}
+
+/// The width and the height a PNG declares.
+fn png_size(png: &[u8]) -> (u32, u32) {
+    assert_eq!(png.get(1..4), Some(&b"PNG"[..]));
+    let side = |at: usize| {
+        let bytes: [u8; 4] = png[at..at + 4].try_into().expect("four bytes");
+        u32::from_be_bytes(bytes)
+    };
+    (side(16), side(20))
+}
+
+/// Run `Select the next chart` from the palette. A palette that opened before
+/// the chart came back holds the row off, so it opens again.
+async fn select_next_chart(page: &Page) {
+    const NEXT: &str = "Select the next chart";
+    let off = "const row = document.querySelector('.ambre-palette-row'); \
+               return !row || row.getAttribute('aria-disabled') === 'true';";
+    for _ in 0..20 {
+        page.palette_row(NEXT).await;
+        if page.browser.script(off, json!([])).await == json!(false) {
+            break;
+        }
+        press(page, &[ESCAPE]).await;
+    }
+    page.command(NEXT).await;
+}
+
+/// Press the row `label` of the open menu with the pointer, as a hand does: a
+/// click a script makes opens no clipboard.
+async fn press_menu_row(page: &Page, label: &str) {
+    let mark = format!(
+        "const row = [...document.querySelectorAll('.ambre-ctx-item')] \
+           .find(r => r.querySelector('.ambre-ctx-label')?.textContent === {}); \
+         if (row) row.dataset.belt = 'row'; return !!row;",
+        json!(label)
+    );
+    page.browser.wait_for(label, &mark, STEP).await;
+    page.press_on(".ambre-ctx-item[data-belt=row]").await;
+}
+
+/// `CHART-048`, `UI-THREAD-095`, `TRAME-UI-367`: the menu of a chart puts its picture on the
+/// clipboard, and saves the same picture as a file.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_chart_leaves_as_a_picture() {
+    let page = Page::new_document("trame").await;
+    page.browser.permit("clipboard-read").await;
+    type_months(&page).await;
+    page.press_on(".ambre-creation-bar [aria-label='Insert a chart']")
+        .await;
+    assert_eq!(field(&page, "Cells").await, "A1:C4");
+    chord(&page, SHIFT, F10).await;
+    press_menu_row(&page, "Copy as a picture").await;
+    page.wait_toast("Picture copied").await;
+    let read = "const done = arguments[arguments.length - 1]; \
+        (async () => { \
+          const [item] = await navigator.clipboard.read(); \
+          const bytes = await (await item.getType('image/png')).arrayBuffer(); \
+          const picture = await createImageBitmap(new Blob([bytes])); \
+          return { types: item.types, size: [picture.width, picture.height] }; \
+        })().then(done, e => done({ refused: String(e) }));";
+    let held = page.browser.script_async(read, json!([])).await;
+    chord(&page, SHIFT, F10).await;
+    press_menu_row(&page, "Save as a picture...").await;
+    let (name, file) = page.download().await;
+    assert_eq!(name, "Sheet1.png");
+    let (width, height) = png_size(&file);
+    assert_eq!(held["types"], json!(["image/png"]), "{held}");
+    assert_eq!(held["size"], json!([width, height]), "{held}");
 }

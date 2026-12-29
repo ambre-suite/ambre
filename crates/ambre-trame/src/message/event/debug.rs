@@ -66,6 +66,11 @@ impl std::fmt::Debug for TrameEvent {
             Self::DataReset => f.write_str("DataReset"),
             Self::CellsChanged { version, range } => fields!("CellsChanged", version, range),
             Self::SelectRange { rect } => fields!("SelectRange", rect),
+            Self::Picture(ticket, picture) => f
+                .debug_tuple("Picture")
+                .field(ticket)
+                .field(picture)
+                .finish(),
             Self::Names(names) => f.debug_tuple("Names").field(names).finish(),
             Self::NameUses { name, formulas } => fields!("NameUses", name, formulas),
             Self::PatternTried(answer) => f.debug_tuple("PatternTried").field(answer).finish(),

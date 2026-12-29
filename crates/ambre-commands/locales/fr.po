@@ -10000,3 +10000,23 @@ msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "these rows or columns hold no two cells in use: nothing was merged"
 msgstr "ces lignes ou ces colonnes n’ont pas deux cellules utilisées : rien n’a été fusionné"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Copy as a picture"
+msgstr "Copier comme image"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Save as a picture..."
+msgstr "Enregistrer comme image..."
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The cells of the chart are gone"
+msgstr "Les cellules du graphique n’existent plus"
+
+#: crates/ambre-app/src/host/copied_picture.rs
+msgid "Picture copied"
+msgstr "Image copiée"
+
+#: crates/ambre-app/src/host/copied_picture.rs
+msgid "The browser gave no access to the clipboard, so the picture was not copied."
+msgstr "Le navigateur n’a pas donné accès au presse-papiers : l’image n’a pas été copiée."

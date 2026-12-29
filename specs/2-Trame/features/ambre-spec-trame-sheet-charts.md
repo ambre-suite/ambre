@@ -49,10 +49,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-357` | `OBS` | The panel of a pie or a doughnut over several series MUST name the ones it draws. | this spec section 4; `CHART-016`, `CHART-059` | `ambre_trame::ui::view::view_tests::chart_panel::the_panel_names_the_series_of_a_round_chart`; `ambre_trame::tests::chrome_chart::the_panel_of_a_pie_says_what_it_draws` | none | verified |
 | `TRAME-UI-358` | `OBS` | The panel MUST say that a chart pools slices, or leaves out bars it has no room for. | this spec section 4; `CHART-038`, `CHART-040` | `ambre_trame::ui::view::view_tests::chart_panel::the_panel_says_what_the_drawing_leaves_out` | none | verified |
 | `TRAME-UI-359` | `OBS` | A chart that a key, the palette or its own making selects MUST scroll into view. | this spec section 4 | `ambre_trame::ui::view::view_tests::floating::a_chart_selected_out_of_view_comes_into_it` | none | verified |
+| `TRAME-UI-366` | `OBS` | Switch rows and columns, from the menu of the chart, MUST exchange the series and the places. | this spec section 4; `TRAME-UI-335` | `ambre_trame::ui::view::view_tests::floating::the_menu_switches_rows_and_columns_and_back`; `ambre_trame::ui::why_off::tests::a_chart_command_asks_for_a_chart` -- off for a chart whose cells are gone | none | verified |
+| `TRAME-UI-367` | `OBS` | `Shift+F10` and the menu key MUST open the menu of the selected chart beside it. | this spec section 4; `TRAME-UI-188`; `TRAME-UI-335` | `ambre_trame::ui::view::view_tests::floating::the_menu_keys_open_the_menu_of_the_chart`; `ambre_belt::trame_grid::tests::charts::a_chart_leaves_as_a_picture` -- browser tier | none | verified |
+| `TRAME-UI-368` | `OBS` | The selected chart MUST carry a bar above it, or below it where the grid leaves no room above: its kinds, Copy as a picture and Delete. | this spec section 4, ruled by the owner on 2026-12-27; `CHROME-208` | `ambre_trame::ui::view::view_tests::floating::the_bar_of_a_chart_follows_it`; `ambre_trame::tests::chrome_chart::the_bar_of_a_chart_changes_its_kind_and_copies_it` -- wasm tier; `ambre_trame::ui::panel::tests::the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command` -- each entry is a control of the panel | none | verified |
+| `TRAME-UI-369` | `OBS` | On a phone, the quick sheet over a selected chart MUST show the entries of its bar in place of those of the cells. | this spec section 4; `CHROME-474`; `TRAME-UI-335` | `ambre_trame::tests::chrome_chart::the_quick_sheet_of_a_chart_names_no_cell` -- wasm tier | none | verified |
 
 * **Budget.** none of its own: a chart draws and reduces inside `1-Foundations/ambre-spec-budgets.md`.
 * **Boundary.** none of its own: a chart is document content, sealed with it (`ZK-001`).
-* **Verification.** 15 `verified`.
+* **Verification.** 19 `verified`.
 
 ---
 
@@ -94,7 +98,8 @@ alone, so a peer who moves the chart meanwhile keeps the move.
 | Tab, Shift+Tab | the next chart, the one before, brought into view (`TRAME-UI-325`, `TRAME-UI-359`) |
 | Delete, Backspace | deletes it (`TRAME-UI-325`) |
 | Escape, or a press on a cell | leaves the chart, and the cells show their selection again (`TRAME-UI-335`) |
-| the secondary button, or a long press | Duplicate, Bring to front, Send to back, Delete (`TRAME-UI-335`) |
+| the bar beside a selected chart | its kinds, Copy as a picture, Delete (`TRAME-UI-368`); the quick sheet of a phone shows them (`TRAME-UI-369`) |
+| the secondary button, a long press, `Shift+F10` or the menu key (`TRAME-UI-367`) | Duplicate, Copy as a picture, Save as a picture, Switch rows and columns, Bring to front, Send to back, Delete (`TRAME-UI-335`, `TRAME-UI-366`) |
 | Kind, in the panel | the kind, and Apart, Stacked or 100% where the kind stacks (`TRAME-UI-332`) |
 | Cells, Switch rows and columns, Empty cells | what the chart reads, and how a line crosses a hole (`TRAME-UI-333`) |
 | the lines of the series, Add a series | the colour, the order, in or out; in a combined chart the shape and the axis too (`TRAME-UI-321`) |

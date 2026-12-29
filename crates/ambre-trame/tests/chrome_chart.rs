@@ -346,11 +346,9 @@ async fn the_cells_of_a_chart_are_typed_and_swapped() {
             .unwrap()
             .is_some()
     );
-    let sent = page.press("Switch rows and columns").await;
-    let [FloatingWrite::Source { source, .. }] = sent.as_slice() else {
-        panic!("{sent:?}");
-    };
-    assert_eq!(source.series_in, SeriesIn::Rows);
+    page.press("Switch rows and columns").await;
+    let switch = ambre_trame::ui::commands::SWITCH_CHART;
+    assert_eq!(page.ran.get_untracked(), [switch]);
 }
 
 /// `TRAME-UI-321`: the lines of the series raise, take out and add one.
@@ -504,4 +502,105 @@ async fn the_panel_deletes_the_chart() {
     button.click();
     settle().await;
     assert_eq!(page.ran.get_untracked(), [delete]);
+}
+
+/// `TRAME-UI-368`: the bar of the selected chart shows its declared entries in
+/// order, with the kind of the chart checked. Each press sends its change. The
+/// bar gives way to the one of a range.
+#[wasm_bindgen_test]
+async fn the_bar_of_a_chart_changes_its_kind_and_copies_it() {
+    use ambre_trame::ui::commands::{COPY_CHART_PICTURE, DELETE_CHART};
+    let mut page = Page::over(Some(shown())).await;
+    page.root.remove();
+    let (data, sent, ran) = (page.data, page.sent, page.ran);
+    let at = ambre_core::Point::new(
+        ambre_core::Px::<ambre_core::View>::new(400.0),
+        ambre_core::Px::<ambre_core::View>::new(200.0),
+    );
+    let over = |over| Some(panel::RangeBarAnchor { at, over });
+    let anchor = RwSignal::new(over(panel::BarOver::Range));
+    let doc = web_sys::window().unwrap().document().unwrap();
+    page.root = doc.create_element("div").unwrap();
+    doc.body().unwrap().append_child(&page.root).unwrap();
+    StoredValue::new_local(mount_to(page.root.clone().unchecked_into(), move || {
+        view! {
+            <chrome::ChartBar
+                anchor=anchor
+                data=data
+                theme=RwSignal::new(ambre_canvas::Theme::Light)
+                on_data=Callback::new(move |command| {
+                    if let TrameCommand::Floating { write, .. } = command {
+                        sent.update(|all| all.push(write));
+                    }
+                })
+                on_command=Callback::new(move |id| ran.update(|all| all.push(id)))
+            />
+        }
+    }));
+    settle().await;
+    let bar = || page.root.query_selector(".ambre-format-bar").unwrap();
+    assert!(bar().is_none(), "the bar of a range stands there");
+    let top = || {
+        let style = bar().unwrap().get_attribute("style").unwrap();
+        let top = style.split("top:").nth(1).unwrap();
+        let top = top.split("px").next().unwrap().trim();
+        top.parse::<f64>().unwrap()
+    };
+    anchor.set(over(panel::BarOver::ChartTop));
+    settle().await;
+    let above = top();
+    anchor.set(over(panel::BarOver::ChartFoot));
+    settle().await;
+    assert!(top() > above + 40.0, "{} is not below {above}", top());
+
+    let markers = ambre_chrome::reach_markers(&page.root);
+    let mut left = markers.iter();
+    for entry in ambre_trame::ui::chart_commands::CHART_BAR {
+        assert!(left.any(|m| entry.matches_marker(m)), "{entry:?}");
+    }
+    let checked = |name: &str| page.named(name).get_attribute("aria-checked");
+    assert_eq!(checked("Columns").as_deref(), Some("true"));
+    let lines = ChartSetting::Kind(ChartKind::Lines);
+    assert_eq!(page.press("Lines").await, set(lines));
+    page.press("Copy as a picture").await;
+    page.press("Delete the chart").await;
+    assert_eq!(ran.get_untracked(), [COPY_CHART_PICTURE, DELETE_CHART]);
+}
+
+/// `TRAME-UI-369`: on a phone, the quick sheet over a chart lists the entries
+/// of its bar, and none that acts on a cell.
+#[wasm_bindgen_test]
+fn the_quick_sheet_of_a_chart_names_no_cell() {
+    let owner = Owner::new();
+    owner.set();
+    let data = chrome::DataSignals::new();
+    let entries = chrome::quick_entries(StyleState::new(), data);
+    let reaches = || -> Vec<_> { entries.get_untracked().iter().map(|e| e.reach).collect() };
+    let cells = reaches();
+    let lone = RwSignal::new(panel::PanelSelection::default());
+    assert_eq!(
+        chrome::selection_held(lone, data),
+        ambre_chrome::Selection::Empty
+    );
+    data.chart.set(Some(shown()));
+    assert_eq!(
+        chrome::selection_held(lone, data),
+        ambre_chrome::Selection::Held
+    );
+    assert_eq!(reaches(), ambre_trame::ui::chart_commands::CHART_BAR);
+    data.chart.set(None);
+    assert_eq!(reaches(), cells);
+    owner.cleanup();
+}
+
+/// `CHROME-209`: each row of the menu of a chart is a control of its panel, so
+/// the foot of the menu says the truth.
+#[wasm_bindgen_test]
+async fn each_row_of_the_chart_menu_is_a_control_of_the_panel() {
+    let page = Page::over(Some(shown())).await;
+    let markers = ambre_chrome::reach_markers(&page.root);
+    for &id in ambre_trame::ui::chart_commands::CHART_MENU {
+        let row = ambre_chrome::commands::Reach::Command(id);
+        assert!(markers.iter().any(|m| row.matches_marker(m)), "{id:?}");
+    }
 }

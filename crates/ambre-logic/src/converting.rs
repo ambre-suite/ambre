@@ -552,6 +552,12 @@ impl LogicState {
         {
             return self.start_trame_print(document_id, options);
         }
+        if let AppCommand::Trame(TrameCommand::Interop(InteropRequest::Export(
+            ambre_trame::message::TrameExport::Picture(picture),
+        ))) = command
+        {
+            return self.start_chart_picture(document_id, &picture);
+        }
         if matches!(command, AppCommand::Trame(_) | AppCommand::Prose(_)) {
             self.settle_import(document_id);
         }
@@ -655,6 +661,19 @@ impl LogicState {
                     request.direction(),
                     stopped(),
                 )))],
+                None,
+                None,
+            ),
+            (
+                Some(_),
+                AppCommand::Trame(TrameCommand::Interop(InteropRequest::Export(
+                    ambre_trame::message::TrameExport::Picture(picture),
+                ))),
+            ) => (
+                ambre_trame::message::export_stopped(Some(picture.to), cause)
+                    .into_iter()
+                    .map(AppEvent::Trame)
+                    .collect(),
                 None,
                 None,
             ),

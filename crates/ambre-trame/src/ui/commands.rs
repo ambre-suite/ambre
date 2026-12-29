@@ -156,10 +156,14 @@ commands! {
     // on the selected chart.
     INSERT_CHART = StaticKey::<Commands>::new("trame.insert.chart"), words!("Insert a chart"), Some(StaticKey::<Icons>::new("chart-column")), &[], INSERT, CreationBar;
     NEXT_CHART = StaticKey::<Commands>::new("trame.chart.next"), words!("Select the next chart"), None, &[], CHART, ContextMenu;
-    CHART_FRONT = StaticKey::<Commands>::new("trame.chart.front"), words!("Bring the chart to front"), Some(StaticKey::<Icons>::new("bring-to-front")), &[], CHART, ContextMenu;
-    CHART_BACK = StaticKey::<Commands>::new("trame.chart.back"), words!("Send the chart to back"), Some(StaticKey::<Icons>::new("send-to-back")), &[], CHART, ContextMenu;
-    DUPLICATE_CHART = StaticKey::<Commands>::new("trame.chart.duplicate"), words!("Duplicate the chart"), Some(StaticKey::<Icons>::new("content-copy")), &[], CHART, ContextMenu;
-    DELETE_CHART = StaticKey::<Commands>::new("trame.chart.delete"), words!("Delete the chart"), Some(StaticKey::<Icons>::new("delete")), &[], CHART, ContextMenu;
+    CHART_FRONT = StaticKey::<Commands>::new("trame.chart.front"), words!("Bring the chart to front"), Some(StaticKey::<Icons>::new("bring-to-front")), &[], CHART, ContextPanel;
+    CHART_BACK = StaticKey::<Commands>::new("trame.chart.back"), words!("Send the chart to back"), Some(StaticKey::<Icons>::new("send-to-back")), &[], CHART, ContextPanel;
+    DUPLICATE_CHART = StaticKey::<Commands>::new("trame.chart.duplicate"), words!("Duplicate the chart"), Some(StaticKey::<Icons>::new("content-copy")), &[], CHART, ContextPanel;
+    SWITCH_CHART = StaticKey::<Commands>::new("trame.chart.switch"), words!("Switch rows and columns"), None, &[], CHART, ContextPanel;
+    // A reader takes a picture too: it writes nothing (`CHART-049`).
+    COPY_CHART_PICTURE = StaticKey::<Commands>::new("trame.chart.copy_picture"), words!("Copy as a picture"), Some(StaticKey::<Icons>::new("image")), &[], CHART, ContextPanel;
+    SAVE_CHART_PICTURE = StaticKey::<Commands>::new("trame.chart.save_picture"), words!("Save as a picture..."), Some(StaticKey::<Icons>::new("image-down")), &[], CHART, ContextPanel;
+    DELETE_CHART = StaticKey::<Commands>::new("trame.chart.delete"), words!("Delete the chart"), Some(StaticKey::<Icons>::new("delete")), &[], CHART, ContextPanel;
     // The toggle of the number section, beside the decimal steps. A press
     // flips the grouping the active cell shows (`TRAME-331`).
     GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), words!("Group thousands"), Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
@@ -200,6 +204,8 @@ pub const READS: &[StaticKey<Commands>] = &[
     PALETTE,
     OPEN_LINK,
     NEXT_CHART,
+    COPY_CHART_PICTURE,
+    SAVE_CHART_PICTURE,
     // It opens the popover, which offers a reader a view of their own.
     FILTER_COLUMN,
     FILTER_VIEW_LEAVE,
@@ -385,20 +391,6 @@ const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN]
 /// The data tools of the cell menu (`TRAME-UI-234`).
 const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT, PROTECT, NAME_CELLS];
 
-/// The commands of the chart under the pointer (`TRAME-UI-335`).
-pub const CHART_MENU: &[StaticKey<Commands>] =
-    &[DUPLICATE_CHART, CHART_FRONT, CHART_BACK, DELETE_CHART];
-
-/// The commands the view runs on the charts it holds.
-pub const CHART_COMMANDS: &[StaticKey<Commands>] = &[
-    INSERT_CHART,
-    NEXT_CHART,
-    DUPLICATE_CHART,
-    CHART_FRONT,
-    CHART_BACK,
-    DELETE_CHART,
-];
-
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];
 
@@ -509,7 +501,7 @@ pub fn context_layout(
             rows.push(MenuRow::Separator);
             group(&mut rows, &[FREEZE_ROWS, UNFREEZE]);
         }
-        CtxScope::Chart => group(&mut rows, CHART_MENU),
+        CtxScope::Chart => group(&mut rows, super::chart_commands::CHART_MENU),
         CtxScope::Corner => {
             // The corner selects the whole sheet: only whole-sheet ops apply.
             group(&mut rows, CORNER_SORT_GROUP);

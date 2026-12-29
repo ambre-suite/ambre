@@ -5212,6 +5212,25 @@ button.ambre-code-name:focus-visible {
     width: 100%;
 }
 
+/* The same kinds on one row, in the bar above the chart (`TRAME-UI-368`). */
+.ambre-chart-bar .ambre-segments {
+    display: flex;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+}
+
+.ambre-chart-bar .ambre-segments > .ambre-icon-button[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: none;
+}
+
+/* The commands on the whole chart, spread over the width of the section. */
+.ambre-trame-acts {
+    justify-content: space-between;
+}
+
 /* The hairline of a joined group, on two rows: one over the second row, and
    none at the left edge of it. */
 .ambre-trame-kinds > .ambre-segments > button:nth-child(n + 5) {

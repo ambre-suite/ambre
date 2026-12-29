@@ -170,6 +170,15 @@ impl AppView {
         }
     }
 
+    /// The steps of a copy as a picture since the last frame. A sheet alone
+    /// copies one (`UI-THREAD-095`).
+    pub(super) fn take_picture_steps(&mut self) -> Vec<ambre_bus::PictureStep> {
+        match self {
+            AppView::Trame(v) => v.take_picture_steps(),
+            AppView::Toile(_) | AppView::Prose(_) | AppView::Murmure(_) => Vec::new(),
+        }
+    }
+
     /// Which answer of its copy the last blob drained was. A picture of Prose
     /// alone answers twice.
     pub(super) fn copy_turn(&self) -> ambre_bus::CopyTurn {
