@@ -62,7 +62,7 @@
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 39 |  |
-| `server` | The one process every client talks to. | partial | 230 | 1 |
+| `server` | The one process every client talks to. | partial | 231 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 359 | 3 |
 | `sync` | The one part of the client that talks to the network. | partial | 115 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
@@ -70,4 +70,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**54 features: 28 implemented, 24 partial, 2 design-only. 2982 contract rows, 19 loose.**
+**54 features: 28 implemented, 24 partial, 2 design-only. 2983 contract rows, 19 loose.**

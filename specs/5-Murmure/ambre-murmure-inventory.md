@@ -28,7 +28,7 @@
 | `murmure-unread` | The sidebar shows where something new is, and how much. | implemented | 19 |  |
 | `murmure-attachments` | A member drops a file or an image into a message. | partial | 34 |  |
 | `murmure-calls` | A member starts an audio and video call from a channel in one click. | partial | 147 |  |
-| `murmure-channels` | A few people talk where nobody else reads: a private channel of a space, or a direct message between two or more members. | partial | 69 |  |
+| `murmure-channels` | A few people talk where nobody else reads: a private channel of a space, or a direct message between two or more members. | partial | 74 |  |
 | `murmure-emoji` | A member writes an emoji in a message, or reacts with one, from a picker. | partial | 15 |  |
 | `murmure-layout` | Murmure shows the channels, the conversation and a thread side by side on a desktop, and one of them at a time on a phone. | partial | 82 |  |
 | `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 30 |  |
@@ -45,4 +45,4 @@
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 
-**29 features: 11 implemented, 13 partial, 5 design-only. 951 contract rows, 0 loose.**
+**29 features: 11 implemented, 13 partial, 5 design-only. 956 contract rows, 0 loose.**
