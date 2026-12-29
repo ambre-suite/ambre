@@ -314,7 +314,7 @@ and accepts a self-join.
 | create or join a space, the last row of the switcher | one screen: a new space by name and mark, with its creator as owner, or a join by the invite link |
 | create a public channel, from the `+` of a category head, or from the box of a space with no channel | an owner or an editor lists a new channel, which opens at once (`MURMURE-847`) |
 | create a private channel, from the `+` of the private group, or from the dialog of any `+` | for every member: the channel opens with its creator alone, and its card offers to invite (`MURMURE-972`) |
-| invite a user into a space, from `Invite people` of the switcher menu, or from the box of a space with no channel | the owner names an email and a role, and the user joins the space document once the key check passes. The owner sends the invitee the link the invite copies, and the invitee opens Murmure from it (`ambre-spec-membership.md`, `SYNC-235`) |
+| invite a user into a space, from `Invite people` of the switcher menu, or from the box of a space with no channel | the owner names an email and a role, and the user joins the space document once the key check passes. The owner sends the invitee the link the invite copies, and the invitee opens Murmure from it (`MURMURE-585`, `MURMURE-773`; `ambre-spec-membership.md`, `SYNC-235`) |
 | the catalogue of a space | the public channels, grouped by category, joined ones marked |
 | join on a public channel | the channel opens, and joins the sidebar |
 | invite a guest into a channel | the guest reaches that channel alone |

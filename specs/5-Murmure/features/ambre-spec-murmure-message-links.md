@@ -102,10 +102,10 @@ client reads nothing (`MURMURE-354`), so the unread line stays.
 
 | Trigger | Behaviour |
 |---|---|
-| Copy link, in the menu of a message or a reply | the address on the clipboard, and a notice that says who can open it |
-| a pasted link, opened | the channel at the message, or a page that says why not |
-| a link pressed in a message of Murmure | the same, in the page itself |
-| Join and open the message, on that page | the user joins the public channel, and the message shows |
+| Copy link, in the menu of a message or a reply | the address on the clipboard, and a notice that says who can open it (`MURMURE-349`) |
+| a pasted link, opened | the channel at the message, or a page that says why not (`MURMURE-351`, `MURMURE-352`) |
+| a link pressed in a message of Murmure | the same, in the page itself (`MURMURE-351`) |
+| Join and open the message, on that page | the user joins the public channel, and the message shows (`MURMURE-942`) |
 
 ---
 
