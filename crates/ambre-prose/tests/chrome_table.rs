@@ -212,6 +212,46 @@ async fn a_selected_table_opens_table_and_cell() {
     root.remove();
 }
 
+/// `PROSE-UI-746`: the lengths of a table follow the measure of the document
+/// while their section stays open.
+#[wasm_bindgen_test]
+async fn the_lengths_of_a_table_follow_the_measure_of_the_document() {
+    use ambre_client_core::MeasureSystem;
+    let cells = TableFocus::Cells {
+        cells: n(4),
+        rows: n(2),
+        cols: n(2),
+    };
+    let table = TableFocus::Table {
+        rows: n(4),
+        cols: n(3),
+    };
+    for (focus, section, fields) in [(cells, panel::ROWS_COLS, 2), (table, panel::TABLE, 1)] {
+        let signals = ProseSignals::new();
+        in_a_table(signals, focus);
+        let root = mount_panel(signals);
+        for (measure, unit) in [
+            (MeasureSystem::Metric, "cm"),
+            (MeasureSystem::UsCustomary, "in"),
+            (MeasureSystem::Metric, "cm"),
+        ] {
+            signals.ruler.update(|ruler| ruler.measure = measure);
+            leptos::task::tick().await;
+            let units = root
+                .query_selector_all(&format!(
+                    "[data-section=\"{}\"] .ambre-stepper-unit",
+                    section.as_str()
+                ))
+                .unwrap();
+            let units: Vec<String> = (0..units.length())
+                .filter_map(|i| units.item(i)?.text_content())
+                .collect();
+            assert_eq!(units, vec![unit; fields], "{measure:?}");
+        }
+        root.remove();
+    }
+}
+
 /// A control of a table section writes over the cells shown at its pick.
 /// A command of a section lands where the view drains it.
 #[wasm_bindgen_test]
