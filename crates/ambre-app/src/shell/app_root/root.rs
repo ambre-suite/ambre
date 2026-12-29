@@ -237,6 +237,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
         }
     });
 
+    // The dialog is modal, so it would cover the card of a document in the
+    // trash and its Restore (`CHROME-749`).
+    let gone = Memo::new(move |_| chrome_status.with(|status| status.gone.is_some()));
+    Effect::new(move |_| {
+        if gone.get() {
+            share_open.set(ambre_chrome::Openness::Closed);
+        }
+    });
+
     // Follow the outbound half of a link the board handed back (`toile-links`).
     // The board decided; this only performs, which is why nothing here reads a
     // target or writes one.

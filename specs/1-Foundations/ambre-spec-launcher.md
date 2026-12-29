@@ -184,6 +184,7 @@ user reads the name back first.
 | `CHROME-710` | `FAIL` | Given a listing sent before a press on a row of the trash, its answer MUST NOT bring that row back. | this spec section 2, the trash; `CHROME-658` | `ambre_app::trash::tests::a_listing_sent_before_a_press_brings_no_row_back` -- the answer of the press reads the trash again, in both orders | none | verified |
 | `CHROME-670` | `FRAME` | A delete MUST NOT take another document off the list. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::one_press_deletes_and_the_row_leaves_at_once` -- wasm tier, the two other rows stay | none | verified |
 | `CHROME-684` | `POST` | A restore, an erasure or an emptying asked in the trash MUST end at once the toast that undoes the delete of that document. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::the_toasts_undo_a_delete_and_open_a_copy` -- wasm tier, each act ends its own toast and no other; `ambre_belt::trash::tests::a_deleted_document_waits_in_the_trash_and_comes_back` -- browser tier, the press on Restore | none | verified |
+| `CHROME-749` | `POST` | A document that goes to the trash MUST close the share dialog open on it. | this spec section 2, the trash; `CHROME-662`; `CHROME-686` | `ambre_app::shell::share::tests::the_share_dialog_closes_when_its_document_goes_to_the_trash` -- wasm tier, a press on Share, then the trash from another device | none | verified |
 | `CHROME-685` | `FAIL` | Given a document in the trash, its page MUST take no key of it, and refuse a command with the words of the card. | this spec section 2, the trash; `CHROME-662`; `ambre-spec-residency.md`, `RESID-046` | `ambre_app::trash::tests::the_page_of_a_deleted_document_tells_an_owner_from_a_member` -- the words, before and after the listing; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, two chords and the letters between them, then the restored text | none | verified |
 | `CHROME-661` | `FAIL` | The emptying of the trash MUST dispatch nothing before the user confirms it in a dialog that states the count of the documents. | this spec section 2, the trash; `CHROME-041` | `ambre_app::home::screen::tests::trash::the_final_erasure_waits_for_the_confirmation_on_the_name` -- wasm tier, the modal states the count, and only its confirm dispatches | none | verified |
 
@@ -294,7 +295,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 194 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 195 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -564,8 +565,9 @@ relay answers a member with the state alone, so the card of a member holds no da
 erasure, the card offers nothing.
 
 Nothing on that page edits or shares the document. Share and the insertion bar leave it
-(`CHROME-686`). A chord, a menu entry or a row of the palette says why it does nothing, in the words
-of the card (`CHROME-685`). The palette still opens, since it lists the rows of the shell too.
+(`CHROME-686`), and a share dialog already open closes (`CHROME-749`). A chord, a menu entry or a
+row of the palette says why it does nothing, in the words of the card (`CHROME-685`). The palette
+still opens, since it lists the rows of the shell too.
 
 A restore or an erasure asked in the trash takes the toast of that delete away (`CHROME-684`). Its
 Undo would act on a document that already left.
