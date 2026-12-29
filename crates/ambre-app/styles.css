@@ -51,6 +51,16 @@
     --murmure-entry-avatar: 18px;
 }
 
+/* A control of the browser takes the font around it, never the one of the
+   system (`CHROME-741`). The rule names the elements alone, so a class still
+   sets its own size and weight. */
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
 /* Native form controls: tint the checked fill with the accent. Global (every
    app chrome that uses checkboxes). */
 input[type="checkbox"],
