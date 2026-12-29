@@ -281,6 +281,12 @@ impl QuadRenderer {
         }
     }
 
+    /// What the active layer draws next covers what it holds, the letters
+    /// included (`CANVAS-122`).
+    pub(super) fn raise(&mut self) {
+        self.active_batches_mut().raise();
+    }
+
     fn active_batches_mut(&mut self) -> &mut LayerBatches {
         let l = self.active_layer;
         self.batches_mut(l)
@@ -542,56 +548,8 @@ impl QuadRenderer {
                 })],
                 ..Default::default()
             });
-            let q_count = self.cells.drawn_quad_indices;
-            let g_count = self.cells.drawn_glyph_indices;
-            let cg_count = self.cells.drawn_color_glyph_indices;
-            let has_images = !self.cells.drawn_image_runs.is_empty();
-            let drawn = |n: Len<IndexSlots>| !n.is_zero();
-            if drawn(q_count) || drawn(g_count) || drawn(cg_count) || has_images {
-                pass.set_bind_group(0, &self.uniform_bg, &[]);
-                if drawn(q_count) {
-                    pass.set_pipeline(&self.quad_pipeline);
-                    pass.set_vertex_buffer(0, self.cells.quad_vb.slice(..));
-                    pass.set_index_buffer(self.cells.quad_ib.slice(..), wgpu::IndexFormat::Uint32);
-                    pass.draw_indexed(0..q_count.get(), 0, 0..1);
-                }
-                // Pictures sit between the shapes and the text, one draw per
-                // run. That is a paint order, not a z-order. A shape the walk
-                // drew after a picture still lands under it, the same way text
-                // already lands over both. The board's real order is the
-                // `paint-order rewrite` of `ambre-roadmap.md` E6.
-                for run in &self.cells.drawn_image_runs {
-                    // An entry evicted since the upload leaves its run undrawn
-                    // rather than binding another picture's texture.
-                    if let Some(bg) = self.bound(run.key) {
-                        pass.set_pipeline(&self.image_pipeline);
-                        pass.set_bind_group(1, bg, &[]);
-                        pass.set_vertex_buffer(0, self.cells.image_vb.slice(..));
-                        pass.set_index_buffer(
-                            self.cells.image_ib.slice(..),
-                            wgpu::IndexFormat::Uint32,
-                        );
-                        pass.draw_indexed(run.indices.start.get()..run.indices.end.get(), 0, 0..1);
-                    }
-                }
-                if drawn(g_count) {
-                    pass.set_pipeline(&self.glyph_pipeline);
-                    pass.set_bind_group(1, &self.atlas_bind_group, &[]);
-                    pass.set_vertex_buffer(0, self.cells.glyph_vb.slice(..));
-                    pass.set_index_buffer(self.cells.glyph_ib.slice(..), wgpu::IndexFormat::Uint32);
-                    pass.draw_indexed(0..g_count.get(), 0, 0..1);
-                }
-                if drawn(cg_count) {
-                    pass.set_pipeline(&self.color_glyph_pipeline);
-                    pass.set_bind_group(1, &self.color_atlas_bind_group, &[]);
-                    pass.set_vertex_buffer(0, self.cells.color_glyph_vb.slice(..));
-                    pass.set_index_buffer(
-                        self.cells.color_glyph_ib.slice(..),
-                        wgpu::IndexFormat::Uint32,
-                    );
-                    pass.draw_indexed(0..cg_count.get(), 0, 0..1);
-                }
-            }
+            self.draw_layer(&mut pass, &self.cells);
+            drop(pass);
             self.current_offscreen = dst_idx;
         }
 
@@ -621,12 +579,7 @@ impl QuadRenderer {
         }
 
         // -- 3. Overlay layer: render on top of the swapchain. ----------------
-        let overlay_q = self.overlay.drawn_quad_indices;
-        let overlay_g = self.overlay.drawn_glyph_indices;
-        let overlay_cg = self.overlay.drawn_color_glyph_indices;
-        let overlay_img = !self.overlay.drawn_image_runs.is_empty();
-        let drawn = |n: Len<IndexSlots>| !n.is_zero();
-        if drawn(overlay_q) || drawn(overlay_g) || drawn(overlay_cg) || overlay_img {
+        if !self.overlay.drawn_strata.is_empty() {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("overlay_pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -640,54 +593,55 @@ impl QuadRenderer {
                 })],
                 ..Default::default()
             });
-            pass.set_bind_group(0, &self.uniform_bg, &[]);
-            // The quads pushed before the first picture paint under the pictures, and the
-            // others over them, in the order of the calls.
-            let under = self
-                .overlay
-                .drawn_quads_under_images
-                .unwrap_or(overlay_q)
-                .min(overlay_q);
-            if drawn(under) {
+            self.draw_layer(&mut pass, &self.overlay);
+        }
+    }
+
+    /// Draw each stratum of `layer` whole before the next (`CANVAS-122`).
+    /// Inside one, the pictures sit between the shapes and the letters, one
+    /// draw per run. On the overlay, the shapes drawn after the first picture
+    /// cover it. On the content layer every shape lands under them: the order
+    /// of the board is the `paint-order rewrite` of `ambre-roadmap.md` E6.
+    fn draw_layer(&self, pass: &mut wgpu::RenderPass<'_>, layer: &LayerBatches) {
+        let format = wgpu::IndexFormat::Uint32;
+        pass.set_bind_group(0, &self.uniform_bg, &[]);
+        let quads = |pass: &mut wgpu::RenderPass<'_>, span: Span<IndexSlots>| {
+            if !span.is_empty() {
                 pass.set_pipeline(&self.quad_pipeline);
-                pass.set_vertex_buffer(0, self.overlay.quad_vb.slice(..));
-                pass.set_index_buffer(self.overlay.quad_ib.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(0..under.get(), 0, 0..1);
+                pass.set_vertex_buffer(0, layer.quad_vb.slice(..));
+                pass.set_index_buffer(layer.quad_ib.slice(..), format);
+                pass.draw_indexed(span.start.get()..span.end.get(), 0, 0..1);
             }
-            for run in &self.overlay.drawn_image_runs {
+        };
+        for stratum in &layer.drawn_strata {
+            quads(pass, stratum.quads_under);
+            let runs = layer.drawn_image_runs.get(stratum.runs.to_usize_range());
+            for run in runs.unwrap_or_default() {
+                // An entry evicted since the upload leaves its run undrawn
+                // rather than binding another picture's texture.
                 if let Some(bg) = self.bound(run.key) {
                     pass.set_pipeline(&self.image_pipeline);
                     pass.set_bind_group(1, bg, &[]);
-                    pass.set_vertex_buffer(0, self.overlay.image_vb.slice(..));
-                    pass.set_index_buffer(
-                        self.overlay.image_ib.slice(..),
-                        wgpu::IndexFormat::Uint32,
-                    );
+                    pass.set_vertex_buffer(0, layer.image_vb.slice(..));
+                    pass.set_index_buffer(layer.image_ib.slice(..), format);
                     pass.draw_indexed(run.indices.start.get()..run.indices.end.get(), 0, 0..1);
                 }
             }
-            if under < overlay_q {
-                pass.set_pipeline(&self.quad_pipeline);
-                pass.set_vertex_buffer(0, self.overlay.quad_vb.slice(..));
-                pass.set_index_buffer(self.overlay.quad_ib.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(under.get()..overlay_q.get(), 0, 0..1);
-            }
-            if drawn(overlay_g) {
+            quads(pass, stratum.quads_over);
+            let (glyphs, colors) = (stratum.glyphs, stratum.color_glyphs);
+            if !glyphs.is_empty() {
                 pass.set_pipeline(&self.glyph_pipeline);
                 pass.set_bind_group(1, &self.atlas_bind_group, &[]);
-                pass.set_vertex_buffer(0, self.overlay.glyph_vb.slice(..));
-                pass.set_index_buffer(self.overlay.glyph_ib.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(0..overlay_g.get(), 0, 0..1);
+                pass.set_vertex_buffer(0, layer.glyph_vb.slice(..));
+                pass.set_index_buffer(layer.glyph_ib.slice(..), format);
+                pass.draw_indexed(glyphs.start.get()..glyphs.end.get(), 0, 0..1);
             }
-            if drawn(overlay_cg) {
+            if !colors.is_empty() {
                 pass.set_pipeline(&self.color_glyph_pipeline);
                 pass.set_bind_group(1, &self.color_atlas_bind_group, &[]);
-                pass.set_vertex_buffer(0, self.overlay.color_glyph_vb.slice(..));
-                pass.set_index_buffer(
-                    self.overlay.color_glyph_ib.slice(..),
-                    wgpu::IndexFormat::Uint32,
-                );
-                pass.draw_indexed(0..overlay_cg.get(), 0, 0..1);
+                pass.set_vertex_buffer(0, layer.color_glyph_vb.slice(..));
+                pass.set_index_buffer(layer.color_glyph_ib.slice(..), format);
+                pass.draw_indexed(colors.start.get()..colors.end.get(), 0, 0..1);
             }
         }
     }

@@ -18,6 +18,9 @@ const HANDLE_REACH: Px<Surface> = Px::<Surface>::new(7.0);
 /// The size of a new chart.
 const NEW_CHART: Size<Px<Doc>> = Size::new(Px::<Doc>::new(480.0), Px::<Doc>::new(290.0));
 
+/// The least width of a new chart: its legend and a few bars still read.
+const NEW_CHART_LEAST_WIDTH: Px<Doc> = Px::<Doc>::new(240.0);
+
 /// The space between a new chart and the cells it reads, and the edges of the
 /// view: its handles stay under the pointer.
 const NEW_CHART_GAP: f64 = 16.0;
@@ -175,26 +178,44 @@ impl TrameUiState {
         block
     }
 
-    /// Where a new chart of `range` stands: on the right of its cells, and
-    /// always in the view (`TRAME-UI-334`).
+    /// Where a new chart of `range` stands. It never covers its cells
+    /// (`TRAME-UI-334`): beside them when the view has the room, else under
+    /// their last row. Cells that reach the last row of the sheet leave the
+    /// right side alone, out of the view, and the caller scrolls there.
     #[must_use]
     pub(crate) fn new_chart_place(&self, range: CellRect) -> FloatingPlace {
         let axes = sheet_axes(self);
         let shown = Pane::SCROLLED.region(self);
-        let (width, height) = (
-            f64::from(NEW_CHART.width.get()),
-            f64::from(NEW_CHART.height.get()),
-        );
-        let past = (range.bottom_right.col + Len::<Col>::ONE).min(crate::LAST_COL);
+        // A view narrower than a chart, as on a phone, gets a narrower one.
+        let widest = f64::from(NEW_CHART.width.get());
+        let least = f64::from(NEW_CHART_LEAST_WIDTH.get());
+        let width = (shown.width() - 2.0 * NEW_CHART_GAP).clamp(least, widest);
+        let height = f64::from(NEW_CHART.height.get());
         let within = |at: f64, start: f64, end: f64, length: f64| {
             at.min(end - NEW_CHART_GAP - length).max(start)
         };
-        let x = axes.col_x(past).get() + NEW_CHART_GAP;
-        let y = axes.row_y(range.top_left.row).get();
-        let at = ambre_draw::Point::new(
-            within(x, shown.x0, shown.x1, width),
-            within(y, shown.y0, shown.y1, height),
-        );
+        let last = range.bottom_right;
+        let past = |edge: f64| edge + NEW_CHART_GAP;
+        let beside = (last.col < crate::LAST_COL).then(|| {
+            let edge = axes.col_x(last.col + Len::<Col>::ONE).get();
+            let top = axes.row_y(range.top_left.row).get();
+            ambre_draw::Point::new(
+                past(edge).max(shown.x0),
+                within(top, shown.y0, shown.y1, height),
+            )
+        });
+        let under = (last.row < crate::LAST_ROW).then(|| {
+            let edge = axes.row_y(last.row + Len::<Row>::ONE).get();
+            let left = axes.col_x(range.top_left.col).get();
+            ambre_draw::Point::new(
+                // Its left handles stand clear of the headers.
+                within(left, shown.x0 + NEW_CHART_GAP, shown.x1, width),
+                past(edge).max(shown.y0),
+            )
+        });
+        let fits = beside.filter(|at| at.x + width + NEW_CHART_GAP <= shown.x1);
+        // Cells that fill the sheet leave no place free of them.
+        let at = fits.or(under).or(beside).unwrap_or(shown.origin());
         let first = FloatingPlace {
             cell: CellPos::ORIGIN,
             inset: Point::new(Px::<Doc>::ZERO, Px::<Doc>::ZERO),

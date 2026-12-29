@@ -130,6 +130,18 @@ pub trait DrawSurface {
     }
 
     // -------------------------------------------------------------------------
+    // Paint order
+    // -------------------------------------------------------------------------
+
+    /// What is drawn from here on covers what was drawn before, its letters
+    /// included (`CANVAS-122`).
+    ///
+    /// A surface that paints in the order of the calls does nothing. The screen
+    /// surface draws the letters of a layer last, so a walk raises it before it
+    /// draws an object over others. Each raise costs a few draw calls.
+    fn raise(&mut self) {}
+
+    // -------------------------------------------------------------------------
     // Transform stack (default no-ops until Toile needs it)
     // -------------------------------------------------------------------------
 

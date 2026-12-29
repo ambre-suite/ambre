@@ -5,6 +5,7 @@ use ambre_core::{Px, Surface};
 use ambre_draw::{Color, DrawSurface, Rect};
 
 use super::cells::Pane;
+use super::covered::Covers;
 use crate::CellRect;
 use crate::message::{FloatingBody, LineNames, SeriesIn};
 use crate::render::draw_chart_on;
@@ -44,6 +45,9 @@ pub fn draw_floating<S: DrawSurface>(
             if pane.shows(state, at)
                 && let Some(laid) = state.floating.laid(&view.id)
             {
+                // The text of a cell, or of an object under this one, does not
+                // show through it (`TRAME-UI-390`).
+                surface.raise();
                 draw_chart_on(surface, laid, at, &inks, theme.palette().sheet_border);
             }
         }
@@ -57,6 +61,7 @@ pub(super) fn draw_floating_selection<S: DrawSurface>(
     surface: &mut S,
     state: &TrameUiState,
     palette: &Palette,
+    covers: &Covers,
 ) {
     let Some(view) = state.floating.selected() else {
         return;
@@ -73,14 +78,26 @@ pub(super) fn draw_floating_selection<S: DrawSurface>(
         && source.sheet == state.active_sheet
     {
         let source = &source.source;
-        tint(surface, state, source.range, palette.selection, 0.10);
+        tint(
+            surface,
+            state,
+            covers,
+            source.range,
+            palette.selection.with_alpha(0.10),
+        );
         let mut heads = source.range;
         match source.series_in {
             SeriesIn::Columns => heads.bottom_right.col = heads.top_left.col,
             SeriesIn::Rows => heads.bottom_right.row = heads.top_left.row,
         }
         if source.heads.places == LineNames::Names {
-            tint(surface, state, heads, palette.selection, 0.12);
+            tint(
+                surface,
+                state,
+                covers,
+                heads,
+                palette.selection.with_alpha(0.12),
+            );
         }
     }
     surface.pop_clip();
@@ -102,15 +119,15 @@ pub(super) fn draw_floating_selection<S: DrawSurface>(
     }
 }
 
-/// Tint the cells of `range` the grid shows.
+/// Tint the cells of `range` the grid shows and no object covers.
 fn tint<S: DrawSurface>(
     surface: &mut S,
     state: &TrameUiState,
+    covers: &Covers,
     range: CellRect,
     color: Color,
-    strength: f32,
 ) {
     if let Some(rect) = state.range_pixel_rect(range) {
-        surface.fill_rect(rect, color.with_alpha(strength));
+        covers.show(surface, rect, |surface| surface.fill_rect(rect, color));
     }
 }

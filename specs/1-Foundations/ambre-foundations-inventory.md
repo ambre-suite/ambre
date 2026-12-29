@@ -50,7 +50,7 @@
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 90 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 34 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 16 |  |
-| `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 20 |  |
+| `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 21 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 27 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3072 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3073 contract rows, 19 loose.**

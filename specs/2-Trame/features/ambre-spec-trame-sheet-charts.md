@@ -26,7 +26,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-334` | `OBS` | Insert a chart MUST make one of the selection at once, beside its cells, inside the view and selected. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::floating::insert_a_chart_makes_one_of_the_selection`; `ambre_trame::ui::view::view_tests::floating::a_lone_cell_charts_its_block` -- a lone cell charts the block around it; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted` | none | verified |
+| `TRAME-UI-334` | `OBS` | Insert a chart MUST make one of the selection at once, selected, in view and clear of the cells it draws. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::floating::insert_a_chart_makes_one_of_the_selection`; `ambre_trame::ui::view::view_tests::floating::a_lone_cell_charts_its_block` -- a lone cell charts the block around it; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted`; `ambre_trame::ui::view::view_tests::covering::a_new_chart_never_covers_its_cells` -- room on the right, none, cells taller than the view, and the last column; `ambre_trame::ui::view::view_tests::covering::a_new_chart_on_a_phone_comes_into_view` | none | verified |
 
 ### 1.3 Move, resize and delete a chart
 
@@ -55,10 +55,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-380` | `OBS` | Cut and Copy over a selected chart MUST take the chart, and Paste in the same document MUST bring it back: beside the chart selected then, or with its corner on the active cell. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::floating::a_chart_is_cut_copied_and_pasted`; `ambre_trame::logic::floating::convergence_tests::two_peers_draw_the_same_objects` -- a cut and a paste among the other edits; `ambre_belt::trame_grid::tests::charts::a_chart_is_cut_and_pasted` -- browser tier | none | verified |
 | `TRAME-UI-381` | `OBS` | The clipboard MUST hold the cells a chart reads, and a paste in another document or as plain text MUST write them. | this spec section 4; `TRAME-UI-335` | `ambre_trame::ui::view::view_tests::floating::a_chart_is_cut_copied_and_pasted`; `ambre_trame::ui::view::view_tests::floating::a_paste_that_is_no_chart_goes_to_the_cells` | none | verified |
 | `TRAME-UI-387` | `OBS` | The panel over horizontal bars, and over no other kind, MUST offer the end the bars start from: the top or the bottom. | this spec section 4; `CHART-052` | `ambre_trame::tests::chrome_chart::the_order_of_the_bars_is_picked_over_horizontal_bars_alone` -- wasm tier, the press; `ambre_trame::ui::view::view_tests::chart_panel::the_bars_start_from_the_bottom_and_from_the_top_again` | none | verified |
+| `TRAME-UI-390` | `OBS` | A chart MUST hide the text, the borders and the marks of the cells under it, and what it covers of another chart. | this spec section 3; `CANVAS-122` | `ambre_trame::ui::view::view_tests::covering::a_chart_hides_the_text_under_it`; `ambre_trame::ui::view::view_tests::covering::a_chart_hides_the_marks_of_the_cells`; `ambre_trame::ui::view::view_tests::covering::an_open_editor_stands_over_a_chart`; `ambre_trame::ui::view::view_tests::covering::a_chart_passes_under_a_frozen_band`; `ambre_trame::ui::renderer::covered::tests::a_mark_shows_where_no_object_stands`; `ambre_trame::logic::print::tests::a_printed_chart_covers_the_text_under_it`; `ambre_belt::trame_grid::tests::charts::a_chart_hides_a_filled_cell` -- the pixels | none | verified |
 
 * **Budget.** none of its own: a chart draws and reduces inside `1-Foundations/ambre-spec-budgets.md`.
 * **Boundary.** none of its own: a chart is document content, sealed with it (`ZK-001`).
-* **Verification.** 21 `verified`.
+* **Verification.** 22 `verified`.
 
 ---
 
@@ -82,6 +83,12 @@ chart stays where it was dropped until the answer. A refusal drops that place (`
 
 **The corner keeps its cell in a resize.** A resize from the right or the bottom writes the size
 alone, so a peer who moves the chart meanwhile keeps the move.
+
+**An object covers the cells.** `draw_floating` is the one place that draws the objects, from the
+back to the front, and it raises the surface before each one (`CANVAS-122`). The selection and the
+buttons of the cells lie in the overlay, over that layer. `ambre_trame::ui::renderer::covered` cuts
+each of them by the boxes of the objects (`TRAME-UI-390`). An open editor stands over a chart, and
+a chart passes under a frozen band.
 
 **Code:** `ambre_trame::ui::floating` holds the objects, the gestures and where they stand.
 `ambre_chart_panel` holds the controls a sheet shares with a board, and
@@ -124,8 +131,10 @@ line of the sheet, and the control waits at the last line.
 alone, and none when they stand on another sheet than the chart. A chart cited by its cells means
 nothing in another document, so the values are what a paste there can use.
 
-**A new chart** stands on the right of its range. With no room there, it stands at the edge of the
-view, over the last columns.
+**A new chart** stands on the right of its range when the view has the room, else under the last row
+of the range. The view scrolls to it, and the first rows of the range stay in view when both fit. A
+range that reaches the last row of the sheet keeps the chart on its right, and the view goes there.
+In a view narrower than a chart, the chart takes the width of the view.
 
 ---
 

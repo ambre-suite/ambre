@@ -7376,7 +7376,6 @@ ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | NEW_CHART_
 ambre-trame | src/ui/floating/stand.rs | crate::ui::floating::stand | doc(length) | param | f64	math	a side of a kurbo rectangle, on its way to a typed length
 ambre-trame | src/ui/floating/tip.rs | crate::ui::floating::tip | Pointed.text | field | String	free-text	the words of the bubble, which a person reads
 ambre-trame | src/ui/renderer/cells.rs | crate::ui::renderer::cells | Pane::shows() | ret | bool	generic	predicate
-ambre-trame | src/ui/renderer/floating.rs | crate::ui::renderer::floating | tint(strength) | param | f32	math	the opacity of a tint, from zero to one
 ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | NUDGE | const | f64	local	how far one arrow moves an object, in document pixels, read once
 ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | NUDGE_FAR | const | f64	local	how far one arrow moves an object, in document pixels, read once
 ambre-trame | src/ui/view/floating.rs | crate::ui::view::floating | TrameView::holds_a_grid_drag() | ret | bool	generic	predicate

@@ -107,6 +107,60 @@ async fn a_chart_is_made_changed_and_deleted() {
         .await;
 }
 
+/// `TRAME-UI-390`, `CANVAS-122`: a cell filled under a chart changes no pixel
+/// of the chart. The frame of the active cell changes none either.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_chart_hides_a_filled_cell() {
+    // F6 lies under a chart that stands on the right of A1:C4.
+    const UNDER: (usize, usize) = (5, 5);
+    let page = Page::new_document("trame").await;
+    type_months(&page).await;
+    page.press_on(".ambre-creation-bar [aria-label='Insert a chart']")
+        .await;
+    assert_eq!(field(&page, "Cells").await, "A1:C4");
+    focus_grid(&page).await;
+    press(&page, &[ESCAPE]).await;
+    go_to(&page, 0, 6).await;
+    page.wait_announced("A7, empty").await;
+    // The cell, less its edges: 100 wide and 22 high, past the two headers.
+    let under =
+        |shot: &image::RgbImage| image::imageops::crop_imm(shot, 540, 110, 140, 60).to_image();
+    let bare = settled(&page, under).await;
+    let ink = bare.get_pixel(0, 0);
+    assert!(
+        bare.pixels().any(|pixel| pixel != ink),
+        "a part of the chart stands there"
+    );
+    go_to(&page, UNDER.0, UNDER.1).await;
+    type_text(&page, "Under the chart").await;
+    press(&page, &[TAB]).await;
+    go_to(&page, UNDER.0, UNDER.1).await;
+    page.wait_announced("F6, Under the chart").await;
+    assert!(settled(&page, under).await == bare, "the frame of F6 shows");
+    go_to(&page, 0, 6).await;
+    page.wait_announced("A7, empty").await;
+    assert!(settled(&page, under).await == bare, "the text of F6 shows");
+}
+
+/// The part `of` the canvas, once two looks at it agree.
+async fn settled(page: &Page, of: impl Fn(&image::RgbImage) -> image::RgbImage) -> image::RgbImage {
+    let deadline = std::time::Instant::now() + STEP;
+    let mut last = of(&page.canvas_shot().await);
+    loop {
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+        let next = of(&page.canvas_shot().await);
+        if next == last {
+            return next;
+        }
+        assert!(std::time::Instant::now() < deadline, "the canvas moves on");
+        last = next;
+    }
+}
+
 /// `TRAME-UI-378`: the panel and the menu of a cell each chart the cells
 /// around it, as the creation bar does.
 #[tokio::test(flavor = "multi_thread")]
