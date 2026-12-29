@@ -5898,6 +5898,43 @@ async fn the_bell_opens_the_levels_and_a_choice_applies_at_once() {
     );
 }
 
+/// `MURMURE-1021`: a channel at Nothing counts a mention on a faint badge, and its name is not
+/// bold. At Mentions the badge keeps the colour of a mention.
+#[wasm_bindgen_test]
+async fn a_channel_at_nothing_counts_a_mention_on_a_faint_badge() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let counted = activity(acme.sales, ambre_bus::Activity::Active, Some((4, 1)));
+    frame.absorb(counted).await;
+    let rgb = |c: ambre_draw::Color| {
+        let [r, g, b, _] = c.to_rgba8().to_u8_array();
+        format!("rgb({r}, {g}, {b})")
+    };
+    let theme = &ambre_canvas::theme::CHROME_LIGHT;
+    for (word, ink, weight) in [
+        ("mentions", rgb(theme.mention), "650"),
+        ("none", rgb(theme.text_faint), "400"),
+    ] {
+        frame.relay.pane.set(MurmurePane::channel(acme.sales));
+        leptos::task::tick().await;
+        frame.click(".murmure-notify-toggle").await;
+        frame.settings.set(Vec::new());
+        frame
+            .click(&format!(".murmure-level[data-level={word}] input"))
+            .await;
+        answer_settings(&frame).await;
+        frame.click(".murmure-levels-close").await;
+        frame.relay.pane.set(MurmurePane::channel(acme.general));
+        leptos::task::tick().await;
+        let badge = ".murmure-mention-badge";
+        let shown = frame.query(badge).and_then(|el| el.text_content());
+        assert_eq!(shown.as_deref(), Some("1"), "{word}");
+        assert_eq!(frame.style_of(badge, "background-color"), ink, "{word}");
+        let entry = format!(".murmure-entry[data-level={word}]");
+        assert_eq!(frame.style_of(&entry, "font-weight"), weight, "{word}");
+    }
+}
+
 /// The menu of a direct message names the level in force, and its dialog offers two
 /// (`MURMURE-1016`). A direct message at Nothing rings nothing (`MURMURE-1017`).
 #[wasm_bindgen_test]
@@ -6095,7 +6132,7 @@ async fn the_menu_of_a_channel_opens_from_its_name_and_its_row() {
         [
             "Members",
             "Pinned messages",
-            "Mute",
+            "Notifications...",
             "Hide",
             "Leave channel"
         ],
@@ -6132,7 +6169,7 @@ async fn the_menu_of_a_channel_opens_from_its_name_and_its_row() {
             "Members",
             "Pinned messages",
             "Topic and category...",
-            "Mute",
+            "Notifications...",
             "Hide",
             "Leave channel",
             "Delete channel"
@@ -6171,7 +6208,7 @@ async fn a_private_channel_opens_before_the_user_leaves_it() {
         [
             "Members",
             "Pinned messages",
-            "Mute",
+            "Notifications...",
             "Hide",
             "Leave channel..."
         ],
@@ -6840,7 +6877,7 @@ async fn a_direct_message_is_named_from_its_menu() {
         [
             "Members",
             "Name this conversation...",
-            "Mute",
+            "Notifications... Every message",
             "Hide",
             "Leave conversation..."
         ]

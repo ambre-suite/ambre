@@ -29,7 +29,7 @@ fn hint_of(level: NotifyLevel) -> &'static str {
 }
 
 /// The word of `level` in the page, for the stylesheet and the tests.
-const fn word_of(level: NotifyLevel) -> &'static str {
+pub(super) const fn word_of(level: NotifyLevel) -> &'static str {
     level.as_str()
 }
 
@@ -63,8 +63,7 @@ pub(super) fn ChannelLevels(
         let rows = offered
             .iter()
             .map(|&level| {
-                let picked =
-                    move || relay.sidebar.with(|s| s.level_read(channel)) == Some(level);
+                let picked = move || relay.sidebar.with(|s| s.level_read(channel)) == Some(level);
                 view! {
                     <label class="ambre-heir murmure-level" data-level=word_of(level)>
                         <input

@@ -111,6 +111,7 @@ A hidden tab gets no animation frame, so a timer runs the relay instead (`CANVAS
 It is the entry `notify.` and the channel of the `murmure` section, read as
 `ChannelPrefs::level` (`SETTINGS-068`). An unset entry takes the default of `PUSH-001`, and a
 mute writes `mentions` (`features/ambre-spec-murmure-sidebar.md`, `MURMURE-278`).
+
 **Three levels, one dialog.** Every message, Mentions and Nothing. The bell reads the level in force
 in its name and its drawing, and the menu of the channel writes it beside its row. A press applies at
 once on every device, and the dialog stays until Close, so a wrong press is one press away

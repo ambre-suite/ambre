@@ -254,7 +254,7 @@ pub fn ChannelMenu(
                         <span class=icon aria-hidden="true"></span>
                         {label}
                         {count.map(|count| view! { <small>{count.get()}</small> })}
-                        {level.map(|level| view! { <small>{level}</small> })}
+                        {level.map(|level| view! { " " <small>{level}</small> })}
                     </button>
                 }
             })

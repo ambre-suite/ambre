@@ -5867,10 +5867,6 @@ msgstr "Vues de Murmure"
 msgid "Mute"
 msgstr "Couper le micro"
 
-#: crates/ambre-murmure/src/chrome/quiet.rs
-msgid "Mute the channel"
-msgstr "Rendre le canal muet"
-
 #: crates/ambre-prose/src/ui/signs/maths.rs
 msgctxt "sign"
 msgid "Nabla"
@@ -10374,10 +10370,6 @@ msgstr "Défusionner"
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Unmute"
 msgstr "Réactiver le micro"
-
-#: crates/ambre-murmure/src/chrome/quiet.rs
-msgid "Unmute the channel"
-msgstr "Réactiver le canal"
 
 #: crates/ambre-murmure/src/chrome/search.rs
 msgid "Unnamed channel"

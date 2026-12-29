@@ -89,3 +89,57 @@ async fn a_mute_and_an_unread_mark_are_taken_back_after_a_reload() {
     open(&page, "general").await;
     unread(&page, "general", false).await;
 }
+
+/// Writes `words` to the whole open channel. The Enter that picks the keyword waits for the list
+/// of names, which opens on the next frame: an earlier one sends the bare text.
+pub(super) async fn mention_everyone(page: &Page, words: &str) {
+    let keys = |text: &str| text.chars().map(String::from).collect::<Vec<_>>();
+    take_keys(page, CHANNEL).await;
+    for key in keys("@channel") {
+        press(page, &[&key]).await;
+    }
+    page.browser
+        .wait_for(
+            "the list of names",
+            "return !!document.querySelector('.murmure-mention-list [aria-selected=true]');",
+            STEP,
+        )
+        .await;
+    press(page, &[ENTER]).await;
+    for key in keys(words) {
+        press(page, &[&key]).await;
+    }
+    press(page, &[ENTER]).await;
+}
+
+/// `MURMURE-1014`, `MURMURE-298`: Ada sets a channel to Nothing and reads another place. Bob
+/// writes to the whole channel, from the list of names. Her sidebar still counts the mention.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_channel_at_nothing_still_counts_a_mention() {
+    let relay = Arc::new(Relay::start().await);
+    let (ada, bob) = (user(), user());
+    let page = murmure(Arc::clone(&relay), &ada).await;
+    let other = murmure(relay, &bob).await;
+    space_with_channel(&page, "Belt", "general", &bob, &other).await;
+    open(&other, "general").await;
+    open(&page, "general").await;
+    choose_level(&page, "none").await;
+    level_reads(&page, "Nothing").await;
+    leave_pane(&page).await;
+
+    mention_everyone(&other, "come").await;
+    page.browser
+        .wait_for(
+            "the mention counted",
+            &format!(
+                "return ({}).querySelector('.murmure-mention-badge')?.textContent === '1';",
+                entry_js("general")
+            ),
+            STEP,
+        )
+        .await;
+}

@@ -74,6 +74,9 @@ pub struct SidebarEntry {
     /// Whether the user muted the channel: the entry then shows dimmed
     /// (`MURMURE-917`).
     pub muting: ambre_client_core::Muting,
+    /// The level the user reads for it: at Nothing its mentions show without
+    /// their colour (`MURMURE-1021`).
+    pub level: Option<ambre_client_core::NotifyLevel>,
     /// Whether someone else is still in it (`MURMURE-990`).
     pub company: Company,
 }
@@ -469,6 +472,7 @@ impl Sidebar {
             name: self.name_of(channel),
             activity: self.activity_of(channel),
             muting: self.muting(channel),
+            level: self.level_read(channel),
             company: self.company(channel),
         }
     }

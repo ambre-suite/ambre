@@ -3849,6 +3849,7 @@ button.ambre-code-name:focus-visible {
 /* The dialog that creates a channel (`MURMURE-969`). */
 .ambre-dialog.murmure-name-direct,
 .ambre-dialog.murmure-placing,
+.ambre-dialog.murmure-levels,
 .ambre-dialog.murmure-create-channel {
     width: min(92vw, 440px);
 }
@@ -4104,6 +4105,16 @@ button.ambre-code-name:focus-visible {
 /* A muted channel takes the faint ink, unless the user reads it (`MURMURE-917`). */
 .murmure-entry[data-muted="true"]:not([aria-current="page"]) {
     color: var(--text-faint);
+}
+
+/* At the level Nothing a mention still counts, and calls no attention: a faint badge, and a
+   name that is not bold (`MURMURE-1021`). */
+.murmure-entry[data-level="none"]:not([aria-current="page"]) {
+    font-weight: inherit;
+}
+
+.murmure-entry[data-level="none"] > .murmure-mention-badge {
+    background: var(--text-faint);
 }
 
 /* A hidden channel takes the faint ink too, and leaves room for the button

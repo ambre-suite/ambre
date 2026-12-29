@@ -1343,6 +1343,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A user names and leaves a direct message | MVP | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
 | `[x]` A channel has a topic and a category | MVP | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
 | `[x]` A ring reaches every page of the suite | MVP | the ring alert sits in the Murmure shell, so a Prose, Trame or Toile page rings nothing. Done when any open page of the user rings for a call of a direct message, and rows read `verified` |
+| `[x]` A channel notifies of nothing | MVP | the bell of a channel offers every message or the mentions alone. A third choice sends nothing. Done when a row binding each reads `verified` |
 
 ### Import and export
 

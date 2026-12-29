@@ -19,13 +19,15 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-275` | `INV` | A muted channel, except a direct message, MUST show no unread count. | this spec section 3, mute and hide | `ambre_murmure::ui::sidebar::quiet::tests::a_muted_channel_counts_nothing_but_its_mentions` -- no count, no jump; `ambre_murmure::ui::sidebar::quiet::tests::a_muted_channel_lights_no_space_dot` | none | verified |
 | `MURMURE-298` | `INV` | A muted channel MUST still show the mentions of the user. | this spec section 3, mute and hide | `ambre_murmure::ui::sidebar::quiet::tests::a_muted_channel_counts_nothing_but_its_mentions` | none | verified |
-| `MURMURE-1016` | `INV` | A direct message MUST offer two levels alone, every message and nothing, and MUST count its unread messages at both. | this spec section 3, mute and hide | `ambre_murmure::ui::sidebar::quiet::tests::a_direct_message_offers_two_levels_and_counts_while_quiet`; `ambre_app::shell::murmure_regions::a_direct_message_offers_two_levels_and_rings_nothing_at_nothing` -- wasm tier, its dialog shows two rows | none | verified |
+| `MURMURE-1016` | `INV` | A direct message MUST offer two levels alone: every message, and nothing. | this spec section 3, mute and hide | `ambre_murmure::ui::sidebar::quiet::tests::a_direct_message_offers_two_levels_and_counts_while_quiet`; `ambre_app::shell::murmure_regions::a_direct_message_offers_two_levels_and_rings_nothing_at_nothing` -- wasm tier, its dialog shows two rows | none | verified |
+| `MURMURE-1019` | `INV` | A direct message MUST count its unread messages at each of its levels. | this spec section 3, mute and hide; `MURMURE-1016` | `ambre_murmure::ui::sidebar::quiet::tests::a_direct_message_offers_two_levels_and_counts_while_quiet` | none | verified |
 | `MURMURE-276` | `INV` | A hidden channel MUST stay a channel the user belongs to. | this spec section 3, mute and hide | `ambre_murmure::ui::sidebar::quiet::tests::a_hidden_channel_leaves_the_sidebar_and_stays_a_member`; structural -- a hide writes one entry of the user settings, and no command of the membership | none | verified |
 | `MURMURE-277` | `INV` | The personal groups, the order and the bookmarks MUST be the same on every device of the user. | this spec section 3; `SETTINGS-012` | not built | unbuilt -- lands with the `The personal sidebar` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-920` | `CONC` | Two devices that mute or hide two channels apart MUST both keep each choice. | this spec section 3, mute and hide; `SETTINGS-068` | `ambre_logic::settings::tests::two_devices_that_mute_and_hide_two_channels_apart_keep_both` | none | verified |
 | `MURMURE-282` | `OBS` | The hide action MUST say that the user stays a member, and offer to leave instead. | this spec section 3, mute and hide | `ambre_app::shell::murmure_regions::the_hide_control_asks_first_and_offers_to_leave` -- wasm tier, the dialog names the membership, and its leave asks the shell to leave the channel | none | verified |
 | `MURMURE-979` | `OBS` | The menu of a channel MUST open from its name in the header and from its row, and offer the acts its user is granted. | this spec section 4; `SRV-174` | `ambre_murmure::ui::channel_menu::tests::the_menu_offers_delete_to_whom_the_relay_grants_it`; `ambre_murmure::ui::channel_menu::tests::a_direct_message_offers_a_name_and_a_leave`; `ambre_app::shell::murmure_regions::the_menu_of_a_channel_opens_from_its_name_and_its_row` -- wasm tier, a press and a right click; `ambre_app::shell::murmure_regions::a_private_channel_opens_before_the_user_leaves_it` | none | verified |
 | `MURMURE-917` | `OBS` | A muted channel MUST show dimmed in the sidebar. | this spec section 3, mute and hide | `ambre_murmure::ui::sidebar::quiet::tests::a_muted_channel_counts_nothing_but_its_mentions` -- the entry carries its muting; `ambre_app::shell::murmure_regions::the_bell_opens_the_levels_and_a_choice_applies_at_once` -- wasm tier, the entry takes the muted class | none | verified |
+| `MURMURE-1021` | `OBS` | The sidebar MUST draw the mentions of a channel at `none` without the colour of a mention, beside a name that is not bold. | this spec section 3, mute and hide; `MURMURE-298` | `ambre_app::shell::murmure_regions::a_channel_at_nothing_counts_a_mention_on_a_faint_badge` -- wasm tier, the badge of `mentions` keeps its colour; `ambre_belt::murmure::tests::opposites::a_channel_at_nothing_still_counts_a_mention` -- a mention written from the list of names reaches the badge | none | verified |
 | `MURMURE-982` | `OBS` | The channels the user hid MUST show in a last group, folded at first, whose head counts them and marks no activity. | this spec section 3, mute and hide; `MURMURE-280` | `ambre_murmure::ui::sidebar::quiet::tests::the_hidden_channels_come_last_in_a_folded_group` -- one that mentions the user stays in its own group; `ambre_app::shell::murmure_regions::the_hidden_group_opens_a_channel_and_shows_it_again` -- wasm tier | none | verified |
 | `MURMURE-721` | `OBS` | A folded group, but that of the hidden channels, MUST still show the channel the view shows, a channel with a live call and each channel that mentions the user. | this spec section 3, a folded group | `ambre_murmure::ui::sidebar::entries::tests::a_folded_group_keeps_what_the_user_must_not_lose_and_counts_the_rest`; `ambre_app::shell::murmure_regions::a_folded_group_keeps_the_channel_shown_and_counts_the_rest` -- wasm tier | none | verified |
 | `MURMURE-722` | `OBS` | The head of a folded group MUST show the count of the channels it hides, and a mark while one of them has activity. | this spec section 3, a folded group | `ambre_murmure::ui::sidebar::entries::tests::a_folded_group_keeps_what_the_user_must_not_lose_and_counts_the_rest`; `ambre_app::shell::murmure_regions::a_folded_group_keeps_the_channel_shown_and_counts_the_rest` -- wasm tier: the count and the mark | none | verified |
@@ -77,7 +79,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   row of `ambre-spec-budgets.md section 6` bounds.
 * **Boundary.** every choice here lives in the sealed settings document (`SETTINGS-001`). The one
   that leaves it is the notification level of a muted channel, whose copy `ZK-016` bounds.
-* **Verification.** 22 `verified`, 8 `unimplemented`: the groups, the order, the bookmarks and the
+* **Verification.** 24 `verified`, 8 `unimplemented`: the groups, the order, the bookmarks and the
   fold of a group wait on their stories.
 
 ---
@@ -127,9 +129,12 @@ channel:
 2. A channel is muted while its level is `mentions` or `none`. An unset level mutes nothing,
    even when `PUSH-001` makes it mentions: a mute is a choice of the user.
 3. A muted channel shows dimmed, and counts its mentions alone (`MURMURE-917`, `MURMURE-275`,
-   `MURMURE-298`). With no mention, it has no activity: no count, no space dot, no jump. Every
-   message of a direct message is written to the user. So it offers two levels, and it counts them
-   all at both (`MURMURE-1016`). A direct message at `mentions` reads as every message.
+   `MURMURE-298`). At `none` that count takes a faint badge (`MURMURE-1021`). With no mention, it
+   has no activity: no count, no space dot, no jump.
+
+   Every message of a direct message is written to the user. So it offers two levels, and it counts
+   them all at both (`MURMURE-1016`, `MURMURE-1019`). A direct message at `mentions` reads as every
+   message.
 4. Hide writes `hidden`, and the channel leaves its group (`MURMURE-280`). The last group lists it,
    folded at first (`MURMURE-982`).
 5. A hidden channel shows again while it holds a mention of the user (`MURMURE-281`). Once the

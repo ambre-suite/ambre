@@ -450,6 +450,7 @@ fn entry_view(
         ambre_client_core::Muting::Heard => "false",
         ambre_client_core::Muting::Muted => "true",
     };
+    let level = entry.level.map(super::levels::word_of);
     let start = match kind {
         EntryKind::Direct => {
             let peer = named;
@@ -526,6 +527,7 @@ fn entry_view(
                 class="murmure-entry"
                 data-activity=active
                 data-muted=muted
+                data-level=level
                 aria-current=current
                 on:click=move |_| {
                     if let Some(command) = relay.select(channel) {
