@@ -6,6 +6,7 @@
 //! and the constraint order of section 2 decides which one gives way.
 
 use super::beside::{self, BesideRoom, Opened};
+use super::gap::{SameStyle, Spaces};
 use crate::logic::layout::measure::{Block, BlockLine, TextMetrics};
 use crate::logic::layout::run::{RunChar, ShapedRun, TableShape};
 use crate::message::DocChar;
@@ -83,6 +84,10 @@ pub struct MeasuredBlock {
     pub keep_together: KeepTogether,
     pub keep_with_next: KeepWithNext,
     pub lone_lines: LoneLines,
+    /// Whether it adds no space toward a neighbour of its style, and the
+    /// name of that style (`PROSE-UI-752`).
+    pub same_style_gap: crate::message::SameStyleGap,
+    pub same_style: SameStyle,
     /// What the line spacing adds under the text of a line, which the end of
     /// the body may take (`PROSE-165`). Zero for a block of single lines.
     pub overhang: Px<Doc>,
@@ -115,6 +120,11 @@ pub struct MeasuredBlock {
     /// On a picture, the room it leaves to the text after it. On a text, the
     /// room a picture before it takes from its lines (`PROSE-FEAT-537`).
     pub beside: Option<BesideRoom>,
+    /// The width of the text of the part it was measured in.
+    pub column: Px<Doc>,
+    /// The height a page leaves to its text after a section break, in the
+    /// part it opens. `None` for any other block.
+    pub next_body: Option<Px<Doc>>,
 }
 
 /// Two measurements are equal when placement would treat them alike. The run
@@ -130,11 +140,14 @@ impl PartialEq for MeasuredBlock {
             && self.keep_together == other.keep_together
             && self.keep_with_next == other.keep_with_next
             && self.lone_lines == other.lone_lines
+            && self.same_style_gap == other.same_style_gap
+            && self.same_style == other.same_style
             && self.overhang == other.overhang
             && self.metrics == other.metrics
             && self.notes == other.notes
             && self.list == other.list
             && self.beside == other.beside
+            && self.next_body == other.next_body
     }
 }
 
@@ -305,9 +318,9 @@ pub(crate) struct Cursor {
     pub(crate) page: Pos<Page>,
     /// The next free y in the body area of the current page.
     pub(crate) y: Px<Doc>,
-    /// The trailing margin of the block just placed, not yet spent
+    /// The spaces of the block just placed, the one under it not yet spent
     /// (`PROSE-069`).
-    pub(crate) pending_margin: Px<Doc>,
+    pub(crate) pending: Spaces,
     pub(crate) body_height: Px<Doc>,
     /// The height the current page's notes hold at its foot, separator
     /// included.
@@ -321,7 +334,7 @@ impl Cursor {
         Self {
             page: Pos::<Page>::ZERO,
             y: Px::<Doc>::ZERO,
-            pending_margin: Px::<Doc>::ZERO,
+            pending: Spaces::default(),
             body_height,
             foot_height: Px::<Doc>::ZERO,
             opened: None,
@@ -337,11 +350,11 @@ impl Cursor {
     /// Past a picture with text beside it, [`Opened::gap`] says it.
     fn gap_before(&self, block: &MeasuredBlock) -> Px<Doc> {
         if let Some(opened) = self.opened {
-            opened.gap(self.y, self.pending_margin, block)
+            opened.gap(self.y, self.pending, block)
         } else if self.at_page_top() {
             Px::<Doc>::ZERO
         } else {
-            self.pending_margin.max(block.space_before)
+            self.pending.gap(Spaces::of(block))
         }
     }
 
@@ -384,7 +397,7 @@ impl Cursor {
     fn open_new_page(&mut self) {
         self.page = self.page.next();
         self.y = Px::<Doc>::ZERO;
-        self.pending_margin = Px::<Doc>::ZERO;
+        self.pending = Spaces::default();
         self.foot_height = Px::<Doc>::ZERO;
         self.opened = None;
     }
@@ -395,23 +408,24 @@ impl Cursor {
         if block.opens_beside() {
             self.opened = Opened::by(block, top);
             self.y = top;
-            self.pending_margin = Px::<Doc>::ZERO;
+            self.pending = Spaces::default();
             return;
         }
         if !block.runs_beside() {
             self.opened = None;
         }
         self.y = bottom;
-        self.pending_margin = block.space_after;
+        self.pending = Spaces::of(block);
     }
 }
 
 /// Lay measured blocks onto pages.
 ///
-/// `body_height` is what the two bands left, which the page box already
-/// capped (`PROSE-016`). It is treated as positive. A body of zero would take
-/// no block at all, so one line is forced onto each page rather than looping
-/// (`PROSE-017`).
+/// `body_height` is what the two bands left on the first page, each capped by
+/// the page box (`PROSE-016`). A section break sets it again for the pages
+/// after itself (`PROSE-FEAT-546`). It is treated as positive. A body of zero
+/// would take no block at all, so one line is forced onto each page rather
+/// than looping (`PROSE-017`).
 #[must_use]
 pub fn place(blocks: &[MeasuredBlock], body_height: Px<Doc>) -> Placement {
     let mut cursor = Cursor::new(body_height.max(Px::<Doc>::ZERO));
@@ -458,6 +472,7 @@ pub(crate) fn place_tail_until(
             // zero-height entry so a reader can still find it on its page.
             placed.push(zero_height_at(block, cursor));
             cursor.open_new_page();
+            cursor.body_height = block.next_body.unwrap_or(cursor.body_height);
             continue;
         }
         place_one(block, blocks.get(at..).unwrap_or_default(), cursor, placed);
@@ -476,7 +491,7 @@ pub(crate) fn cursor_after(
     body_height: Px<Doc>,
 ) -> Cursor {
     if entry.block_type.ends_page() {
-        let mut cursor = Cursor::new(body_height);
+        let mut cursor = Cursor::new(block.next_body.unwrap_or(body_height));
         cursor.page = entry.page_start.next();
         return cursor;
     }
@@ -585,7 +600,7 @@ fn moves_to_keep_with_successor(
     if next.block_type.ends_page() {
         return false;
     }
-    let after_block = room - block.height - next.space_before.max(block.space_after);
+    let after_block = room - block.height - Spaces::of(block).gap(Spaces::of(next));
     if let Some(group) = beside::group_at(after) {
         return group.height > after_block;
     }

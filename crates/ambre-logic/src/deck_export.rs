@@ -320,7 +320,7 @@ fn step(
 #[cfg(feature = "toile-pdf")]
 fn write_request(recording: Recording) -> ambre_convert::Conversion {
     ambre_convert::Conversion::WritePdf {
-        document: recording.into_document(),
+        document: Box::new(recording.into_document()),
     }
 }
 

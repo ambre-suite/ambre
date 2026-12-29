@@ -7,7 +7,7 @@
 //! paragraph style (`PROSE-FEAT-362`). Each entry keeps one key per field, so
 //! two peers that set two fields of one style keep both (`PROSE-FEAT-360`).
 //!
-//! The nine built-in names are never stored (`PROSE-093`). A file that
+//! The ten built-in names are never stored (`PROSE-093`). A file that
 //! redefines one stores a style of its own that names the built-in it takes
 //! the place of (`PROSE-FEAT-361`).
 
@@ -47,12 +47,15 @@ pub const MAX_STYLE_MARK_BYTES: ambre_core::index::Len<ambre_core::Byte> =
 
 /// The marks a style may carry: the character formatting alone. An anchor, a
 /// link and a character style are no default of a style.
-const STYLE_MARK_ROOTS: [MarkRoot; 13] = [
+const STYLE_MARK_ROOTS: [MarkRoot; 16] = [
     MarkRoot::Bold,
     MarkRoot::Regular,
     MarkRoot::Italic,
     MarkRoot::Underline,
     MarkRoot::Strike,
+    MarkRoot::Upright,
+    MarkRoot::NoUnderline,
+    MarkRoot::NoStrike,
     MarkRoot::Caps,
     MarkRoot::Superscript,
     MarkRoot::Subscript,
@@ -204,7 +207,9 @@ impl StyleSheet {
     /// The styles a run of `id` draws from, the style itself first, then each
     /// parent in turn.
     ///
-    /// A built-in name gives the style that overrides it, and no parent. A name
+    /// A built-in name gives the style that overrides it, and no parent. List
+    /// alone reads on: through the parent its entry names, else through Body
+    /// (`PROSE-STYLE-086`). A name
     /// no entry holds gives nothing, so its block resolves as its type
     /// (`PROSE-FEAT-366`). A deleted style gives none of its fields, and the
     /// walk reads on through its parent (`PROSE-STYLE-003`). The walk stops at
@@ -229,8 +234,15 @@ impl StyleSheet {
                 break;
             }
             if let Some(built_in) = BuiltInStyle::of(&current) {
-                out.extend(self.override_of(built_in).map(|style| (current, style)));
-                break;
+                let entry = self.override_of(built_in);
+                out.extend(entry.map(|style| (current, style)));
+                if built_in != BuiltInStyle::List {
+                    break;
+                }
+                next = entry
+                    .and_then(|style| style.based_on.clone())
+                    .or_else(|| Some(StyleId::new(BuiltInStyle::Body.name().to_owned())));
+                continue;
             }
             let Some(style) = self.styles.get(&current) else {
                 break;
@@ -241,6 +253,19 @@ impl StyleSheet {
             next.clone_from(&style.based_on);
         }
         out
+    }
+
+    /// The name two paragraphs of the style `id` share: that of the built-in
+    /// the style takes the place of, else its own. A file names its list
+    /// style, and an item of Ambre names none, so both read as one style
+    /// (`PROSE-UI-752`).
+    #[must_use]
+    pub fn role_of(&self, id: &StyleId) -> StyleId {
+        let of_role = self.get(id).and_then(|style| style.overrides);
+        match of_role.filter(|b| self.override_entry(*b).is_some_and(|(held, _)| held == id)) {
+            Some(built_in) => StyleId::new(built_in.name().to_owned()),
+            None => id.clone(),
+        }
     }
 
     /// The live stored style that `id` stands for in a file
@@ -312,6 +337,7 @@ pub fn overlay(nearer: ParagraphStyle, further: ParagraphStyle) -> ParagraphStyl
         keep_together: nearer.keep_together.or(further.keep_together),
         keep_with_next: nearer.keep_with_next.or(further.keep_with_next),
         lone_lines: nearer.lone_lines.or(further.lone_lines),
+        same_style_gap: nearer.same_style_gap.or(further.same_style_gap),
         list_marker: nearer.list_marker.or(further.list_marker),
     }
 }
@@ -326,9 +352,8 @@ pub fn style_of_block(tree: &loro::LoroTree, id: &impl super::tree::BlockRef) ->
         return Some(named);
     }
     let built_in = match super::tree::block_type_of(tree, id)? {
-        crate::message::BlockType::Paragraph | crate::message::BlockType::ListItem => {
-            BuiltInStyle::Body
-        }
+        crate::message::BlockType::Paragraph => BuiltInStyle::Body,
+        crate::message::BlockType::ListItem => BuiltInStyle::List,
         crate::message::BlockType::Heading => {
             BuiltInStyle::Heading(super::heading_level_of(tree, id)?.clamped())
         }
@@ -384,25 +409,22 @@ pub fn styled_marks(
     out
 }
 
-/// Lay the marks of a further level under `nearer`: each key it lacks. Bold
-/// and regular name one property, the weight, so the nearer of the two hides
-/// the other (`PROSE-FEAT-544`).
-fn lay_under(nearer: &mut StyleMarks, further: &StyleMarks) {
-    let weighed = nearer.keys().any(|key| other_weight(key).is_some());
-    for (key, value) in further {
-        if !(weighed && other_weight(key).is_some()) {
-            nearer.entry(key.clone()).or_insert_with(|| value.clone());
-        }
+/// Lay the marks of a further level under `nearer`: each key it lacks. One
+/// mark turns a property on and another turns it off, and the nearer of the
+/// two hides the other (`PROSE-FEAT-544`).
+pub(in crate::logic) fn lay_under(nearer: &mut StyleMarks, further: &StyleMarks) {
+    let laid: Vec<_> = further
+        .iter()
+        .filter(|(key, _)| opposite(key).is_none_or(|other| !nearer.contains_key(other.as_str())))
+        .collect();
+    for (key, value) in laid {
+        nearer.entry(key.clone()).or_insert_with(|| value.clone());
     }
 }
 
-/// The mark that names the other weight, when `key` names one.
-fn other_weight(key: &MarkKey) -> Option<MarkRoot> {
-    match MarkRoot::exactly(key)? {
-        MarkRoot::Bold => Some(MarkRoot::Regular),
-        MarkRoot::Regular => Some(MarkRoot::Bold),
-        _ => None,
-    }
+/// The other mark of the property `key` names, on or off.
+fn opposite(key: &MarkKey) -> Option<MarkRoot> {
+    MarkRoot::exactly(key)?.opposite()
 }
 
 /// The character style a run names: the value of its `cs` mark.
@@ -559,7 +581,7 @@ fn read_marks(map: &LoroMap) -> StyleMarks {
 /// (`PROSE-FEAT-360`).
 ///
 /// # Errors
-/// [`RefusalCause::BuiltInStyleName`] for one of the nine built-in names,
+/// [`RefusalCause::BuiltInStyleName`] for one of the ten built-in names,
 /// which are never stored (`PROSE-093`), before any key is written. The
 /// refusal of the paragraph fields of [`write_paragraph_style`], and the
 /// refusal of the CRDT engine.
@@ -642,6 +664,7 @@ pub(crate) const fn field_key(field: crate::message::ParagraphField) -> NodeKey 
         F::KeepTogether => NodeKey::KeepTogether,
         F::KeepWithNext => NodeKey::KeepWithNext,
         F::LoneLines => NodeKey::LoneLines,
+        F::SameStyleGap => NodeKey::CloseGap,
     }
 }
 
@@ -678,8 +701,7 @@ pub(crate) fn write_entry(
         EntryWrite::Mark(key, value) => {
             let run = entry.ensure_mergeable_map(StyleKey::Run)?;
             run.insert(key.as_str(), value.as_str())?;
-            if let Some(other) = other_weight(key).filter(|other| run.get(other.as_str()).is_some())
-            {
+            if let Some(other) = opposite(key).filter(|other| run.get(other.as_str()).is_some()) {
                 run.delete(other.as_str())?;
             }
         }

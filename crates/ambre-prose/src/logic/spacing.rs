@@ -17,7 +17,9 @@ use crate::logic::document::sheet::{
     EntryWrite, StyleSheet, read_sheet, style_of_block, write_entry,
 };
 use crate::logic::document::{self, BuiltInStyle, NodeKey, WriteError};
-use crate::message::{BlockType, ParagraphField, ParagraphStyle, SourceProperty, StyleId};
+use crate::message::{
+    BlockType, ParagraphField, ParagraphStyle, SameStyleGap, SourceProperty, StyleId,
+};
 
 /// The space after each body paragraph of a new document: 9 points. The
 /// office formats store a print length, and 9 points draw as 12 CSS pixels
@@ -29,21 +31,65 @@ pub(super) const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 /// (`PROSE-UI-394`).
 pub(super) const NEW_HEADING_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(10.5);
 
-/// The space after that a built-in style gives its paragraphs.
+/// The spacing a built-in style gives its paragraphs in a new document.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct StyleSpace {
     style: BuiltInStyle,
-    space: PrintLength<Pt>,
+    spacing: Spacing,
 }
 
-/// The space each built-in style of a new document gives. The style gives
+/// What one of those entries sets.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Spacing {
+    /// The space after each paragraph.
+    After(PrintLength<Pt>),
+    /// No space between two paragraphs of the style. The space after the
+    /// last one is that of Body (`PROSE-UI-752`).
+    Closed,
+}
+
+impl Spacing {
+    /// The spacing an entry holds, when it holds one.
+    fn of(paragraph: &ParagraphStyle) -> Option<Self> {
+        match (paragraph.space_after, paragraph.same_style_gap) {
+            (Some(space), _) => Some(Self::After(space)),
+            (None, Some(SameStyleGap::Closed)) => Some(Self::Closed),
+            (None, _) => None,
+        }
+    }
+
+    fn field(self) -> ParagraphField {
+        match self {
+            Self::After(_) => ParagraphField::SpaceAfter,
+            Self::Closed => ParagraphField::SameStyleGap,
+        }
+    }
+
+    fn as_paragraph(self) -> ParagraphStyle {
+        match self {
+            Self::After(space) => ParagraphStyle {
+                space_after: Some(space),
+                ..ParagraphStyle::default()
+            },
+            Self::Closed => ParagraphStyle {
+                same_style_gap: Some(SameStyleGap::Closed),
+                ..ParagraphStyle::default()
+            },
+        }
+    }
+}
+
+/// The spacing each built-in style of a new document gives. The style gives
 /// it, so no paragraph stores one its user never set (`PROSE-UI-748`).
 pub(super) fn new_style_spaces() -> impl Iterator<Item = StyleSpace> {
     BuiltInStyle::ALL.into_iter().map(|style| StyleSpace {
         style,
-        space: match style {
-            BuiltInStyle::Heading(_) => NEW_HEADING_SPACE_AFTER,
-            BuiltInStyle::Body | BuiltInStyle::Code | BuiltInStyle::Quote => NEW_SPACE_AFTER,
+        spacing: match style {
+            BuiltInStyle::Heading(_) => Spacing::After(NEW_HEADING_SPACE_AFTER),
+            BuiltInStyle::Body | BuiltInStyle::Code | BuiltInStyle::Quote => {
+                Spacing::After(NEW_SPACE_AFTER)
+            }
+            BuiltInStyle::List => Spacing::Closed,
         },
     })
 }
@@ -82,7 +128,7 @@ impl ProseState {
         read_sheet(&self.doc, &self.roots)
     }
 
-    /// Take the space off each entry Ambre stores for a built-in, and answer
+    /// Take the spacing off each entry Ambre stores for a built-in, and answer
     /// them. A file that states its own spacing replaces them. A document
     /// whose Body gives no space holds none to take.
     pub(super) fn take_style_spaces(&self) -> Result<Vec<StyleSpace>, WriteError> {
@@ -90,35 +136,37 @@ impl ProseState {
         if own_body_space(&sheet).is_none() {
             return Ok(Vec::new());
         }
-        let after = [SourceProperty::Paragraph(ParagraphField::SpaceAfter)];
         let mut taken = Vec::new();
         for style in BuiltInStyle::ALL {
             let id = super::styles::override_key(style);
             let entry = sheet.get(&id).filter(|entry| !entry.is_deleted());
-            if let Some(space) = entry.and_then(|entry| entry.paragraph.space_after) {
-                write_entry(&self.doc, &id, EntryWrite::Reset(&after))?;
-                taken.push(StyleSpace { style, space });
+            if let Some(spacing) = entry.and_then(|entry| Spacing::of(&entry.paragraph)) {
+                let field = [SourceProperty::Paragraph(spacing.field())];
+                write_entry(&self.doc, &id, EntryWrite::Reset(&field))?;
+                taken.push(StyleSpace { style, spacing });
             }
         }
         Ok(taken)
     }
 
-    /// Write the space after each paragraph of these built-in styles.
+    /// Write the spacing of the paragraphs of these built-in styles. The
+    /// entry of List names Body as its parent, so its edit view says where
+    /// the rest comes from.
     pub(super) fn write_style_spaces(
         &self,
         spaces: impl IntoIterator<Item = StyleSpace>,
     ) -> Result<(), WriteError> {
-        for StyleSpace { style, space } in spaces {
+        for StyleSpace { style, spacing } in spaces {
             let entry = super::styles::override_key(style);
             write_entry(&self.doc, &entry, EntryWrite::Overrides(style))?;
             write_entry(
                 &self.doc,
                 &entry,
-                EntryWrite::Paragraph(&ParagraphStyle {
-                    space_after: Some(space),
-                    ..ParagraphStyle::default()
-                }),
+                EntryWrite::Paragraph(&spacing.as_paragraph()),
             )?;
+            if style == BuiltInStyle::List {
+                write_entry(&self.doc, &entry, EntryWrite::Parent(&body_name()))?;
+            }
         }
         Ok(())
     }

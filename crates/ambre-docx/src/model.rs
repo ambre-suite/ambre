@@ -23,7 +23,8 @@ pub use crate::drop_cap::{DropCap, DropCapLines, DropCapPosition, MAX_DROP_CAP_D
 
 pub use crate::word_id::{CommentMarker, ListInstance, NoteMarker, RevisionMarker, WordId};
 pub use crate::word_style::{
-    KeepLines, KeepNext, LineSpacing, ParagraphFormat, WidowControl, WordStyle, WordStyleKind,
+    ContextualSpacing, KeepLines, KeepNext, LineSpacing, ParagraphFormat, WidowControl, WordStyle,
+    WordStyleKind,
 };
 pub use crate::word_table::{
     CellBorder, CellEdge, GridSpan, RowRole, RowSplit, Table, TableCell, TablePlace, TableRow,
@@ -449,8 +450,7 @@ pub enum Inline {
     Tab,
     /// The call of a footnote or an endnote.
     NoteCall(NoteKind, WordId<NoteMarker>),
-    /// The start of a comment's anchor. The anchor may end in another
-    /// paragraph.
+    /// The start of a comment's anchor, which may end in another paragraph.
     CommentStart(WordId<CommentMarker>),
     /// The end of a comment's anchor.
     CommentEnd(WordId<CommentMarker>),
@@ -566,9 +566,10 @@ pub struct RunFormat {
     /// weight of its style. A regular weight turns off a bold style
     /// (`ambre-spec-prose-import-export.md section 3`).
     pub bold: Option<Weight>,
-    pub italic: Slant,
-    pub underline: Underline,
-    pub strike: Strikethrough,
+    /// Italic, upright, or `None` as above. The two lines below read alike.
+    pub italic: Option<Slant>,
+    pub underline: Option<Underline>,
+    pub strike: Option<Strikethrough>,
     /// Capitals drawn over the text as typed: `w:caps`.
     pub casing: ambre_core::Casing,
     pub position: VerticalPosition,

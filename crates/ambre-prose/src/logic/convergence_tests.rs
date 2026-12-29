@@ -1458,3 +1458,51 @@ fn two_pens_on_one_edge_at_once_end_on_one_whole_pen() {
     ];
     assert!(seen.is_some_and(|edge| whole.contains(&edge)), "{seen:?}");
 }
+
+/// `PROSE-STYLE-088`: one peer puts a paragraph in a list while the other
+/// gives it a style. Both hold the item under that style, in either order of
+/// the two changes.
+#[test]
+fn a_list_and_a_style_put_on_one_paragraph_at_once_both_stay() {
+    use crate::logic::document::sheet::StyleKind;
+    use crate::message::{ListEdit, StyleCommand};
+    let (mut alice, mut bob, (first, second), _) = two_peers_two_paragraphs();
+    let at = |block| (block, Pos::<DocChar>::ZERO);
+    let made = alice
+        .handle_command(ProseCommand::Style(
+            StyleCommand::CreateStyleFromSelection {
+                anchor: at(second),
+                focus: at(second),
+                name: ambre_core::Opaque::new("Lead".to_owned()),
+                kind: StyleKind::Paragraph,
+            },
+        ))
+        .update
+        .expect("a delta");
+    bob.apply_remote(&made);
+    let lead = alice.style_of(&second).expect("the style is made");
+    let from_alice = alice
+        .handle_command(ProseCommand::SetSelectionList {
+            anchor: at(first),
+            focus: at(first),
+            edit: ListEdit::On {
+                style: ListStyle::Bullet,
+                marker: None,
+            },
+        })
+        .update
+        .expect("a delta");
+    let from_bob = bob
+        .handle_command(ProseCommand::SetSelectionStyle {
+            anchor: at(first),
+            focus: at(first),
+            style: lead.clone(),
+        })
+        .update
+        .expect("a delta");
+    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    for state in [&alice, &bob] {
+        assert_eq!(state.list_style_of(&first), Some(ListStyle::Bullet));
+        assert_eq!(state.style_of(&first), Some(lead.clone()));
+    }
+}

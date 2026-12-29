@@ -306,6 +306,7 @@ impl Reader {
             format.keep_next = format.keep_next.or(set.keep_next);
             format.keep_lines = format.keep_lines.or(set.keep_lines);
             format.widow_control = format.widow_control.or(set.widow_control);
+            format.contextual = format.contextual.or(set.contextual);
             format.line = format.line.or(set.line);
         }
         // A style that declares its stops replaces its parent's.

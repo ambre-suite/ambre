@@ -91,7 +91,7 @@ fn placed(layout: &PageLayout) -> Vec<(Id<Footnote>, u32, u32)> {
 
 /// No page's body text runs into the notes at its foot.
 fn nothing_runs_into_the_notes(layout: &PageLayout) {
-    let body = layout.body_height();
+    let body = layout.first_part.body_height();
     for page in layout.page_count.span() {
         let foot: Px<Doc> = layout
             .footnotes_on_page(page)

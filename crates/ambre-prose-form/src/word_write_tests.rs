@@ -5,7 +5,9 @@ use crate::{
     IrFootnote, IrMeta, IrReply, IrSuggestion, IrTableCell, IrTableRow, Merging, Referencing,
     StoredLevel,
 };
-use ambre_core::{Authored, DisplayName, Instant, LinkUrl, Ordinal, Validated};
+use ambre_core::{
+    Authored, DisplayName, Instant, LinkUrl, Ordinal, Slant, Strikethrough, Underline, Validated,
+};
 
 fn name(text: &str) -> Option<Validated<DisplayName>> {
     Some(Validated::<DisplayName>::parse(text).expect("a display name"))
@@ -65,12 +67,12 @@ fn representable() -> ProseIr {
                 IrRun::plain("plain "),
                 IrRun {
                     bold: Some(ambre_core::Weight::Bold),
-                    italic: Slant::Italic,
+                    italic: Some(Slant::Italic),
                     ..IrRun::plain("strong")
                 },
                 IrRun {
-                    underline: Underline::Underlined,
-                    strikethrough: Strikethrough::Struck,
+                    underline: Some(Underline::Underlined),
+                    strikethrough: Some(Strikethrough::Struck),
                     ..IrRun::plain("marked")
                 },
                 IrRun {
@@ -539,7 +541,7 @@ fn the_named_styles_of_a_file_cross_the_form() {
         name: format!("{id} name"),
         kind,
         run: RunFormat {
-            italic: Slant::Italic,
+            italic: Some(Slant::Italic),
             ..RunFormat::default()
         },
         ..WordStyle::default()
@@ -558,7 +560,7 @@ fn the_named_styles_of_a_file_cross_the_form() {
                 tabs: Vec::new(),
                 runs: vec![IrRun {
                     style: named("Aside"),
-                    italic: Slant::Italic,
+                    italic: Some(Slant::Italic),
                     ..IrRun::plain("aside")
                 }],
                 format: Default::default(),

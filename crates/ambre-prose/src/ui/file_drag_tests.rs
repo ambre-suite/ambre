@@ -105,7 +105,7 @@ fn a_picture_over_a_nested_item_lands_after_the_whole_item() {
         }
     }
     let line = ui.file_place.expect("a line");
-    let y = (ui.column.page_top_y(line.page) + ui.shaped.layout.body_top() + line.y)
+    let y = (ui.column.page_top_y(line.page) + ui.shaped.layout.first_part.body_top() + line.y)
         - ui.viewport.scroll_y;
     assert!((y.get() * ui.viewport.scale() - end).abs() < 1.0);
 }
@@ -132,7 +132,7 @@ fn the_line_crosses_the_text_at_the_gap() {
         };
         let scale = f64::from(ui.viewport.scale());
         assert!((line.height() * scale - 2.0).abs() < 1e-3);
-        let width = f64::from(ui.shaped.layout.content_width.get());
+        let width = f64::from(ui.shaped.layout.first_part.sheet.content_width.get());
         assert!((line.width() - width).abs() < 1e-3);
         let y = line.center().y - f64::from(ui.viewport.scroll_y.get());
         assert!((y * scale - f64::from(top)).abs() < 1.0);

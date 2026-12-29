@@ -374,13 +374,21 @@ fn build_pass(
             }
             None => {}
         }
-        if span.italic == ambre_core::Slant::Italic {
-            builder.push(StyleProperty::FontStyle(FontStyle::Italic), range);
+        match span.italic {
+            Some(ambre_core::Slant::Italic) => {
+                builder.push(StyleProperty::FontStyle(FontStyle::Italic), range);
+            }
+            // Upright over an italic block (`PROSE-FEAT-544`).
+            Some(ambre_core::Slant::Upright) => {
+                builder.push(StyleProperty::FontStyle(FontStyle::Normal), range);
+            }
+            None => {}
         }
-        if span.underline == ambre_core::Underline::Underlined {
+        // A block draws no line of its own: a style gives one by span.
+        if span.underline == Some(ambre_core::Underline::Underlined) {
             builder.push(StyleProperty::Underline(true), range);
         }
-        if span.strike == ambre_core::Strikethrough::Struck {
+        if span.strike == Some(ambre_core::Strikethrough::Struck) {
             builder.push(StyleProperty::Strikethrough(true), range);
         }
         if let Some(size) = span.size {

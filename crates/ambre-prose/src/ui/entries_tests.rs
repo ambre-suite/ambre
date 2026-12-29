@@ -135,6 +135,151 @@ fn enter_on_an_item_opens_a_sibling_of_its_marker() {
     }
 }
 
+/// Two items of `style`, the second one empty and with the caret in it, in a
+/// new document. A paragraph follows them.
+fn list_ending_empty(style: ListStyle) -> (Rig, [BlockId; 3]) {
+    let mut rig = Rig::new(&[]);
+    rig.logic.handle_command(ProseCommand::SeedNewDocument);
+    append(&mut rig.logic, BlockInit::ListItem { style }, "one");
+    append(&mut rig.logic, BlockInit::ListItem { style }, "");
+    append(&mut rig.logic, BlockInit::Paragraph, "after");
+    rig.lay();
+    let blocks = rig.blocks();
+    rig.ui.set_caret((blocks[1], Pos::<DocChar>::ZERO));
+    (rig, [blocks[0], blocks[1], blocks[2]])
+}
+
+/// `PROSE-FEAT-552`: Enter in an empty item of the first level makes it a body
+/// paragraph, whatever its marker. No block is added, the caret stays, and one
+/// undo gives the item back.
+#[test]
+fn enter_in_an_empty_item_ends_the_list() {
+    for style in [
+        ListStyle::Bullet,
+        ListStyle::Ordered(OrderedStyle::Decimal),
+        ListStyle::Todo(TodoMark::Open),
+    ] {
+        let (mut rig, [one, empty, after]) = list_ending_empty(style);
+        // An item that stands in the body style by name leaves it too.
+        rig.logic
+            .handle_command(ProseCommand::SetSelectionParagraph {
+                anchor: (empty, Pos::<DocChar>::ZERO),
+                focus: (empty, Pos::<DocChar>::ZERO),
+                style: crate::message::ParagraphStyle {
+                    indent_left: Some(ambre_core::PrintLength::new(60.0)),
+                    ..Default::default()
+                },
+            });
+        rig.lay();
+        rig.act_key(ProseKey::Enter, NONE);
+        assert_eq!(rig.blocks(), [one, empty, after], "no block is added");
+        assert_eq!(
+            rig.logic.paragraph_kind_of(&empty),
+            Some(crate::message::ParagraphKind::Body)
+        );
+        assert_eq!(rig.logic.list_style_of(&one), Some(style));
+        let own = rig.logic.paragraph_style_of(&empty);
+        assert_eq!(own.indent_left, None, "the place of the marker goes");
+        assert_eq!((rig.caret().block_id, rig.caret().offset.get()), (empty, 0));
+        rig.act(ProseInput::Text("x".to_owned()));
+        assert_eq!(rig.text(empty), "x");
+        rig.act_key(ProseKey::Undo, PRIMARY);
+        rig.act_key(ProseKey::Undo, PRIMARY);
+        assert_eq!(rig.logic.list_style_of(&empty), Some(style), "one undo");
+        rig.act_key(ProseKey::Redo, PRIMARY);
+        assert_eq!(rig.logic.list_style_of(&empty), None);
+    }
+}
+
+/// `PROSE-FEAT-552`: text typed before the document answers the key lands in
+/// the paragraph the item became.
+#[test]
+fn text_typed_right_after_the_list_ends_lands_in_the_paragraph() {
+    let (mut rig, [_, empty, _]) = list_ending_empty(ListStyle::Bullet);
+    rig.input(ProseInput::Key {
+        key: ProseKey::Enter,
+        mods: NONE,
+    });
+    rig.input(ProseInput::Text("x".to_owned()));
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.text(empty), "x");
+    assert_eq!(rig.blocks().len(), 3);
+}
+
+/// `PROSE-FEAT-551`, `PROSE-FEAT-553`: Enter in an empty nested item raises it
+/// one level. The items after it keep their level and their place. A second
+/// Enter raises it again, and a third ends the list.
+#[test]
+fn enter_in_an_empty_nested_item_goes_up_one_level() {
+    let (mut rig, [one, empty, after]) = list_ending_empty(ListStyle::Bullet);
+    let item = |rig: &mut Rig, text: &str| {
+        append(
+            &mut rig.logic,
+            BlockInit::ListItem {
+                style: ListStyle::Bullet,
+            },
+            text,
+        );
+        *rig.logic.root_blocks().last().expect("the item")
+    };
+    let top = item(&mut rig, "top");
+    let (deep, next) = (item(&mut rig, "deep"), item(&mut rig, "next"));
+    let last = item(&mut rig, "last");
+    for block in [deep, next] {
+        rig.logic
+            .handle_command(ProseCommand::IndentList { block_id: block });
+    }
+    rig.logic.handle_command(ProseCommand::DeleteText {
+        block_id: deep,
+        range: ambre_core::index::Span::<DocChar>::from_usize_range(0..4),
+    });
+    rig.lay();
+    rig.ui.set_caret((deep, Pos::<DocChar>::ZERO));
+    let flow = |rig: &Rig| {
+        let tree = crate::logic::document::blocks(rig.logic.document());
+        crate::logic::document::flow(&tree)
+    };
+    let before = flow(&rig);
+    rig.act_key(ProseKey::Enter, NONE);
+    assert_eq!(rig.logic.parent_of(&deep), None, "one level up");
+    assert_eq!(rig.logic.parent_of(&next), Some(deep), "its level stays");
+    assert_eq!(flow(&rig), before, "no item moves on the page");
+    assert_eq!(rig.caret().block_id, deep);
+    rig.act_key(ProseKey::Enter, NONE);
+    assert_eq!(rig.logic.list_style_of(&deep), None, "the list ends");
+    assert_eq!(flow(&rig), before);
+    rig.act_key(ProseKey::Undo, PRIMARY);
+    rig.act_key(ProseKey::Undo, PRIMARY);
+    assert_eq!(rig.logic.parent_of(&deep), Some(top));
+    assert_eq!(rig.logic.parent_of(&next), Some(top));
+    assert_eq!(rig.blocks(), [one, empty, after, top, last]);
+}
+
+/// `PROSE-UI-754`, `PROSE-UI-752`: the items of a list stand close in a new
+/// document. The last one keeps the 9 points of the body before a paragraph.
+#[test]
+fn the_items_of_a_new_document_stand_close() {
+    let (mut rig, [one, two, after]) = list_ending_empty(ListStyle::Bullet);
+    let top = |rig: &Rig, block| rig.point_of(block, 0).1;
+    let nine = 9.0 * 96.0 / 72.0;
+    let line = top(&rig, two) - top(&rig, one);
+    let after_list = top(&rig, after) - top(&rig, two);
+    assert!(
+        (after_list - line - nine).abs() < 0.6,
+        "{line} {after_list}"
+    );
+    // The same two blocks as paragraphs stand 9 points apart.
+    rig.logic.handle_command(ProseCommand::SetSelectionList {
+        anchor: (one, Pos::<DocChar>::ZERO),
+        focus: (two, Pos::<DocChar>::ZERO),
+        edit: crate::message::ListEdit::Off,
+    });
+    rig.lay();
+    let apart = top(&rig, two) - top(&rig, one);
+    assert!((apart - line - nine).abs() < 0.6, "{line} {apart}");
+}
+
 /// `PROSE-UI-451`, `PROSE-UI-445`, `PROSE-UI-447`: the Drop cap command drops
 /// the first letter. A press on either half of it, then Home, set the caret.
 #[test]

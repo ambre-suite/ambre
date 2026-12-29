@@ -76,3 +76,64 @@ async fn bold_pressed_in_a_heading_takes_its_bold_off() {
     page.write("x").await;
     assert_eq!(bold(&page, "true"), 0);
 }
+
+/// How many buttons named `label` of the panel and of the bar show `state`.
+fn pressed(page: &Page, label: &str, state: &str) -> usize {
+    page.count(&format!(
+        "button[aria-label='{label}'][aria-pressed='{state}']"
+    ))
+}
+
+/// `PROSE-FEAT-544`: a quote is italic. Ctrl+I over part of it takes the
+/// italic off there, on the page and on each Italic button, and a second press
+/// gives it back. So do underline and strike-through under a style that draws
+/// them.
+#[wasm_bindgen_test]
+async fn italic_pressed_in_a_quote_takes_its_italic_off() {
+    use ambre_core::index::Pos;
+    use ambre_prose::message::{DocChar, MarkKey, ParagraphKind, StyleCommand, StyleEdit, StyleId};
+    let mut page = Page::of(|state| {
+        let _ = state.handle_command(ProseCommand::SeedNewDocument);
+        for key in ["u", "s"] {
+            let _ = state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
+                style: StyleId::new("quote".to_owned()),
+                edit: StyleEdit::SetMark {
+                    key: MarkKey::from(key),
+                    value: None,
+                },
+            }));
+        }
+        let block = append(state, BlockInit::Paragraph, "Titre");
+        let at = (block, Pos::<DocChar>::ZERO);
+        let _ = state.handle_command(ProseCommand::SetSelectionKind {
+            anchor: at,
+            focus: at,
+            kind: ParagraphKind::Quote,
+        });
+    })
+    .await;
+    page.press_key("Home", PRIMARY).await;
+    for _ in 0..3 {
+        page.press_key("ArrowRight", SHIFT).await;
+    }
+    for (label, key) in [("Italic", "i"), ("Underline", "u"), ("Strikethrough", "x")] {
+        assert!(pressed(&page, label, "true") > 0, "{label} shows on");
+        let mods = if key == "x" {
+            PRIMARY.with(SHIFT)
+        } else {
+            PRIMARY
+        };
+        page.press_key(key, mods).await;
+        assert_eq!(pressed(&page, label, "true"), 0, "{label} is off");
+        page.press_control(label).await;
+        assert!(pressed(&page, label, "true") > 0, "{label} is back");
+        page.press_control(label).await;
+        assert_eq!(pressed(&page, label, "true"), 0, "{label} is off again");
+    }
+    // The letters outside the selection keep the look of the quote.
+    page.press_key("End", PRIMARY).await;
+    assert!(
+        pressed(&page, "Italic", "true") > 0,
+        "the rest stays italic"
+    );
+}

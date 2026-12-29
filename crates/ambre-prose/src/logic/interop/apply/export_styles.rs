@@ -79,6 +79,7 @@ fn role_id(built_in: BuiltInStyle) -> String {
         BuiltInStyle::Heading(level) => format!("Heading{}", heading_number(level)),
         BuiltInStyle::Quote => "Quote".to_owned(),
         BuiltInStyle::Code => "SourceCode".to_owned(),
+        BuiltInStyle::List => "ListParagraph".to_owned(),
     }
 }
 
@@ -89,6 +90,7 @@ fn role_name(built_in: BuiltInStyle) -> String {
         BuiltInStyle::Heading(level) => format!("heading {}", heading_number(level)),
         BuiltInStyle::Quote => "Quote".to_owned(),
         BuiltInStyle::Code => "Source Code".to_owned(),
+        BuiltInStyle::List => "List Paragraph".to_owned(),
     }
 }
 

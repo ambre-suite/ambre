@@ -49,6 +49,10 @@ pub struct EffectiveStyle {
     pub keep_together: KeepTogether,
     pub keep_with_next: KeepWithNext,
     pub lone_lines: LoneLines,
+    /// Whether the block adds no space toward a neighbour of its style.
+    pub same_style_gap: crate::message::SameStyleGap,
+    /// What names that style, for a neighbour to compare.
+    pub same_style: super::gap::SameStyle,
     /// The block's own tab stops, by position (`PROSE-FEAT-343`).
     pub tab_stops: Vec<crate::message::TabStop>,
     /// The drop cap of the block (`features/ambre-spec-prose-drop-caps.md`).
@@ -83,6 +87,9 @@ impl EffectiveStyle {
                 .unwrap_or_default(),
         );
         let mut style = Self::from_parts(defaults, &paragraph, weight);
+        if let Some(named) = named.as_ref() {
+            style.same_style = super::gap::SameStyle::of(&defaults.styles.role_of(named));
+        }
         let built_in = document::style_of(tree, id).and_then(|s| document::BuiltInStyle::of(&s));
         style.text_kind = TextKind::from_bool(
             built_in == Some(document::BuiltInStyle::Code)
@@ -169,6 +176,8 @@ impl EffectiveStyle {
         }
         if get(MarkRoot::Italic).is_some() {
             self.slant = ambre_core::Slant::Italic;
+        } else if get(MarkRoot::Upright).is_some() {
+            self.slant = ambre_core::Slant::Upright;
         }
         if get(MarkRoot::Caps).is_some() {
             self.casing = ambre_core::Casing::Capitals;
@@ -238,6 +247,8 @@ impl EffectiveStyle {
             keep_together: paragraph.keep_together.unwrap_or_default(),
             keep_with_next: paragraph.keep_with_next.unwrap_or_default(),
             lone_lines: paragraph.lone_lines.unwrap_or_default(),
+            same_style_gap: paragraph.same_style_gap.unwrap_or_default(),
+            same_style: super::gap::SameStyle::default(),
             tab_stops: Vec::new(),
             marker_at: Default::default(),
             drop_cap: None,

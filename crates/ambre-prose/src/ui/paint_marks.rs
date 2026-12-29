@@ -195,8 +195,8 @@ const LABEL_ROOM: f64 = 6.0;
 /// page, its label in the middle (`PROSE-UI-434`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct BreakLine {
-    /// The top of its page down the column.
-    pub top: Px<Surface>,
+    /// From its page to the column.
+    pub onto: Affine,
     /// The two ends of the column, and the height on the page.
     pub x0: f64,
     pub x1: f64,
@@ -207,8 +207,8 @@ pub(crate) struct BreakLine {
 /// block. The clip and the bar are two rects side by side, so each is named.
 #[derive(Clone, Copy)]
 pub(super) struct GhostCaret {
-    /// The top of its page.
-    pub(super) top: Px<Surface>,
+    /// From its page to the column.
+    pub(super) onto: Affine,
     /// The fragment it is clipped to.
     pub(super) clip: Rect,
     /// The caret bar itself.
@@ -228,7 +228,7 @@ pub(crate) fn paint_break<S: DrawSurface>(
     let half = label.map_or(0.0, |run| {
         f64::from(run.data().full_width().get()) / 2.0 + LABEL_ROOM
     });
-    surface.push_transform(ambre_draw::Affine::translate((0.0, at.top.get())));
+    surface.push_transform(at.onto);
     for (from, to) in [(at.x0, middle - half), (middle + half, at.x1)] {
         let mut x = from;
         while x + BREAK_DOT <= to {
@@ -260,7 +260,7 @@ impl ProseUiState {
         for block in &frame.blocks {
             let key = RunKey::Block(crate::logic::outcome::tree_id(block.id));
             let marks = self.runs.marks(key, &block.run);
-            surface.push_transform(Affine::translate((0.0, block.top.get())));
+            surface.push_transform(block.onto);
             surface.push_clip(block.placed.clip);
             paint_marks(surface, palette.muted, marks, &block.placed);
             surface.pop_clip();

@@ -76,7 +76,10 @@ impl TrameState {
         recorder.finish();
         self.file_jobs.ask(
             ambre_bus::next_request(),
-            Conversion::WritePng { document, size },
+            Conversion::WritePng {
+                document: Box::new(document),
+                size,
+            },
             FileJob::WritePicture {
                 to: picture.to,
                 filename: self.picture_name(&view.body),

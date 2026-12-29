@@ -103,9 +103,9 @@ impl ProseUiState {
         }
         names.focus = self.code_focus();
         names.canvas = (self.viewport.width, self.viewport.height);
-        let layout = &self.shaped.layout;
         let pages = self.column.built_pages(&self.viewport);
         for page in pages.into_iter().flatten() {
+            let part = self.part(page);
             let (pieces, _) = self.pieces(page);
             for piece in pieces {
                 let Some(block) = self.shaped.block(piece.index) else {
@@ -120,9 +120,9 @@ impl ProseUiState {
                 else {
                     continue;
                 };
-                let top = layout.body_top() + piece.fragment.top;
+                let top = part.body_top() + piece.fragment.top;
                 // The name stands over the first letter of the code.
-                let left = layout.margin_left
+                let left = part.sheet.margin_left
                     + piece
                         .run
                         .as_ref()

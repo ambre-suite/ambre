@@ -6,7 +6,7 @@ use ambre_chrome::Show;
 use ambre_chrome::commands::{Reach, Reading};
 use leptos::prelude::*;
 
-use crate::message::{ParagraphKind, SelectionValues};
+use crate::message::{ListEdit, ParagraphKind, SelectionValues};
 use crate::ui::panel::{self, TextValue};
 
 /// Which marker menu of the lists row.
@@ -175,7 +175,7 @@ pub(super) fn marker_menu(
                 title=glyph.to_string()
                 aria-pressed=on
                 on:mousedown=move |ev| ev.prevent_default()
-                on:click=move |_| pick(TextValue::List(ListStyle::Bullet, marker))
+                on:click=move |_| pick(TextValue::List(ListEdit::On { style: ListStyle::Bullet, marker: Some(marker) }))
             >{glyph.to_string()}</button>
         }
     };
@@ -210,7 +210,7 @@ pub(super) fn marker_menu(
                 aria-label=spell(0)
                 aria-pressed=on
                 on:mousedown=move |ev| ev.prevent_default()
-                on:click=move |_| pick(TextValue::List(ListStyle::Ordered(style), marker))
+                on:click=move |_| pick(TextValue::List(ListEdit::On { style: ListStyle::Ordered(style), marker: Some(marker) }))
             >{lines}</button>
         }
     };
@@ -236,7 +236,7 @@ pub(super) fn marker_menu(
                 <button
                     class="none"
                     on:mousedown=move |ev| ev.prevent_default()
-                    on:click=move |_| pick(TextValue::Kind(ParagraphKind::Body))
+                    on:click=move |_| pick(TextValue::List(ListEdit::Off))
                 >{ambre_commands::tr!("No numbering")}</button>
             }
             .into_any()
@@ -266,10 +266,11 @@ pub(super) fn marker_menu(
                         placeholder="\u{2731}"
                         on:change=move |ev| {
                             if let Some(glyph) = event_target_value(&ev).trim().chars().next() {
-                                pick(TextValue::List(
-                                    ListStyle::Bullet,
-                                    ListMarker { before: Some(glyph), after: None },
-                                ));
+                                let marker = ListMarker { before: Some(glyph), after: None };
+                                pick(TextValue::List(ListEdit::On {
+                                    style: ListStyle::Bullet,
+                                    marker: Some(marker),
+                                }));
                             }
                         }
                     />
@@ -277,7 +278,7 @@ pub(super) fn marker_menu(
                 <button
                     class="none"
                     on:mousedown=move |ev| ev.prevent_default()
-                    on:click=move |_| pick(TextValue::Kind(ParagraphKind::Body))
+                    on:click=move |_| pick(TextValue::List(ListEdit::Off))
                 >{ambre_commands::tr!("No bullet")}</button>
             }
             .into_any()

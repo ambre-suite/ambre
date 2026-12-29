@@ -6,10 +6,11 @@ use ambre_core::id::{Footnote, Id};
 fn a_note_key_prints_its_text_by_length_alone() {
     let key = NoteKey {
         id: Id::<Footnote>::mint(),
-        ordinal: Ordinal::<FootnoteCall>::FIRST,
+        ordinal: ambre_core::Ordinal::<FootnoteCall>::FIRST,
         text: "private note".into(),
         marks: Vec::new(),
         style: None,
+        column: Px::<Doc>::new(400.0),
     };
     assert!(crate::logic::redact::tests::hides(&key, "private note"));
 }
@@ -47,7 +48,7 @@ fn the_walk_visits_the_tree_depth_first() {
     };
     let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
-    let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+    let measured = measure_document(&mut measurer, &document, &roots);
     let mut expected = vec![first];
     expected.extend(nested);
     expected.extend(deeper);
@@ -60,7 +61,7 @@ fn a_page_break_costs_nothing_and_a_rule_costs_one_pixel() {
     let (document, _) = document_of(&[BlockType::PageBreak, BlockType::HRule]);
     let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
-    let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+    let measured = measure_document(&mut measurer, &document, &roots);
     assert_eq!(measured.len(), 2);
     assert_eq!(measured[0].height, Px::<Doc>::new(0.0));
     assert_eq!(measured[1].height, Px::<Doc>::new(RULE_HEIGHT.get()));
@@ -71,7 +72,7 @@ fn an_image_that_declares_no_size_is_measured_on_what_it_carries() {
     let (document, _) = document_of(&[BlockType::Image]);
     let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
-    let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+    let measured = measure_document(&mut measurer, &document, &roots);
     assert_eq!(measured.len(), 1);
     // Nothing here decodes the file, so an image with no display height
     // and no caption takes no room at all.
@@ -100,7 +101,7 @@ fn a_table_is_one_block_and_each_of_its_rows_is_a_break() {
     }
     let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
-    let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+    let measured = measure_document(&mut measurer, &document, &roots);
     // The rows and the cells are inside the table's own height, so the
     // walk emits the table and stops there.
     assert_eq!(ids_of(&measured), vec![table]);
@@ -135,7 +136,7 @@ fn a_table_may_leave_one_row_alone_on_a_page() {
     }
     let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
-    let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+    let measured = measure_document(&mut measurer, &document, &roots);
     assert_eq!(measured[0].lone_lines, LoneLines::Allowed);
 }
 
@@ -173,8 +174,8 @@ fn an_empty_document_lays_out_on_one_blank_page() {
             .count(),
         0
     );
-    assert!(layout.page_width > Px::<Doc>::new(0.0));
-    assert!(layout.body_height() > Px::<Doc>::new(0.0));
+    assert!(layout.first_part.sheet.page_width > Px::<Doc>::new(0.0));
+    assert!(layout.first_part.body_height() > Px::<Doc>::new(0.0));
 }
 
 #[test]
@@ -248,7 +249,7 @@ fn a_chain_of_ten_thousand_nested_blocks_measures_on_a_small_stack() {
         }
         let mut measurer = crate::logic::layout::measure::shipped_measurer();
         let roots = crate::logic::Roots::watch(&document);
-        let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+        let measured = measure_document(&mut measurer, &document, &roots);
         let count = crate::logic::document::count::compute_word_count(&document, &roots);
         (measured.len(), count.paragraphs)
     });
@@ -273,7 +274,7 @@ fn tables_nested_in_cells_measure_on_a_small_stack() {
         }
         let mut measurer = crate::logic::layout::measure::shipped_measurer();
         let roots = crate::logic::Roots::watch(&document);
-        measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0)).len()
+        measure_document(&mut measurer, &document, &roots).len()
     });
     assert_eq!(measured, 1, "the outer table is one block of the flow");
 }
@@ -285,7 +286,7 @@ fn a_code_block_keeps_the_room_of_its_name() {
     let (document, ids) = document_of(&[BlockType::CodeBlock, BlockType::Paragraph]);
     let mut measurer = crate::logic::layout::measure::shipped_measurer();
     let roots = crate::logic::Roots::watch(&document);
-    let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+    let measured = measure_document(&mut measurer, &document, &roots);
     let code = measured
         .iter()
         .find(|b| b.block_id == ids[0])

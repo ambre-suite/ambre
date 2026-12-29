@@ -34,7 +34,7 @@ fn opened_by(level: &SourceLevel) -> Option<StyleId> {
 /// direct row (`PROSE-STYLE-022`, `PROSE-STYLE-075`).
 fn source_row(signals: ProseSignals, row: SourceRow, styles: &[StyleChoice]) -> impl IntoView {
     let property = property_words(&row.property);
-    let value = value_words(&row.value);
+    let value = value_words(&row);
     let level = level_words(&row.level, styles);
     let spoken = spoken(&row, styles);
     let direct = row.level == SourceLevel::Direct;

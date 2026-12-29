@@ -1196,7 +1196,9 @@ fn a_cell_written_to_pdf_reads_back_as_its_characters() {
         &ambre_core::Payload::new(Vec::new()),
     )
     .expect("the host links the engine");
-    let Ok(Converted::File(bytes)) = converter.convert(&Conversion::WritePdf { document }) else {
+    let Ok(Converted::File(bytes)) = converter.convert(&Conversion::WritePdf {
+        document: Box::new(document),
+    }) else {
         panic!("the page writes");
     };
     let read = pdf_extract::extract_text_from_mem(bytes.as_bytes()).expect("the file reads");

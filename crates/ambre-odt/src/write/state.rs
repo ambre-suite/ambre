@@ -215,10 +215,14 @@ impl<'a> Writer<'a> {
         for (at, (before, inlines)) in pieces.into_iter().enumerate() {
             let style = self.styles.paragraph(ParagraphStyle {
                 parent: parent.clone(),
-                format: ambre_docx::model::ParagraphFormat {
-                    align: paragraph.align,
-                    ..paragraph.format
-                },
+                format: super::styles::with_spaces(
+                    self.document,
+                    Some(&parent),
+                    &ambre_docx::model::ParagraphFormat {
+                        align: paragraph.align,
+                        ..paragraph.format
+                    },
+                ),
                 tabs: paragraph.tabs.clone(),
                 // The letter opens the first piece alone.
                 drop_cap: drop_cap.clone().filter(|_| at == 0),

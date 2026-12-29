@@ -52,7 +52,7 @@ fn a_document_with_its_own_styles_reads_back_whole() {
             },
             WordStyle {
                 run: RunFormat {
-                    italic: ambre_core::Slant::Italic,
+                    italic: Some(ambre_core::Slant::Italic),
                     ..RunFormat::default()
                 },
                 ..style("Strong", WordStyleKind::Character)
@@ -248,4 +248,56 @@ fn a_style_named_in_a_note_alone_stays_out_of_the_list() {
         panic!("the note reads back");
     };
     assert_eq!(note.style, None);
+}
+
+/// `PROSE-IO-209`: LibreOffice holds a contextual spacing and the two spaces
+/// as one value. The file repeats the space of the parent beside it, on a
+/// style and on a paragraph, and the reader takes it off again.
+#[test]
+fn a_contextual_spacing_travels_with_the_spaces_it_derives() {
+    let contextual = ParagraphFormat {
+        contextual: Some(ambre_docx::model::ContextualSpacing::On),
+        ..ParagraphFormat::default()
+    };
+    let nine = Some(PrintLength::<Pt>::new(9.0));
+    let mut own = named(Some("Text"), Run::default());
+    if let Block::Paragraph(paragraph) = &mut own {
+        paragraph.format = contextual;
+    }
+    let document = WordDocument {
+        styles: vec![
+            WordStyle {
+                based_on: Some("Text".to_owned()),
+                paragraph: contextual,
+                ..style("Item", WordStyleKind::Paragraph)
+            },
+            WordStyle {
+                paragraph: ParagraphFormat {
+                    space_after: nine,
+                    ..ParagraphFormat::default()
+                },
+                ..style("Text", WordStyleKind::Paragraph)
+            },
+        ],
+        body: vec![named(Some("Item"), Run::default()), own],
+        ..WordDocument::default()
+    };
+    let bytes = ambre_odt::write(&document).expect("writes");
+    let mut package =
+        ambre_opc::odf::open(bytes.as_bytes(), ambre_opc::odf::OdfType::TEXT).expect("a package");
+    for part in ["styles.xml", "content.xml"] {
+        let name = ambre_opc::PartName::new(part).expect("a part name");
+        let xml = package.part(&name).expect("reads").expect("the part");
+        let xml = String::from_utf8_lossy(xml.as_ref()).into_owned();
+        assert!(
+            xml.contains(r#"fo:margin-bottom="9pt" style:contextual-spacing="true""#),
+            "{part}: {xml}"
+        );
+    }
+    let again = ambre_odt::read(bytes.as_bytes()).expect("reads").document;
+    assert_eq!(again.styles[0].paragraph, contextual);
+    let Block::Paragraph(own) = &again.body[1] else {
+        panic!("a paragraph");
+    };
+    assert_eq!(own.format, contextual);
 }

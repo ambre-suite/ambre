@@ -49,12 +49,15 @@ fn a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size() {
     assert_eq!(phone.viewport.zoom, Scale::<Doc, View>::ONE, "no fit");
     let layout = &phone.shaped.layout;
     let flow = layout.flow.expect("a flow");
-    assert_eq!(flow.sheet_width, paged.shaped.layout.page_width);
-    assert_eq!(layout.page_width, Px::<Doc>::new(330.0));
-    assert_eq!(layout.content_width, Px::<Doc>::new(270.0));
+    assert_eq!(
+        flow.sheet_width,
+        paged.shaped.layout.first_part.sheet.page_width
+    );
+    assert_eq!(layout.first_part.sheet.page_width, Px::<Doc>::new(330.0));
+    assert_eq!(layout.first_part.sheet.content_width, Px::<Doc>::new(270.0));
     assert_eq!(phone.column.gutter, Px::<Doc>::ZERO, "no page break");
-    assert_eq!(layout.header_height, Px::<Doc>::ZERO);
-    assert_eq!(layout.footer_height, Px::<Doc>::ZERO);
+    assert_eq!(layout.first_part.header_height, Px::<Doc>::ZERO);
+    assert_eq!(layout.first_part.footer_height, Px::<Doc>::ZERO);
     // The column is centred: 20 pixels of ground on each side.
     assert_eq!(phone.column.left(&phone.viewport), Px::<View>::new(20.0));
     assert_eq!(first_line(&phone), first_line(&paged), "same type size");

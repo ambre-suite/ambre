@@ -234,7 +234,21 @@ fn named_style(
     maps: &WalkMaps,
 ) -> Option<ambre_core::Redacted<String>> {
     let named = document::style_of(tree, id);
-    let of_body = named.is_none()
+    // An item stores no name, and leaves under List when the document sets
+    // it (`PROSE-IO-208`).
+    if named.is_none()
+        && document::block_type_of(tree, id) == Some(BlockType::ListItem)
+        && maps.sheet.override_of(BuiltInStyle::List).is_some()
+    {
+        return super::export_styles::file_id(
+            &maps.sheet,
+            &crate::message::StyleId::new(BuiltInStyle::List.name().to_owned()),
+        )
+        .map(ambre_core::Redacted::new);
+    }
+    let of_body = named
+        .as_ref()
+        .is_none_or(|style| BuiltInStyle::of(style) == Some(BuiltInStyle::Body))
         && document::block_type_of(tree, id) != Some(BlockType::Heading)
         && maps.sheet.override_of(BuiltInStyle::Body).is_some();
     if of_body {
@@ -287,20 +301,22 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             MarkRoot::Italic,
             MarkRoot::Underline,
             MarkRoot::Strike,
+            MarkRoot::Upright,
+            MarkRoot::NoUnderline,
+            MarkRoot::NoStrike,
             MarkRoot::Caps,
             MarkRoot::Superscript,
             MarkRoot::Subscript,
         ];
-        // A weight of the run hides that of its style (`PROSE-FEAT-544`).
-        let weight = |key: &crate::message::MarkKey| {
-            [MarkRoot::Bold, MarkRoot::Regular]
-                .iter()
-                .any(|root| key.as_str() == root.as_str())
-        };
-        let weighed = marks.iter().any(|(held, _)| weight(held));
+        // A mark of the run hides its opposite in the style
+        // (`PROSE-FEAT-544`).
+        let own: Vec<_> = marks.iter().map(|(key, _)| key.clone()).collect();
         for (key, value) in maps.sheet.marks_of(&id) {
             let flag = flags.iter().any(|root| key.as_str() == root.as_str());
-            let held = marks.iter().any(|(held, _)| *held == key) || (weighed && weight(&key));
+            let other = MarkRoot::exactly(&key).and_then(MarkRoot::opposite);
+            let held = own
+                .iter()
+                .any(|held| *held == key || other.is_some_and(|other| *held == other.key()));
             if flag && !held {
                 marks.push((key, LoroValue::from(value.as_str())));
             }
@@ -321,14 +337,18 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             continue;
         }
         match key.root() {
+            // The mark that turns a property on wins over the one that turns it
+            // off, on the same text (`PROSE-IO-161`).
             "b" => out.bold = Some(ambre_core::Weight::Bold),
-            // A bold mark on the same text wins (`PROSE-IO-161`).
-            "rg" => {
-                out.bold = out.bold.or(Some(ambre_core::Weight::Regular));
+            "rg" => out.bold = out.bold.or(Some(ambre_core::Weight::Regular)),
+            "i" => out.italic = Some(ambre_core::Slant::Italic),
+            "ni" => out.italic = out.italic.or(Some(ambre_core::Slant::Upright)),
+            "u" => out.underline = Some(ambre_core::Underline::Underlined),
+            "nu" => out.underline = out.underline.or(Some(ambre_core::Underline::Plain)),
+            "s" => out.strikethrough = Some(ambre_core::Strikethrough::Struck),
+            "ns" => {
+                out.strikethrough = out.strikethrough.or(Some(ambre_core::Strikethrough::Plain));
             }
-            "i" => out.italic = ambre_core::Slant::Italic,
-            "u" => out.underline = ambre_core::Underline::Underlined,
-            "s" => out.strikethrough = ambre_core::Strikethrough::Struck,
             "cp" => out.casing = ambre_core::Casing::Capitals,
             "sup" => out.superscript = crate::logic::document::mark::Superscript::Raised,
             "sub" => out.subscript = crate::logic::document::mark::Subscript::Lowered,

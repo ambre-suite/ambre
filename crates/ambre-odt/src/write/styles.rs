@@ -377,13 +377,47 @@ pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
         }
         xml.open("style:style", &attrs);
         if style.kind == WordStyleKind::Paragraph {
-            paragraph_properties(xml, &style.paragraph);
+            let format = with_spaces(document, parent.as_deref(), &style.paragraph);
+            paragraph_properties(xml, &format);
         }
         if style.run != RunFormat::default() {
             text_properties(xml, &style.run);
         }
         xml.close("style:style");
     }
+}
+
+/// `format`, with the two spaces its parent `parent` gives beside a contextual
+/// spacing. LibreOffice holds the three as one value, so a style that sets
+/// the last alone loses the spaces it derives. The reader takes them off again.
+pub(super) fn with_spaces(
+    document: &WordDocument,
+    parent: Option<&str>,
+    format: &ParagraphFormat,
+) -> ParagraphFormat {
+    let mut spaced = *format;
+    if format.contextual.is_none() {
+        return spaced;
+    }
+    let mut next = parent.map(str::to_owned);
+    // A chain never holds more styles than the document, so a cycle ends.
+    for _ in 0..document.styles.len() {
+        let Some(style) = next.take().and_then(|name| {
+            document
+                .styles
+                .iter()
+                .find(|style| odf_name(&style.id) == name.as_str())
+        }) else {
+            break;
+        };
+        spaced.space_before = spaced.space_before.or(style.paragraph.space_before);
+        spaced.space_after = spaced.space_after.or(style.paragraph.space_after);
+        next = style
+            .based_on
+            .as_deref()
+            .map(|id| odf_name(id).into_owned());
+    }
+    spaced
 }
 
 /// The paragraph default style: the line spacing every paragraph that sets
@@ -440,6 +474,9 @@ fn paragraph_props(format: &ParagraphFormat) -> Vec<(&'static str, String)> {
         props.push(("fo:widows", count.to_owned()));
         props.push(("fo:orphans", count.to_owned()));
     }
+    if let Some(contextual) = format.contextual {
+        props.push(("style:contextual-spacing", contextual.as_bool().to_string()));
+    }
     // A share of a line is a percentage of the single line, 12 pt in the
     // model (`ambre-spec-prose-import-export.md section 3`).
     match format.line {
@@ -463,23 +500,32 @@ fn text_properties(xml: &mut XmlWriter, format: &RunFormat) {
     let mut props: Vec<(&str, &str)> = Vec::new();
     match format.bold {
         Some(Weight::Bold) => props.push(("fo:font-weight", "bold")),
-        // A regular weight turns off a bold style (`ambre-spec-prose-import-export.md section 3`).
+        // A regular weight turns off a bold style, as the slant and the two
+        // lines below turn off theirs (`ambre-spec-prose-import-export.md section 3`).
         Some(Weight::Regular) => props.push(("fo:font-weight", "normal")),
         None => {}
     }
-    if format.italic == Slant::Italic {
-        props.push(("fo:font-style", "italic"));
+    match format.italic {
+        Some(Slant::Italic) => props.push(("fo:font-style", "italic")),
+        Some(Slant::Upright) => props.push(("fo:font-style", "normal")),
+        None => {}
     }
-    if format.underline == Underline::Underlined {
-        props.push(("style:text-underline-style", "solid"));
-        props.push(("style:text-underline-width", "auto"));
-        props.push(("style:text-underline-color", "font-color"));
+    match format.underline {
+        Some(Underline::Underlined) => {
+            props.push(("style:text-underline-style", "solid"));
+            props.push(("style:text-underline-width", "auto"));
+            props.push(("style:text-underline-color", "font-color"));
+        }
+        Some(Underline::Plain) => props.push(("style:text-underline-style", "none")),
+        None => {}
     }
     if format.casing == ambre_core::Casing::Capitals {
         props.push(("fo:text-transform", "uppercase"));
     }
-    if format.strike == Strikethrough::Struck {
-        props.push(("style:text-line-through-style", "solid"));
+    match format.strike {
+        Some(Strikethrough::Struck) => props.push(("style:text-line-through-style", "solid")),
+        Some(Strikethrough::Plain) => props.push(("style:text-line-through-style", "none")),
+        None => {}
     }
     match format.position {
         VerticalPosition::Superscript => props.push(("style:text-position", "super 58%")),

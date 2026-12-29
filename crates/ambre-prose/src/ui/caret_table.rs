@@ -188,19 +188,16 @@ impl ProseUiState {
         };
         let y = top + at.y;
         let (page, piece) = self.flow_piece(self.flow_index(&table)?, y)?;
-        let layout = &self.shaped.layout;
+        let part = self.part(page);
         let indent = self
             .run_of(block)
             .map_or(Px::<Doc>::ZERO, |run| run.indent());
-        let page_x = layout.margin_left + self.text_left(block) + indent + at.x;
-        let page_y = layout.body_top() + piece.top - piece.run_top + y;
-        let scale = self.viewport.scale();
-        Some(Point::new(
-            self.column.left(&self.viewport) + Px::<View>::new(page_x.get() * scale),
-            Px::<View>::new(
-                (self.column.page_top_y(page) + page_y - self.viewport.scroll_y).get() * scale,
-            ),
-        ))
+        let page_x = part.sheet.margin_left + self.text_left(block) + indent + at.x;
+        let page_y = part.body_top() + piece.top - piece.run_top + y;
+        Some(
+            self.column
+                .doc_to_screen(&self.viewport, page, page_x, page_y),
+        )
     }
 
     /// The left edge of the text of `block`, from the left of the column:

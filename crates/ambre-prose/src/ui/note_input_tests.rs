@@ -43,7 +43,7 @@ impl Rig {
         let id = crate::logic::outcome::tree_id(block);
         let slot = ui.note_slots(page).into_iter().find(|s| s.block == id);
         let slot = slot.expect("the note is placed");
-        let x = ui.shaped.layout.margin_left + Px::<Doc>::new(2.0);
+        let x = ui.shaped.layout.first_part.sheet.margin_left + Px::<Doc>::new(2.0);
         let y = slot.top + Px::<Doc>::new(4.0);
         let at = ui.column.doc_to_screen(&ui.viewport, page, x, y);
         (at.x.get(), at.y.get())

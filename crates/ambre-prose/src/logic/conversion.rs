@@ -457,7 +457,9 @@ impl ProseState {
         );
         self.file_jobs.ask(
             ambre_bus::next_request(),
-            Conversion::WritePdf { document },
+            Conversion::WritePdf {
+                document: Box::new(document),
+            },
             FileJob::Print {
                 format,
                 filename,

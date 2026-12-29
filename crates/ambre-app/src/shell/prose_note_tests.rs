@@ -61,8 +61,9 @@ fn call(page: &Page) -> Point<Px<View>> {
 fn in_note(page: &Page, x: f32) -> Point<Px<View>> {
     page.view(|view| {
         let state = view.state();
-        let bottom = state.shaped.layout.body_top() + state.shaped.layout.body_height();
-        let left = state.shaped.layout.margin_left + Px::<Doc>::new(x);
+        let bottom = state.shaped.layout.first_part.body_top()
+            + state.shaped.layout.first_part.body_height();
+        let left = state.shaped.layout.first_part.sheet.margin_left + Px::<Doc>::new(x);
         let y = bottom - Px::<Doc>::new(6.0);
         state
             .column

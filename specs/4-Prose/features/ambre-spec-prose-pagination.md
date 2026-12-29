@@ -37,6 +37,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-136` | `INV` | The Logic thread MUST hold the shaped run of a block only while the block shows on a page within four pages of those the view last asked for: a run further away MUST be dropped. | this spec section 2; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::layout::reflow::held::a_long_document_holds_the_runs_of_the_pages_shown_alone` -- it stands at the start, the middle and the end | none | verified |
 | `PROSE-012` | `OBS` | A manual page break MUST never be relaxed: it opens a page whatever else the placement is weighing. | this spec section 2 | `ambre_prose::logic::layout::place::tests::a_break_is_honoured_even_where_the_page_had_room_to_spare`; `ambre_prose::logic::layout::pass::tests::a_manual_break_puts_what_follows_it_on_the_next_page` | none | verified |
 | `PROSE-069` | `OBS` | Margin collapse MUST never be skipped: it sits above every heuristic in the constraint order. | this spec section 2; `research/ambre-prose-v1-choices-study.md` section 8 | `ambre_prose::logic::layout::place::tests::a_leading_margin_collapses_against_the_trailing_one_before_it`; `ambre_prose::logic::layout::place::tests::a_leading_margin_is_dropped_at_a_page_top` | none | verified |
+| `PROSE-UI-752` | `OBS` | A paragraph that closes its space to its own style MUST add no space on its side toward a neighbour of that style. | this spec section 2, the leading margin; `PROSE-069` | `ambre_prose::logic::layout::gap::tests::a_closed_gap_stands_between_neighbours_of_one_style_alone`; `ambre_prose::ui::input_tests::entries::the_items_of_a_new_document_stand_close` -- the space of two items on the page | none | verified |
 | `PROSE-013` | `OBS` | A heading MUST NOT be split across pages: it is pushed whole to the next page. | this spec section 2 | `ambre_prose::logic::layout::place::tests::a_heading_is_never_cut_however_tall_it_is`; proptest -- `ambre_prose::logic::layout::place::properties::a_heading_or_an_image_is_never_split` | none | verified |
 | `PROSE-014` | `OBS` | An image MUST NOT be split across pages. | this spec section 2 | `ambre_prose::logic::layout::place::tests::an_image_is_never_cut_and_moves_to_a_page_of_its_own`; proptest -- `ambre_prose::logic::layout::place::properties::a_heading_or_an_image_is_never_split` | none | verified |
 | `PROSE-015` | `OBS` | A footnote MUST appear on the same page as the line that references it, through any later relocation of that line. | this spec section 2 | `ambre_prose::logic::layout::footnote_pages::a_note_sits_on_the_page_of_the_line_that_calls_it`; `::a_call_that_joins_another_paragraph_keeps_its_note` -- two paragraphs joined, then an undo | none | verified |
@@ -124,7 +125,7 @@ status values are normative in `ambre-spec-template.md`.
   section 4 says why.
 * **Boundary.** none: pagination runs on the Logic thread, reads the document and returns a value.
   `PROSE-025` (`features/ambre-spec-prose-engine.md section 1`) bans a network call from this crate.
-* **Verification.** 70 `verified`. The five footnote rows run through the engine, since a note is
+* **Verification.** 71 `verified`. The five footnote rows run through the engine, since a note is
   written by its command. Termination rests on `PROSE-078` and `PROSE-017`, which a property over
   generated documents holds together. Two bans are structural, held by a test that reads the
   module's own source. The schema holds `PROSE-065`.
@@ -306,7 +307,8 @@ emitted. For each block, in order:
    (`PROSE-015`). A split block reserves each note on the page its calling line takes. A
    reservation that no longer fits beside the content already placed opens a new page;
 3. **the leading margin collapses** against the previous block's trailing one, and is dropped
-   entirely at a page top;
+   entirely at a page top. A paragraph that closes its space to its own style brings none to a
+   neighbour of that style (`PROSE-UI-752`);
 4. **the block is tested against what is left.** The trailing margin is excluded from that test,
    symmetrically with the leading one being dropped at a page top;
 5. **it fits.** A heading, or a block that asks to stay with its successor, looks ahead. If what
@@ -516,10 +518,8 @@ everywhere (`features/ambre-spec-prose-page-rendering.md`).
 * **The partial reflow has no measured boundary.** An edit near the top of a document whose reflow
   never converges is a full recomputation charged to the full budget. Nothing distinguishes the
   two cases before the pass runs.
-* **Line numbers, section breaks, columns and a pageless mode are declared and unbuilt.** Each
+* **Line numbers, columns and a pageless mode are declared and unbuilt.** Each
   would change what a page is. `meta/line_numbers` and `meta/pageless` are containers the schema
-  carries as deferred, and a section break would make the page box vary within one document. Two
-  or three columns would make the phases below place blocks across a column set rather than down
-  one. The `A document holds sections` Story (`ambre-roadmap.md`) builds section breaks. The other
-  three are the `The later writing set` Story (`ambre-roadmap.md` POST-V1), and none of the four has
-  a block type or an attribute in `ambre-spec-prose-schema.md section 3`.
+  carries as deferred. Two or three columns would make the phases below place blocks across a column
+  set rather than down one. The three are the `The later writing set` Story (`ambre-roadmap.md`
+  POST-V1), and none has a block type or an attribute in `ambre-spec-prose-schema.md section 3`.

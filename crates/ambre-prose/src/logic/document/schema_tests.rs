@@ -120,10 +120,10 @@ fn a_document_from_a_newer_client_is_refused_and_changes_nothing() {
 }
 
 /// The styled document as the oldest build the corpus keeps wrote it. The
-/// retention cap holds three frozen versions, so this one is version 6. It
+/// retention cap holds three frozen versions, so this one is version 7. It
 /// holds no table look, and its styles say nothing of a deletion.
 const OLDEST: &[u8] =
-    include_bytes!("../../../../../fixtures/frozen/prose/styled_document@v1-s6.ambre");
+    include_bytes!("../../../../../fixtures/frozen/prose/styled_document@v1-s7.ambre");
 
 /// The same generator, run by this build.
 const CURRENT: &[u8] =

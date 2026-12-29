@@ -112,6 +112,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-259` | `POST` | An alignment, line spacing, space or indent control MUST write its property on every block the selection covers, and one undo MUST take it back. | this spec section 3; `CHROME-173` | `ambre_prose::logic::selection::tests::a_paragraph_property_over_two_blocks_is_one_undo_item`; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the alignment and the left indent each hand one paragraph write; `ambre_app::shell::prose_space::the_two_fields_set_the_space_of_a_paragraph` -- wasm tier | none | verified |
 | `PROSE-UI-718` | `POST` | With Exactly or At least, the field under the line spacing MUST set the height of a line, in points, on every block the selection covers. | this spec section 3 | `ambre_app::shell::prose_paragraph::a_fixed_line_height_takes_its_points` -- wasm tier; `ambre_prose::ui::panel_more::tests::a_fixed_height_starts_where_the_lines_stand` | none | verified |
 | `PROSE-UI-720` | `POST` | A check box of the page breaks MUST set its choice on every paragraph of the selection. | this spec section 3; `PROSE-164` | `ambre_app::shell::prose_paragraph::the_check_boxes_set_the_page_breaks` -- wasm tier, over two paragraphs | none | verified |
+| `PROSE-UI-753` | `POST` | The check box "No space between paragraphs of the same style" MUST set that choice on every paragraph of the selection. | this spec section 3; `PROSE-UI-752` | `ambre_app::shell::prose_paragraph::the_check_box_closes_the_space_in_one_style` -- wasm tier, on, off and given back to the style | none | verified |
 | `PROSE-UI-721` | `POST` | The line of a tab stop MUST set its position, its alignment and its leader, or remove it, on the paragraph of the caret. | this spec section 3; `PROSE-FEAT-347` | `ambre_app::shell::prose_paragraph::a_tab_stop_is_set_from_the_panel` -- wasm tier; `ambre_prose::ui::panel_more::tests::a_new_stop_stands_past_the_last_one` | none | verified |
 | `PROSE-UI-722` | `POST` | The cross of a field MUST remove the value that the selection, or the style under edit, sets itself. | this spec section 3; `PROSE-STYLE-052`; `PROSE-STYLE-075` | `ambre_app::shell::prose_paragraph::the_cross_of_a_style_gives_a_value_back_to_its_parent` -- wasm tier; `ambre_app::shell::prose_paragraph::a_fixed_line_height_takes_its_points` -- wasm tier, over a paragraph; `ambre_prose::ui::format_source::tests::a_cross_shows_where_the_value_is_set` | none | verified |
 | `PROSE-UI-260` | `POST` | A list control MUST turn every paragraph of the selection into a list item, and the body control MUST turn each back, its text kept. | this spec section 3; `features/ambre-spec-prose-lists.md` | `ambre_prose::logic::selection::tests::a_selection_becomes_a_list_and_back` -- each direction is one undo item; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, the List chip hands a bulleted list to the view | none | verified |
@@ -199,7 +200,7 @@ status values are normative in `ambre-spec-template.md`.
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 121 `verified`, 1 `unimplemented`. Every row runs on the host against the view
+* **Verification.** 122 `verified`, 1 `unimplemented`. Every row runs on the host against the view
   state and the Logic thread, with no browser. The wasm tier adds the bar and the panel elements:
   their controls, their order and the value each hands to the view. The glyphs take the size, the
   font, the colour and the highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
@@ -361,7 +362,8 @@ two paragraphs the page keeps the larger of the two spaces.
 **The fold of the paragraph section.** The rows a writer sets every day stay in sight, and the
 seldom ones lie under **More**, closed at first (`PROSE-UI-719`). It holds the page breaks, the tab
 stops and the drop cap, as the approved mockup of the paragraph panel draws them
-(`research/mockups/`). A selection has one caret, so the tab stops are those of its paragraph, as on
+(`research/mockups/`). Above them, one check box closes the space toward a neighbour of the same
+style (`PROSE-UI-753`). A selection has one caret, so the tab stops are those of its paragraph, as on
 the ruler. A style stores no tab stop and no drop cap, so its edit view shows neither.
 
 **A value set here shows a cross.** The value then comes from what stands above it: the style of the

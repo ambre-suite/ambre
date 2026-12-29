@@ -407,6 +407,11 @@ impl ProseState {
         let Some(block_type) = document::block_type_of(&tree, id) else {
             return Self::err_no_block(id);
         };
+        // Enter in an empty item ends the list, as Word and Google Docs do
+        // (`PROSE-FEAT-551`, `PROSE-FEAT-552`).
+        if block_type == BlockType::ListItem && len == Pos::<DocChar>::ZERO {
+            return self.end_list(id);
+        }
         let parent = match tree.parent(*id) {
             Some(TreeParentId::Node(parent)) => Some(parent),
             Some(TreeParentId::Root) => None,

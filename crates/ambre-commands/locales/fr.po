@@ -2495,6 +2495,10 @@ msgstr "Fermer"
 msgid "close"
 msgstr "fermer"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Close in the same style"
+msgstr "Serrés dans un même style"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Close the filter view"
 msgstr "Fermer la vue filtrée"
@@ -6181,6 +6185,10 @@ msgstr "Aucune entrée signée ne relie ce membre au créateur du document"
 msgid "No slides yet. Add a frame to start the deck."
 msgstr "Aucune diapositive pour l'instant. Ajoutez un cadre pour commencer la présentation."
 
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "No space between paragraphs of the same style"
+msgstr "Pas d'espace entre les paragraphes du même style"
+
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "No space yet"
 msgstr "Aucun espace pour l'instant"
@@ -7345,10 +7353,6 @@ msgstr "La refuser"
 msgctxt "sign"
 msgid "Registered sign"
 msgstr "Signe marque déposée"
-
-#: crates/ambre-prose/src/ui/format_source.rs
-msgid "Regular weight"
-msgstr "Graisse normale"
 
 #: crates/ambre-prose/src/chrome/annotations.rs
 msgid "Reject"
@@ -8891,6 +8895,10 @@ msgstr "Espace avant"
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Spaces"
 msgstr "Espaces"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "Spacing"
+msgstr "Espacement"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"

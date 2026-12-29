@@ -142,8 +142,8 @@ pub(super) fn widow_control(xml: &mut XmlWriter, format: &ParagraphFormat) {
     }
 }
 
-/// `w:spacing` and `w:ind`, which the schema puts after the tabs and before
-/// the alignment.
+/// `w:spacing`, `w:ind` and `w:contextualSpacing`, which the schema puts
+/// after the tabs and before the alignment.
 pub(super) fn spacing_and_indent(xml: &mut XmlWriter, format: &ParagraphFormat) {
     let mut spacing: Vec<(&str, String)> = [
         ("w:before", format.space_before),
@@ -195,6 +195,10 @@ pub(super) fn spacing_and_indent(xml: &mut XmlWriter, format: &ParagraphFormat) 
     if !indent.is_empty() {
         let attrs: Vec<(&str, &str)> = indent.iter().map(|(k, v)| (*k, v.as_str())).collect();
         xml.empty("w:ind", &attrs);
+    }
+    if let Some(contextual) = format.contextual {
+        let on = if contextual.as_bool() { "1" } else { "0" };
+        xml.empty("w:contextualSpacing", &[("w:val", on)]);
     }
 }
 

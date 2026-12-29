@@ -331,7 +331,7 @@ fn a_board_png_holds_its_shape_inside_its_margin() {
     .expect("the host links the engine");
     let Ok(ambre_convert::Converted::File(file)) =
         converter.convert(&ambre_convert::Conversion::WritePng {
-            document: request.document,
+            document: Box::new(request.document),
             size: request.size,
         })
     else {

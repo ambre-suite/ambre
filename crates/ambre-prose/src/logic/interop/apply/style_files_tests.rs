@@ -470,3 +470,44 @@ fn a_word_file_of_a_new_document_gives_its_size() {
         Some(11.0)
     );
 }
+
+/// The gap setting of the style of each item of `state`, with the name the
+/// item stores.
+fn items(state: &ProseState) -> Vec<(Option<String>, bool)> {
+    let sheet = state.sheet();
+    let tree = crate::logic::document::blocks(&state.doc);
+    state
+        .root_blocks()
+        .iter()
+        .filter(|block| state.block_type_of(block) == Some(crate::message::BlockType::ListItem))
+        .map(|block| {
+            let id = crate::logic::outcome::tree_id(*block);
+            let gap = crate::logic::document::sheet::style_of_block(&tree, &id)
+                .and_then(|style| sheet.paragraph_of(&style).same_style_gap)
+                .is_some_and(|gap| gap == crate::message::SameStyleGap::Closed);
+            (state.style_of(block).map(|s| s.as_str().to_owned()), gap)
+        })
+        .collect()
+}
+
+/// `PROSE-IO-208`, `PROSE-IO-160`: the items of a new document leave under the
+/// list style of the format, and read back under List with its setting.
+#[test]
+fn the_items_of_a_new_document_leave_under_the_list_style() {
+    for (export_as, import_as) in formats() {
+        let mut state = new_document_of_each_kind();
+        assert_eq!(items(&state), [(None, true)]);
+        let bytes = export(&mut state, export_as);
+        if import_as == ImportFormat::Word {
+            let read = ambre_docx::read(&bytes).expect("the file reads").document;
+            let list = read.styles.iter().find(|style| style.id == "ListParagraph");
+            let list = list.expect("Word's own list style");
+            assert_eq!(list.name, "List Paragraph");
+            assert_eq!(
+                list.paragraph.contextual,
+                Some(ambre_docx::model::ContextualSpacing::On)
+            );
+        }
+        assert_eq!(items(&imported(bytes, import_as)), [(None, true)]);
+    }
+}

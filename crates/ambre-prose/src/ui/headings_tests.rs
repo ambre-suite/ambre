@@ -57,7 +57,7 @@ fn the_heading_in_view_is_the_last_one_at_or_above_the_top() {
             let id = crate::logic::outcome::tree_id(*heading);
             let block = layout.blocks.iter().find(|b| b.block_id == id);
             let block = block.expect("the heading is placed");
-            ui.column.page_top_y(block.page_start) + layout.body_top() + block.y_in_page
+            ui.column.page_top_y(block.page_start) + layout.first_part.body_top() + block.y_in_page
         })
         .collect();
     for (at, top) in tops.iter().enumerate().take(tops.len() - 2) {
@@ -160,7 +160,10 @@ fn the_list_docks_only_where_the_page_keeps_its_printed_size() {
     let portrait = ui.shaped.layout.sheet_width();
     for sheet in [portrait, portrait * 1.5] {
         let shaped = std::sync::Arc::make_mut(&mut ui.shaped);
-        std::sync::Arc::make_mut(&mut shaped.layout).page_width = sheet;
+        std::sync::Arc::make_mut(&mut shaped.layout)
+            .first_part
+            .sheet
+            .page_width = sheet;
         let page = Px::<View>::new(sheet.get() + 32.0);
         let height = Px::<View>::new(900.0);
         ui.resize(page + LIST_WIDTH, height);

@@ -65,7 +65,7 @@ fn the_handle_stands_beside_the_block_under_the_pointer() {
     for x in [left + 5.0, 600.0, 1200.0 - left - 5.0] {
         let shown = ui.shown_handle(Some(at(x, y))).expect("a handle");
         assert_eq!(shown.block, blocks[1]);
-        let text = left + ui.shaped.layout.margin_left.get() * ui.viewport.scale();
+        let text = left + ui.shaped.layout.first_part.sheet.margin_left.get() * ui.viewport.scale();
         assert!(shown.at.x.get() > left && (shown.at.x + HANDLE.0).get() < text);
     }
     for gone in [Some(at(left - 5.0, y)), Some(at(600.0, 890.0)), None] {

@@ -341,7 +341,7 @@ fn pdf_job(ticket: u64) -> Job {
         ticket: Seq::new(ticket),
         owner: JobOwner::Prose(Id::from_bytes([1; 16])),
         work: Work::Convert(Conversion::WritePdf {
-            document: ambre_draw::list::PrintDocument::default(),
+            document: Box::new(ambre_draw::list::PrintDocument::default()),
         }),
     }
 }

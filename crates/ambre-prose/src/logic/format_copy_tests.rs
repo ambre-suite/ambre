@@ -284,6 +284,8 @@ fn a_whole_paragraph_gives_its_kind_its_style_and_its_settings() {
         ),
         (ParagraphKind::Quote, ParagraphKind::Quote),
     ] {
+        // An item keeps its marker under a kind that names another.
+        kind(&mut state, first, ParagraphKind::Body);
         kind(&mut state, first, given);
         copy(&mut state, at(first, 0), at(first, 5), FormatStep::Take);
         copy(&mut state, at(second, 0), at(second, 5), FormatStep::Lay);
