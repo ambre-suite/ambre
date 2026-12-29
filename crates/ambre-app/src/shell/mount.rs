@@ -279,6 +279,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             held: crate::CapHold::Clear,
             gone: None,
             refused: None,
+            saves: crate::chrome_status::Saves::Kept,
         });
         *chrome_status_slot.borrow_mut() = Some(chrome_status);
 

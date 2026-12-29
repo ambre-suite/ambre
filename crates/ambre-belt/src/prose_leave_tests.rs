@@ -97,7 +97,7 @@ async fn a_document_one_member_left_opens_for_both() {
 }
 
 /// Clicks the control `selector` once it shows.
-async fn click_shown(page: &Page, selector: &str) {
+pub(crate) async fn click_shown(page: &Page, selector: &str) {
     let shown = Value::String(selector.to_owned());
     page.browser
         .wait_for(

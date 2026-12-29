@@ -238,6 +238,13 @@ pub enum LogicEvent {
         code: SyncWarningCode,
     },
 
+    /// Whether the local edits of a document leave for the relay changed
+    /// (`BUS-070`).
+    Sending {
+        document_id: Id<Document>,
+        sending: crate::Sending,
+    },
+
     /// The server requests a snapshot (too many accumulated deltas).
     /// The Logic thread must produce `LoroDoc::export_snapshot()` and respond
     /// with `SyncCommand::SendSnapshot { document_id, payload }`.

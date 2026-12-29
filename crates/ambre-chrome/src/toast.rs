@@ -92,7 +92,19 @@ struct Toast {
     message: String,
     kind: ToastKind,
     voice: ToastVoice,
+    stay: Stay,
     action: Option<ToastAction>,
+}
+
+ambre_core::define_flag! {
+    /// Whether a toast leaves by itself.
+    enum Stay {
+        /// It leaves after its dwell.
+        Passing,
+        /// It stays until its raiser or the user closes it, and offers the
+        /// button that closes it (`CHROME-758`).
+        Standing,
+    }
 }
 
 /// Shared toast store. Cheap to copy (just signals); created inside the Leptos
@@ -169,7 +181,7 @@ impl Toasts {
         voice: ToastVoice,
         message: impl Into<String>,
     ) -> RaisedToast {
-        self.add(kind, voice, message.into(), None)
+        self.add(kind, voice, message.into(), Stay::Passing, None)
     }
 
     /// Raise an announced toast that offers `action`, and schedule its
@@ -181,7 +193,35 @@ impl Toasts {
         message: impl Into<String>,
         action: ToastAction,
     ) -> RaisedToast {
-        self.add(kind, ToastVoice::Announced, message.into(), Some(action))
+        self.add(
+            kind,
+            ToastVoice::Announced,
+            message.into(),
+            Stay::Passing,
+            Some(action),
+        )
+    }
+
+    /// Raise an announced toast that stays until its raiser or the user
+    /// closes it (`CHROME-758`). One with the same words that stands already
+    /// is handed back, and nothing is said twice.
+    pub fn raise_to_stay(
+        self,
+        kind: ToastKind,
+        message: impl Into<String>,
+        action: Option<ToastAction>,
+    ) -> RaisedToast {
+        let message = message.into();
+        let stands = self.items.with_untracked(|items| {
+            items
+                .iter()
+                .find(|toast| toast.stay == Stay::Standing && toast.message == message)
+                .map(|toast| toast.id)
+        });
+        match stands {
+            Some(id) => RaisedToast { toasts: self, id },
+            None => self.add(kind, ToastVoice::Announced, message, Stay::Standing, action),
+        }
     }
 
     fn add(
@@ -189,6 +229,7 @@ impl Toasts {
         kind: ToastKind,
         voice: ToastVoice,
         message: String,
+        stay: Stay,
         action: Option<ToastAction>,
     ) -> RaisedToast {
         let id = self.next_id.get_untracked();
@@ -204,10 +245,13 @@ impl Toasts {
                 message,
                 kind,
                 voice,
+                stay,
                 action,
             });
         });
-        self.expire(id, dwell);
+        if stay == Stay::Passing {
+            self.expire(id, dwell);
+        }
         RaisedToast { toasts: self, id }
     }
 
@@ -277,7 +321,13 @@ pub fn ToastHost(toasts: Toasts) -> impl IntoView {
                 <div
                     class=format!("ambre-toast {}", toast.kind.class())
                     aria-hidden=(toast.voice == ToastVoice::Visual).then_some("true")
-                    on:click=move |_| toasts.dismiss(toast.id)
+                    on:click=move |_| {
+                        // Its words can be selected, and its own buttons close it.
+                        if toast.stay == Stay::Passing {
+                            toasts.dismiss(toast.id);
+                        }
+                    }
+                    data-stays=(toast.stay == Stay::Standing).then_some("")
                     on:focusin=move |_| toasts.hold(toast.id)
                     on:focusout=move |_| toasts.release(toast.id)
                     on:pointerenter=move |_| toasts.hold(toast.id)
@@ -295,6 +345,15 @@ pub fn ToastHost(toasts: Toasts) -> impl IntoView {
                                 {action.label}
                             </button>
                         }
+                    })}
+                    {(toast.stay == Stay::Standing).then(|| view! {
+                        <crate::IconButton
+                            icon=icondata::LuX
+                            label=ambre_commands::tr!("Close")
+                            class="ambre-toast-close"
+                            look=crate::IconLook::Ghost
+                            on_press=Callback::new(move |()| toasts.dismiss(toast.id))
+                        />
                     })}
                 </div>
             </For>

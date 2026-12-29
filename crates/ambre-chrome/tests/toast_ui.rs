@@ -141,3 +141,36 @@ async fn a_notice_that_stands_is_not_raised_twice() {
     leptos::task::tick().await;
     assert_eq!(shown(), 2);
 }
+
+/// `CHROME-758`: a toast raised to stay outlives the dwell of an action, and a
+/// press on its words leaves it. The same words raise no second one. Its Close
+/// button takes it off the page.
+#[wasm_bindgen_test]
+async fn a_toast_raised_to_stay_leaves_by_its_close_button_alone() {
+    let owner = Owner::new();
+    owner.set();
+    let toasts = Toasts::new().with_action_dwell(DWELL);
+    let root = mount_in_container(move || view! { <ToastHost toasts=toasts/> });
+    for _ in 0..2 {
+        let _ = toasts.raise_to_stay(ToastKind::Warning, "Not sent", None);
+    }
+    wait(DWELL * 2 + Duration::from_millis(100)).await;
+    let press = |selector: &str| {
+        let target: web_sys::HtmlElement = root
+            .query_selector(selector)
+            .unwrap()
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        target.click();
+    };
+    let count = || root.query_selector_all(".ambre-toast").unwrap().length();
+    assert_eq!(count(), 1);
+    press(".ambre-toast-message");
+    leptos::task::tick().await;
+    assert_eq!(count(), 1, "a press to select the words closes nothing");
+    press(".ambre-toast-close");
+    leptos::task::tick().await;
+    assert_eq!(count(), 0);
+    root.remove();
+}

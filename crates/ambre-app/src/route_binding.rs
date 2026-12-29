@@ -156,6 +156,7 @@ impl RouteBinding {
                 self.chrome_status.update(|s| {
                     s.gone = None;
                     s.refused = None;
+                    s.saves = crate::chrome_status::Saves::Kept;
                     s.hydrating = if cur_doc.is_some() {
                         Hydration::Hydrating
                     } else {

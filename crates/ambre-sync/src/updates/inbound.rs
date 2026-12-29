@@ -71,9 +71,13 @@ impl SyncState {
             // The echo is the relay's receipt: that frame and every earlier
             // one need no resend (`SYNC-129`). Another session of this user
             // signs its own deltas, so its echo confirms nothing (`SYNC-148`).
-            doc_state.rekey.confirm(&update.signature);
+            let change = doc_state.rekey.confirm(&update.signature);
+            let released = doc_state.released.is_some();
+            self.tell_sending(document_id, change);
+            // The relay answers: what waited behind a failure leaves.
+            self.start_queue(document_id);
             // A release waiting on this echo lands now (`RESID-009`).
-            if doc_state.released.is_some() {
+            if released {
                 self.settle_release(document_id);
             }
         }

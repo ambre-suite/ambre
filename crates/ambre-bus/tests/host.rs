@@ -291,6 +291,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::SegmentFoldFailed { .. } => "SegmentFoldFailed",
         LogicEvent::AmendmentsFolded { .. } => "AmendmentsFolded",
         LogicEvent::DeltasLocked { .. } => "DeltasLocked",
+        LogicEvent::Sending { .. } => "Sending",
         LogicEvent::DeltasCapped { .. } => "DeltasCapped",
         LogicEvent::ChannelJoined { .. } => "ChannelJoined",
         LogicEvent::DirectMessageOpened { .. } => "DirectMessageOpened",
@@ -313,7 +314,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 
 /// The number of arms of `sync_variant` and of `event_variant`.
 const SYNC_VARIANTS: usize = 58;
-const EVENT_VARIANTS: usize = 73;
+const EVENT_VARIANTS: usize = 74;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -852,6 +853,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         LogicEvent::AmendmentsFolded {
             document_id: segment.document_id(),
             amendments: Id::<Document>::mint(),
+        },
+        LogicEvent::Sending {
+            document_id: segment.document_id(),
+            sending: ambre_bus::Sending::Retries,
         },
         LogicEvent::DeltasLocked {
             document_id: segment.document_id(),

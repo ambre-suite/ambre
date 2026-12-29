@@ -11,6 +11,7 @@
 
 use super::*;
 use crate::waiting::Lacks;
+use ambre_bus::Sending;
 use ambre_core::SchemaRefusal;
 
 /// Whether this build reads an open document.
@@ -43,18 +44,19 @@ enum Served {
 impl LiveDoc {
     /// Whether an edit of this user may be written.
     pub(crate) fn edits(&self) -> Edits {
-        match self.standing {
-            Standing::Readable if self.role.can_write_document() => Edits::Taken,
-            Standing::Readable | Standing::CopyRefused(_) | Standing::Sealed => Edits::Refused,
-        }
+        let taken = self.standing == Standing::Readable
+            && self.sending != Sending::Stopped
+            && self.role.can_write_document();
+        if taken { Edits::Taken } else { Edits::Refused }
     }
 
     /// The role the page hears of. A document this build does not read takes
-    /// no edit, whatever the role (`BUS-050`).
+    /// no edit, whatever the role (`BUS-050`). Nor does one whose edits no
+    /// longer leave (`BUS-071`).
     pub(crate) fn told_role(&self) -> Role {
         match self.standing {
-            Standing::Readable => self.role,
-            Standing::CopyRefused(_) | Standing::Sealed => Role::Viewer,
+            Standing::Readable if self.sending != Sending::Stopped => self.role,
+            Standing::Readable | Standing::CopyRefused(_) | Standing::Sealed => Role::Viewer,
         }
     }
 

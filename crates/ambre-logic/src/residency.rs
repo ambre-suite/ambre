@@ -10,8 +10,8 @@
 
 use super::*;
 
-use ambre_bus::TrashState;
 use ambre_bus::sync_warning::SyncWarningCode;
+use ambre_bus::{Sending, TrashState};
 use ambre_core::activity::ActivityCounters;
 
 /// What a refused open says of the document, when the refusal is about the
@@ -22,15 +22,6 @@ pub(crate) fn trash_state(code: ambre_core::RefusalCode) -> Option<TrashState> {
         ambre_core::RefusalCode::NotFound => Some(TrashState::Erased),
         _ => None,
     }
-}
-
-/// What the relay's refusal of an edit did to an open document.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Refused {
-    /// Sync sends nothing more of it until it reopens (`SYNC-156`).
-    Held,
-    /// It reopens, since the user got the right to write back.
-    Reopening,
 }
 
 impl LogicState {
@@ -129,45 +120,89 @@ impl LogicState {
     /// The role of this client on an open document changed (`SYNC-377`).
     ///
     /// Sync sends nothing more of a document the relay refused an edit of,
-    /// until it reopens (`SYNC-156`). So a right given back after a refusal
+    /// until it reopens (`SYNC-156`). So a right to write told after a refusal
     /// reopens the document first, and the page hears of it once the document
     /// is ready (`BUS-053`).
     pub(crate) fn role_changed(&mut self, document_id: Id<Document>, role: ambre_core::Role) {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        let regained = role.can_write_document() && !doc.role.can_write_document();
         doc.role = role;
+        let stopped = doc.sending == Sending::Stopped;
         let events = doc.state.set_own_role(role);
         self.tell_app(document_id, events);
-        if regained && let Some(held) = self.refused.get_mut(&document_id) {
-            *held = Refused::Reopening;
+        if stopped && role.can_write_document() {
+            self.reopening.insert(document_id);
             self.reopen_from_copy(document_id);
             return;
+        }
+        if stopped {
+            self.tell_sending(document_id);
         }
         let role = self.docs.get(&document_id).map_or(role, LiveDoc::told_role);
         self.send_to_ui(UiEvent::DocumentRole { document_id, role });
     }
 
-    /// Note that the relay refused an edit of `document_id`.
-    pub(crate) fn edit_refused(&mut self, document_id: Id<Document>) {
-        self.refused.insert(document_id, Refused::Held);
+    /// Whether the edits of `document_id` leave turned (`BUS-070`). A document
+    /// whose edits stopped takes no more of them (`BUS-071`). What the user
+    /// wrote stays on the device, and leaves at the next open (`AUTHOR-028`).
+    pub(crate) fn sending_changed(&mut self, document_id: Id<Document>, sending: Sending) {
+        // No page shows the settings document, and a later start sends what it
+        // kept (`SETTINGS-035`).
+        if self.is_settings(document_id) {
+            return;
+        }
+        if sending == Sending::Stopped {
+            self.drop_sends(document_id);
+        }
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            // A channel or a space is no entry of `docs`. A document that left
+            // memory says nothing: it sends what it kept when it opens.
+            if !self.evicted.contains_key(&document_id) {
+                self.send_to_ui(UiEvent::Sending {
+                    document_id,
+                    sending,
+                    role: ambre_core::Role::Editor,
+                });
+            }
+            return;
+        };
+        doc.sending = sending;
+        // Why goes first: the role that falls with it then says nothing more.
+        self.tell_sending(document_id);
+        if sending == Sending::Stopped
+            && let Some(role) = self.docs.get(&document_id).map(LiveDoc::told_role)
+        {
+            self.send_to_ui(UiEvent::DocumentRole { document_id, role });
+        }
+    }
+
+    /// Tells the page whether the edits of an open document leave, with the
+    /// role the relay gives their author.
+    pub(crate) fn tell_sending(&mut self, document_id: Id<Document>) {
+        if let Some(doc) = self.docs.get(&document_id) {
+            let (sending, role) = (doc.sending, doc.role);
+            self.send_to_ui(UiEvent::Sending {
+                document_id,
+                sending,
+                role,
+            });
+        }
     }
 
     /// The page opens `document_id` afresh, and Sync sends its edits again.
     pub(crate) fn opened_afresh(&mut self, document_id: Id<Document>) {
-        if self.refused.get(&document_id) == Some(&Refused::Held) {
-            self.refused.remove(&document_id);
+        if let Some(doc) = self.docs.get_mut(&document_id) {
+            doc.sending = Sending::Flows;
         }
     }
 
     /// The document is ready. A right given back that had to wait for the
     /// open is told now (`BUS-053`).
     pub(crate) fn tell_regained(&mut self, document_id: Id<Document>, role: ambre_core::Role) {
-        if self.refused.get(&document_id) != Some(&Refused::Reopening) {
+        if !self.reopening.remove(&document_id) {
             return;
         }
-        self.refused.remove(&document_id);
         if role.can_write_document() {
             self.send_to_ui(UiEvent::DocumentRole { document_id, role });
         }

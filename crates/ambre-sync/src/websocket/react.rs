@@ -116,6 +116,7 @@ impl SyncState {
                 document_id,
                 ticket,
             } => self.resend_failed(document_id, ticket),
+            SyncEvent::QueueDue { document_id } => self.queue_due(document_id),
             SyncEvent::ReplayAskDue { document_id } => self.replay_ask_due(document_id),
             SyncEvent::CursorsDue => self.send_owed_cursors(),
             SyncEvent::SessionReady {

@@ -8615,8 +8615,15 @@ button.ambre-code-name:focus-visible {
 .ambre-toast.warning { border-left-color: var(--warning); }
 .ambre-toast.error   { border-left-color: var(--error); }
 
+/* A toast that stays holds a sentence and its button, so it takes more room. */
+.ambre-toast[data-stays] {
+    max-width: 440px;
+    cursor: default;
+}
+
 /* A toast that offers an action, such as Undo: the message, then a quiet
    accent button at the end of the line (`CHROME-652`). */
+.ambre-toast[data-stays],
 .ambre-toast:has(.ambre-toast-action) {
     display: flex;
     align-items: center;

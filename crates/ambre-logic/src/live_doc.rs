@@ -66,6 +66,8 @@ pub(super) struct LiveDoc {
     pub(super) deck_export: Option<Box<deck_export::Recording>>,
     /// Whether this build reads the document (`RESID-053`).
     pub(super) standing: standing::Standing,
+    /// Whether the edits of this user leave for the relay (`BUS-070`).
+    pub(super) sending: ambre_bus::Sending,
     /// The deltas that wait to leave for the relay as one (`SYNC-192`).
     pub(super) window: send_window::SendWindow,
     /// The collaborators the view last heard of (`CHROME-264`), so an
@@ -130,6 +132,7 @@ impl LiveDoc {
             ready_held: HeldReady::Absent,
             deck_export: None,
             standing: standing::Standing::default(),
+            sending: ambre_bus::Sending::default(),
             window: send_window::SendWindow::default(),
             peers_told: Vec::new(),
         }

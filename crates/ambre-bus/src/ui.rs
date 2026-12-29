@@ -113,6 +113,15 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         refusal: ambre_core::SchemaRefusal,
     },
 
+    /// Whether the edits of this user on an open document leave for the relay
+    /// changed. `role` is the one the relay gives them, which says whether a
+    /// reload could send what waits (`BUS-070`).
+    Sending {
+        document_id: Id<Document>,
+        sending: crate::Sending,
+        role: Role,
+    },
+
     /// Non-fatal sync warning (quarantine overflow, decrypt failure, ...).
     SyncWarning {
         document_id: Id<Document>,
@@ -329,6 +338,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             | UiEvent::DocumentReady { document_id, .. }
             | UiEvent::DocumentOpenFailed { document_id, .. }
             | UiEvent::DocumentRefused { document_id, .. }
+            | UiEvent::Sending { document_id, .. }
             | UiEvent::SyncWarning { document_id, .. }
             | UiEvent::MemberRevoked { document_id, .. } => Some(*document_id),
             _ => None,
@@ -417,6 +427,15 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             } => UiEvent::DocumentRefused {
                 document_id,
                 refusal,
+            },
+            Self::Sending {
+                document_id,
+                sending,
+                role,
+            } => UiEvent::Sending {
+                document_id,
+                sending,
+                role,
             },
             Self::SyncWarning { document_id, code } => UiEvent::SyncWarning { document_id, code },
             Self::DocumentTrash { document_id, state } => {

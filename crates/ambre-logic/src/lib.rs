@@ -41,6 +41,8 @@ pub mod copy_task;
 mod data;
 /// The deck's PDF export, recorded one page per pass.
 mod deck_export;
+/// A long run of operations, cut into deltas the relay takes.
+mod delta_cut;
 /// The host tests of Murmure's direct messages, driven through the dispatch.
 #[cfg(test)]
 mod direct;

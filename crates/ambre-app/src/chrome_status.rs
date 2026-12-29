@@ -32,6 +32,9 @@ pub(super) struct ChromeStatus {
     /// What the relay said of the open document: in the trash, or erased.
     /// `None` while it opens and writes as usual (`CHROME-662`).
     pub(super) gone: Option<ambre_bus::TrashState>,
+    /// Whether the edits of the open document, and of those shown inside it,
+    /// reach the relay (`CHROME-757`).
+    pub(super) saves: Saves,
     /// Why this build shows nothing of the open document (`CHROME-756`).
     pub(super) refused: Option<ambre_core::SchemaRefusal>,
 }
@@ -43,6 +46,35 @@ pub(super) enum Shows {
     Document,
     /// A card in its place: nothing on the page reads or edits it.
     Card,
+}
+
+/// Whether the edits of the user reach the relay, the state that asks the most
+/// of them last (`CHROME-757`).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Debug)]
+pub(super) enum Saves {
+    /// They leave, or wait on the link or on the storage cap.
+    #[default]
+    Kept,
+    /// The relay fails to take them, and the worker sends them again.
+    Retries,
+    /// The relay refused one from a user who can only read by now. Nothing of
+    /// what waits here will leave.
+    Barred,
+    /// The relay refused one from a writer: the page takes no more, and a
+    /// reload sends what waits.
+    Stopped,
+}
+
+impl Saves {
+    /// What `sending` means to a user of `role`.
+    pub(super) fn of(sending: ambre_bus::Sending, role: ambre_core::Role) -> Self {
+        match sending {
+            ambre_bus::Sending::Flows => Self::Kept,
+            ambre_bus::Sending::Retries => Self::Retries,
+            ambre_bus::Sending::Stopped if role.can_write_document() => Self::Stopped,
+            ambre_bus::Sending::Stopped => Self::Barred,
+        }
+    }
 }
 
 /// Whether the storage cap holds a change of the open document.
