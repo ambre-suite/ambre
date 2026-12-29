@@ -12,6 +12,7 @@
 //! and a cross-paragraph delete are therefore one code path and one convergence
 //! case (`PROSE-039`).
 
+use crate::message::HeldMarks;
 use crate::message::{DocChar, MarkKey};
 use ambre_core::StepDirection;
 use ambre_core::index::{Len, Pos, Span};
@@ -61,12 +62,14 @@ impl ProseState {
 
     // -- the four editing commands -----------------------------------------
 
-    /// Insert one committed run of text at one position in one block.
+    /// Insert one committed run of text at one position in one block, with the
+    /// marks pressed at the caret (`PROSE-FEAT-522`).
     pub(super) fn insert_text(
         &mut self,
         id: &TreeID,
         pos: Pos<DocChar>,
         text: &str,
+        held: HeldMarks,
     ) -> ProseOutcome {
         let Some(body) = self.body_of(id) else {
             return Self::err_no_block(id);
@@ -81,13 +84,14 @@ impl ProseState {
         if let Err(e) = body.insert(pos.to_usize(), text) {
             return Self::err_write(e);
         }
+        let typed = Span::<DocChar>::from_len(pos, ambre_core::char_len(text).as_axis::<DocChar>());
         // Plain text typed inside a suggestion is no part of it
         // (`PROSE-FEAT-307`).
-        if let Err(e) = crate::logic::document::suggest::strip_inherited(
-            &body,
-            Span::<DocChar>::from_len(pos, ambre_core::char_len(text).as_axis::<DocChar>()),
-        ) {
+        if let Err(e) = crate::logic::document::suggest::strip_inherited(&body, typed) {
             return Self::err_write(e);
+        }
+        if let Err(refused) = self.write_held(id, typed, held) {
+            return refused;
         }
         self.commit_with(Vec::new())
     }

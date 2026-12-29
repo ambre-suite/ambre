@@ -233,6 +233,8 @@ pub struct ProseUiState {
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.
     pub table_picker: Option<crate::ui::table_picker::TablePicker>,
+    /// Whether the picker of a special character is open under the caret.
+    pub(crate) sign_picker: crate::ui::sign_picker::SignPicker,
     /// Where the pictures dragged over the page land (`PROSE-UI-599`).
     pub(crate) file_place: Option<crate::ui::file_drag::FilePlace>,
     /// The caret sits at the end of the line before a wrap point rather than
@@ -250,6 +252,8 @@ pub struct ProseUiState {
     pub(crate) band: crate::ui::band::BandView,
     /// The text of a footnote over its call, and the note just added.
     pub(crate) note: crate::ui::note::NoteView,
+    /// The marks the next letters take (`PROSE-FEAT-522`).
+    pub(crate) held: crate::ui::held::HeldStyle,
     /// The picture, the rule or the page break that is selected
     /// (`PROSE-UI-241`, `PROSE-UI-704`).
     pub(crate) object_selected: Option<crate::ui::object::ObjectSelected>,
@@ -492,6 +496,7 @@ impl ProseUiState {
     /// (`PROSE-UI-027`). A split leaves the caret at the start of the new
     /// paragraph (`PROSE-UI-141`), because the event names the block minted.
     pub fn apply_event(&mut self, event: &ProseEvent) {
+        let holds = self.holds_here();
         match event {
             ProseEvent::Clipboard {
                 ticket,
@@ -691,6 +696,9 @@ impl ProseUiState {
             | ProseEvent::StyleDeleted(_) => {}
         }
         self.settle_bands_on(event);
+        if holds {
+            self.carry_held();
+        }
     }
 
     /// A caret the document placed: no selection, no column kept.

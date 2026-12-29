@@ -48,6 +48,10 @@ impl ProseView {
             self.annotations.table_picker.set(picker);
         }
         self.publish_ref_picker();
+        let signs = self.state.sign_picker_at();
+        if self.annotations.sign_picker.get_untracked() != signs {
+            self.annotations.sign_picker.set(signs);
+        }
         let room = self.state.table_room();
         if self.annotations.table_room.get_untracked() != room {
             self.annotations.table_room.set(room);
@@ -100,6 +104,22 @@ impl ProseView {
         self.annotations.ref_pick.set(None);
         self.text_input.focus();
         self.ask(&ProseInput::RefPick(pick));
+    }
+
+    /// Act on the presses of the picker of a special character, in order: one
+    /// sign each, at the caret (`PROSE-UI-731`). The keys go back to the page
+    /// once the picker closes.
+    pub(super) fn take_sign_picks(&mut self) {
+        let picks = self.annotations.sign_picks;
+        if self.fatal || self.outbox.is_busy() || picks.with_untracked(Vec::is_empty) {
+            return;
+        }
+        for pick in picks.try_update(std::mem::take).unwrap_or_default() {
+            if pick == ambre_prose::ui::sign_picker::SignPick::Close {
+                self.text_input.focus();
+            }
+            self.ask(&ProseInput::SignPick(pick));
+        }
     }
 
     /// Publish where that picker hangs and what it lists.

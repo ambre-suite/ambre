@@ -14,10 +14,18 @@ use crate::Openness;
 pub fn CreationMenu(
     icon: icondata::Icon,
     label: &'static str,
+    /// The command of the family that has a chord, which the tooltip of the
+    /// button tells.
+    #[prop(optional_no_strip)]
+    named: Option<&'static Command>,
     /// The rows, in order.
     commands: Vec<&'static Command>,
     resolve: fn(&Command) -> Option<icondata::Icon>,
     run: Callback<StaticKey<Commands>>,
+    /// The box of the button: a large ghost in the bar, another in a panel.
+    #[prop(default = crate::ControlSize::Large)]
+    size: crate::ControlSize,
+    #[prop(default = crate::IconLook::Ghost)] look: crate::IconLook,
 ) -> impl IntoView {
     let open = RwSignal::new(Openness::Closed);
     let close = move || open.set(Openness::Closed);
@@ -52,9 +60,11 @@ pub fn CreationMenu(
             <crate::IconButton
                 icon=icon
                 label=label
+                chord=named.and_then(Command::chord)
+                reach=named.map(|command| Reach::Command(command.id))
                 expanded=Some(open.into())
-                size=crate::ControlSize::Large
-                look=crate::IconLook::Ghost
+                size=size
+                look=look
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
             >
                 <span class="ambre-creation-arrow" aria-hidden="true">

@@ -26,6 +26,8 @@ mod error;
 pub mod headings;
 /// The container names and the keys of every register.
 mod keys;
+/// The case of the letters of a text, by its language.
+pub(crate) mod letter_case;
 /// The links of the document as the view lists them.
 pub mod link;
 /// The inline mark registry: the expansion policy and the canonical value.

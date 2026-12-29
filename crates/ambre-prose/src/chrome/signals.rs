@@ -146,6 +146,13 @@ pub struct ProseSignals {
     pub ref_targets: RwSignal<Option<Vec<crate::message::RefTarget>>>,
     /// A press of that picker, until the view drains it.
     pub ref_pick: RwSignal<Option<crate::ui::references::RefPick>>,
+    /// Where the picker of a special character hangs, under the caret. `None`
+    /// closes it (`PROSE-UI-708`).
+    pub sign_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
+    /// The presses of that picker, in order, until the view drains them.
+    pub sign_picks: RwSignal<Vec<crate::ui::sign_picker::SignPick>>,
+    /// The last signs this user inserted, on every device (`SETTINGS-085`).
+    pub last_signs: RwSignal<ambre_client_core::LastSigns>,
     /// The steps of a drag of files over the page, in order, until the view
     /// drains them (`PROSE-UI-599`).
     pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
@@ -301,6 +308,9 @@ impl ProseSignals {
             ref_picker: RwSignal::new(None),
             ref_targets: RwSignal::new(None),
             ref_pick: RwSignal::new(None),
+            sign_picker: RwSignal::new(None),
+            sign_picks: RwSignal::new(Vec::new()),
+            last_signs: RwSignal::new(ambre_client_core::LastSigns::default()),
             file_drag: RwSignal::new(Vec::new()),
             handle: RwSignal::new(None),
             ghost: RwSignal::new(None),

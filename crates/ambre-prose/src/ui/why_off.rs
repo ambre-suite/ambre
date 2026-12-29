@@ -16,6 +16,7 @@ use super::toolbar::BarPrompt;
 use crate::message::EditMode;
 
 const NO_TEXT: TitleWords = words!("Select some text first");
+const NO_CARET_IN_TEXT: TitleWords = words!("Put the caret in a text first");
 const NO_TABLE: TitleWords = words!("Put the caret in a table first");
 const NO_MERGE: TitleWords = words!("Put the caret in a merged cell first");
 const NO_NOTE: TitleWords = words!("Put the caret in a footnote first");
@@ -37,7 +38,6 @@ const NO_CONTENTS: TitleWords = words!("Put the caret in a table of contents fir
 const NO_PICTURE: TitleWords = words!("Select a picture first");
 const NO_FOOTNOTE_SUGGESTED: TitleWords = words!("Footnote: off while you suggest changes");
 const NO_REFERENCE_SUGGESTED: TitleWords = words!("Cross reference: off while you suggest changes");
-const NO_CARET_IN_TEXT: TitleWords = words!("Put the caret in the text first");
 const NO_MOVE_SUGGESTED: TitleWords = words!("Move: off while you suggest changes");
 const NO_BLOCK_ABOVE: TitleWords = words!("Move up: nothing stands above");
 const NO_BLOCK_BELOW: TitleWords = words!("Move down: nothing stands below");
@@ -136,8 +136,11 @@ impl Place {
             c::JUSTIFY if on_picture => Some(NO_JUSTIFIED_PICTURE),
             c::JUSTIFY if self.aside == Aside::Band => Some(NO_JUSTIFIED_BAND),
             c::COPY_FORMAT | c::PASTE_FORMAT if on_picture => Some(NO_FORMAT_OF_A_PICTURE),
-            _ if c::mark_key(id).is_some() && on_picture => Some(NO_TEXT),
-            _ if c::mark_key(id).is_some() && in_contents => Some(NO_MARK_IN_CONTENTS),
+            _ if c::mark_key(id).is_some() || c::case_step(id).is_some() => match self.block {
+                Block::Picture => Some(NO_TEXT),
+                Block::Contents => Some(NO_MARK_IN_CONTENTS),
+                Block::Plain | Block::Code => None,
+            },
             _ if c::heading_level(id).is_some() => match self.block {
                 Block::Contents => Some(NO_MARK_IN_CONTENTS),
                 Block::Code => Some(NO_HEADING_OF_CODE),
@@ -175,9 +178,11 @@ impl Place {
             c::MOVE_DOWN => (self.beyond.1 == Beyond::Nothing).then_some(NO_BLOCK_BELOW),
             c::DELETE_BLOCK => suggesting.then_some(NO_BLOCK_DELETION_SUGGESTED),
             // A picture and a table of contents hold no text of their own to
-            // refer from (`PROSE-UI-732`).
-            c::INSERT_REFERENCE if self.block != Block::Plain => Some(NO_CARET_IN_TEXT),
+            // refer from (`PROSE-UI-739`).
+            c::INSERT_REFERENCE if on_picture || in_contents => Some(NO_CARET_IN_TEXT),
             c::INSERT_REFERENCE => suggesting.then_some(NO_REFERENCE_SUGGESTED),
+            c::INSERT_SIGN if on_picture => Some(NO_CARET_IN_TEXT),
+            c::INSERT_SIGN => (self.block == Block::Contents).then_some(NO_MARK_IN_CONTENTS),
             _ if super::table_write::table_command(id).is_some() && !in_table => Some(NO_TABLE),
             c::TABLE_UNMERGE => (self.merged == Merged::Apart).then_some(NO_MERGE),
             c::TABLE_MERGE | c::TABLE_MERGE_ACROSS | c::TABLE_MERGE_DOWN => self.no_merge(id),

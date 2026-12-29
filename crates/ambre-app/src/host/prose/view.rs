@@ -319,6 +319,7 @@ impl ProseView {
         // A press outside the open picker answers it, and what that press
         // asked for comes after.
         self.take_ref_pick();
+        self.take_sign_picks();
         self.take_intent();
         self.take_format();
         self.take_band_pick();
@@ -559,10 +560,18 @@ impl ProseView {
         // (`PROSE-UI-281`).
         let selection = self.state.picked_selection();
         if self.annotations.selection.get_untracked() != selection {
-            self.annotations
-                .selected_text
-                .set(self.state.selected_text());
             self.annotations.selection.set(selection);
+        }
+        // The text of a selection that stays changes under it: its case, or
+        // an edit of a peer. The find panel opens on the text as it is
+        // (`PROSE-UI-594`).
+        let selected = self.state.selected_text();
+        if self
+            .annotations
+            .selected_text
+            .with_untracked(|told| *told != selected)
+        {
+            self.annotations.selected_text.set(selected);
         }
         // The block of a caret with no selection, which the head of the
         // panel names; none with nothing in focus (`PROSE-UI-319`,

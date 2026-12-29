@@ -194,7 +194,13 @@ impl ProseUiState {
             self.open_ref_picker(send);
             return Consumed::Yes;
         }
-        send(item.command.resolve(menu.origin.0));
+        if item.command == crate::ui::slash::SlashCommand::Sign {
+            self.open_sign_picker();
+            return Consumed::Yes;
+        }
+        if let Some(command) = item.command.resolve(menu.origin.0) {
+            send(command);
+        }
         Consumed::Yes
     }
 }

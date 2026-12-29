@@ -66,6 +66,8 @@ fetched, and the strings that were shaped without it are dropped.
 | `CANVAS-103` | `POST` | A run in a family a metric face stands in for MUST shape on the sans until the face arrives in the style of the run, then MUST be laid out again on that face. | this spec section 2, the metric faces; `PROSE-111`; `PROSE-UI-286` | `ambre_draw::text::fallback_tests::a_metric_family_shapes_on_the_sans_until_its_face_arrives` -- each face: the sans stands in, then the face registers under its name, draws Latin and its bold run takes the bold face; `ambre_draw::text::fallback_tests::a_metric_face_is_held_style_by_style` -- the regular file holds the regular style alone, and the four files hold all four; `ambre_prose::logic::layout::reflow::convergence::a_metric_face_is_missing_until_it_arrives_then_lays_the_page_out_again` -- the layout names Gelasio missing, and its arrival re-shapes the page | none | verified |
 | `CANVAS-106` | `POST` | The medium face of the sans MUST be fetched once, from `/fonts/` apart from the boot faces, the first time a text is shaped at the medium weight in the sans. That text MUST shape on the regular face until the medium face arrives, then be laid out again on it. | this spec section 2, the medium sans; `CANVAS-051`; `CANVAS-053`; `ambre-spec-budgets.md section 6`, the sans medium | `ambre_canvas::text_cache::tests::a_medium_sans_text_arms_the_medium_face_once` -- the regular and the bold weight arm nothing, the monospace arms nothing, two medium texts arm one fetch; `ambre_draw::text::fallback_tests::the_medium_sans_shapes_on_the_regular_face_until_its_face_arrives` -- the regular face stands in, then the medium face joins the sans family and draws its own advances; `ambre_draw::text::fallback_tests::every_lazy_face_is_a_path_on_the_own_origin` -- its file sits under `/fonts/` and ships in the tree | none | verified |
 | `CANVAS-107` | `POST` | A run set in the serif MUST shape on Noto Serif once it arrives, fetched once from `/fonts/` and never at startup. Until it arrives, the run MUST shape on DejaVu Serif, then be laid out again on Noto Serif. | this spec section 2, the serif; `CANVAS-017`; `PROSE-UI-286`; `ambre-spec-budgets.md section 6`, the page serif | `ambre_draw::text::tests::the_toolbar_labels_reach_their_face` -- the serif label resolves to Noto Serif and asks for its lazy face; `ambre_draw::text::fallback_tests::the_serif_shapes_on_dejavu_serif_until_noto_serif_arrives` -- DejaVu Serif stands in, not the sans, then Noto Serif draws Latin and Greek reaches DejaVu Serif; `ambre_canvas::text_cache::tests::a_serif_text_arms_noto_serif_once_and_its_arrival_lays_it_out_again` -- two serif texts arm one fetch, and the arrival drops the stale layouts; `ambre_canvas::fonts::tests::the_page_serif_is_required_once_and_fetched_outside_the_boot` -- no boot face | none | verified |
+| `CANVAS-116` | `POST` | A sign the asked family lacks and a base face holds MUST draw on that base face, the same before and after any lazy face arrives. | this spec section 2, the fallback table; `PROSE-108` | `ambre_draw::text::fallback_tests::a_sign_the_family_lacks_draws_on_one_base_face_everywhere` -- nine signs, beside a letter and alone, under the sans, the serif, the mono and a metric face, with the lazy faces and without them | none | verified |
+| `CANVAS-117` | `POST` | A symbol of the first plane MUST ask for the emoji face when that face draws it, and for no face otherwise. | this spec section 2, the fallback table; `CANVAS-051` | `ambre_draw::text::fallback_tests::a_symbol_asks_for_the_emoji_face_only_when_that_face_draws_it` -- each code of the three blocks, against the map of the file | none | verified |
 
 ### 1.3 Overflow an atlas or a cache
 
@@ -84,7 +86,7 @@ keep the allocation where it is.
 * **Boundary.** the font fetch is the one network path this layer opens, same-origin by
   `CANVAS-018` and the single exception `UI-THREAD-004` names to the UI thread's ban. This layer
   holds no key and reaches no relay. A metric face too (`CANVAS-105`).
-* **Verification.** 36 `verified`, 3 `unimplemented`. The atlases and the layout cache are driven on
+* **Verification.** 38 `verified`, 3 `unimplemented`. The atlases and the layout cache are driven on
   the host past their capacity, and what survives is compared with what it drew before. The font
   fetch and its origin are read from the paths, and a source gate refuses an embedded face. The send
   of a late face runs in the browser tier, through the function the boot send calls.
@@ -197,8 +199,14 @@ that backend off. So `ambre_draw::register_face` writes it, on every thread and 
 context alike. Each lazy face answers the scripts it covers, and the emoji face also answers the
 generic emoji family (`CANVAS-089`).
 
-Each registration rewrites the table in one fixed order, emoji before CJK. Two peers then shape a
-shared symbol on one face.
+Each registration rewrites the table in one fixed order: the emoji face, DejaVu Serif, DejaVu Sans
+Mono, then CJK. Two peers then shape a shared symbol on one face.
+
+The two DejaVu faces answer the common, Latin, Greek and Cyrillic scripts, since a sign takes the
+script of the letters around it. Noto Sans holds few arrows and few mathematical signs. Without the
+two faces, a double arrow drew the box of a missing glyph until the CJK face came (`CANVAS-116`). A
+sign the emoji face draws too, such as a diagonal arrow, still moves to it on arrival. A symbol that
+face does not draw, such as a music note, never fetches its 10 MB (`CANVAS-117`).
 
 **An emoji closed by a presentation selector.** parley 0.10 counts `U+FE0F` as mapped, so a base
 face claims `U+2764 U+FE0F` whole and the table never sees it. `ambre_draw::text_builder` is the

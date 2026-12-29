@@ -108,15 +108,13 @@ impl ProseState {
                 let at = document::children_of(tree, Some(*anchor)).len();
                 tree.mov_to(block, *anchor, at)?;
             }
-            if let Err(e) = self.refill_cell(cell, space) {
-                return Err(e);
-            }
+            self.refill_cell(cell, space)?;
         }
         Ok(())
     }
 
     /// Put one empty paragraph in a cell that lost its blocks, with `space`
-    /// below it (`PROSE-UI-731`).
+    /// below it (`PROSE-UI-738`).
     pub(super) fn refill_cell(
         &self,
         cell: &TreeID,

@@ -3,7 +3,9 @@
 //! (`PROSE-UI-183`, `PROSE-UI-502`).
 
 use ambre_core::index::Delta;
+use ambre_core::index::Pos;
 
+use crate::message::{BlockId, HeldMarks};
 use crate::message::{
     DocChar, FindCommand, ProseCommand, SpellingCommand, StyleCommand, TextEdit, Typeset,
 };
@@ -13,7 +15,7 @@ use crate::ui::state::ProseUiState;
 pub(in crate::ui) enum Sent {
     /// An insertion or a deletion inside one block, in the text the view
     /// shows, with the text an insertion carries.
-    Text(TextEdit, Option<String>),
+    Text(TextEdit, Option<(String, HeldMarks)>),
     /// Typed characters replaced by their typographic form.
     Form(Typeset),
     /// A command that adds or removes a block, or puts the caret elsewhere.
@@ -26,6 +28,17 @@ pub(in crate::ui) enum Sent {
 }
 
 impl Sent {
+    /// The insertion of `text`, with the marks it writes.
+    fn typed((block_id, at): (BlockId, Pos<DocChar>), text: &str, held: HeldMarks) -> Self {
+        let n = ambre_core::char_len(text).as_axis::<DocChar>();
+        let edit = TextEdit {
+            block_id,
+            at,
+            delta: Delta::<DocChar>::from_len(n),
+        };
+        Self::Text(edit, Some((text.to_owned(), held)))
+    }
+
     /// How the view keeps track of `command`, `None` when it holds nothing.
     ///
     /// No wildcard: a new command does not build until its author says
@@ -36,16 +49,13 @@ impl Sent {
                 block_id,
                 pos,
                 text,
-            } => Self::Text(
-                TextEdit {
-                    block_id: *block_id,
-                    at: *pos,
-                    delta: Delta::<DocChar>::from_len(
-                        ambre_core::char_len(text).as_axis::<DocChar>(),
-                    ),
-                },
-                Some(text.clone()),
-            ),
+            } => Self::typed((*block_id, *pos), text, HeldMarks::default()),
+            ProseCommand::InsertHeld {
+                block_id,
+                pos,
+                text,
+                held,
+            } => Self::typed((*block_id, *pos), text, *held),
             ProseCommand::DeleteText { block_id, range } => {
                 let (start, end) = (range.start.min(range.end), range.start.max(range.end));
                 Self::Text(
@@ -148,6 +158,7 @@ impl Sent {
             // sent meanwhile through that change (`PROSE-UI-182`).
             | ProseCommand::Find(FindCommand::ReplaceOne { .. } | FindCommand::ReplaceAll { .. })
             | ProseCommand::Spelling(SpellingCommand::CorrectSpelling { .. })
+            | ProseCommand::SetSelectionCase { .. }
             | ProseCommand::Suggestion(_)
             // They write a thread beside the text.
             | ProseCommand::AddComment { .. }
@@ -192,11 +203,14 @@ impl ProseUiState {
     }
 
     /// Draw a text edit in the draft, before the Logic thread answers it.
-    /// `text` is what an insertion carries.
-    pub(super) fn draw_ahead(&mut self, edit: TextEdit, text: Option<&str>) {
+    /// `typed` is what an insertion carries: its text and its marks.
+    pub(super) fn draw_ahead(&mut self, edit: TextEdit, typed: Option<(&str, HeldMarks)>) {
         let seq = self.last_sent().next();
-        match text {
-            Some(text) => self.draft.push_str(seq, text, &edit.block_id, edit.at),
+        match typed {
+            Some((text, held)) => {
+                self.draft
+                    .push_held(seq, (text, held), &edit.block_id, edit.at);
+            }
             None => {
                 let len = edit.delta.magnitude();
                 self.draft

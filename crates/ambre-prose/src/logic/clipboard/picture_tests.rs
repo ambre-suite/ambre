@@ -79,6 +79,7 @@ fn paste(
         text: "Figure 1".into(),
         html: None,
         payload: Some(payload.clone()),
+        held: crate::message::HeldMarks::default(),
     })
 }
 
@@ -789,6 +790,7 @@ fn paste_page(state: &mut ProseState, at: (BlockId, u32), html: String) -> Prose
         text: String::new(),
         html: Some(html),
         payload: None,
+        held: crate::message::HeldMarks::default(),
     })
 }
 

@@ -5,6 +5,7 @@
 use super::state::ProseState;
 use super::{bands, catchup, conversion, suggestions};
 use crate::logic::outcome::{ProseOutcome, tree_id};
+use crate::message::HeldMarks;
 use crate::message::ProseImport;
 use crate::message::{
     FindCommand, ProseCommand, ProseEvent, ProseRefusal, SpellingCommand, StyleCommand,
@@ -117,7 +118,16 @@ impl ProseState {
                     block_id,
                     pos,
                     text,
-                } => return self.suggest_insert(&tree_id(block_id), pos, &text),
+                } => {
+                    let held = HeldMarks::default();
+                    return self.suggest_insert(&tree_id(block_id), pos, &text, held);
+                }
+                ProseCommand::InsertHeld {
+                    block_id,
+                    pos,
+                    text,
+                    held,
+                } => return self.suggest_insert(&tree_id(block_id), pos, &text, held),
                 ProseCommand::DeleteText { block_id, range } => {
                     let block = tree_id(block_id);
                     return self.suggest_delete((block, range.start), (block, range.end));
@@ -143,7 +153,13 @@ impl ProseState {
                 block_id,
                 pos,
                 text,
-            } => self.insert_text(&tree_id(block_id), pos, &text),
+            } => self.insert_text(&tree_id(block_id), pos, &text, HeldMarks::default()),
+            ProseCommand::InsertHeld {
+                block_id,
+                pos,
+                text,
+                held,
+            } => self.insert_text(&tree_id(block_id), pos, &text, held),
             ProseCommand::DeleteText { block_id, range } => {
                 self.delete_text(&tree_id(block_id), range)
             }
@@ -349,6 +365,7 @@ impl ProseState {
                 text,
                 html,
                 payload,
+                held,
             } => {
                 // The HTML half waits on the markup module, which the Logic
                 // dispatcher loads first (`handle_conversion`). A caller that
@@ -361,7 +378,7 @@ impl ProseState {
                     .unwrap_or_default();
                 let at = (tree_id(at.0), at.1);
                 let over = over.map(|end| (tree_id(end.0), end.1));
-                self.paste(at, over, &text, read, payload.as_ref())
+                self.paste(at, over, (&text, held), read, payload.as_ref())
             }
             ProseCommand::FormatSelection {
                 anchor,
@@ -416,6 +433,11 @@ impl ProseState {
                 focus,
                 edit,
             } => self.set_selection_drop_cap(anchor, focus, &edit),
+            ProseCommand::SetSelectionCase {
+                anchor,
+                focus,
+                step,
+            } => self.set_selection_case(anchor, focus, step),
             ProseCommand::SetSelectionKind {
                 anchor,
                 focus,

@@ -25,16 +25,18 @@
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 38 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
-| `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 53 |  |
+| `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 54 |  |
 | `prose-headings` | Six levels of section title. | implemented | 15 |  |
 | `prose-images` | A picture in the document. | implemented | 105 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 153 |  |
-| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 51 |  |
+| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 56 |  |
+| `prose-letter-case` | A text typed in the wrong case is not typed again. | implemented | 9 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 40 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches, and a second one beside it. | implemented | 43 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 52 |  |
+| `prose-special-characters` | A sign the keyboard lacks is found by its name, and one press puts it in the text. | implemented | 12 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
 | `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 85 |  |
@@ -48,8 +50,8 @@
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 26 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 55 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
-| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 120 |  |
+| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 121 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 49 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**36 features: 31 implemented, 4 partial, 1 design-only. 1654 contract rows, 0 loose.**
+**38 features: 33 implemented, 4 partial, 1 design-only. 1682 contract rows, 0 loose.**

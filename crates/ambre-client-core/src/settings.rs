@@ -535,6 +535,7 @@ pub mod catalogue {
         PanelSide, RulerShown, Setting, SettingEntry, SettingsSection, SidebarFold, SnapToGrid,
         StaticKey, ThemeChoice, TypedPunctuation,
     };
+    use crate::signs::LastSigns;
 
     /// The theme (`SETTINGS-023`).
     pub const THEME: Setting<ThemeChoice> =
@@ -573,6 +574,9 @@ pub mod catalogue {
     /// The punctuation a user types in Prose (`SETTINGS-081`).
     pub const PROSE_PUNCTUATION: Setting<TypedPunctuation> =
         Setting::new(SettingsSection::Prose, StaticKey::new("punctuation"));
+    /// The last special characters inserted in Prose (`SETTINGS-085`).
+    pub const PROSE_SIGNS: Setting<LastSigns> =
+        Setting::new(SettingsSection::Prose, StaticKey::new("signs"));
     /// A deletion of the account that did not end (`SETTINGS-083`).
     pub const ACCOUNT_END: Setting<AccountEnd> =
         Setting::new(SettingsSection::Shell, StaticKey::new("account.end"));
@@ -595,7 +599,7 @@ pub mod catalogue {
     }
 
     /// Every setting of the catalogue, by place.
-    pub const ALL: [SettingEntry; 14] = [
+    pub const ALL: [SettingEntry; 15] = [
         THEME.entry(),
         PANEL_SIDE.entry(),
         PANEL_FOLD_PROSE.entry(),
@@ -610,6 +614,7 @@ pub mod catalogue {
         PROSE_MARKS.entry(),
         PROSE_PUNCTUATION.entry(),
         ACCOUNT_END.entry(),
+        PROSE_SIGNS.entry(),
     ];
 }
 
@@ -649,6 +654,8 @@ pub struct UserSettings {
     pub prose_marks: FormattingMarks,
     /// The punctuation a user types in Prose (`SETTINGS-081`).
     pub prose_punctuation: TypedPunctuation,
+    /// The last special characters inserted in Prose (`SETTINGS-085`).
+    pub prose_signs: crate::signs::LastSigns,
     /// A deletion of the account that did not end (`SETTINGS-083`).
     pub account_end: AccountEnd,
 }
@@ -710,6 +717,8 @@ pub enum SettingChange {
     ProseMarks(FormattingMarks),
     /// The punctuation a user types in Prose.
     ProsePunctuation(TypedPunctuation),
+    /// The last special characters inserted in Prose.
+    ProseSigns(crate::signs::LastSigns),
     /// A deletion of the account that begins, or that the user gives up.
     AccountEnd(AccountEnd),
 }
@@ -786,7 +795,7 @@ mod tests {
 
     /// The frozen register of `SETTINGS-020`. A key renamed, moved or
     /// dropped fails here: a new meaning takes a new key, appended.
-    const FROZEN: [(&str, &str); 14] = [
+    const FROZEN: [(&str, &str); 15] = [
         ("shell", "theme"),
         ("shell", "panel.side"),
         ("shell", "panel.fold.prose"),
@@ -801,6 +810,7 @@ mod tests {
         ("prose", "marks"),
         ("prose", "punctuation"),
         ("shell", "account.end"),
+        ("prose", "signs"),
     ];
 
     #[test]

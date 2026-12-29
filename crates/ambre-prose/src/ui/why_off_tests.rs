@@ -217,6 +217,25 @@ fn a_band_and_a_note_hold_one_line_of_text() {
     assert!(blocks.iter().all(|&id| why(Place::default(), id).is_none()));
 }
 
+/// `PROSE-UI-706`: a header and a footer take the three other alignments.
+#[test]
+fn a_band_is_never_justified() {
+    let band = Place {
+        aside: Aside::Band,
+        ..Place::default()
+    };
+    let words = Some("A header and a footer stand left, centred or right");
+    assert_eq!(why(band, c::JUSTIFY), words);
+    for id in [c::ALIGN_LEFT, c::ALIGN_CENTRE, c::ALIGN_RIGHT] {
+        assert_eq!(why(band, id), None, "{id:?}");
+    }
+    let note = Place {
+        aside: Aside::Note,
+        ..Place::default()
+    };
+    assert_eq!(why(note, c::JUSTIFY), None);
+}
+
 /// `PROSE-UI-692`: the review commands ask for a suggestion, and no
 /// suggestion holds a footnote or its deletion.
 #[test]
@@ -274,7 +293,7 @@ fn a_block_moves_in_the_page_alone() {
     assert_eq!(last.why_off(c::MOVE_DOWN), Some(NO_BLOCK_BELOW));
 }
 
-/// `PROSE-UI-732`: a selected picture and a table of contents take no cross
+/// `PROSE-UI-739`: a selected picture and a table of contents take no cross
 /// reference, whatever the mode.
 #[test]
 fn a_reference_asks_for_a_caret_in_the_text() {
@@ -287,7 +306,7 @@ fn a_reference_asks_for_a_caret_in_the_text() {
             };
             assert_eq!(
                 why(place, c::INSERT_REFERENCE),
-                Some("Put the caret in the text first")
+                Some("Put the caret in a text first")
             );
         }
     }

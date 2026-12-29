@@ -76,7 +76,7 @@ fn a_paragraph_that_stores_its_space_keeps_storing_it() {
     assert_eq!(own(&state, &id), NINE);
 }
 
-/// `PROSE-UI-731`: a cell, a note and a band stand tight in a new
+/// `PROSE-UI-738`: a cell, a note and a band stand tight in a new
 /// document. In a document whose Body gives no space, they store nothing.
 #[test]
 fn a_cell_a_note_and_a_band_store_no_space_below() {

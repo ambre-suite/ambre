@@ -314,7 +314,7 @@ impl ProseState {
     }
 
     /// Mint one cell at the end of a row, holding one empty paragraph with
-    /// `space` below it (`PROSE-UI-731`).
+    /// `space` below it (`PROSE-UI-738`).
     fn mint_cell(&self, row: &TreeID, space: Option<PrintLength<Pt>>) -> Option<TreeID> {
         let cell = document::create_block(&self.doc, Some(*row), BlockType::TableCell)?;
         let text = document::create_block(&self.doc, Some(cell), BlockType::Paragraph)?;

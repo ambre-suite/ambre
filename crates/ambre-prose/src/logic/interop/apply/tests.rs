@@ -2659,6 +2659,7 @@ mod html {
             text: String::new(),
             html: Some(PAGE.to_owned()),
             payload: None,
+            held: crate::message::HeldMarks::default(),
         });
         assert_eq!(shape(&imported), shape(&pasted));
         assert!(

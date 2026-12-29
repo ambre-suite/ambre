@@ -169,6 +169,22 @@ async fn the_entries_of_a_block_are_off_in_a_header() {
     assert_eq!(page.count(off), 0);
 }
 
+/// `PROSE-UI-706`: in a header, Justify writes nothing and says why, from its
+/// chord and from the palette.
+#[wasm_bindgen_test]
+async fn justify_says_why_it_is_off_in_a_header() {
+    const WHY: &str = "A header and a footer stand left, centred or right";
+    let mut page = Page::with(&["Hello"]).await;
+    enter(&mut page, "Header").await;
+    page.sent.clear();
+    page.told.clear();
+    page.press_key("j", PRIMARY.with(ModifierKeys::SHIFT)).await;
+    assert_eq!(page.told, [WHY]);
+    page.choose_in_palette("Justify").await;
+    assert_eq!(page.texts(".ambre-palette-said"), [WHY]);
+    assert!(page.sent.iter().all(|command| !command.is_mutating()));
+}
+
 /// `PROSE-UI-608`, `PROSE-UI-612`: the panel names the header and its pages.
 /// Its buttons insert a field at the caret and align the line.
 #[wasm_bindgen_test]

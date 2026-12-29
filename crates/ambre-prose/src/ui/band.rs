@@ -386,6 +386,7 @@ impl ProseUiState {
     fn place_in_band(&mut self, block: BlockId, page: Pos<Page>) {
         let before = self.cursor;
         self.band.page = Some(page);
+        self.held = crate::ui::held::HeldStyle::default();
         self.set_caret((block, self.block_len(block).as_end()));
         self.follow_band(before);
         // The left edge of the frame first, then the caret.

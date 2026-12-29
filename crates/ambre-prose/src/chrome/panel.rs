@@ -242,6 +242,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             <Field label=ambre_commands::tr!("Style") from=from(Inheritable::Marks)>
                 {command_buttons(marks, Labelled::Icon)}
                 {own_text(Inheritable::Marks, ambre_commands::words!("Style"))}
+                {move || editing.with(Option::is_none).then(|| super::case_menu::case_menu(signals))}
             </Field>
             // The swatches of the text colour, then the highlight as an icon
             // (`PROSE-UI-301`, `PROSE-UI-316`).

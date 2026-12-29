@@ -4,7 +4,7 @@
 //!
 //! The style Body carries it, so a paragraph stores none of its own
 //! (`PROSE-UI-285`). Three places read Body and stand tight all the same: a
-//! cell, a note and a band. Each stores a space of zero (`PROSE-UI-731`).
+//! cell, a note and a band. Each stores a space of zero (`PROSE-UI-738`).
 //! A document an earlier release created holds the space on each paragraph,
 //! and keeps it there.
 
@@ -94,14 +94,14 @@ impl ProseState {
     }
 
     /// The space a new paragraph of a cell, a note or a band stores, so the
-    /// space of Body does not reach it (`PROSE-UI-731`). `None` when Body
+    /// space of Body does not reach it (`PROSE-UI-738`). `None` when Body
     /// gives none, and the paragraph then stores nothing.
     pub(super) fn tight_space(&self) -> Option<PrintLength<Pt>> {
         own_body_space(&self.sheet()).map(|_| PrintLength::<Pt>::ZERO)
     }
 
     /// Store the space of a new paragraph or list item that a cell holds, at
-    /// any depth (`PROSE-UI-731`). A block of the body flow stores none.
+    /// any depth (`PROSE-UI-738`). A block of the body flow stores none.
     pub(super) fn tighten_in_cell(&self, id: &TreeID) -> Result<(), WriteError> {
         let tree = document::blocks(&self.doc);
         if !matches!(

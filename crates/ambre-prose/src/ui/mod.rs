@@ -56,6 +56,8 @@ pub mod format_copy;
 pub mod format_source;
 /// The headings of the navigation list, and the one the reader is in.
 pub mod headings;
+/// The marks pressed at a caret, held for the letters typed next.
+mod held;
 /// The inline highlights a block paint carries.
 mod highlight;
 /// From a point on the canvas to a place in the text.
@@ -110,6 +112,12 @@ pub mod review;
 pub mod ruler;
 /// The scroll bar of the canvas, published to the chrome.
 pub mod scroll_bar;
+/// The form state of the picker of a special character.
+pub mod sign_form_state;
+/// Where that picker hangs, and what a press of it writes.
+pub mod sign_picker;
+/// The special characters the picker lists, and their names.
+pub mod signs;
 /// The state of the slash menu, published to the chrome.
 pub mod slash;
 /// The UI thread state and its send path, with no document data.

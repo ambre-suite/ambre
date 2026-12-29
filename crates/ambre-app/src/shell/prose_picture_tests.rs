@@ -174,12 +174,12 @@ async fn a_reader_is_offered_no_field_of_a_picture() {
     assert_eq!((page.count(ALT), page.count(CAPTION)), (0, 0));
 }
 
-/// `PROSE-UI-732`: with a picture selected, the creation bar and the palette
+/// `PROSE-UI-739`: with a picture selected, the creation bar and the palette
 /// show Cross reference off and say why. The caret back in the text, the entry
 /// opens its picker.
 #[wasm_bindgen_test]
 async fn a_selected_picture_takes_no_cross_reference_and_says_so() {
-    const WHY: &str = "Put the caret in the text first";
+    const WHY: &str = "Put the caret in a text first";
     let mut page = picture_page().await;
     select(&mut page, PointerButton::Primary).await;
     let entry = format!(".ambre-creation-bar button[aria-label='{WHY}']");

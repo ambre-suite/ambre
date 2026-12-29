@@ -164,7 +164,7 @@ impl Rig {
     fn with_table() -> Self {
         let mut rig = Self::new();
         let after = rig.logic.root_blocks()[1];
-        rig.run(SlashCommand::Table.resolve(after));
+        rig.run(SlashCommand::Table.resolve(after).unwrap());
         rig.reopened()
     }
 }

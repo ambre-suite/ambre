@@ -55,6 +55,7 @@ fn document() -> (ProseState, ambre_prose::message::BlockId, u32) {
         text,
         html: None,
         payload: None,
+        held: ambre_prose::message::HeldMarks::default(),
     });
     // The view says it took the paste, as it does before it types again.
     // Without it every key lands at a position the view never saw, and is
@@ -104,6 +105,7 @@ fn document_with_notes() -> (ProseState, ambre_prose::message::BlockId, u32) {
         text: vec![PARAGRAPH.repeat(7); 300].join("\n"),
         html: None,
         payload: None,
+        held: ambre_prose::message::HeldMarks::default(),
     })];
     let blocks = state.root_blocks();
     for block_id in blocks.iter().step_by(3) {

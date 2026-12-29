@@ -26,8 +26,12 @@ mod count;
 mod event;
 /// The options, the matches and the refusals of a find.
 mod find;
+/// The marks pressed at a caret, for the letters typed next.
+mod held;
 /// The import and export formats, and the constructs a conversion reports.
 mod interop;
+/// The case a command gives the letters of a text.
+mod letter_case;
 /// The inline marks a run carries, and their values.
 pub mod mark;
 /// The paragraph style register: alignment, line height, spacing and keeps.
@@ -70,10 +74,12 @@ pub use command::ProseCommand;
 pub use count::{CountedSelection, Graphemes, Paragraphs, SelectionCount, WordCount, Words};
 pub use event::{BlockSeat, ChangeOrigin, ProseEvent, SharedLayout, TextEdit, TextMove, TextStep};
 pub use find::{FindCommand, FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
+pub use held::HeldMarks;
 pub use interop::{
     ConversionReport, ExportFormat, ImportFormat, LiftedBlock, PdfExport, ProseConstruct,
     ProseImport, ProseInterop, ReviewExport, WordExport,
 };
+pub use letter_case::{CaseStep, LetterCase};
 pub use mark::MarkValue;
 pub use paragraph::{
     Align, AspectLock, DropCap, DropCapEdit, DropCapLines, DropCapPlace, DropCapPosition,
