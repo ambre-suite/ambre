@@ -213,7 +213,7 @@ pub fn PassphraseDialog(
                         clear();
                         open.set(crate::Openness::Closed);
                     }>{ambre_commands::tr!("Cancel")}</button>
-                    <button on:click=move |_| submit()>
+                    <button class="ambre-btn-primary" on:click=move |_| submit()>
                         {if sealing { ambre_commands::tr!("Save") } else { ambre_commands::tr!("Open") }}
                     </button>
                 </div>

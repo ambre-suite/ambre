@@ -151,12 +151,17 @@ impl Rig {
 
     /// Answer as the Logic thread does, and run the frame that reads it.
     fn answer(&mut self, event: TrameEvent) {
+        self.land(event);
+        self.frame();
+    }
+
+    /// Leave an answer in the view's channel, and run no frame.
+    fn land(&mut self, event: TrameEvent) {
         let sent = self.from_logic.try_send(UiEvent::Viewport {
             document_id: Id::<Document>::mint(),
             event,
         });
         assert!(sent.is_ok(), "the view's inbound channel is open");
-        self.frame();
     }
 
     /// The grid commands the view sent since the last call, in order.
