@@ -203,6 +203,8 @@ const holders = (el, itself) => {
   let need = itself ? 'static' : style(el).position;
   for (let at = itself ? el : el.parentElement; at && at !== document.body && at !== root; at = at.parentElement) {
     const s = style(at);
+    // Such a parent has no box: its rectangle is empty.
+    if (s.display === 'contents') continue;
     const frames = s.transform !== 'none' || s.filter !== 'none' || s.backdropFilter !== 'none';
     const places = need === 'fixed' ? frames
       : need === 'absolute' ? frames || s.position !== 'static' : true;
@@ -526,6 +528,14 @@ async fn an_element_out_of_its_panel_or_its_window_is_a_flaw() {
             None,
         ),
         (&panel("", &slab("width: 190px")), None),
+        // A set of no box of its own holds nothing.
+        (
+            &format!(
+                "<fieldset style=\"display: contents\">{}</fieldset>",
+                slab("width: 90px; margin: 40px")
+            ),
+            None,
+        ),
     ])
     .await;
 }
