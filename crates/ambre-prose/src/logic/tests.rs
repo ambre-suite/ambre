@@ -521,7 +521,9 @@ pub(crate) fn hash_of(digit: char) -> ambre_core::Validated<ambre_core::ContentH
 }
 
 /// The history state each command reports, if any.
-fn history_of(outcome: &ProseOutcome) -> Vec<(ambre_core::Availability, ambre_core::Availability)> {
+pub(crate) fn history_of(
+    outcome: &ProseOutcome,
+) -> Vec<(ambre_core::Availability, ambre_core::Availability)> {
     outcome
         .display
         .iter()
