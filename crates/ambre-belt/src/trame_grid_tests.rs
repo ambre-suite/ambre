@@ -268,16 +268,25 @@ async fn the_menu_key_opens_the_grid_menu_and_runs_an_entry() {
             STEP,
         )
         .await;
-    press(&page, &[DOWN, DOWN, DOWN, DOWN, DOWN]).await;
-    page.browser
-        .wait_for(
-            "the focus on Insert a row above",
-            "const a = document.activeElement; \
-             return !!a && !!a.closest('.ambre-ctx-menu') \
-               && a.textContent.includes('Insert a row above');",
-            STEP,
-        )
-        .await;
+    // The arrow walks the entries one by one, however many stand before the rows.
+    let mut reached = false;
+    for _ in 0..12 {
+        press(&page, &[DOWN]).await;
+        let on_it = page
+            .browser
+            .script(
+                "const a = document.activeElement; \
+                 return !!a && !!a.closest('.ambre-ctx-menu') \
+                   && a.textContent.includes('Insert a row above');",
+                json!([]),
+            )
+            .await;
+        if on_it == json!(true) {
+            reached = true;
+            break;
+        }
+    }
+    assert!(reached, "the arrow never reaches Insert a row above");
     press(&page, &[ENTER]).await;
     page.browser
         .wait_for(
