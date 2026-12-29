@@ -30,6 +30,7 @@ const NO_CONTENTS: TitleWords = words!("Put the caret in a table of contents fir
 const NO_PICTURE: TitleWords = words!("Select a picture first");
 const NO_FOOTNOTE_SUGGESTED: TitleWords = words!("Footnote: off while you suggest changes");
 const NO_REFERENCE_SUGGESTED: TitleWords = words!("Cross reference: off while you suggest changes");
+const NO_CARET_IN_TEXT: TitleWords = words!("Put the caret in the text first");
 const NO_MOVE_SUGGESTED: TitleWords = words!("Move: off while you suggest changes");
 const NO_BLOCK_ABOVE: TitleWords = words!("Move up: nothing stands above");
 const NO_BLOCK_BELOW: TitleWords = words!("Move down: nothing stands below");
@@ -148,6 +149,9 @@ impl Place {
             c::MOVE_UP => (self.beyond.0 == Beyond::Nothing).then_some(NO_BLOCK_ABOVE),
             c::MOVE_DOWN => (self.beyond.1 == Beyond::Nothing).then_some(NO_BLOCK_BELOW),
             c::DELETE_BLOCK => suggesting.then_some(NO_BLOCK_DELETION_SUGGESTED),
+            // A picture and a table of contents hold no text of their own to
+            // refer from (`PROSE-UI-732`).
+            c::INSERT_REFERENCE if self.block != Block::Plain => Some(NO_CARET_IN_TEXT),
             c::INSERT_REFERENCE => suggesting.then_some(NO_REFERENCE_SUGGESTED),
             _ if super::table_write::table_command(id).is_some() && !in_table => Some(NO_TABLE),
             c::TABLE_UNMERGE => (self.merged == Merged::Apart).then_some(NO_MERGE),

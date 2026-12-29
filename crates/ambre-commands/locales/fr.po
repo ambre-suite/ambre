@@ -9283,6 +9283,9 @@ msgstr "Le texte d'une table des matières vient de ses titres"
 msgid "Put the caret in a table of contents first"
 msgstr "Placez d'abord le curseur dans une table des matières"
 
+msgid "Put the caret in the text first"
+msgstr "Placez d'abord le curseur dans le texte"
+
 msgid "Select a picture first"
 msgstr "Sélectionnez d'abord une image"
 
