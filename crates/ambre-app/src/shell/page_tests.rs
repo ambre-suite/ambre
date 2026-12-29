@@ -177,7 +177,7 @@ pub(super) struct Shown {
 }
 
 /// What a mounted shell hands the page around it.
-pub(super) struct Mounted(super::ShellSlots);
+pub(super) struct Mounted(super::ShellSlots, RwSignal<crate::people_form_state::State>);
 
 impl Mounted {
     pub(super) fn commands(&self) -> super::CommandPath {
@@ -187,6 +187,11 @@ impl Mounted {
     /// The documents of the user, which the choosers offer.
     pub(super) fn docs(&self) -> RwSignal<Vec<crate::landing::DocItem>> {
         read(&self.0.docs)
+    }
+
+    /// The state of the dialog of the members.
+    pub(super) const fn people(&self) -> RwSignal<crate::people_form_state::State> {
+        self.1
     }
 
     pub(super) fn anchor(
@@ -234,7 +239,8 @@ pub(super) fn mount(
         chrome_status: Rc::default(),
         commands: Rc::default(),
     };
-    let shell = Mounted(slots.clone());
+    let people = RwSignal::new(crate::people_form_state::State::default());
+    let shell = Mounted(slots.clone(), people);
     let body = document().body().unwrap();
     let mark = document().create_element("i").unwrap();
     mark.set_attribute("data-page", "").unwrap();
@@ -255,7 +261,7 @@ pub(super) fn mount(
         tofu_confirm: RwSignal::new(None),
         opened_file: RwSignal::new(None),
         keys: crate::account::KeysSignals::new(),
-        invite_role: RwSignal::new(ambre_bus::Role::Editor),
+        people,
         invite_link: RwSignal::new(None),
         me: RwSignal::new(None),
         avatars: ambre_chrome::AvatarBook::new(),

@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8215 rows: 7788 shipped, of which 19 loose. 427 unbuilt.**
+**8273 rows: 7864 shipped, of which 19 loose. 409 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2856 | 1038 | 1307 | 1768 | 800 | 7769 |
+| `verified` | 2873 | 1038 | 1307 | 1768 | 859 | 7845 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
-| `unimplemented` | 194 | 39 | 29 | 15 | 150 | 427 |
+| `unimplemented` | 194 | 39 | 29 | 15 | 132 | 409 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -57,13 +57,13 @@
 | `ambre-spec-frame.md` | 27 | 26 | 24 | 2 | 1 |
 | `ambre-spec-high-density.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-interop.md` | 29 | 28 | 26 | 2 | 1 |
-| `ambre-spec-key-rotation.md` | 43 | 43 | 43 |  |  |
+| `ambre-spec-key-rotation.md` | 46 | 46 | 46 |  |  |
 | `ambre-spec-key-verification.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-kinetic-scroll.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-launcher.md` | 203 | 202 | 201 | 1 | 1 |
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-media.md` | 21 | 21 | 21 |  |  |
-| `ambre-spec-membership.md` | 168 | 167 | 167 |  | 1 |
+| `ambre-spec-membership.md` | 176 | 175 | 175 |  | 1 |
 | `ambre-spec-message-bus.md` | 69 | 53 | 53 |  | 16 |
 | `ambre-spec-newtypes.md` | 1 | 1 | 1 |  |  |
 | `ambre-spec-object-store.md` | 28 | 27 | 27 |  | 1 |
@@ -78,10 +78,10 @@
 | `ambre-spec-schema-version.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-sealed-envelope.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-sequencer.md` | 108 | 108 | 108 |  |  |
-| `ambre-spec-server.md` | 228 | 221 | 220 | 1 | 7 |
+| `ambre-spec-server.md` | 231 | 224 | 223 | 1 | 7 |
 | `ambre-spec-session.md` | 86 | 86 | 86 |  |  |
-| `ambre-spec-shell.md` | 366 | 360 | 357 | 3 | 6 |
-| `ambre-spec-sync.md` | 115 | 114 | 114 |  | 1 |
+| `ambre-spec-shell.md` | 367 | 361 | 358 | 3 | 6 |
+| `ambre-spec-sync.md` | 117 | 116 | 116 |  | 1 |
 | `ambre-spec-text-editor.md` | 23 | 21 | 21 |  | 2 |
 | `ambre-spec-text-input.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
@@ -193,28 +193,28 @@
 | `ambre-spec-murmure-schema.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-murmure-attachments.md` | 34 | 33 | 33 |  | 1 |
 | `ambre-spec-murmure-calls.md` | 147 | 139 | 139 |  | 8 |
-| `ambre-spec-murmure-channels.md` | 66 | 51 | 51 |  | 15 |
+| `ambre-spec-murmure-channels.md` | 81 | 66 | 66 |  | 15 |
 | `ambre-spec-murmure-composer.md` | 65 | 65 | 65 |  |  |
 | `ambre-spec-murmure-emoji.md` | 15 | 5 | 5 |  | 10 |
 | `ambre-spec-murmure-engine.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-murmure-keyboard.md` | 21 | 21 | 21 |  |  |
-| `ambre-spec-murmure-layout.md` | 82 | 74 | 74 |  | 8 |
-| `ambre-spec-murmure-members.md` | 26 | 21 | 21 |  | 5 |
+| `ambre-spec-murmure-layout.md` | 83 | 76 | 76 |  | 7 |
+| `ambre-spec-murmure-members.md` | 30 | 25 | 25 |  | 5 |
 | `ambre-spec-murmure-mentions.md` | 25 | 24 | 24 |  | 1 |
-| `ambre-spec-murmure-message-links.md` | 9 | 1 | 1 |  | 8 |
-| `ambre-spec-murmure-message-list.md` | 57 | 56 | 56 |  | 1 |
+| `ambre-spec-murmure-message-links.md` | 11 | 11 | 11 |  |  |
+| `ambre-spec-murmure-message-list.md` | 58 | 57 | 57 |  | 1 |
 | `ambre-spec-murmure-messages.md` | 38 | 38 | 38 |  |  |
 | `ambre-spec-murmure-notifications.md` | 10 | 10 | 10 |  |  |
 | `ambre-spec-murmure-phone-measures.md` | 9 | 9 | 9 |  |  |
-| `ambre-spec-murmure-pins.md` | 10 | 1 | 1 |  | 9 |
+| `ambre-spec-murmure-pins.md` | 10 | 10 | 10 |  |  |
 | `ambre-spec-murmure-reactions.md` | 8 | 8 | 8 |  |  |
 | `ambre-spec-murmure-search.md` | 21 | 10 | 10 |  | 11 |
 | `ambre-spec-murmure-segments.md` | 39 | 39 | 39 |  |  |
-| `ambre-spec-murmure-sidebar.md` | 26 | 18 | 18 |  | 8 |
-| `ambre-spec-murmure-spaces.md` | 61 | 56 | 56 |  | 5 |
+| `ambre-spec-murmure-sidebar.md` | 29 | 21 | 21 |  | 8 |
+| `ambre-spec-murmure-spaces.md` | 74 | 69 | 69 |  | 5 |
 | `ambre-spec-murmure-threads.md` | 46 | 40 | 40 |  | 6 |
 | `ambre-spec-murmure-typing-presence.md` | 16 | 14 | 14 |  | 2 |
-| `ambre-spec-murmure-unread.md` | 19 | 19 | 19 |  |  |
+| `ambre-spec-murmure-unread.md` | 21 | 21 | 21 |  |  |
 
 ## WHICH DOCUMENT DECLARES AN ID
 
@@ -245,7 +245,7 @@
 | `ambre-spec-frame.md` | CANVAS-001,003..005,008..016,057..060,070,072,075..076,093..096,119..120 |
 | `ambre-spec-high-density.md` | CANVAS-031..035,043..046,071,098..099 |
 | `ambre-spec-interop.md` | INTEROP-001..029 |
-| `ambre-spec-key-rotation.md` | SYNC-041..048,078..081,115..122,126..130,141..143,168,198..199,204,213,223..224,265,280,286,352..353,356,396..397 |
+| `ambre-spec-key-rotation.md` | SYNC-041..048,078..081,115..122,126..130,141,143,168,198..199,204,213,223..224,265,280,286,352..353,356,396..397,418..421 |
 | `ambre-spec-key-verification.md` | CHROME-046..055,071..078,138,140..141,631..632,691,694 |
 | `ambre-spec-kinetic-scroll.md` | KINETIC-001..015 |
 | `ambre-spec-launcher.md` | CHROME-035..045,079..084,095..101,104,107..108,116,118..137,139,142..147,486..488,506..571,577..580,584..585,587..595,606..617,621..624,626..627,633,655..687,690,692,703,710,742,748..751,754..756 |
@@ -253,24 +253,24 @@
 | `ambre-spec-machine-access.md` | MACH-001..034 |
 | `ambre-spec-macros.md` | MACRO-001..054 |
 | `ambre-spec-media.md` | SYNC-049..055,074..077,139..140,145..146,174..176,228,288,365 |
-| `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200,202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282,284,289..291,298..304,306..317,319..336,345..351,354..355,357..359,366..369,371..378,381,390..394,398..404,406..407 |
+| `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200,202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282,284,289..291,298..304,306..317,319..336,345..351,354..355,357..359,366..369,371..372,374..378,381,390..394,398..404,406..407,409..417 |
 | `ambre-spec-message-bus.md` | BUS-001..069 |
 | `ambre-spec-murmure-attachments.md` | MURMURE-128..136,240..242,577..578,626..628,636..637,857,859..861,880,926..933,944..945 |
 | `ambre-spec-murmure-bots.md` | MURMURE-387..398 |
 | `ambre-spec-murmure-calls.md` | MURMURE-407..413,591..599,601..625,629..634,641..659,667..670,684..710,726..728,730..731,745..746,796..799,808..817,829..837,843,845..846,849..852,865..866,871..872,875,910..913,921..924 |
-| `ambre-spec-murmure-channels.md` | MURMURE-046..061,243..246,251..252,257,262,264,323..335,461..465,467..469,473..475,491,498,500..501,579,589,600,682,729,901..908 |
+| `ambre-spec-murmure-channels.md` | MURMURE-046..061,243..246,251..252,257,262,264,323..335,461..465,467..469,473..475,491,498,500..501,579,589,600,682,729,901..908,967,981,986,989..999,1002 |
 | `ambre-spec-murmure-composer.md` | MURMURE-193..204,210..212,214..217,259,430..434,523..526,530..531,534..535,544,561..564,570..576,787..793,795,800..802,853..854,856,862..863,867..868,874,960 |
 | `ambre-spec-murmure-emoji.md` | MURMURE-137..141,374..381,569,949 |
 | `ambre-spec-murmure-engine.md` | MURMURE-021..030,476,502..503,514,638..640,674..675,838,909,950..951 |
 | `ambre-spec-murmure-forums.md` | MURMURE-355..364,416 |
 | `ambre-spec-murmure-import.md` | MURMURE-365..373,438..439 |
 | `ambre-spec-murmure-keyboard.md` | MURMURE-170..181,213,522,527..529,540..543 |
-| `ambre-spec-murmure-layout.md` | MURMURE-158..169,382..386,428..429,486,488..490,492,549..550,580..581,711..719,752..763,775,777..786,794,803..805,818..828,839..840,844,855,869,873,943 |
+| `ambre-spec-murmure-layout.md` | MURMURE-158..169,382..386,428..429,486,488..490,492,549..550,580..581,711..719,752..763,775,777..786,794,803..805,818..828,839..840,844,855,869,873,943,1004 |
 | `ambre-spec-murmure-link-previews.md` | MURMURE-399..406 |
-| `ambre-spec-murmure-members.md` | MURMURE-440..459,472,519..520,888,896..897 |
+| `ambre-spec-murmure-members.md` | MURMURE-440..459,472,519..520,888,896..897,975..978 |
 | `ambre-spec-murmure-mentions.md` | MURMURE-098..104,152,229..233,551..560,900,947 |
-| `ambre-spec-murmure-message-links.md` | MURMURE-348..354,414,942 |
-| `ambre-spec-murmure-message-list.md` | MURMURE-182..192,205..209,218..221,417..427,504..506,509..513,590,742..744,747..751,889,934..940,958 |
+| `ambre-spec-murmure-message-links.md` | MURMURE-348..354,414,942,984..985 |
+| `ambre-spec-murmure-message-list.md` | MURMURE-182..192,205..209,218..221,417..427,504..506,509..513,590,742..744,747..751,889,934..940,958,988 |
 | `ambre-spec-murmure-messages.md` | MURMURE-078..090,223..228,253,255..256,565,567..568,586,678..681,683,885,890,894..895,898..899,957 |
 | `ambre-spec-murmure-moderation.md` | MURMURE-299..300,305..312 |
 | `ambre-spec-murmure-notifications.md` | MURMURE-142..146,493..494,507..508,925 |
@@ -280,11 +280,11 @@
 | `ambre-spec-murmure-schema.md` | MURMURE-001..020,157,437,566,582,770 |
 | `ambre-spec-murmure-search.md` | MURMURE-147..151,313..316,318..322,336..337,478,496,736,946,948 |
 | `ambre-spec-murmure-segments.md` | MURMURE-062..077,153,222,238..239,263,435..436,481..483,876,878,881..883,886..887,952..956,959 |
-| `ambre-spec-murmure-sidebar.md` | MURMURE-275..289,298,720..725,917..920 |
-| `ambre-spec-murmure-spaces.md` | MURMURE-031..045,234..237,247..250,254,258,301..304,317,466,479..480,487,583..585,635,671..673,764..769,771..774,776,841..842,847..848,870,877,879,892..893 |
+| `ambre-spec-murmure-sidebar.md` | MURMURE-275..289,298,720..725,917..920,979,982..983 |
+| `ambre-spec-murmure-spaces.md` | MURMURE-031..045,234..237,247..250,254,258,301..304,317,479..480,487,583..585,635,671..673,764..769,771..774,776,841..842,847..848,870,877,879,892,961..966,968..974,980,987 |
 | `ambre-spec-murmure-threads.md` | MURMURE-105..112,260..261,290..295,415,484..485,497,532..533,538..539,545..548,588,732..735,737..741,806..807,858,891,914..916,941 |
 | `ambre-spec-murmure-typing-presence.md` | MURMURE-121..127,296..297,515..518,521,536..537 |
-| `ambre-spec-murmure-unread.md` | MURMURE-113..120,154..156,460,470..471,477,495,499,587,864 |
+| `ambre-spec-murmure-unread.md` | MURMURE-113..120,154..156,460,470..471,477,495,499,587,864,1000..1001 |
 | `ambre-spec-newtypes.md` | NEWTYPE-001 |
 | `ambre-spec-object-store.md` | SRV-002,004,052..059,078..079,121,138..141,158,265,271,292,313..315,334,394,414,451 |
 | `ambre-spec-op-authorship.md` | AUTHOR-001..050,052..056 |
@@ -339,10 +339,10 @@
 | `ambre-spec-schema-version.md` | SCHEMA-001..021 |
 | `ambre-spec-sealed-envelope.md` | SYNC-001,003..005,008..009,018..023,072,088..091,112..114,125,135,138,144,203,216,257..259,287,297,364 |
 | `ambre-spec-sequencer.md` | SRV-006,032..041,075,080..086,113..120,126..135,147..155,169,184,194..215,259,262..264,274,276..277,284,288..290,300,307,335..336,347,349,353,359,363..364,370,374..375,412..413,415,423..426,433,493..494,496..499 |
-| `ambre-spec-server.md` | SRV-001,005,007..008,011..021,068..070,093..096,100..101,103..112,122..125,136..137,142..146,156..157,159..160,165,167..168,170..171,173..182,187..193,216..228,230,238..257,260..261,266,268,270,272..273,275,280..283,285..287,297..299,302,304,306,308..312,316..318,339,346,348,351..352,354..358,360..362,365..369,371..373,376..393,395..406,416..418,427,429..432,434..448,450,452..464,487,489..492,495 |
+| `ambre-spec-server.md` | SRV-001,005,007..008,011..021,068..070,093..096,100..101,103..112,122..125,136..137,142..146,156..157,159..160,165,167..168,170..171,173..182,187..193,216..228,230,238..257,260..261,266,268,270,272..273,275,280..283,285..287,297..299,302,304,306,308..312,316..318,339,346,348,351..352,354..358,360..362,365..369,371..373,376..393,395..406,416..418,427,429..430,434..448,450,452..464,487,489..492,495,500..504 |
 | `ambre-spec-session.md` | SRV-003,009,022..031,074,090..092,163,172,232,234..236,267,278..279,291,293..296,303,319..333,337..338,340..345,407..411,420..422,428,449,465..486 |
-| `ambre-spec-shell.md` | CHROME-148..198,207..269,285..346,353..366,368..375,377..386,389..391,397..464,470..485,489..501,503..505,572..576,582..583,586,596..600,602..605,618,628..629,634,654,688,696..701,704,706..709,713..724,726,740..741,743..747,752 |
-| `ambre-spec-sync.md` | SYNC-002,011,013,056..071,095..100,133..134,136..137,149,152..160,162..167,169..171,177..189,191..196,248..256,261,269..271,275,277..278,281,292..296,305,318,337..344,360,362..363,370,379..380,382..389,395,405 |
+| `ambre-spec-shell.md` | CHROME-148..198,207..269,285..346,353..366,368..375,377..386,389..391,397..464,470..485,489..501,503..505,572..576,582..583,586,596..600,602..605,618,628..629,634,654,688,696..701,704,706..709,713..724,726,729,740..741,743..747,752 |
+| `ambre-spec-sync.md` | SYNC-002,011,013,056..071,095..100,133..134,136..137,149,152..160,162..167,169..171,177..189,191..196,248..256,261,269..271,275,277..278,281,292..296,305,318,337..344,360,362..363,370,379..380,382..389,395,405,422..423 |
 | `ambre-spec-text-editor.md` | CANVAS-036..042,047..050,077..080,082..083,085,111,118,121; UI-THREAD-014,018 |
 | `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103,702,711..712,730,734 |
 | `ambre-spec-toile-auto-layout.md` | TOILE-384..385; TOILE-FEAT-005,009,029..032,038..054,099,102..104,128..132,135..144; TOILE-UI-572,577..578,586,600 |

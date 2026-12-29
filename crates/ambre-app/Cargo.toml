@@ -128,6 +128,11 @@ tracing-subscriber = { workspace = true }
 # decisions (`relay`), which the host builds for its tests (`ARCH-072`). The
 # other pure helpers (route parsing, base64, FPS window) still run on the wasm
 # target, in headless Chrome (`just test-wasm`). See ambre-spec-testing.md.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+# Drawn orders of events, for the form states the host compiles.
+proptest = { workspace = true }
+ambre-core = { path = "../ambre-core", features = ["testing"] }
+
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = "0.3"
 # A transfer that holds a picture file, as the browser hands a paste one.

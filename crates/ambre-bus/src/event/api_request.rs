@@ -19,6 +19,10 @@ pub enum ApiRequest {
     CreatePrivateChannel,
     /// Renaming a channel.
     NameChannel,
+    /// Giving a channel its topic and its category.
+    PlaceChannel,
+    /// Marking every channel read.
+    MarkAllRead,
     /// Inviting a member to a document.
     InviteToDocument,
     /// Revoking a member of a document.
@@ -61,6 +65,8 @@ impl ApiRequest {
             Self::CreatePublicChannel => "CreatePublicChannel",
             Self::CreatePrivateChannel => "CreatePrivateChannel",
             Self::NameChannel => "NameChannel",
+            Self::PlaceChannel => "PlaceChannel",
+            Self::MarkAllRead => "MarkAllRead",
             Self::InviteToDocument => "InviteToDocument",
             Self::RevokeFromDocument => "RevokeFromDocument",
             Self::LeaveDocument => "LeaveDocument",

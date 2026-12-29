@@ -374,7 +374,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
       <li><b>Who stays after a left direct message keeps the history and writes no more.</b><span>Writing to that person opens a new, empty conversation.</span></li>
       <li><b>Owners and editors of the space set the topic and the category of a public channel.</b></li>
       <li><b>A private channel can have a category.</b><span>The channel itself holds it, sealed under its own key, so its members alone read it. The rest of the space sees no name, no count and no category appear.</span></li>
-      <li><b>A refused saved copy shows one quiet line to every member.</b></li>
+      <li><b>A refused saved copy shows nothing.</b><span>Changed on December 29: no message is lost and the user can do nothing, so a line would only worry them.</span></li>
       <li><b>The dot on the home waits for a reliable source.</b></li>
     </ol>
   </section>
@@ -562,6 +562,7 @@ const STORIES=[
  ["Space, owner",{spaceMenu:spm(1)},"The switcher holds the menu of the space shown, above the list of the spaces, which this drawing leaves out."],
  ["Space, member",{role:"editor",spaceMenu:spm(0)},"A member who owns nothing sees the people and Leave."],
  ["Leave the space",{role:"editor",dlg:dlg("Leave North Studio?","<p>You leave its channels too, the private ones included, and their keys change. Your direct messages stay. <b>Only an owner can invite you back.</b></p>",btn("Cancel")+btn("Leave the space","dan"))},"The words of the home for a document, with what a space adds."],
+ ["Alone in the space",{dlg:dlg("Delete North Studio?","<p>You are its only member, so nobody would be left in it. <b>It waits 30 days in your trash, where you can restore it.</b></p>",btn("Cancel")+btn("Delete","dan"))},"Nobody can take the space over, so the leave of its last member is a delete, and a delete has a trash. A document reads the same. The last member of a private channel or of a direct message erases it: see “Last member”."],
  ["Trash",{home:trash},"The trash of the home gains two kinds. A space comes back whole, with its channels. A private channel shows its name from the key of the user, never from the server."],
  ["For the others",{noHead:1,ch:"",side:{noDesign:1},full:card("trash","The owner deleted #design","It can come back for 30 days. Ask an owner of North Studio.")},"What a member who had the channel open sees. The words follow the page of a trashed document."]]],
 ["Manage the members of a space",[
@@ -601,10 +602,6 @@ const STORIES=[
  ["Private, seen from outside",{side:{noLead:1}},"What a member of the space outside leadership sees: no name, no count, and no category that appears. <code>MURMURE-050</code> stands, since nothing of the channel reaches the catalogue."],
  ["Too long",{dlg:topicD("Everything about the mockups, the reviews, the tokens, the contrast, the icons, the spacing and the words we use, for every application","Product",{e:"This topic is too long."})},"Nothing is written."],
  ["Viewer",{role:"viewer",chMenu:topm().filter(m=>m[0]!=="tag")},"A viewer reads both, and has no entry to change them. The same holds for a viewer of a private channel."]]],
-["A saved copy was refused",[
- ["The line",{list:talk()+line("Karim's copy of older messages did not match, and was thrown away. No message is lost.","Details")},"Now and then a member's device saves a shorter copy of the older messages, and another device checks it. When they differ, the server throws the copy away and keeps every message. <code>MURMURE-239</code> says the members see it. <b>No screen shows it today.</b>"],
- ["Details",{list:talk()+line("Karim's copy of older messages did not match, and was thrown away. No message is lost.","Details"),dlg:dlg("A saved copy did not match",`<p>A copy lets a newcomer open the channel quickly. This one was not the same as the messages, so it was thrown away and another device will make a new one. <b>Every message is still here.</b></p><div>${mem("kar","Made the copy")}${mem("ine","Reported it")}</div><p>Once is often a device that was behind. If the same name comes back often, tell an owner of the space.</p>`,btn("Close"))},"The one who made it and the one who refused it are named the same way: either device can be wrong."],
- ["Name unknown",{list:talk()+line("A copy of older messages did not match, and was thrown away. No message is lost.")},"The server gave no author, or their account is gone. The line names nobody rather than guess."]]],
 ["Mark everything read",[
  ["Before",{pview:"list",side:{markAll:1}},"The double check sits on the Unread row: always drawn, on the phone too, and never on hover alone. <b>Built:</b> the command and its keys, Alt+Shift+A. <b>Missing:</b> anything to see or press."],
  ["After",{pview:"list",side:{allRead:1},toast:["Everything is marked read."]},"Every space and every conversation, on all the devices of the user (<code>MURMURE-118</code>). There is no Undo, since the old positions are not kept."],

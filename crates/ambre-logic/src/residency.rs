@@ -118,6 +118,7 @@ impl LogicState {
     /// what this device never sent goes out under the session that wrote it
     /// (`RESID-047`, `AUTHOR-028`).
     pub(crate) fn document_trash(&mut self, document_id: Id<Document>, state: TrashState) {
+        self.channel_trash(document_id, state);
         if state != TrashState::Restored {
             self.document_lost(document_id);
         } else {

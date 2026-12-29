@@ -63,7 +63,7 @@ pub async fn departure_head(
     ids: PathId<Id<Document>>,
 ) -> Result<impl IntoResponse, AppError> {
     let document = ids.into_inner();
-    let role = db::member_role(&state.db, &document, &auth.user_id)
+    let role = db::standing_role(&state.db, &document, &auth.user_id)
         .await?
         .ok_or(AppError::Forbidden)?;
     let log = db::membership_log(&state.db, &document).await?;

@@ -473,17 +473,6 @@ impl Log {
             .collect()
     }
 
-    /// The signing keys whose removal of a catalogue entry a client takes
-    /// (`SYNC-373`): the present owners of the space. The walk reads
-    /// the roles from signed entries, so the relay cannot add a key.
-    pub(crate) fn removal_keys(&self) -> HashSet<FixedBytes<PublicKey>> {
-        self.held
-            .values()
-            .filter(|held| held.present && held.role == Role::Owner)
-            .map(|held| held.key)
-            .collect()
-    }
-
     /// Whether a valid revoke of the log names a cap for `document`
     /// (`SYNC-329`). No erasure covers such a document.
     pub(crate) fn caps_document(&self, document: Id<Document>) -> bool {

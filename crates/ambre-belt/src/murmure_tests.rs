@@ -21,6 +21,22 @@ mod opposites;
 #[path = "murmure_pasted_files_tests.rs"]
 mod pasted_files;
 
+/// A link to a message, from the menu that copies it to who opens it.
+#[path = "murmure_message_link_tests.rs"]
+mod message_link;
+
+/// The pinned messages, from the menu that pins to who reads the list.
+#[path = "murmure_pins_tests.rs"]
+mod pins;
+
+/// A private channel, from its dialog to the member invited.
+#[path = "murmure_private_channel_tests.rs"]
+mod private_channel;
+
+/// The pictures of the channel screens, for a person.
+#[path = "murmure_story_shots_tests.rs"]
+mod story_shots;
+
 /// The bar of the main actions over a message, under a real mouse.
 #[path = "murmure_row_bar_tests.rs"]
 mod row_bar;
@@ -70,20 +86,14 @@ pub(crate) async fn open_murmure(page: &Page) {
 /// Fills the prompt control whose form has the class `class`, found
 /// under `scope` with `text`, and submits it.
 pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
-    // A space with channels holds no box of controls: the `+` of a category head creates a
-    // channel, and the switcher menu invites (`MURMURE-847`, `MURMURE-848`).
-    if scope == ".murmure-space" && class == "murmure-new-channel" {
-        return beside_a_box(
-            page,
-            class,
-            "murmure-section-new-channel",
-            NEW_CHANNEL_PLUS,
-            text,
-        )
-        .await;
+    // One dialog creates a channel. The box of a space with none opens it, and
+    // the `+` of a category head too. The switcher menu opens the people of
+    // the space, who are invited there (`MURMURE-847`, `MURMURE-848`).
+    if class == "murmure-new-channel" {
+        return create_public_channel(page, text).await;
     }
     if scope == ".murmure-space" && class == "murmure-space-invite" {
-        return beside_a_box(page, class, "murmure-switch-invite", INVITE_FROM_MENU, text).await;
+        return invite_address(page, text).await;
     }
     let (scope, text) = (
         Value::String(scope.to_owned()),
@@ -107,34 +117,58 @@ pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
         .await;
 }
 
-/// The script that opens the form of the `+` of the first category head.
-const NEW_CHANNEL_PLUS: &str = "document.querySelector('.murmure-section-add')?.click();";
-
-/// The script that opens the invite form from the menu of the space switcher.
-const INVITE_FROM_MENU: &str = "const b = document.querySelector('.murmure-space-button'); \
-     if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
-     document.querySelector('.murmure-space-invite-item')?.click();";
-
-/// Submits `text` in the form `class` of the box of a space with no channel when the box
-/// shows. Else `open` opens the form `other`, which takes the text.
-async fn beside_a_box(page: &Page, class: &str, other: &str, open: &str, text: &str) {
-    let text = Value::String(text.to_owned());
+/// Creates the public channel `text` in the open space, from the dialog a real
+/// control opens.
+async fn create_public_channel(page: &Page, text: &str) {
     page.browser
         .wait_for(
-            &format!("the control {class} or {other}"),
+            "the dialog that creates a channel",
             &format!(
-                "const s = document.querySelector('.murmure-space'); \
-                 const boxed = s && s.querySelector('.{class}-toggle, .{class}-field'); \
-                 const c = boxed ? '{class}' : '{other}'; \
-                 const f = document.querySelector('.' + c + '-field'); \
-                 if (!f) {{ if (boxed) {{ const t = s.querySelector('.{class}-toggle'); \
-                   if (t) t.click(); }} else {{ {open} }} return false; }} \
+                "const d = document.querySelector('.murmure-create-channel'); \
+                 if (!d) return false; \
+                 if (!d.open) {{ document.querySelector('.murmure-space .murmure-new-channel-toggle, \
+                   .murmure-section[data-group=\"category\"] .murmure-section-add')?.click(); return false; }} \
+                 const f = d.querySelector('.murmure-new-channel-field'); if (!f) return false; \
                  f.value = {text}; \
                  f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
                  f.closest('form').requestSubmit(); \
-                 return true;"
+                 return true;",
+                text = Value::String(text.to_owned()),
             ),
             STEP,
+        )
+        .await;
+}
+
+/// Opens the people of the open space from the menu of the switcher, and
+/// invites the address `email` there (`MURMURE-848`, `SYNC-409`).
+async fn invite_address(page: &Page, email: &str) {
+    page.browser
+        .wait_for(
+            "the invite form of the people of the space",
+            &format!(
+                "const f = document.querySelector('.ambre-share[open] .ambre-share-input'); \
+                 if (!f) {{ if (document.querySelector('.ambre-share[open]')) return false; \
+                   const b = document.querySelector('.murmure-space-button'); \
+                   if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
+                   document.querySelector('.murmure-space-invite-item')?.click(); return false; }} \
+                 f.value = {}; \
+                 f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                 f.closest('form').requestSubmit(); return true;",
+                Value::String(email.to_owned())
+            ),
+            STEP,
+        )
+        .await;
+}
+
+/// Closes the people of the space, when the dialog shows.
+pub(crate) async fn close_people(page: &Page) {
+    page.browser
+        .script(
+            "document.querySelector('.ambre-share[open] .ambre-dialog-actions button')?.click(); \
+             return true;",
+            json!([]),
         )
         .await;
 }
@@ -213,6 +247,7 @@ async fn put_link_away(page: &Page) {
 /// Waits for the end of the invite of `invitee`, and answers its link.
 async fn invited(page: &Page, invitee: &str) -> String {
     page.wait_toast(&format!("Invited {invitee}")).await;
+    close_people(page).await;
     page.browser
         .wait_for(
             "the invite link in the toolbar",
@@ -360,26 +395,90 @@ pub(crate) async fn send(page: &Page, selector: &str, text: &str) {
         .await;
 }
 
-/// Presses the list of the canvas `selector`, then `Up` until the live
+/// Presses the list of the canvas `selector`, then walks it until the live
 /// region reads a message that holds `text`, and answers what it read.
-/// The press gives the keys to the list, and `Up` focuses its latest
+/// The press gives the keys to the list, and the first `Up` focuses its latest
 /// message, which a screen reader hears with its author.
-async fn read_latest(page: &Page, selector: &str, text: &str) -> String {
+///
+/// The walk turns round where the list ends. A message that arrives after the
+/// focus landed lies below it, where `Up` alone never goes.
+///
+/// A failure names the line that called it. `track_caller` does nothing on an
+/// `async fn`, so this one reads the line and hands on the future.
+#[track_caller]
+fn read_latest(page: &Page, selector: &str, text: &str) -> impl Future<Output = String> {
+    read_latest_for(std::panic::Location::caller(), page, selector, text)
+}
+
+/// [`read_latest`], for the caller at `line`.
+async fn read_latest_for(
+    line: &std::panic::Location<'_>,
+    page: &Page,
+    selector: &str,
+    text: &str,
+) -> String {
     let deadline = std::time::Instant::now() + STEP;
+    let (mut step, mut back) = (UP, DOWN);
+    let mut before = None;
     loop {
         let at = reachable(page, selector, false).await;
         page.browser.perform(json!([drag(at, at, 0)])).await;
-        press(page, &[UP]).await;
+        press(page, &[step]).await;
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         let heard = page.announced().await;
         if heard.contains(text) {
             return heard;
         }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "the latest message read {heard:?}, not {text:?}"
-        );
+        if std::time::Instant::now() >= deadline {
+            missed(
+                line,
+                page,
+                &format!("the list read {heard:?}, not {text:?}"),
+            )
+            .await;
+        }
+        if before.as_ref() == Some(&heard) {
+            std::mem::swap(&mut step, &mut back);
+        }
+        before = Some(heard);
     }
+}
+
+/// Fails with `what`, at the `line` that read. It adds the element that holds
+/// the keys, a picture, the rows the list of `page` holds in their order, and
+/// the console. It reads the rows for thirty seconds more, so the failure says
+/// whether a message comes late or never.
+async fn missed(line: &std::panic::Location<'_>, page: &Page, what: &str) -> ! {
+    let focus = page
+        .browser
+        .script(
+            "const e = document.activeElement; \
+             return e ? `${e.tagName} ${e.className} ${e.id} ${e.value ?? ''}` : 'none';",
+            json!([]),
+        )
+        .await;
+    let shot = std::env::temp_dir().join("ambre-belt-missed.png");
+    let _ = std::fs::write(&shot, page.browser.screenshot().await);
+    let mut seen = Vec::<(u64, String)>::new();
+    let since = std::time::Instant::now();
+    while since.elapsed() < std::time::Duration::from_secs(30) {
+        let rows = page
+            .browser
+            .script("return window.wasmBindings.held_rows();", json!([]))
+            .await;
+        let rows = rows.as_str().unwrap_or_default().to_owned();
+        if seen.last().is_none_or(|(_, last)| *last != rows) {
+            seen.push((since.elapsed().as_secs(), rows));
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    let held = seen
+        .iter()
+        .map(|(at, rows)| format!("held {at} s after the failure:\n{rows}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let console = page.browser.console().await;
+    panic!("{line}: {what}\nkeys on {focus}, picture {shot:?}\n{held}\nconsole {console:#?}");
 }
 
 /// Waits until the live region reads a message that holds `text`, and
@@ -555,8 +654,11 @@ async fn the_words_of_a_member_who_left_stay_under_their_name() {
     let heard = read_latest(&ada_page, CHANNEL, "Words of Bob").await;
     assert!(heard.contains(&bob), "{heard:?} names {bob}");
     send(&ada_page, CHANNEL, "Answer of Ada").await;
-    // The page says nowhere that the relay took a write.
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    // No page says that its words left. A second device that reads them does.
+    let ada_again = murmure(Arc::clone(&relay), &ada).await;
+    open(&ada_again, "general").await;
+    read_latest(&ada_again, CHANNEL, "Answer of Ada").await;
+    ada_again.browser.goto("about:blank").await;
     reload(&ada_page).await;
     open(&ada_page, "general").await;
     let heard = read_latest(&ada_page, CHANNEL, "Answer of Ada").await;
@@ -773,8 +875,10 @@ pub(crate) async fn message_member(page: &Page, name: &str) {
                 "const m = [...document.querySelectorAll('.murmure-member-open')] \
                    .find(b => b.querySelector('.murmure-member-name')?.textContent === {name}); \
                  if (m) {{ m.click(); return true; }} \
-                 const t = document.querySelector('.murmure-members-toggle'); \
-                 if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); \
+                 const tab = document.querySelector('.murmure-members [aria-checked=\"false\"]'); \
+                 if (tab) tab.click(); \
+                 else if (!document.querySelector('.murmure-members')) \
+                   document.querySelector('.murmure-members-toggle')?.click(); \
                  return false;"
             ),
             STEP,
@@ -841,10 +945,11 @@ async fn a_direct_message_reaches_the_member_it_names() {
     assert!(heard.starts_with(&bob), "{heard}");
 }
 
-/// `AUTHOR-048`: Bob opens a direct message with Ada, writes in it, and leaves
-/// it. The deltas that found the direct message are his. Ada reloads, and
-/// still reads his words under his name. Her answer stands after one more
-/// reload.
+/// `AUTHOR-048`, `MURMURE-989`, `MURMURE-990`, `MURMURE-991`: Bob opens a direct
+/// message with Ada, writes in it, and leaves it from its menu. The deltas that
+/// found it are his. Ada reads that he left, and has no composer. She reloads,
+/// and still reads his words under his name. She writes to him again: a new
+/// direct message opens, with nothing of the first, and it reaches him.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -865,47 +970,61 @@ async fn a_direct_message_outlives_the_leave_of_its_creator() {
     open(&ada_page, &bob).await;
     read_latest(&ada_page, CHANNEL, "Words of Bob").await;
 
-    let space = last_asked("/api/spaces/", "/channels");
-    let direct = last_asked("/api/channels/", "/documents");
-    bob_page
-        .browser
-        .script(
-            "window.wasmBindings.leave_channel(arguments[0], arguments[1]); return true;",
-            json!([space, direct]),
-        )
-        .await;
+    private_channel::channel_act(&bob_page, "leave").await;
+    private_channel::tap(&bob_page, ".ambre-departure-confirm").await;
     bob_page
         .browser
         .wait_for(
-            "the direct message left",
-            "return !document.querySelector('.murmure-section[data-group=direct] .murmure-entry-name');",
+            "the page of the direct message left",
+            "return !!document.querySelector('.murmure-gone .murmure-write-to') && \
+             !document.querySelector('.murmure-section[data-group=direct] .murmure-entry-name');",
             STEP,
         )
         .await;
 
+    let alone = "const n = document.querySelector('.murmure-channel-name'); \
+         return !!n && !!n.textContent && !!document.querySelector('.murmure-alone') && \
+           !document.querySelector('.murmure-composer-bar') && \
+           !!document.querySelector('.murmure-entry .murmure-left');";
+    ada_page
+        .browser
+        .wait_for("a direct message with no composer", alone, STEP)
+        .await;
+    read_latest(&ada_page, CHANNEL, "left the conversation").await;
+
     reload(&ada_page).await;
-    open_left_direct(&ada_page).await;
+    open(&ada_page, &bob).await;
+    ada_page
+        .browser
+        .wait_for("no composer after a reload", alone, STEP)
+        .await;
     let heard = read_latest(&ada_page, CHANNEL, "Words of Bob").await;
     assert!(heard.contains(&bob), "{heard:?} names {bob}");
-    send(&ada_page, CHANNEL, "Answer of Ada").await;
-    // The page says nowhere that the relay took a write.
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
-    reload(&ada_page).await;
-    open_left_direct(&ada_page).await;
-    read_latest(&ada_page, CHANNEL, "Answer of Ada").await;
-}
 
-/// Opens the direct message of the sidebar whose other member left. Its header
-/// has no member to name, so this waits for the list and not for a name.
-async fn open_left_direct(page: &Page) {
-    let name = wait_direct(page).await;
-    page.browser
-        .script(
-            &format!("{}.click(); return true;", entry_js(&name)),
-            json!([]),
+    private_channel::tap(&ada_page, ".murmure-alone .murmure-write-to").await;
+    ada_page
+        .browser
+        .wait_for(
+            "the new direct message",
+            "return !!document.querySelector('.murmure-composer-bar') && \
+             !document.querySelector('.murmure-alone') && \
+             document.querySelectorAll('.murmure-section[data-group=direct] .murmure-entry-name') \
+               .length === 2;",
+            STEP,
         )
         .await;
-    page.wait_canvas().await;
+    send(&ada_page, CHANNEL, "Shall we start again").await;
+    let first = read_latest(&ada_page, CHANNEL, "Shall we start again").await;
+    assert!(!first.contains("Words of Bob"), "{first:?}");
+    assert_eq!(wait_direct(&bob_page).await, ada);
+    open(&bob_page, &ada).await;
+    read_latest(&bob_page, CHANNEL, "Shall we start again").await;
+}
+
+/// The space a page of this test last invited a member into. A page that only
+/// opens a space asks the relay nothing that names it.
+pub(crate) fn last_invited_space() -> String {
+    last_asked("/api/documents/", "/share")
 }
 
 /// The segment between `before` and `after` in the latest `/api` path a page
@@ -1105,16 +1224,8 @@ async fn three_clients_decode_each_others_sealed_audio_through_the_sfu() {
     // Carol leaves the channel: the log no longer holds her, and the others switch their
     // keys within the delay (`CALL-027`, `CALL-060`).
     // The leave goes through the Logic thread, which names the documents of the sealed
-    // `meta` (`SYNC-320`). The space is the one listed last, as the channel is.
-    let space = crate::serve::asked()
-        .iter()
-        .rev()
-        .find_map(|path| {
-            path.strip_prefix("/api/spaces/")?
-                .strip_suffix("/channels")
-                .map(str::to_owned)
-        })
-        .expect("a page listed the channels of its space");
+    // `meta` (`SYNC-320`).
+    let space = last_invited_space();
     let left = carol_page
         .browser
         .script(
@@ -1374,9 +1485,8 @@ async fn read_until_after(
 /// budget row, and the round trips.
 pub(crate) const ROSTER_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// The titles of the menu of the latest message, which the keyboard opens on it once
-/// `Up` focused it. The menu closes again.
-async fn menu_of_latest(page: &Page) -> Vec<String> {
+/// Opens the menu of the focused message under the keyboard.
+async fn open_menu(page: &Page) {
     page.browser
         .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
             { "type": "keyDown", "value": SHIFT },
@@ -1385,6 +1495,12 @@ async fn menu_of_latest(page: &Page) -> Vec<String> {
             { "type": "keyUp", "value": SHIFT },
         ]}]))
         .await;
+}
+
+/// The titles of the menu of the latest message, which the keyboard opens on it once
+/// `Up` focused it. The menu closes again.
+async fn menu_of_latest(page: &Page) -> Vec<String> {
+    open_menu(page).await;
     let items = page
         .browser
         .wait_for(

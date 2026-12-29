@@ -1331,6 +1331,15 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Mute and hide | MVP | a channel muted or hidden, kept in the user settings |
 | `[x]` A picture pastes into a message | MVP | the composer takes the text of a paste alone, so a screenshot is saved to a file and attached. A picture or a file of the clipboard becomes an attachment of the draft, in a channel, a direct message and a thread, and a file dropped on a thread lands there. Done when a row binding each reads `verified` |
 | `[x]` The hover bar of a message | MVP | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, laid over the hovered row, reads the same command table, and a phone keeps its long press. Done when a row binding each reads `verified` |
+| `[x]` A user creates a private channel | MVP | the form creates a public channel alone, although the engine seals a private one. The form asks which of the two, and says who will read it. Done when a row binding each reads `verified` |
+| `[x]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
+| `[x]` An owner manages the members of a space | MVP | every guest arrives as an editor, and nobody can remove one or change a role. An owner invites with a role, changes it, and removes a member, which rotates the keys. Done when a row binding each reads `verified` |
+| `[x]` A user leaves or deletes a space and a channel | MVP | no control of the page leaves a space, or deletes a space or a channel. Each gets its entry, with the confirmation of a final act, and an owner names the next one before leaving. Done when a row binding each reads `verified` |
+| `[x]` A hidden channel and a thread are one press away | MVP | a hidden channel cannot be shown again once another is open, and a press on the count of replies does nothing. The sidebar lists the hidden channels, and the count opens the thread. Done when a row binding each reads `verified` |
+| `[x]` A link to a message | MVP | a link that opens a channel at one message, for a member of the channel, from Murmure, from the other applications and from the address bar. Done when every row of `ambre-spec-murmure-message-links.md` reads `verified` |
+| `[x]` Pinned messages | MVP | messages pinned to a channel for every member, in the `pinned` map of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |
+| `[x]` A user names and leaves a direct message | MVP | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
+| `[x]` A channel has a topic and a category | MVP | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
 
 ### Import and export
 

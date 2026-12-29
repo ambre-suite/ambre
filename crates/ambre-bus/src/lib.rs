@@ -86,7 +86,8 @@ pub use app::murmure::{
     AnswerOutcome, Authored, ChannelActivity, ChannelDocument, ChannelMeta, ChannelName,
     ChannelPlace, ChannelTopic, Consent, ContentHash, DirectAnswer, DirectMember, DirectPeers,
     DirectRequest, DocumentActivity, Emoji, InitialsRefused, LinkReceipt, MediaType, MemberChannel,
-    Mentions, Messages, Octets, SealedChannelKey, SpaceColour, SpaceInitials, SpaceMark, Unread,
+    Mentions, Messages, Octets, SealedChannelKey, SpaceColour, SpaceInitials, SpaceMark,
+    TOPIC_MAX_CHARS, Unread,
 };
 // The grid coordinates Trame and Prose share.
 /// The side of the square an avatar picture is encoded at (`PROFILE-012`).

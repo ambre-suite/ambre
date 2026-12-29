@@ -66,7 +66,7 @@ pub(crate) struct ShellWiring {
     pub(crate) tofu_confirm: RwSignal<Option<TofuPrompt>>,
     pub(crate) opened_file: RwSignal<Option<platform::OpenedFile>>,
     pub(crate) keys: crate::account::KeysSignals,
-    pub(crate) invite_role: RwSignal<Role>,
+    pub(crate) people: RwSignal<crate::people_form_state::State>,
     pub(crate) invite_link: RwSignal<Option<InviteLink>>,
     pub(crate) me: RwSignal<Option<Id<User>>>,
     /// The avatar pictures every face of the page reads (`PROFILE-001`).
@@ -113,7 +113,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         tofu_confirm,
         opened_file,
         keys,
-        invite_role,
+        people,
         invite_link,
         me,
         avatars,
@@ -321,6 +321,9 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             AppHandler::Murmure(ambre_murmure::chrome::MurmureHandler {
                 relay: murmure_relay,
                 send: commands::murmure_send(to_logic.clone()),
+                now: Callback::new(|()| {
+                    ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64)
+                }),
             })
         } else {
             AppHandler::Trame(trame_chrome::TrameHandler {
@@ -428,7 +431,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             tofu_confirm,
             opened_file,
             keys,
-            invite_role,
+            people,
             invite_link,
             me,
             peers,

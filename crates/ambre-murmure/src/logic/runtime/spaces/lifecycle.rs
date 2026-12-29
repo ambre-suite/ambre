@@ -14,12 +14,10 @@ use ambre_core::{Name, Validated};
 /// its members with their presence.
 pub(crate) struct OpenSpace {
     pub(in crate::logic::runtime) state: SpaceState,
-    pub(super) role: Role,
+    pub(in crate::logic::runtime) role: Role,
     pub(super) roster: Roster,
-    /// The catalogue entries as they stood when this client asked the relay
-    /// which channels it holds. Only these may be unlisted on its answer:
-    /// an entry listed since names a channel the relay held by then.
-    pub(super) checked: Option<Vec<Id<Channel>>>,
+    /// The deleted channels of its catalogue, as the relay sees them.
+    pub(super) trash: super::trash::TrashWatch,
     /// The role of each member, as Sync's last listing gave them: the last
     /// owner hands the role on before leaving (the Murmure spaces spec).
     pub(super) roles: Vec<(Id<User>, Role)>,
@@ -80,7 +78,7 @@ impl<D> Runtime<D> {
                 state,
                 role: Role::Owner,
                 roster: Roster::new(self.my_user_id),
-                checked: None,
+                trash: Default::default(),
                 roles: Vec::new(),
             },
         );
@@ -109,8 +107,9 @@ impl<D> Runtime<D> {
         let opening = self.space_opening.remove(&space_id).is_some();
         self.creating.retain(|_, c| c.space_id != space_id);
         self.joining.retain(|_, s| *s != space_id);
-        self.deleting.retain(|_, s| *s != space_id);
-        self.leaving.retain(|_, s| *s != space_id);
+        self.deleting.retain(|_, (s, _)| *s != space_id);
+        self.leaving
+            .retain(|_, l| *l != super::super::removals::Leaving::Channel(space_id));
         self.forget_murmure_session(space_id.document_id());
         if held || opening {
             self.ask(SyncCommand::CloseDocument {
@@ -175,7 +174,7 @@ impl<D> Runtime<D> {
                         state,
                         role,
                         roster,
-                        checked: None,
+                        trash: Default::default(),
                         roles: Vec::new(),
                     },
                 );
@@ -185,7 +184,8 @@ impl<D> Runtime<D> {
                 self.mark_listed_channels(space_id);
                 self.reopen_listed(space_id);
                 self.fail_unlisted();
-                self.space_live(space_id);
+                // The catalogue shown above asked about its deletes.
+                self.send_presence(space_id);
                 if let Some(members) = opening.members {
                     self.set_space_rows(space_id, members);
                 }
@@ -359,14 +359,16 @@ impl<D> Runtime<D> {
     }
 
     /// Hand the view the name, the categories and the catalogue of a space.
-    pub(super) fn show_catalogue(&self, space_id: Id<Space>) {
+    pub(in crate::logic::runtime) fn show_catalogue(&mut self, space_id: Id<Space>) {
+        self.watch_deletes(space_id);
         let Some(space) = self.spaces.get(&space_id) else {
             return;
         };
-        let channels = space.state.catalogue();
+        let channels = space.shown();
         // An admin re-keys each public channel once the space key rotates
         // (the Murmure spaces spec). Sync reads which entries an older space
-        // key sealed, so it holds the catalogue as it now stands.
+        // key sealed, so it holds the catalogue as it now stands. A channel in the
+        // trash takes no new key: its restore brings it back here.
         if space.role != Role::Viewer && !channels.is_empty() {
             let sealed = channels
                 .iter()

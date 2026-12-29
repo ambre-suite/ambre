@@ -1503,7 +1503,7 @@ async fn mount_header_with(
         user_id,
         display_name: ambre_core::Validated::parse(name).expect("a name"),
         email: "m@example.org".into(),
-        role: Role::Editor,
+        role: ambre_bus::Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
         avatar: None,

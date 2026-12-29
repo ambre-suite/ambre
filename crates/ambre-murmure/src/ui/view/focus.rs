@@ -371,8 +371,12 @@ impl MurmureView {
     /// The draft the composer of this region shows: the channel's, or the
     /// thread's in the panel. `None` with nothing on screen. `None` too in a
     /// call that fills the channel region of a phone, where the round call
-    /// controls take the place of the composer (`MURMURE-832`).
+    /// controls take the place of the composer (`MURMURE-832`). `None` as well in
+    /// a direct message nobody else reads (`MURMURE-990`).
     pub(super) fn writes_in(&self) -> Option<DraftOf> {
+        if self.shut.is_some() {
+            return None;
+        }
         match self.list_of((self.reads.pane)())? {
             ListOf::Channel(_)
                 if self

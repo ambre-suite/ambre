@@ -199,15 +199,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
-| `[ ]` A link to a message | MVP | a link that opens a channel at one message, for a member of the channel, from Murmure, from the other applications and from the address bar. Done when every row of `ambre-spec-murmure-message-links.md` reads `verified` |
-| `[ ]` Pinned messages | MVP | messages pinned to a channel for every member, in the `pinned` map of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |
-| `[ ]` A user creates a private channel | MVP | the form creates a public channel alone, although the engine seals a private one. The form asks which of the two, and says who will read it. Done when a row binding each reads `verified` |
-| `[ ]` A user leaves or deletes a space and a channel | MVP | no control of the page leaves a space, or deletes a space or a channel. Each gets its entry, with the confirmation of a final act, and an owner names the next one before leaving. Done when a row binding each reads `verified` |
-| `[ ]` An owner manages the members of a space | MVP | every guest arrives as an editor, and nobody can remove one or change a role. An owner invites with a role, changes it, and removes a member, which rotates the keys. Done when a row binding each reads `verified` |
-| `[ ]` A hidden channel and a thread are one press away | MVP | a hidden channel cannot be shown again once another is open, and a press on the count of replies does nothing. The sidebar lists the hidden channels, and the count opens the thread. Done when a row binding each reads `verified` |
-| `[ ]` A user names and leaves a direct message | MVP | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
-| `[ ]` A channel has a topic and a category | MVP | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
 | `[ ]` Do not disturb | MVP | a member silences the notifications for a time or by a daily schedule, on every device, and the others see it. The relay learns no more than it must to hold a push back. Done when a row binding each reads `verified` |
 | `[ ]` A message is forwarded | MVP | a member copies the text by hand to share it elsewhere. A forward carries the message, its attachments and the name of its author, sealed under the key of the new channel, and says it left its first one. Done when a row binding each reads `verified` |
 | `[ ]` A channel notifies of nothing | MVP | the bell of a channel offers every message or the mentions alone. A third choice sends nothing. Done when a row binding each reads `verified` |
@@ -511,7 +502,7 @@ row reads `V1`.
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` A composed name that follows its members | V1 | the members a direct message shows are read with the listing: one who leaves, or changes their display name, shows as before until the next listing. A long list is drawn whole, where it should name a few and count the rest |
-| `[ ]` Pin, bookmark and copy link | V1 | a member keeps no message for later. A bookmark is personal, sits in the user settings, and lists under the Bookmarks shortcut. The menu of a message offers it beside the pin and the link, which land with the `Pinned messages` and the `A link to a message` Stories (`ambre-roadmap.md`) |
+| `[ ]` Pin, bookmark and copy link | V1 | a member keeps no message for later. A bookmark is personal, sits in the user settings, and lists under the Bookmarks shortcut. The menu of a message offers it beside the pin and the link, both built |
 | `[ ]` A copied quote that pastes back with its mentions | V1 | a copy from the list writes the `text/plain` mirror alone. The private type of `ambre-spec-clipboard.md` would carry the mentions and the message of each part, which a paste in the composer turns back into a quote. Nothing reads that type in Murmure yet |
 | `[ ]` Retrying a closing segment in place | V1 | a retry of the closing segment the channel opened without closes and reopens the whole channel, so its watchers and its typing go and come back. Loading it into the open channel needs the engine to adopt a closing segment after the open |
 | `[ ]` The caret after an undo | V1 | an undo or a redo in the composer puts the caret at the end of the draft, since the history keeps text alone. Each step would keep its caret, as Prose does |

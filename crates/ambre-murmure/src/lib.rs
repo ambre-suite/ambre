@@ -36,7 +36,7 @@ pub mod chrome;
 
 pub use logic::channel::{
     ChangeTarget, ChannelState, Closed, FINALIZE_RETRY, FOLD_DELAY, FinalSnapshot, FoldSnapshot,
-    Linked, LinkedOpening, Named, Relocated, Replay, Replied, Retracted, RootProof,
+    Linked, LinkedOpening, Named, PinStep, Relocated, Replay, Replied, Retracted, RootProof,
     SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE, SUCCESSOR_RETRY, SeekStep, Sent, Settled, Successor,
     SweepStep, Swept, ThreadLinked, ThreadTarget,
 };
@@ -54,8 +54,8 @@ pub use logic::space::{Listing, SpaceState};
 pub use logic::watchers::{Sample, TICK_PERIOD, TYPING_EXPIRY, TYPING_REFRESH, Watchers};
 pub use ui::layout::{MessageRef, MurmurePane, Region};
 pub use ui::sidebar::{
-    Activity, DirectRequests, DrawnSection, Folding, Folds, HiddenMark, Kept, LiveCall, LiveCalls,
-    Narrowing, PhoneTab, RequestRow, ShownMark, Sidebar, SidebarEntry, SidebarGroup,
+    Activity, Company, DirectRequests, DrawnSection, Folding, Folds, HiddenMark, Kept, LiveCall,
+    LiveCalls, Narrowing, PhoneTab, RequestRow, ShownMark, Sidebar, SidebarEntry, SidebarGroup,
     SidebarSection, SpaceActivity, SpaceHead, SpaceRanks, UnreadChannels, awaiting_title, fold,
     request_title, unread_channels,
 };

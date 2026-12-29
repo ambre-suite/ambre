@@ -30,7 +30,9 @@ use ambre_core::crdt::CrdtName;
 use ambre_core::index::Span;
 use std::collections::BTreeSet;
 
-use crate::message::{Attachment, Mention, MentionTarget, MessageDraft, StyleMark, TextStyle};
+use crate::message::{
+    Attachment, Mention, MentionTarget, MessageDraft, Notice, StyleMark, TextStyle,
+};
 use ambre_bus::{
     Authored, ChannelTopic, ContentHash, Instant, MediaType, Octets, SealedChannelKey,
 };
@@ -249,6 +251,14 @@ pub(crate) fn channel_of_every_key() -> ChannelState {
             )
             .expect("adopt");
     }
+    // A public channel is placed in the catalogue. This write alone reaches the
+    // two keys a private one holds.
+    state
+        .write_placing(&crate::message::ChannelPlacing {
+            topic: ambre_core::Validated::<ChannelTopic>::parse("the offsite").ok(),
+            category: Some(Id::mint()),
+        })
+        .expect("place");
     // The first message carries a file, by its address alone.
     let file = Attachment {
         media_ref: Validated::<ContentHash>::parse("ab".repeat(32)).expect("an address"),
@@ -283,7 +293,11 @@ pub(crate) fn channel_of_every_key() -> ChannelState {
         )
         .expect("react");
     state
-        .announce(MEMBER, AUTHOR, Instant::<Authored>::new(1_700_000_000_003))
+        .announce(
+            Notice::MemberAdded { member: MEMBER },
+            AUTHOR,
+            Instant::<Authored>::new(1_700_000_000_003),
+        )
         .expect("announce");
     // A third message the author edits, and a fourth one she deletes.
     for (text, ts) in [("draft", 1_700_000_000_004), ("gone", 1_700_000_000_005)] {
@@ -534,6 +548,13 @@ pub(crate) fn space_of_every_key(channel: &ChannelState) -> SpaceState {
             },
         )
         .expect("list");
+    space
+        .mark_deleted(
+            channel.channel_id(),
+            Instant::<Authored>::new(1_700_000_000_009),
+        )
+        .expect("delete")
+        .expect("a delta");
     space
 }
 

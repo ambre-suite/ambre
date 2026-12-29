@@ -81,11 +81,11 @@ pub use read_cursors::{get_activity, mark_read, set_read_cursor};
 pub use router::api_router;
 pub use sessions::{end_other_sessions, end_session, list_sessions, name_session};
 pub use settings::{claim_settings_document, get_settings_document};
+pub(super) use share::space_admin_of_public_meta;
 pub use share::{
     invite_to_document, list_key_links, revoke_and_rotate, revoke_from_document,
     rotate_document_key,
 };
-pub(super) use share::{notify_removed, space_admin_of_public_meta};
 #[cfg(test)]
 pub use sync::ConfirmSnapshotRequest;
 pub use sync::{

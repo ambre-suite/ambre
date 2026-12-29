@@ -1,25 +1,25 @@
 //! The members the relay knows: the member list, presence, names and
-//! colours, invites, and the creation of a channel.
+//! colours, and invites.
 
 use crate::chrome::MurmureRelay;
-use crate::chrome::prompts::name_typed;
 use crate::message::LogicCommand;
 use crate::message::{MemberView, MurmureCommand, SpaceCommand};
 use ambre_bus::{Authored, ChannelPlace, Instant, RestCommand};
-use ambre_core::id::{Channel, Id, Space, User};
+use ambre_core::id::{Channel, Id, User};
 use ambre_core::{Name, Validated};
 use leptos::prelude::*;
 use std::collections::HashSet;
 
 impl MurmureRelay {
-    /// Whether the channel the pane shows is a public channel of a space,
-    /// whose members the member list shows.
+    /// Whether the pane shows a channel, whose members the member list
+    /// shows (`MURMURE-978`).
     pub fn has_members(&self) -> Signal<bool> {
         let (sidebar, pane) = (self.sidebar, self.pane);
         Signal::derive(move || {
-            pane.get()
-                .shown_channel()
-                .is_some_and(|channel| sidebar.with(|s| s.public_space_of(channel).is_some()))
+            pane.get().shown_channel().is_some_and(|channel| {
+                sidebar
+                    .with(|s| s.place_of(channel).is_some() || s.public_space_of(channel).is_some())
+            })
         })
     }
 
@@ -155,7 +155,7 @@ impl MurmureRelay {
             let me = me.get();
             let mut seen: HashSet<Id<User>> = in_channel.with(|m| {
                 m.get(&channel)
-                    .map(|listed| listed.keys().copied().collect())
+                    .map(|listed| listed.iter().map(|row| row.user_id).collect())
                     .unwrap_or_default()
             });
             seen.extend(me);
@@ -202,7 +202,7 @@ impl MurmureRelay {
     fn in_channel(&self, channel: Id<Channel>, user: Id<User>) -> bool {
         self.channel_members.with_untracked(|m| {
             m.get(&channel)
-                .is_some_and(|listed| listed.contains_key(&user))
+                .is_some_and(|listed| listed.iter().any(|row| row.user_id == user))
         })
     }
 
@@ -214,7 +214,12 @@ impl MurmureRelay {
     ) -> Vec<(Id<User>, ambre_core::Validated<ambre_core::DisplayName>)> {
         self.channel_members.with_untracked(|m| {
             m.get(&channel)
-                .map(|listed| listed.iter().map(|(u, n)| (*u, n.clone())).collect())
+                .map(|listed| {
+                    listed
+                        .iter()
+                        .map(|row| (row.user_id, row.display_name.clone()))
+                        .collect()
+                })
                 .unwrap_or_default()
         })
     }
@@ -249,57 +254,5 @@ impl MurmureRelay {
                 _ => None,
             })
             .flatten()
-    }
-
-    /// Invite the user at `email` into `space`. Only its owner may. Their
-    /// key is fetched first, for the check of the pin, and the invite to the
-    /// space document leaves once it passes (`MURMURE-585`). A blank address
-    /// fetches nothing.
-    pub fn invite_to_space(&self, space: Id<Space>, email: String) -> Option<LogicCommand> {
-        let email = email.trim();
-        let owner = self.sidebar.with_untracked(|s| {
-            s.space_heads()
-                .iter()
-                .any(|head| head.space == space && head.is_owner())
-        });
-        (owner && !email.is_empty()).then(|| LogicCommand::Rest {
-            id: ambre_bus::next_request(),
-            cmd: RestCommand::FetchInviteeKey {
-                document_id: space.document_id(),
-                invitee_email: ambre_core::Email::from(email),
-            },
-        })
-    }
-
-    /// Create a public channel named `name` in `space`, last in its
-    /// catalogue. Only an owner or an editor of the space may, and the
-    /// channel opens once the relay holds it (`MURMURE-584`).
-    pub fn create_channel(
-        &self,
-        space: Id<Space>,
-        name: String,
-        now: Instant<Authored>,
-    ) -> Option<LogicCommand> {
-        let name = name_typed(&name)?;
-        let position = self.sidebar.with_untracked(|s| {
-            let admin = s
-                .space_heads()
-                .iter()
-                .any(|head| head.space == space && head.is_admin());
-            admin.then(|| s.next_position(space))
-        })?;
-        Some(LogicCommand::Space {
-            space_id: space,
-            command: SpaceCommand::CreatePublicChannel {
-                draft: crate::message::PublicChannelDraft {
-                    channel_id: Id::<Channel>::mint(),
-                    name,
-                    topic: None,
-                    category: None,
-                    position,
-                },
-                now,
-            },
-        })
     }
 }

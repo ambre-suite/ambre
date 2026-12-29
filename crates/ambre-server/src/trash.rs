@@ -1,6 +1,7 @@
-//! The trash of the instance (`SRV-453` to `SRV-463`). A deleted Prose, Trame
-//! or Toile document waits there, whole. An owner restores it, or the relay
-//! erases it.
+//! The trash of the instance (`SRV-453` to `SRV-463`, `SRV-500` to `SRV-502`).
+//! A deleted Prose, Trame or Toile document waits there, whole, and so do a
+//! Murmure channel and a space. An owner restores it, or the relay erases it.
+//! A channel is named by its `meta`.
 //!
 //! The erasure is the delete path of [`crate::deletion`]: this module only
 //! chooses what enters it, and tells the members.
@@ -48,15 +49,24 @@ pub fn erased_at(trashed: Instant<Relayed>) -> Instant<Relayed> {
 ///
 /// [`AppError::Database`] when the register cannot be written.
 pub async fn put(state: &AppState, document: &Id<Document>) -> Result<(), AppError> {
+    // Read before the write, while a channel of the space that waits alone
+    // still differs from the others.
+    let reach = crate::db::trash_reach(&state.db, document).await?;
     crate::db::trash_document(&state.db, document).await?;
-    if let Err(e) = crate::redis_ops::mark_document_gone(&state.redis, document, FENCE_TTL).await {
-        tracing::warn!(error = %e, "the fence of a trashed document failed");
-    }
-    let notice = WsServerMsg::Error {
-        document_id: Some(*document),
-        code: RefusalCode::InTrash,
-    };
-    tell_members(state, document, &notice).await;
+    each(&reach.documents, |one| async move {
+        if let Err(e) = crate::redis_ops::mark_document_gone(&state.redis, &one, FENCE_TTL).await {
+            tracing::warn!(error = %e, "the fence of a trashed document failed");
+        }
+    })
+    .await;
+    each(&reach.told, |one| async move {
+        let notice = WsServerMsg::Error {
+            document_id: Some(one),
+            code: RefusalCode::InTrash,
+        };
+        tell_members(state, &one, &notice).await;
+    })
+    .await;
     Ok(())
 }
 
@@ -76,35 +86,47 @@ pub async fn restore(
             resource: crate::error::Resource::Document,
         });
     }
-    if let Err(e) = crate::redis_ops::lift_fence(&state.redis, document).await {
-        tracing::warn!(error = %e, "the fence of a restored document stays until it expires");
-    }
-    let notice = WsServerMsg::DocumentRestored {
-        document_id: *document,
-    };
-    tell_members(state, document, &notice).await;
+    let reach = crate::db::trash_reach(&state.db, document).await?;
+    each(&reach.documents, |one| async move {
+        if let Err(e) = crate::redis_ops::lift_fence(&state.redis, &one).await {
+            tracing::warn!(error = %e, "the fence of a restored document stays until it expires");
+        }
+    })
+    .await;
+    each(&reach.told, |one| async move {
+        let notice = WsServerMsg::DocumentRestored { document_id: one };
+        tell_members(state, &one, &notice).await;
+    })
+    .await;
     Ok(())
+}
+
+/// Runs `act` on each of `documents`, a few at once.
+async fn each<F: Future<Output = ()>>(documents: &[Id<Document>], act: impl Fn(Id<Document>) -> F) {
+    futures_util::stream::iter(documents.iter().copied())
+        .for_each_concurrent(ERASED_AT_ONCE, act)
+        .await;
 }
 
 /// Erases what `erasure` takes, through the delete path. One transaction
 /// marks every document first. A document whose emptying then fails keeps its
 /// mark, and the pass finishes it, so the caller reads a success (`SRV-458`).
-/// Answers the documents it took.
+/// Answers what it took.
 ///
 /// # Errors
 ///
 /// [`AppError::Database`] when the register cannot be written. Nothing is
 /// erased then.
-pub async fn erase(state: &AppState, erasure: Erasure) -> Result<Vec<Id<Document>>, AppError> {
+pub async fn erase(state: &AppState, erasure: Erasure) -> Result<Vec<crate::db::Erased>, AppError> {
     let sweep_due = crate::deletion::sweep_due(state);
     let taken = crate::db::begin_erasure(&state.db, erasure, sweep_due).await?;
-    futures_util::stream::iter(taken.iter().copied())
-        .for_each_concurrent(ERASED_AT_ONCE, |document| async move {
+    futures_util::stream::iter(&taken)
+        .for_each_concurrent(ERASED_AT_ONCE, |erased| async move {
             let notice = WsServerMsg::DocumentRevoked {
-                document_id: document,
+                document_id: erased.told,
             };
-            tell_members(state, &document, &notice).await;
-            crate::deletion::empty_marked(state, &[document], sweep_due).await;
+            tell_members(state, &erased.told, &notice).await;
+            crate::deletion::empty_marked(state, &erased.documents, sweep_due).await;
         })
         .await;
     Ok(taken)

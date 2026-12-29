@@ -241,7 +241,7 @@ pub(crate) use {debug, error, info, warning};
 // The capture reads `tracing`, which the worker never links (`SYNC-305`).
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
-mod tests {
+pub(crate) mod tests {
     use super::console::{self, Printed};
     use super::{Level, emit};
     use core::panic::Location;
@@ -281,6 +281,24 @@ mod tests {
         }
         fn enter(&self, _: &tracing::span::Id) {}
         fn exit(&self, _: &tracing::span::Id) {}
+    }
+
+    /// The lines `step` logs, with their level. `step` runs again while a
+    /// callsite another thread registers hides them, as the test below says.
+    pub(crate) fn lines_of(mut step: impl FnMut()) -> Vec<(tracing::Level, String)> {
+        let capture = Capture::default();
+        tracing::subscriber::with_default(capture.clone(), || {
+            for _ in 0..50 {
+                tracing::callsite::rebuild_interest_cache();
+                step();
+                let seen = capture.0.lock().expect("the capture").clone();
+                if !seen.is_empty() {
+                    return seen;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Vec::new()
+        })
     }
 
     /// Each message reaches `tracing` once, at the level it names, prefixed

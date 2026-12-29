@@ -33,6 +33,9 @@ pub enum ShellAction<C> {
     /// Put this text on the system clipboard: the copy of something the page
     /// paints, which holds no browser selection.
     CopyText(String),
+    /// Put the address of `path`, on the origin of the page, on the system
+    /// clipboard. Then tell the user `said`.
+    CopyAddress { path: String, said: String },
     /// Paste the system clipboard into the routed document, with its
     /// formatting or as plain text.
     Paste(PasteForm),
@@ -66,6 +69,7 @@ impl<C: 'static> ShellAction<C> {
             Self::OpenSealedSave => ShellAction::OpenSealedSave,
             Self::Copy(write) => ShellAction::Copy(write),
             Self::CopyText(text) => ShellAction::CopyText(text),
+            Self::CopyAddress { path, said } => ShellAction::CopyAddress { path, said },
             Self::Paste(form) => ShellAction::Paste(form),
             Self::RefreshDocuments => ShellAction::RefreshDocuments,
             Self::PickFile(pick) => ShellAction::PickFile(pick.map(f)),

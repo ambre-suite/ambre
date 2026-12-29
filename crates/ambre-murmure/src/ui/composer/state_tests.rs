@@ -6,17 +6,36 @@ use crate::ui::markers::DraftEdit;
 use ambre_core::index::Span;
 use ambre_core::{Char, HistoryStep};
 
-/// `MURMURE-787`: an empty composer of a channel reads `Message #name` in
-/// the language of the page, and the words of old with no name known.
+/// `MURMURE-787`: an empty composer of a channel names it as a
+/// sentence does, in the language of the page. With no name known, it reads
+/// the words of old.
 #[test]
 fn an_empty_channel_reads_message_and_its_name() {
-    let name = ambre_core::Validated::<ambre_core::Name>::parse("design").expect("a name");
-    assert_eq!(channel_hint(Some(&name)), "Message #design");
+    assert_eq!(channel_hint(Some("#design")), "Message #design");
+    assert_eq!(channel_hint(Some("leadership")), "Message leadership");
     assert_eq!(channel_hint(None), "Write a message");
     ambre_commands::show_locale(ambre_commands::Locale::Fr);
-    let french = channel_hint(Some(&name));
+    let french = channel_hint(Some("#design"));
     ambre_commands::show_locale(ambre_commands::Locale::En);
-    assert_eq!(french, "Envoyer un message dans #design");
+    assert_eq!(french, "\u{c9}crire \u{e0} #design");
+}
+
+/// `MURMURE-1004`: the words of an empty composer stay on one line, since the
+/// controls sit under it. A name longer than the field ends on an ellipsis.
+#[test]
+fn the_name_of_a_long_channel_is_cut_in_an_empty_composer() {
+    use super::super::painting::one_line;
+    let (mut fonts, mut cache) = (
+        crate::ui::paint::tests::fonts(),
+        ambre_canvas::TextCache::new(),
+    );
+    let width = Px::<View>::new(260.0);
+    let mut cut = |words: &str| one_line(&mut fonts, &mut cache, words, width).into_owned();
+    assert_eq!(cut("Message #design"), "Message #design");
+    let long = "Message #website-launch-press-kit-photos-texts-and-translations";
+    let shown = cut(long);
+    let kept = shown.strip_suffix('\u{2026}').expect("an ellipsis");
+    assert!(long.starts_with(kept) && kept.len() > 15, "{shown}");
 }
 
 /// One or two names read in full, more read as a count of no one, and

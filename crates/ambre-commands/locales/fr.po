@@ -1293,8 +1293,8 @@ msgid "Also send the reply to the channel"
 msgstr "Envoyer aussi la réponse dans le canal"
 
 #: crates/ambre-murmure/src/ui/composer/state.rs
-msgid "Also send to #{}"
-msgstr "Envoyer aussi dans #{}"
+msgid "Also send to {}"
+msgstr "Envoyer aussi à {}"
 
 #: crates/ambre-murmure/src/ui/composer/state.rs
 msgid "Also send to the channel"
@@ -3585,10 +3585,6 @@ msgctxt "sign"
 msgid "Em space"
 msgstr "Espace cadratin"
 
-#: crates/ambre-murmure/src/chrome/prompts.rs
-msgid "Email of the user to invite"
-msgstr "Adresse e-mail de la personne à inviter"
-
 #: crates/ambre-toile/src/chrome/choosers.rs
 msgid "Embed"
 msgstr "Intégrer"
@@ -5068,10 +5064,6 @@ msgstr "Invité par la clé"
 msgid "Invited {name}. Send them the invite link {shown_in} shows."
 msgstr "{name} est invité. Envoyez-lui le lien d’invitation que {shown_in} affiche."
 
-#: crates/ambre-app/src/shell/app_root/root.rs
-msgid "Invitee"
-msgstr "Invité"
-
 #: crates/ambre-trame/src/ui/data_tools.rs
 msgid "Is an error"
 msgstr "Est une erreur"
@@ -5258,10 +5250,6 @@ msgstr "Quitter le document"
 #: crates/ambre-murmure/src/chrome/quiet.rs
 msgid "Leave instead"
 msgstr "Quitter plutôt"
-
-#: crates/ambre-app/src/shell/share.rs
-msgid "Leave this document"
-msgstr "Quitter ce document"
 
 #: crates/ambre-app/src/home/row.rs
 msgid "Leave..."
@@ -5719,10 +5707,6 @@ msgctxt "data_panel"
 msgid "Message"
 msgstr "Message"
 
-#: crates/ambre-murmure/src/ui/composer/state.rs
-msgid "Message #{name}"
-msgstr "Envoyer un message dans #{name}"
-
 #: crates/ambre-murmure/src/chrome/row_bar.rs
 msgid "Message actions"
 msgstr "Actions sur le message"
@@ -5900,10 +5884,6 @@ msgstr "Signe naira"
 #: crates/ambre-app/src/dev_login.rs crates/ambre-app/src/home/row.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-prose/src/chrome/panel_style_edit.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Name"
 msgstr "Nom"
-
-#: crates/ambre-murmure/src/chrome/prompts.rs
-msgid "Name of the new channel"
-msgstr "Nom du nouveau canal"
 
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Name of the view"
@@ -7564,14 +7544,6 @@ msgid "Review: {count} open thread"
 msgid_plural "Review: {count} open threads"
 msgstr[0] "Révision : {count} fil ouvert"
 msgstr[1] "Révision : {count} fils ouverts"
-
-#: crates/ambre-app/src/shell/share.rs
-msgid "Revoke"
-msgstr "Révoquer"
-
-#: crates/ambre-app/src/shell/share.rs
-msgid "Revoke access"
-msgstr "Révoquer l'accès"
 
 #: crates/ambre-app/src/shell/share.rs
 msgid "Revoked"
@@ -11549,12 +11521,16 @@ msgstr[0] "Votre nom, votre adresse, votre photo, vos réglages et {count} docum
 msgstr[1] "Votre nom, votre adresse, votre photo, vos réglages et {count} documents sont effacés."
 
 #: crates/ambre-app/src/shell/deletion_dialog.rs
-msgid "The channel goes for every member, with its messages and its files. Nobody can restore it."
-msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fichiers. Personne ne peut le rétablir."
+msgid "Move to trash"
+msgstr "Mettre à la corbeille"
 
 #: crates/ambre-app/src/shell/deletion_dialog.rs
-msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
-msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."
+msgid "The channel goes to the trash for every member. It is erased with your account."
+msgstr "Le canal part à la corbeille pour tous ses membres. Il est effacé avec votre compte."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "The space goes to the trash for every member, with its channels. It is erased with your account."
+msgstr "L’espace part à la corbeille pour tous ses membres, avec ses canaux. Il est effacé avec votre compte."
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Straight line"
@@ -12285,6 +12261,105 @@ msgstr "Donnez un nom à la vue."
 msgid "Somebody deleted this view."
 msgstr "Quelqu’un a supprimé cette vue."
 
+msgid "Create a private channel"
+msgstr "Créer un canal privé"
+
+msgid "Every member of {space} can find it, join it and read it."
+msgstr "Chaque membre de {space} peut le trouver, le rejoindre et le lire."
+
+msgid "So can each person who joins the space later."
+msgstr "Chaque personne qui rejoindra l’espace plus tard le pourra aussi."
+
+msgid "Only you hold its key at first."
+msgstr "Vous seul en détenez la clé au départ."
+
+msgid "Each person you invite then reads the whole channel, from its first message. The owners of {space} neither see it nor read it."
+msgstr "Chaque personne que vous invitez lit ensuite tout le canal, depuis son premier message. Les propriétaires de {space} ne le voient pas et ne le lisent pas."
+
+msgid "Who can read the channel"
+msgstr "Qui peut lire le canal"
+
+msgid "Public"
+msgstr "Public"
+
+msgid "The channel was not created. Check the connection, then try again."
+msgstr "Le canal n’a pas été créé. Vérifiez la connexion, puis réessayez."
+
+msgid "Only an owner or an editor of the space creates a public channel."
+msgstr "Seul un propriétaire ou un éditeur de l’espace crée un canal public."
+
+msgid "Create public channel"
+msgstr "Créer le canal public"
+
+msgid "Create private channel"
+msgstr "Créer le canal privé"
+
+msgid "Only you hold its key. Invite the people who should read it."
+msgstr "Vous seul en détenez la clé. Invitez les personnes qui doivent le lire."
+
+msgid "Invite someone"
+msgstr "Inviter quelqu’un"
+
+msgid "new-channel"
+msgstr "nouveau-canal"
+
+msgid "Which members"
+msgstr "Quels membres"
+
+msgid "In #{name} ({count})"
+msgstr "Dans #{name} ({count})"
+
+msgid "In the space ({count})"
+msgstr "Dans l’espace ({count})"
+
+msgid "Members of the space"
+msgstr "Membres de l’espace"
+
+msgid "Members of the channel"
+msgstr "Membres du canal"
+
+msgid "Members no signed entry lets in"
+msgstr "Membres qu’aucune entrée signée n’admet"
+
+msgid "The members did not load"
+msgstr "Les membres n’ont pas été chargés"
+
+msgid "Nothing is shown from an older answer."
+msgstr "Rien n’est affiché d’une réponse plus ancienne."
+
+msgid "Nothing proves that they may read this channel. Ask its owner before you write anything sensitive."
+msgstr "Rien ne prouve un droit de lire ce canal. Interrogez son propriétaire avant d’écrire quoi que ce soit de sensible."
+
+msgid "The server lists {name}, and no signed entry lets them in."
+msgstr "Le serveur liste {name}, et aucune entrée signée ne l’admet."
+
+msgid "The server lists {count} people that no signed entry lets in."
+msgstr "Le serveur liste {count} personnes qu’aucune entrée signée n’admet."
+
+msgid "Everyone in {space} can read #{name}."
+msgstr "Tout le monde dans {space} peut lire #{name}."
+
+msgid "One person joined it."
+msgstr "Une personne l’a rejoint."
+
+msgid "These {count} people joined it."
+msgstr "Ces {count} personnes l’ont rejoint."
+
+msgid "Only you hold the key of this channel."
+msgstr "Vous seul détenez la clé de ce canal."
+
+msgid "Only the two of you hold the key."
+msgstr "Vous deux seuls en détenez la clé."
+
+msgid "Only these {count} people hold the key of {name}."
+msgstr "Seules ces {count} personnes détiennent la clé de {name}."
+
+msgid "Nobody else can read it, not even an owner of {space}."
+msgstr "Personne d’autre ne peut le lire, pas même un propriétaire de {space}."
+
+msgid "No signed entry links this member"
+msgstr "Aucune entrée signée ne relie ce membre"
+
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the pattern of the number format cannot be read"
 msgstr "le modèle du format de nombre ne peut pas être lu"
@@ -12405,6 +12480,349 @@ msgstr "Monter : rien ne se trouve au-dessus"
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move: off while you suggest changes"
 msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
+
+msgid "People of {space}"
+msgstr "Les personnes de {space}"
+
+msgid "Invite by email"
+msgstr "Inviter par adresse e-mail"
+
+msgid "Only an owner of the space changes this list."
+msgstr "Seul un propriétaire de l'espace modifie cette liste."
+
+msgid "Nobody else is in this space yet."
+msgstr "Personne d'autre n'est encore dans cet espace."
+
+msgid "Role of {name}"
+msgstr "Rôle de {name}"
+
+msgid "Remove {name}"
+msgstr "Retirer {name}"
+
+msgid "The only owner: name another before you change your role"
+msgstr "Seul propriétaire : nommez-en un autre avant de changer votre rôle"
+
+msgid "Remove {name} from {space}?"
+msgstr "Retirer {name} de {space} ?"
+
+msgid "They leave every channel of the space, the private ones included. The keys change, so they read nothing written from now on. They keep what their device already received."
+msgstr "Cette personne quitte tous les canaux de l'espace, y compris les canaux privés. Les clés changent : elle ne lira rien de ce qui sera écrit ensuite. Elle garde ce que son appareil a déjà reçu."
+
+msgid "Remove {name} from this document?"
+msgstr "Retirer {name} de ce document ?"
+
+msgid "The key changes, so they read nothing written from now on. They keep what their device already received."
+msgstr "La clé change : cette personne ne lira rien de ce qui sera écrit ensuite. Elle garde ce que son appareil a déjà reçu."
+
+msgid "No Ambre account uses this address. Ask them to sign up first."
+msgstr "Aucun compte Ambre n'utilise cette adresse. Demandez d'abord à cette personne de s'inscrire."
+
+msgid "The role of {name} did not change: the server refused it. They are still an owner."
+msgstr "Le rôle de {name} n'a pas changé : le serveur l'a refusé. Cette personne est toujours propriétaire."
+
+msgid "The role of {name} did not change: the server refused it. They are still an editor."
+msgstr "Le rôle de {name} n'a pas changé : le serveur l'a refusé. Cette personne peut toujours modifier."
+
+msgid "The role of {name} did not change: the server refused it. They are still a viewer."
+msgstr "Le rôle de {name} n'a pas changé : le serveur l'a refusé. Cette personne peut toujours seulement lire."
+
+msgid "{name} is still here: the server refused to remove them."
+msgstr "{name} est toujours là : le serveur a refusé de retirer cette personne."
+
+msgid "People and roles..."
+msgstr "Personnes et rôles..."
+
+msgid "People..."
+msgstr "Personnes..."
+
+msgid "Who owns {place} after you?"
+msgstr "À qui appartiendra {place} après vous ?"
+
+msgid "Leave and erase {place}?"
+msgstr "Quitter et effacer {place} ?"
+
+msgid "Delete {place}?"
+msgstr "Supprimer {place} ?"
+
+msgid "Leave {place}?"
+msgstr "Quitter {place} ?"
+
+msgid "You are its only owner. The person you name manages its members and its channels. You then leave every channel of the space, the private ones too. Your direct messages stay."
+msgstr "Vous en êtes l'unique propriétaire. La personne que vous nommez gérera ses membres et ses canaux. Vous quitterez ensuite tous les canaux de l'espace, privés compris. Vos messages directs restent."
+
+msgid "You are its only owner. The person you name manages its members."
+msgstr "Vous en êtes l'unique propriétaire. La personne que vous nommez gérera ses membres."
+
+msgid "Make {name} owner and leave"
+msgstr "Nommer {name} propriétaire et quitter"
+
+msgid "You are its last member."
+msgstr "Vous en êtes le dernier membre."
+
+msgid "Leaving erases the channel and its messages for good. No trash keeps it, since nobody would be left to restore it."
+msgstr "En partant, vous effacez définitivement le canal et ses messages. Aucune corbeille ne le garde, puisque personne ne resterait pour le restaurer."
+
+msgid "Leave and erase"
+msgstr "Quitter et effacer"
+
+msgid "You are its only member, so nobody would be left in it."
+msgstr "Vous en êtes le seul membre : personne n'y resterait."
+
+msgid "It waits 30 days in your trash, where you can restore it."
+msgstr "Il attend 30 jours dans votre corbeille, où vous pouvez le restaurer."
+
+msgid "You leave its channels too, the private ones included, and their keys change. Your direct messages stay."
+msgstr "Vous quittez aussi ses canaux, privés compris, et leurs clés changent. Vos messages directs restent."
+
+msgid "Leave the space"
+msgstr "Quitter l'espace"
+
+msgid "Its key changes, so you read nothing written after you leave."
+msgstr "Sa clé change : vous ne lirez rien de ce qui sera écrit après votre départ."
+
+msgid "Only a member can invite you back."
+msgstr "Seul un membre peut vous réinviter."
+
+msgid "Leave channel"
+msgstr "Quitter le canal"
+
+msgid "Leave channel..."
+msgstr "Quitter le canal..."
+
+msgid "{name} is not an owner: the server refused it. You are still here."
+msgstr "{name} n'est pas propriétaire : le serveur a refusé. Vous êtes toujours membre."
+
+msgid "You are still here: the server refused it."
+msgstr "Vous êtes toujours membre : le serveur a refusé."
+
+msgid "Next owner"
+msgstr "Prochain propriétaire"
+
+msgid "{channel} is in the trash."
+msgstr "{channel} est dans la corbeille."
+
+msgid "this channel"
+msgstr "ce canal"
+
+msgid "this document"
+msgstr "ce document"
+
+msgid "Leave the space..."
+msgstr "Quitter l'espace..."
+
+msgid "Delete the space"
+msgstr "Supprimer l'espace"
+
+msgid "Delete channel"
+msgstr "Supprimer le canal"
+
+msgid "The owner deleted {name}"
+msgstr "Le propriétaire a supprimé {name}"
+
+msgid "It can come back for 30 days. Ask one of its owners."
+msgstr "Il peut revenir pendant 30 jours. Demandez à l'un de ses propriétaires."
+
+msgid "It can come back for 30 days. Ask an owner of {space}."
+msgstr "Il peut revenir pendant 30 jours. Demandez à un propriétaire de {space}."
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Hidden"
+msgstr "Masqués"
+
+msgid "Hidden channel"
+msgstr "Canal masqué"
+
+msgid "That message is older than the history this channel keeps."
+msgstr "Ce message est plus ancien que l’historique gardé par ce canal."
+
+msgid "The message of that link could not be loaded."
+msgstr "Le message de ce lien n’a pas pu être chargé."
+
+msgid "Link copied. Only members of {} can open it."
+msgstr "Lien copié. Seuls les membres de {} peuvent l’ouvrir."
+
+msgid "Link copied. Only the members here can open it."
+msgstr "Lien copié. Seuls les membres de cette conversation peuvent l’ouvrir."
+
+msgid "The link was not copied."
+msgstr "Le lien n’a pas été copié."
+
+msgid "You cannot open this message"
+msgstr "Vous ne pouvez pas ouvrir ce message"
+
+msgid "Its channel does not exist, or you are not a member of it. Ask the person who sent you the link."
+msgstr "Son canal n’existe pas, ou vous n’en êtes pas membre. Demandez à la personne qui vous a envoyé le lien."
+
+msgid "You have not joined #{}"
+msgstr "Vous n’avez pas rejoint #{}"
+
+msgid "You have not joined this channel"
+msgstr "Vous n’avez pas rejoint ce canal"
+
+msgid "Join it to see the message. The members of the channel will see that you joined."
+msgstr "Rejoignez-le pour voir le message. Les membres du canal verront que vous l’avez rejoint."
+
+msgid "Join and open the message"
+msgstr "Rejoindre et ouvrir le message"
+
+msgid "Pinned"
+msgstr "Épinglés"
+
+msgid "Close the pinned messages"
+msgstr "Fermer les messages épinglés"
+
+msgid "Nothing is pinned"
+msgstr "Rien n'est épinglé"
+
+msgid "Pin the messages people look for again: a decision, a date, a link."
+msgstr "Épinglez les messages que l'on recherche souvent : une décision, une date, un lien."
+
+msgid "Pinned messages"
+msgstr "Messages épinglés"
+
+msgid "Pinned messages, {}"
+msgstr "Messages épinglés, {}"
+
+msgid "Show in the channel"
+msgstr "Afficher dans le canal"
+
+msgid "Pin to the channel"
+msgstr "Épingler au canal"
+
+msgid "Show pins"
+msgstr "Voir les épinglés"
+
+msgid "This message could not be pinned."
+msgstr "Ce message n'a pas pu être épinglé."
+
+msgid "Pinned for everyone in {}."
+msgstr "Épinglé pour tout le monde dans {}."
+
+msgid "Pinned for everyone here."
+msgstr "Épinglé pour tout le monde ici."
+
+msgid "{count} messages are pinned in {name}. Unpin one first."
+msgstr "{count} messages sont épinglés dans {name}. Désépinglez-en un d'abord."
+
+msgid "{} messages are pinned here. Unpin one first."
+msgstr "{} messages sont épinglés ici. Désépinglez-en un d'abord."
+
+msgid "This message cannot be read for now."
+msgstr "Ce message ne peut pas être lu pour l'instant."
+
+msgid "{} left the conversation"
+msgstr "{} a quitté la conversation"
+
+msgid "Name this conversation..."
+msgstr "Nommer cette conversation..."
+
+msgid "Leave conversation..."
+msgstr "Quitter la conversation..."
+
+msgid "Name this conversation"
+msgstr "Nommer cette conversation"
+
+msgid "This name is too long."
+msgstr "Ce nom est trop long."
+
+msgid "Everyone in the conversation sees this name. Leave it empty to show the people instead."
+msgstr "Tous les participants voient ce nom. Laissez-le vide pour afficher les personnes à la place."
+
+msgid "Nobody else is here to read a message. You are the only one who can read this conversation."
+msgstr "Il n'y a plus personne pour lire un message. Vous êtes la seule personne à pouvoir lire cette conversation."
+
+msgid "Message {name}"
+msgstr "Écrire à {name}"
+
+msgctxt "direct message"
+msgid "left"
+msgstr "parti"
+
+msgid "them"
+msgstr "ces personnes"
+
+msgid "You left the conversation"
+msgstr "Vous avez quitté la conversation"
+
+msgid "Write to {name} again and a new one starts, with an empty history."
+msgstr "Écrivez de nouveau à {name} et une nouvelle commence, avec un historique vide."
+
+msgid "Hide this conversation?"
+msgstr "Masquer cette conversation ?"
+
+msgid "Hide instead"
+msgstr "Masquer plutôt"
+
+msgid "Leave the conversation with {name}?"
+msgstr "Quitter la conversation avec {name} ?"
+
+msgid "It goes from all your devices, with its history."
+msgstr "Elle disparaît de tous vos appareils, avec son historique."
+
+msgid "Nobody else is in it, so its messages are erased for good."
+msgstr "Il n'y a plus personne d'autre, donc ses messages sont effacés pour de bon."
+
+msgid "To clear the list and keep the messages, hide it."
+msgstr "Pour alléger la liste et garder les messages, masquez-la."
+
+msgid "{name} keeps it."
+msgstr "{name} la garde."
+
+msgid "The others keep it."
+msgstr "Les autres la gardent."
+
+msgid "You cannot get it back, and nobody can write to you there."
+msgstr "Vous ne pourrez pas la récupérer, et personne ne pourra vous y écrire."
+
+msgid "You did not leave the conversation: the server did not answer."
+msgstr "Vous n'avez pas quitté la conversation : le serveur n'a pas répondu."
+
+msgid "the topic and the category could not be changed"
+msgstr "le sujet et la catégorie n'ont pas pu être changés"
+
+msgid "Topic and category..."
+msgstr "Sujet et catégorie..."
+
+msgid "Topic and category of {name}"
+msgstr "Sujet et catégorie de {name}"
+
+msgid "Topic"
+msgstr "Sujet"
+
+msgid "What is this channel for?"
+msgstr "À quoi sert ce canal ?"
+
+msgid "This topic is too long."
+msgstr "Ce sujet est trop long."
+
+msgid "Category"
+msgstr "Catégorie"
+
+msgid "No category"
+msgstr "Aucune catégorie"
+
+msgid "New category..."
+msgstr "Nouvelle catégorie..."
+
+msgid "Name of the new category"
+msgstr "Nom de la nouvelle catégorie"
+
+msgid "Everyone in {space} sees both."
+msgstr "Tout le monde dans {space} voit les deux."
+
+msgid "Only the members of {channel} see its topic and its category."
+msgstr "Seuls les membres de {channel} voient son sujet et sa catégorie."
+
+msgid "The rest of {space} does not learn that the channel exists."
+msgstr "Le reste de {space} n'apprend pas que le canal existe."
+
+msgid "{name} is now in {category}."
+msgstr "{name} est maintenant dans {category}."
+
+msgid "Everything is marked read."
+msgstr "Tout est marqué comme lu."
 
 #: crates/ambre-prose/src/chrome/bands.rs
 msgid "Long date"

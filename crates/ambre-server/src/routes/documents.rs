@@ -138,6 +138,22 @@ pub struct DocumentSummaryJson {
     /// unmeasured (`SRV-460`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stored_bytes: Option<ambre_core::Count<ambre_core::Octets>>,
+    /// The channel a `meta` in the trash stands for (`SRV-501`). Absent for
+    /// any other document.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub channel: Option<TrashedChannelJson>,
+}
+
+/// The channel of a `meta` in the trash. A public one carries the key of its
+/// space in `doc_key_enc`, since its owner may be no member of it.
+#[derive(serde::Serialize)]
+pub struct TrashedChannelJson {
+    #[serde(with = "ambre_core::serde_id::text")]
+    pub channel_id: Id<ambre_core::id::Channel>,
+    #[serde(with = "ambre_core::serde_id::text::option")]
+    pub space_id: Option<Id<Space>>,
+    #[serde(rename = "public", with = "ambre_core::serde_enums::visibility_flag")]
+    pub visibility: ambre_core::Visibility,
 }
 /// Response wrapper for the document listing.
 #[derive(serde::Serialize)]
@@ -190,6 +206,11 @@ pub(super) async fn listing(
                 expires_at: expiry.into_iter().chain(erasure).min(),
                 trashed_at: d.trashed_at,
                 stored_bytes: d.stored.filter(|_| capped),
+                channel: d.channel.map(|at| TrashedChannelJson {
+                    channel_id: at.channel,
+                    space_id: at.space,
+                    visibility: at.visibility,
+                }),
             }
         })
         .collect();
@@ -458,10 +479,12 @@ pub async fn delete_document(
     let kind = db::get_document(&state.db, &doc_id)
         .await?
         .map(|doc| doc.doc_type);
-    // A Prose, a Trame or a Toile document waits in the trash (`SRV-453`). A
-    // space goes at once with its channels: a delete that fails past its mark
-    // still completes, since the flusher's pass finishes it (`SRV-165`).
-    if kind.is_some_and(crate::retention::expires) {
+    // A Prose, a Trame, a Toile document or a space waits in the trash
+    // (`SRV-453`). Any other goes at once, as the segment a lost close left
+    // in no channel. A delete that fails past its mark still completes, since
+    // the flusher's pass finishes it (`SRV-165`).
+    let space = Id::<Space>::from_document(doc_id);
+    if kind.is_some_and(crate::retention::expires) || db::is_space(&state.db, &space).await? {
         // Nobody ever saw a draft, so it goes for good (`SRV-463`).
         let draft = db::Erasure::Draft(s.user_id, doc_id);
         if !crate::trash::erase(&state, draft).await?.is_empty() {

@@ -169,6 +169,10 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
     /// mark the view last drew for it.
     ChannelActivity { channels: Vec<ChannelActivity> },
 
+    /// Every channel of the user is read, as the relay holds it. The marks came
+    /// just before.
+    EverythingRead,
+
     /// Another member wrote a message in a channel, as its sealed summary
     /// says (the Murmure notifications spec). `mention` is `Mentioned` when
     /// the summary names this user or the channel. The view decides whether it
@@ -441,6 +445,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 event: channel(event)?,
             },
             Self::ChannelActivity { channels } => UiEvent::ChannelActivity { channels },
+            Self::EverythingRead => UiEvent::EverythingRead,
             Self::NewMessage {
                 channel_id,
                 mention,

@@ -35,14 +35,11 @@ pub const COMPOSER_HINT: ambre_commands::TitleWords = ambre_commands::words!("Wr
 /// The words an empty composer of a thread shows (`MURMURE-800`).
 pub const REPLY_HINT: ambre_commands::TitleWords = ambre_commands::words!("Reply\u{2026}");
 
-/// The words an empty composer of a channel shows: `Message #name`
-/// (`MURMURE-787`).
-pub fn channel_hint(name: Option<&ambre_core::Validated<ambre_core::Name>>) -> String {
-    match name {
-        Some(name) => {
-            let name = name.as_str();
-            ambre_commands::trf!("Message #{name}", name = name)
-        }
+/// The words an empty composer of a channel shows: `Message` and how a
+/// sentence names the channel (`MURMURE-787`).
+pub fn channel_hint(called: Option<&str>) -> String {
+    match called {
+        Some(name) => ambre_commands::trf!("Message {name}", name = name),
         None => ambre_commands::shown(&COMPOSER_HINT).to_owned(),
     }
 }
@@ -123,13 +120,11 @@ pub(crate) const TYPING_HEIGHT: Px<View> = Px::<View>::new(FONT_UI.get() + SPACE
 pub const ALSO_IN_CHANNEL: ambre_commands::TitleWords =
     ambre_commands::words!("Also send to the channel");
 
-/// The words beside the box of a thread's composer: `Also send to #name`
-/// (`MURMURE-801`).
-pub fn also_words(name: Option<&ambre_core::Validated<ambre_core::Name>>) -> String {
-    match name {
-        Some(name) => {
-            ambre_commands::trf!("Also send to #{}", name.as_str())
-        }
+/// The words beside the box of a thread's composer: `Also send to` and how
+/// a sentence names the channel (`MURMURE-801`).
+pub fn also_words(called: Option<&str>) -> String {
+    match called {
+        Some(name) => ambre_commands::trf!("Also send to {}", name),
         None => ambre_commands::shown(&ALSO_IN_CHANNEL).to_owned(),
     }
 }

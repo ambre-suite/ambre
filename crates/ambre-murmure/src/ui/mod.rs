@@ -17,10 +17,18 @@ pub mod call_ring;
 pub mod call_videos;
 /// The volume of each member of a call.
 pub mod call_volumes;
+/// The form state of the dialog that creates a channel.
+pub mod channel_form_state;
+/// The state of the panel that lists who reads a channel.
+pub mod channel_members_form_state;
+/// The rows of the menu of a channel, and what a departure asks.
+pub mod channel_menu;
 /// The commands and keys Murmure registers with the shell.
 pub mod commands;
 /// The band where a member writes, edits and sends a message.
 pub mod composer;
+/// The form state of the dialog that names a direct message.
+pub mod direct_name_form_state;
 /// The unsent drafts the device keeps per channel.
 pub mod drafts;
 /// The emoji the picker offers and their search.
@@ -49,6 +57,10 @@ pub mod notices;
 pub mod paint;
 /// The images a view decodes and plays.
 pub mod pictures;
+/// What the page knows of the pins of each channel.
+pub mod pins;
+/// The form state of the topic and the category of a channel.
+pub mod placing_form_state;
 /// The words a screen reader hears from the composer.
 pub(crate) mod read_aloud;
 /// The text a drag selects across messages.

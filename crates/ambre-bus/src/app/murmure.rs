@@ -102,6 +102,17 @@ pub enum ChannelPlace {
     Direct,
 }
 
+impl ChannelPlace {
+    /// The space that holds the channel, none for a direct message.
+    #[must_use]
+    pub const fn space(self) -> Option<Id<Space>> {
+        match self {
+            Self::Public(space) | Self::Private(space) => Some(space),
+            Self::Direct => None,
+        }
+    }
+}
+
 /// One channel the user is a member of, answering
 /// [`LogicCommand::ListMemberChannels`](crate::LogicCommand::ListMemberChannels).
 /// Learning of it opens nothing (`MURMURE-475`).
@@ -128,12 +139,15 @@ pub struct ChannelMeta {
     pub call: Option<Id<ambre_core::id::Call>>,
 }
 
-/// The name a channel not yet open shows, read from the name sealed beside
-/// its `meta`. The name its `meta` holds replaces it once the channel opens.
+/// The name a channel not yet open shows, and the category it shows in, read
+/// from what is sealed beside its `meta`. What its `meta` holds replaces both
+/// once the channel opens.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChannelName {
     pub channel_id: Id<Channel>,
     pub name: ambre_core::Validated<ambre_core::Name>,
+    /// The category of its space a private channel shows in, if any.
+    pub category: Option<Id<ambre_core::id::Category>>,
 }
 
 /// The display names of a direct message's other members, as the relay
@@ -143,6 +157,9 @@ pub struct ChannelName {
 pub struct DirectPeers {
     pub channel_id: Id<Channel>,
     pub names: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
+    /// Those who left, once this user is alone in the direct message. `names`
+    /// then names them. Empty while someone else is in it.
+    pub left: Vec<Id<User>>,
 }
 
 /// A direct message that waits for this user's answer, as the relay lists
@@ -329,7 +346,12 @@ impl std::fmt::Debug for SealedChannelKey {
 /// Never empty: a channel with no topic holds no topic at all, so the
 /// catalogue stores an absent key rather than an empty string. A member typed
 /// it, so `Debug` prints its length alone.
+///
+/// At most [`TOPIC_MAX_CHARS`] characters: the header shows it on one line.
 pub enum ChannelTopic {}
+
+/// The most characters of the topic of a channel, as for a name.
+pub const TOPIC_MAX_CHARS: usize = ambre_core::NAME_MAX_CHARS;
 
 impl Rule for ChannelTopic {
     type Error = &'static str;
@@ -337,6 +359,8 @@ impl Rule for ChannelTopic {
     fn admit(text: String) -> Result<String, Self::Error> {
         if text.is_empty() {
             Err("a topic is never empty")
+        } else if text.chars().count() > TOPIC_MAX_CHARS {
+            Err("a topic is too long")
         } else {
             Ok(text)
         }
