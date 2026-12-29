@@ -146,18 +146,13 @@ impl ProseState {
         typed: Span<DocChar>,
         held: crate::message::HeldMarks,
     ) -> Result<(), ProseOutcome> {
-        let on = ambre_core::Opaque::default();
-        let writes: Vec<_> = held
-            .iter()
-            .map(|(root, action)| {
-                let applied = action == crate::message::MarkAction::Apply;
-                (root, applied.then_some(&on))
-            })
-            .collect();
-        if writes.is_empty() || typed.is_empty() {
+        if typed.is_empty() {
             return Ok(());
         }
-        self.write_span(id, typed, &writes)
+        for (root, action) in held.iter() {
+            self.write_flag(id, typed, root, action)?;
+        }
+        Ok(())
     }
 
     /// Write each mark of `writes` over one span of one block, or take it off
@@ -656,7 +651,7 @@ impl ProseState {
         if !document::write_whole_page_format(&self.doc, format) {
             return ProseOutcome::refused(ProseRefusal::PageWithoutContent);
         }
-        if let Err(e) = self.write_body_space(super::spacing::NEW_SPACE_AFTER) {
+        if let Err(e) = self.write_style_spaces(super::spacing::new_style_spaces()) {
             return Self::err_write(e);
         }
         self.doc

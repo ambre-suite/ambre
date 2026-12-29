@@ -530,6 +530,22 @@ pub(super) struct MarkedRun {
     pub(super) marks: Vec<(MarkKey, loro::LoroValue)>,
 }
 
+impl MarkedRun {
+    /// The marks of the run, as the cascade reads them. A presence mark
+    /// stores an empty string, which reads as on.
+    pub(super) fn stored_marks(self) -> document::sheet::StyleMarks {
+        let mut out = document::sheet::StyleMarks::new();
+        for (key, value) in self.marks {
+            let text = match value {
+                loro::LoroValue::String(text) => text.to_string(),
+                _ => String::new(),
+            };
+            out.insert(key, ambre_core::Opaque::new(text));
+        }
+        out
+    }
+}
+
 impl std::fmt::Debug for MarkedRun {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MarkedRun")

@@ -96,6 +96,10 @@ mod prose_headings;
 #[cfg(test)]
 #[path = "prose_held_tests.rs"]
 mod prose_held;
+/// The browser-tier tests of what the panel reads of a style.
+#[cfg(test)]
+#[path = "prose_look_tests.rs"]
+mod prose_look;
 /// The browser-tier tests of the blocks a user moves.
 #[cfg(test)]
 #[path = "prose_move_tests.rs"]

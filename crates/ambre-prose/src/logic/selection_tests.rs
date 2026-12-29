@@ -107,7 +107,7 @@ fn a_font_over_two_blocks_is_one_undo_item() {
     state.handle_command(ProseCommand::Undo);
     assert_eq!(
         values(&mut state, anchor, focus).font_family,
-        Reading::Uniform(None),
+        Reading::Uniform(Some(state.defaults().font_family)),
         "one undo takes the font off both blocks"
     );
 }
@@ -365,7 +365,14 @@ fn the_reading_reports_each_value_and_mixed_where_parts_disagree() {
     // The looks of the style list hold for every reading: the test of the
     // list reads them (`PROSE-STYLE-012`).
     fresh_read.looks.clear();
-    assert_eq!(fresh_read, SelectionValues::default());
+    // The text shows the font and the size of the document (`PROSE-UI-747`).
+    let defaults = state.defaults();
+    let expected = SelectionValues {
+        font_family: Reading::Uniform(Some(defaults.font_family)),
+        font_size: Reading::Uniform(Some(defaults.font_size)),
+        ..SelectionValues::default()
+    };
+    assert_eq!(fresh_read, expected);
     let head = (first, Pos::<DocChar>::new(2));
     mark(&mut state, anchor, head, MarkRoot::FontSize, Some("20"));
     mark(&mut state, anchor, head, MarkRoot::Ink, Some("#2f6fd6"));
@@ -386,7 +393,10 @@ fn the_reading_reports_each_value_and_mixed_where_parts_disagree() {
     assert_eq!(read.font_size, Reading::Mixed);
     assert_eq!(read.color, Reading::Mixed);
     assert_eq!(read.line_height, Reading::Mixed);
-    assert_eq!(read.font_family, Reading::Uniform(None));
+    assert_eq!(
+        read.font_family,
+        Reading::Uniform(Some(state.defaults().font_family))
+    );
     assert_eq!(read.align, Reading::Uniform(Align::Left));
     let part = values(&mut state, anchor, head);
     assert_eq!(

@@ -47,18 +47,18 @@ fn a_change_of_body_moves_each_paragraph_of_a_new_document() {
     assert_eq!(shown(&state, &id), twelve);
 }
 
-/// `PROSE-UI-394`: the style list gives a heading its 10.5 points and a
-/// quote the 9 of the body. Back to a paragraph, nothing is stored.
+/// `PROSE-UI-394`, `PROSE-UI-748`: the style list gives a heading its 10.5
+/// points and a quote the 9 of the body. The paragraph stores none of them.
 #[test]
 fn a_block_keeps_its_space_through_each_kind_and_back() {
     let mut state = new_document();
     let id = root(&state);
     pick(&mut state, &id, ParagraphKind::Heading(HeadingLevel::H2));
-    assert_eq!(shown(&state, &id), HEADING);
+    assert_eq!((own(&state, &id), shown(&state, &id)), (None, HEADING));
     pick(&mut state, &id, ParagraphKind::Heading(HeadingLevel::H3));
     assert_eq!(shown(&state, &id), HEADING, "another level keeps it");
     pick(&mut state, &id, ParagraphKind::Quote);
-    assert_eq!(shown(&state, &id), NINE);
+    assert_eq!((own(&state, &id), shown(&state, &id)), (None, NINE));
     pick(&mut state, &id, ParagraphKind::Body);
     assert_eq!((own(&state, &id), shown(&state, &id)), (None, NINE));
 }

@@ -283,6 +283,7 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
     if let Some(id) = character.and_then(|id| maps.sheet.live_of(&id)) {
         let flags = [
             MarkRoot::Bold,
+            MarkRoot::Regular,
             MarkRoot::Italic,
             MarkRoot::Underline,
             MarkRoot::Strike,
@@ -290,9 +291,17 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
             MarkRoot::Superscript,
             MarkRoot::Subscript,
         ];
+        // A weight of the run hides that of its style (`PROSE-FEAT-544`).
+        let weight = |key: &crate::message::MarkKey| {
+            [MarkRoot::Bold, MarkRoot::Regular]
+                .iter()
+                .any(|root| key.as_str() == root.as_str())
+        };
+        let weighed = marks.iter().any(|(held, _)| weight(held));
         for (key, value) in maps.sheet.marks_of(&id) {
             let flag = flags.iter().any(|root| key.as_str() == root.as_str());
-            if flag && !marks.iter().any(|(held, _)| *held == key) {
+            let held = marks.iter().any(|(held, _)| *held == key) || (weighed && weight(&key));
+            if flag && !held {
                 marks.push((key, LoroValue::from(value.as_str())));
             }
         }

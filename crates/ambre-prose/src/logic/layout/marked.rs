@@ -160,10 +160,15 @@ pub fn marked_text(
         let span = MarkedSpan {
             start: Pos::<Byte>::from_usize(out.len()),
             end: Pos::<Byte>::from_usize(out.len() + insert.len()),
-            // A bold mark wins over a regular one (`PROSE-IO-161`).
-            bold: if on(MarkRoot::Bold.as_str()) {
+            // A bold mark wins over a regular one (`PROSE-IO-161`), and the
+            // text wins over its style (`PROSE-FEAT-544`).
+            bold: if own(MarkRoot::Bold.as_str()).is_some() {
                 Some(Weight::Bold)
-            } else if on(MarkRoot::Regular.as_str()) {
+            } else if own(MarkRoot::Regular.as_str()).is_some() {
+                Some(Weight::Regular)
+            } else if styled.contains_key(MarkRoot::Bold.as_str()) {
+                Some(Weight::Bold)
+            } else if styled.contains_key(MarkRoot::Regular.as_str()) {
                 Some(Weight::Regular)
             } else {
                 None

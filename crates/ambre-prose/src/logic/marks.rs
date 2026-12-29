@@ -142,11 +142,10 @@ impl ProseState {
                 continue;
             };
             // An empty block names the look of its paragraph mark.
+            let shown =
+                |direct| super::shown::marks_of_run(&direct, &tree, &tree_id(block), &defaults);
             if runs.is_empty() {
-                let look = document::read_mark_look(&document::blocks(&self.doc), &tree_id(block));
-                if !look.is_empty() {
-                    fold.take(&look);
-                }
+                fold.take(&shown(document::read_mark_look(&tree, &tree_id(block))));
                 continue;
             }
             let mut at = Pos::<DocChar>::ZERO;
@@ -166,7 +165,7 @@ impl ProseState {
                     && ((span.start > at && span.start <= at + len)
                         || (span.start == Pos::<DocChar>::ZERO && at == Pos::<DocChar>::ZERO));
                 if !covered.is_zero() || caret {
-                    fold.take(&marks_of_run(run));
+                    fold.take(&shown(marks_of_run(run)));
                 }
                 at += len;
             }
@@ -345,13 +344,8 @@ impl ProseState {
         if spans.is_empty() {
             return Self::err_bad_range();
         }
-        let value = match action {
-            crate::message::MarkAction::Apply => Some(Opaque::default()),
-            crate::message::MarkAction::Remove => None,
-        };
         for (block, range) in spans {
-            if let Err(refused) = self.write_span(&tree_id(block), range, &[(root, value.as_ref())])
-            {
+            if let Err(refused) = self.write_flag(&tree_id(block), range, root, action) {
                 return refused;
             }
         }

@@ -29,6 +29,25 @@ pub(super) const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 /// (`PROSE-UI-394`).
 pub(super) const NEW_HEADING_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(10.5);
 
+/// The space after that a built-in style gives its paragraphs.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct StyleSpace {
+    style: BuiltInStyle,
+    space: PrintLength<Pt>,
+}
+
+/// The space each built-in style of a new document gives. The style gives
+/// it, so no paragraph stores one its user never set (`PROSE-UI-748`).
+pub(super) fn new_style_spaces() -> impl Iterator<Item = StyleSpace> {
+    BuiltInStyle::ALL.into_iter().map(|style| StyleSpace {
+        style,
+        space: match style {
+            BuiltInStyle::Heading(_) => NEW_HEADING_SPACE_AFTER,
+            BuiltInStyle::Body | BuiltInStyle::Code | BuiltInStyle::Quote => NEW_SPACE_AFTER,
+        },
+    })
+}
+
 /// The space a block shows below it, and what the block was, before a
 /// command changes its kind.
 #[derive(Clone, Copy, Debug)]
@@ -63,29 +82,45 @@ impl ProseState {
         read_sheet(&self.doc, &self.roots)
     }
 
-    /// Take the space off the entry Ambre stores for Body, and answer it.
-    /// A file that states its own spacing replaces it.
-    pub(super) fn take_body_space(&self) -> Result<Option<PrintLength<Pt>>, WriteError> {
-        let space = own_body_space(&self.sheet());
-        if space.is_some() {
-            let after = [SourceProperty::Paragraph(ParagraphField::SpaceAfter)];
-            write_entry(&self.doc, &body_entry(), EntryWrite::Reset(&after))?;
+    /// Take the space off each entry Ambre stores for a built-in, and answer
+    /// them. A file that states its own spacing replaces them. A document
+    /// whose Body gives no space holds none to take.
+    pub(super) fn take_style_spaces(&self) -> Result<Vec<StyleSpace>, WriteError> {
+        let sheet = self.sheet();
+        if own_body_space(&sheet).is_none() {
+            return Ok(Vec::new());
         }
-        Ok(space)
+        let after = [SourceProperty::Paragraph(ParagraphField::SpaceAfter)];
+        let mut taken = Vec::new();
+        for style in BuiltInStyle::ALL {
+            let id = super::styles::override_key(style);
+            let entry = sheet.get(&id).filter(|entry| !entry.is_deleted());
+            if let Some(space) = entry.and_then(|entry| entry.paragraph.space_after) {
+                write_entry(&self.doc, &id, EntryWrite::Reset(&after))?;
+                taken.push(StyleSpace { style, space });
+            }
+        }
+        Ok(taken)
     }
 
-    /// Write `space` after each body paragraph, in the style Body.
-    pub(super) fn write_body_space(&self, space: PrintLength<Pt>) -> Result<(), WriteError> {
-        let entry = body_entry();
-        write_entry(&self.doc, &entry, EntryWrite::Overrides(BuiltInStyle::Body))?;
-        write_entry(
-            &self.doc,
-            &entry,
-            EntryWrite::Paragraph(&ParagraphStyle {
-                space_after: Some(space),
-                ..ParagraphStyle::default()
-            }),
-        )
+    /// Write the space after each paragraph of these built-in styles.
+    pub(super) fn write_style_spaces(
+        &self,
+        spaces: impl IntoIterator<Item = StyleSpace>,
+    ) -> Result<(), WriteError> {
+        for StyleSpace { style, space } in spaces {
+            let entry = super::styles::override_key(style);
+            write_entry(&self.doc, &entry, EntryWrite::Overrides(style))?;
+            write_entry(
+                &self.doc,
+                &entry,
+                EntryWrite::Paragraph(&ParagraphStyle {
+                    space_after: Some(space),
+                    ..ParagraphStyle::default()
+                }),
+            )?;
+        }
+        Ok(())
     }
 
     /// The space after that Body gives a paragraph, from any style.
@@ -151,9 +186,9 @@ impl ProseState {
 
     /// Keep the space after `id` once a command changed its kind
     /// (`PROSE-UI-394`). The default of the body becomes that of a heading,
-    /// and back. Body gives its space to a paragraph alone, so a heading and
-    /// a quote store the space they had. A block stores none that its style
-    /// gives.
+    /// and back. A block stores none that its style gives, which is every kind
+    /// of a new document (`PROSE-UI-748`). In a document whose Body alone gives
+    /// a space, a heading and a quote store the space they had.
     pub(super) fn settle_space(
         &self,
         id: &TreeID,
