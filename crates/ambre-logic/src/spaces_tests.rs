@@ -1184,8 +1184,14 @@ fn a_deleted_channel_leaves_the_client_and_the_catalogue_once_the_relay_answers(
         drain(&sync).as_slice(),
         [
             SyncCommand::SendUpdate { document_id: s, .. },
-            SyncCommand::DeleteChannel { channel_id: id },
-        ] if *id == channel_id && *s == space_id.document_id()
+            SyncCommand::DeleteChannel {
+                channel_id: id,
+                catalogued: Some(listed),
+            },
+        ] if *id == channel_id
+            && *s == space_id.document_id()
+            && listed.space_id == space_id
+            && listed.name.as_str() == "budget"
     ));
     assert!(drain(&ui).is_empty(), "nothing shows before the answer");
     assert!(state.rt().channels().contains_key(&channel_id));

@@ -409,6 +409,15 @@ pub(crate) fn live_roots(tree: &LoroTree) -> Vec<Live> {
     roots(tree).into_iter().map(Live).collect()
 }
 
+/// The roots of the body of `doc`, none for a document that holds no block.
+/// The walk reads every root block, so a layout takes it once.
+#[must_use]
+pub(crate) fn live_body(doc: &LoroDoc, roots: &crate::logic::Roots) -> Vec<Live> {
+    super::blocks_read(doc, roots)
+        .map(|tree| live_roots(&tree))
+        .unwrap_or_default()
+}
+
 /// The live root blocks of the body tree.
 #[must_use]
 pub(crate) fn roots(tree: &LoroTree) -> Vec<TreeID> {

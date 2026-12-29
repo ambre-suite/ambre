@@ -49,14 +49,22 @@ impl SyncState {
     /// that to the local store when it moved (`SYNC-290`, `SYNC-308`,
     /// `SYNC-313`). It is a no-op before a footing or a
     /// key exists.
+    ///
+    /// A document this client created is walked at its next open alone. Its
+    /// kept log grants this client's own key meanwhile, so the names it seals
+    /// read in the next session (`SYNC-437`).
     pub(crate) fn keep_log(&mut self, document_id: Id<Document>) {
+        let own = self.author_pub_key();
         let (Some(footing), Some((key, links, writers))) = (
             self.footing(document_id),
             self.documents.get(&document_id).map(|doc| {
                 (
                     doc.doc_key.id(),
                     doc.chain.kept_links(doc.doc_key.id()),
-                    doc.writers.kept_keys(),
+                    match doc.writers {
+                        crate::membership_log::Writers::Unchecked => own.into_iter().collect(),
+                        _ => doc.writers.kept_keys(),
+                    },
                 )
             }),
         ) else {

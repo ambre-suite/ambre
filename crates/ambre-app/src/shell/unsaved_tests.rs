@@ -48,8 +48,15 @@ async fn the_notice_follows_the_edits_and_offers_what_helps() {
     let _mounted = mount_owned(target, move || {
         let (status, toasts) = (RwSignal::new(at(Saves::Kept)), Toasts::new());
         handed.set(Some((status, toasts)));
-        follow(status, toasts);
-        view! { <ToastHost toasts=toasts /> }
+        let access = PageAccess::new(&[]);
+        access.set(ambre_chrome::Writing::ReadOnly);
+        follow(status, toasts, access);
+        let written = ambre_chrome::PanelContent::empty();
+        let panel = access.panel(written, Signal::stored(Vec::new()));
+        view! {
+            <ToastHost toasts=toasts />
+            {move || panel.sections.get().into_iter().map(|s| s.body.run()).collect_view()}
+        }
     });
     let (status, toasts) = toasts_out.get().unwrap();
     leptos::task::tick().await;
@@ -70,6 +77,10 @@ async fn the_notice_follows_the_edits_and_offers_what_helps() {
         let now = shown(&container);
         assert!(now.len() == 1 && now[0].contains(words), "{now:?}");
         assert_eq!(reload(&container), offers, "{words}");
+        // The panel of a writer names no owner to ask.
+        let panel = container.query_selector(".ambre-read-only").unwrap();
+        let panel = panel.unwrap().text_content().unwrap();
+        assert_eq!(panel.contains("Reload the page"), offers, "{panel}");
     }
 
     press(&container, ".ambre-toast-close");

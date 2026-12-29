@@ -13,14 +13,6 @@ ambre_core::define_flag! {
         Absent,
     }
 
-    /// Whether a lazy-creation POST of the document is in flight.
-    pub(super) enum LazyCreate {
-        /// No POST is in flight.
-        Idle,
-        /// A POST is in flight: another update fires none.
-        InFlight,
-    }
-
     /// Whether the open waits for the catch-up replay of the relay.
     pub(super) enum InitialReplay {
         /// No replay is awaited: the document is hydrated, or opened offline.
@@ -28,6 +20,17 @@ ambre_core::define_flag! {
         /// The open asked for the missing updates and waits for the reply.
         Awaiting,
     }
+}
+
+/// Where the lazy-creation POST of a document stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LazyCreate {
+    /// No POST is in flight.
+    Idle,
+    /// A POST is in flight: another update fires none.
+    InFlight,
+    /// The last one failed, and a timer asks again (`SYNC-438`).
+    Waits,
 }
 
 /// Hard cap: beyond this, the oldest update (by `clock`) is dropped to bound the
@@ -119,6 +122,8 @@ pub(super) struct SyncDocumentState {
     /// A lazy-creation POST is in flight. Guards against firing several POSTs
     /// when updates arrive back-to-back before the first one completes.
     pub(super) creating: LazyCreate,
+    /// The creations that failed in a row, which space the next one.
+    pub(super) create_failures: ambre_core::Count<ambre_core::Failures>,
     /// Outbound update bodies, each carrying its session nonce, buffered while
     /// the document is being lazily created server-side. Flushed in order once
     /// it is materialized.
@@ -380,6 +385,7 @@ impl SyncDocumentState {
             doc_type,
             existence,
             creating: LazyCreate::Idle,
+            create_failures: ambre_core::Count::<ambre_core::Failures>::ZERO,
             pending_updates: Vec::new(),
             capped: None,
             capped_uploads: Vec::new(),

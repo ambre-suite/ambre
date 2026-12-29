@@ -415,13 +415,15 @@ body:has(.ambre-doc-refused) .ambre-header .ambre-sync {
     display: none;
 }
 
-/* Nothing on that page edits, shares or presents the document (`CHROME-686`). Two
+/* Nothing on that page edits, shares, presents or scrolls the document
+   (`CHROME-686`, `CHROME-768`). Two
    classes and `body` outrank the look of each control. */
 body:has(.ambre-doc-gone) .ambre-header-end > .ambre-primary-button,
 body:has(.ambre-doc-gone) .ambre-header .ambre-present-split,
 body:has(.ambre-doc-gone) .ambre-content > .ambre-creation-bar,
 body:has(.ambre-doc-gone) .ambre-content .ambre-icon-button.ambre-fab[data-look],
-body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
+body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet,
+body:has(.ambre-doc-gone) .ambre-prose-scrollbar {
     display: none;
 }
 
@@ -6453,8 +6455,8 @@ button.ambre-code-name:focus-visible {
 /* A label shows whole: it may take half of the gap before its control, and a
    longer one, as many are in French, goes to a second line. */
 .ambre-kit-label {
-    margin-inline-end: calc(var(--space-2) * -1);
     min-width: 0;
+    margin-inline-end: calc(var(--space-2) * -1);
     color: var(--text-dim);
     font-size: var(--font-ui);
     overflow-wrap: break-word;
@@ -8230,7 +8232,8 @@ button.ambre-code-name:focus-visible {
 
 /* Content a11y live region (ambre-canvas TextInput): visually hidden but
    exposed to assistive tech, announcing the focused cell as it changes. */
-.ambre-a11y-live {
+.ambre-a11y-live,
+.ambre-toast-spoken {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -9471,6 +9474,8 @@ button.ambre-code-name:focus-visible {
     position: fixed;
     right: 16px;
     bottom: 16px;
+    /* The same margin on the left of a phone. */
+    max-width: calc(100vw - 32px);
     z-index: 2000;
     display: flex;
     flex-direction: column;
@@ -9563,12 +9568,17 @@ button.ambre-code-name:focus-visible {
 }
 
 /* A phone drops the search field of a document, its sync state and Share
-   (`CHROME-269`); a tablet restores them below. The Ambre menu still offers
-   the palette. */
+   (`CHROME-269`). Not saved stays (`CHROME-759`). A tablet restores them
+   below. The Ambre menu still offers the palette. */
 .ambre-header:has(.ambre-doc-name) .ambre-command-search,
 .ambre-header:has(.ambre-doc-name) .ambre-sync,
 .ambre-primary-button {
     display: none;
+}
+.ambre-header:has(.ambre-doc-name) .ambre-sync.ambre-sync-held {
+    display: inline-flex;
+    flex: none;
+    white-space: nowrap;
 }
 
 /* A phone folds the palette field to its icon (`CHROME-240`). The Ambre menu

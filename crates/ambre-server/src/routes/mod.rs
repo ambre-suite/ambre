@@ -3,7 +3,7 @@ mod account;
 /// The answer bodies several routes share.
 mod answers;
 /// The sign-in routes: the provider exchange, the development sign-in and the refresh.
-mod auth;
+pub(crate) mod auth;
 /// The avatar picture of an account: its link, its confirmation, its removal and its read.
 mod avatar;
 /// The roster of a call.

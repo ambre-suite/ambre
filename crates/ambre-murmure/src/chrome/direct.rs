@@ -69,6 +69,24 @@ impl MurmureRelay {
         })
     }
 
+    /// Whether the page shows a conversation nobody else reads: a direct
+    /// message everybody else left, or the page of what is gone. The header
+    /// then offers no invite, no call and no search (`MURMURE-1006`).
+    pub fn shown_shut(&self) -> Memo<bool> {
+        let relay = *self;
+        Memo::new(move |_| relay.reads_shut())
+    }
+
+    /// [`Self::shown_shut`], read in place.
+    pub(super) fn reads_shut(&self) -> bool {
+        self.gone.with(Option::is_some)
+            || self
+                .pane
+                .get()
+                .shown_channel()
+                .is_some_and(|c| self.sidebar.with(|s| s.company(c)) != Company::Kept)
+    }
+
     /// Whether `region` shows a direct message everybody else left.
     pub fn shuts(&self, region: Region) -> bool {
         let pane = self.pane.get_untracked();

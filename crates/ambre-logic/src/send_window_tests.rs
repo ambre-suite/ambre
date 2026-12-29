@@ -156,16 +156,32 @@ fn the_deltas_of_a_window_merge_into_one() {
     assert_eq!(reader.get_text("body").to_string(), "aaaaa");
 }
 
-/// `SYNC-194`: a run with a gap, or two peers, leaves apart and in order.
+/// `SYNC-194`: a run with a gap leaves apart and in order.
 #[test]
 fn deltas_that_are_no_single_run_leave_apart() {
     let (doc, mut deltas) = typed_doc(7, 3);
     deltas.remove(1);
     assert_eq!(merge(&doc, deltas.clone()), deltas, "a gap merges nothing");
-    let (other, theirs) = typed_doc(8, 1);
-    let (_, ours) = typed_doc(7, 1);
-    let two = vec![ours[0].clone(), theirs[0].clone()];
-    assert_eq!(merge(&other, two.clone()), two, "two peers merge nothing");
+}
+
+/// `AUTHOR-057`: a delta that holds an operation of another session leaves
+/// with the operations of this one alone, and one that holds nothing else
+/// stays.
+#[test]
+fn no_operation_of_another_session_leaves() {
+    let (theirs, their_deltas) = typed_doc(8, 2);
+    let (doc, _) = typed_doc(7, 3);
+    doc.import(their_deltas[0].as_bytes()).expect("theirs");
+    doc.import(their_deltas[1].as_bytes()).expect("theirs");
+    let whole = doc.export(loro::ExportMode::all_updates()).expect("all");
+    let sent = merge(&doc, vec![Payload::new(whole)]);
+    assert_eq!(sent.len(), 1);
+    assert!(crate::authored_by(&sent[0], ambre_core::PeerId::new(7)));
+    theirs
+        .import(sent[0].as_bytes())
+        .expect("a member takes it");
+    assert_eq!(theirs.get_text("body").to_string().len(), 5);
+    assert!(merge(&doc, their_deltas).is_empty(), "theirs alone");
 }
 
 /// `SYNC-425`: a paste or an import past the largest delta of the relay leaves

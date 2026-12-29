@@ -91,7 +91,7 @@ pub(crate) async fn open_murmure(page: &Page) {
 /// under `scope` with `text`, and submits it.
 pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
     // One dialog creates a channel. The box of a space with none opens it, and
-    // the `+` of a category head too. The switcher menu opens the people of
+    // the `+` of a category head and of the channels to join too. The switcher menu opens the people of
     // the space, who are invited there (`MURMURE-847`, `MURMURE-848`).
     if class == "murmure-new-channel" {
         return create_public_channel(page, text).await;
@@ -131,7 +131,8 @@ async fn create_public_channel(page: &Page, text: &str) {
                 "const d = document.querySelector('.murmure-create-channel'); \
                  if (!d) return false; \
                  if (!d.open) {{ document.querySelector('.murmure-space .murmure-new-channel-toggle, \
-                   .murmure-section[data-group=\"category\"] .murmure-section-add')?.click(); return false; }} \
+                   .murmure-section[data-group=\"category\"] .murmure-section-add, \
+                   .murmure-section[data-group=\"to-join\"] .murmure-section-add')?.click(); return false; }} \
                  const f = d.querySelector('.murmure-new-channel-field'); if (!f) return false; \
                  f.value = {text}; \
                  f.dispatchEvent(new Event('input', {{ bubbles: true }})); \

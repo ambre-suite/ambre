@@ -53,6 +53,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-415` | `OBS` | Given an invited address no account uses, the form MUST keep the address, under a line that says so. | this spec section 3; `SYNC-414` | `ambre_app::shell::people::tests::an_invite_no_account_answers_keeps_the_address` -- wasm tier, from the address typed | none | verified |
 | `SYNC-416` | `OBS` | The member list of a document the relay does not hold yet MUST hold its creator alone, as its owner. | this spec section 3; `SYNC-246` | `ambre_sync::members::tests::a_document_not_on_the_relay_yet_lists_its_creator_alone` -- the worker answers for the signed-in user, and the relay answers once it holds the document; `ambre_belt::prose::tests::an_invite_on_a_fresh_document_lands` -- browser tier, the owner invites from the share dialog | none | verified |
 | `SYNC-394` | `OBS` | A notice that a document was shared with the user MUST ask for the document list again and say so in a toast. | this spec section 3 | `ambre_app::switchboard::tests::the_landing_takes_each_list_and_a_change_asks_it_again` -- the notice answers the toast and a request for the list | none | verified |
+| `SYNC-437` | `INV` | The kept log of a document this client created MUST grant its own key until a walk replaces its writers. | this spec section 3; `SYNC-335`, `SYNC-290` | `ambre_sync::members::tests::a_created_document_keeps_its_creator_as_a_writer` -- the footing of the creation keeps the log with that key alone; `ambre_belt::murmure::tests::private_channel::a_deleted_public_channel_keeps_its_name_in_the_trash` -- browser tier: a space created and never opened again names its channel after a reload | none | verified |
 
 ### 1.2 A document is shared with someone
 
@@ -68,6 +69,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-035` | `FAIL` | A wrap MUST be refused for a recipient X-Wing key that is no valid key, rather than sealed under a secret no member holds. | audit `M14`; this spec section 3, the wrap of version 2 | `ambre_crypto::kem_wrap::tests::an_invalid_x_wing_key_is_refused` -- the key is refused at the primitive, before any encapsulation; `ambre_sync::sharing::tests::invite_request_propagates_bad_pubkey` -- the refusal survives the layer above rather than being swallowed; `::decode_exchange_pubkey_rejects_bad_input` -- a malformed exchange key refuses the answer that carries it | none | verified |
 | `SYNC-208` | `POST` | An invite that lands MUST hand the inviter a link to the document that carries the pin of the inviter's own signing key. | this spec section 3; `SYNC-205` | `ambre_sync::sharing::tests::invite_success_posts_wrapped_key_and_emits_invitesent` -- the landed invite carries the pin of the key that signs the inviter's entries; `ambre_app::switchboard::tests::a_landed_invite_shows_the_link_pinned_to_its_inviter` -- the shell hands the share dialog of the document the link pinned to that key; `ambre_app::route::tests::an_invite_fragment_reads_back_to_its_pin` -- the fragment of the link reads back to the same pin | none | verified |
 | `SYNC-245` | `POST` | An invite that lands MUST show its link in the share dialog of its document, or in the toolbar of a Murmure page, with a button that copies the link inside the click. | this spec section 3; `SYNC-208` | `ambre_app::shell::share::tests::the_dialog_shows_the_last_invite_link_of_its_document` -- the dialog shows the link of the last invite and a copy button, and no link of another document; `ambre_app::switchboard::tests::a_landed_invite_shows_the_link_pinned_to_its_inviter` -- no effect writes the clipboard when the invite lands; `ambre_app::switchboard::tests::a_landed_invite_on_a_murmure_page_shows_its_link` -- a Murmure page shows the link of an invite into a space, whose pin the invitee's page reads (`SYNC-236`); `ambre_belt::prose::tests::the_share_dialog_copies_the_invite_link_on_a_click` -- on Chrome and on Firefox, a click on the button puts the link on the clipboard, and the link opens the document for the invitee | none | verified |
+| `SYNC-435` | `POST` | Another channel shown on a Murmure page MUST put the link of the last invite away. | this spec section 3; `SYNC-245` | `ambre_app::shell::murmure_regions::the_invite_link_takes_a_line_under_the_controls` -- wasm tier: the strip shows in the channel of the invite, and goes with the channel | none | verified |
 | `SYNC-246` | `POST` | An invite on a document the relay does not hold yet MUST wait for its creation, start it, and then go ahead. | this spec section 3, the invite steps; `ambre-spec-media.md`, `SYNC-145` | `ambre_sync::members::tests::an_invite_waits_for_its_document_on_the_relay` -- an invite on a local-only document answers nothing, then lands once the document is created; `ambre_belt::prose::tests::an_invite_on_a_fresh_document_lands` -- an invite from a Prose document with no edit shows the invitee in the member list, and the invitee opens the document from the link | none | verified |
 | `SYNC-247` | `FAIL` | Given an invite that waits for a creation that fails, or for a document closed first, the client MUST refuse the invite. | this spec section 3, the invite steps; `SYNC-246` | `ambre_sync::members::tests::an_invite_waits_for_its_document_on_the_relay` -- a creation that fails and a close that comes first each answer one refusal of the invite | none | verified |
 | `SYNC-417` | `FAIL` | Given a request about members that fails, the worker MUST name that request in the failure. | this spec section 3; `SYNC-410`, `SYNC-413` | `ambre_sync::members::tests::a_member_request_with_no_relay_answers_at_once`; `ambre_sync::websocket::tests::a_failed_listing_reaches_logic_as_a_failure_of_the_listing` -- a request the relay refused; `ambre_sync::sharing::tests::a_refused_invite_names_its_request` | none | verified |
@@ -243,7 +245,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** the wrapped key crosses the relay and the relay can open none of them: `SYNC-010`
   seals each copy for one exchange key. What it learns is who is a member of what, which is the
   membership metadata `ambre-spec-zero-knowledge.md` accepts.
-* **Verification.** 183 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
+* **Verification.** 185 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
   browser: the wrap, the weak key, the pin, the invitee, the role and the log walk. What is loose is
   the branches that only run against a live relay.
 ---
@@ -642,8 +644,11 @@ listed name sealed before the last rotation opens with no request.
 
 **The writers outlive the session.** The row also holds the keys the walk granted a writing role
 (`SYNC-335`). A listed name opens only under one of them (`SYNC-135`). Without them, a reload shows
-no name until the document opens again. A walk of the session replaces them. A row of the form
-before the writers reads as no row, as the next paragraphs state for the chain.
+no name until the document opens again. A walk of the session replaces them. A row of the form before
+the writers reads as no row, as the next paragraphs state for the chain.
+
+A document this client created is walked at its next open alone. So its row grants the key of this
+client until then (`SYNC-437`), and a name the client sealed there reads after a reload.
 
 The listing of a session leaves before the store answers. So the Main thread reads the list again
 behind the kept logs (`SYNC-336`).

@@ -195,6 +195,7 @@ pub(super) fn open_channel_names(
         };
         let listed = crate::documents::ListedName {
             document_id: entry.meta_id.document_id(),
+            opened_by: entry.meta_id.document_id(),
             doc_key_enc: &entry.doc_key_enc,
             wrapper_signing_pub_key: entry.wrapper_signing_pub_key.as_ref(),
             name_enc,

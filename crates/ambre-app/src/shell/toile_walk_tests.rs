@@ -1,9 +1,11 @@
 //! The walk over every control of a board, for each state of the user and
 //! each kind of selection.
 
+use super::kept::Stir;
 use super::toile_page::{Page, middle};
 use super::walk::{Gap, Styled, Visit, Walked, Width, chords, settle, walk};
 use ambre_bus::Role;
+use ambre_canvas::PointerButton;
 use ambre_chrome::commands::ModifierKeys;
 use ambre_toile::message::{ElementKind, InitContent, MediaRef, ToileCommand};
 use ambre_toile::ui::commands::COMMANDS;
@@ -45,6 +47,30 @@ impl Walked for Page {
             self.toile.zoom.get_untracked(),
             self.drawn()
         )
+    }
+
+    async fn stir(&mut self, how: Stir) {
+        let shift = |page: &Self, index: usize, delta| {
+            let ids = page.elements().get(index).map(|one| one.id.clone());
+            let ids = ids.into_iter().collect();
+            ToileCommand::MoveElements { ids, delta }
+        };
+        let press = |page: &Self, index, mods| {
+            page.press_at(middle(index), PointerButton::Primary, mods);
+        };
+        let delta = ambre_draw::Vec2::new(8.0, 0.0);
+        match how {
+            Stir::Move => press(self, 0, ModifierKeys::NONE),
+            Stir::Widen => press(self, 2, ModifierKeys::SHIFT),
+            Stir::Member | Stir::MemberHere => {
+                let index = if how == Stir::Member { 2 } else { 1 };
+                let command = shift(self, index, delta);
+                self.member(|peer| {
+                    let _ = peer.handle_command(command);
+                });
+            }
+        }
+        self.settle().await;
     }
 }
 
@@ -143,6 +169,9 @@ async fn open(kind: Kind, state: State) -> Page {
     if kind == Kind::Edit {
         page.double_press(middle(1)).await;
         assert_eq!(page.selected(), PanelKind::Text);
+        // An empty text draws no caret, so nothing would show a key at work.
+        page.type_in(".ambre-input", "one two").await;
+        page.press_key("Home", ModifierKeys::NONE).await;
     }
     page.settle().await;
     let _ = super::page::el(".ambre-input").focus();
@@ -151,20 +180,141 @@ async fn open(kind: Kind, state: State) -> Page {
 
 type Known = Gap<(State, Kind)>;
 
+/// Whether what is selected was put last, so it stands in front of the rest.
+const fn in_front(kind: Kind) -> bool {
+    matches!(kind, Kind::Arrow | Kind::Frame | Kind::Note | Kind::Picture)
+}
+
 /// The controls that do nothing and must not. The list only shrinks.
-const GAPS: &[Known] = &[];
+const GAPS: &[Known] = &[Gap {
+    cause: "a list needs a paragraph, and an empty text holds none",
+    at: |(state, kind)| {
+        state != State::Reader
+            && matches!(kind, Kind::Shape | Kind::Several | Kind::Group | Kind::Note)
+    },
+    controls: &[
+        "ambre-icon-button \"Bulleted list\"",
+        "ambre-icon-button \"Numbered list\"",
+    ],
+}];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so.
-const STANDS: &[Known] = &[];
+const STANDS: &[Known] = &[
+    Gap {
+        cause: "nothing is undone yet, so a chord finds nothing to redo",
+        at: |(state, kind)| state != State::Reader && kind != Kind::Edit,
+        controls: &["chord Ctrl+Y", "chord Ctrl+Shift+Z"],
+    },
+    Gap {
+        cause: "the board is at 100 % already",
+        at: |(_, kind)| kind != Kind::Edit,
+        controls: &["chord Ctrl+0"],
+    },
+    Gap {
+        cause: "the tool in hand is Select already",
+        at: |(state, _)| state != State::Phone,
+        controls: &["ambre-icon-button \"Select\""],
+    },
+    // On a shape or a note the letter opens the text.
+    Gap {
+        cause: "the tool in hand is Select already",
+        at: |(_, kind)| !matches!(kind, Kind::Shape | Kind::Note | Kind::Edit),
+        controls: &["chord V"],
+    },
+    Gap {
+        cause: "the selection holds no group to take apart",
+        at: |(state, kind)| match state {
+            State::Reader => matches!(kind, Kind::Board | Kind::Arrow),
+            State::Editor | State::Phone => !matches!(kind, Kind::Group | Kind::Edit),
+        },
+        controls: &["chord Ctrl+Shift+G"],
+    },
+    Gap {
+        cause: "a group takes two elements, and the selection holds one",
+        at: |(state, kind)| {
+            state != State::Reader
+                && !matches!(kind, Kind::Board | Kind::Several | Kind::Arrow | Kind::Edit)
+        },
+        controls: &["chord Ctrl+G"],
+    },
+    Gap {
+        cause: "nothing is selected",
+        at: |(_, kind)| kind == Kind::Board,
+        controls: &["chord Del", "chord Shift+Del"],
+    },
+    Gap {
+        cause: "the element is in front already (`TOILE-127`)",
+        at: |(state, kind)| state != State::Reader && in_front(kind),
+        controls: &[
+            "ambre-action-icon \"Bring to front\"",
+            "ambre-ctx-item \"Bring to front\"",
+            "ambre-palette-row \"Bring forward\"",
+            "ambre-palette-row \"Bring to front\"",
+            "chord Ctrl+]",
+            "chord Ctrl+Shift+]",
+        ],
+    },
+    Gap {
+        cause: "the element is in front already (`TOILE-127`)",
+        at: |(state, kind)| state != State::Reader && in_front(kind) && kind != Kind::Arrow,
+        controls: &["ambre-action-icon \"Bring forward\""],
+    },
+    Gap {
+        cause: "the element is in front already (`TOILE-127`)",
+        at: |(state, kind)| state == State::Editor && in_front(kind),
+        controls: &["ambre-icon-button \"Bring to front\""],
+    },
+    Gap {
+        cause: "the element is in front already (`TOILE-127`)",
+        at: |(state, kind)| state == State::Phone && in_front(kind) && kind != Kind::Arrow,
+        controls: &["ambre-quick-entry \"Bring to front\""],
+    },
+    Gap {
+        cause: "the group is at the back already (`TOILE-127`)",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Group,
+        controls: &[
+            "ambre-action-icon \"Send backward\"",
+            "ambre-action-icon \"Send to back\"",
+            "ambre-ctx-item \"Send to back\"",
+            "ambre-palette-row \"Send backward\"",
+            "ambre-palette-row \"Send to back\"",
+            "chord Ctrl+[",
+            "chord Ctrl+Shift+[",
+        ],
+    },
+    Gap {
+        cause: "the arrow is straight already",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Arrow,
+        controls: &[
+            "ambre-action-icon \"Straight line\"",
+            "ambre-ctx-item \"Straight line\"",
+        ],
+    },
+    Gap {
+        cause: "the arrow is straight already",
+        at: |at| at == (State::Editor, Kind::Arrow),
+        controls: &["ambre-icon-button \"Straight line\""],
+    },
+    Gap {
+        cause: "the board has its default colour, and its slides their order",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Board,
+        controls: &[
+            "ambre-swatch \"Default\"",
+            "toile-slides-by-position \"Order by position\"",
+        ],
+    },
+];
 
 /// Walk the page of `state` with `kind` selected.
 async fn walk_toile(state: State, kind: Kind) {
-    let _styled = Styled::of(match state {
+    let width = match state {
         State::Editor | State::Reader => Width::Desktop,
         State::Phone => Width::Phone,
-    });
+    };
+    let _styled = Styled::whole(width).await;
     let visit = Visit {
+        width,
         reads: state == State::Reader,
         common: kind == Kind::Shape,
         head: None,
@@ -175,7 +325,25 @@ async fn walk_toile(state: State, kind: Kind) {
         visit,
     ))
     .await;
+    super::kept::say("toile", &report);
     settle(&report, (state, kind), &[GAPS, STANDS]);
+    super::look::settle_look("toile", width, &report);
+}
+
+/// The writes of another member reach the view, so a walk compares the page
+/// after them and not before. A page left alone draws nothing new.
+#[wasm_bindgen_test]
+async fn the_page_a_walk_holds_draws_the_write_of_a_member() {
+    let mut page = Box::pin(open(Kind::Shape, State::Editor)).await;
+    let mut before = page.drawn().to_owned();
+    page.settle().await;
+    assert_eq!(page.drawn(), before);
+    for how in [Stir::MemberHere, Stir::Member] {
+        page.stir(how).await;
+        page.settle().await;
+        assert_ne!(page.drawn(), before, "{}", how.name());
+        page.drawn().clone_into(&mut before);
+    }
 }
 
 /// Declare the walks of the night, each a test of its own.

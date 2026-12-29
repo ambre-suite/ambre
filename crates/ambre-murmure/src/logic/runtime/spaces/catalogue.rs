@@ -127,11 +127,15 @@ impl<D> Runtime<D> {
                     let cause = "only an owner of the space deletes a public channel";
                     return self.channel_failed(space_id, channel_id, &cause);
                 }
+                let catalogued = space.state.catalogued_name(channel_id);
                 // Only the relay knows who owns a private channel. The view
                 // sees no change before its answer.
                 self.deleting.insert(channel_id, (space_id, now));
                 self.mark_channel_deleted(space_id, channel_id, now);
-                self.ask(SyncCommand::DeleteChannel { channel_id });
+                self.ask(SyncCommand::DeleteChannel {
+                    channel_id,
+                    catalogued,
+                });
             }
             SpaceCommand::LeaveChannel { channel_id } => {
                 // As with a delete, nothing changes before the relay answers.

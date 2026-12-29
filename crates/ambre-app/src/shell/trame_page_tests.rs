@@ -66,10 +66,10 @@ pub(super) struct Page {
     /// What the last frame drew on the canvas.
     drawn: String,
     pub(super) trame: ambre_trame::ui::TrameSignals,
-    /// The list of the sheets, as the shell holds it.
-    pub(super) sheets: RwSignal<Vec<SheetTab>>,
     /// The state of the dialog of the members.
     pub(super) people: RwSignal<crate::people_form_state::State>,
+    /// The list of the sheets, as the shell holds it.
+    pub(super) sheets: RwSignal<Vec<SheetTab>>,
 }
 
 impl Drop for Page {
@@ -188,8 +188,8 @@ impl Page {
             idle: 0,
             drawn: String::new(),
             trame,
-            sheets,
             people: shell.people(),
+            sheets,
         };
         let whole = page.state.whole_state();
         page.answer(whole);
@@ -211,6 +211,16 @@ impl Page {
             self.mirror.mirror(&event);
             assert!(self.to_view.try_send(event).is_ok(), "the view hears it");
         }
+    }
+
+    /// Another member writes with `write`, on a copy of the document as it
+    /// stands, and the page receives it.
+    pub(super) fn member(&mut self, write: impl FnOnce(&mut TrameState)) {
+        let mut peer = TrameState::with_peer(ambre_core::PeerId::new(77));
+        peer.import_snapshot(&self.state.export_snapshot()).unwrap();
+        write(&mut peer);
+        let events = self.state.apply_remote_snapshot(&peer.export_snapshot());
+        self.answer(events);
     }
 
     /// One frame of the page, then what the document answers to it.

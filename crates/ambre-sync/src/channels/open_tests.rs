@@ -342,7 +342,7 @@ fn a_delete_answers_logic_and_leaves_the_sessions_to_it() {
         ),
     );
 
-    state.handle_delete_channel(channel_id);
+    state.handle_delete_channel(channel_id, None);
     state.handle_sync_event(SyncEvent::ChannelDeleted {
         channel_id,
         result: Err(crate::http::HttpError::Local(

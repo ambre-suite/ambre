@@ -216,6 +216,27 @@ fn a_visual_toast_is_hidden_from_a_screen_reader() {
     root.remove();
 }
 
+/// `CHROME-765`: a spoken line sits in the live region, exposed to a screen
+/// reader, and no toast is drawn for it.
+#[wasm_bindgen_test]
+fn a_spoken_line_draws_no_toast() {
+    let owner = Owner::new();
+    owner.set();
+    let toasts = Toasts::new();
+    toasts.say("Member revoked");
+    let root = mount_in_container(move || view! { <ToastHost toasts=toasts/> });
+
+    assert!(root.query_selector(".ambre-toast").unwrap().is_none());
+    let line = root
+        .query_selector("[aria-live=\"polite\"] > .ambre-toast-spoken")
+        .unwrap()
+        .unwrap();
+    assert_eq!(line.text_content().as_deref(), Some("Member revoked"));
+    assert!(!line.has_attribute("aria-hidden"));
+
+    root.remove();
+}
+
 #[wasm_bindgen_test]
 fn app_shell_owns_the_named_canvas_cell() {
     let owner = Owner::new();
