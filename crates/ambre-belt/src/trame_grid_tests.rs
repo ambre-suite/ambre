@@ -268,7 +268,7 @@ async fn the_menu_key_opens_the_grid_menu_and_runs_an_entry() {
             STEP,
         )
         .await;
-    press(&page, &[DOWN, DOWN, DOWN, DOWN]).await;
+    press(&page, &[DOWN, DOWN, DOWN, DOWN, DOWN]).await;
     page.browser
         .wait_for(
             "the focus on Insert a row above",

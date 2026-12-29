@@ -139,7 +139,9 @@ fn cut(page: &web_sys::Document, selector: &str) -> Vec<String> {
         if let Some(button) = el.closest("button").unwrap()
             && !within(sides(&el), sides(&button))
         {
-            found.push(format!("past its button: {words}"));
+            let name = button.get_attribute("aria-label").unwrap_or(words);
+            let (at, held) = (sides(&el), sides(&button));
+            found.push(format!("past its button: {name} {at:?} of {held:?}"));
         }
     }
     found

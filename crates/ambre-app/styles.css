@@ -6748,7 +6748,7 @@ button.ambre-code-name:focus-visible {
 .ambre-joined > .ambre-icon-button {
     border-radius: 0;
     flex: 0 1 auto;
-    min-width: 0;
+    min-width: calc(var(--icon) + 2px);
 }
 
 .ambre-joined > .ambre-icon-button + .ambre-icon-button {
@@ -12814,6 +12814,16 @@ button.ambre-code-name:focus-visible {
 .ambre-list-menu {
     position: relative;
     display: inline-flex;
+    min-width: calc(var(--icon-sm) + 2px);
+}
+/* The arrow gives its room first in a narrow panel. */
+.ambre-list-menu > .ambre-icon-button.ambre-list-arrow {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+.ambre-list-arrow > svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
 }
 .ambre-list-popover {
     width: 264px;
