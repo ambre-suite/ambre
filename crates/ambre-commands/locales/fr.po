@@ -13740,9 +13740,6 @@ msgstr "Ajouter une colonne de la source"
 msgid "Move {name} down"
 msgstr "Descendre {name}"
 
-msgid "Remove {name}"
-msgstr "Retirer {name}"
-
 msgid "Group {name} by"
 msgstr "Grouper {name} par"
 
@@ -13762,3 +13759,12 @@ msgid "{cell} is a text. It is left out of the figures, with {count} more."
 msgid_plural "{cell} is a text. It is left out of the figures, with {count} more."
 msgstr[0] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autre."
 msgstr[1] "{cell} est un texte. Il ne compte pas dans les chiffres, ni {count} autres."
+
+msgid "open the invite link once, on any of your devices"
+msgstr "ouvrez le lien d'invitation une fois, sur l'un de vos appareils"
+
+msgid "You were invited to a space. Open its invite link once, on any of your devices, to read it."
+msgstr "Vous avez été invité dans un espace. Ouvrez son lien d'invitation une fois, sur l'un de vos appareils, pour le lire."
+
+msgid "This document was shared with you. Open its invite link once, on any of your devices, to read it."
+msgstr "Ce document a été partagé avec vous. Ouvrez son lien d'invitation une fois, sur l'un de vos appareils, pour le lire."

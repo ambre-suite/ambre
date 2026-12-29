@@ -143,3 +143,76 @@ fn the_pins_of_the_account_reach_the_device_once_the_replay_is_in() {
     second.proved(one, 1);
     assert!(second.told().is_empty());
 }
+
+fn listed(rig: &mut Rig, documents: &[(Id<Document>, DocType)]) {
+    let documents = documents
+        .iter()
+        .map(|(document_id, doc_type)| ambre_bus::DocumentSummary {
+            document_id: *document_id,
+            doc_type: *doc_type,
+            name: None,
+            role: ambre_core::Role::Editor,
+            owner: None,
+            updated_at: None,
+            member_count: ambre_core::Count::new(2),
+            expires_at: None,
+            trashed: None,
+        })
+        .collect();
+    rig.state.handle_logic_event(LogicEvent::Rest {
+        id: None,
+        evt: RestEvent::DocumentList {
+            documents,
+            limits: ambre_bus::InstanceLimits::default(),
+        },
+    });
+}
+
+/// Holds `SYNC-429`: a device that opened documents before the account
+/// carried a pin writes those the relay still lists. The two answers come in
+/// either order, and the documents of Murmure stay out.
+#[test]
+fn a_device_writes_the_pins_it_kept_for_the_listed_documents() {
+    let ids: [Id<Document>; 3] = std::array::from_fn(|_| Id::<Document>::mint());
+    let [shared, channel, _left] = ids;
+    let kept = ids.map(|id| (id, pin(1))).to_vec();
+    let list = [(shared, DocType::Prose), (channel, DocType::Murmure)];
+    let mut first = rig();
+    first.open();
+    first
+        .state
+        .handle_logic_command(LogicCommand::DeviceInviters { pins: kept.clone() });
+    assert_eq!(first.told(), [Vec::new()], "no listing names them yet");
+    listed(&mut first, &list);
+    assert_eq!(first.sent(), HashMap::from([(shared, pin(1))]));
+
+    let mut other = rig();
+    listed(&mut other, &list);
+    other
+        .state
+        .handle_logic_command(LogicCommand::DeviceInviters { pins: kept });
+    other.open();
+    assert_eq!(other.sent(), HashMap::from([(shared, pin(1))]));
+}
+
+/// Holds `SYNC-430`: a pin leaves the settings document at the second listing
+/// in a row that does not name its document. One listing takes none out.
+#[test]
+fn a_pin_goes_once_two_listings_leave_its_document_out() {
+    let mut rig = rig();
+    let (kept, gone) = (Id::<Document>::mint(), Id::<Document>::mint());
+    rig.open();
+    rig.proved(kept, 1);
+    rig.proved(gone, 2);
+    let held = |rig: &Rig| rig.state.settings.as_ref().map(|s| s.doc().inviters());
+    let both = HashMap::from([(kept, pin(1)), (gone, pin(2))]);
+    let one = [(kept, DocType::Prose)];
+    listed(&mut rig, &one);
+    assert_eq!(held(&rig), Some(both.clone()));
+    // Named again in between: the count starts over.
+    listed(&mut rig, &[(kept, DocType::Prose), (gone, DocType::Toile)]);
+    listed(&mut rig, &one);
+    assert_eq!(held(&rig), Some(both));
+    listed(&mut rig, &one);
+    assert_eq!(held(&rig), Some(HashMap::from([(kept, pin(1))])));
+}

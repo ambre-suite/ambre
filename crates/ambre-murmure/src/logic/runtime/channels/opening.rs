@@ -557,7 +557,7 @@ impl<D> Runtime<D> {
             // Nor does a key no member signed: the band names a wait, and the
             // relay's fault is no wait (`SYNC-212`).
             let band = match cause {
-                OpenFailure::KeyNotReceived => {
+                OpenFailure::KeyNotReceived | OpenFailure::NeedsLink => {
                     channel.band(document_id, Unreadable::KeyNotReceived)
                 }
                 OpenFailure::Transient
@@ -586,7 +586,7 @@ impl<D> Runtime<D> {
         // A closing segment whose key never came is given up, and the channel
         // opens without it. Any other failure ends the opening.
         let given_up = match (cause, self.opening.get_mut(&channel_id)) {
-            (OpenFailure::KeyNotReceived, Some(Some(opening))) => {
+            (OpenFailure::KeyNotReceived | OpenFailure::NeedsLink, Some(Some(opening))) => {
                 let asked = opening.document_ids();
                 opening.give_up(document_id).map(|result| (asked, result))
             }

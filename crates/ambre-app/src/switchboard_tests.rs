@@ -1207,6 +1207,26 @@ fn a_key_no_member_signed_is_shown_as_a_security_fault() {
     );
 }
 
+/// `CHROME-757`: a document no device of the user holds a pin for asks for
+/// its invite link, in place of the plain warning.
+#[test]
+fn a_document_with_no_pin_asks_for_its_invite_link() {
+    let routed = Id::<Document>::mint();
+    let ev = UiEvent::DocumentOpenFailed {
+        document_id: routed,
+        cause: ambre_bus::OpenFailure::NeedsLink,
+    };
+    let effects = Switchboard::new(Page::Document).service(&ev, on(Some(routed)), &nobody());
+    assert_eq!(
+        effects.get(1).and_then(notice),
+        Some((
+            Tone::Warning,
+            "This document was shared with you. Open its invite link once, on any of your \
+             devices, to read it."
+        ))
+    );
+}
+
 /// A document the user left drops its card, and a view still
 /// on it goes home. A view on another document stays.
 #[test]

@@ -208,14 +208,22 @@ impl<D> Runtime<D> {
     pub fn space_document_failed(
         &mut self,
         document_id: Id<Document>,
-        cause: &dyn std::fmt::Debug,
+        cause: &ambre_bus::OpenFailure,
     ) -> bool {
         let space_id = Id::<Space>::from_document(document_id);
         if self.space_opening.remove(&space_id).is_none() && !self.spaces.contains_key(&space_id) {
             return false;
         }
         self.forget_murmure_session(document_id);
-        self.space_open_failed(space_id, cause);
+        if *cause == ambre_bus::OpenFailure::NeedsLink {
+            tracing::warn!("Logic: a space waits for its invite link");
+            self.emit(UiEvent::Space {
+                space_id,
+                event: SpaceEvent::NeedsLink,
+            });
+        } else {
+            self.space_open_failed(space_id, cause);
+        }
         self.fail_unlisted();
         true
     }

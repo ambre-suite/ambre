@@ -82,4 +82,22 @@ impl SettingsSession {
         }
         written
     }
+
+    /// Takes the pins of `gone` out, once a write may land. Answers whether
+    /// one was there.
+    pub fn drop_inviters(&mut self, gone: &[Id<Document>], now: Option<Instant<PageLoad>>) -> bool {
+        if gone.is_empty() || !matches!(self.identity, Identity::Known(_)) {
+            return false;
+        }
+        let section = self.doc.doc.get_map(inviter_pins::INVITER_SECTION.word());
+        let mut dropped = false;
+        for document_id in gone {
+            let key = inviter_pins::key_of(*document_id);
+            dropped |= section.get(&key).is_some() && section.delete(&key).is_ok();
+        }
+        if dropped {
+            self.arm(now);
+        }
+        dropped
+    }
 }

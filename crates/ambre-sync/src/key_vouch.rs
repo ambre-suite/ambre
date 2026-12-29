@@ -127,8 +127,8 @@ impl KeyRefusal {
         match self {
             Self::NotFromInviter | Self::Unvouched => ambre_bus::OpenFailure::KeyUnsigned,
             Self::RootOutsideSpace => ambre_bus::OpenFailure::RootOutsideSpace,
+            Self::Unpinned => ambre_bus::OpenFailure::NeedsLink,
             Self::Unanchored
-            | Self::Unpinned
             | Self::Uncommitted
             | Self::Superseded
             | Self::Backdated
@@ -1146,7 +1146,7 @@ mod tests {
             (KeyRefusal::Unvouched, OpenFailure::KeyUnsigned),
             (KeyRefusal::NotFromInviter, OpenFailure::KeyUnsigned),
             (KeyRefusal::Unanchored, OpenFailure::KeyNotReceived),
-            (KeyRefusal::Unpinned, OpenFailure::KeyNotReceived),
+            (KeyRefusal::Unpinned, OpenFailure::NeedsLink),
             (KeyRefusal::Uncommitted, OpenFailure::KeyNotReceived),
             (KeyRefusal::Superseded, OpenFailure::KeyNotReceived),
             (KeyRefusal::Backdated, OpenFailure::KeyNotReceived),

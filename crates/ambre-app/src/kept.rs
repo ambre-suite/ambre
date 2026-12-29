@@ -197,11 +197,21 @@ impl KeptInviters {
 
     /// Keeps the pins another device of the account proved, and answers the
     /// ones this device kept none of (`SYNC-425`). A pin it kept stays
-    /// (`SYNC-239`).
+    /// (`SYNC-239`), and the log says that the two differ. Both signed the log
+    /// their own device read, so neither is wrong.
     pub(crate) fn keep_account(
         &self,
         mut pins: Vec<(Id<Document>, FixedBytes<InviterPin>)>,
     ) -> Vec<(Id<Document>, FixedBytes<InviterPin>)> {
+        let differ = pins
+            .iter()
+            .filter(|(document_id, pin)| {
+                matches!(self.pin(*document_id, None), OpenPin::Ready(Some(own)) if own != *pin)
+            })
+            .count();
+        if differ > 0 {
+            tracing::warn!("Persistence: {differ} kept inviters differ from the account's");
+        }
         pins.retain(|(document_id, pin)| self.keep(*document_id, *pin) == Proof::Fresh);
         pins
     }

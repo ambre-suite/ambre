@@ -769,6 +769,15 @@ impl Switchboard {
                              document signed. The document stays closed."
                             ),
                         )),
+                        // No device of the user followed the link, and it is
+                        // the one thing that opens the document (`CHROME-757`).
+                        ambre_bus::OpenFailure::NeedsLink => Effect::Notice(Notice::new(
+                            ToastKind::Warning,
+                            ambre_chrome::commands::tr!(
+                                "This document was shared with you. Open its invite link once, \
+                             on any of your devices, to read it."
+                            ),
+                        )),
                         // Under a retention the shell may name an expiry
                         // in place of this notice (`CHROME-486`, `CHROME-487`).
                         ambre_bus::OpenFailure::KeyNotReceived

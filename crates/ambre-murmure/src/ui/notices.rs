@@ -28,6 +28,12 @@ pub const CHANNEL_NOT_CHANGED: ambre_commands::TitleWords =
 pub const SPACE_NOT_OPENED: ambre_commands::TitleWords =
     ambre_commands::words!("A space could not open, so its channels to join are missing for now.");
 
+/// What the user reads when no device of theirs followed the link of a space
+/// they were invited to (`MURMURE-1005`).
+pub const SPACE_NEEDS_LINK: ambre_commands::TitleWords = ambre_commands::words!(
+    "You were invited to a space. Open its invite link once, on any of your devices, to read it."
+);
+
 /// What the user reads when a direct message could not open. Nothing changed
 /// on the relay, and the cause stays in the log: it can name a member
 /// (`MURMURE-581`).
@@ -84,6 +90,10 @@ pub fn warning_of<S>(ev: &ambre_bus::UiEvent<S, crate::message::Murmure>) -> Opt
             event: SpaceEvent::OpenFailed,
             ..
         } => Some(ambre_commands::shown(&SPACE_NOT_OPENED)),
+        UiEvent::Space {
+            event: SpaceEvent::NeedsLink,
+            ..
+        } => Some(ambre_commands::shown(&SPACE_NEEDS_LINK)),
         UiEvent::Space {
             event: SpaceEvent::ChannelFailed { .. },
             ..

@@ -402,6 +402,7 @@ impl LogicState {
             LogicCommand::AccountInviters { pins } => {
                 self.send_to_sync(SyncCommand::AccountInviters { pins });
             }
+            LogicCommand::DeviceInviters { pins } => self.device_inviters(pins),
             LogicCommand::PinMurmureInviter { inviter } => {
                 self.send_to_sync(SyncCommand::PinMurmureInviter { inviter })
             }
@@ -622,6 +623,9 @@ impl LogicState {
                 if let RestEvent::SettingsDocumentFound { document_id } = &evt {
                     self.settings_named(*document_id);
                     return;
+                }
+                if let RestEvent::DocumentList { documents, .. } = &evt {
+                    self.inviters_listed(documents);
                 }
                 // A document this reader created waits for its locale seed.
                 if let RestEvent::DocumentCreated { document_id, .. } = &evt

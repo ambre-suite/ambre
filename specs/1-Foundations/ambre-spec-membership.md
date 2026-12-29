@@ -132,6 +132,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-426` | `FAIL` | Given a settings document that holds 500 pins, the client MUST write no other pin into it. | this spec section 3, the pins of the account; `SETTINGS-006` | `ambre_logic::settings::tests::a_full_share_of_inviter_pins_stays_within_the_byte_budget` -- one pin past the share is not written, and the document stays under half its budget | none | verified |
 | `SYNC-427` | `FAIL` | Given an open refused for want of a pin before the settings document is read, the client MUST hold the refusal until it is read or cannot open, then fail the open unless a pin came. | this spec section 3, the pins of the account; `SYNC-210`, `SYNC-235`; `SETTINGS-011` | `ambre_sync::account_pins::tests::an_open_with_no_pin_waits_for_the_pins_of_the_account` -- the open with no entry fails once the pins are in, and a later refusal waits for nothing; `ambre_sync::account_pins::tests::an_open_fails_at_once_when_no_settings_document_answers` -- no settings document, or one that does not open, ends the wait | none | verified |
 | `SYNC-428` | `POST` | A pin of the settings document that arrives after an open refused for want of it MUST open the document again. | this spec section 3, the pins of the account; `SYNC-425` | `ambre_sync::account_pins::tests::an_open_with_no_pin_waits_for_the_pins_of_the_account` -- the open that waited and the open that failed both run again under their pin; `ambre_belt::murmure::tests::second_device::a_space_joined_on_one_device_comes_to_the_other` -- browser tier: a page already open takes the space | none | verified |
+| `SYNC-429` | `POST` | A pin this device kept for a listed Prose, Trame or Toile document MUST go into the settings document, unless that document holds one. | this spec section 3, the pins of the account; `SYNC-238`, `SYNC-424` | `ambre_logic::account_inviters::tests::a_device_writes_the_pins_it_kept_for_the_listed_documents` -- in either order of the pins and the listing, with a document off the list and one of Murmure left out | none | verified |
+| `SYNC-430` | `POST` | A pin of the settings document whose document two listings in a row leave out MUST leave the settings document. | this spec section 3, the pins of the account; `SYNC-426` | `ambre_logic::account_inviters::tests::a_pin_goes_once_two_listings_leave_its_document_out` -- one listing takes none out, and a listing that names the document starts the count over | none | verified |
 | `SYNC-260` | `FAIL` | Given a document an open named under a type other than Murmure, the client MUST NOT install a key that an open labelled Murmure brought, for the session, and MUST drop such a key it holds before that open answers. | this spec section 3; `SYNC-200`, `SYNC-202`, `SYNC-348` | `ambre_sync::updates::tests::a_document_relabelled_murmure_keeps_the_key_its_own_open_installed` -- a Toile document relabelled Murmure keeps the key its own open installed, against the Murmure command and the Murmure answer alike, while a document no other open named still opens as Murmure; `ambre_sync::updates::tests::an_open_under_another_type_drops_the_key_a_murmure_open_installed` -- the Toile open drops the unchecked key while it waits, and a late Murmure answer installs nothing; `ambre_sync::updates::tests::a_channel_no_other_open_named_opens_as_murmure` -- the refusal binds to a typed document alone; `ambre_sync::census::tests::a_census_of_a_murmure_document_another_open_claimed_fails` -- a census fails on a Murmure document another open claimed, and opens a claimed document of another type | none | verified |
 
 ### 1.4 An ephemeral is attributed
@@ -240,7 +242,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** the wrapped key crosses the relay and the relay can open none of them: `SYNC-010`
   seals each copy for one exchange key. What it learns is who is a member of what, which is the
   membership metadata `ambre-spec-zero-knowledge.md` accepts.
-* **Verification.** 180 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
+* **Verification.** 182 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
   browser: the wrap, the weak key, the pin, the invitee, the role and the log walk. What is loose is
   the branches that only run against a live relay.
 ---
@@ -606,6 +608,18 @@ document, whose only member and only writer is the user (`SETTINGS-001`):
 The settings are read beside the first documents, and hold back no open that has its pin
 (`SETTINGS-011`). A pin that comes later opens the document again (`SYNC-428`).
 For a space, a new listing does it (`MURMURE-550`).
+
+A device that opened documents before the account carried any pin holds them in its own store alone.
+It writes each one whose document the relay lists (`SYNC-429`). So does a device whose account
+started new settings after a lost passphrase. The store of a Murmure page also keeps a pin per
+document of a channel, so those stay out. Its boot opens each space, which proves its pin again.
+
+A pin leaves the settings once its document is deleted or left (`SYNC-430`). The listing of the
+documents says so, and one alone is not enough, as it may be older than the invite. A document in
+the trash is off the list too. Its restore brings the pin back from any device that kept it.
+
+Two devices that write a pin of one document at once keep one of the two, by the merge of the
+settings. Each device goes on with its own, and its log says that they differ.
 
 A segment follows the log of its `meta`, and the members of a space root its public channels. So
 neither writes an entry, which would take the place of one that is needed. An account holds at most

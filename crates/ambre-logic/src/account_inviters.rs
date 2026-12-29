@@ -7,6 +7,7 @@
 
 use super::*;
 use ambre_core::InviterPin;
+use std::collections::HashSet;
 
 /// What this session still owes the settings document, and what it handed
 /// over already.
@@ -15,8 +16,15 @@ pub(crate) struct AccountInviters {
     /// The pins proved while no write could land in the settings document.
     proved: HashMap<Id<Document>, FixedBytes<InviterPin>>,
     /// The documents whose pin the Main thread received.
-    told: std::collections::HashSet<Id<Document>>,
+    told: HashSet<Id<Document>>,
     handed: Handed,
+    /// The pins this device kept before the session, until a listing names
+    /// their documents (`SYNC-429`).
+    kept: HashMap<Id<Document>, FixedBytes<InviterPin>>,
+    /// The latest listing of the documents of the user, `None` before one.
+    listed: Option<HashMap<Id<Document>, DocType>>,
+    /// The entries the latest listing did not name.
+    missing: HashSet<Id<Document>>,
 }
 
 /// Whether the Main thread heard of the pins of the account.
@@ -43,6 +51,69 @@ impl LogicState {
             .proved
             .entry(document_id)
             .or_insert(inviter);
+        self.write_inviters();
+    }
+
+    /// The pins this device kept, from opens before this session. A device
+    /// that proved them before the account carried any has them here alone
+    /// (`SYNC-429`).
+    pub(crate) fn device_inviters(&mut self, pins: Vec<(Id<Document>, FixedBytes<InviterPin>)>) {
+        self.account_inviters.kept.extend(pins);
+        self.claim_kept();
+        self.write_inviters();
+    }
+
+    /// The relay listed the documents of the user. An entry two listings in a
+    /// row leave out is of a document deleted or left, and goes (`SYNC-430`).
+    /// One listing is not enough: it may be older than the invite.
+    pub(crate) fn inviters_listed(&mut self, documents: &[ambre_bus::DocumentSummary]) {
+        let known = &mut self.account_inviters;
+        let listed: HashMap<_, _> = documents
+            .iter()
+            .map(|d| (d.document_id, d.doc_type))
+            .collect();
+        let now = self.clock.now();
+        if let Some(session) = &mut self.settings
+            && let Some(pins) = session.inviters()
+        {
+            let missing: HashSet<_> = pins
+                .into_iter()
+                .map(|(document_id, _)| document_id)
+                .filter(|document_id| !listed.contains_key(document_id))
+                .collect();
+            let gone: Vec<_> = missing.intersection(&known.missing).copied().collect();
+            known.missing = missing;
+            if session.drop_inviters(&gone, now) {
+                self.release_settings(now);
+                self.settings_changed();
+            }
+        }
+        self.account_inviters.listed = Some(listed);
+        self.claim_kept();
+        self.write_inviters();
+    }
+
+    /// Takes the kept pins of the listed documents as proved. The pins of a
+    /// Murmure page stay out: it keeps one for each document of a channel. Its
+    /// boot opens each space, which proves the space again.
+    fn claim_kept(&mut self) {
+        let known = &mut self.account_inviters;
+        let Some(listed) = &known.listed else {
+            return;
+        };
+        for (document_id, pin) in &known.kept {
+            if listed
+                .get(document_id)
+                .is_some_and(|kind| *kind != DocType::Murmure)
+            {
+                known.told.insert(*document_id);
+                known.proved.entry(*document_id).or_insert(*pin);
+            }
+        }
+    }
+
+    /// Lands the proved pins, and sends what that wrote.
+    fn write_inviters(&mut self) {
         if self.land_inviters() {
             self.release_settings(self.clock.now());
             self.settings_changed();

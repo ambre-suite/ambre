@@ -98,3 +98,35 @@ async fn an_invited_member_reads_a_document_on_a_second_device() {
     second.wait_canvas().await;
     crate::prose::tests::wait_counted(&second, "5 characters").await;
 }
+
+/// `CHROME-757`: Bob was invited, and followed no link on any
+/// device. The document asks for the link, and opens once he
+/// follows it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn an_invited_member_who_followed_no_link_is_asked_for_it() {
+    let alice = Page::new_document("prose").await;
+    let bob = user();
+    let page = Page::home(alice.relay()).await;
+    page.sign_in(&bob).await;
+    alice.share_with(&bob).await;
+    let link = alice.invite_link().await;
+    let address = link.split('#').next().expect("a path");
+    page.browser
+        .goto(&format!("{}{address}", page.origin))
+        .await;
+    page.browser
+        .wait_for(
+            "the words that ask for the link of the document",
+            "return document.body.textContent.includes( \
+               'This document was shared with you. Open its invite link once');",
+            STEP,
+        )
+        .await;
+
+    page.browser.goto(&format!("{}{link}", page.origin)).await;
+    page.wait_canvas().await;
+}

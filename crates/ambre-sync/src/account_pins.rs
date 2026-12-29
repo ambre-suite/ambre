@@ -49,7 +49,7 @@ impl SyncState {
             .refused
             .insert(document_id, (doc_type, heard));
         if heard == Heard::Yes {
-            self.open_failed(document_id, OpenFailure::KeyNotReceived);
+            self.open_failed(document_id, OpenFailure::NeedsLink);
         }
     }
 
@@ -108,7 +108,7 @@ impl SyncState {
             })
             .collect();
         for document_id in waited {
-            self.open_failed(document_id, OpenFailure::KeyNotReceived);
+            self.open_failed(document_id, OpenFailure::NeedsLink);
         }
         if listing == Listing::Stale {
             self.handle_list_member_channels();

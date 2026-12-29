@@ -1182,8 +1182,8 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
     let (forged, _) = served_by(0x66);
     // With no link, the open fails closed on either log, since Bob
     // signed no entry of it (`SYNC-210`).
-    assert_eq!(opens(&forged, None), Err(OpenFailure::KeyNotReceived));
-    assert_eq!(opens(&honest, None), Err(OpenFailure::KeyNotReceived));
+    assert_eq!(opens(&forged, None), Err(OpenFailure::NeedsLink));
+    assert_eq!(opens(&honest, None), Err(OpenFailure::NeedsLink));
     // Pinned, the log Alice never signed names a key no member signed
     // (`SYNC-212`).
     assert_eq!(

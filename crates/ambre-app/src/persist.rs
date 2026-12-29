@@ -21,7 +21,7 @@ use ambre_logic::persistence::PersistenceStore;
 use ambre_logic::store_rows;
 
 use crate::host::DraftKeeper;
-use crate::kept::{KeptInviters, Load, Proof};
+use crate::kept::{KeptInviters, KeptPins, Load, Proof};
 use crate::local_store::LocalStore;
 use crate::outbox::ShellOutbox;
 use crate::vault::Vault;
@@ -183,6 +183,7 @@ impl PersistLink {
                     // forgot the session's logs, and memory holds them
                     // (`SYNC-290`).
                     send_kept_logs(&self.kept, &self.to_logic);
+                    send_kept_pins(&self.kept, &self.to_logic);
                 }
                 if let Some(local) = self.store.borrow().as_ref() {
                     local.signed_in(user);
@@ -360,6 +361,7 @@ async fn read_kept(
     kept.read_logs(user, logs);
     send_kept_logs(kept, to_logic);
     kept.read(user, pins);
+    send_kept_pins(kept, to_logic);
     // The settings document this device opened before waits on no other
     // read, and the relay's answer waits on it (`SETTINGS-031`).
     to_logic.send(LogicCommand::KeptSettings {
@@ -371,6 +373,16 @@ async fn read_kept(
 /// kept, so the relay's answer opens (`SETTINGS-031`).
 fn no_kept_settings(to_logic: &ShellOutbox) {
     to_logic.send(LogicCommand::KeptSettings { document_id: None });
+}
+
+/// Tells Logic each pin this device kept, so an account that holds none of
+/// them takes those of its documents (`SYNC-429`).
+fn send_kept_pins(kept: &KeptInviters, to_logic: &ShellOutbox) {
+    if let KeptPins::Ready(pins) = kept.every()
+        && !pins.is_empty()
+    {
+        to_logic.send(LogicCommand::DeviceInviters { pins });
+    }
 }
 
 /// Sends every kept log of the session's user to the Sync worker, then a
