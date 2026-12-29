@@ -115,7 +115,7 @@ pub use tabs::{MAX_TAB_POSITION, read_tab_stops};
 #[cfg(test)]
 pub(crate) use tree::is_hidden;
 pub use tree::{BlockRef, block_type_of, style_of};
-pub(crate) use tree::{Live, block_id, live, live_children, live_roots};
+pub(crate) use tree::{Live, block_id, live, live_body, live_children};
 pub(crate) use tree::{
     TocSettings, attrs_at, attrs_read, carries_hiding, children_of, code_lang_of, create_block,
     grow, grow_root, grown_empty, grown_empty_roots, heading_level_of, hide_block, hiding,
