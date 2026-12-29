@@ -254,7 +254,14 @@ const past = (box, el, itself) => {
   if (by > over.left) { over.left = by; over.by = 'window'; }
   return over;
 };
-const layer = (el) => el.closest('dialog, [popover], [role=menu], [role=listbox], [role=dialog], .ambre-ctx-panel');
+// Whether `top` stands in a layer opened over `el`: a box out of the flow that
+// holds the control and not the text.
+const layered = (top, el) => {
+  for (let at = top.parentElement; at && !at.contains(el); at = at.parentElement) {
+    if (['absolute', 'fixed'].includes(style(at).position)) return true;
+  }
+  return false;
+};
 // Whether a box that hides or scrolls its content hides the point.
 const hides = (el, x, y) => holders(el, true).some(([held]) => {
   if (style(held).overflow === 'visible') return false;
@@ -368,12 +375,12 @@ for (const [node, el] of texts) {
   const dots = el.scrollWidth > el.clientWidth + 1 && style(el).textOverflow === 'ellipsis';
   if ((cut > 1 || dots) && !said(el, text)) add('cut', el, text, `${cut.toFixed(0)} px by ${by}`);
   if (out > 1) add('out', el, text, `${out.toFixed(0)} px past ${by}`);
-  // A layer opened over the page covers it by right: a control of its own
-  // layer does not.
+  // A layer opened over the page covers it by right. A control that floats
+  // alone does not.
   for (const line of lines) {
     const [x, y] = [(line.left + line.right) / 2, (line.top + line.bottom) / 2];
     const top = document.elementFromPoint(x, y)?.closest('button, a[href], input, select, textarea');
-    if (top && !top.contains(el) && layer(top) === layer(el) && !hides(el, x, y)) {
+    if (top && !top.contains(el) && !layered(top, el) && !hides(el, x, y)) {
       add('under', el, text, `under ${who(top)}`);
     }
   }
@@ -534,13 +541,14 @@ async fn a_text_under_a_control_is_a_flaw() {
     };
     let over = "<button class=\"b\" aria-label=\"New\" style=\"position: absolute; top: 20px; \
                 left: 20px; width: 90px; height: 90px\"></button>";
-    let menu = format!("<div role=\"menu\">{over}</div>");
+    let menu = "<div style=\"position: absolute; top: 20px; left: 20px\"><button class=\"b\" \
+                aria-label=\"New\" style=\"width: 90px; height: 90px\"></button></div>";
     let hidden = format!(
         "<div style=\"height: 20px; overflow: auto\"><p style=\"margin: 25px 45px\">Add</p></div>{over}"
     );
     hold(&[
         (&page(over), Some(("under", "a", "Add"))),
-        (&page(&menu), None),
+        (&page(menu), None),
         (&hidden, None),
         (&page(""), None),
     ])

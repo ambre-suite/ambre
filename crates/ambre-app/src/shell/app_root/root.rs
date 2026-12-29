@@ -996,14 +996,19 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         locale=trame_locale
                         live=live_edit
                     />
-                    // The bar of the view this reader has open, under the
-                    // formula bar and over the grid (`trame-shared-filter`).
+                })}
+            </FormulaBar>
+            // The bar of the view this reader has open, under the formula bar
+            // and over the grid (`trame-shared-filter`). A phone hides the
+            // formula bar outside an edit, and never this one.
+            <ContentBar slot>
+                {boot_is_trame.then(|| view! {
                     <trame_chrome::FilterViewBar
                         views=trame_relay.data.views
                         on_data=on_view_data
                     />
                 })}
-            </FormulaBar>
+            </ContentBar>
             <StatusBar slot>
                 {if boot_is_prose {
                     // The five figures of the Prose document

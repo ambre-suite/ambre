@@ -84,11 +84,11 @@ body {
 }
 
 /* The shell fills the viewport; rows = header, command bar, formula bar,
-   body, tab strip, status. Each row is placed by name, so an absent one leaves
+   content bar, body, tab strip, status. Each row is placed by name, so an absent one leaves
    its track empty: an `auto` track then collapses to 0. */
 .ambre-shell {
     display: grid;
-    grid-template-rows: var(--header-h) auto auto 1fr auto auto;
+    grid-template-rows: var(--header-h) auto auto auto 1fr auto auto;
     grid-template-columns: 100%;
     width: 100%;
     height: 100%;
@@ -2705,9 +2705,10 @@ button.ambre-code-name:focus-visible {
 .ambre-shell > .ambre-header { grid-row: 1; }
 .ambre-shell > .ambre-commandbar { grid-row: 2; }
 .ambre-shell > .ambre-formulabar { grid-row: 3; }
-.ambre-shell > .ambre-body { grid-row: 4; }
-.ambre-shell > .ambre-tabstrip { grid-row: 5; }
-.ambre-shell > .ambre-statusbar { grid-row: 6; }
+.ambre-shell > .ambre-contentbar { grid-row: 4; }
+.ambre-shell > .ambre-body { grid-row: 5; }
+.ambre-shell > .ambre-tabstrip { grid-row: 6; }
+.ambre-shell > .ambre-statusbar { grid-row: 7; }
 
 /* A phone shows the formula bar while a cell is edited, and its row of the
    shell collapses otherwise (TRAME-UI-208). The narrow layout is the base,
@@ -4965,7 +4966,7 @@ button.ambre-code-name:focus-visible {
     }
 
     .ambre-shell > .ambre-body:has(> .ambre-ctx-panel) > * {
-        grid-row: 4;
+        grid-row: 5;
         grid-column: work;
     }
 
@@ -11215,8 +11216,9 @@ button.ambre-code-name:focus-visible {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: 28px;
-    padding: 0 var(--space-2) 0 var(--space-3);
+    flex-wrap: wrap;
+    min-height: 28px;
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
     background: var(--accent-soft);
     color: var(--accent);
     border-bottom: 1px solid var(--accent);
@@ -11281,8 +11283,17 @@ button.ambre-code-name:focus-visible {
     height: 22px;
     border: 1px solid var(--accent);
     border-radius: var(--radius-sm);
+    background: var(--surface);
     color: var(--accent);
     font-weight: 600;
+}
+
+@media (pointer: coarse) {
+    .ambre-trame-view-save,
+    .ambre-trame-view-leave {
+        height: 44px;
+        padding: 0 var(--space-7);
+    }
 }
 
 .ambre-trame-view-save + .ambre-trame-view-leave {
