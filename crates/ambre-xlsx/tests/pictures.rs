@@ -1,6 +1,7 @@
 //! The pictures of files other writers saved.
 
 #![expect(
+    clippy::expect_used,
     clippy::panic,
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
