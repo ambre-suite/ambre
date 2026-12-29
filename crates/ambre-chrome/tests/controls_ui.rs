@@ -816,6 +816,91 @@ async fn an_unlisted_family_shows_its_name_and_the_face_that_draws_it() {
     assert_eq!(value.text_content().unwrap().trim(), "Comic Sans MS");
 }
 
+/// A select of `count` choices in a box of `style`, opened by a click. Answers
+/// its root, the box of its button and the one of its list.
+async fn opened_in(style: &str, count: usize) -> (web_sys::Element, [web_sys::DomRect; 2]) {
+    with_styles();
+    let style = style.to_owned();
+    let root = mount_in_container(move || {
+        let choices = (0..count).map(|n| ChoiceView::text(format!("Choice {n}")));
+        let choices = Vec::from_iter(choices);
+        view! {
+            <div class="t-room" style=style>
+                <div style="height: 600px"></div>
+                <Select
+                    label="Paper"
+                    choices=choices
+                    selected=RwSignal::new(None)
+                    on_pick=Callback::new(|_| ())
+                />
+                <div style="height: 600px"></div>
+            </div>
+        }
+    });
+    leptos::task::tick().await;
+    let trigger: web_sys::HtmlElement = q(&root, ".ambre-select-trigger").dyn_into().unwrap();
+    trigger.scroll_into_view_with_bool(false);
+    trigger.click();
+    leptos::task::tick().await;
+    let boxes = [&trigger, &q(&root, "[role=listbox]").dyn_into().unwrap()]
+        .map(|el: &web_sys::HtmlElement| el.get_bounding_client_rect());
+    (root, boxes)
+}
+
+/// The height of the window of the tests.
+fn window_height() -> f64 {
+    let height = web_sys::window().unwrap().inner_height().unwrap();
+    height.as_f64().unwrap()
+}
+
+/// `CHROME-740`: at the bottom of a panel that scrolled, a list opens upward,
+/// whole. A box a transform centres moves it no further.
+#[wasm_bindgen_test]
+async fn a_list_at_the_bottom_of_the_window_opens_upward() {
+    for more in ["left: 0", "left: 50%; transform: translateX(-50%)"] {
+        let panel =
+            format!("position: fixed; top: 0; bottom: 0; width: 240px; overflow: auto; {more}");
+        let (root, [trigger, list]) = opened_in(&panel, 4).await;
+        assert!(
+            window_height() - trigger.bottom() < 40.0,
+            "the button is low"
+        );
+        assert!((trigger.top() - 4.0 - list.bottom()).abs() < 1.0, "{more}");
+        assert!(list.top() >= 0.0 && list.height() > 80.0, "{more}");
+        let middle = |of: &web_sys::DomRect| of.left() + of.width() / 2.0;
+        assert!((middle(&trigger) - middle(&list)).abs() < 1.0, "{more}");
+        root.remove();
+    }
+}
+
+/// `CHROME-740`: with the keyboard of a phone open, a list keeps to what the
+/// keyboard leaves, and the choices it cannot show scroll. The page plays the
+/// visual viewport of the phone, which no test browser has.
+#[wasm_bindgen_test]
+async fn a_list_keeps_to_what_the_keyboard_leaves_and_scrolls() {
+    let viewport = web_sys::window().unwrap().visual_viewport().unwrap();
+    let left = 200.0;
+    let height = js_sys::Object::new();
+    js_sys::Reflect::set(&height, &"value".into(), &left.into()).unwrap();
+    js_sys::Reflect::set(&height, &"configurable".into(), &true.into()).unwrap();
+    js_sys::Object::define_property(&viewport, &"height".into(), &height);
+    let page = "position: fixed; top: 0; left: 0; width: 240px; height: 120px; overflow: auto";
+    let (root, [trigger, list]) = opened_in(page, 30).await;
+    let held: web_sys::HtmlElement = q(&root, "[role=listbox]").dyn_into().unwrap();
+    js_sys::Reflect::delete_property(&viewport, &"height".into()).unwrap();
+    assert!(trigger.bottom() <= 120.0, "the button is over the keyboard");
+    assert!(
+        list.top() >= 0.0 && list.bottom() <= left,
+        "{}",
+        list.bottom()
+    );
+    assert!(
+        held.scroll_height() > held.client_height(),
+        "the rest scrolls"
+    );
+    root.remove();
+}
+
 #[wasm_bindgen_test]
 async fn the_font_list_is_the_shared_select_and_shows_each_family_in_its_own_face() {
     with_styles();

@@ -6028,7 +6028,6 @@ button.ambre-code-name:focus-visible {
     z-index: 900;
     min-width: 160px;
     max-height: 280px;
-    margin-top: var(--space-2);
     padding: var(--space-3);
     overflow: auto;
     border: 1px solid var(--border);
