@@ -100,7 +100,7 @@ pub fn ToileChoosers(
                 </p>
                 <div class="ambre-dialog-actions">
                     <button on:click=move |_| embed_web_open.set(Openness::Closed)>{ambre_commands::tr!("Cancel")}</button>
-                    <button on:click=move |_| place_web()>{ambre_commands::tr!("Embed")}</button>
+                    <button class="ambre-btn-primary" on:click=move |_| place_web()>{ambre_commands::tr!("Embed")}</button>
                 </div>
             </div>
         </Dialog>
@@ -206,7 +206,7 @@ pub fn ToileChoosers(
                 </ul>
                 <div class="ambre-dialog-actions">
                     <button on:click=move |_| link_open.set(Openness::Closed)>{ambre_commands::tr!("Cancel")}</button>
-                    <button on:click=move |_| link_web()>{ambre_commands::tr!(ctxt = "verb", "Link")}</button>
+                    <button class="ambre-btn-primary" on:click=move |_| link_web()>{ambre_commands::tr!(ctxt = "verb", "Link")}</button>
                 </div>
             </div>
         </Dialog>

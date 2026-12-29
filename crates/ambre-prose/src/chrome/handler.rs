@@ -188,7 +188,7 @@ impl CommandHandler for ProseHandler {
         if crate::ui::commands::STYLE_COMMANDS.contains(&id) {
             self.style_ask.set(Some(id));
             self.show_review(ReviewMsg::Close);
-            ambre_chrome::show_panel();
+            ambre_chrome::show_section(panel::PARAGRAPH_STYLE);
             return Vec::new();
         }
         // The entry of a block menu goes to its control in the panel
