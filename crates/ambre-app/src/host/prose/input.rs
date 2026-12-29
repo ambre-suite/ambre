@@ -193,10 +193,17 @@ impl ProseView {
     /// to the host.
     fn translate(&self, ev: &InputEvent) -> Option<ProseInput> {
         Some(match ev {
-            InputEvent::Key { key, mods } if !mods.contains(ModifierKeys::ALT) => ProseInput::Key {
-                key: ProseKey::from_key(*key, *mods)?,
-                mods: *mods,
-            },
+            // Alt with a key is the browser's, but for the Option key of a Mac
+            // that erases a word (`PROSE-UI-740`).
+            InputEvent::Key { key, mods }
+                if !mods.contains(ModifierKeys::ALT)
+                    || matches!(key, Key::Backspace | Key::Delete) =>
+            {
+                ProseInput::Key {
+                    key: ProseKey::from_key(*key, *mods)?,
+                    mods: *mods,
+                }
+            }
             InputEvent::Text { text } => ProseInput::Text(text.clone()),
             InputEvent::CompositionUpdate { text } => ProseInput::Compose(text.clone()),
             InputEvent::CompositionEnd { text } => ProseInput::ComposeEnd(text.clone()),

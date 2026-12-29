@@ -20,8 +20,6 @@ pub const CHART_KIND: StaticKey<Properties> = StaticKey::new("trame.chart.kind")
 pub const CHART_STACKING: StaticKey<Properties> = StaticKey::new("trame.chart.stacking");
 /// The cells a chart reads.
 pub const CHART_RANGE: StaticKey<Properties> = StaticKey::new("trame.chart.range");
-/// Whether the series are the rows or the columns.
-pub const CHART_LINES: StaticKey<Properties> = StaticKey::new("trame.chart.lines");
 /// The series of a chart: their colours, their order and which ones show.
 pub const CHART_SERIES: StaticKey<Properties> = StaticKey::new("trame.chart.series");
 /// How a line crosses an empty cell.

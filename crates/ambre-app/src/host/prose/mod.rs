@@ -22,7 +22,7 @@
 
 use ambre_bus::PasteSource;
 use ambre_canvas::{BusyLevel, InputEvent};
-use ambre_chrome::commands::{ClipboardWrite, ModifierKeys};
+use ambre_chrome::commands::{ClipboardWrite, Key, ModifierKeys};
 use ambre_core::{Instant, PageLoad};
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;

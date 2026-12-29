@@ -695,6 +695,57 @@ fn an_edit_moves_no_span() {
     assert_eq!(ed.caret().map(Pos::<Byte>::get), Some(2));
 }
 
+/// `CANVAS-118`: a word goes as far as the caret moves by word. A line break
+/// stops it, and goes when the caret touches it. A selection goes whole.
+#[test]
+fn a_word_erased_ends_where_a_move_by_word_does() {
+    use ambre_core::StepDirection::{Backward, Forward};
+    let erased = |text: &str, at: usize, direction| {
+        let mut fcx = FontContext::default();
+        let mut ed = TextEditor::new(text, style());
+        let caret = Pos::<Byte>::from_usize(at);
+        ed.push(EditIntent::Replace {
+            start: caret,
+            end: caret,
+            text: String::new(),
+        });
+        ed.push(EditIntent::EraseWord(direction));
+        ed.flush(&mut fcx, Px::<View>::new(1000.0), Scale::<Doc, View>::ONE);
+        (ed.text(), ed.caret().map(Pos::to_usize))
+    };
+    for (text, at, direction, left, caret) in [
+        ("one two", 7, Backward, "one ", 4),
+        ("one two ", 8, Backward, "one ", 4),
+        ("one two", 6, Backward, "one o", 4),
+        ("one two", 0, Forward, " two", 0),
+        ("one two", 3, Forward, "one", 3),
+        ("one two", 4, Forward, "one ", 4),
+        ("one\ntwo", 4, Backward, "onetwo", 3),
+        ("one\ntwo", 3, Forward, "onetwo", 3),
+        ("one\n two", 5, Backward, "one\ntwo", 4),
+        ("one\ntwo", 1, Forward, "o\ntwo", 1),
+        ("one", 0, Backward, "one", 0),
+        ("one", 3, Forward, "one", 3),
+        // A word written from right to left, its first letter on the right.
+        (
+            "\u{5d0}\u{5d1} \u{5d2}\u{5d3}",
+            9,
+            Backward,
+            "\u{5d0}\u{5d1} ",
+            5,
+        ),
+    ] {
+        let found = erased(text, at, direction);
+        assert_eq!(found, (left.to_owned(), Some(caret)), "{text:?} at {at}");
+    }
+    let mut fcx = FontContext::default();
+    let mut ed = TextEditor::new("one two three", style());
+    ed.push(EditIntent::SelectAll);
+    ed.push(EditIntent::EraseWord(Backward));
+    ed.flush(&mut fcx, Px::<View>::new(1000.0), Scale::<Doc, View>::ONE);
+    assert_eq!(ed.text(), "");
+}
+
 /// A formula holds no space. A host that asks for it gets a word broken at the
 /// wrap width, with colours pinned or not. Another host keeps the word whole.
 #[test]

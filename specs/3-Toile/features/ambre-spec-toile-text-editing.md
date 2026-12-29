@@ -112,6 +112,7 @@ editor and not restated here.
 | `TOILE-UI-509` | `POST` | A copy inside a text under edit MUST carry the looks of its letters, for a board and as HTML. A paste of it into a text MUST land them with the letters, except a plain paste. | this spec section 4; `UI-THREAD-006` | `ambre_toile::ui::view::driver::view_tests::text::a_copy_inside_a_text_pastes_with_its_looks`; `::a_word_pasted_into_a_paragraph_keeps_that_paragraph`; `ambre_app::host::pipe::tests::a_formatted_copy_writes_its_halves_on_the_event` -- a real `copy` event, and the paste of what it wrote | none | verified |
 | `TOILE-UI-510` | `POST` | HTML pasted into a text under edit MUST land its letters at once, then the looks a body holds once they are read. | this spec section 4; `ARCH-130` | `ambre_toile::ui::view::driver::view_tests::text::the_looks_of_a_page_land_on_the_letters_already_pasted`; `::a_spelled_out_bullet_leaves_when_its_item_is_read`; `ambre_convert::engine::prose::body_read::tests::a_formatted_page_reads_into_runs_and_items` -- through the markup engine that reads a Prose paste | none | verified |
 | `TOILE-UI-507` | `POST` | In a text under edit, a typed `- `, `* ` or `1. ` at the start of a plain paragraph MUST start a list. `Tab` MUST move the level of an item. `Enter` on an empty item, and `Backspace` at the start of one, MUST take it one level out. | this spec section 4; `PROSE-FEAT-454` | `ambre_toile::ui::view::driver::view_tests::text::a_list_is_typed_from_the_keyboard`; `::text::tab_outside_a_list_is_not_taken` -- through the view; `ambre_toile::ui::edit_body::tests::a_typed_marker_starts_a_list`; `::a_marker_elsewhere_stays_text`; `::a_new_line_of_an_item_is_an_item`; `::an_item_is_left_one_level_at_a_time` -- each marker and each key | none | verified |
+| `TOILE-UI-595` | `POST` | In a text under edit, `Ctrl` or Option MUST make Backspace, Delete, Left and Right go by word. | this spec section 4; `PROSE-UI-740`; `CANVAS-118` | `ambre_toile::ui::view::driver::view_tests::text::ctrl_with_backspace_or_delete_erases_a_word_of_the_text`; `ambre_app::shell::toile_entries::ctrl_or_option_takes_a_word_in_the_text_of_a_shape` -- wasm tier | none | verified |
 | `TOILE-362` | `POST` | A row of a pasted table MUST land as one line, a tab between its cells, when its cells hold one block each. | this spec section 4; `TOILE-UI-510` | `ambre_convert::engine::prose::body_read::tests::a_row_of_a_sheet_reads_as_one_line` -- an empty cell, a merged one and a cell of two lines; `ambre_convert::engine::prose::body_read::tests::a_table_that_lays_a_page_out_keeps_its_paragraphs` -- a table of one column, and a row that holds a list | none | verified |
 | `TOILE-UI-511` | `FAIL` | Looks read after the user changed the pasted letters MUST change nothing. | this spec section 4; `TOILE-UI-510` | `ambre_toile::ui::view::driver::view_tests::text::looks_that_come_too_late_change_nothing` | none | verified |
 | `TOILE-UI-508` | `FRAME` | A change of a look MUST NOT change a letter of the text, nor any other element. | this spec section 3 | `ambre_toile::logic::state::bodies::tests::a_change_of_a_look_touches_no_letter_and_no_other_text` -- one note of two is formatted, and the other reads back whole | none | verified |
@@ -123,7 +124,7 @@ editor and not restated here.
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 68 `verified`, 1 `unimplemented`. View tests drive every entry and every
+* **Verification.** 69 `verified`, 1 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
   the body under edit replaces the committed one in place. A text with looks is drawn under edit
   where the board draws it (`TOILE-UI-501`).
@@ -257,6 +258,7 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | the space bar, in the same situation | pans instead: space is excluded from entry (`TOILE-UI-204`, `features/ambre-spec-toile-viewport.md`) |
 | `Ctrl+B`, `Ctrl+I`, `Ctrl+U` with an editor open | switch the look of the letters selected, or of the next one typed (`TOILE-UI-065`) |
 | `Ctrl+Shift+X` with an editor open | switches the strikethrough (`TOILE-UI-065`) |
+| `Ctrl` or Option with Left, Right, Backspace or Delete, with an editor open | moves or deletes by word (`TOILE-UI-595`) |
 | a control of the text section or of the bar, with an editor open | sets the look of the letters or the paragraphs selected (`TOILE-UI-514`) |
 | the same control, with elements selected and no editor | sets the look of each whole text, as one undo item (`TOILE-UI-502`) |
 | `- `, `* ` or `1. ` typed at the start of a plain paragraph | makes it an item of a list (`TOILE-UI-507`) |

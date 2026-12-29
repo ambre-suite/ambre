@@ -7564,6 +7564,7 @@ ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter
 ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | next_case(text) | param | &str	free-text	the selected text, compared with itself in each case
 ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | without_tonos() | ret | Option<char>	free-text	a character of the document text, or none for an accent alone
 ambre-prose | src/logic/document/letter_case.rs | crate::logic::document::letter_case | without_tonos(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/layout/run_navigation.rs | crate::logic::layout::run_navigation | word_stop(text) | param | &str	free-text	the text of the author, which the word segmentation reads and nothing keeps
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Letter.c | field | char	free-text	a character of the document text
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Letter.run | field | usize	local	the index of a run of marks in the delta of one paragraph, compared for equality alone
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Paragraph.chosen | field | Range<usize>	local	indexes into the letters of the same value

@@ -91,7 +91,7 @@ fn a_command_that_takes_off_asks_for_what_it_takes() {
     assert_eq!(why(held, c::UNFREEZE), None);
 }
 
-/// `TRAME-UI-353`: a command of a chart waits for one, and the step to the
+/// `TRAME-UI-353`, `TRAME-UI-374`: a command of a chart waits for one, and the step to the
 /// next chart for another.
 #[test]
 fn a_chart_command_asks_for_a_chart() {
@@ -103,15 +103,28 @@ fn a_chart_command_asks_for_a_chart() {
         .why_off(id)
     };
     let orders = [c::CHART_FRONT, c::CHART_BACK];
-    for id in [c::DUPLICATE_CHART, c::DELETE_CHART]
-        .into_iter()
-        .chain(orders)
+    for id in [
+        c::DUPLICATE_CHART,
+        c::DELETE_CHART,
+        c::COPY_CHART_PICTURE,
+        c::SAVE_CHART_PICTURE,
+        c::SWITCH_CHART,
+    ]
+    .into_iter()
+    .chain(orders)
     {
         assert_eq!(on(Charts::None, id), Some(NO_CHART));
         assert_eq!(on(Charts::Loose, id), Some(NO_SELECTED_CHART));
         assert_eq!(on(Charts::Selected, id), None);
     }
     assert_eq!(on(Charts::Lone, c::DELETE_CHART), None);
+    let cut = Place {
+        charts: Charts::Lone,
+        chart_cells: ChartCells::Gone,
+        ..Place::default()
+    };
+    assert_eq!(cut.why_off(c::SWITCH_CHART), Some(NO_CHART_CELLS));
+    assert_eq!(cut.why_off(c::COPY_CHART_PICTURE), None);
     for id in orders.into_iter().chain([c::NEXT_CHART]) {
         assert_eq!(on(Charts::Lone, id), Some(NO_OTHER_CHART));
     }

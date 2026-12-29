@@ -1358,6 +1358,7 @@ async fn the_range_bar_shows_the_declared_entries_over_a_range() {
             ambre_core::Px::<ambre_core::View>::new(400.0),
             ambre_core::Px::<ambre_core::View>::new(80.0),
         ),
+        over: panel::BarOver::Range,
     }));
     leptos::task::tick().await;
     assert!(
@@ -3372,6 +3373,7 @@ async fn a_sheet_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
             ambre_core::Px::<ambre_core::View>::new(100.0),
             ambre_core::Px::<ambre_core::View>::new(80.0),
         ),
+        over: panel::BarOver::Range,
     }));
     let bar = mount_in_container(move || {
         view! {

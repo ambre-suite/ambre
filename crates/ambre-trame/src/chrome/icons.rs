@@ -68,6 +68,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         // The sum glyph of the mockup's creation bar.
         "function-variant" => icondata::LuSigma,
         "chart-column" => icondata::LuChartColumn,
+        "image" => icondata::LuImage,
+        "image-down" => icondata::LuImageDown,
         "bring-to-front" => icondata::LuBringToFront,
         "send-to-back" => icondata::LuSendToBack,
         // The link of a cell: follow it, or take it off (`TRAME-UI-228`).

@@ -6,7 +6,7 @@ use crate::message::TextEdit;
 use crate::ui::style::StyleModel;
 use crate::ui::walk::TEXT_PAD;
 use ambre_canvas::TextLength as _;
-use ambre_core::Flag as _;
+use ambre_core::{Flag as _, StepDirection};
 
 impl ToileView {
     // -- Inline text editor (`toile-text-editing`) -----------------------------
@@ -469,9 +469,12 @@ impl ToileView {
     fn edit_key(&mut self, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
         let cmd = mods.contains(ModifierKeys::PRIMARY);
         let shift = mods.contains(ModifierKeys::SHIFT);
-        // Ctrl/Alt+Arrow jumps by word; Ctrl+A selects all inside the editor.
+        let word = cmd || mods.contains(ModifierKeys::ALT);
+        // Ctrl+A selects all inside the editor.
         if cmd {
             match key {
+                // By word, below (`TOILE-UI-595`).
+                Key::ArrowLeft | Key::ArrowRight | Key::Backspace | Key::Delete => {}
                 Key::Char(KeyChar::A) => {
                     self.push_intent(EditIntent::SelectAll);
                     return Consumed::Yes;
@@ -489,19 +492,23 @@ impl ToileView {
                 _ => return Consumed::No,
             }
         }
-        let word = ambre_canvas::Stride::word_if(mods.contains(ModifierKeys::ALT)); // Alt+Arrow = word motion (Ctrl is reserved for chords).
+        let stride = ambre_canvas::Stride::word_if(word);
         match key {
             Key::Escape => self.request_close_editor(),
             Key::Enter => self.push_intent(EditIntent::Newline),
+            Key::Backspace if word => {
+                self.push_intent(EditIntent::EraseWord(StepDirection::Backward))
+            }
+            Key::Delete if word => self.push_intent(EditIntent::EraseWord(StepDirection::Forward)),
             Key::Backspace => self.push_intent(EditIntent::Backspace),
             Key::Delete => self.push_intent(EditIntent::Delete),
             Key::ArrowLeft => self.push_intent(EditIntent::Left {
                 select: ambre_canvas::Extend::select_if(shift),
-                word,
+                word: stride,
             }),
             Key::ArrowRight => self.push_intent(EditIntent::Right {
                 select: ambre_canvas::Extend::select_if(shift),
-                word,
+                word: stride,
             }),
             Key::ArrowUp => self.push_intent(EditIntent::Up {
                 select: ambre_canvas::Extend::select_if(shift),
@@ -519,9 +526,9 @@ impl ToileView {
             // is the key of the page, which moves the focus on.
             Key::Tab if self.editor.as_ref().is_some_and(InlineEditor::in_list) => {
                 self.format_edit(TextEdit::Level(if shift {
-                    ambre_core::StepDirection::Backward
+                    StepDirection::Backward
                 } else {
-                    ambre_core::StepDirection::Forward
+                    StepDirection::Forward
                 }));
             }
             // A character key: do NOT consume, so the textarea emits `input` and

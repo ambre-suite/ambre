@@ -195,7 +195,7 @@ fn the_menu_of_a_chart_acts_on_it() {
         crate::ui::grid::MenuLink::None,
         crate::message::Merge::Single,
     );
-    let ids: Vec<_> = cmd::CHART_MENU
+    let ids: Vec<_> = crate::ui::chart_commands::CHART_MENU
         .iter()
         .map(|&id| cmd::MenuRow::Command(id))
         .collect();
@@ -211,6 +211,145 @@ fn the_menu_of_a_chart_acts_on_it() {
     assert_eq!(order(&wired), [first.clone(), copy]);
     wired.run(cmd::DELETE_CHART);
     assert_eq!(order(&wired), [first]);
+}
+
+/// `CHART-048`, `UI-THREAD-095`: Copy as a picture asks the host at once, and
+/// takes the place of the cells cut before. Save as a picture asks nothing of
+/// the clipboard.
+#[test]
+fn copy_as_a_picture_opens_the_clipboard_at_once() {
+    use crate::message::{PictureTarget, TrameExport};
+    use ambre_bus::PictureStep;
+    use ambre_bus::interop::InteropRequest;
+    let mut wired = Wired::charted();
+    let chart = wired.selected().expect("selected").id;
+    assert!(wired.rig.key(Key::Escape));
+    let cut = wired.rig.view.clipboard_write(ClipboardWrite::Cut);
+    assert_eq!(cut, ambre_bus::CopyOutcome::Deferred);
+    assert!(wired.rig.view.cut_pending.is_some());
+    let late = wired.rig.sent();
+    wired.rig.view.select_floating(Some(chart.clone()));
+
+    wired.rig.view.run_view_command(cmd::COPY_CHART_PICTURE);
+    let steps = wired.rig.view.take_picture_steps();
+    let [PictureStep::Asked(ticket)] = steps.as_slice() else {
+        panic!("one step: {steps:?}");
+    };
+    let sent = wired.rig.sent();
+    let asked = sent.iter().find_map(|command| match command {
+        TrameCommand::Interop(InteropRequest::Export(TrameExport::Picture(picture))) => {
+            Some((picture.chart.clone(), picture.to))
+        }
+        _ => None,
+    });
+    assert_eq!(asked, Some((chart, PictureTarget::Clipboard(*ticket))));
+    assert!(wired.rig.view.cut_pending.is_none(), "the cut is let go");
+    assert_eq!(wired.rig.view.state.clipboard_anchor, None);
+
+    // The answer to the cut comes late, and would cover the picture.
+    for command in late {
+        wired.send(command);
+    }
+    assert!(wired.rig.view.poll_clipboard().is_none());
+
+    let png = ambre_core::Payload::<ambre_client_core::FileBytes>::new(vec![1, 2, 3]);
+    wired.rig.answer(TrameEvent::Picture(*ticket, Some(png)));
+    wired.rig.frame();
+    let steps = wired.rig.view.take_picture_steps();
+    assert!(
+        matches!(steps.as_slice(), [PictureStep::Answered(at, Some(_))] if at == ticket),
+        "{steps:?}"
+    );
+
+    wired.run(cmd::SAVE_CHART_PICTURE);
+    assert!(wired.rig.view.take_picture_steps().is_empty());
+}
+
+/// `TRAME-UI-375`: the menu keys open the menu of the selected chart beside
+/// it, and leave it selected.
+#[test]
+fn the_menu_keys_open_the_menu_of_the_chart() {
+    let mut wired = Wired::charted();
+    let chart = wired.selected().expect("selected").id;
+    let (right, top) = wired.on(Grip::HANDLES[2]);
+    let _ = wired.rig.menu_opened_at();
+    for (key, mods) in [
+        (Key::ContextMenu, ModifierKeys::NONE),
+        (
+            Key::F(ambre_commands::FunctionKey::F10),
+            ModifierKeys::SHIFT,
+        ),
+    ] {
+        assert!(wired.rig.chord(key, mods));
+        let at = wired.rig.menu_opened_at().expect("a menu");
+        let size = &wired.rig.view.state;
+        assert!(
+            at.0 >= right.min(size.canvas_width.get()),
+            "{at:?}, {right}"
+        );
+        assert!(
+            (at.1 - top.max(size.header_h().get())).abs() < 0.01,
+            "{at:?}, {top}"
+        );
+        assert_eq!(wired.rig.view.menu_scope, crate::ui::grid::CtxScope::Chart);
+        assert_eq!(wired.selected().map(|view| view.id), Some(chart.clone()));
+    }
+}
+
+/// `TRAME-UI-376`: the bar of a chart stands above it, and below it where the
+/// grid leaves no room above. A drag hides it.
+#[test]
+fn the_bar_of_a_chart_follows_it() {
+    use crate::ui::panel::BarOver;
+    let mut wired = Wired::charted();
+    let whole = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(1.0);
+    assert!(wired.rig.view.set_zoom(whole));
+    let edge = |wired: &Wired, grip: usize| {
+        let (x, y) = wired.on(Grip::HANDLES[grip]);
+        let bar = wired.rig.view.range_bar_anchor().expect("a bar");
+        assert!((f64::from(bar.at.x.get()) - x).abs() < 0.01, "{bar:?}, {x}");
+        assert!((f64::from(bar.at.y.get()) - y).abs() < 0.01, "{bar:?}, {y}");
+        bar.over
+    };
+    wired.drag(Grip::BODY, (0.0, 200.0), ModifierKeys::NONE);
+    wired.pump();
+    assert_eq!(edge(&wired, 1), BarOver::ChartTop);
+    wired.drag(Grip::BODY, (0.0, -2000.0), ModifierKeys::NONE);
+    wired.pump();
+    assert_eq!(edge(&wired, 5), BarOver::ChartFoot);
+
+    let (x, y) = wired.on(Grip::BODY);
+    let down = InputEvent::PointerDown {
+        at: pointer(x, y),
+        button: PointerButton::Primary,
+        mods: ModifierKeys::NONE,
+    };
+    let to = pointer(x + 30.0, y);
+    for ev in [down, InputEvent::PointerMove { at: to }] {
+        assert!(wired.rig.view.handle_input(&ev).is_yes());
+    }
+    assert_eq!(wired.rig.view.range_bar_anchor(), None, "a drag");
+}
+
+/// `TRAME-UI-374`: the menu switches the rows and the columns of the chart, and
+/// a second time switches them back.
+#[test]
+fn the_menu_switches_rows_and_columns_and_back() {
+    let mut wired = Wired::charted();
+    let source = |wired: &Wired| {
+        let crate::message::FloatingBody::Chart(chart) = wired.selected().expect("a chart").body
+        else {
+            panic!("a chart");
+        };
+        chart.source.expect("its cells").source
+    };
+    let before = source(&wired);
+    wired.run(cmd::SWITCH_CHART);
+    let after = source(&wired);
+    assert_ne!(after.series_in, before.series_in);
+    assert_eq!(after.range, before.range);
+    wired.run(cmd::SWITCH_CHART);
+    assert_eq!(source(&wired), before);
 }
 
 /// `TRAME-UI-323`: a drag moves the chart as one step of the history, and a
