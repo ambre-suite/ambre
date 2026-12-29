@@ -1155,6 +1155,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A reader filters for their eyes alone | MVP | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
 | `[x]` A user types a number format | MVP | the list of formats offers nine families, and a pattern comes by an import alone. A field takes the pattern and shows its result. Done when a row binding each reads `verified` |
 | `[x]` A sheet colours its cells by their values | MVP | the engine stores scales of two and three colours, bars in the cells and the highest or lowest values, and an import alone brings one. The panel of the conditional formats creates and edits each. Done when a row binding each reads `verified` |
+| `[x]` A formula shows and picks the cells it reads | MVP | a user types each address of a formula by hand, and nothing shows which cells it reads. While a formula is edited, in the cell or in the formula bar, each reference takes a colour, and its cells take the same colour on the grid. Where a reference may stand, a press or a drag on the grid, or an arrow key, writes it, on another sheet too. A drag on a coloured frame moves or resizes the reference, and `F4` turns its anchors. Done when a row binding each reads `verified` |
 
 ### Toile
 

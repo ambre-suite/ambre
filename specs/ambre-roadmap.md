@@ -172,7 +172,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | `[ ]` Special paste | MVP | a paste brings the values, the formulas and the formats together. A user pastes the values alone, the formulas alone or the formats alone, or turns the rows into columns. Done when a row binding each reads `verified` |
 | `[ ]` Duplicate rows are removed | MVP | nothing finds two rows that hold the same values. A user picks the columns to compare, the sheet keeps the first row of each group and says how many it removed, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A text splits into columns | MVP | a column of names or of pasted lines stays in one cell each. A user splits it on a separator, sees the result first, and no filled cell is overwritten without a word. Done when a row binding each reads `verified` |
-| `[x]` A formula shows and picks the cells it reads | MVP | a user types each address of a formula by hand, and nothing shows which cells it reads. While a formula is edited, in the cell or in the formula bar, each reference takes a colour, and its cells take the same colour on the grid. Where a reference may stand, a press or a drag on the grid, or an arrow key, writes it, on another sheet too. A drag on a coloured frame moves or resizes the reference, and `F4` turns its anchors. Done when a row binding each reads `verified` |
 
 ### Toile
 
