@@ -437,6 +437,7 @@ row reads `V1`.
 | `[ ]` The rows behind a figure of a pivot table | V1 | a figure tells nothing of the rows it adds up. A press on it lists them, on every device from its own cells. Done when a row binding it reads `verified` |
 | `[ ]` The second set of charts | V1 | the first release draws the common kinds. A user also draws bubbles, a radar, a histogram and a waterfall, sets a logarithmic scale, a trendline, error bars, drop lines and a data table, applies and saves a style, gives a chart a sheet of its own, and pastes one into Prose. Done when a row binding each reads `verified` |
 | `[ ]` Charts in three dimensions | V1 | an imported 3D chart is drawn flat. A user makes and reads columns, bars, lines, areas and pies in three dimensions, with cylinders, cones and pyramids, and a surface. The rotation, the perspective and the depth are set in the panel and stand in the PDF. No chart is offered in 3D by default. Done when a row binding each reads `verified` |
+| `[ ]` A large sheet opens fast | V1 | a sheet of 100 000 cells takes about 1.7 s to open in a desktop browser, and the reseed of the engine takes nearly all of it. No budget holds that leg. Done when leg 4b of `ambre-spec-budgets.md` section 4 has a target, a bench reads it, and an open of that sheet holds it. Ruled by the owner on 2026-12-29 |
 
 ### Toile
 
