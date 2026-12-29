@@ -33,7 +33,7 @@
 | `murmure-layout` | Murmure shows the channels, the conversation and a thread side by side on a desktop, and one of them at a time on a phone. | partial | 82 |  |
 | `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 30 |  |
 | `murmure-mentions` | A member names another in a message with `@`. | partial | 25 |  |
-| `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 57 |  |
+| `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 58 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 21 |  |
 | `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 29 |  |
 | `murmure-spaces` | A team gathers in a space. | partial | 74 |  |
@@ -45,4 +45,4 @@
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 
-**29 features: 11 implemented, 13 partial, 5 design-only. 950 contract rows, 0 loose.**
+**29 features: 11 implemented, 13 partial, 5 design-only. 951 contract rows, 0 loose.**
