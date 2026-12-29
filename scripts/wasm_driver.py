@@ -12,7 +12,8 @@ This wrapper runs one command in an environment the decision below sets:
 
 * `GECKODRIVER` is removed: the wasm tier is Chrome-bound.
 * `CHROMEDRIVER` keeps its value, or names `chromedriver` on the `PATH`.
-* The wrapper writes a capabilities file under `target/`, and points
+* The wrapper writes a capabilities file under `target/`, named after what it
+  holds, so two runs at once in two windows keep one each. It points
   `WASM_BINDGEN_TEST_WEBDRIVER_JSON` at it. Its Chrome arguments, `CHROME_ARGS`,
   give headless Chrome a WebGPU adapter in software where the machine has no
   GPU: a CI runner, a cloud session. A test that draws a frame needs one, and
@@ -34,9 +35,11 @@ does.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
@@ -65,6 +68,20 @@ class Plan:
     capabilities: str | None
 
 
+def file_for(base: Path, capabilities: str) -> Path:
+    """The file beside `base` that holds `capabilities`, and no other run's."""
+    mark = hashlib.sha256(capabilities.encode()).hexdigest()[:12]
+    return base.with_name(f"{base.stem}-{mark}{base.suffix}")
+
+
+def write_whole(path: Path, text: str) -> None:
+    """Write `path` in one step: a run that starts beside reads no half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False, encoding="utf-8") as held:
+        held.write(text)
+    os.replace(held.name, path)
+
+
 def plan(environ: dict[str, str], capabilities_path: Path) -> Plan:
     """Decide the driver environment from `environ`. Pure: it writes nothing."""
     env = {key: value for key, value in environ.items() if key != "GECKODRIVER"}
@@ -83,8 +100,9 @@ def plan(environ: dict[str, str], capabilities_path: Path) -> Plan:
     chrome = environ.get("BELT_CHROME")
     if chrome:
         options["binary"] = chrome
-    env[JSON_VAR] = str(capabilities_path)
-    return Plan(env, json.dumps({"goog:chromeOptions": options}))
+    capabilities = json.dumps({"goog:chromeOptions": options})
+    env[JSON_VAR] = str(file_for(capabilities_path, capabilities))
+    return Plan(env, capabilities)
 
 
 def main(argv: list[str]) -> int:
@@ -93,8 +111,7 @@ def main(argv: list[str]) -> int:
         return 2
     decided = plan(dict(os.environ), CAPABILITIES)
     if decided.capabilities is not None:
-        CAPABILITIES.parent.mkdir(parents=True, exist_ok=True)
-        CAPABILITIES.write_text(decided.capabilities + "\n", encoding="utf-8")
+        write_whole(Path(decided.env[JSON_VAR]), decided.capabilities + "\n")
     os.execvpe(argv[0], argv, decided.env)
 
 
