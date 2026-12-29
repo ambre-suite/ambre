@@ -16,8 +16,6 @@
 pub mod block_jumps;
 /// The dropdown of a list cell: closed, asked, or shown with its values.
 pub mod cell_list;
-/// The ends and the step of an axis of a chart, as the user types them.
-pub mod chart_axis_form_state;
 /// The commands of a chart, by the place that shows them.
 pub mod chart_commands;
 /// What the panel shows of the selected chart.

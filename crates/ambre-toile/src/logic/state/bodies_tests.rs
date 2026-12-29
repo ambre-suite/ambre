@@ -460,6 +460,53 @@ fn an_empty_last_paragraph_keeps_no_look() {
     assert_eq!(looks, [Some(TextAlign::Center), None]);
 }
 
+/// `TOILE-390`: the list picked on a shape with no letter stays, for a peer
+/// and for a copy too. The letters typed next are its item, and a second press
+/// takes the list off.
+#[test]
+fn a_text_with_no_letter_keeps_its_list() {
+    let list = |st: &ToileState, id: &Id<Element>| {
+        let body = body(st, id);
+        let kinds = body
+            .paragraphs()
+            .map(|(_, _, look)| look.list.map(|item| item.kind));
+        kinds.collect::<Vec<_>>()
+    };
+    let item = ListKind::Bullet;
+    let kind = ElementKind::Shape(ShapeKind::Rect);
+    for kind in [kind, ElementKind::Sticky, ElementKind::Text] {
+        let mut st = ToileState::new();
+        let id = create(&mut st, kind, "");
+        let press = |st: &mut ToileState| {
+            st.handle_command(ToileCommand::SwitchText {
+                ids: vec![id.clone()],
+                edit: TextEdit::List(Some(ListKind::Bullet)),
+            });
+        };
+        press(&mut st);
+        assert_eq!(list(&st, &id), [Some(item)], "{kind:?}");
+        assert_eq!(list(&peer_of(&st), &id), [Some(item)]);
+        let copy = made(&st.handle_command(ToileCommand::DuplicateElements {
+            ids: vec![id.clone()],
+            delta: Vec2::new(10.0, 10.0),
+        }));
+        assert_eq!(list(&st, &copy), [Some(item)], "a copy");
+        press(&mut st);
+        assert_eq!(list(&st, &id), [None], "a second press");
+        st.handle_command(ToileCommand::Undo);
+        assert_eq!(list(&st, &id), [Some(item)]);
+        edit(&mut st, &id, |body| {
+            body.splice(span(0, 0), "one", RunLook::default());
+        });
+        assert_eq!(list(&st, &id), [Some(item)], "the letters are the item");
+        press(&mut st);
+        edit(&mut st, &id, |body| {
+            body.splice(span(0, 3), "", RunLook::default());
+        });
+        assert_eq!(list(&st, &id), [None], "no list comes back");
+    }
+}
+
 /// A text whose bold letters all went reads plain. What is typed there next
 /// is plain too, and both peers read it so (`TOILE-327`).
 #[test]
@@ -501,4 +548,39 @@ fn a_change_of_a_look_touches_no_letter_and_no_other_text() {
     let after = shown(&st, &two);
     assert_eq!(after.style, before.style);
     assert_eq!(body(&st, &two), Body::from("two"));
+}
+
+/// `TOILE-UI-608`: a switch reads the texts it can write. A locked note that
+/// is not bold holds no press back, and letters in bold count as the note.
+#[test]
+fn a_switch_reads_the_texts_it_can_write() {
+    let mut st = ToileState::new();
+    let [free, lettered, locked] =
+        ["one", "two", "three"].map(|text| create(&mut st, ElementKind::Sticky, text));
+    format(&mut st, &free, TextEdit::Weight(Weight::Bold));
+    edit(&mut st, &lettered, bold(0, 3));
+    st.handle_command(ToileCommand::LockElements {
+        ids: vec![locked.clone()],
+        lock: crate::message::LockState::Locked,
+    });
+    let ids = [free.clone(), lettered.clone(), locked];
+    let press = |st: &mut ToileState| {
+        st.handle_command(ToileCommand::SwitchText {
+            ids: ids.to_vec(),
+            edit: TextEdit::Weight(Weight::Bold),
+        })
+    };
+    let is_bold = |st: &ToileState| {
+        [&free, &lettered].map(|id| {
+            let whole = shown(st, id).style.font.weight.is_bold();
+            let letters = body(st, id).runs().any(|(_, look)| look.weight.is_some());
+            (whole, letters)
+        })
+    };
+    press(&mut st);
+    assert_eq!(is_bold(&st), [(false, false); 2]);
+    press(&mut st);
+    assert_eq!(is_bold(&st), [(true, false); 2]);
+    press(&mut st);
+    assert_eq!(is_bold(&st), [(false, false); 2]);
 }

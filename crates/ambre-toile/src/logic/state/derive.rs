@@ -344,7 +344,7 @@ impl ToileState {
         let transform = Affine::translate(center.to_vec2())
             * Affine::rotate(rot.get())
             * Affine::translate(-center.to_vec2());
-        let geom = self.geom_for(&em, kind, bounds);
+        let geom = self.geom_for(id, &em, kind, bounds);
         // The immediate enclosing group (if any): the UI resolves group-scope
         // selection by walking this edge upward.
         let group = self.enclosing_group(id);
@@ -371,7 +371,13 @@ impl ToileState {
         })
     }
 
-    fn geom_for(&self, em: &Fields<ElementKey>, kind: ElementKind, bounds: Rect) -> DisplayGeom {
+    fn geom_for(
+        &self,
+        id: &Id<Element>,
+        em: &Fields<ElementKey>,
+        kind: ElementKind,
+        bounds: Rect,
+    ) -> DisplayGeom {
         match kind {
             // A shape with an area carries its label (`TOILE-309`). A label
             // the map lacks draws as none, as on a board of version 2.
@@ -424,6 +430,7 @@ impl ToileState {
                 DisplayGeom::Frame(str_of(em, ElementKey::Name).unwrap_or_default())
             }
             ElementKind::Group => DisplayGeom::Group,
+            ElementKind::Chart => DisplayGeom::Chart(self.drawn_chart(id, em, bounds.size())),
             // A body the map lacks draws as an empty one.
             ElementKind::Sticky => DisplayGeom::Sticky(body_of(em).unwrap_or_default()),
             ElementKind::Text => DisplayGeom::Text(body_of(em).unwrap_or_default()),

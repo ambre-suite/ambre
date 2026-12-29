@@ -16,6 +16,7 @@ fn elements() -> ClipboardPayload {
         elements: vec![ClipElement {
             fields: vec![(ElementKey::Locked, ClipValue::Bool(false))],
             notes: None,
+            chart: None,
         }],
         connectors: Vec::new(),
         membership: Vec::new(),

@@ -160,6 +160,9 @@ pub struct StyleModel {
     /// The one selected frame and its rule (`TOILE-UI-572`). `None` for any
     /// other selection, and for a locked frame.
     pub layout: Option<super::layout::FrameLayout>,
+    /// The one selected chart (`TOILE-UI-609`). `None` for any other
+    /// selection, and for a locked chart.
+    pub chart: Option<super::chart_panel::ShownChart>,
     /// The selection holds two shapes to combine (`TOILE-UI-573`).
     pub combines: super::combine::Combinable,
 }
@@ -176,6 +179,12 @@ impl StyleModel {
     #[must_use]
     pub fn text_look(&self, edit: TextEdit) -> PanelEdit {
         PanelEdit::Text(self.on.clone(), edit)
+    }
+
+    /// As [`text_look`](Self::text_look), for a press on the switch of `change`.
+    #[must_use]
+    pub fn text_switch(&self, change: TextEdit) -> PanelEdit {
+        PanelEdit::Switch(self.on.clone(), change)
     }
 
     /// Show the look of the `texts` that the selected groups hold beside the
@@ -247,6 +256,7 @@ pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Op
         marks: super::marks::Marks::default(),
         locks: super::menu::LockMix::Empty,
         layout: None,
+        chart: None,
         combines: super::combine::Combinable::No,
     })
 }
@@ -288,6 +298,7 @@ pub fn style_scope_for(
         marks: super::marks::Marks::default(),
         locks: found().fold(super::menu::LockMix::Empty, |mix, e| mix.with(e.locked)),
         layout: super::layout::FrameLayout::of(selection, selected),
+        chart: super::chart_panel::ShownChart::of(selection, selected),
         combines: super::combine::Combinable::of(selection, selected),
     })
 }

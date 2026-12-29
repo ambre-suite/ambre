@@ -17,6 +17,8 @@ pub mod autolayout;
 pub mod body_merge;
 /// The vector boolean operations on shapes and paths.
 pub mod boolean;
+/// A chart as the view draws it, from its values.
+mod chart_view;
 /// The command, event and display contract of the engine.
 pub mod command;
 /// The geometry of a connector between two elements.

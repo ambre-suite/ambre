@@ -44,10 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-332` | `OBS` | The panel MUST show the settings of the selected chart in place of those of the cells. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::chart_panel::the_panel_follows_the_selected_chart`; `ambre_trame::ui::view::view_tests::chart_panel::a_frame_with_no_change_publishes_no_chart`; `ambre_trame::ui::view::view_tests::chart_panel::each_setting_of_a_chart_goes_and_comes_back`; `ambre_trame::ui::view::view_tests::chart_panel::markers_and_curves_go_to_each_series_at_once`; `ambre_trame::ui::view::view_tests::chart_panel::the_gap_goes_from_none_to_its_most`; `ambre_trame::tests::chrome_chart::a_selected_chart_takes_the_panel_and_gives_it_back`; `ambre_trame::tests::chrome_chart::a_press_on_a_choice_writes_it`; `ambre_trame::tests::chrome_chart::a_switch_turns_a_setting_on_and_off`; `ambre_trame::tests::chrome_chart::a_text_is_written_when_the_user_leaves_its_field`; `ambre_trame::tests::chrome_chart::a_new_value_keeps_the_controls_in_place`; `ambre_trame::tests::chrome_chart::the_slider_of_the_gap_writes_its_place`; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted`; `ambre_trame::tests::chrome_chart::the_bar_of_the_kinds_has_a_line_between_two_kinds_alone` | none | verified |
 | `TRAME-UI-333` | `OBS` | A chart MUST read the cells the user types, and refuse a text that names none. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::chart_panel::a_chart_reads_other_cells_and_keeps_the_look_of_its_series`; `ambre_trame::ui::view::view_tests::chart_panel::rows_and_columns_change_hands_and_back`; `ambre_trame::ui::view::view_tests::chart_panel::a_chart_of_another_sheet_keeps_reading_it`; `ambre_trame::ui::chart_range_form_state::tests::cells_the_user_types_are_read_once_the_field_is_left`; `ambre_trame::ui::chart_range_form_state::tests::a_text_that_names_no_cells_is_refused_and_kept`; `ambre_trame::ui::chart_range_form_state::tests::a_repeat_of_the_document_keeps_the_field`; `ambre_trame::tests::chrome_chart::the_cells_of_a_chart_are_typed_and_swapped`; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted` | none | verified |
-| `TRAME-UI-320` | `OBS` | The panel MUST write no axis whose minimum reaches its maximum, and say why. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::chart_panel::a_format_of_the_panel_reads_back`; `ambre_trame::ui::chart_axis_form_state::tests::an_end_the_user_leaves_is_written_and_an_empty_one_is_automatic`; `ambre_trame::ui::chart_axis_form_state::tests::a_field_that_reads_wrong_says_why_and_writes_nothing`; `ambre_trame::ui::chart_axis_form_state::tests::a_value_of_another_user_leaves_the_field_being_filled`; `ambre_trame::ui::chart_axis_form_state::tests::an_end_reads_and_shows_in_the_number_form_of_the_document`; `ambre_trame::ui::chart_axis_form_state::tests::the_form_never_writes_an_axis_nobody_can_draw`; `ambre_trame::tests::chrome_chart::the_ends_of_an_axis_are_typed_and_emptied` | none | verified |
 | `TRAME-UI-321` | `OBS` | The panel MUST raise, take out and add the series of a chart, and keep the last one. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_trame::ui::view::view_tests::chart_panel::a_series_goes_up_leaves_and_comes_back`; `ambre_trame::ui::view::view_tests::chart_panel::the_last_series_of_a_chart_stays`; `ambre_trame::tests::chrome_chart::the_buttons_of_a_series_raise_it_take_it_out_and_add_one`; `ambre_trame::tests::chrome_chart::a_combined_chart_picks_the_shape_of_a_series` | none | verified |
-| `TRAME-UI-357` | `OBS` | The panel of a pie or a doughnut over several series MUST name the ones it draws. | this spec section 4; `CHART-016`, `CHART-059` | `ambre_trame::ui::view::view_tests::chart_panel::the_panel_names_the_series_of_a_round_chart`; `ambre_trame::tests::chrome_chart::the_panel_of_a_pie_says_what_it_draws` | none | verified |
-| `TRAME-UI-358` | `OBS` | The panel MUST say that a chart pools slices, or leaves out bars it has no room for. | this spec section 4; `CHART-038`, `CHART-040` | `ambre_trame::ui::view::view_tests::chart_panel::the_panel_says_what_the_drawing_leaves_out` | none | verified |
 | `TRAME-UI-359` | `OBS` | A chart that a key, the palette or its own making selects MUST scroll into view. | this spec section 4 | `ambre_trame::ui::view::view_tests::floating::a_chart_selected_out_of_view_comes_into_it` | none | verified |
 | `TRAME-UI-374` | `OBS` | Switch rows and columns, from the menu of the chart, MUST exchange the series and the places. | this spec section 4; `TRAME-UI-335` | `ambre_trame::ui::view::view_tests::floating::the_menu_switches_rows_and_columns_and_back`; `ambre_trame::ui::why_off::tests::a_chart_command_asks_for_a_chart` -- off for a chart whose cells are gone | none | verified |
 | `TRAME-UI-375` | `OBS` | `Shift+F10` and the menu key MUST open the menu of the selected chart beside it. | this spec section 4; `TRAME-UI-188`; `TRAME-UI-335` | `ambre_trame::ui::view::view_tests::floating::the_menu_keys_open_the_menu_of_the_chart`; `ambre_belt::trame_grid::tests::charts::a_chart_leaves_as_a_picture` -- browser tier | none | verified |
@@ -62,7 +59,7 @@ status values are normative in `ambre-spec-template.md`.
 
 * **Budget.** none of its own: a chart draws and reduces inside `1-Foundations/ambre-spec-budgets.md`.
 * **Boundary.** none of its own: a chart is document content, sealed with it (`ZK-001`).
-* **Verification.** 25 `verified`.
+* **Verification.** 22 `verified`.
 
 ---
 
@@ -94,7 +91,8 @@ each of them by the boxes of the objects (`TRAME-UI-402`). An open editor stands
 a chart passes under a frozen band.
 
 **Code:** `ambre_trame::ui::floating` holds the objects, the gestures and where they stand.
-`ambre_trame::ui::chart_panel` holds what the panel shows and the command of each control.
+`ambre_chart_panel` holds the controls a sheet shares with a board, and
+`ambre_trame::ui::chart_panel` the command of each one.
 `ambre_trame::ui::view::floating` reads the events, and `ambre_trame::ui::renderer` draws.
 
 ---
@@ -118,7 +116,7 @@ a chart passes under a frozen band.
 | Cells, Switch rows and columns, Empty cells | what the chart reads, and how a line crosses a hole (`TRAME-UI-333`) |
 | the lines of the series, Add a series | the colour, the order, in or out; in a combined chart the shape and the axis too (`TRAME-UI-321`) |
 | Title, Legend, Labels, Bar gap, Markers, Smoothed line | the look of the whole chart (`TRAME-UI-332`) |
-| Axes | the titles, the minimum, the maximum, the step, the format and the grid lines (`TRAME-UI-320`) |
+| Axes | the titles, the minimum, the maximum, the step, the format and the grid lines (`CHART-063`) |
 | Bars from | horizontal bars from the top, or from the bottom as Excel draws them (`TRAME-UI-387`) |
 | True intervals | days at their distance, over an axis of dates (`TRAME-UI-332`) |
 | Description | the words of a screen reader, in place of the ones Ambre writes (`CHART-028`) |

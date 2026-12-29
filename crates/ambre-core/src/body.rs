@@ -275,14 +275,28 @@ impl Body {
     }
 
     /// Drop the look of a last paragraph that holds no letter. The document
-    /// keeps a look on the letters, so it cannot hold that one.
+    /// keeps a look on the letters, so it cannot hold that one. A text with no
+    /// letter at all keeps its list, which the document holds apart.
     pub fn drop_unheld(&mut self) {
         if (self.text.is_empty() || self.text.ends_with('\n'))
             && self.paragraphs.len() == self.text.split('\n').count()
         {
-            self.paragraphs.pop();
+            let last = self.paragraphs.pop();
+            if self.text.is_empty() {
+                let list = last.and_then(|look| look.list);
+                self.paragraphs.push(ParagraphLook { align: None, list });
+            }
             self.settle();
         }
+    }
+
+    /// The list of a text that holds no letter.
+    #[must_use]
+    pub fn empty_list(&self) -> Option<ListItem> {
+        self.paragraphs
+            .first()?
+            .list
+            .filter(|_| self.text.is_empty())
     }
 
     /// Each run that is not plain, with the letters it covers.

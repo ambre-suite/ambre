@@ -52,3 +52,24 @@ async fn a_diamond_is_picked_drawn_written_in_and_drawn_again() {
     chord(&page, &[CTRL], "z").await;
     select_all_until(&page, "3 elements selected").await;
 }
+
+/// `TOILE-390`: a shape with no text takes a list from the panel, and a second
+/// press takes it off.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_shape_with_no_text_takes_a_list() {
+    let page = Page::new_document("toile").await;
+    draw_rect(&page, (200.0, 150.0), (340.0, 250.0)).await;
+    page.wait_announced("Rectangle").await;
+    for on in ["true", "false"] {
+        press_entry(&page, PANEL, "Bulleted list").await;
+        let shown = format!(
+            "return document.querySelector({PANEL:?} + ' button[aria-label=\"Bulleted list\"]') \
+               ?.getAttribute('aria-pressed') === {on:?} || null;"
+        );
+        page.browser.wait_for("the list", &shown, STEP).await;
+    }
+}

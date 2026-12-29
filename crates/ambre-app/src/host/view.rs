@@ -31,10 +31,6 @@ use ambre_trame::ui::TrameView;
 /// no `Box<dyn Any>`, exhaustiveness checked by the compiler, symmetric to
 /// `AppCommand`/`DocState`. The driver (`FrameHost`) dispatches over it by
 /// `match`; each variant's view exposes the same inherent method set.
-#[expect(
-    clippy::large_enum_variant,
-    reason = "the page holds one view at a time, so a box would save nothing"
-)]
 pub enum AppView {
     /// A Trame (spreadsheet) document.
     Trame(TrameView),
@@ -185,12 +181,13 @@ impl AppView {
         }
     }
 
-    /// The steps of a copy as a picture since the last frame. A sheet alone
-    /// copies one (`UI-THREAD-095`).
+    /// The steps of a copy as a picture since the last frame. A sheet and a
+    /// board copy one (`UI-THREAD-095`).
     pub(super) fn take_picture_steps(&mut self) -> Vec<ambre_bus::PictureStep> {
         match self {
             AppView::Trame(v) => v.take_picture_steps(),
-            AppView::Toile(_) | AppView::Prose(_) | AppView::Murmure(_) => Vec::new(),
+            AppView::Toile(v) => v.take_picture_steps(),
+            AppView::Prose(_) | AppView::Murmure(_) => Vec::new(),
         }
     }
 

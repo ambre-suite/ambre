@@ -23,7 +23,7 @@
 //! A line whose variant a view builds is stale, and so is a line that names no
 //! variant. The file only shrinks on its own.
 //!
-//! The gate reads the shipped Wasm build of six crates and no test target. It
+//! The gate reads the shipped Wasm build of seven crates and no test target. It
 //! is a run of its own. The run on a change reads the changed crates alone,
 //! and a sender may live in another one (`ARCH-142`).
 
@@ -59,6 +59,7 @@ const TYPES: &[&str] = &[
 /// The crates that declare a command or build one.
 pub const CRATES: &[&str] = &[
     "ambre-app",
+    "ambre-chart-panel",
     "ambre-logic",
     "ambre-murmure",
     "ambre-prose",

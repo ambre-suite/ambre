@@ -43,6 +43,7 @@ HELD: set[str] = {
     "ambre-canvas",
     "ambre-chart",
     "ambre-chart-codec",
+    "ambre-chart-panel",
     "ambre-chrome",
     "ambre-client-core",
     "ambre-commands",

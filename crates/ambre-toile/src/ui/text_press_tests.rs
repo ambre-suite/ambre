@@ -7,6 +7,7 @@ use ambre_core::{Bounded, FontWeight, OrderedStyle};
 
 fn model() -> StyleModel {
     StyleModel {
+        chart: None,
         wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Center),
@@ -48,13 +49,13 @@ fn a_switch_turns_on_and_off() {
         };
         let mut model = model();
         assert_eq!(held(&model, change), Held::Nowhere, "{id:?}");
-        assert_eq!(press(&model, change), *change);
+        assert_eq!(press(held(&model, change), change), *change);
         change.on_element(&mut model.base);
         if let (TextEdit::List(kind), Some(text)) = (change, model.text.as_mut()) {
             text.list = Reading::Uniform(*kind);
         }
         assert_eq!(held(&model, change), Held::All, "{id:?}");
-        assert_ne!(press(&model, change), *change, "{id:?}");
+        assert_ne!(press(held(&model, change), change), *change, "{id:?}");
     }
 }
 
@@ -66,7 +67,7 @@ fn a_mixed_switch_turns_on() {
     model.base.font.weight = Bounded::<FontWeight>::BOLD;
     let bold = TextEdit::Weight(Weight::Bold);
     assert_eq!(held(&model, &bold), Held::Part);
-    assert_eq!(press(&model, &bold), bold);
+    assert_eq!(press(held(&model, &bold), &bold), bold);
 }
 
 /// A list of letters is a list of numbers for its button, and no bullet.
@@ -91,17 +92,17 @@ fn each_style_of_number_has_its_seat() {
         };
         let mut model = model();
         model.text.as_mut().expect("a text").list = Reading::Uniform(*kind);
-        let held: Vec<_> = seats.iter().map(|seat| seated(&model, seat)).collect();
-        for (other, held) in held.into_iter().enumerate() {
+        let read: Vec<_> = seats.iter().map(|seat| seated(&model, seat)).collect();
+        for (other, got) in read.into_iter().enumerate() {
             let wanted = if other == at {
                 Held::All
             } else {
                 Held::Nowhere
             };
-            assert_eq!(held, wanted, "seat {other} over the style {at}");
+            assert_eq!(got, wanted, "seat {other} over the style {at}");
         }
         let numbers = &changes(panel::NUMBERS)[0];
-        assert_eq!(press(&model, numbers), TextEdit::List(None));
+        assert_eq!(press(held(&model, numbers), numbers), TextEdit::List(None));
     }
 }
 

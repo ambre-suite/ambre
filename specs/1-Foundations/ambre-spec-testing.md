@@ -119,7 +119,8 @@ builds the command by hand stays green while the key of that command does nothin
   hand. It also misses a key other than the one the row names. A reviewer holds both.
 
 **The command gate finds a feature nobody can reach** (`ARCH-148`):
-* `just commands` runs the driver over the shipped Wasm build of the six crates that hold a command;
+* `just commands` runs the driver over the shipped Wasm build of the crates that hold a command, or a
+  control of one;
 * it refuses a variant that no view, no chrome and no launcher code builds, each alias and macro
   resolved;
 * a line of `ambre-commands.tsv` excuses a variant. Its cause is `engine`, sent by the Logic side

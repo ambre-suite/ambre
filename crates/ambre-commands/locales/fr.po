@@ -13983,5 +13983,61 @@ msgstr "Sélectionner jusqu’au bord du bloc, vers la gauche"
 msgid "Select to the edge of the block, right"
 msgstr "Sélectionner jusqu’au bord du bloc, vers la droite"
 
+#: crates/ambre-toile/src/chrome/chart_panel.rs
+msgid "Add a column"
+msgstr "Ajouter une colonne"
+
+#: crates/ambre-toile/src/chrome/chart_panel.rs
+msgid "Add a row"
+msgstr "Ajouter une ligne"
+
+#: crates/ambre-toile/src/ui/chart_table_form_state.rs
+msgid "Corner of the table"
+msgstr "Coin du tableau"
+
+#: crates/ambre-toile/src/ui/view/charts.rs
+msgid "Label {number}"
+msgstr "Étiquette {number}"
+
+#: crates/ambre-toile/src/ui/chart_table_form_state.rs
+msgid "Name of column {number}"
+msgstr "Nom de la colonne {number}"
+
+#: crates/ambre-toile/src/ui/chart_table_form_state.rs
+msgid "Name of row {number}"
+msgstr "Nom de la ligne {number}"
+
+#: crates/ambre-toile/src/ui/chart_table_form_state.rs
+msgid "Row {row}, column {column}"
+msgstr "Ligne {row}, colonne {column}"
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "Remove this column"
+msgstr "Supprimer cette colonne"
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "Remove this row"
+msgstr "Supprimer cette ligne"
+
+#: crates/ambre-toile/src/ui/chart_panel.rs
+msgid "Series {number}"
+msgstr "Série {number}"
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "Show more lines"
+msgstr "Afficher plus de lignes"
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "The table of a chart is full. The rest of the cells was left out."
+msgstr "Le tableau du graphique est plein. Le reste des cellules a été laissé de côté."
+
+#: crates/ambre-toile/src/chrome/chart_table.rs
+msgid "Values of the chart"
+msgstr "Valeurs du graphique"
+
+#: crates/ambre-toile/src/ui/chart_panel.rs
+msgid "“{text}” is no number, so its point is missing."
+msgstr "« {text} » n’est pas un nombre, son point est donc absent."
+
 msgid "You have a new invitation in Murmure"
 msgstr "Vous avez une nouvelle invitation dans Murmure"

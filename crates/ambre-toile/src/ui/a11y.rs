@@ -8,8 +8,10 @@
 // result into the shared live region.
 // ============================================================================
 
+use super::walk::BoardWords;
 use crate::message::{
-    Body, DisplayElement, DisplayGeom, DisplayViewport, ElementKind, FlowShape, ShapeKind,
+    BoardChart, Body, DisplayElement, DisplayGeom, DisplayViewport, ElementKind, FlowShape,
+    ShapeKind,
 };
 use ambre_bus::DocType;
 use ambre_core::Validated;
@@ -35,6 +37,17 @@ pub fn selection_announcement(
     }
 }
 
+/// The words of a chart: the ones the user wrote, else the ones built from its
+/// values (`CHART-027`, `CHART-028`).
+fn chart_words(chart: &BoardChart) -> String {
+    let written = chart.description.as_str().trim();
+    if written.is_empty() {
+        ambre_chart_panel::built(&chart.drawing, &BoardWords::new(chart))
+    } else {
+        written.to_owned()
+    }
+}
+
 /// The announcement for selected arrows alone (`TOILE-UI-562`), or `None` when
 /// the board shows none of them. One arrow is read with its caption.
 #[must_use]
@@ -53,7 +66,10 @@ pub fn arrows_announcement(arrows: &[Id<Connector>], display: &DisplayViewport) 
 
 /// One element: its kind, its text when it carries one, and its lock.
 fn element_announcement(element: &DisplayElement) -> String {
-    let mut out = kind_name(element).to_owned();
+    let mut out = match &element.geom {
+        DisplayGeom::Chart(chart) => chart_words(chart),
+        _ => kind_name(element).to_owned(),
+    };
     if let Some(text) = element_text(&element.geom).filter(|t| !t.trim().is_empty()) {
         out.push_str(", ");
         out.extend(text.trim().chars().take(TEXT_LIMIT.to_usize()));
@@ -84,6 +100,7 @@ fn kind_name(element: &DisplayElement) -> &'static str {
         ElementKind::Group => ambre_commands::tr!("Group"),
         ElementKind::Drawing => ambre_commands::tr!("Drawing"),
         ElementKind::Embed => ambre_commands::tr!("Web page"),
+        ElementKind::Chart => ambre_commands::tr!("Chart"),
         ElementKind::DocEmbed => match element.geom {
             DisplayGeom::DocEmbed {
                 doc_type: DocType::Trame,

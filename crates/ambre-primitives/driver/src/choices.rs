@@ -43,8 +43,13 @@ const EVENTS: &[(&str, &str)] = &[
     ("ambre_trame", "TrameEvent"),
 ];
 
-/// The view code every application shares: the launcher and the chrome.
-const SHARED: &[&str] = &["crates/ambre-app/src/", "crates/ambre-chrome/src/"];
+/// The view code every application shares: the launcher, the chrome and the
+/// panel of a chart.
+const SHARED: &[&str] = &[
+    "crates/ambre-app/src/",
+    "crates/ambre-chart-panel/src/",
+    "crates/ambre-chrome/src/",
+];
 
 /// The side of code that holds no control: an engine, a message module, a
 /// crate under the applications.

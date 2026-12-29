@@ -13,6 +13,7 @@ use crate::logic::align::{AlignOp, align_deltas};
 use crate::logic::command::{
     ElementCreation, InitContent, MediaRef, ToileError, ToileEvent, ToileOutcome, ZTarget,
 };
+use crate::logic::document::chart::ChartMap;
 use crate::logic::document::style_keys;
 use crate::logic::document::values::{
     ElementKind, ElementStyle, LinkTarget, NodeId, ShapeKind, StrokePoint,
@@ -146,6 +147,9 @@ impl ToileState {
         let mut style = ElementStyle::for_kind(kind);
         if let Some(f) = fill {
             style.fill = Some(f);
+        }
+        if let InitContent::Chart(chart) = &content {
+            ChartMap::create(&em, chart, || self.mint_chart_line())?;
         }
         self.seed_payload(&em, kind, &content);
         // The default look depends on the shape tag the payload just wrote.

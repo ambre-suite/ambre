@@ -2,6 +2,7 @@
 
 use super::super::label::{LABEL_FONT_SIZE, label_rect};
 use super::body::paint_text;
+use super::chart::{ChartLayouts, paint_chart};
 use super::ink::{SHAPE_LABEL_SIZE, shape_ink, sticky_ink};
 use super::paths::{
     arrow_head, ellipse_path, polyline_path, rect_path, roundrect_into, roundrect_path,
@@ -73,6 +74,9 @@ pub struct BoardView<'v> {
     /// Stored files, which win over `images` for the same hash. Empty on the
     /// screen.
     pub files: &'v StoredPictures,
+    /// The charts of `viewport`, laid out already. One that is missing draws
+    /// nothing.
+    pub charts: &'v ChartLayouts,
     /// Smart Animate or gesture overrides, keyed by element id. Each replaces
     /// the element's transform, bounds, opacity and fill. Empty at rest.
     pub anim: &'v HashMap<Id<Element>, AnimatedElement>,
@@ -110,13 +114,7 @@ impl BoardWalk<'_> {
         for node in nodes {
             match node {
                 DisplayNode::Element(e) => {
-                    paint_element(
-                        surface,
-                        e,
-                        (view.images, view.files),
-                        view.anim.get(&e.id),
-                        ink,
-                    );
+                    paint_element(surface, e, view, view.anim.get(&e.id), ink);
                 }
                 DisplayNode::Connector(c) => paint_connector(surface, c, ink),
             }
@@ -337,6 +335,11 @@ fn fill_and_stroke(surface: &mut dyn DrawSurface, path: &BezPath, style: &Elemen
     if let Some(fill) = style.fill {
         surface.fill_path(path, &Brush::Solid(style_color(fill, style.opacity)));
     }
+    stroke_outline(surface, path, style);
+}
+
+/// Stroke `path` in the line of `style`.
+pub(super) fn stroke_outline(surface: &mut dyn DrawSurface, path: &BezPath, style: &ElementStyle) {
     if let Some(stroke) = style.stroke
         && style.stroke_w > Px::<StoredBoard>::ZERO
     {
@@ -492,10 +495,7 @@ fn paint_flow_shape(
 fn paint_element(
     surface: &mut dyn DrawSurface,
     e: &DisplayElement,
-    (images, files): (
-        &HashMap<ambre_core::Validated<ambre_core::ContentHash>, DecodedImage>,
-        &StoredPictures,
-    ),
+    view: &BoardView<'_>,
     anim: Option<&AnimatedElement>,
     ink: Rgba,
 ) {
@@ -534,7 +534,7 @@ fn paint_element(
         // scale to the element AABB, so a rotated image rotates with its box.
         DisplayGeom::Image(hash) => {
             let hash = hash.as_ref();
-            if let Some((hash, file)) = hash.and_then(|hash| Some((hash, files.get(hash)?))) {
+            if let Some((hash, file)) = hash.and_then(|hash| Some((hash, view.files.get(hash)?))) {
                 surface.draw_encoded_image(
                     &EncodedImage {
                         key: ImageKey::from_address(hash),
@@ -544,7 +544,8 @@ fn paint_element(
                     },
                     bounds,
                 );
-            } else if let Some((hash, img)) = hash.and_then(|hash| Some((hash, images.get(hash)?)))
+            } else if let Some((hash, img)) =
+                hash.and_then(|hash| Some((hash, view.images.get(hash)?)))
             {
                 surface.draw_image(
                     &ImageSource {
@@ -586,6 +587,11 @@ fn paint_element(
             }
             roundrect_into(&mut path, bounds, corner);
             fill_and_stroke(surface, &path, style);
+        }
+        DisplayGeom::Chart(_) => {
+            if let Some(laid) = view.charts.laid(&e.id) {
+                paint_chart(surface, laid, bounds, style, view.palette);
+            }
         }
         DisplayGeom::Text(_) => {}
         DisplayGeom::Group => {} // paints nothing

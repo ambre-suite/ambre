@@ -53,6 +53,7 @@ fn paint(stage: Stage) -> RecordingSurface {
             viewport: &vp,
             palette: &LIGHT_PALETTE,
             images: &HashMap::default(),
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &HashMap::default(),
         },
         BoardWalk {

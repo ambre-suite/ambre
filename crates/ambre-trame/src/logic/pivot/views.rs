@@ -17,7 +17,7 @@ use crate::logic::document::{SheetIndex, Uid};
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::types::{CellValue, EngineSheet};
 use crate::logic::hash::HashSet;
-use crate::logic::number_format::ShownAs;
+use crate::logic::number_format::{ShownAs, shown_as};
 use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{
     CellPos, CellRect, Col, ColumnHolds, LabelKept, PivotArea, PivotBlocker, PivotColumnView,
@@ -159,7 +159,7 @@ impl TrameState {
         match first {
             Some((cell, CellValue::Number(_))) => {
                 let style = self.stored_style(sheet, index, cell).unwrap_or_default();
-                match ShownAs::of(&style.format) {
+                match shown_as(&style.format) {
                     ShownAs::Date => ColumnHolds::Dates,
                     ShownAs::Number => ColumnHolds::Numbers,
                 }

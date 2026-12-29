@@ -4,6 +4,8 @@
 
 /// The marks that hold the looks of a body.
 pub(crate) mod body_marks;
+/// The settings and the values of a chart.
+pub(crate) mod chart;
 /// The layout rule of a frame, one key per field.
 pub(crate) mod layout_keys;
 /// The persisted schema version and its migration registry.

@@ -95,6 +95,7 @@ fn a_typed_text_prints_its_length_alone() {
         elements: vec![ClipElement {
             fields: vec![(ElementKey::Body, ClipValue::Str(secret.clone()))],
             notes: Some(secret.clone()),
+            chart: None,
         }],
         connectors: Vec::new(),
         membership: Vec::new(),
@@ -230,8 +231,13 @@ fn a_clipboard_key_travels_as_its_word_and_an_unknown_one_is_skipped() {
     let element = ClipElement {
         fields: vec![(ElementKey::X, ClipValue::F64(1.5))],
         notes: None,
+        chart: None,
     };
-    let as_words = (vec![("x".to_owned(), ClipValue::F64(1.5))], None::<String>);
+    let as_words = (
+        vec![("x".to_owned(), ClipValue::F64(1.5))],
+        None::<String>,
+        None::<crate::message::ChartContent>,
+    );
     let bytes = postcard::to_allocvec(&element).expect("an element encodes");
     assert_eq!(
         bytes,
@@ -244,6 +250,7 @@ fn a_clipboard_key_travels_as_its_word_and_an_unknown_one_is_skipped() {
             ("x".to_owned(), ClipValue::F64(1.5)),
         ],
         None::<String>,
+        None::<crate::message::ChartContent>,
     );
     let bytes = postcard::to_allocvec(&stray).expect("words encode");
     assert_eq!(postcard::from_bytes::<ClipElement>(&bytes), Ok(element));

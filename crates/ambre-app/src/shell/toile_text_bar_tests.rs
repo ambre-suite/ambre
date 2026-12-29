@@ -23,6 +23,7 @@ use super::prose_phone::HEIGHT;
 /// The model of one text, with `letters` when it is under edit.
 fn text(letters: Option<Len<Char>>) -> StyleModel {
     StyleModel {
+        chart: None,
         wire: None,
         text: Some(TextShown {
             paragraphs: ambre_toile::ui::text_shown::Paragraphs::Some,

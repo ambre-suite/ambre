@@ -107,6 +107,9 @@ pub(super) const ANY: &str = "*";
 /// The path segment of a key of a dictionary: [`ANY`], and the word the key
 /// of a vote ends with (`TOILE-FEAT-100`).
 pub(super) fn id_segment(key: &str) -> String {
+    if let Some(segment) = super::schema_chart::chart_segment(key) {
+        return segment;
+    }
     match key.strip_suffix("/vote") {
         Some(_) => format!("{ANY}/vote"),
         None => ANY.to_owned(),
@@ -200,12 +203,14 @@ fn walk(prefix: &str, container: &Container, schema_words: bool, shape: &mut Sha
     let item = format!("{prefix}/{ANY}");
     match container {
         Container::Map(map) => map.for_each(|key, child| {
-            shape.keys.insert(key.to_owned());
-            let segment = if schema_words {
+            // The two halves of a chart key are frozen apart.
+            let segment = if schema_words && !key.contains('/') {
                 key.to_owned()
             } else {
                 id_segment(key)
             };
+            shape.keys.insert(key.to_owned());
+            shape.keys.insert(segment.clone());
             shape.visit(&format!("{prefix}/{segment}"), child);
         }),
         Container::List(list) => list.for_each(|child| shape.visit(&item, child)),
@@ -361,6 +366,10 @@ fn postcard_layouts() -> Vec<(String, String)> {
             })),
         ),
         (format!("elements/{ANY}/points"), hex(&encode(&points))),
+        (
+            format!("elements/{ANY}/{}", ElementKey::Solid.as_str()),
+            hex(&encode(&super::schema_chart::solid_of_every_field())),
+        ),
         (format!("connectors/{ANY}/style"), hex(&style.to_bytes())),
         (
             format!("comments/{ANY}/anchor#element"),
@@ -491,6 +500,8 @@ pub(super) fn schema_names() -> Vec<String> {
     found.extend(ConnectorKey::ALL.iter().map(|n| n.as_str()));
     found.extend(StyleKey::ALL.iter().map(|n| n.as_str()));
     found.extend(LayoutKey::ALL.iter().map(|n| n.as_str()));
+    let chart = super::schema_chart::chart_names();
+    found.extend(chart.iter().map(String::as_str));
     found.extend(MediaKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ConfigKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ThreadKey::ALL.iter().map(|n| n.as_str()));
@@ -633,6 +644,18 @@ pub(super) fn board_of_every_key() -> ToileState {
         id: sticky.clone(),
         base: "note".into(),
         text,
+    });
+    // Version 6: the list of a text with no letter (`TOILE-390`).
+    let bare = create(
+        &mut st,
+        ElementKind::Text,
+        Point::new(300.0, 200.0),
+        InitContent::None,
+        None,
+    );
+    st.handle_command(ToileCommand::FormatText {
+        ids: vec![bare],
+        edit: TextEdit::List(Some(ListKind::Bullet)),
     });
     // A rectangle carries its label from version 3 on (`TOILE-309`).
     st.handle_command(ToileCommand::SetText {
@@ -789,6 +812,14 @@ pub(super) fn board_of_every_key() -> ToileState {
             None,
         );
     }
+    // Version 6: a chart with every setting.
+    create(
+        &mut st,
+        ElementKind::Chart,
+        Point::new(400.0, 200.0),
+        InitContent::Chart(Box::new(super::schema_chart::chart_of_every_key())),
+        None,
+    );
     st.handle_command(ToileCommand::ResolveThread {
         thread,
         state: ambre_core::ThreadState::Resolved,
@@ -938,6 +969,27 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
+            doc.commit();
+            doc
+        }
+        // Version 5: a rectangle with a colour of its own. The step to 6
+        // rewrites nothing.
+        5 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let em = Fields::<ElementKey>::new(
+                doc.get_map(Root::Elements.as_str())
+                    .insert_container("a", loro::LoroMap::new())
+                    .expect("an element map"),
+            );
+            em.insert(ElementKey::Type, "shape").expect("a type");
+            em.insert(ElementKey::Shape, "rect").expect("a shape tag");
+            em.map()
+                .insert(StyleKey::Fill.as_str(), 0x0102_03ff_i64)
+                .expect("a fill");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 5_i64);
             doc.commit();
             doc
         }

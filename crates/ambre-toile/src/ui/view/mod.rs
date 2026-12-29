@@ -87,6 +87,11 @@ pub use wiring::ToileWiring;
 
 /// The bridges to the chrome: context menu, style surfaces and zoom.
 mod bridge;
+/// A new chart, and the picture of one.
+#[cfg(any(test, target_arch = "wasm32"))]
+mod chart_commands;
+/// The value of the mark of a chart under the pointer.
+mod charts;
 /// The commands of the context menu and the keyboard.
 mod commands;
 /// The driver methods the frame host calls each frame, and their constants.

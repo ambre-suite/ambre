@@ -283,6 +283,11 @@ RETIRED = {
     # Withheld the word of a readmitted author. No run showed the need, so the
     # author's own confirmation follows the general rule again.
     "AUTHOR-051": "AUTHOR-021",
+    # Withdrawn to `ambre-spec-charts.md`: a sheet and a board share the panel
+    # over a chart.
+    "TRAME-UI-320": "CHART-063",
+    "TRAME-UI-357": "CHART-064",
+    "TRAME-UI-358": "CHART-065",
     # A removal of a catalogue entry was signed. A deleted channel now waits
     # in the trash: the catalogue holds the date of the delete, and an entry
     # goes on that date and the word of the relay together.

@@ -86,6 +86,7 @@ impl ToileState {
         self.bounds.clear();
         self.outlines.clear();
         self.pictures.clear();
+        self.charts.borrow_mut().clear();
         self.parents.clear();
         self.members.clear();
         // Every box reads as stored until the solve below places it.
@@ -141,10 +142,14 @@ impl ToileState {
     /// reads only what lands after this call. The arrows it noted stay noted,
     /// for [`wires`](Self::wires) to read.
     pub(super) fn forget_touched(&self) {
-        self.touched
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .board = BoardTouched::default();
+        let board = std::mem::take(
+            &mut self
+                .touched
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .board,
+        );
+        self.charts_touched(&board.elements);
     }
 
     /// Whether the commits noted so far wrote an element.
@@ -197,6 +202,7 @@ impl ToileState {
             self.rebuild_caches();
             return None;
         }
+        self.charts_touched(&touched.elements);
         for id in &touched.elements {
             self.refresh_element(id);
         }

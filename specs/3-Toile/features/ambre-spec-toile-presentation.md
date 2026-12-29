@@ -60,6 +60,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-492` | `OBS` | A frame of the deck MUST carry its slide number on the board. | this spec section 4 | `ambre_toile::logic::state::presentation::frame_tests::each_frame_of_the_show_carries_its_slide_number` -- the number in reading order, then in the written order, and none off the deck; `ambre_toile::ui::render::tests::a_frame_of_the_show_paints_its_slide_number_before_its_title` -- the accent disc, and the title moved right of it | none | verified |
 | `TOILE-UI-489` | `OBS` | The notes of the presenter view MUST show at the size their two buttons set. | this spec section 4 | `ambre_toile::ui::presenter::tests::the_notes_size_steps_inside_its_bounds`; `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes` -- the step inside its bounds, and the size the notes take | none | verified |
 | `TOILE-UI-601` | `OBS` | On a phone each button of the control bar of the show MUST lie inside the window. | this spec section 4; `TOILE-UI-483` | `ambre_app::shell::toile_edges::on_a_phone_the_bar_of_the_show_lies_in_the_window` -- wasm tier, a page 360 px wide | none | verified |
+| `TOILE-UI-607` | `OBS` | The title of a frame, or the number that stands for it, MUST hold a contrast of 4.5:1 in the deck, in both themes. | this spec section 4; `TOILE-UI-601` | `ambre_app::shell::toile_edges::the_title_of_a_frame_reads_in_the_deck` -- wasm tier, under the stylesheet | none | verified |
 | `TOILE-FEAT-124` | `CONC` | Two peers that add a slide after the same one at once MUST both keep their slide, in one order on every peer. | this spec section 3; `TOILE-029` | `ambre_toile::logic::state::slides::tests::two_peers_adding_a_slide_at_once_keep_both` | none | verified |
 
 ### 1.2 Order the deck
@@ -171,7 +172,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 100 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 101 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.

@@ -77,6 +77,7 @@ impl Rig {
                     pictures: RwSignal::default(),
                 },
                 stats: RwSignal::new(None),
+                theme: RwSignal::new(ambre_canvas::Theme::Light),
             });
             let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
             view! {
@@ -146,7 +147,7 @@ impl Rig {
 
     fn sent(&self) -> Vec<TextEdit> {
         let texts = self.edits.get_untracked().into_iter().map(|e| match e {
-            PanelEdit::Text(_, edit) => edit,
+            PanelEdit::Text(_, edit) | PanelEdit::Switch(_, edit) => edit,
             other => panic!("a text control wrote {other:?}"),
         });
         texts.collect()
@@ -169,6 +170,7 @@ impl Drop for Rig {
 fn shape() -> StyleModel {
     let kind = ElementKind::Shape(ShapeKind::Rect);
     StyleModel {
+        chart: None,
         wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Center),
@@ -383,7 +385,9 @@ async fn the_levels_wait_for_a_list() {
         [
             TextEdit::Level(StepDirection::Forward),
             TextEdit::Level(StepDirection::Backward),
-            TextEdit::List(None),
+            // The text decides whether this turns the list on or off
+            // (`TOILE-UI-608`).
+            TextEdit::List(Some(ListKind::Bullet)),
         ]
     );
 }
@@ -451,7 +455,8 @@ async fn the_bar_over_a_text_under_edit_formats_the_letters() {
         rig.sent(),
         [
             TextEdit::Weight(Weight::Bold),
-            TextEdit::Underline(Underline::Plain),
+            // The text decides whether this puts the line or takes it off.
+            TextEdit::Underline(Underline::Underlined),
         ]
     );
     // The close of the editor gives the bar of the element back.

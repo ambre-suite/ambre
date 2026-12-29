@@ -92,7 +92,7 @@ pub(super) enum FileJob {
     },
     /// The PDF module fills the pixels of one chart (`CHART-048`).
     WritePicture {
-        to: crate::message::PictureTarget,
+        to: ambre_bus::PictureTarget,
         filename: ambre_client_core::ExportFilename,
     },
 }

@@ -148,6 +148,7 @@ fn a_hidden_grid_paints_the_ground_and_no_dot() {
                 viewport: vp,
                 palette: &LIGHT_PALETTE,
                 images: &HashMap::default(),
+                charts: &crate::ui::walk::ChartLayouts::default(),
                 anim: &HashMap::default(),
             },
             BoardWalk {
@@ -218,6 +219,7 @@ fn content_walk_balances_transform_and_paints_each_node() {
             viewport: &vp,
             palette: &LIGHT_PALETTE,
             images: &HashMap::default(),
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &HashMap::default(),
         },
         BoardWalk {
@@ -297,6 +299,7 @@ fn content_walk_applies_animation_override() {
             viewport: &vp,
             palette: &LIGHT_PALETTE,
             images: &HashMap::default(),
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &anim,
         },
         BoardWalk {
@@ -366,6 +369,7 @@ fn a_dragged_path_is_drawn_under_the_pointer() {
             viewport: &vp,
             palette: &LIGHT_PALETTE,
             images: &HashMap::default(),
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &anim,
         },
         BoardWalk {
@@ -418,6 +422,7 @@ fn paint(vp: &DisplayViewport) -> RecordingSurface {
             viewport: vp,
             palette: &LIGHT_PALETTE,
             images: &HashMap::default(),
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &HashMap::default(),
         },
         BoardWalk {
@@ -690,7 +695,8 @@ fn only_the_unresolved_pictures_are_asked_for() {
             size: ambre_core::Size::new(Px::new(1), Px::new(1)),
         },
     );
-    let asked = missing_media(&nodes, &images, &ambre_core::hash::HashSet::default());
+    let asked =
+        super::super::sharp::missing_media(&nodes, &images, &ambre_core::hash::HashSet::default());
     assert_eq!(asked, vec![hh('2')]);
 }
 
@@ -703,10 +709,10 @@ fn a_pending_request_is_not_repeated() {
     let nodes = vec![elem("a", DisplayGeom::Image(Some(hh('1'))), b)];
     let mut pending = ambre_core::hash::HashSet::default();
     pending.insert(hh('1'));
-    assert!(missing_media(&nodes, &HashMap::default(), &pending).is_empty());
+    assert!(super::super::sharp::missing_media(&nodes, &HashMap::default(), &pending).is_empty());
     // With nothing pending, the same list does ask.
     assert_eq!(
-        missing_media(
+        super::super::sharp::missing_media(
             &nodes,
             &HashMap::default(),
             &ambre_core::hash::HashSet::default()
@@ -754,6 +760,7 @@ fn image_paints_pixels_when_resolved_else_placeholder() {
             viewport: &vp,
             palette: &LIGHT_PALETTE,
             images: &images,
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &HashMap::default(),
         },
         BoardWalk {
@@ -1718,6 +1725,7 @@ fn paint_pass(vp: &DisplayViewport, cam: &ViewportTransform, pass: &Pass) -> Rec
             viewport: vp,
             palette: &LIGHT_PALETTE,
             images: &pass.images,
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &pass.anim,
         },
         BoardWalk {
@@ -2449,6 +2457,7 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
                     viewport: &vp,
                     palette,
                     images: &HashMap::default(),
+                    charts: &crate::ui::walk::ChartLayouts::default(),
                     anim: &HashMap::default(),
                 },
                 BoardWalk {
@@ -2836,6 +2845,7 @@ fn a_frame_of_the_show_paints_its_slide_number_before_its_title() {
                 viewport: vp,
                 palette: &LIGHT_PALETTE,
                 images: &HashMap::default(),
+                charts: &crate::ui::walk::ChartLayouts::default(),
                 anim: &HashMap::default(),
             },
             BoardWalk {

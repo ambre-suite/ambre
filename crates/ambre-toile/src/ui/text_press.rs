@@ -11,9 +11,10 @@ use ambre_core::{
 };
 
 use super::panel;
-use super::style::{Mix, StyleModel};
-use super::text_shown::Paragraphs;
-use crate::message::{ListKind, TextEdit};
+use super::style::{Mix, MixedFlags, StyleModel};
+use super::text_shown::{Paragraphs, StyleFold, TextShown};
+use super::walk::TextHost;
+use crate::message::{Body, ElementStyle, ListKind, TextEdit};
 
 /// How far a text holds the change a control writes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -107,8 +108,18 @@ pub fn changes(id: StaticKey<Properties>) -> &'static [TextEdit] {
 /// holds the one of the button.
 #[must_use]
 pub fn held(model: &StyleModel, change: &TextEdit) -> Held {
-    let (font, mixed) = (&model.base.font, &model.mixed);
-    let text = model.text.as_ref();
+    held_in(&model.base, &model.mixed, model.text.as_ref(), change)
+}
+
+/// The same, for letters that draw in `base` where `mixed` raises no flag, in
+/// paragraphs that show `text`.
+fn held_in(
+    base: &ElementStyle,
+    mixed: &MixedFlags,
+    text: Option<&TextShown>,
+    change: &TextEdit,
+) -> Held {
+    let font = &base.font;
     match change {
         TextEdit::Weight(on) => Held::of(mixed.bold, &Weight::from_bool(font.weight.is_bold()), on),
         TextEdit::Slant(on) => Held::of(mixed.italic, &font.italic, on),
@@ -140,11 +151,11 @@ pub fn seated(model: &StyleModel, change: &TextEdit) -> Held {
     }
 }
 
-/// What a press on the switch of `change` writes. It takes the change off where
-/// the whole text holds it, else sets it for all of the text (`TOILE-UI-514`).
-#[must_use]
-pub fn press(model: &StyleModel, change: &TextEdit) -> TextEdit {
-    let on = held(model, change) != Held::All;
+/// What a press on the switch of `change` writes where the text holds it so
+/// far. It takes the change off where the whole text holds it, else sets it
+/// for all of the text (`TOILE-UI-514`).
+fn press(held: Held, change: &TextEdit) -> TextEdit {
+    let on = held != Held::All;
     match change {
         TextEdit::Weight(_) => TextEdit::Weight(Weight::from_bool(on)),
         TextEdit::Slant(_) => TextEdit::Slant(Slant::from_bool(on)),
@@ -153,6 +164,33 @@ pub fn press(model: &StyleModel, change: &TextEdit) -> TextEdit {
         TextEdit::List(kind) => TextEdit::List(kind.filter(|_| on)),
         other => other.clone(),
     }
+}
+
+/// The same, over the letters `fold` holds, in paragraphs that show `text`.
+/// Whoever holds the text asks, never the page: the look it shows can be
+/// older than the last press (`TOILE-UI-608`).
+pub(super) fn press_over(
+    fold: &StyleFold,
+    text: Option<&TextShown>,
+    change: &TextEdit,
+) -> TextEdit {
+    let held = fold.base.as_ref().map_or(Held::Nowhere, |base| {
+        held_in(base, &fold.mixed, text, change)
+    });
+    press(held, change)
+}
+
+/// The same, over whole texts: the host, the style and the body of each.
+pub(crate) fn press_on(texts: &[(TextHost, ElementStyle, Body)], change: &TextEdit) -> TextEdit {
+    let mut fold = StyleFold::default();
+    for (_, style, body) in texts {
+        fold.add_body(style, Some(body));
+    }
+    let shown = texts
+        .iter()
+        .map(|(host, style, body)| TextShown::of(*host, style, body))
+        .reduce(TextShown::joined);
+    press_over(&fold, shown.as_ref(), change)
 }
 
 /// Whether a press on `change` can act. A level asks for a list, and a list

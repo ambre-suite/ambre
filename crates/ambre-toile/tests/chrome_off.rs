@@ -161,6 +161,7 @@ fn shape(locks: LockMix) -> StyleModel {
     use ambre_toile::message::ShapeKind;
     let kind = ElementKind::Shape(ShapeKind::Rect);
     StyleModel {
+        chart: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Center),
             place: Reading::Uniform(CellVAlign::Middle),
@@ -203,6 +204,7 @@ async fn the_panel_of_a_locked_shape_is_off() {
     let scope = RwSignal::new(of(LockMix::Locked));
     let root = mounted(move || {
         let content = toile_panel(ToilePanelSignals {
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
             model,
             scope,
             on_command: Callback::new(|_| {}),

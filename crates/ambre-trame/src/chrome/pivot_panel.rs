@@ -24,11 +24,11 @@ use crate::message::{
     LabelKept, PivotArea, PivotBlocker, PivotColumnView, PivotField, PivotFigure, PivotPart,
     PivotShare, PivotStanding, PivotTotals, SheetTab, SourceGrows, TrameCommand,
 };
-use crate::ui::chart_panel::Named;
 use crate::ui::data_forms::a1;
 use crate::ui::panel::{self, PanelSelection};
 use crate::ui::pivot_form_state::{Msg, Place, Refused, State, TypedSource, Way};
 use crate::ui::pivot_words::{is_bare, left_out, orders, stopped};
+use ambre_chart_panel::Named;
 
 impl DataSignals {
     /// Every sheet of the workbook, the hidden ones last.

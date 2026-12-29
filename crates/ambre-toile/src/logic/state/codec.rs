@@ -10,7 +10,7 @@ use ambre_core::crdt::CrdtName;
 use ambre_core::crdt::FieldKey;
 use ambre_core::{Board, Payload, Px};
 use kurbo::{Affine, BezPath, PathEl, Point, Rect, Size, Vec2};
-use loro::{Container, LoroText, LoroValue, ValueOrContainer};
+use loro::{Container, LoroResult, LoroText, LoroValue, ValueOrContainer};
 
 use crate::logic::command::{ClipBytes, ClipValue, InitContent, MediaRef};
 use crate::logic::connector::Connector;
@@ -18,7 +18,7 @@ use crate::logic::document::body_marks;
 use crate::logic::document::style_keys::{self, Styled};
 use crate::logic::fit::refit;
 use crate::logic::interop::Limits;
-use crate::message::{Body, End, PlaceField, WireEdit};
+use crate::message::{Body, End, ParagraphLook, PlaceField, WireEdit};
 use ambre_core::id::{self, Element, Id};
 
 use crate::logic::document::values::{
@@ -160,7 +160,7 @@ pub(super) fn write_clip_fields<'a, K: Styled>(
                 if let Some(ElementKey::Body) = ElementKey::parse(k.as_str())
                     && let Ok(text) = m.insert_container(k, LoroText::new())
                 {
-                    fill_body(&text, body);
+                    fill_body(m, &text, body);
                 }
             }
             ClipValue::Bin(b) => {
@@ -195,6 +195,7 @@ pub(super) fn content_matches(kind: ElementKind, content: &InitContent) -> bool 
                 | (ElementKind::Image, InitContent::Image(MediaRef::Stored(_)))
                 | (ElementKind::Embed, InitContent::Embed(_))
                 | (ElementKind::DocEmbed, InitContent::DocEmbed { .. })
+                | (ElementKind::Chart, InitContent::Chart(_))
                 | (
                     ElementKind::Sticky | ElementKind::Text,
                     InitContent::None | InitContent::Text(_)
@@ -216,6 +217,7 @@ pub(super) fn kind_of(em: &Fields<ElementKey>) -> ElementKind {
         Some("drawing") => ElementKind::Drawing,
         Some("embed") => ElementKind::Embed,
         Some("doc_embed") => ElementKind::DocEmbed,
+        Some("chart") => ElementKind::Chart,
         _ => ElementKind::Shape(ShapeKind::Rect),
     }
 }
@@ -599,8 +601,43 @@ pub(super) fn locked(em: &Fields<ElementKey>) -> bool {
 /// (`TOILE-030`). `None` when the map holds no body.
 pub(super) fn body_of(m: &Fields<ElementKey>) -> Option<Body> {
     match m.get(ElementKey::Body) {
-        Some(ValueOrContainer::Container(Container::Text(t))) => Some(body_marks::read(&t)),
+        Some(ValueOrContainer::Container(Container::Text(t))) => Some(body_in(m, &t)),
         _ => None,
+    }
+}
+
+/// The body `text` of the element `m` holds. A text with no letter takes its
+/// list from the element (`TOILE-390`).
+pub(super) fn body_in(m: &Fields<ElementKey>, text: &LoroText) -> Body {
+    let body = body_marks::read(text);
+    if !body.text().is_empty() {
+        return body;
+    }
+    let list = match m.value(ElementKey::List) {
+        Some(LoroValue::I64(code)) => body_marks::list_item(code),
+        _ => None,
+    };
+    let look = ParagraphLook { align: None, list };
+    Body::from_parts(String::new(), Vec::new(), vec![look])
+}
+
+/// Bring the looks of `text`, the body of the element `m`, to those of
+/// `target`, whose letters it holds.
+///
+/// # Errors
+///
+/// The first mark or field the document refuses.
+pub(super) fn write_looks(
+    m: &Fields<ElementKey>,
+    text: &LoroText,
+    target: &Body,
+) -> LoroResult<()> {
+    body_marks::write(text, target)?;
+    let held = m.value(ElementKey::List);
+    match target.empty_list().map(body_marks::list_code) {
+        Some(code) if held != Some(code.into()) => m.insert(ElementKey::List, code).map(drop),
+        None if held.is_some() => m.delete(ElementKey::List),
+        _ => Ok(()),
     }
 }
 
@@ -618,13 +655,18 @@ pub(super) fn body_text_or_seed(m: &Fields<ElementKey>) -> Option<LoroText> {
 /// (`TOILE-030`).
 pub(super) fn seed_body(m: &Fields<ElementKey>, body: &Body) {
     if let Ok(text) = m.insert_container(ElementKey::Body, LoroText::new()) {
-        fill_body(&text, body);
+        fill_body(m, &text, body);
     }
 }
 
-/// Put `body` in the empty `text`.
-fn fill_body(text: &LoroText, body: &Body) {
-    if !body.text().is_empty() && text.insert(0, body.text()).is_ok() {
+/// Put `body` in the empty `text`, the body of the fresh map `m`. A map with no
+/// word for a list keeps none.
+fn fill_body<K: FieldKey>(m: &Fields<K>, text: &LoroText, body: &Body) {
+    if let Some(item) = body.empty_list() {
+        if let Some(key) = K::parse(ElementKey::List.as_str()) {
+            let _ = m.insert(key, body_marks::list_code(item));
+        }
+    } else if !body.text().is_empty() && text.insert(0, body.text()).is_ok() {
         let _ = body_marks::write(text, body);
     }
 }

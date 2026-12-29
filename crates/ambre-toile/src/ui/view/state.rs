@@ -224,6 +224,11 @@ pub struct ToileView {
     /// clipboard inside the transient-activation window. A same-tab paste reads
     /// it at full fidelity (`toile-clipboard`).
     pub(super) copies: ambre_bus::KeptCopy,
+    /// The steps of the copies of a chart as a picture that the host has not
+    /// taken yet (`UI-THREAD-095`).
+    pub(super) picture_steps: Vec<ambre_bus::PictureStep>,
+    /// The mark of a chart the pointer rests on (`TOILE-UI-614`).
+    pub(super) mark: Option<super::charts::Pointed>,
 
     /// Selection scope published to the DOM context menu each right-click
     /// (`toile-menus`): the view writes it, the chrome's entry `Memo`
@@ -459,6 +464,8 @@ pub struct ToileView {
     /// for the answer to a select-all (`TOILE-UI-541`). The board takes it in
     /// order once the drain of the frame ends.
     pub(super) replay: std::collections::VecDeque<super::landing::Held>,
+    /// The charts of the last frame, laid out.
+    pub(super) charts: crate::ui::walk::ChartLayouts,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so
     /// `Image` elements paint real pixels (`toile-media`). Each holds the

@@ -218,8 +218,9 @@ fn the_menu_of_a_chart_acts_on_it() {
 /// the clipboard.
 #[test]
 fn copy_as_a_picture_opens_the_clipboard_at_once() {
-    use crate::message::{PictureTarget, TrameExport};
+    use crate::message::TrameExport;
     use ambre_bus::PictureStep;
+    use ambre_bus::PictureTarget;
     use ambre_bus::interop::InteropRequest;
     let mut wired = Wired::charted();
     let chart = wired.selected().expect("selected").id;
@@ -829,4 +830,38 @@ fn a_paste_that_is_no_chart_goes_to_the_cells() {
     let blob = wired.clip(ClipboardWrite::Copy);
     wired.paste(&blob, PasteSource::Own);
     assert_eq!(wired.charts().len(), 1);
+}
+
+/// `CHART-061`: a chart whose title no shipped face draws asks for the face
+/// once. A resize call, which the host sends when it lands, draws the chart
+/// again.
+#[test]
+fn a_chart_asks_for_the_face_of_its_title() {
+    let mut wired = Wired::charted();
+    let asked = |wired: &Wired| wired.rig.cache.lazy_fonts_requested();
+    assert!(asked(&wired).is_zero());
+    let id = wired.selected().expect("a chart is selected").id;
+    let sheet_id = wired.rig.view.state.active_sheet.clone();
+    wired.send(TrameCommand::Floating {
+        sheet_id,
+        write: FloatingWrite::Set {
+            id: id.clone(),
+            settings: vec![ambre_chart::ChartSetting::Title(Some(
+                ambre_core::Validated::new("売上"),
+            ))],
+        },
+    });
+    wired.pump();
+    let once = asked(&wired);
+    assert!(!once.is_zero());
+    let drawn = |wired: &Wired| wired.rig.view.state.floating.laid(&id).is_some();
+    assert!(drawn(&wired));
+    wired.rig.view.resize(ambre_core::Size::new(
+        ambre_core::Px::<ambre_core::CanvasCss>::new(1200),
+        ambre_core::Px::<ambre_core::CanvasCss>::new(800),
+    ));
+    assert!(!drawn(&wired), "the old letters are gone");
+    wired.pump();
+    assert!(drawn(&wired));
+    assert_eq!(asked(&wired), once);
 }

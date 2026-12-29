@@ -101,6 +101,7 @@ fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
             "Text",
             "Note",
             "New slide",
+            "Insert a chart",
             "Insert a picture",
             "Embed a web page...",
             "Embed a document...",

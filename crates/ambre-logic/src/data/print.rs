@@ -65,6 +65,32 @@ impl LogicState {
         self.offload_trame_files(document_id);
     }
 
+    /// As [`start_chart_picture`](Self::start_chart_picture), for a chart of a
+    /// board.
+    pub(crate) fn start_board_picture(
+        &mut self,
+        document_id: Id<Document>,
+        picture: &ambre_toile::message::ChartPicture,
+    ) {
+        self.settle_import(document_id);
+        let Self {
+            docs, export_cx, ..
+        } = self;
+        let Some(DocState::Toile(state)) = docs.get_mut(&document_id).map(|d| &mut d.state) else {
+            return;
+        };
+        let started = match export_cx.as_mut() {
+            Some(font_cx) => state.picture_start(picture, font_cx),
+            None => Err(ambre_core::StopCause::FontsLoading),
+        };
+        if let Err(cause) = started {
+            let answer = ambre_toile::picture_stopped(picture.to, cause).display;
+            let answer = answer.into_iter().map(AppEvent::Toile).collect();
+            self.dispatch_outcome(document_id, answer, None, None, Vec::new());
+        }
+        self.offload_toile_files(document_id);
+    }
+
     /// Walk `pace` of a sheet's running PDF export, through the export
     /// context, and fan out what it answers. The write of the file leaves for
     /// the converter thread, and the Logic thread never waits for it

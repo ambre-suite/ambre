@@ -19,6 +19,10 @@ mod shapes;
 mod laid;
 pub use laid::{Hit, Laid};
 
+/// One chart alone as a picture.
+mod picture;
+pub use picture::ChartPage;
+
 /// What a chart says of the mark under the pointer.
 mod tip;
 pub use tip::{MarkTip, MarkWords};

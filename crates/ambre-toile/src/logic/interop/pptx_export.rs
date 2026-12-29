@@ -454,10 +454,11 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
             report.record(ToileConstruct::Group, Outcome::Approximated);
             return None;
         }
-        ElementKind::Frame | ElementKind::Embed | ElementKind::DocEmbed => {
+        ElementKind::Frame | ElementKind::Embed | ElementKind::DocEmbed | ElementKind::Chart => {
             let construct = match e.kind {
                 ElementKind::Frame => ToileConstruct::Frame,
                 ElementKind::Embed => ToileConstruct::Embed,
+                ElementKind::Chart => ToileConstruct::Chart,
                 _ => ToileConstruct::EmbeddedDocument,
             };
             report.record(construct, Outcome::Dropped);

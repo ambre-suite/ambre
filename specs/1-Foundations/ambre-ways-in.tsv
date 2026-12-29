@@ -85,6 +85,7 @@ crates/ambre-prose/src/ui/table_picker.rs	nothing	the code that runs a command
 crates/ambre-prose/src/ui/table_write.rs	nothing	the code that runs a command
 crates/ambre-prose/src/ui/toolbar.rs	nothing	the code that runs a command
 crates/ambre-prose/src/ui/zoom.rs	nothing	the code that runs a command
+crates/ambre-toile/src/chrome/chart_	button	Context panel
 crates/ambre-toile/src/chrome/combine.rs	button	Selection bar
 crates/ambre-toile/src/chrome/commands.rs	nothing	the state of a command
 crates/ambre-toile/src/chrome/floatbar.rs	button	Selection bar
@@ -102,6 +103,7 @@ crates/ambre-toile/src/chrome/style/	button	Context panel
 crates/ambre-toile/src/chrome/text_controls.rs	button	Context panel
 crates/ambre-toile/src/ui/arrow.rs#HEADS	button	Selection bar
 crates/ambre-toile/src/ui/arrow.rs#LINES	button	Selection bar
+crates/ambre-toile/src/ui/chart_panel.rs#CHART_IDS	button	Context panel
 crates/ambre-toile/src/ui/combine.rs#ALL	button	Selection bar
 crates/ambre-toile/src/ui/commands.rs#FILE_MENU	menu	Ambre menu
 crates/ambre-toile/src/ui/commands.rs#FILE_MENU.find	menu	Ambre menu
@@ -114,6 +116,7 @@ crates/ambre-toile/src/ui/menu.rs#COMMANDS	nothing	the list of every command of 
 crates/ambre-toile/src/ui/menu.rs#READER	menu	Context menu
 crates/ambre-toile/src/ui/menu.rs#REACTION_EMOJI	nothing	the emoji each command places
 crates/ambre-toile/src/ui/menu.rs#context_menu_ids	menu	Context menu
+crates/ambre-toile/src/ui/menu_bar.rs#CHART_PICTURES	button	Context panel
 crates/ambre-toile/src/ui/menu_bar.rs	nothing	the list of every command of the module
 crates/ambre-toile/src/ui/palette.rs	button	Creation bar
 crates/ambre-toile/src/ui/panel.rs	button	Context panel
@@ -191,6 +194,8 @@ toile.arrow.head_start	button	Context panel	crates/ambre-toile/src/chrome/style/
 toile.arrow.head_start	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.arrow.straight	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
 toile.arrow.straight	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.chart.copy_picture	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.chart.save_picture	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.combine.exclude	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
 toile.combine.exclude	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.combine.intersect	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
@@ -223,5 +228,6 @@ crates/ambre-trame/src/ui/chart_commands.rs#CHART_ACTS	button	Context panel
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_BAR	button	Chart bar
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_COMMANDS	nothing	the commands the view runs on a chart
 crates/ambre-trame/src/ui/chart_commands.rs#CHART_MENU	menu	Chart menu
+crates/ambre-trame/src/ui/chart_sections.rs#CHART_IDS	button	Context panel
 crates/ambre-trame/src/chrome/chart_bar.rs	button	Chart bar
 crates/ambre-trame/src/ui/why_off.rs#why_off	nothing	why a command cannot run

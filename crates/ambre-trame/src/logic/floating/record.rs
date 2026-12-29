@@ -3,9 +3,7 @@
 //! A key that is absent, or that holds a value no build writes, reads as the
 //! default of its field.
 
-use ambre_chart::{
-    ChartChoices, ChartKey, ChartSetting, SeriesKey, SeriesLook, SeriesSetting, Solid, Stored,
-};
+use ambre_chart::{ChartChoices, SeriesKey, SeriesLook, SeriesSetting, Solid, Stored};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Floating, Id, Sheet};
 use ambre_core::{Flag as _, Point, Size};
@@ -107,13 +105,6 @@ impl ChartRecord {
         let fields = FieldValues::<FloatingKey>::new(entry);
         let names =
             |key| LineNames::from_bool(!matches!(fields.get(key), Some(LoroValue::Bool(false))));
-        let mut choices = ChartChoices::default();
-        for key in ChartKey::ALL {
-            let stored = entry.get(key.as_str()).and_then(stored_of);
-            if let Some(setting) = stored.and_then(|stored| ChartSetting::read(*key, &stored)) {
-                setting.apply(&mut choices);
-            }
-        }
         Self {
             range: text(fields.get(FloatingKey::Range)).map(|text| FollowingRange::read(&text)),
             series_in: match fields.get(FloatingKey::SeriesIn) {
@@ -130,7 +121,7 @@ impl ChartRecord {
                 .map(|order| order.split(' ').filter_map(Uid::parse).collect())
                 .unwrap_or_default(),
             lines: lines_of(fields.get(FloatingKey::Series)),
-            choices,
+            choices: ChartChoices::read(|key| entry.get(key.as_str()).and_then(stored_of)),
             solid: decoded(fields.get(FloatingKey::Solid)),
         }
     }

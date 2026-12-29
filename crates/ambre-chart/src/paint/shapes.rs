@@ -20,11 +20,11 @@ pub(super) struct Shaped {
 }
 
 impl Shaped {
-    pub(super) fn paint<S: DrawSurface>(&self, inks: &ChartInks, surface: &mut S) {
+    pub(super) fn paint<S: DrawSurface + ?Sized>(&self, inks: &ChartInks, surface: &mut S) {
         let color = self.ink.color(inks);
         match self.stain {
             Stain::Fill { alpha } => {
-                surface.fill_path(&self.path, &Brush::Solid(color.with_alpha(alpha)));
+                surface.fill_path(&self.path, &Brush::Solid(color.multiply_alpha(alpha)));
             }
             Stain::Stroke { width } => {
                 let stroke = Stroke::new(width.get()).with_join(kurbo::Join::Round);
