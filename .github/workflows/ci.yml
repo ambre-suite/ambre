@@ -132,9 +132,6 @@ jobs:
       # resolves, with the features of `just lint` on (`ARCH-136`). `rustdoc`
       # ships in the `rustc` component, so the toolchain step above covers it.
       - run: just doc
-      # Doc-side check, milliseconds: derives the contract ledger and fails on a
-      # status value or a missing Story citation (`ambre-spec-architecture.md §4`).
-      - run: just contracts
       # The parsed corpus: one record per row and the edges it asserts, built
       # into the ignored `target/specs/`, plus every edge resolved
       # (`ambre-spec-template.md` §1.D). Git carries neither file.
@@ -265,6 +262,10 @@ jobs:
       # What the checks above themselves read: a defect in a reader is silent,
       # so each of them proves nothing unless this one is green.
       - run: just test-scripts
+      # Doc-side check, milliseconds: derives the contract ledger and fails on a
+      # status value or a missing Story citation (`ambre-spec-architecture.md §4`).
+      # It runs last: a gap in the numbering must not hide the other gates.
+      - run: just contracts
       - name: Prune the cache
         if: env.CACHE_WRITE == 'true'
         run: just ci-cache prune
