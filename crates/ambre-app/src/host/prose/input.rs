@@ -193,11 +193,14 @@ impl ProseView {
     /// to the host.
     fn translate(&self, ev: &InputEvent) -> Option<ProseInput> {
         Some(match ev {
-            // Alt with a key is the browser's, but for the Option key of a Mac
-            // that erases a word (`PROSE-UI-740`).
+            // Alt with a key is the browser's, but for the chords of the
+            // Option key of a Mac (`PROSE-UI-740`).
             InputEvent::Key { key, mods }
                 if !mods.contains(ModifierKeys::ALT)
-                    || matches!(key, Key::Backspace | Key::Delete) =>
+                    || !matches!(
+                        ambre_chrome::commands::text_chord(*key, *mods),
+                        None | Some(ambre_chrome::commands::TextChord::Browser)
+                    ) =>
             {
                 ProseInput::Key {
                     key: ProseKey::from_key(*key, *mods)?,

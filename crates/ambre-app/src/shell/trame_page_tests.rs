@@ -287,6 +287,15 @@ impl Page {
         }
     }
 
+    /// Load the letters of the page: without a font, a caret has no line to
+    /// move on.
+    pub(super) async fn load_letters(&mut self) {
+        let path = ambre_core::StaticKey::new("/fonts/NotoSans-Regular.ttf");
+        let bytes = ambre_canvas::host::fetch_bytes(path).await.unwrap();
+        self.fonts =
+            ambre_canvas::fonts::font_context_from_bytes(vec![ambre_core::Payload::new(bytes)]);
+    }
+
     // -- What a user does ----------------------------------------------------
 
     fn pointer(&self, event: &InputEvent) {

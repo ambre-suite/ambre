@@ -152,10 +152,24 @@ impl TrameView {
                 Consumed::No
             }
             InputEvent::Key { key, mods } => {
+                // By word, and to the ends of the line and of the text, as the
+                // keyboard of the machine asks (`TRAME-UI-383`).
+                if let Some(chord) = ambre_commands::text_chord(*key, *mods) {
+                    let shift = mods.contains(ambre_commands::ModifierKeys::SHIFT);
+                    let select = ambre_canvas::Extend::select_if(shift);
+                    let Some(intent) = ambre_canvas::EditIntent::of_chord(chord, select) else {
+                        return Consumed::No;
+                    };
+                    if let Some(ed) = self.editor.as_mut() {
+                        ed.push(intent);
+                    }
+                    self.reset_blink();
+                    return Consumed::Yes;
+                }
                 // Ctrl/Cmd+Enter fills the whole selection with the typed value;
                 // Ctrl/Cmd+A selects the whole buffer; other command chords
                 // (Ctrl/Cmd+X) fall through to the chrome keymap.
-                if mods.contains(ambre_commands::ModifierKeys::PRIMARY) {
+                if mods.contains(ambre_commands::ModifierKeys::PRIMARY) && *key != Key::Delete {
                     if *key == Key::Enter {
                         // Deferred: the fill reads the buffer after the paint flush.
                         // `edit_dirty` schedules that paint (else it would wait for
