@@ -26,6 +26,9 @@ pub enum ChangeOrigin {
     #[default]
     Remote,
     Local,
+    /// The view deleted this text while suggesting. The document keeps it, and
+    /// marks what was not marked yet (`PROSE-UI-708`).
+    Marked,
 }
 
 /// What a block is, and the table cell it sits in. Tab reads both.
@@ -57,11 +60,12 @@ pub enum ProseEvent {
     /// (`PROSE-UI-005`, `PROSE-UI-028`, `PROSE-UI-143`).
     TextChanged {
         /// [`ChangeOrigin::Local`] when the change is what a text command of
-        /// the view did, as the view already drew it. Any other change, remote
-        /// or not, is [`ChangeOrigin::Remote`].
+        /// the view did, as the view already drew it. It is
+        /// [`ChangeOrigin::Marked`] when the text the view deleted stays. Any
+        /// other change, remote or not, is [`ChangeOrigin::Remote`].
         origin: ChangeOrigin,
-        /// The count of changes the view did not draw, this one included when
-        /// `origin` is [`ChangeOrigin::Remote`]. The view hands it back in
+        /// The count of changes the view did not draw, this one included unless
+        /// `origin` is [`ChangeOrigin::Local`]. The view hands it back in
         /// [`ProseCommand::Sync`](super::ProseCommand::Sync).
         seq: ambre_core::Seq<TextChangeSeq>,
         /// How many insertions and deletions of text the Logic thread has
@@ -122,8 +126,7 @@ pub enum ProseEvent {
     ///
     /// [`ProseCommand::CountSelection`]: super::ProseCommand::CountSelection
     SelectionCounted {
-        anchor: (BlockId, Pos<DocChar>),
-        focus: (BlockId, Pos<DocChar>),
+        selection: super::CountedSelection,
         count: SelectionCount,
     },
     /// The marks of the selection a [`ProseCommand::ReadMarks`] named, with
@@ -293,11 +296,9 @@ impl fmt::Debug for ProseEvent {
             Self::TocUpdated { block_id, toc } => fields!("TocUpdated", block_id, toc),
             Self::HeadingsUpdated { headings } => fields!("HeadingsUpdated", headings),
             Self::WordCountUpdated { count } => fields!("WordCountUpdated", count),
-            Self::SelectionCounted {
-                anchor,
-                focus,
-                count,
-            } => fields!("SelectionCounted", anchor, focus, count),
+            Self::SelectionCounted { selection, count } => {
+                fields!("SelectionCounted", selection, count)
+            }
             Self::SelectionMarks {
                 anchor,
                 focus,

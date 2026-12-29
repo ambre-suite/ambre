@@ -8,7 +8,12 @@ use crate::TrameCommand;
 use crate::logic::test_support::session;
 
 fn editor(n: u64) -> CellEditor {
-    CellEditor::new(at(3, 1), session(n), String::new())
+    CellEditor::new(
+        at(3, 1),
+        ambre_core::id::Id::<ambre_core::id::Sheet>::from_text(String::new()),
+        session(n),
+        String::new(),
+    )
 }
 
 #[test]

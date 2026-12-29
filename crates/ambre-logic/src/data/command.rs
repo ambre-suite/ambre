@@ -62,15 +62,18 @@ impl LogicState {
         // (`AUTHOR-008`). Sync issues the identity as it handles the open, and
         // the edit is applied under it then (`AUTHOR-026`, `AUTHOR-029`).
         if command.is_mutating() && doc.identity.is_none() {
-            if ambre_core::Count::of(doc.held_edits.len()) < HELD_EDITS_LIMIT {
-                doc.held_edits.push(command);
-            } else {
+            if doc.hold(command) == Hold::Full {
                 tracing::warn!(
                     "Logic: dropping mutating command on doc {document_id}: {HELD_EDITS_LIMIT} \
                      edits already wait for the session identity"
                 );
             }
             return;
+        }
+        // The page shown now takes this command, and the page rebuilt under the
+        // identity takes it again, between the edits it stood between.
+        if doc.identity.is_none() && command.places_edits() {
+            let _ = doc.hold(command.clone());
         }
         // A command that reads or writes a file runs through the converter
         // module of its family. This thread loads it on the first such command

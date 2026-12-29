@@ -37,20 +37,25 @@ prefix is `CHART`.
 | `CHART-018` | `OBS` | A smoothed line MUST pass through each value and stay between two neighbours. | this spec section 3, the painter | `ambre_chart::paint::tests::a_smooth_line_stays_between_its_points` | none | verified |
 | `CHART-019` | `OBS` | A date axis at true intervals MUST place each point at the distance of its date. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_date_places_its_point`; `ambre_chart::paint::tests::a_day_stands_at_its_distance` | none | verified |
 | `CHART-020` | `OBS` | A scatter MUST read the first line of its range as the X of every series that names no X of its own. | this spec section 3, the values | `ambre_chart::reduce::tests::a_scatter_reads_its_x` | none | verified |
+| `CHART-057` | `OBS` | A chart with nothing to draw MUST say why, in its own box. | this spec section 3, the values | `ambre_chart::reduce::tests::a_chart_with_no_mark_says_why`; `ambre_trame::logic::floating::tests::each_kind_draws_or_says_why_over_each_range` -- each kind over thirteen shapes of range; `ambre_trame::logic::print::tests::a_chart_with_nothing_to_draw_says_why` -- in a PDF, by the painter of the screen | none | verified |
+| `CHART-058` | `OBS` | A scatter MUST place its points at 1, 2 and 3 when fewer than half of the filled cells of its first line are numbers. | this spec section 3, the values | `ambre_trame::logic::floating::tests::a_scatter_over_texts_counts_its_points` | none | verified |
+| `CHART-059` | `OBS` | A doughnut MUST draw one ring per series, the first inside, and a label MUST keep its colour in each ring. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_chart::paint::tests::a_doughnut_draws_a_ring_per_series`; `ambre_chart::reduce::tests::the_rings_pool_the_same_places` | none | verified |
 | `CHART-021` | `OBS` | The first six colours MUST be six that colour-blind readers tell apart, in light and in dark. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_six_colours_stay_apart_for_a_colour_blind_reader` | none | verified |
 | `CHART-022` | `OBS` | A series past the sixth colour MUST carry a dash the first six lack. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::a_repeated_colour_takes_a_dash` | none | verified |
 | `CHART-023` | `OBS` | A series MUST keep its colour when another series goes. | this spec section 3, the painter | `ambre_chart::paint::tests::a_series_keeps_its_colour_when_another_goes` | none | verified |
 | `CHART-024` | `OBS` | A label that does not fit its place MUST be left out, never cut. | this spec section 3, the painter | `ambre_chart::paint::tests::a_text_that_does_not_fit_is_left_out` | none | verified |
-| `CHART-025` | `OBS` | The screen and the PDF MUST draw a chart through one painter. | this spec section 3; `1-Foundations/ambre-spec-pdf-export.md section 3` | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-026` | `OBS` | A chart in a PDF, a print or a saved picture MUST take the light colours. | this spec section 3, ruled by the owner on 2026-12-26 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-025` | `OBS` | The screen and the PDF MUST draw a chart through one painter. | this spec section 3; `1-Foundations/ambre-spec-pdf-export.md section 3` | `ambre_trame::logic::print::tests::a_chart_prints_over_its_cells`; `ambre_trame::logic::print::tests::a_chart_past_the_cells_opens_the_pages_it_needs` | none | verified |
+| `CHART-026` | `OBS` | A chart in a PDF, a print or a saved picture MUST take the light colours. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::print::tests::a_printed_chart_takes_the_light_colours` | none | verified |
+| `CHART-056` | `OBS` | The words Ambre adds to a chart MUST leave in a PDF in the language its exporter reads. | this spec section 3, the painter; `SETTINGS-044` | `ambre_trame::logic::print::tests::a_printed_chart_speaks_the_language_of_the_user` | none | verified |
 | `CHART-027` | `OBS` | A screen reader MUST hear the kind, the title, the count of series and points, the highest and the lowest value. | this spec section 3, the text | `ambre_trame::ui::view::view_tests::floating::a_chart_is_spoken_and_the_user_may_say_it_better`; `ambre_belt::trame_grid::tests::charts::a_chart_is_made_changed_and_deleted` -- the new chart is said at once | none | verified |
 | `CHART-028` | `OBS` | The description a user writes MUST replace the text Ambre builds. | this spec section 3, the text | `ambre_trame::ui::view::view_tests::floating::a_chart_is_spoken_and_the_user_may_say_it_better`; `ambre_trame::ui::view::view_tests::chart_panel::a_description_replaces_the_built_one`; `ambre_trame::tests::chrome_chart::a_text_is_written_when_the_user_leaves_its_field` | none | verified |
-| `CHART-029` | `IO` | A chart of a kind Ambre draws MUST come back from an Excel or OpenDocument file with the settings of the table in section 3. | this spec section 3, the files | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-029` | `IO` | A chart of a kind Ambre draws MUST come back from an Excel or OpenDocument file with the settings of the table in section 3. | this spec section 3, the files | `ambre_trame::logic::floating::tests::files::a_chart_comes_back_from_a_file_with_its_settings`; `ambre_trame::logic::floating::tests::files::a_chart_finds_the_rows_of_another_sheet`; `ambre_trame::logic::floating::tests::files::an_axis_comes_back_from_a_file`; `ambre_trame::logic::floating::tests::files::the_charts_of_another_program_land_on_their_sheets`; `ambre_trame::logic::floating::tests::files::a_chart_with_no_cells_is_named_in_the_report`; `ambre_xlsx::book::block::tests::ranges_side_by_side_are_one_block`; `ambre_xlsx::book::block::tests::a_chart_that_cites_no_cell_has_no_block`; `ambre_xlsx::book::block::tests::a_place_on_the_sheet_finds_its_cell` | none | verified |
 | `CHART-030` | `IO` | A chart of a board MUST come back from a PowerPoint or OpenDocument file with its values and the settings of the table in section 3. | this spec section 3, the files | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-031` | `IO` | An imported 3D chart MUST draw as its flat kind. | this spec section 3, ruled by the owner on 2026-12-26 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-032` | `IO` | The report MUST name an imported 3D chart as approximated. | this spec section 3, ruled by the owner on 2026-12-26; `INTEROP-003` | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-033` | `IO` | The 3D settings of an imported chart MUST leave with its next export. | this spec section 3, ruled by the owner on 2026-12-26 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-034` | `IO` | The report MUST name each chart of a kind Ambre does not draw. | this spec section 3, ruled by the owner on 2026-12-26; `INTEROP-003` | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-031` | `IO` | An imported 3D chart MUST draw as its flat kind. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid` | none | verified |
+| `CHART-032` | `IO` | The report MUST name an imported 3D chart as approximated. | this spec section 3, ruled by the owner on 2026-12-26; `INTEROP-003` | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid` | none | verified |
+| `CHART-033` | `IO` | The 3D settings of an imported chart MUST leave with its next export. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_trame::logic::floating::tests::files::a_solid_chart_draws_flat_and_leaves_solid` | none | verified |
+| `CHART-034` | `IO` | The report MUST name each chart of a kind Ambre does not draw. | this spec section 3, ruled by the owner on 2026-12-26; `INTEROP-003` | `ambre_trame::logic::floating::tests::files::the_charts_of_another_program_land_on_their_sheets` | none | verified |
+| `CHART-055` | `IO` | A chart whose series share no block of the sheet MUST read the block that holds most of them, and the report MUST name it as approximated. | this spec section 3, the files; `INTEROP-003` | `ambre_xlsx::book::block::tests::ranges_apart_give_the_nearest_block` | none | verified |
 | `CHART-035` | `IO` | The workbook a PowerPoint export embeds MUST hold the values of its chart and nothing else. | this spec section 3, the files | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHART-050` | `OBS` | The main axis of a chart stacked to 100 % MUST read in percent. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_axis_of_a_full_stack_reads_in_percent`; `ambre_chart_codec::drawingml::tests::another_program_draws_the_axes_where_ambre_does` | none | verified |
 | `CHART-051` | `OBS` | A series of a scatter past 300 dots MUST draw each one smaller and with no ring. | this spec section 3, the painter | `ambre_chart::paint::tests::a_dense_scatter_draws_small_dots` | none | verified |
@@ -69,7 +74,7 @@ the UI thread receives what it can draw.
 | `CHART-037` | `POST` | A stacked series MUST be added point by point before it is reduced. | this spec section 3, the reduction | `ambre_chart::reduce::tests::a_stacked_area_adds_before_it_is_reduced` | none | verified |
 | `CHART-038` | `POST` | Bars thinner than a pixel MUST draw as the one value farthest above zero and the one farthest below, per pixel column. | this spec section 3, the reduction | `ambre_chart::reduce::tests::thin_bars_keep_the_farthest_on_each_side`; `ambre_chart::reduce::tests::thin_stacks_stay_whole` | none | verified |
 | `CHART-039` | `POST` | A scatter MUST keep one point per cell of two pixels, the first in the order of the range. | this spec section 3, the reduction | `ambre_chart::reduce::tests::a_scatter_keeps_one_dot_per_cell` | none | verified |
-| `CHART-040` | `POST` | A pie past the bound of its slices MUST pool the smallest ones into one slice. | this spec section 3, the reduction | `ambre_chart::reduce::tests::a_pie_pools_its_smallest_slices` | none | verified |
+| `CHART-040` | `POST` | A pie past the bound of its slices MUST pool the smallest ones into one slice. | this spec section 3, the reduction | `ambre_chart::reduce::tests::a_pie_pools_its_smallest_slices`; `ambre_chart::reduce::tests::the_rings_pool_the_same_places` | none | verified |
 | `CHART-041` | `FRAME` | A reduction MUST NOT join two runs a gap parts, nor place a point the range does not hold. | this spec section 3, the reduction | `ambre_chart::reduce::tests::properties::no_reduction_joins_two_runs_nor_adds_a_point` | none | verified |
 
 ### 1.3 Propose a kind for a range
@@ -94,7 +99,7 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 42 `verified`, 12 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 54 `verified`, 5 `unimplemented`. The model, the reductions and the painter are
   built, and a sheet shows its charts (`2-Trame/features/ambre-spec-trame-sheet-charts.md`).
 
 ---
@@ -140,6 +145,14 @@ that holds a value. The blank end of a whole column so draws nothing.
 an empty cell are not numbers (`CHART-014`, `CHART-015`). The panel names the first cell left out. A
 line the user hid or filtered away is not read (`CHART-017`), as in Excel.
 
+A scatter over names, such as months, counts its points from one (`CHART-058`). When at least half of
+the filled cells are numbers, the line is an X, and a name is a missing point. Excel counts from one as
+soon as one cell is a text. Ambre does not, so one stray name does not move the whole drawing.
+
+A chart left with nothing to draw says why in its box (`CHART-057`), since an empty box reads as a
+fault. A doughnut draws one ring per series, the first inside, as Excel and LibreOffice do
+(`CHART-059`). A pie draws its first series alone.
+
 **The scales.** An axis starts from the lowest and the highest value it holds. Its step is the smallest
 of 1, 2 or 5 times a power of ten that cuts the axis in five or fewer. Zero is held where a length
 carries the value (`CHART-012`): a column cut at its foot lies about its size. A line starts higher
@@ -153,7 +166,8 @@ when its lowest value is past three fifths of its highest.
 3. columns and bars: each bar as it is, until a bar is thinner than a pixel. The panel then says that
    there are too many to tell apart, and offers lines. A stack is kept whole, that of the highest sum;
 4. a scatter: one point per series and per cell of two pixels;
-5. a pie: thirty slices, the last one pooling the smallest. The panel says so.
+5. a pie: thirty slices, the last one pooling the smallest. The panel says so. The rings of a doughnut
+   pool the same labels, those of the smallest shares over every ring.
 
 **The proposal** reads the range from the top of section 1.3, and the first rule that fits answers. It
 never proposes a pie, an area or a stack: each supposes a meaning that no cell states.
@@ -165,6 +179,9 @@ area is one line, and its values add up with their sign.
 (`CHART-025`). A colour the user did not set is a slot of the theme, resolved at the paint. It is never
 stored as a colour, which would freeze one theme in the document. In a dense scatter the rings of the
 dots would hide the cloud, so they go (`CHART-051`).
+
+Ambre adds a few words of its own, such as the name of the pooled slices of a pie. The Logic thread writes
+the PDF, so the command brings it the language (`CHART-056`).
 
 **The text** a screen reader hears is built from the same values as the drawing (`CHART-027`).
 
@@ -183,7 +200,8 @@ leave in it, and the report names both.
 | the eight kinds, apart, stacked and 100 % | both ways | both ways | kept |
 | title, axes, legend, labels, colours, markers, smoothed lines, gap and order of the bars | both ways | both ways | kept |
 | the ranges of the series | both ways, as one block with hidden lines | no: the values, in an embedded workbook (`CHART-035`) | kept |
-| series that share no block of the sheet | the block that holds them all | the values | approximated |
+| series that share no block of the sheet | the nearest block (`CHART-055`) | the values | approximated |
+| a chart whose values stand in no cell | nothing lands | the values | dropped, and named |
 | a 3D chart | flat on screen, 3D again in the file (`CHART-031`, `CHART-033`) | the same | approximated |
 | bubble, radar, stock, surface, histogram, waterfall and later kinds | nothing lands, the cells stay | nothing lands | dropped, and named (`CHART-034`) |
 | trend line, error bars, drop lines, data table, logarithmic scale | the chart without it | the same | dropped, and named |
@@ -192,8 +210,8 @@ leave in it, and the report names both.
 the axes, `reduce/` the reductions, `propose.rs` the proposal and `paint/` the painter. `file.rs` holds
 the chart of a file. `crates/ambre-chart-codec/src/drawingml` reads and writes the part of Excel and
 PowerPoint, and `odf` beside it those of OpenDocument. `crates/ambre-xlsx/src/drawing` and
-`ods/frames.rs` place the charts of a workbook. Trame drops them, and says so, until a sheet holds a
-chart.
+`ods/frames.rs` place the charts of a workbook. `book/block.rs` finds the one block behind the ranges of
+a file, and `crates/ambre-trame/src/logic/floating/files.rs` writes it in the document.
 
 ---
 

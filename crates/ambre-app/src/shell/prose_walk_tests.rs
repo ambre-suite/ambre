@@ -201,52 +201,8 @@ async fn shift_right(page: &mut Page, times: usize) {
 
 type Known = Gap<(State, Kind)>;
 
-const MARKS: &str = "no code keeps a mark for the text typed next at a caret. The owner ruled on \
-                     2026-12-26 that the next letters take it.";
 /// The controls that do nothing and must not. The list only shrinks.
-const GAPS: &[Known] = &[
-    Known {
-        cause: MARKS,
-        at: |(state, kind)| state != State::Reader && takes_no_mark(kind),
-        controls: &[
-            "chord Ctrl+B",
-            "chord Ctrl+I",
-            "chord Ctrl+U",
-            "chord Ctrl+Shift+X",
-            "chord Ctrl+E",
-            "ambre-palette-row \"Bold\"",
-            "ambre-palette-row \"Italic\"",
-            "ambre-palette-row \"Underline\"",
-            "ambre-palette-row \"Strikethrough\"",
-            "ambre-palette-row \"Inline code\"",
-            "ambre-palette-row \"Superscript\"",
-            "ambre-palette-row \"Subscript\"",
-        ],
-    },
-    Known {
-        cause: MARKS,
-        at: |(state, kind)| state != State::Reader && takes_no_mark(kind),
-        controls: &[
-            "ambre-icon-button \"Bold\"",
-            "ambre-icon-button \"Italic\"",
-            "ambre-icon-button \"Underline\"",
-            "ambre-icon-button \"Strikethrough\"",
-            "ambre-icon-button \"Inline code\"",
-            "ambre-icon-button \"Superscript\"",
-            "ambre-icon-button \"Subscript\"",
-        ],
-    },
-    Known {
-        cause: MARKS,
-        at: |(state, kind)| state == State::Phone && on_text_bar(kind),
-        controls: &["ambre-action-icon \"Bold\"", "ambre-action-icon \"Italic\""],
-    },
-    Known {
-        cause: MARKS,
-        at: |(state, kind)| state == State::Phone && on_text_bar(kind) && kind != Kind::Note,
-        controls: &["ambre-action-icon \"Underline\""],
-    },
-];
+const GAPS: &[Known] = &[];
 
 /// The controls whose press rightly changes nothing: the page already stands
 /// where they lead, or a rule says so. A press in another walk proves each
@@ -304,22 +260,6 @@ const STANDS: &[Known] = &[
         ],
     },
 ];
-
-/// Whether the caret stands in a text with none of it selected.
-fn takes_no_mark(kind: Kind) -> bool {
-    !matches!(
-        kind,
-        Kind::Text | Kind::Cells | Kind::Picture | Kind::Contents
-    )
-}
-
-/// Whether the text bar of a phone shows with nothing selected.
-fn on_text_bar(kind: Kind) -> bool {
-    matches!(
-        kind,
-        Kind::Page | Kind::Caret | Kind::CaretInCell | Kind::Code | Kind::Note
-    )
-}
 
 /// Walk the page of `state` with the selection `panel` names.
 async fn walk_prose(state: State, kind: Kind) {

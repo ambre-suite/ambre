@@ -106,7 +106,7 @@ mod toast;
 /// The key of a keyboard event, unless an input method took it.
 mod typed_key;
 
-pub use access::{PageAccess, WriterOnly, Writing};
+pub use access::{IsCurrent, PageAccess, WriterOnly, Writing};
 pub use actions::{
     ACTION_CLASS, ACTION_FLOW_CLASS, ActionButton, ActionFace, ActionFlow, ActionGroup, IconOf,
     JOINED_CLASS, JoinedGroup,

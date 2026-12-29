@@ -1418,18 +1418,14 @@ async fn the_device_controls_name_themselves_and_take_the_focus() {
             Some("true")
         );
         let select: web_sys::HtmlElement = frame
-            .query(".murmure-call-panel .murmure-call-microphone")
+            .query(".murmure-call-panel .murmure-call-microphone .ambre-select-trigger")
             .expect("the choice of microphone shows")
             .dyn_into()
             .unwrap();
-        assert_eq!(select.tag_name(), "SELECT");
-        // The label that wraps the select names it.
-        let named = select
-            .closest("label")
-            .unwrap()
-            .and_then(|label| label.text_content())
-            .unwrap_or_default();
-        assert!(named.starts_with("Microphone"), "{named}");
+        assert_eq!(
+            select.get_attribute("aria-label").as_deref(),
+            Some("Microphone")
+        );
         select.focus().unwrap();
         assert_eq!(
             frame.inner.active_element().as_ref(),

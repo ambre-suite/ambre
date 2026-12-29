@@ -2,6 +2,7 @@
 //! the file entries of the Ambre menu (`UI-THREAD-019`).
 
 use super::blocks::*;
+use super::cases::*;
 use super::cells::*;
 use super::headings::*;
 use super::ids::*;
@@ -221,6 +222,7 @@ pub const COMMANDS: &[Command] = &[
     },
     FOOTNOTE_ENTRY,
     REFERENCE_ENTRY,
+    SIGN_ENTRY,
     Command {
         id: COMMENT,
         title: COMMENT_TITLE,
@@ -349,6 +351,11 @@ pub const COMMANDS: &[Command] = &[
         home: Home::ContextPanel,
         description: None,
     },
+    SENTENCE_CASE_ENTRY,
+    LOWER_CASE_ENTRY,
+    UPPER_CASE_ENTRY,
+    CAPITAL_PER_WORD_ENTRY,
+    CHANGE_CASE_ENTRY,
     Command {
         id: COPY_FORMAT,
         title: COPY_FORMAT_TITLE,
@@ -769,6 +776,7 @@ pub const COMMANDS: &[Command] = &[
     PICTURE_ALT_ENTRY,
     PICTURE_CAPTION_ENTRY,
     PICTURE_DELETE_ENTRY,
+    DELETE_BLOCK_ENTRY,
     MOVE_UP_ENTRY,
     MOVE_DOWN_ENTRY,
 ];

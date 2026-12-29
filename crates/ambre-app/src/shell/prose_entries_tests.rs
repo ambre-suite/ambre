@@ -9,8 +9,8 @@ use ambre_bus::interop::InteropRequest;
 use ambre_canvas::InputEvent;
 use ambre_chrome::commands::ModifierKeys;
 use ambre_client_core::dictionary::SpellWord;
-use ambre_core::Validated;
 use ambre_core::index::Len;
+use ambre_core::{TimeSpan, Validated};
 use ambre_prose::logic::gestures;
 use ambre_prose::message::{
     BlockId, BlockInit, BlockType, DropCapPosition, ProseCommand, SpellingCommand,
@@ -362,12 +362,12 @@ async fn the_status_bar_counts_the_document_opened_then_what_is_typed() {
     assert!(bar(&page).contains("2 words"), "{}", bar(&page));
     page.press_key("End", PRIMARY).await;
     page.sent.clear();
+    page.hold_clock();
     page.raise(typed(" again")).await;
     page.raise(typed(&" word".repeat(900))).await;
     let shown = bar(&page);
     assert!(shown.contains("2 words"), "{shown}");
-    wait(600).await;
-    page.settle().await;
+    page.pass(TimeSpan::new(600.0)).await;
     let shown = bar(&page);
     assert!(shown.contains("903 words"), "{shown}");
     assert!(!shown.contains("of 1"), "{shown}");
@@ -387,16 +387,54 @@ async fn the_panel_counts_a_selection_past_the_pages_in_view() {
     let head = |page: &Page| page.texts(".ambre-ctx-subtitle").join(" ");
     page.press_key("Home", PRIMARY).await;
     page.sent.clear();
+    page.hold_clock();
     page.press_key("a", PRIMARY).await;
     assert_eq!(head(&page), "\u{2026}", "the count is on its way");
-    wait(300).await;
-    page.settle().await;
+    page.pass(TimeSpan::new(300.0)).await;
     assert_eq!(head(&page), "1,800 words");
     let asked = page
         .sent
         .iter()
         .filter(|c| matches!(c, ProseCommand::CountSelection { .. }));
     assert_eq!(asked.count(), 1);
+}
+
+/// `PROSE-FEAT-518`, `PROSE-FEAT-519`, `PROSE-FEAT-520`, `PROSE-FEAT-521`.
+/// Ctrl with A counts the selection in the status bar and in the live region.
+/// The head of the menu a phone shows as a sheet has it too. A reader gets
+/// them all.
+#[wasm_bindgen_test]
+async fn a_selection_shows_its_count_in_every_place_to_a_reader_too() {
+    let mut page = Page::with(&["Hello wide world"]).await;
+    wait(600).await;
+    page.settle().await;
+    page.give_role(ambre_bus::Role::Viewer).await;
+    let head = |page: &Page| {
+        let of = |part: &str| page.texts(part).join(" ");
+        (of(".ambre-ctx-title"), of(".ambre-ctx-subtitle"))
+    };
+    let read = ("Document".to_owned(), "read only".to_owned());
+    assert_eq!(head(&page), read);
+    page.press_key("a", PRIMARY).await;
+    wait(300).await;
+    page.settle().await;
+    let bar = page.texts(".ambre-statusbar").join(" ");
+    assert!(bar.contains("3 of 3 words"), "{bar}");
+    assert!(bar.contains("16 of 16 characters"), "{bar}");
+    let counted = ("Selection".to_owned(), "3 words".to_owned());
+    assert_eq!(head(&page), counted);
+    let said = page.texts(".ambre-a11y-live").join(" ");
+    assert!(said.contains("Selection: 3 words, 16 characters"), "{said}");
+    let block = *page.state.root_blocks().last().expect("the text");
+    page.right_press(page.point_of(block, 3)).await;
+    let sheet = page.texts(".ambre-ctx-sheet-count").join(" ");
+    assert_eq!(sheet, "3 words, 16 characters");
+    page.press_key("Escape", NONE).await;
+    page.press_key("ArrowRight", NONE).await;
+    page.settle().await;
+    let bar = page.texts(".ambre-statusbar").join(" ");
+    assert!(bar.contains("3 words") && !bar.contains(" of 3 "), "{bar}");
+    assert_eq!(head(&page), read);
 }
 
 /// `PROSE-082`: a new orientation picked in the panel lays the whole document
@@ -633,7 +671,7 @@ async fn the_save_and_the_export_entries_ask_for_their_file() {
     });
     assert!(matches!(
         asked.collect::<Vec<_>>()[..],
-        [ExportFormat::Ambre, ExportFormat::Markdown(_)]
+        [ExportFormat::Ambre, ExportFormat::Markdown]
     ));
     assert_eq!(page.state.export_snapshot().as_bytes(), before.as_bytes());
 }

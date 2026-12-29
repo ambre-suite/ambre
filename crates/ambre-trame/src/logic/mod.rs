@@ -51,6 +51,8 @@ mod commands;
 mod comments;
 /// The conditional formats: the store, and the override a window draws.
 mod cond_formats;
+/// The scales, the bars and the rankings: one pass over a range.
+mod cond_spread;
 /// The cut and its paste, which move a block with its references.
 mod cut;
 /// What the panel lists of the data rules, and the values of a list.
@@ -121,6 +123,8 @@ pub(crate) mod packing;
 mod page_setup;
 /// The PDF export of a sheet.
 mod print;
+/// The charts of a printed sheet.
+mod print_objects;
 /// What a protection refuses.
 mod protection_gate;
 /// The protections of a sheet.
@@ -162,6 +166,8 @@ mod validation_gate;
 mod validations;
 /// The Excel import.
 mod xlsx;
+/// What a cell of an Excel file becomes, and back.
+mod xlsx_cells;
 /// The conditional formats across the Excel import and export.
 mod xlsx_conditions;
 /// The Excel export.

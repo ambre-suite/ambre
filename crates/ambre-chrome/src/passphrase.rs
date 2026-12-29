@@ -182,6 +182,7 @@ pub fn PassphraseDialog(
                 <input
                     type="password"
                     autocomplete="new-password"
+                    aria-label=ambre_commands::tr!("Passphrase")
                     placeholder=ambre_commands::tr!("Passphrase")
                     node_ref=first
                     on:input=move |_| {
@@ -194,6 +195,7 @@ pub fn PassphraseDialog(
                     <input
                         type="password"
                         autocomplete="new-password"
+                        aria-label=ambre_commands::tr!("Passphrase again")
                         placeholder=ambre_commands::tr!("Passphrase again")
                         node_ref=second
                         on:input=move |_| {

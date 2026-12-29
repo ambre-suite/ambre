@@ -8,12 +8,12 @@
 // back onto the model. No plaintext file ever reaches the relay (`ZK-001`).
 
 use super::comments::{ImportedNote, sheet_notes};
+use super::floating::ImportedChart;
 use super::links::{ImportedLink, sheet_links};
+use super::xlsx_cells::{ImportedCellKind, calls_builtins, classify};
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
-use crate::logic::formula::functions::is_builtin;
 use crate::logic::formula::text::CellText;
-use crate::logic::formula::types::FormulaError;
 use crate::message::{TrameConstruct, TrameReport};
 use crate::{TOTAL_COLS, TOTAL_ROWS};
 use ambre_bus::interop::{
@@ -23,109 +23,14 @@ use ambre_bus::interop::{
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Count, Payload};
-use ambre_xlsx::book::{Book, BookContent, StyleBytes};
-use ambre_xlsx::formula::{AmbreFormula, ExcelFormula};
+use ambre_xlsx::book::{Book, StyleBytes};
+use ambre_xlsx::formula::AmbreFormula;
 use ambre_xlsx::model as xl;
-use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, ReportEntry, XlsxConstruct};
-
-/// The character an Excel formula Trame cannot run is stored behind, before
-/// its `=` (`TRAME-IO-011`). The null byte: no user types it, so the export
-/// finds the formula again, with no second container to hold a flag.
-pub(crate) const VERBATIM_MARKER: char = '\0';
-
-/// What an imported Excel cell becomes (`TRAME-IO-010`). `UnsupportedFormula`
-/// and `Literal` are never mixed: they re-export differently.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ImportedCellKind {
-    /// Parsed, and executable by the engine: the source text, `=` first.
-    Formula(CellText<SourceForm>),
-    /// A formula the engine cannot run, held verbatim in Excel's dialect,
-    /// without its `=`. Stored behind [`VERBATIM_MARKER`].
-    UnsupportedFormula(Validated<ExcelFormula>),
-    /// A value: text, number or boolean.
-    Literal(CellText<SourceForm>),
-}
-
-impl ImportedCellKind {
-    /// The text the cell is written with.
-    pub(crate) fn source(&self) -> CellText<SourceForm> {
-        match self {
-            Self::Formula(text) | Self::Literal(text) => text.clone(),
-            Self::UnsupportedFormula(excel) => {
-                CellText::new(format!("{VERBATIM_MARKER}={}", excel.as_str()))
-            }
-        }
-    }
-}
-
-/// The Excel formula a stored raw text holds verbatim, if it holds one.
-pub(crate) fn verbatim_formula(raw: &CellText<StoredForm>) -> Option<&str> {
-    raw.as_str()
-        .strip_prefix(VERBATIM_MARKER)?
-        .strip_prefix('=')
-}
-
-/// Sort one Excel cell into its state (`TRAME-IO-010`). `None` for a cell
-/// that writes nothing: an empty value or an error value. `runs` answers
-/// the source a Trame text stores when the engine parses it and runs it.
-pub(crate) fn classify(
-    content: &BookContent,
-    runs: &impl Fn(&Validated<AmbreFormula>) -> Option<CellText<SourceForm>>,
-) -> Option<ImportedCellKind> {
-    match content {
-        BookContent::Literal(text) if text.is_empty() => None,
-        BookContent::Literal(text) => Some(ImportedCellKind::Literal(CellText::new(text.clone()))),
-        BookContent::Formula { trame, excel, .. } => match (trame.as_ref().and_then(runs), excel) {
-            (Some(source), _) => Some(ImportedCellKind::Formula(source)),
-            (None, Some(excel)) => Some(ImportedCellKind::UnsupportedFormula(excel.clone())),
-            (None, None) => trame.as_ref().and_then(|t| {
-                Validated::parse(t.as_str().trim_start_matches('=').to_owned())
-                    .ok()
-                    .map(ImportedCellKind::UnsupportedFormula)
-            }),
-        },
-    }
-}
-
-/// Whether every function `expr` calls is a built-in of the engine.
-pub(super) fn calls_builtins(expr: &Expr) -> bool {
-    match expr {
-        Expr::FnCall { name, args } => is_builtin(name) && args.iter().all(calls_builtins),
-        Expr::BinOp { lhs, rhs, .. } => calls_builtins(lhs) && calls_builtins(rhs),
-        Expr::UnaryOp { operand, .. } => calls_builtins(operand),
-        Expr::SheetRef { inner, .. } => calls_builtins(inner),
-        _ => true,
-    }
-}
-
-/// Rewrite each sheet qualifier of `expr` that names no live sheet as `#REF!`:
-/// a reference to a deleted sheet (`TRAME-IO-018`).
-pub(super) fn break_dangling(expr: Expr, live: &HashSet<Id<Sheet>>) -> Expr {
-    let again = |e: Box<Expr>| Box::new(break_dangling(*e, live));
-    match expr {
-        Expr::SheetRef {
-            sheet: crate::logic::formula::types::SheetQualifier::Id(id),
-            ..
-        } if !live.contains(&id) => Expr::Literal(CellValue::Error(FormulaError::BrokenRef)),
-        Expr::BinOp { kind, lhs, rhs } => Expr::BinOp {
-            kind,
-            lhs: again(lhs),
-            rhs: again(rhs),
-        },
-        Expr::UnaryOp { kind, operand } => Expr::UnaryOp {
-            kind,
-            operand: again(operand),
-        },
-        Expr::FnCall { name, args } => Expr::FnCall {
-            name,
-            args: args.into_iter().map(|a| break_dangling(a, live)).collect(),
-        },
-        other => other,
-    }
-}
+use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
 
 /// How many units an import applies per call. A unit is one cell, merge,
-/// column width, row height, note, link, validation or conditional format.
+/// column width, row height, note, link, validation, conditional format or
+/// chart.
 pub enum XlsxUnits {}
 
 impl ambre_core::NarrowCount for XlsxUnits {
@@ -195,6 +100,9 @@ pub(super) struct XlsxJob {
     sheets: Vec<ImportSheet>,
     /// The sheet to show once the import ends: the first one shown.
     shown: Id<Sheet>,
+    /// The charts of each sheet. They land last: a chart follows the lines it
+    /// reads, on any sheet of the file.
+    charts: Vec<(Id<Sheet>, Vec<ImportedChart>)>,
     report: TrameReport,
     done: Count<XlsxUnits>,
     total: Count<XlsxUnits>,
@@ -216,31 +124,20 @@ const fn outcome_of(outcome: XlOutcome) -> Outcome {
     }
 }
 
-/// What an import says of `entry`. A sheet holds no chart yet, so each chart
-/// the codec read is dropped, and what the chart itself lost says nothing more.
-fn imported(entry: &ReportEntry) -> Option<XlOutcome> {
-    match entry.construct {
-        XlsxConstruct::Formula | XlsxConstruct::ForeignFormula => None,
-        XlsxConstruct::SolidChart | XlsxConstruct::ChartPart(_) => None,
-        XlsxConstruct::Chart => Some(XlOutcome::Dropped),
-        _ => Some(entry.outcome),
-    }
-}
-
 /// Every entry of the codec's `report` into `into`, but the formula counts,
 /// which the import counts again once the engine sorted each formula.
 fn carry_report(report: &XlReport, into: &mut TrameReport, formulas: FormulaCounts) {
     for entry in report.entries() {
-        let outcome = match formulas {
-            FormulaCounts::Kept => Some(entry.outcome),
-            FormulaCounts::Recounted => imported(entry),
-        };
-        let Some(outcome) = outcome else {
+        let formula = matches!(
+            entry.construct,
+            XlsxConstruct::Formula | XlsxConstruct::ForeignFormula
+        );
+        if formula && formulas == FormulaCounts::Recounted {
             continue;
-        };
+        }
         into.record_count(
             TrameConstruct::Excel(entry.construct),
-            outcome_of(outcome),
+            outcome_of(entry.outcome),
             Count::<Occurrences>::new(entry.count.get()),
         );
     }
@@ -450,6 +347,7 @@ impl TrameState {
         carry_report(&codec_report, &mut report, FormulaCounts::Recounted);
         let (mut parsed, mut verbatim, mut refused) = (0usize, 0usize, 0usize);
         let mut sheets = Vec::with_capacity(ids.len());
+        let mut charts = Vec::new();
         let mut shown = None;
         let styles = &workbook.styles;
         for (sheet, id) in workbook.sheets.iter().zip(ids) {
@@ -511,6 +409,20 @@ impl TrameState {
                 .filter(|h| h.row.get() < TOTAL_ROWS.get())
                 .map(|h| (Pos::<Row>::new(h.row.get()), h.height))
                 .collect();
+            let of_sheet: Vec<_> = sheet
+                .charts
+                .iter()
+                .filter_map(|chart| {
+                    let name = SheetName::new(&chart.block.as_ref()?.sheet).ok()?;
+                    Some(ImportedChart {
+                        source: name_to_id(&name)?,
+                        chart: chart.clone(),
+                    })
+                })
+                .collect();
+            if !of_sheet.is_empty() {
+                charts.push((id.clone(), of_sheet));
+            }
             let (validations, conditions) =
                 xlsx_rules::sheet_rules(sheet, &id, &name_to_id, &mut report);
             sheets.push(ImportSheet {
@@ -543,6 +455,7 @@ impl TrameState {
         let total = sheets
             .iter()
             .map(ImportSheet::units)
+            .chain(charts.iter().map(|(_, charts)| Count::of(charts.len())))
             .fold(Count::<XlsxUnits>::ZERO, |a, b| a.plus(b));
         // A slice writes the last entry, so the first sheet of the file sits
         // last and lands first.
@@ -552,6 +465,7 @@ impl TrameState {
         self.xlsx_job = Some(Box::new(XlsxJob {
             sheets,
             shown,
+            charts,
             report,
             done: Count::ZERO,
             total,
@@ -619,7 +533,14 @@ impl TrameState {
         };
         while job.done < end {
             let Some(sheet) = job.sheets.last_mut() else {
-                break;
+                let Some((sheet, charts)) = job.charts.pop() else {
+                    break;
+                };
+                job.done = job.done.plus(Count::of(charts.len()));
+                self.active_sheet = sheet;
+                self.reseed_active_sheet();
+                self.land_charts(charts, &mut job.report);
+                continue;
             };
             if sheet.units() == Count::ZERO {
                 job.sheets.pop();

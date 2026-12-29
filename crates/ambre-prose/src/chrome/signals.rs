@@ -118,9 +118,10 @@ pub struct ProseSignals {
     pub fonts: RwSignal<Option<crate::logic::document::DocFonts>>,
     /// The field of the format bar a link or a comment press opened.
     pub prompt: RwSignal<Option<crate::ui::toolbar::BarPrompt>>,
-    /// The words of the selected text, which the subtitle of the context
-    /// panel shows (`CHROME-241`). `None` with no selection.
-    pub selection_words: RwSignal<Option<ambre_core::Count<crate::message::Words>>>,
+    /// The count of the selection, which the head of the context panel and
+    /// the menu of a phone show (`CHROME-241`, `PROSE-FEAT-519`). `None` with
+    /// no selection.
+    pub selection_count: RwSignal<Option<crate::message::SelectionCount>>,
     /// The block of a caret with no selection, in the flow, which the head of
     /// the panel names (`PROSE-UI-319`). `None` with a selection, or with
     /// nothing in focus (`PROSE-UI-327`).
@@ -145,9 +146,24 @@ pub struct ProseSignals {
     pub ref_targets: RwSignal<Option<Vec<crate::message::RefTarget>>>,
     /// A press of that picker, until the view drains it.
     pub ref_pick: RwSignal<Option<crate::ui::references::RefPick>>,
+    /// Where the picker of a special character hangs, under the caret. `None`
+    /// closes it (`PROSE-UI-708`).
+    pub sign_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
+    /// The presses of that picker, in order, until the view drains them.
+    pub sign_picks: RwSignal<Vec<crate::ui::sign_picker::SignPick>>,
+    /// The last signs this user inserted, on every device (`SETTINGS-085`).
+    pub last_signs: RwSignal<ambre_client_core::LastSigns>,
     /// The steps of a drag of files over the page, in order, until the view
     /// drains them (`PROSE-UI-599`).
     pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
+    /// The handle beside the block under the pointer (`PROSE-UI-724`).
+    pub handle: RwSignal<Option<crate::ui::block_handle::ShownHandle>>,
+    /// The picture of the dragged block, beside the pointer (`PROSE-UI-726`).
+    pub ghost: RwSignal<Option<crate::ui::block_handle::BlockGhost>>,
+    /// The steps of the pointer on that handle, until the view drains them.
+    pub handle_steps: RwSignal<Vec<crate::ui::block_handle::HandleStep>>,
+    /// Whether the menu that opens is the one of a block (`PROSE-UI-714`).
+    pub menu_kind: RwSignal<super::MenuKind>,
     /// The size the open picker shows, which Enter takes. `None` while no
     /// picker is drawn (`PROSE-UI-501`).
     pub picker_size: RwSignal<
@@ -281,7 +297,7 @@ impl ProseSignals {
             selection: RwSignal::new(None),
             fonts: RwSignal::new(None),
             prompt: RwSignal::new(None),
-            selection_words: RwSignal::new(None),
+            selection_count: RwSignal::new(None),
             caret: RwSignal::new(None),
             page_setup: RwSignal::new(crate::ui::panel::PageSetup::Closed),
             table_focus: RwSignal::new(crate::ui::panel::TableFocus::Outside),
@@ -292,7 +308,14 @@ impl ProseSignals {
             ref_picker: RwSignal::new(None),
             ref_targets: RwSignal::new(None),
             ref_pick: RwSignal::new(None),
+            sign_picker: RwSignal::new(None),
+            sign_picks: RwSignal::new(Vec::new()),
+            last_signs: RwSignal::new(ambre_client_core::LastSigns::default()),
             file_drag: RwSignal::new(Vec::new()),
+            handle: RwSignal::new(None),
+            ghost: RwSignal::new(None),
+            handle_steps: RwSignal::new(Vec::new()),
+            menu_kind: RwSignal::new(super::MenuKind::Page),
             picker_size: RwSignal::new(None),
             place: RwSignal::new(crate::ui::why_off::Place::default()),
             table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),

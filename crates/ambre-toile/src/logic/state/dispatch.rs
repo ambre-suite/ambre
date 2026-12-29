@@ -175,12 +175,7 @@ impl ToileState {
             } => self.edit_comment(&thread, message, &delta, ts),
             ToileCommand::ResolveThread { thread, state } => self.resolve_thread(&thread, state),
             ToileCommand::ReadComments { thread } => self.read_comments(thread.as_ref()),
-            ToileCommand::BooleanOp {
-                op,
-                ids,
-                sources,
-                correlate,
-            } => self.boolean_op(op, &ids, sources, correlate),
+            ToileCommand::BooleanOp { op, ids, correlate } => self.boolean_op(op, &ids, correlate),
             ToileCommand::ReadDeck => self.read_deck(),
             ToileCommand::WatchNotes(id) => self.watch_notes(id.as_ref()),
             // The Logic thread's registry serves it: the page walk needs the
@@ -553,6 +548,11 @@ impl ToileState {
             framed,
             missing,
             own: self.own_reactions(ids),
+            texts: self
+                .grouped_texts(ids)
+                .iter()
+                .filter_map(|id| self.display_element(id))
+                .collect(),
         }])
     }
 

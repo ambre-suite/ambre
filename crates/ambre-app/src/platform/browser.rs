@@ -623,9 +623,15 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
     // A content pipe types no chord that holds the platform modifier, so such
     // a chord is the page's. A page is typed text whenever it has a caret,
     // and a chrome field, which carries no such attribute, keeps its chords.
-    // An arrow held with Alt types nothing either (`CHROME-730`).
-    let alt_arrow = event.alt_key() && ambre_chrome::typed_key(event).starts_with("Arrow");
-    if typing.is_some() && (event.ctrl_key() || event.meta_key() || alt_arrow) {
+    // An arrow held with Alt types nothing either, nor does a function key
+    // (`CHROME-712`, `CHROME-730`).
+    let key = ambre_chrome::typed_key(event);
+    let types_nothing = (event.alt_key() && key.starts_with("Arrow"))
+        || matches!(
+            ambre_chrome::commands::Key::from_dom(&key),
+            Some(ambre_chrome::commands::Key::F(_))
+        );
+    if typing.is_some() && (event.ctrl_key() || event.meta_key() || types_nothing) {
         return false;
     }
     // A press of a control takes the focus off the pipe. The view still hears

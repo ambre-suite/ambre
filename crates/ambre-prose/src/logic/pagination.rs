@@ -313,6 +313,21 @@ impl ProseState {
         })
     }
 
+    /// Go on with the view of `former`, whose document this state now holds
+    /// (`AUTHOR-053`).
+    ///
+    /// The view keeps what it applied and which layout it drew. A count that
+    /// began again would drop the next layouts, and move each letter past a
+    /// change the view had seen.
+    pub fn take_view_of(&mut self, former: &mut Self) {
+        self.catchup = std::mem::take(&mut former.catchup);
+        self.handed_version = former.handed_version;
+        self.in_view = std::mem::take(&mut former.in_view);
+        self.window = former.window;
+        self.flow_width = former.flow_width;
+        self.handed = None;
+    }
+
     /// The whole layout the paginator holds, beyond the window handed over.
     #[cfg(test)]
     pub(crate) fn full_layout(&self) -> Option<&crate::logic::layout::pass::PageLayout> {

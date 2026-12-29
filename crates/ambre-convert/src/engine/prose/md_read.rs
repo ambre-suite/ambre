@@ -4,8 +4,8 @@
 //! The parser answers the events of the text (`crate::markup::MdEvent`).
 //! This reader maps them onto Prose's intermediate form in the markup
 //! module, so the Main instance links neither (`ambre-spec-budgets.md
-//! section 5`). It reads GFM, which CommonMark is a subset of, so one reader serves
-//! both flavours. It emits no command and sees no document (`PROSE-IO-009`). An
+//! section 5`). It reads GFM, which CommonMark is a subset of, so it reads
+//! both. It emits no command and sees no document (`PROSE-IO-009`). An
 //! element it has no block or mark for is dropped with a warning, its text
 //! kept where it has any (`PROSE-IO-005`).
 

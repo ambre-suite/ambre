@@ -229,6 +229,7 @@ fn zoom_foot(
                                 chord,
                                 pressed: None,
                                 icon: None,
+                                off: None,
                                 on_click: Callback::new(move |()| {
                                     show.set(crate::Openness::Closed);
                                     on_command.run(id);
@@ -278,6 +279,7 @@ pub fn ViewToggle(
         chord: None,
         pressed: Some(pressed),
         icon: Some(icon),
+        off: None,
         on_click: on_press,
     })
 }

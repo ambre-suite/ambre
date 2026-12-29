@@ -1,6 +1,6 @@
 use kurbo::{Point, Size};
 
-use crate::logic::command::{BoolOp, InitContent, Sources, ToileCommand, ToileError, ToileEvent};
+use crate::logic::command::{BoolOp, InitContent, ToileCommand, ToileError, ToileEvent};
 use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
 use crate::logic::state::ToileState;
 use ambre_core::id::{Element, Id};
@@ -35,7 +35,6 @@ fn union_of_two_rects_makes_one_path_element() {
     let out = st.handle_command(ToileCommand::BooleanOp {
         op: BoolOp::Union,
         ids: vec![a, b],
-        sources: Sources::Consume,
         correlate: None,
     });
     // Sources consumed, one result element remains.
@@ -47,23 +46,6 @@ fn union_of_two_rects_makes_one_path_element() {
 }
 
 #[test]
-fn keep_sources_leaves_inputs() {
-    let mut st = ToileState::new();
-    let a = add_rect(&mut st, 0.0, 0.0, 10.0, 10.0);
-    let b = add_rect(&mut st, 5.0, 0.0, 10.0, 10.0);
-    st.handle_command(ToileCommand::BooleanOp {
-        op: BoolOp::Union,
-        ids: vec![a, b],
-        sources: Sources::Keep,
-        correlate: None,
-    });
-    assert_eq!(
-        st.element_count(),
-        ambre_core::Count::<ambre_core::Elements>::new(3)
-    ); // two sources + result
-}
-
-#[test]
 fn boolean_is_one_undo_item() {
     let mut st = ToileState::new();
     let a = add_rect(&mut st, 0.0, 0.0, 10.0, 10.0);
@@ -71,7 +53,6 @@ fn boolean_is_one_undo_item() {
     st.handle_command(ToileCommand::BooleanOp {
         op: BoolOp::Union,
         ids: vec![a, b],
-        sources: Sources::Consume,
         correlate: None,
     });
     assert_eq!(
@@ -93,7 +74,6 @@ fn fewer_than_two_eligible_is_rejected() {
     let out = st.handle_command(ToileCommand::BooleanOp {
         op: BoolOp::Union,
         ids: vec![a],
-        sources: Sources::Consume,
         correlate: None,
     });
     assert_eq!(
@@ -111,7 +91,6 @@ fn combined(st: &mut ToileState, op: BoolOp, ids: &[&Id<Element>]) -> Id<Element
     let out = st.handle_command(ToileCommand::BooleanOp {
         op,
         ids: ids.iter().map(|id| (*id).clone()).collect(),
-        sources: Sources::Consume,
         correlate: None,
     });
     let made = out.display.into_iter().find_map(|e| match e {

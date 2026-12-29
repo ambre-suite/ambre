@@ -93,9 +93,6 @@ pub fn read(part: &Payload<PartBytes>) -> Result<Reading, XmlError> {
     let main = reader.axis(plot, "primary-y", &mut losses);
     let second = reader.axis(plot, "secondary-y", &mut losses);
     let series = reader.series(plot, &drawn, &table, &mut losses);
-    if kind == ChartKind::Doughnut && series.len() > 1 {
-        losses.meet(ChartLoss::OuterRings);
-    }
     if chart.elements().any(|e| e.name() == "data-table") {
         losses.meet(ChartLoss::DataTable);
     }

@@ -32,6 +32,8 @@ impl ProseState {
         } = writer;
         // A file that gives its page states the spacing of each paragraph
         // itself, so the empty paragraph carries none (`PROSE-IO-158`).
+        // A cell of such a file stores the space the file gives it alone.
+        let states_spacing = blank.is_some() && styles.page.is_some();
         let blank = if styles.page.is_some() { None } else { *blank };
         let parent = op.parent();
         let parent_id = match parent {
@@ -75,7 +77,9 @@ impl ProseState {
                 return Err(Self::err_write(e));
             }
             if let Some(style) = style
-                && let Err(e) = self.write_block_style(&first, style)
+                && let Err(e) = self
+                    .write_block_style(&first, style)
+                    .and_then(|()| self.loosen(&first))
             {
                 return Err(Self::err_write(e));
             }
@@ -131,6 +135,12 @@ impl ProseState {
                 {
                     return Err(Self::err_write(e));
                 }
+                if style.is_none()
+                    && !states_spacing
+                    && let Err(e) = self.tighten_in_cell(&id)
+                {
+                    return Err(Self::err_write(e));
+                }
                 // The paragraph's own properties win over the carried ones.
                 if let Err(e) = self.write_own_paragraph(&id, paragraph) {
                     return Err(Self::err_write(e));
@@ -167,7 +177,12 @@ impl ProseState {
                 place,
                 ..
             } => {
-                let id = self.mint_table(parent_id, after, *rows, *cols)?;
+                let space = if states_spacing {
+                    None
+                } else {
+                    self.tight_space()
+                };
+                let id = self.mint_table_spaced(parent_id, after, (*rows, *cols), space)?;
                 if *headers != Len::<Row>::ZERO
                     && let Err(e) = self.write_header_rows(&id, *headers)
                 {

@@ -113,19 +113,24 @@ fn insert_a_chart_makes_one_of_the_selection() {
     assert!(at.x0 > cells.x1, "beside the cells it reads");
 }
 
-/// `TRAME-UI-334`: a lone cell charts the block of cells around it.
+/// `TRAME-UI-334`: a lone cell charts the block of cells around it. A blank
+/// cell beside the block, where Tab or Enter leaves the user, charts the block
+/// alone.
 #[test]
 fn a_lone_cell_charts_its_block() {
-    let mut wired = Wired::filled();
-    let (x, y) = wired.rig.cell_mid(1, 1);
-    wired.rig.click(x, y);
-    wired.pump();
-    wired.run(cmd::INSERT_CHART);
-    let crate::message::FloatingBody::Chart(body) = wired.selected().expect("a chart").body else {
-        panic!("a chart");
-    };
-    let source = body.source.expect("a source");
-    assert_eq!(source.source.range, rect(0, 0, 2, 2));
+    for (row, col) in [(1, 1), (2, 3), (3, 1)] {
+        let mut wired = Wired::filled();
+        let (x, y) = wired.rig.cell_mid(row, col);
+        wired.rig.click(x, y);
+        wired.pump();
+        wired.run(cmd::INSERT_CHART);
+        let crate::message::FloatingBody::Chart(body) = wired.selected().expect("a chart").body
+        else {
+            panic!("a chart");
+        };
+        let source = body.source.expect("a source");
+        assert_eq!(source.source.range, rect(0, 0, 2, 2), "from {row}, {col}");
+    }
 }
 
 /// `TRAME-UI-335`: a press selects the chart under it, and a press on a cell
@@ -136,10 +141,13 @@ fn a_press_selects_the_chart_and_a_press_on_a_cell_leaves_it() {
     let (x, y) = wired.on(Grip::BODY);
     assert!(wired.rig.key(Key::Escape));
     assert!(wired.selected().is_none(), "Escape leaves the chart");
-    let cells = wired.rig.view.state.selection.bounds();
+    let cells = wired.rig.view.state.selection.selected().every_cell();
     wired.rig.click(x, y);
     assert!(wired.selected().is_some());
-    assert_eq!(wired.rig.view.state.selection.bounds(), cells);
+    assert_eq!(
+        wired.rig.view.state.selection.selected().every_cell(),
+        cells
+    );
     assert_eq!(wired.charts().len(), 1, "a click writes nothing");
     let (x, y) = wired.rig.cell_mid(0, 0);
     wired.rig.click(x, y);
@@ -314,6 +322,34 @@ fn the_palette_selects_the_next_chart() {
     wired.rig.key(Key::Escape);
     wired.run(cmd::NEXT_CHART);
     assert!(wired.selected().is_some());
+}
+
+/// `TRAME-UI-359`: a chart a key or the palette selects comes into view.
+#[test]
+fn a_chart_selected_out_of_view_comes_into_it() {
+    let mut wired = Wired::charted();
+    let shows = |wired: &Wired| {
+        let state = &wired.rig.view.state;
+        let view = wired.selected().expect("a chart is selected");
+        let whole = Pane::SCROLLED.region(state);
+        whole.union(state.floating_rect(&view)) == whole
+    };
+    assert!(shows(&wired));
+    for tabbed in [false, true] {
+        wired.rig.key(Key::Escape);
+        let far = CellRect::cell(CellPos::new(Pos::new(400), Pos::new(40)));
+        wired.rig.view.state.scroll_to_rect(far);
+        if tabbed {
+            // The one chart is the next of itself, so the key alone scrolls.
+            wired.run(cmd::NEXT_CHART);
+            wired.rig.view.state.scroll_to_rect(far);
+            assert!(!shows(&wired));
+            wired.press(Key::Tab, ModifierKeys::NONE);
+        } else {
+            wired.run(cmd::NEXT_CHART);
+        }
+        assert!(shows(&wired), "tabbed: {tabbed}");
+    }
 }
 
 /// `TRAME-UI-322`: a finger moves the chart a tap selected, and scrolls the

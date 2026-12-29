@@ -186,12 +186,22 @@ fn the_suggestion_comes_first_and_no_section_holds_the_mode() {
     assert_eq!(command.home, ambre_commands::Home::StatusBar);
 }
 
-/// `PROSE-UI-294`: the paragraph style list offers Body, Heading 1,
-/// Heading 2, Quote and List, in that order.
+/// `PROSE-UI-294`: the paragraph style list offers the body, the six headings,
+/// the quote and the list, in that order.
 #[test]
-fn the_paragraph_style_list_offers_five_styles() {
+fn the_paragraph_style_list_offers_the_six_headings() {
     let labels: Vec<&str> = KINDS.iter().map(|(_, words)| words.en).collect();
-    assert_eq!(labels, ["Body", "Heading 1", "Heading 2", "Quote", "List"]);
+    let [body, headings @ .., quote, list] = labels.as_slice() else {
+        panic!("{labels:?}");
+    };
+    assert_eq!([*body, *quote, *list], ["Body", "Quote", "List"]);
+    assert_eq!(
+        headings.join(", "),
+        (1..=6)
+            .map(|n| format!("Heading {n}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
 }
 
 /// `PROSE-UI-290`: the trigger of the bar list names the style of the
@@ -276,7 +286,8 @@ fn a_paper_keeps_the_orientation_and_a_turn_swaps_the_dimensions() {
 /// The page's context menu lists cut, copy and paste first. Then come
 /// commands the text and actions sections show (`CHROME-182`,
 /// `CHROME-209`). They are bold, italic and the link, then the comment
-/// and clearing the formatting (`CHROME-179`, `CHROME-214`).
+/// and clearing the formatting (`CHROME-179`, `CHROME-214`). The four cases
+/// end the menu (`PROSE-UI-727`).
 #[test]
 fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     assert_eq!(
@@ -290,9 +301,16 @@ fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
             commands::LINK,
             commands::COMMENT_SELECTION,
             commands::CLEAR_FORMATTING,
+            commands::SENTENCE_CASE,
+            commands::LOWER_CASE,
+            commands::UPPER_CASE,
+            commands::CAPITAL_PER_WORD,
         ]
     );
-    assert_eq!(commands::MENU_GROUP_ENDS, [commands::PASTE, commands::LINK]);
+    assert_eq!(
+        commands::MENU_GROUP_ENDS,
+        [commands::PASTE, commands::LINK, commands::CLEAR_FORMATTING]
+    );
     let menu: Vec<Reach> = commands::CONTEXT_MENU
         .into_iter()
         .map(Reach::Command)
@@ -305,6 +323,7 @@ fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
         assert!(
             commands::MENU_CLIPBOARD.contains(&id)
                 || TEXT_COMMANDS.contains(&id)
+                || commands::CASE_MENU.contains(&id)
                 || ACTION_COMMANDS.contains(&id),
             "{id:?} is a control of the text or actions section"
         );
@@ -327,6 +346,8 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
     {
         assert!(
             TEXT_COMMANDS.contains(&command.id)
+                || commands::CASE_MENU.contains(&command.id)
+                || command.id == commands::CHANGE_CASE
                 || ACTION_COMMANDS.contains(&command.id)
                 || commands::STYLE_COMMANDS.contains(&command.id),
             "{:?} is in the panel",
@@ -438,6 +459,10 @@ fn the_head_names_the_cells_or_the_table_and_counts_them() {
     assert_eq!(
         PanelKind::Cells.subtitle(None, None, cells),
         "4 cells \u{b7} 2 rows, 2 columns"
+    );
+    assert_eq!(
+        PanelKind::Cells.subtitle(Some(Count::of(5)), None, cells),
+        "5 words in 4 cells \u{b7} 2 rows, 2 columns"
     );
     let table = TableFocus::Table {
         rows: n(4),

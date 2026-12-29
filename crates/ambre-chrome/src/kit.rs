@@ -82,7 +82,8 @@ pub fn Row(children: Children) -> impl IntoView {
 /// shows the state of the command on the selection. An icon alone is an
 /// [`IconButton`](crate::IconButton): one box, and a tooltip with the name,
 /// the chord and the description of the command (`CHROME-186`). `size` and
-/// `look` set that box; a floating bar takes a large ghost.
+/// `look` set that box; a floating bar takes a large ghost. A button whose
+/// command cannot run now is off, and its tooltip says why (`CHROME-727`).
 #[component]
 pub fn CommandButton(
     command: &'static Command,
@@ -98,13 +99,18 @@ pub fn CommandButton(
     let label = command_label(command);
     let id = command.id;
     let reach = Reach::Command(id);
+    let access = crate::PageAccess::here();
     match (icon, labelled) {
         (Some(icon), Labelled::Icon) => {
             let tip = crate::CommandTip::of(command);
             view! {
                 <crate::IconButton
                     icon=icon
-                    tip=Signal::stored(tip)
+                    tip=Signal::derive(move || tip.clone().off(access.why_off(id)))
+                    availability=Signal::derive(move || match access.why_off(id) {
+                        Some(_) => crate::Availability::Disabled,
+                        None => crate::Availability::Enabled,
+                    })
                     pressed=pressed
                     size=size
                     look=look
@@ -122,6 +128,7 @@ pub fn CommandButton(
             chord: command.chord(),
             pressed,
             icon,
+            off: Some(Signal::derive(move || access.why_off(id))),
             on_click: Callback::new(move |()| on_command.run(id)),
         }),
     }
@@ -138,6 +145,8 @@ pub(crate) struct LabelledButton {
     pub chord: Option<ambre_commands::KeyBinding>,
     pub pressed: Option<Signal<Pressed>>,
     pub icon: Option<icondata::Icon>,
+    /// Why the button is off, which its tooltip says (`CHROME-727`).
+    pub off: Option<Signal<Option<ambre_commands::TitleWords>>>,
     pub on_click: Callback<()>,
 }
 
@@ -153,8 +162,10 @@ pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
         chord,
         pressed,
         icon,
+        off,
         on_click,
     } = button;
+    let why = move || off.and_then(|off| off.get());
     let aria = label.clone();
     view! {
         <button
@@ -163,7 +174,8 @@ pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
             data-reach=reach
             aria-label=aria
             aria-keyshortcuts=chord.map(|c| c.to_string())
-            title=title
+            title=move || why().map_or_else(|| title.clone(), |why| ambre_commands::shown(&why).to_owned())
+            disabled=move || why().is_some()
             aria-pressed=move || pressed.map(|p| p.get().aria())
             on:mousedown=move |ev| ev.prevent_default()
             on:click=move |_| on_click.run(())

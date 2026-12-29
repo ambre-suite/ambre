@@ -1,10 +1,10 @@
 //! The Markdown writer: the intermediate form to text
 //! (`features/ambre-spec-prose-import-export.md section 3`).
 //!
-//! It reads the form alone (`PROSE-IO-045`). What the flavour has no syntax
-//! for is dropped or approximated, and each such construct raises a warning
-//! (`PROSE-IO-018`). A table, a to-do item and a footnote are written in GFM
-//! alone (`PROSE-IO-061`). The output depends on the form alone, so the same
+//! It reads the form alone (`PROSE-IO-045`). It writes GFM, whose syntax
+//! holds a table, a to-do item and a footnote (`PROSE-IO-061`). What GFM has no
+//! syntax for is dropped or approximated, and each such construct raises a
+//! warning (`PROSE-IO-018`). The output depends on the form alone, so the same
 //! document writes the same bytes (`PROSE-IO-003`).
 use std::fmt::Write as _;
 
@@ -13,7 +13,7 @@ use ambre_core::{Ordinal, OrdinalKind, Slant, Strikethrough, Validated, Weight};
 use ambre_prose_form::link::{openable, within_href_max};
 use ambre_prose_form::{
     Banding, FormReport, InlineCode, IrBlock, IrListStyle, IrOrderedStyle, IrRun, IrTableRow,
-    MarkdownFlavor, Merging, OwnStyle, Paging, ProseIr, UnsupportedFeature,
+    Merging, OwnStyle, Paging, ProseIr, UnsupportedFeature,
 };
 
 /// The place of an item in an ordered list, its first item at one.
@@ -24,11 +24,10 @@ impl OrdinalKind for ListItem {
         ambre_core::StaticKey::new("MarkdownListItem");
 }
 
-/// Write `ir` as Markdown in `flavor`, and the report of what it lost.
+/// Write `ir` as Markdown, and the report of what it lost.
 #[must_use]
-pub fn write(ir: &ProseIr, flavor: MarkdownFlavor) -> (String, FormReport) {
+pub fn write(ir: &ProseIr) -> (String, FormReport) {
     let mut writer = Writer {
-        flavor,
         out: String::new(),
         report: FormReport::default(),
     };
@@ -41,18 +40,15 @@ pub fn write(ir: &ProseIr, flavor: MarkdownFlavor) -> (String, FormReport) {
             .unsupported(UnsupportedFeature::HeaderAndFooter);
     }
     writer.blocks(&ir.blocks, &Indent::default());
-    if writer.flavor == MarkdownFlavor::Gfm {
-        for note in &ir.footnotes {
-            writer.separate();
-            let text = writer.inline(&note.runs);
-            let _ = writeln!(writer.out, "[^{}]: {text}", note.ordinal);
-        }
+    for note in &ir.footnotes {
+        writer.separate();
+        let text = writer.inline(&note.runs);
+        let _ = writeln!(writer.out, "[^{}]: {text}", note.ordinal);
     }
     (writer.out, writer.report)
 }
 
 struct Writer {
-    flavor: MarkdownFlavor,
     out: String,
     report: FormReport,
 }
@@ -221,12 +217,8 @@ impl Writer {
         run.previous = Some(style);
         let marker = match style {
             IrListStyle::Bullet => "- ".to_owned(),
-            IrListStyle::Todo(done) if self.flavor == MarkdownFlavor::Gfm => {
+            IrListStyle::Todo(done) => {
                 format!("- [{}] ", if done.is_done() { 'x' } else { ' ' })
-            }
-            IrListStyle::Todo(_) => {
-                self.report.unsupported(UnsupportedFeature::TodoItem);
-                "- ".to_owned()
             }
             IrListStyle::Ordered(ordered) => {
                 if ordered != IrOrderedStyle::Decimal {
@@ -275,17 +267,6 @@ impl Writer {
             if cell.styled == OwnStyle::Styled || cell.border.is_some() || cell.fill.is_some() {
                 self.report.unsupported(UnsupportedFeature::CellFormatting);
             }
-        }
-        if self.flavor != MarkdownFlavor::Gfm {
-            // No table syntax: each cell lands as a paragraph of its own
-            // (`PROSE-IO-061`).
-            self.report.unsupported(UnsupportedFeature::Table);
-            for row in rows {
-                for cell in &row.cells {
-                    self.blocks(&cell.blocks, indent);
-                }
-            }
-            return;
         }
         let cols = rows.iter().map(|row| row.cells.len()).max().unwrap_or(0);
         if cols == 0 {
@@ -390,11 +371,7 @@ impl Writer {
                 out.push_str(&escape(&run.text));
             }
             if let Some(ordinal) = run.footnote_ref {
-                if self.flavor == MarkdownFlavor::Gfm {
-                    let _ = write!(out, "[^{ordinal}]");
-                } else {
-                    self.report.unsupported(UnsupportedFeature::Footnote);
-                }
+                let _ = write!(out, "[^{ordinal}]");
             }
         }
         while let Some(delimiter) = open.pop() {
@@ -423,21 +400,17 @@ impl Writer {
         if run.italic == Slant::Italic {
             wanted.push(Delimiter::Italic);
         }
-        if run.strikethrough == Strikethrough::Struck && self.flavor == MarkdownFlavor::Gfm {
+        if run.strikethrough == Strikethrough::Struck {
             wanted.push(Delimiter::Strike);
         }
         wanted
     }
 
     fn lost_marks(&mut self, run: &IrRun) {
-        let lost: [(bool, UnsupportedFeature); 8] = [
+        let lost: [(bool, UnsupportedFeature); 7] = [
             (run.underline.as_bool(), UnsupportedFeature::Underline),
             (run.superscript.as_bool(), UnsupportedFeature::Superscript),
             (run.subscript.as_bool(), UnsupportedFeature::Subscript),
-            (
-                run.strikethrough.as_bool() && self.flavor != MarkdownFlavor::Gfm,
-                UnsupportedFeature::Strikethrough,
-            ),
             (run.carries_look(), UnsupportedFeature::Styling),
             (!run.comments.is_empty(), UnsupportedFeature::Comment),
             (

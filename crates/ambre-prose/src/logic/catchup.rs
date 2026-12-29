@@ -9,10 +9,11 @@
 //! structural command moves its positions through them and draws nothing
 //! ahead: the view waits for [`ProseEvent::Synced`] before it edits again.
 
+use ambre_core::index::Pos;
 use ambre_core::index::{Delta, Span};
 use std::collections::VecDeque;
 
-use crate::message::DocChar;
+use crate::message::{CountedSelection, DocChar};
 
 use crate::logic::document::rebase;
 use crate::logic::outcome::{ProseOutcome, tree_id};
@@ -42,6 +43,9 @@ pub(super) enum Prediction {
     Barrier,
     /// The runs the view drew, in the text the Logic thread holds.
     Text(Vec<TextEdit>),
+    /// The runs the view drew for a deletion that marks text rather than take
+    /// it out.
+    Marking(Vec<TextEdit>),
 }
 
 impl Prediction {
@@ -50,6 +54,7 @@ impl Prediction {
     pub(super) fn drawn_by(command: &ProseCommand) -> Self {
         match command {
             ProseCommand::InsertText { .. }
+            | ProseCommand::InsertHeld { .. }
             | ProseCommand::DeleteText { .. }
             | ProseCommand::Typeset(_)
             | ProseCommand::SplitBlock { .. }
@@ -78,6 +83,24 @@ pub(super) struct CatchUp {
 }
 
 impl CatchUp {
+    /// Where the text of an insertion drawn at `at` goes now. `None` when its
+    /// block is gone.
+    fn insertion(
+        &mut self,
+        at: (BlockId, Pos<DocChar>),
+        text: &str,
+    ) -> Option<(BlockId, Pos<DocChar>)> {
+        self.acked = self.acked.next();
+        let n = ambre_core::char_len(text).as_axis::<DocChar>();
+        let edit = self.rebase(TextEdit {
+            block_id: at.0,
+            at: at.1,
+            delta: Delta::<DocChar>::from_len(n),
+        })?;
+        self.predicting = Prediction::Text(if n.is_zero() { Vec::new() } else { vec![edit] });
+        Some((edit.block_id, edit.at))
+    }
+
     /// `edit` rewritten to apply after every change the view had not seen,
     /// and those rewritten to apply after it. `None` when nothing is left.
     fn rebase(&mut self, edit: TextEdit) -> Option<TextEdit> {
@@ -134,6 +157,14 @@ impl CatchUp {
         rebase::ends_through_all(head, tail, &self.unseen())
     }
 
+    /// The deletion in dispatch marks the text that is not the user's own
+    /// suggestion, so the view learns why that text is back.
+    pub(super) fn marks_what_it_deletes(&mut self) {
+        if let Prediction::Text(drawn) = &mut self.predicting {
+            self.predicting = Prediction::Marking(std::mem::take(drawn));
+        }
+    }
+
     /// Stamp a change of the text: whether the view drew it, its number, and
     /// the runs the view applies. A change the view did not draw is queued.
     pub(super) fn stamp(
@@ -151,22 +182,28 @@ impl CatchUp {
             ChangeSource::Import => Prediction::None,
         };
         use crate::message::ChangeOrigin;
-        let steps = |edits: Vec<TextEdit>| edits.into_iter().map(TextStep::Edit).collect();
+        let steps = |edits: Vec<TextEdit>| -> Vec<TextStep> {
+            edits.into_iter().map(TextStep::Edit).collect()
+        };
+        let taken_back = |drawn: &[TextEdit], edits: Vec<TextStep>| {
+            let mut runs = steps(rebase::inverse(drawn));
+            runs.extend(edits);
+            runs
+        };
         let (origin, edits) = match prediction {
             Prediction::None => (ChangeOrigin::Remote, edits),
             Prediction::Barrier => (ChangeOrigin::Local, edits),
-            Prediction::Text(drawn) if steps(rebase::joined(drawn.clone())) == edits => {
+            Prediction::Text(drawn) | Prediction::Marking(drawn)
+                if steps(rebase::joined(drawn.clone())) == edits =>
+            {
                 (ChangeOrigin::Local, edits)
             }
             // The document did not do what the view drew: take the drawing
             // back, then show what it did.
-            Prediction::Text(drawn) => {
-                let mut runs: Vec<TextStep> = steps(rebase::inverse(&drawn));
-                runs.extend(edits);
-                (ChangeOrigin::Remote, runs)
-            }
+            Prediction::Text(drawn) => (ChangeOrigin::Remote, taken_back(&drawn, edits)),
+            Prediction::Marking(drawn) => (ChangeOrigin::Marked, taken_back(&drawn, edits)),
         };
-        if origin == ChangeOrigin::Remote && !edits.is_empty() {
+        if origin != ChangeOrigin::Local && !edits.is_empty() {
             self.seq = self.seq.next();
             let seq = self.seq;
             self.queue.extend(edits.iter().map(|edit| (seq, *edit)));
@@ -224,6 +261,7 @@ impl ProseState {
             | ProseCommand::MarkSelection { anchor, focus, .. }
             | ProseCommand::SetSelectionParagraph { anchor, focus, .. }
             | ProseCommand::SetSelectionDropCap { anchor, focus, .. }
+            | ProseCommand::SetSelectionCase { anchor, focus, .. }
             | ProseCommand::SetSelectionKind { anchor, focus, .. }
             | ProseCommand::ToggleSelectionHeading { anchor, focus, .. }
             | ProseCommand::SetSelectionList { anchor, focus, .. }
@@ -233,6 +271,7 @@ impl ProseState {
             | ProseCommand::Style(StyleCommand::UpdateStyleToMatch { anchor, focus })
             | ProseCommand::IndentSelection { anchor, focus, .. }
             | ProseCommand::MoveSelection { anchor, focus, .. }
+            | ProseCommand::DeleteBlocks { anchor, focus }
             // A paste over a selection takes the place of the deletion of it.
             | ProseCommand::Paste {
                 at: anchor,
@@ -251,6 +290,7 @@ impl ProseState {
             // `catch_up` answers for the place these name.
             ProseCommand::Sync { .. }
             | ProseCommand::InsertText { .. }
+            | ProseCommand::InsertHeld { .. }
             | ProseCommand::DeleteText { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::SplitBlock { .. }
@@ -376,22 +416,29 @@ impl ProseState {
                 pos,
                 text,
             } => {
-                sync.acked = sync.acked.next();
-                let n = ambre_core::char_len(&text).as_axis::<DocChar>();
-                let drawn = TextEdit {
-                    block_id,
-                    at: pos,
-                    delta: Delta::<DocChar>::from_len(n),
-                };
-                let Some(edit) = sync.rebase(drawn) else {
+                let Some((block_id, pos)) = sync.insertion((block_id, pos), &text) else {
                     return Err(self.nothing_left());
                 };
-                sync.predicting =
-                    Prediction::Text(if n.is_zero() { Vec::new() } else { vec![edit] });
                 ProseCommand::InsertText {
-                    block_id: edit.block_id,
-                    pos: edit.at,
+                    block_id,
+                    pos,
                     text,
+                }
+            }
+            ProseCommand::InsertHeld {
+                block_id,
+                pos,
+                text,
+                held,
+            } => {
+                let Some((block_id, pos)) = sync.insertion((block_id, pos), &text) else {
+                    return Err(self.nothing_left());
+                };
+                ProseCommand::InsertHeld {
+                    block_id,
+                    pos,
+                    text,
+                    held,
                 }
             }
             ProseCommand::DeleteText { block_id, range } => {
@@ -487,9 +534,15 @@ impl ProseState {
                 let moved = sync.range(block_id, range);
                 return Err(self.suggest_spelling(moved, (block_id, range)));
             }
-            ProseCommand::CountSelection { anchor, focus } => {
-                let moved = (sync.position(anchor), sync.position(focus));
-                return Err(self.selection_counted(moved, (anchor, focus)));
+            ProseCommand::CountSelection { selection } => {
+                let moved = match selection {
+                    CountedSelection::Text { anchor, focus } => CountedSelection::Text {
+                        anchor: sync.position(anchor),
+                        focus: sync.position(focus),
+                    },
+                    CountedSelection::Cells { .. } => selection,
+                };
+                return Err(self.selection_counted(moved, selection));
             }
             ProseCommand::ReadMarks { anchor, focus } => {
                 // The answer names the selection as the view sent it, so the
@@ -516,7 +569,10 @@ impl ProseState {
     /// so it takes the drawing back. One it drew nothing for is
     /// acknowledged all the same, since the view counts the answers.
     pub(super) fn settle(&mut self, outcome: &mut ProseOutcome) {
-        if matches!(self.catchup.predicting, Prediction::Text(_)) {
+        if matches!(
+            self.catchup.predicting,
+            Prediction::Text(_) | Prediction::Marking(_)
+        ) {
             let (origin, seq, acked, edits) = self.catchup.stamp(ChangeSource::Command, Vec::new());
             outcome.display.push(ProseEvent::TextChanged {
                 origin,

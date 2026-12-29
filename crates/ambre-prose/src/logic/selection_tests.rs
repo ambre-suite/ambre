@@ -424,7 +424,8 @@ fn a_new_document_takes_the_serif_body_the_spacing_and_the_margins() {
     }
     let root = state.root_blocks()[0];
     let nine = Some(PrintLength::<Pt>::new(9.0));
-    assert_eq!(state.paragraph_style_of(&root).space_after, nine);
+    assert_eq!(state.body_space(), nine, "Body carries the space");
+    assert_eq!(state.paragraph_style_of(&root).space_after, None);
     state.handle_command(ProseCommand::InsertText {
         block_id: root,
         pos: Pos::<DocChar>::ZERO,
@@ -435,7 +436,7 @@ fn a_new_document_takes_the_serif_body_the_spacing_and_the_margins() {
         pos: Pos::<DocChar>::new(5),
     });
     let second = state.root_blocks()[1];
-    assert_eq!(state.paragraph_style_of(&second).space_after, nine);
+    assert_eq!(state.paragraph_style_of(&second).space_after, None);
     for _ in 0..4 {
         state.handle_command(ProseCommand::Undo);
     }
@@ -444,7 +445,7 @@ fn a_new_document_takes_the_serif_body_the_spacing_and_the_margins() {
         FontFamily::Other("Noto Serif".to_owned()),
         "an undo never retracts the opening of the document"
     );
-    assert_eq!(state.paragraph_style_of(&root).space_after, nine);
+    assert_eq!(state.body_space(), nine);
 }
 
 /// A new document indents no first line: the space after marks each
@@ -1005,29 +1006,51 @@ fn a_change_of_a_stored_style_lays_its_paragraphs_out_again() {
     assert!((moved - added).abs() < 0.01, "moved {moved}, added {added}");
 }
 
-/// `PROSE-UI-410`: the panel reads whether a break may leave one line of
-/// the selected paragraphs alone, and writes it to each of them.
+/// `PROSE-UI-410`: the panel reads what a page break may do to the selected
+/// paragraphs, and writes each choice to all of them.
 #[test]
-fn the_reading_names_whether_a_paragraph_lets_a_line_stand_alone() {
+fn the_reading_names_what_a_page_break_may_do() {
+    use crate::message::{KeepTogether, KeepWithNext, LoneLines, SelectionValues};
     let (mut state, first, _, anchor, focus) = fresh();
-    assert_eq!(
-        values(&mut state, anchor, focus).lone_lines,
-        Reading::Uniform(crate::message::LoneLines::Guarded)
+    let read = |values: SelectionValues| {
+        (
+            values.lone_lines,
+            values.keep_together,
+            values.keep_with_next,
+        )
+    };
+    let plain = (
+        LoneLines::Guarded,
+        KeepTogether::Splittable,
+        KeepWithNext::Free,
     );
+    let uniform = |(a, b, c)| {
+        (
+            Reading::Uniform(a),
+            Reading::Uniform(b),
+            Reading::Uniform(c),
+        )
+    };
+    assert_eq!(read(values(&mut state, anchor, focus)), uniform(plain));
     let head = (first, Pos::<DocChar>::new(2));
+    let set = (
+        LoneLines::Allowed,
+        KeepTogether::Together,
+        KeepWithNext::WithNext,
+    );
     state.handle_command(ProseCommand::SetSelectionParagraph {
         anchor,
         focus: head,
         style: ParagraphStyle {
-            lone_lines: Some(crate::message::LoneLines::Allowed),
+            lone_lines: Some(set.0),
+            keep_together: Some(set.1),
+            keep_with_next: Some(set.2),
             ..ParagraphStyle::default()
         },
     });
-    assert_eq!(
-        values(&mut state, anchor, head).lone_lines,
-        Reading::Uniform(crate::message::LoneLines::Allowed)
-    );
-    assert_eq!(values(&mut state, anchor, focus).lone_lines, Reading::Mixed);
+    assert_eq!(read(values(&mut state, anchor, head)), uniform(set));
+    let mixed = (Reading::Mixed, Reading::Mixed, Reading::Mixed);
+    assert_eq!(read(values(&mut state, anchor, focus)), mixed);
 }
 
 /// `PROSE-UI-588`: suggestion mode refuses a heading command

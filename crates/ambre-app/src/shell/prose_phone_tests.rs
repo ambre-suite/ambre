@@ -587,13 +587,14 @@ async fn a_held_sheet_heads_its_title_and_count_on_one_line() {
     );
     let sheet = RwSignal::new(PhoneSheet::Selection);
     let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+    let subtitle = RwSignal::new("B2:D5 \u{b7} 12 cells".to_owned());
     let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
         view! {
             <div class="ambre-body">
                 <ContextPanel
                     prefs=prefs
                     title="Cells"
-                    subtitle="B2:D5 \u{b7} 12 cells"
+                    subtitle=subtitle
                     sections=Vec::new()
                     cover=cover
                     sheet=Some(sheet)
@@ -602,13 +603,20 @@ async fn a_held_sheet_heads_its_title_and_count_on_one_line() {
         }
     });
     leptos::task::tick().await;
-    let title = box_of(&inner, ".ambre-ctx-title");
-    let count = box_of(&inner, ".ambre-ctx-subtitle");
-    assert!(
-        one_line(&title, &count),
-        "the title and the count share a line"
-    );
-    assert!(count.left() >= title.right(), "the count follows the title");
+    // The second one is the count of a selection of cells in Prose.
+    for words in [
+        "B2:D5 \u{b7} 12 cells",
+        "128 words in 12 cells \u{b7} 3 rows, 4 columns",
+    ] {
+        subtitle.set(words.to_owned());
+        leptos::task::tick().await;
+        let title = box_of(&inner, ".ambre-ctx-title");
+        let count = box_of(&inner, ".ambre-ctx-subtitle");
+        assert!(one_line(&title, &count), "{words} shares a line");
+        assert!(count.height() < 1.5 * 16.0, "{words}: {}", count.height());
+        assert!(count.left() >= title.right(), "{words} follows the title");
+        assert!(count.right() <= 370.0, "{words} ends at {}", count.right());
+    }
     drop(handle);
     frame.remove();
 }

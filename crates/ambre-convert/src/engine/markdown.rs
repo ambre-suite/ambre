@@ -1,8 +1,7 @@
 //! The Markdown reader of the markup module: text to its events.
 //!
-//! It reads GFM, which CommonMark is a subset of, so one reader serves both
-//! flavours. Every string of text is some Markdown document, so it never
-//! fails. Prose maps the events onto its intermediate form.
+//! It reads GFM, which CommonMark is a subset of, so it reads both.
+//! Every string of text is some Markdown document, so it never fails. Prose maps the events onto its intermediate form.
 
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 

@@ -176,20 +176,27 @@ fn parse_sheet(text: &str) -> Option<(PrintLength<Mm>, PrintLength<Mm>)> {
 }
 
 /// Mint the four bands of a new break, each an empty paragraph its register
-/// names. They come with the break: two members who write the header of one
+/// names, with `space` below it. They come with the break: two members who write the header of one
 /// part at once then write in one paragraph (`PROSE-182`).
 ///
 /// # Errors
 /// The refusal of the engine, or of the tree.
-pub(crate) fn open_section(doc: &LoroDoc, node: &Fields<NodeKey>) -> Result<(), WriteError> {
+pub(crate) fn open_section(
+    doc: &LoroDoc,
+    node: &Fields<NodeKey>,
+    space: Option<PrintLength<ambre_core::Pt>>,
+) -> Result<(), WriteError> {
     let attrs = attrs_at(node).ok_or(WriteError::Refused(RefusalCause::AttrMapRefused))?;
     for key in BANDS {
         let band = Fields::<BandKey>::new(attrs.ensure_mergeable_map(key)?);
         let block = create_block(doc, None, BlockType::Paragraph)
             .ok_or(WriteError::Refused(RefusalCause::TreeRefusedBandBlock))?;
-        node_of(&super::containers::blocks(doc), &block)
-            .ok_or(WriteError::Refused(RefusalCause::BandBlockUnnamed))?
-            .insert(NodeKey::Band, true)?;
+        let text = node_of(&super::containers::blocks(doc), &block)
+            .ok_or(WriteError::Refused(RefusalCause::BandBlockUnnamed))?;
+        text.insert(NodeKey::Band, true)?;
+        if let Some(space) = space {
+            text.insert(NodeKey::SpaceAfter, f64::from(space.get()))?;
+        }
         band.insert(BandKey::Block, block.to_string())?;
     }
     Ok(())

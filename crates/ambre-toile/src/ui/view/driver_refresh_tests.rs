@@ -23,8 +23,8 @@ use crate::logic::command::ToileOutcome;
 use crate::message::LookEdit;
 use crate::message::{
     AlignOp, BoardEdit, BoardGround, BoolOp, Cap, Direction, End, EndCaps, InitContent, LayoutEdit,
-    LockState, NodeId, PathType, RankStep, ReactionKind, Sources, StrokePoint, TextDelta,
-    ToileImportFormat, VoteWeight, ZTarget,
+    LockState, NodeId, PathType, RankStep, ReactionKind, StrokePoint, TextDelta, ToileImportFormat,
+    VoteWeight, ZTarget,
 };
 use crate::ui::status::SelStats;
 use ambre_core::id::Frame;
@@ -664,7 +664,6 @@ writes! { ids;
     BooleanOp => ToileCommand::BooleanOp {
         op: BoolOp::Union,
         ids: vec![ids.left.clone(), ids.right.clone()],
-        sources: Sources::Consume,
         correlate: None,
     },
     Undo => ToileCommand::Undo,

@@ -46,11 +46,19 @@ impl LogicState {
         // restore reads one row.
         if !deltas.is_empty() {
             events.extend(doc.apply_remote_batch(&deltas));
-            if restore == Restore::Kept {
+            if restore != Restore::Shown {
                 self.owe_snapshot(document_id);
             }
         }
         for event in events {
+            if restore == Restore::Again
+                && matches!(
+                    event,
+                    AppEvent::Prose(ambre_prose::message::ProseEvent::TextChanged { .. })
+                )
+            {
+                continue;
+            }
             self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
         self.owe_layout(document_id);
@@ -387,9 +395,10 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        if let Some(state) = rebuilt {
-            doc.state = state;
-        }
+        let former = rebuilt.map(|mut state| {
+            state.follow_view(&doc.state);
+            std::mem::replace(&mut doc.state, state)
+        });
         if !doc.state.adopt_session(peer, entry) {
             return;
         }
@@ -398,13 +407,21 @@ impl LogicState {
         let edits = std::mem::take(&mut doc.held_edits);
         self.send_to_persist(document_id, PersistWrite::Session { peer, nonce });
         for restore in held {
-            self.restore_local(document_id, restore.snapshot, restore.deltas, Restore::Kept);
+            self.restore_local(
+                document_id,
+                restore.snapshot,
+                restore.deltas,
+                Restore::Again,
+            );
+        }
+        // The rebuilt document holds the text the view shows, so the view goes
+        // on from what it applied (`AUTHOR-053`).
+        if let (Some(mut former), Some(doc)) = (former, self.docs.get_mut(&document_id)) {
+            doc.state.take_view_of(&mut former);
         }
         // The edits made before the identity, in the order they were made, on
         // top of the restored document (`AUTHOR-026`).
-        for command in edits {
-            self.handle_app_command(document_id, command);
-        }
+        self.replay_held(document_id, edits);
         self.send_unsent(document_id);
     }
 

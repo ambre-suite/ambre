@@ -336,7 +336,7 @@ fn only_a_consumed_key_loses_its_default() {
     );
 }
 
-/// `CHROME-729`: the Enter that accepts a word of an input method reaches no
+/// `CHROME-711`: the Enter that accepts a word of an input method reaches no
 /// view, so it sends no message. Safari raises it after the composition.
 #[wasm_bindgen_test]
 fn a_key_an_input_method_took_never_reaches_the_view() {

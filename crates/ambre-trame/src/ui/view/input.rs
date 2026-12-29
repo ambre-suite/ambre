@@ -62,7 +62,7 @@ impl TrameView {
                 self.text_input.focus();
                 // A merged-cell source fills block by block (Excel behaviour), so
                 // capture the merge-expanded source and its block granularity.
-                let bounds = self.state.selection.bounds();
+                let bounds = self.state.selection.selected().every_cell();
                 let src = self.state.expand_to_merges(bounds);
                 let block = self.state.fill_source_block(bounds);
                 self.fill_drag = Some((src, block));
@@ -589,7 +589,9 @@ impl TrameView {
         let Some(at) = self.state.drag_cell_at(point) else {
             return;
         };
-        if let Some((src, block)) = self.fill_drag {
+        if self.drags_a_reference() {
+            self.follow_pick();
+        } else if let Some((src, block)) = self.fill_drag {
             self.state.fill_preview = Some(fill_dest(src, at, block));
             self.edit_dirty = true; // repaint the preview outline.
         } else if self.selecting_drag {
@@ -600,7 +602,7 @@ impl TrameView {
     /// Scroll a selection or fill drag held at an edge, once a frame
     /// (`KINETIC-007`). The first tick only starts the clock.
     pub(crate) fn step_edge_scroll(&mut self) {
-        let held = self.selecting_drag || self.fill_drag.is_some();
+        let held = self.selecting_drag || self.fill_drag.is_some() || self.drags_a_reference();
         let speed = self
             .drag_point
             .filter(|_| held)
@@ -616,7 +618,7 @@ impl TrameView {
     pub fn touch_down(&mut self, at: Point<Px<View>>, now: Instant<PageLoad>) {
         // A finger on the selected chart takes it, and any other one scrolls
         // the sheet (`TRAME-UI-322`).
-        if self.hold_floating(at).is_yes() {
+        if self.hold_floating(at).is_yes() || self.hold_reference(at).is_yes() {
             return;
         }
         self.scroll.press(at, now);
@@ -624,7 +626,7 @@ impl TrameView {
 
     /// A finger moved: past the tap slop the grid follows it, cell by cell.
     pub fn touch_move(&mut self, at: Point<Px<View>>, now: Instant<PageLoad>) {
-        if self.state.floating.drag().is_some() {
+        if self.state.floating.drag().is_some() || self.drags_a_reference() {
             let _ = self.handle_input(&InputEvent::PointerMove { at });
             return;
         }
@@ -637,6 +639,10 @@ impl TrameView {
     pub fn touch_up(&mut self, now: Instant<PageLoad>) {
         if self.state.floating.drag().is_some() {
             self.drop_floating(None);
+            return;
+        }
+        if self.drags_a_reference() {
+            self.drop_reference();
             return;
         }
         if let Release::Tap { at } = self.scroll.release(now) {
@@ -664,6 +670,7 @@ impl TrameView {
     pub fn touch_cancel(&mut self) {
         self.state.floating.hold(None);
         self.data_dirty = true;
+        self.drop_reference();
         self.scroll.cancel();
     }
 

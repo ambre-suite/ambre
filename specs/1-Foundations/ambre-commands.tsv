@@ -10,7 +10,6 @@ command	cause	reason	sibling
 MurmureCommand::EndCall	engine	the Logic thread writes the end of a call once the relay counted the leave as the last
 MurmureCommand::Interop	story	Chat import
 MurmureCommand::PostCall	engine	the Logic thread posts the call message on the answer of the Sync worker, once the relay seated the starter
-ProseCommand::MoveBlock	story	A block moves by a handle
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 ProseCommand::SetImageDistance	story	Text wrapped around a picture
@@ -18,31 +17,15 @@ ProseCommand::SetImageWrap	story	Text wrapped around a picture
 ProseCommand::SetSection	story	A document holds sections
 ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a board this client creates
 ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-TrameCommand::EditReply	story	A user corrects a comment of a document
 TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 TrameCommand::SetReaderLocale	engine	the Logic thread hands the locale of the device to a sheet as it opens
 prose BlockInit::Heading	engine	an import and a paste write a heading; the page turns a paragraph into one	ProseCommand::SetHeadingLevel
 prose BlockInit::SectionBreak	story	A document holds sections
 prose CrossRefTarget::Block	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose CrossRefTarget::Note	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
-prose DateFieldFormat::Iso	story	Every choice of a command has a control
-prose DateFieldFormat::Short	story	Every choice of a command has a control
 prose FontFamily::Other	story	A user adds a font to a document
 prose ImageAlign::Left	engine	an import writes it; the page aligns a picture as it aligns a paragraph
-prose KeepTogether::*	story	Every choice of a command has a control
-prose KeepWithNext::*	story	Every choice of a command has a control
-prose LineHeight::AtLeast	story	Every choice of a command has a control
-prose LineHeight::Exact	story	Every choice of a command has a control
-prose MarkdownFlavor::CommonMark	story	Every choice of a command has a control
-prose ParagraphField::KeepTogether	story	Every choice of a command has a control
-prose ParagraphField::KeepWithNext	story	Every choice of a command has a control
-prose ParagraphField::LoneLines	story	Every choice of a command has a control
 prose PatternKind::Regex	story	The later writing set
-prose StyleEdit::ResetParagraph	story	Every choice of a command has a control
-prose TabLeader::Dashed	story	Every choice of a command has a control
-prose TabLeader::Dotted	story	Every choice of a command has a control
-prose TabLeader::Line	story	Every choice of a command has a control
-toile BoolOp::Exclude	story	Every choice of a command has a control
 toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ConnectorKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
@@ -60,21 +43,12 @@ toile ShapeKind::Ellipse	engine	a shape has a command of its own	ToileCommand::D
 toile ShapeKind::Flow	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Line	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Triangle	engine	a shape has a command of its own	ToileCommand::DrawShape
-toile Sources::Keep	story	Every choice of a command has a control
-toile ZTarget::Index	story	Every choice of a command has a control
 trame BarOrder::*	story	Charts in a sheet
 trame ChartSetting::Order	story	Charts in a sheet
 trame FileAcross::Numbers	story	Charts in a sheet
 trame LineNames::*	engine	the Logic thread reads them off the range, and a swap of rows and columns trades them
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
-trame CondFormatKind::BottomN	story	Data tools, second pass
-trame CondFormatKind::BottomNPercent	story	Data tools, second pass
-trame CondFormatKind::ColorScale2	story	Data tools, second pass
-trame CondFormatKind::ColorScale3	story	Data tools, second pass
-trame CondFormatKind::DataBar	story	Data tools, second pass
-trame CondFormatKind::TopN	story	Data tools, second pass
-trame CondFormatKind::TopNPercent	story	Data tools, second pass
 trame FontFamily::Other	story	A user adds a font to a document
 MurmureEvent::Interop	story	Chat import
 TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list
-UiEvent::Activity	story	Every choice of a command has a control
+UiEvent::Activity	story	The page says what the engine refused or hid

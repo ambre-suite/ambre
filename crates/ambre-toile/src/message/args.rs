@@ -80,15 +80,6 @@ impl MediaRef {
     }
 }
 
-/// A place in the board's z-order, 0 at the back.
-#[derive(PartialEq, Eq)]
-pub enum ZOrder {}
-
-impl Axis for ZOrder {
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("ZOrder");
-}
-
 /// Z-order target for `ReorderAll` (`toile-z-order`).
 #[derive(Clone, Copy, Debug)]
 pub enum ZTarget {
@@ -96,7 +87,6 @@ pub enum ZTarget {
     Back,
     Forward,
     Backward,
-    Index(Pos<ZOrder>),
 }
 
 /// Which endpoint of a connector to retarget.

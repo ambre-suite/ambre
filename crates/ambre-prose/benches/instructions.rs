@@ -368,7 +368,7 @@ fn import_slice() {
 /// A slice of the walk of an export, over a document of the imported file.
 /// The slice counted is the one past the middle of the walk.
 fn export_slice() {
-    use ambre_prose::message::{ExportFormat, MarkdownFlavor, ProseCommand};
+    use ambre_prose::message::{ExportFormat, ProseCommand};
     let converter = markup();
     let Some(mut state) = ambre_prose::logic::ProseState::with_peer(ambre_core::PeerId::new(1))
     else {
@@ -381,7 +381,7 @@ fn export_slice() {
     );
     let _ = state.settle_conversion();
     let export = ProseCommand::Interop(ambre_bus::interop::InteropRequest::Export(
-        ExportFormat::Markdown(MarkdownFlavor::Gfm),
+        ExportFormat::Markdown,
     ));
     let first = state.handle_conversion(export, Ok(&converter));
     let Some(started) = progress_of(&first) else {

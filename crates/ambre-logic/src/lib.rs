@@ -57,6 +57,8 @@ mod faces;
 /// The document-fixture loader, registry and driver, behind `fixtures` (I4).
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
+/// The commands held until the session identity, and their replay under it.
+mod held_edits;
 /// An open document and the caller's role on it.
 mod live_doc;
 /// The writes to local persistence: [`PersistWrite`].
@@ -127,9 +129,9 @@ use doc_state::{authored_by, peer_unclaimed};
 #[cfg(target_arch = "wasm32")]
 use entry::pass_clock;
 pub use entry::run;
+use held_edits::{HELD_EDITS_LIMIT, HeldEdit, Hold};
 use live_doc::{
-    DELTAS_PER_SNAPSHOT, HELD_EDITS_LIMIT, HeldReady, HeldRestore, LiveDoc, LoggedDeltas,
-    Readiness, Restore,
+    DELTAS_PER_SNAPSHOT, HeldReady, HeldRestore, LiveDoc, LoggedDeltas, Readiness, Restore,
 };
 pub use persist_write::{PersistWrite, SealedWrite};
 use state::{AnswerFor, Creation, LogicState, PendingSeal, SendClock};
@@ -148,3 +150,8 @@ mod pass_tests;
 #[cfg(test)]
 #[path = "authorship_tests.rs"]
 mod authorship_tests;
+
+/// The tests of a page rebuilt under its session identity.
+#[cfg(test)]
+#[path = "rebuilt_tests.rs"]
+mod rebuilt_tests;

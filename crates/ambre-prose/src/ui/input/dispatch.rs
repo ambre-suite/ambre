@@ -1,5 +1,6 @@
 //! The keys and the inputs the host hands in, and the command each sends.
 
+use crate::message::HeldMarks;
 use crate::message::{DocChar, ProseCommand};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::presence::Told;
@@ -140,6 +141,7 @@ impl ProseUiState {
         let mut sent: Vec<Sent> = Vec::new();
         let before = self.cursor;
         self.forget_colon();
+        self.drop_moved_held();
         let consumed = {
             let mut tracked = |command: ProseCommand| {
                 let note = Sent::of(&command);
@@ -162,20 +164,35 @@ impl ProseUiState {
         };
         self.follow_band(before);
         self.settle_whole(before, input);
+        self.settle_held(input);
         self.settle_bar_dismissal();
         self.sent_seen = sent_seen;
         if synced {
             self.syncs.push_back(SyncHold::Passes);
         }
         let (mut barrier, mut kind) = (false, false);
+        let backspace = matches!(
+            input,
+            ProseInput::Key {
+                key: ProseKey::Backspace,
+                ..
+            }
+        );
         for note in sent {
             match note {
                 Sent::Form(typeset) => {
                     let [put, taken] = typeset.edits();
-                    self.draw_ahead(put, Some(typeset.form));
+                    self.draw_ahead(put, Some((typeset.form, HeldMarks::default())));
                     self.draw_ahead(taken, None);
                 }
-                Sent::Text(edit, text) => self.draw_ahead(edit, text.as_deref()),
+                Sent::Text(edit, typed) => {
+                    let typed = typed.as_ref().map(|(text, held)| (text.as_str(), *held));
+                    let erased = typed.is_none();
+                    self.draw_ahead(edit, typed);
+                    if erased && backspace {
+                        self.backed.push(self.last_sent());
+                    }
+                }
                 Sent::Barrier => {
                     barrier = true;
                     // It moves text or the caret in a way the edits do not
@@ -234,6 +251,7 @@ impl ProseUiState {
             ProseInput::Text(_)
                 | ProseInput::Compose(_)
                 | ProseInput::ComposeEnd(_)
+                | ProseInput::SignPick(_)
                 | ProseInput::Format(_)
                 | ProseInput::Band(_)
                 | ProseInput::Command(_)
@@ -313,8 +331,8 @@ impl ProseUiState {
         {
             return Consumed::Yes;
         }
-        // Delete, Backspace and Escape act on a selected picture first
-        // (`PROSE-UI-510`, `PROSE-UI-506`).
+        // Delete, Backspace and Escape act on a selected object first
+        // (`PROSE-UI-510`, `PROSE-UI-506`, `PROSE-UI-704`).
         if let ProseInput::Key { key, .. } = input
             && self.picture_key(*key, send).is_yes()
         {
@@ -356,11 +374,14 @@ impl ProseUiState {
                 }
                 Consumed::Yes
             }
+            ProseInput::SignPick(pick) => self.pick_sign(*pick, send),
             ProseInput::Format(id) => {
                 if let Some(step) = crate::ui::commands::format_step(*id) {
                     self.copy_format(step, send);
                 } else if let Some(step) = crate::ui::commands::move_step(*id) {
                     self.move_blocks(step, send);
+                } else if *id == crate::ui::commands::DELETE_BLOCK {
+                    self.delete_blocks(send);
                 } else if let Some(side) = crate::ui::commands::band_side(*id) {
                     self.enter_band(side, None, send);
                 } else if *id == crate::ui::commands::INSERT_PAGE_NUMBER {
@@ -368,14 +389,20 @@ impl ProseUiState {
                 } else if *id == crate::ui::commands::PICTURE_DELETE {
                     // The entry removes it as the key does (`PROSE-UI-645`).
                     if let Some(picture) = self.selected_picture() {
-                        self.remove_picture(picture, send);
+                        self.remove_object(picture.block, send);
                     }
                 } else if *id == crate::ui::commands::INSERT_REFERENCE {
                     self.open_ref_picker(send);
+                } else if *id == crate::ui::commands::INSERT_SIGN {
+                    self.open_sign_picker();
                 } else if *id == crate::ui::commands::FOOTNOTE {
                     self.add_note(send);
                 } else if crate::ui::commands::NOTE_MENU.contains(id) {
                     self.note_command(*id, send);
+                } else if let Some(root) =
+                    crate::ui::commands::mark_key(*id).filter(|_| self.selects_no_letter())
+                {
+                    self.hold_mark(root);
                 } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
@@ -504,7 +531,7 @@ impl ProseUiState {
     ///
     /// The selection goes first. The draft then takes the text only when the
     /// insertion reached the channel: a dropped command never happened.
-    pub(super) fn type_text(
+    pub(in crate::ui) fn type_text(
         &mut self,
         text: &str,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
@@ -522,12 +549,24 @@ impl ProseUiState {
         let Some(cursor) = self.cursor else {
             return Consumed::Yes;
         };
-        let command = ProseCommand::InsertText {
-            block_id: cursor.block_id,
-            pos: cursor.offset,
-            text: text.clone(),
+        let (block_id, pos) = (cursor.block_id, cursor.offset);
+        let (held, typed) = (self.held_to_write(), text.clone());
+        let command = if held.is_empty() {
+            ProseCommand::InsertText {
+                block_id,
+                pos,
+                text: typed,
+            }
+        } else {
+            ProseCommand::InsertHeld {
+                block_id,
+                pos,
+                text: typed,
+                held,
+            }
         };
         if send(command).accepted() {
+            self.held_written();
             self.advance_cursor(ambre_core::char_len(&text).as_axis::<DocChar>());
         }
         Consumed::Yes
@@ -585,7 +624,7 @@ impl ProseUiState {
             });
             return Consumed::Yes;
         }
-        if key == ProseKey::Escape && self.end_format_copy().is_yes() {
+        if key == ProseKey::Escape && self.gives_up().is_yes() {
             return Consumed::Yes;
         }
         // The whole text needs no caret to start from (`PROSE-UI-167`).
@@ -674,6 +713,9 @@ impl ProseUiState {
             // or neither (`PROSE-190`). A text the view does not hold has no
             // edge here (`PROSE-UI-696`).
             None if self.run_of(here.0).is_none() => return Consumed::Yes,
+            None if self.delete_beside(here.0, direction, send).is_yes() => {
+                return Consumed::Yes;
+            }
             None => {
                 let caret = match self.beside(here.0, direction) {
                     Some(before) if !forward => (before, self.block_len(before).as_end()),

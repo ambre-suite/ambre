@@ -2286,7 +2286,7 @@ async fn open_settings_devices(page: &Page) {
             "the devices of Settings",
             "const b = document.querySelector('.ambre-account-menu .ambre-header-menu-button'); \
              if (!b) return false; \
-             if (!document.querySelector('dialog.ambre-settings[open] .ambre-settings-devices select')) { \
+             if (!document.querySelector('dialog.ambre-settings[open] .ambre-settings-devices .ambre-select')) { \
                if (b.getAttribute('aria-expanded') !== 'true') b.click(); \
                const item = document.querySelector('.ambre-menu-settings'); \
                if (item) item.click(); \
@@ -2310,7 +2310,7 @@ async fn close_settings(page: &Page) {
         .await;
 }
 
-/// Picks the entry `at` of the select `selector` of the device panel of the call, or of the
+/// Picks the entry `at` of the list `selector` of the device panel of the call, or of the
 /// devices of Settings, and answers its text.
 async fn pick(page: &Page, selector: &str, at: usize) -> String {
     let selector = Value::String(format!(
@@ -2321,9 +2321,10 @@ async fn pick(page: &Page, selector: &str, at: usize) -> String {
             &format!("the entry {at} of {selector}"),
             &format!(
                 "const s = document.querySelector({selector}); \
-                 if (!s || s.options.length <= {at}) return null; \
-                 s.value = String({at}); s.dispatchEvent(new Event('change', {{ bubbles: true }})); \
-                 return s.options[{at}].textContent;"
+                 const row = s && s.querySelectorAll('[role=option]')[{at}]; \
+                 if (!row) return null; \
+                 s.querySelector('.ambre-select-trigger').click(); row.click(); \
+                 return row.textContent;"
             ),
             STEP,
         )
@@ -2426,7 +2427,7 @@ async fn a_member_changes_its_microphone_during_a_call_with_no_gap() {
              const s = p && p.querySelector('.murmure-call-microphone'); \
              const h = p && p.querySelector('.murmure-call-hint'); \
              if (!s || !h) return null; \
-             return [[...s.options].map((o) => o.textContent), !!p.querySelector('.murmure-call-speaker')];",
+             return [[...s.querySelectorAll('[role=option]')].map((o) => o.textContent), !!p.querySelector('.murmure-call-speaker')];",
             STEP,
         )
         .await;
@@ -2463,8 +2464,8 @@ async fn a_member_changes_its_microphone_during_a_call_with_no_gap() {
         .wait_for(
             "the named microphones",
             "const s = document.querySelector('.murmure-channel-header .murmure-call-microphone'); \
-             if (!s || s.options.length < 2) return null; \
-             return [...s.options].map((o) => o.textContent);",
+             const rows = s ? [...s.querySelectorAll('[role=option]')] : []; \
+             return rows.length < 2 ? null : rows.map((o) => o.textContent);",
             STEP,
         )
         .await;

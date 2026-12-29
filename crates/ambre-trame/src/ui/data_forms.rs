@@ -8,24 +8,28 @@
 // chrome builds no command of its own (`TRAME-UI-239`).
 // ============================================================================
 
-use ambre_bus::CellRect;
+use ambre_bus::{CellRect, Row};
 use ambre_core::id::{FilterView, Id, Sheet};
 
 use super::data_tools::{CONDITIONS, SelectionRules, ViewOpen};
 use crate::logic::document::columns::col_to_alpha;
 use crate::message::{
-    CondFormatEntry, CondFormatKind, FilterViewEntry, TrameCommand, TrameEvent, ValidationKind,
-    ViewCriterion,
+    CondFormatEntry, CondFormatKind, FilterViewEntry, Selected, SelectionKind, TrameCommand,
+    TrameEvent, ValidationKind, ViewCriterion,
 };
 
 /// The reference of `rect` as a person reads it: `B2`, or `B2:D5`.
 pub fn a1(rect: CellRect) -> String {
-    let cell = |at: ambre_bus::CellPos| format!("{}{}", col_to_alpha(at.col), at.row.get() + 1);
+    let row = |row: ambre_core::index::Pos<Row>| row.get() + 1;
+    let cell = |at: ambre_bus::CellPos| format!("{}{}", col_to_alpha(at.col), row(at.row));
     let (from, to) = (rect.top_left, rect.bottom_right);
-    if from == to {
-        cell(from)
-    } else {
-        format!("{}:{}", cell(from), cell(to))
+    match Selected::new(rect, SelectionKind::Cells) {
+        Selected::Cells(_) if from == to => cell(from),
+        Selected::Cells(_) => format!("{}:{}", cell(from), cell(to)),
+        Selected::Cols(_) | Selected::Sheet => {
+            format!("{}:{}", col_to_alpha(from.col), col_to_alpha(to.col))
+        }
+        Selected::Rows(_) => format!("{}:{}", row(from.row), row(to.row)),
     }
 }
 
@@ -108,10 +112,21 @@ pub fn format_line(entry: &CondFormatEntry, language: &ambre_commands::Locale) -
         | CondFormatKind::StartsWith(v) => v.clone(),
         CondFormatKind::Between { low, high } => format!("{low} \u{2013} {high}"),
         CondFormatKind::Formula(text) => text.as_str().to_owned(),
-        _ => String::new(),
+        CondFormatKind::TopN(count) | CondFormatKind::BottomN(count) => count.get().to_string(),
+        CondFormatKind::TopNPercent(share) | CondFormatKind::BottomNPercent(share) => {
+            format!("{} %", share.get())
+        }
+        CondFormatKind::IsEmpty
+        | CondFormatKind::IsNotEmpty
+        | CondFormatKind::IsError
+        | CondFormatKind::ColorScale2 { .. }
+        | CondFormatKind::ColorScale3 { .. }
+        | CondFormatKind::DataBar { .. } => String::new(),
     };
-    let label = super::data_tools::condition(&entry.rule)
-        .and_then(|c| CONDITIONS.iter().find(|(k, _)| *k == c))
+    let shown = super::data_tools::condition(&entry.rule);
+    let label = CONDITIONS
+        .iter()
+        .find(|(k, _)| *k == shown)
         .map_or_else(String::new, |(_, words)| words.pick(language).into_string());
     let head = [label, values]
         .into_iter()
@@ -119,6 +134,34 @@ pub fn format_line(entry: &CondFormatEntry, language: &ambre_commands::Locale) -
         .collect::<Vec<_>>()
         .join(" ");
     format!("{head} \u{b7} {}", a1(entry.range))
+}
+
+/// The background of the swatch of a format: its scale from the lowest colour
+/// to the highest one, its bar, or its fill (`TRAME-UI-240`).
+pub fn swatch(entry: &CondFormatEntry) -> String {
+    let css = |colour: ambre_core::Rgb| format!("#{:06x}", colour.bits());
+    match &entry.rule {
+        CondFormatKind::ColorScale2 {
+            min_color,
+            max_color,
+        } => format!(
+            "linear-gradient(to right, {}, {})",
+            css(*min_color),
+            css(*max_color)
+        ),
+        CondFormatKind::ColorScale3 {
+            min_color,
+            mid_color,
+            max_color,
+        } => format!(
+            "linear-gradient(to right, {}, {}, {})",
+            css(*min_color),
+            css(*mid_color),
+            css(*max_color)
+        ),
+        CondFormatKind::DataBar { color } => css(*color),
+        _ => entry.style.bg.map_or_else(|| "transparent".to_owned(), css),
+    }
 }
 
 /// The filter views of the active sheet, as the Logic thread last listed

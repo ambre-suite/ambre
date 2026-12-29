@@ -67,7 +67,7 @@ fn an_authored_text_prints_its_length_alone() {
             "{:?}",
             TrameCommand::FillCellEdit {
                 session: ambre_bus::Token::FIRST,
-                cells: vec![CellPos::new(at.0, at.1)],
+                cells: vec![CellPos::new(at.0, at.1)].into(),
                 text: secret.clone(),
             }
         ),

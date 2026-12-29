@@ -2,6 +2,7 @@
 //! commit or its cancel (`trame-cell-editing`).
 
 use super::*;
+use crate::message::Filled;
 use ambre_core::index::Delta;
 
 /// The sign a formula starts with.
@@ -55,11 +56,12 @@ impl TrameView {
         }
         let Some(editor) = self.editor.as_mut() else {
             self.begin_edit(FORMULA_SIGN.to_owned());
+            self.edit_mode = EditMode::Formula;
             return;
         };
-        // A formula starts in Edit mode (`TRAME-UI-214`).
+        // An arrow commits no formula (`TRAME-UI-214`).
         if !editor.text().starts_with(FORMULA_SIGN) {
-            self.edit_mode = EditMode::Edit;
+            self.edit_mode = EditMode::Formula;
         }
         if !in_bar {
             editor.lead_with(FORMULA_SIGN);
@@ -124,7 +126,13 @@ impl TrameView {
             tracing::error!("Trame: the outbox is full, the edit session did not open");
             return false;
         }
-        self.editor = Some(CellEditor::new(at, session, seed));
+        self.editor = Some(CellEditor::new(
+            at,
+            self.state.active_sheet.clone(),
+            session,
+            seed,
+        ));
+        self.pick = None;
         self.sync_pipe_typing();
         self.seed = seen.map(|seen| EditSeed {
             session,
@@ -242,7 +250,12 @@ impl TrameView {
         }
         let (session, text) = self.lost_edits.remove(0);
         let at = self.state.active_cell();
-        self.editor = Some(CellEditor::new(at, session, text.clone()));
+        self.editor = Some(CellEditor::new(
+            at,
+            self.state.active_sheet.clone(),
+            session,
+            text.clone(),
+        ));
         self.gone_session = Some(session);
         self.seed = None;
         self.edit_dirty = true;
@@ -316,6 +329,8 @@ impl TrameView {
         let Some(editor) = self.take_editor() else {
             return;
         };
+        self.pick = None;
+        let home = editor.sheet == self.state.active_sheet;
         let text = editor.text();
         tracing::info!(
             "[UI] commit_edit -> session {} at row={} col={} text='{:.80}'",
@@ -342,10 +357,13 @@ impl TrameView {
         // the command is on its way (`BUS-018`). A refused edit leaves the cell
         // as the document holds it. The user then reads the loss, rather than a
         // value no peer will ever receive.
-        if sent.is_ok() {
-            self.state.set_cell_text(editor.at, text);
-        } else {
+        if sent.is_err() {
             tracing::error!("[UI] the edit was refused, the cell keeps its stored value");
+        } else if home {
+            self.state.set_cell_text(editor.at, text);
+        } else if text.starts_with(FORMULA_SIGN) {
+            // The formula was finished on another sheet (`TRAME-UI-361`).
+            self.return_to_sheet(editor.sheet);
         }
         // Content layer must repaint to show the committed text; overlay too, to
         // drop the edit field.
@@ -371,23 +389,18 @@ impl TrameView {
         };
         let text = editor.text();
         let cells = self.state.selection.selected_cells();
-        tracing::info!(
-            "[UI] commit_edit_filled -> {} cells, text='{:.80}'",
-            cells.len(),
-            text
-        );
         // One command so the whole fill is a single undo item. It names its
         // session: a tab press may have left before this frame, and the session
         // holds the sheet the user filled (`TRAME-UI-281`).
         let sent = self.send_command_lossless(TrameCommand::FillCellEdit {
             session: editor.session,
-            cells: cells.clone(),
+            cells: cells.clone().map_or(Filled::Selection, Filled::These),
             text: text.clone(),
         });
         // The optimistic update mirrors the batch, so it runs only when the
         // batch is on its way (`BUS-018`).
         if sent.is_ok() {
-            for &at in &cells {
+            for at in cells.into_iter().flatten() {
                 self.state.set_cell_text(at, text.clone());
             }
         } else {
@@ -414,7 +427,11 @@ impl TrameView {
     /// Abandon the current edit without writing anything, then leave edit mode.
     pub(crate) fn cancel_edit(&mut self) {
         if let Some(editor) = self.editor.take() {
+            self.pick = None;
             self.end_session(editor.session);
+            if editor.text().starts_with(FORMULA_SIGN) {
+                self.return_to_sheet(editor.sheet);
+            }
             // Content is untouched; only the overlay field must be cleared. The
             // formula bar reverts to the (unchanged) active cell's stored value,
             // not blank. Blanking it would read as "user typed empty" next frame
@@ -439,13 +456,19 @@ impl TrameView {
         // An action of the bar is of its text too, when the focus left before
         // the frame that reads it (`TRAME-UI-169`).
         // So is a text typed just before the focus left (`TRAME-UI-278`).
+        // The `$` button turns the text of the editor, wherever it is.
         if self.formula.focused == BarFocus::Focused
-            || self.formula.action.is_some()
+            || self
+                .formula
+                .action
+                .as_ref()
+                .is_some_and(|action| *action != FormulaAction::TurnAnchors)
             || self.formula.text != self.formula.shown
         {
             let text = self.formula.text.clone();
             if let Some(ed) = self.editor.as_mut() {
                 if ed.text() != text {
+                    self.pick = None;
                     ed.set_text(&text);
                     self.edit_dirty = true;
                 }
@@ -544,6 +567,7 @@ impl TrameView {
                 self.cancel_edit();
                 self.text_input.focus();
             }
+            FormulaAction::TurnAnchors => self.turn_anchors(),
             FormulaAction::Leave => self.text_input.focus(),
         }
     }

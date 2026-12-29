@@ -22,16 +22,6 @@ use ambre_core::{PrintLength, Pt};
 use super::ProseState;
 use super::lists::{parent_of, previous_sibling};
 
-/// The space after each body paragraph of a new document: 9 points. The
-/// office formats store a print length, and 9 points draw as 12 CSS pixels
-/// at 96 DPI (`PROSE-UI-285`).
-pub(super) const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
-
-/// The space after a heading made from a body paragraph of a new document:
-/// 10.5 points. It draws the 14 CSS pixels the mockup sets under its heading
-/// (`PROSE-UI-394`).
-pub(super) const NEW_HEADING_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(10.5);
-
 /// The four margins of a new document: 2.5 cm, a metric value 0.4 mm short
 /// of the inch of Word and Google Docs (`PROSE-UI-304`).
 const NEW_MARGIN: PrintLength<ambre_core::Mm> = PrintLength::<ambre_core::Mm>::new(25.0);
@@ -146,6 +136,28 @@ impl ProseState {
             Vec::new()
         };
         self.commit_with(links)
+    }
+
+    /// Write the marks pressed at a caret over the text typed there. The
+    /// caller commits (`PROSE-FEAT-522`).
+    pub(super) fn write_held(
+        &self,
+        id: &TreeID,
+        typed: Span<DocChar>,
+        held: crate::message::HeldMarks,
+    ) -> Result<(), ProseOutcome> {
+        let on = ambre_core::Opaque::default();
+        let writes: Vec<_> = held
+            .iter()
+            .map(|(root, action)| {
+                let applied = action == crate::message::MarkAction::Apply;
+                (root, applied.then_some(&on))
+            })
+            .collect();
+        if writes.is_empty() || typed.is_empty() {
+            return Ok(());
+        }
+        self.write_span(id, typed, &writes)
     }
 
     /// Write each mark of `writes` over one span of one block, or take it off
@@ -283,9 +295,12 @@ impl ProseState {
         if let Err(refused) = Self::check_nesting(&tree, &targets, type_of(kind)) {
             return refused;
         }
+        let sheet = self.sheet();
         for (id, _) in &targets {
+            let was = self.space_before_change(id, &sheet);
             let written = Self::release_children(&tree, id, kind)
-                .and_then(|()| Self::write_kind(&tree, id, kind));
+                .and_then(|()| Self::write_kind(&tree, id, kind))
+                .and_then(|()| self.settle_space(id, &sheet, was));
             if let Err(e) = written {
                 return Self::err_write(e);
             }
@@ -611,13 +626,12 @@ impl ProseState {
     }
 
     /// Write the defaults of a new document. The body takes the page serif
-    /// and the headings the sans. Each body paragraph of the root takes its
-    /// space after (`PROSE-UI-285`), and each margin 2.5 cm (`PROSE-UI-304`).
+    /// and the headings the sans. The style Body takes the space after
+    /// (`PROSE-UI-285`), and each margin 2.5 cm (`PROSE-UI-304`).
     /// No first-line indent is written (`PROSE-UI-352`).
     ///
-    /// A split carries the space to each new paragraph (`PROSE-038`). The
-    /// write is the document's opening, so an undo never retracts it
-    /// (`CommitOrigin::Load`). It is an ordinary edit, never the scaffold, so
+    /// A paragraph stores no space of its own. The write is the document's
+    /// opening, so an undo never retracts it (`CommitOrigin::Load`). It is an ordinary edit, never the scaffold, so
     /// no schema version moves.
     pub(super) fn seed_new_document(&mut self) -> ProseOutcome {
         let body = ambre_core::FontFamily::Other(
@@ -642,20 +656,8 @@ impl ProseState {
         if !document::write_whole_page_format(&self.doc, format) {
             return ProseOutcome::refused(ProseRefusal::PageWithoutContent);
         }
-        let tree = document::blocks(&self.doc);
-        for id in document::roots(&tree) {
-            if document::block_type_of(&tree, &id) != Some(BlockType::Paragraph) {
-                continue;
-            }
-            let written = document::node_of(&tree, &id).map(|node| {
-                node.insert(
-                    document::NodeKey::SpaceAfter,
-                    f64::from(NEW_SPACE_AFTER.get()),
-                )
-            });
-            if let Some(Err(e)) = written {
-                return Self::err_write(e);
-            }
+        if let Err(e) = self.write_body_space(super::spacing::NEW_SPACE_AFTER) {
+            return Self::err_write(e);
         }
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Load.as_str());

@@ -66,6 +66,10 @@ mod phone_sheets;
 #[cfg(test)]
 #[path = "prose_band_tests.rs"]
 mod prose_band;
+/// The browser-tier tests of the case of the letters.
+#[cfg(test)]
+#[path = "prose_case_tests.rs"]
+mod prose_case;
 /// The browser-tier tests of the language of a code block.
 #[cfg(test)]
 #[path = "prose_code_tests.rs"]
@@ -84,10 +88,18 @@ mod prose_file_drop;
 #[cfg(test)]
 #[path = "prose_find_tests.rs"]
 mod prose_find;
+/// The browser-tier tests of the handle beside a block.
+#[cfg(test)]
+#[path = "prose_handle_tests.rs"]
+mod prose_handle;
 /// The browser-tier tests of the headings list of Prose.
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// The browser-tier tests of a mark pressed with no letter selected.
+#[cfg(test)]
+#[path = "prose_held_tests.rs"]
+mod prose_held;
 /// The browser-tier tests of the blocks a user moves.
 #[cfg(test)]
 #[path = "prose_move_tests.rs"]
@@ -104,6 +116,10 @@ mod prose_off;
 #[cfg(test)]
 #[path = "prose_page_tests.rs"]
 mod prose_page;
+/// The browser-tier tests of the settings of a paragraph.
+#[cfg(test)]
+#[path = "prose_paragraph_tests.rs"]
+mod prose_paragraph;
 /// The browser-tier tests of the Prose page on a phone.
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]
@@ -120,12 +136,20 @@ mod prose_ref;
 #[cfg(test)]
 #[path = "prose_review_tests.rs"]
 mod prose_review;
+/// The browser-tier tests of the picker of a special character.
+#[cfg(test)]
+#[path = "prose_sign_tests.rs"]
+mod prose_sign;
 /// The browser-tier tests of the spaces and the column widths of a document.
 #[cfg(test)]
 #[path = "prose_space_tests.rs"]
 mod prose_space;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
+/// The browser-tier tests of the suggestions of a document.
+#[cfg(test)]
+#[path = "prose_suggest_tests.rs"]
+mod prose_suggest;
 /// The walk over every control of a text document.
 #[cfg(test)]
 #[path = "prose_walk_tests.rs"]
@@ -147,6 +171,10 @@ mod toile_entries;
 #[cfg(test)]
 #[path = "toile_files_tests.rs"]
 mod toile_files;
+/// The commands of a board that cannot run on the selection.
+#[cfg(test)]
+#[path = "toile_off_tests.rs"]
+mod toile_off;
 /// A board as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "toile_page_tests.rs"]
@@ -157,10 +185,18 @@ pub(crate) mod toile_snap;
 #[cfg(test)]
 #[path = "toile_text_bar_tests.rs"]
 mod toile_text_bar;
+/// The walk over every control of a board.
+#[cfg(test)]
+#[path = "toile_walk_tests.rs"]
+mod toile_walk;
 /// The browser-tier tests of each entry of a sheet, from its press.
 #[cfg(test)]
 #[path = "trame_entries_tests.rs"]
 mod trame_entries;
+/// The commands of a sheet that cannot run on the selection.
+#[cfg(test)]
+#[path = "trame_off_tests.rs"]
+mod trame_off;
 /// A sheet as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "trame_page_tests.rs"]
@@ -169,6 +205,10 @@ mod trame_page;
 #[cfg(test)]
 #[path = "trame_reader_tests.rs"]
 mod trame_reader;
+/// The walk over every control of a sheet.
+#[cfg(test)]
+#[path = "trame_walk_tests.rs"]
+mod trame_walk;
 /// The walk over every control of a page.
 #[cfg(test)]
 #[path = "walk_tests.rs"]

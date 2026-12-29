@@ -6,7 +6,8 @@
 //! the relay (`ZK-001`).
 
 use super::cells::SheetLines;
-use super::xlsx::{SheetFile, break_dangling, failed, verbatim_formula};
+use super::xlsx::{SheetFile, failed};
+use super::xlsx_cells::{break_dangling, verbatim_formula};
 use super::*;
 use crate::logic::formula::text::CellText;
 use crate::logic::formula::types::FormulaError;
@@ -220,6 +221,7 @@ impl TrameState {
                 },
                 notes: self.excel_notes(&id, &index),
                 links: self.excel_links(&id, &index),
+                charts: self.exported_charts(&id, &index, &lines, report),
             });
         }
         (book, title)
@@ -275,9 +277,18 @@ impl TrameState {
         let rules = self.cond_formats_of(sheet.id, sheet.index);
         let mut written = Vec::with_capacity(rules.len());
         for rule in &rules {
+            let outcome = super::xlsx_conditions::excel_outcome(&rule.rule);
             let rank = u32::try_from(written.len() + 1).unwrap_or(u32::MAX);
             match super::xlsx_conditions::excel_condition(rule, rank, &excel_formula) {
-                Some(excel) => written.push(excel),
+                Some(excel) => {
+                    written.push(excel);
+                    if outcome == Outcome::Approximated {
+                        report.record(
+                            TrameConstruct::Excel(XlsxConstruct::ConditionalFormat),
+                            outcome,
+                        );
+                    }
+                }
                 None => report.record(
                     TrameConstruct::Excel(XlsxConstruct::ConditionalFormat),
                     Outcome::Dropped,

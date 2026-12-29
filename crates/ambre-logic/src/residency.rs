@@ -245,6 +245,56 @@ impl LogicState {
         true
     }
 
+    /// Take a local copy that lands after its document closed (`RESID-052`).
+    /// Hands back the one that lands in time.
+    ///
+    /// The copy read at boot is older than the one the close wrote over it.
+    /// It would bring the document back without its last changes, which the
+    /// relay never sends again. It may hold a change no other copy has, so it
+    /// joins the newer one, in the store or in the reopen that reads it.
+    pub(crate) fn take_late_copy(
+        &mut self,
+        document_id: Id<Document>,
+        doc_type: DocType,
+        read: ambre_bus::CopyRead,
+        copy: HeldRestore,
+    ) -> Option<HeldRestore> {
+        if self.evicted.contains_key(&document_id) {
+            if read == ambre_bus::CopyRead::AtBoot
+                && let Some(delta) = self.whole_delta(document_id, doc_type, &copy)
+            {
+                self.send_to_persist(document_id, PersistWrite::Delta(delta));
+            }
+            return None;
+        }
+        if read == ambre_bus::CopyRead::AtBoot
+            && let Some(doc) = self.docs.get_mut(&document_id)
+            && doc.restoring.is_some()
+        {
+            doc.held_restores.push(copy);
+            return None;
+        }
+        Some(copy)
+    }
+
+    /// Every change `copy` holds, as one delta. `None` for a copy that does
+    /// not open.
+    fn whole_delta(
+        &self,
+        document_id: Id<Document>,
+        doc_type: DocType,
+        copy: &HeldRestore,
+    ) -> Option<ambre_core::Payload<ambre_core::DeltaBytes>> {
+        let mut state = self.fresh_state(document_id, doc_type)?;
+        if let Some(snapshot) = &copy.snapshot {
+            state.import_snapshot(snapshot).ok()?;
+        }
+        state.apply_remote_batch(&copy.deltas);
+        let nothing = loro::VersionVector::default();
+        let all = loro::ExportMode::updates(&nothing);
+        state.crdt().export(all).ok().map(ambre_core::Payload::new)
+    }
+
     /// The local copy of a reopened document landed (`RESID-010`). An empty
     /// or refused copy is fetched from the relay instead (`RESID-012`).
     ///
@@ -260,6 +310,12 @@ impl LogicState {
     ) {
         let HeldRestore { snapshot, deltas } = restored;
         let held = snapshot.is_some() || !deltas.is_empty();
+        // An older copy that landed first joins this one (`RESID-052`).
+        let early = self
+            .docs
+            .get(&document_id)
+            .map(|doc| doc.held_restores.clone())
+            .unwrap_or_default();
         if let Some(doc) = self.docs.get_mut(&document_id) {
             doc.held_restores.push(HeldRestore {
                 snapshot: snapshot.clone(),
@@ -275,15 +331,20 @@ impl LogicState {
             self.note_earlier_sessions(document_id, sessions);
         } else {
             tracing::warn!("Logic: doc {document_id} has no usable local copy, fetching it");
-            if let (Some(state), Some(doc)) = (
+            if let (Some(mut state), Some(doc)) = (
                 self.fresh_state(document_id, doc_type),
                 self.docs.get_mut(&document_id),
             ) {
+                state.follow_view(&doc.state);
+                state.take_view_of(&mut doc.state);
                 doc.state = state;
-                doc.held_restores.clear();
+                doc.held_restores.clone_from(&early);
             }
             // Dropping the light subscription makes the open a full one.
             self.send_to_sync(SyncCommand::CloseDocument { document_id });
+        }
+        for copy in early {
+            self.restore_local(document_id, copy.snapshot, copy.deltas, Restore::Shown);
         }
         self.send_to_sync(SyncCommand::OpenDocument {
             document_id,

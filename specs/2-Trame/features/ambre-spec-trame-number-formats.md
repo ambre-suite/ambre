@@ -63,7 +63,7 @@ mark of the forms the reader sees it in, and the cell keeps the same value.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-330` | `FRAME` | Grouping a number MUST NOT change what a cell holds, nor a computed value. | this spec section 2; `TRAME-102` | `ambre_trame::logic::tests::group17::grouping_keeps_the_computed_value` -- the engine result and the cells map compared across the toggle | none | verified |
-| `TRAME-331` | `POST` | The grouping toggle MUST set the grouping of each selected cell whose family groups, and leave every other cell alone. | this spec section 3 | `ambre_trame::logic::tests::group17::the_grouping_sets_each_cell_whose_family_groups` -- a number groups, a date, a text and a word keep their text, and a second press ungroups; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
+| `TRAME-331` | `POST` | The grouping toggle MUST set the grouping of each selected cell whose family groups, and leave every other cell alone. | this spec section 3 | `ambre_trame::logic::tests::group17::the_grouping_sets_each_cell_whose_family_groups` -- a number groups, a date, a text and a word keep their text, and a second press ungroups; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows`; `ambre_trame::ui::view::view_tests::moved_lines::bands::a_merged_number_takes_the_grouping` | none | verified |
 | `TRAME-332` | `POST` | A decimal step or the grouping toggle on a number in General MUST turn the cell to Number, with the decimal places its value shows. | this spec section 3 | `ambre_trame::logic::tests::group17::a_step_on_a_number_in_general_turns_it_to_number` -- `3.14159` steps to `3.141590` and to `3.1416`, and `1234.5` groups to `1,234.5`; `::a_step_on_no_number_in_general_leaves_it_alone`; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 
 ### 1.5 Type a pattern
@@ -76,6 +76,7 @@ pattern to the selected cells.
 | `TRAME-425` | `PRE` | A typed pattern MUST close its quotes, hold at most three parts, and hold a place for a digit, a date or a time. | this spec section 2 | `ambre_trame::logic::number_format::tests::a_pattern_says_why_it_does_not_read` | none | verified |
 | `TRAME-426` | `FRAME` | Trying a pattern MUST answer what the active cell would show, and write nothing. | this spec section 3 | `ambre_trame::logic::try_pattern::tests::a_try_answers_what_the_cell_would_show` -- a number, a word, an empty cell and a refused pattern | none | verified |
 | `TRAME-427` | `FRAME` | A typed pattern that does not read MUST be refused whole, and each selected cell keep its format. | `TRAME-425` | `ambre_trame::logic::try_pattern::tests::an_unreadable_pattern_formats_nothing` | none | verified |
+| `TRAME-436` | `POST` | A pattern typed with the decimal and group marks of the document MUST be stored in one form, and shown again in those marks. | this spec section 2, ruled by the owner with the mockup of the six stories | `ambre_trame::message::pattern_marks::tests::a_pattern_typed_in_the_marks_of_the_document_is_stored_in_one_form`; `::a_stored_pattern_reads_in_the_marks_of_the_document_and_comes_back`; `ambre_trame::logic::try_pattern::tests::a_pattern_typed_in_french_reads_as_it_is_written`; `ambre_trame::ui::number_pattern_form_state::tests::the_field_takes_the_marks_of_the_document` | none | verified |
 | `TRAME-UI-330` | `POST` | Each key in the pattern field MUST show what the active cell would show, or why the pattern does not read. | `TRAME-426` | `ambre_trame::ui::number_pattern_form_state::tests::a_key_asks_for_its_result_and_writes_nothing`; `ambre_app::shell::trame_entries::a_typed_pattern_shows_its_result_then_formats_the_cell` | none | verified |
 | `TRAME-UI-331` | `POST` | Apply MUST give the pattern of the field to the selected cells, and General MUST clear their format. | this spec section 3 | `ambre_trame::ui::number_pattern_form_state::tests::apply_writes_a_pattern_that_reads`; `::general_clears_the_format_and_the_field`; `ambre_app::shell::trame_entries::a_typed_pattern_shows_its_result_then_formats_the_cell` | none | verified |
 
@@ -83,7 +84,7 @@ pattern to the selected cells.
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 28 `verified`, 1 `unimplemented` on 2026-12-26, counted from the rows above.
+* **Verification.** 29 `verified`, 1 `unimplemented` on 2026-12-26, counted from the rows above.
   What holds is the pair at the root of the area. A type-level argument gives what a cell holds
   (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
   decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
@@ -181,8 +182,17 @@ Find, replace and CSV export read the same rendered text, never the computed one
 | anything else | itself |
 
 A pattern a file brings is drawn as it stands and never refused. A pattern a user types is checked
-first (`TRAME-425`). It is written with `.` and `,` in every locale, and each reader sees the marks of
+first (`TRAME-425`). It is stored with `.` and `,` in every locale, and each reader sees the marks of
 their own forms.
+
+**The marks a person types** are those of the document (`TRAME-436`). `# ##0,00` in a French workbook
+is stored as `#,##0.00`.
+
+* A mark counts beside a digit place alone, so `dd.mm.yyyy` keeps its points in a German workbook.
+* A plain space stands for the narrow one of French when it opens a group of three places. The
+  spaces of a phone number, `00 00 00 00 00`, print as they stand.
+* A `.` that is no mark of the locale keeps its stored sense, so `0.00` typed on a French keypad
+  shows two places.
 
 **Code.** `logic/styles.rs` -- `format_display`, `displayed_text`; `logic/packing.rs` --
 `format_number`, `promote_general`; `logic/number_format.rs` -- the calendar and the pattern language;

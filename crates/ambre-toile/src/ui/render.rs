@@ -652,14 +652,11 @@ pub fn frame_title_label(title: &str) -> FrameTitle<'_> {
 pub enum FrameTitle<'a> {
     /// The frame's own title, trimmed.
     Named(&'a str),
-    /// No title: the band shows [`FrameTitle::PLACEHOLDER`].
+    /// No title: the band shows the placeholder.
     Untitled,
 }
 
 impl<'a> FrameTitle<'a> {
-    /// What the band of an unnamed frame reads.
-    pub const PLACEHOLDER: &'static str = "Untitled frame";
-
     /// The text the band draws.
     pub fn label(self) -> &'a str {
         match self {

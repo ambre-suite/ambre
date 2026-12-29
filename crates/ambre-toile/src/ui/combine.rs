@@ -1,4 +1,4 @@
-//! The three ways to make one shape of several (`TOILE-FEAT-018`): what each
+//! The four ways to make one shape of several (`TOILE-FEAT-018`): what each
 //! entry sends, and when one can act. The bar, the panel, the menu, the palette
 //! and the phone sheet read it.
 
@@ -6,7 +6,7 @@ use ambre_core::id::{Element, Id};
 use ambre_core::{Commands, Flag as _, StaticKey};
 
 use crate::logic::boolean::is_closed;
-use crate::message::{BoolOp, DisplayElement, DisplayGeom, LockState, Sources, ToileCommand};
+use crate::message::{BoolOp, DisplayElement, DisplayGeom, LockState, ToileCommand};
 
 /// Make one shape of all of them.
 pub const UNITE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.combine.unite");
@@ -14,9 +14,11 @@ pub const UNITE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.combine
 pub const INTERSECT: StaticKey<Commands> = StaticKey::<Commands>::new("toile.combine.intersect");
 /// Cut the bottom one by the others.
 pub const SUBTRACT: StaticKey<Commands> = StaticKey::<Commands>::new("toile.combine.subtract");
+/// Drop the parts that two of them share.
+pub const EXCLUDE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.combine.exclude");
 
-/// The three, in the order each surface shows them.
-pub const ALL: [StaticKey<Commands>; 3] = [UNITE, INTERSECT, SUBTRACT];
+/// The four, in the order each surface shows them.
+pub const ALL: [StaticKey<Commands>; 4] = [UNITE, INTERSECT, SUBTRACT, EXCLUDE];
 
 ambre_core::define_flag! {
     /// Whether a selection holds two shapes to combine or more.
@@ -64,12 +66,12 @@ pub fn command_for(
         UNITE => BoolOp::Union,
         INTERSECT => BoolOp::Intersect,
         SUBTRACT => BoolOp::Subtract,
+        EXCLUDE => BoolOp::Exclude,
         _ => return None,
     };
     let combine = || ToileCommand::BooleanOp {
         op,
         ids: selection.to_vec(),
-        sources: Sources::Consume,
         correlate: None,
     };
     let holds = Combinable::of(selection, selected);

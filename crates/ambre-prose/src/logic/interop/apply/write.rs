@@ -57,12 +57,15 @@ pub(in crate::logic) struct ImportWriter {
     /// The document defaults the last slice replaced, so a take-back puts
     /// them back (`PROSE-IO-113`).
     defaults_before: Option<document::HeldDefaults>,
+    /// The space of Body the last slice took away, so a take-back puts it
+    /// back (`PROSE-IO-113`).
+    body_space_before: Option<ambre_core::PrintLength<ambre_core::Pt>>,
 }
 
 impl ImportWriter {
     /// A write after the last block of `state`, read once: nothing writes
     /// the document between two slices (`PROSE-IO-100`).
-    pub(in crate::logic) fn start(state: &ProseState, styles: ImportStyles) -> Self {
+    pub(in crate::logic) fn start(state: &ProseState, mut styles: ImportStyles) -> Self {
         let tree = document::blocks(&state.doc);
         let roots = document::roots(&tree);
         let blank = match roots.as_slice() {
@@ -75,6 +78,9 @@ impl ImportWriter {
             }
             _ => None,
         };
+        if blank.is_none() {
+            styles.yield_to(&state.sheet());
+        }
         let mut last = HashMap::new();
         if let Some(root) = roots.last() {
             last.insert(Parent::Root, *root);
@@ -91,6 +97,7 @@ impl ImportWriter {
             styles_written: false,
             notes_written: false,
             defaults_before: None,
+            body_space_before: None,
         }
     }
 
@@ -422,6 +429,14 @@ impl ProseState {
             }
             writer.hidden = Some(blank);
         }
+        // A file that gives its page states the spacing of each paragraph
+        // itself, so Body gives none of Ambre's (`PROSE-IO-158`).
+        if writer.hidden.is_some() && writer.styles.page.is_some() {
+            match self.take_body_space() {
+                Ok(space) => writer.body_space_before = space,
+                Err(e) => return Err(Self::err_write(e)),
+            }
+        }
         for (id, style) in &writer.styles.written {
             if let Err(e) = document::sheet::write_named_style(&self.doc, id, style) {
                 return Err(Self::err_write(e));
@@ -539,6 +554,9 @@ impl ProseState {
         // entry holds its key.
         if let Some(held) = &writer.defaults_before {
             document::restore_defaults(&self.doc, held)?;
+        }
+        if let Some(space) = writer.body_space_before {
+            self.write_body_space(space)?;
         }
         if writer.styles_written {
             for (id, _) in &writer.styles.written {

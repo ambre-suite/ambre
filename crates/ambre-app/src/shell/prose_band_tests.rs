@@ -72,6 +72,27 @@ async fn a_double_press_in_the_margin_writes_a_header() {
     assert_eq!(page.state.text_of(&body).as_deref(), Some("Hello!"));
 }
 
+/// `PROSE-UI-723`: the panel offers the date in its three formats, and each
+/// lands at the caret.
+#[wasm_bindgen_test]
+async fn the_panel_inserts_a_date_in_each_format() {
+    use ambre_prose::message::DateFieldFormat::{Iso, Long, Short};
+    let mut page = Page::with(&["Hello"]).await;
+    enter(&mut page, "Header").await;
+    page.sent.clear();
+    for label in ["Long date", "Short date", "YYYY-MM-DD"] {
+        page.press_labelled(".ambre-ctx-panel button", label).await;
+    }
+    let fields = page.sent.iter().filter_map(|command| match command {
+        ProseCommand::InsertHeaderField { field, .. } => Some(*field),
+        _ => None,
+    });
+    let dates = [Long, Short, Iso].map(HeaderField::Date);
+    assert_eq!(fields.collect::<Vec<_>>(), dates);
+    let text = page.state.text_of(&header(&page));
+    assert_eq!(text, Some(CARRIER.to_string().repeat(3)));
+}
+
 /// `PROSE-UI-605`: the veil over the body has the colour of the sheet the
 /// canvas paints, on the light ground and on the dark one.
 #[wasm_bindgen_test]
@@ -146,6 +167,22 @@ async fn the_entries_of_a_block_are_off_in_a_header() {
     assert_eq!(names, ["A header, a footer and a note hold text only"; 5]);
     page.press_key("Escape", NONE).await;
     assert_eq!(page.count(off), 0);
+}
+
+/// `PROSE-UI-706`: in a header, Justify writes nothing and says why, from its
+/// chord and from the palette.
+#[wasm_bindgen_test]
+async fn justify_says_why_it_is_off_in_a_header() {
+    const WHY: &str = "A header and a footer stand left, centred or right";
+    let mut page = Page::with(&["Hello"]).await;
+    enter(&mut page, "Header").await;
+    page.sent.clear();
+    page.told.clear();
+    page.press_key("j", PRIMARY.with(ModifierKeys::SHIFT)).await;
+    assert_eq!(page.told, [WHY]);
+    page.choose_in_palette("Justify").await;
+    assert_eq!(page.texts(".ambre-palette-said"), [WHY]);
+    assert!(page.sent.iter().all(|command| !command.is_mutating()));
 }
 
 /// `PROSE-UI-608`, `PROSE-UI-612`: the panel names the header and its pages.

@@ -85,3 +85,35 @@ fn a_field_the_style_does_not_set_names_what_gives_it() {
         Some("Document default")
     );
 }
+
+/// `PROSE-UI-722`: a cross shows where the value is set. That is the
+/// selection itself, or the style of the edit view and none of its parents.
+#[test]
+fn a_cross_shows_where_the_value_is_set() {
+    use super::{Shows, ValueOwner, sets_own};
+    let keep = SourceProperty::Paragraph(ParagraphField::KeepWithNext);
+    let from = |level| {
+        [SourceRow {
+            property: keep.clone(),
+            value: SourceValue::Default,
+            level,
+        }]
+    };
+    let style = |giver| SourceLevel::ParagraphStyle {
+        style: StyleId::new("u:1".to_owned()),
+        giver,
+    };
+    let own = |level, shows| sets_own(&from(level), std::slice::from_ref(&keep), shows);
+    let parent = Some(StyleId::new("body".to_owned()));
+    assert_eq!(
+        own(SourceLevel::Direct, Shows::Selection),
+        ValueOwner::Shown
+    );
+    assert_eq!(own(style(None), Shows::Selection), ValueOwner::Elsewhere);
+    assert_eq!(own(style(None), Shows::Style), ValueOwner::Shown);
+    assert_eq!(own(style(parent), Shows::Style), ValueOwner::Elsewhere);
+    let other = SourceProperty::Paragraph(ParagraphField::Align);
+    let sources = from(SourceLevel::Direct);
+    let other = sets_own(&sources, &[other], Shows::Selection);
+    assert_eq!(other, ValueOwner::Elsewhere);
+}

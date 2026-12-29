@@ -96,6 +96,7 @@ fn the_pdf_options_offer_each_field_and_send_them() {
                 orientation: Some(PageOrientation::Landscape),
                 margins: Some(PageMargins::NARROW),
             },
+            language: ambre_commands::Locale::En,
         })
     );
 }

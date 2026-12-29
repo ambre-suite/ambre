@@ -21,7 +21,7 @@ use super::types::{CellId, CellValue, EngineSheet, FormulaCtx};
 use super::vm::{EvalContext, FilteredRows};
 use crate::logic::document::SheetIndex;
 use ambre_core::index::Pos;
-use ambre_core::{Instant, SheetDateTime, TimeSpan};
+use ambre_core::{Instant, Seq, SheetDateTime, TimeSpan};
 
 /// Whether the engine holds what a reseed would, once a group of writes is
 /// computed.
@@ -44,6 +44,15 @@ pub enum Removal {
     Park,
 }
 
+/// A state of the values and of the lines they stand on.
+pub enum EngineRevision {}
+
+impl ambre_core::SeqKind for EngineRevision {
+    type IssueRight = ();
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("EngineRevision");
+}
+
 /// Central orchestrator for the Trame formula engine.
 pub struct FormulaEngine {
     /// Two-level dependency graph (cell-to-cell + ranges).
@@ -63,6 +72,10 @@ pub struct FormulaEngine {
     filtered: FilteredRows,
     /// What the writes since [`take_writes`](Self::take_writes) leave to do.
     writes: Writes,
+    /// The state of the values, for a reader that keeps what it computed over
+    /// many of them (`TRAME-434`). Each change of a value or of a line moves
+    /// it on.
+    revision: Seq<EngineRevision>,
 }
 
 impl FormulaEngine {
@@ -75,6 +88,7 @@ impl FormulaEngine {
             changed: HashSet::default(),
             filtered: FilteredRows::default(),
             writes: Writes::Followed,
+            revision: Seq::ZERO,
         }
     }
 
@@ -83,6 +97,7 @@ impl FormulaEngine {
     pub fn reset(&mut self) {
         *self = Self {
             writes: self.writes,
+            revision: self.revision.next(),
             ..Self::new()
         };
     }
@@ -103,6 +118,27 @@ impl FormulaEngine {
         let downstream = self.deps.collect_dirty(cell, indices);
         self.dirty.extend(downstream);
         self.take_text(cell, raw, indices, ctx);
+    }
+
+    /// The state of the values and of the lines.
+    pub fn revision(&self) -> Seq<EngineRevision> {
+        self.revision
+    }
+
+    /// Note that a value changed, or a line of the sheet on screen.
+    pub fn moved(&mut self) {
+        self.revision = self.revision.next();
+    }
+
+    /// The finite numbers `cells` hold, in the same order.
+    pub fn numbers(&self, cells: impl Iterator<Item = CellId>) -> Vec<f64> {
+        let cache = self.formula_cache.borrow();
+        cells
+            .filter_map(|cell| match cache.get(&cell) {
+                Some(CellValue::Number(n)) if n.is_finite() => Some(*n),
+                _ => None,
+            })
+            .collect()
     }
 
     /// Note a write the engine cannot follow, so the caller reseeds.
@@ -151,6 +187,7 @@ impl FormulaEngine {
             .bytecode
             .recompile_if_stale(cell, raw, indices, &mut self.deps, ctx);
 
+        self.moved();
         if let Some(literal) = plain {
             let mut cache = self.formula_cache.borrow_mut();
             match literal {
@@ -309,6 +346,7 @@ impl FormulaEngine {
         if known.is_empty() {
             return;
         }
+        self.moved();
         let downstream = self.deps.collect_dirty_from(&known, indices);
         for cell in known {
             self.changed.insert(cell);
@@ -402,6 +440,9 @@ impl FormulaEngine {
             }
         }
 
+        if !results.is_empty() {
+            self.moved();
+        }
         let mut cache = self.formula_cache.borrow_mut();
         for (cell, value) in results {
             self.changed.insert(cell);
@@ -475,6 +516,9 @@ impl FormulaEngine {
             }
         }
 
+        if !results.is_empty() {
+            self.moved();
+        }
         let mut cache = self.formula_cache.borrow_mut();
         for (cell, value) in results {
             if self.bytecode.get(&cell).is_some() {

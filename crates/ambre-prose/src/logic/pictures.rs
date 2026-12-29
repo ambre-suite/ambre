@@ -578,7 +578,9 @@ impl ProseState {
         for (image, slot) in images_of(&mut ir).into_iter().zip(slots) {
             image.address = slot.and_then(|slot| addresses.get(slot).cloned().flatten());
         }
-        self.start_or_queue(Queued::Import { ir, report, now })
+        let mut outcome = self.start_or_queue(Queued::Import { ir, report, now });
+        self.report_history(&mut outcome);
+        outcome
     }
 
     // -- an export's pictures ----------------------------------------------

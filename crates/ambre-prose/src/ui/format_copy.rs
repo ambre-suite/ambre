@@ -46,8 +46,8 @@ impl ProseUiState {
             self.format_copy = FormatCopy::Off;
             return;
         }
-        // A picture and a selection of cells hold no text format to take.
-        if self.picture_selected.is_some() || self.cell_range().is_some() {
+        // An object and a selection of cells hold no text format to take.
+        if self.object_selected.is_some() || self.cell_range().is_some() {
             return;
         }
         let Some(source) = self.marks_spots() else {
@@ -64,6 +64,7 @@ impl ProseUiState {
         });
         if taken.accepted() {
             self.format_copy = FormatCopy::Once(source);
+            self.format_taken = crate::ui::why_off::FormatTaken::Yes;
         }
     }
 

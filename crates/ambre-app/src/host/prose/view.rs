@@ -77,11 +77,14 @@ pub struct ProseView {
     /// The misspelled word the caret last announced, so a move inside it
     /// says nothing again (`PROSE-UI-469`).
     announced_misspelling: Option<ambre_prose::ui::a11y::AnnouncedWord>,
+    /// The selection whose count was last announced (`PROSE-FEAT-520`).
+    announced_selection: Option<ambre_prose::message::CountedSelection>,
     pub(super) fatal: bool,
     /// The five figures as the status bar slot shows them.
     figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
     shown: Option<(
         WordCount,
+        Option<ambre_prose::message::SelectionCount>,
         ambre_core::index::Pos<ambre_prose::message::Page>,
     )>,
     /// The zoom chip of the status bar: the chip writes a factor, the view
@@ -175,6 +178,7 @@ impl ProseView {
             text_input,
             announced: None,
             announced_misspelling: None,
+            announced_selection: None,
             fatal: false,
             figures,
             shown: None,
@@ -263,11 +267,12 @@ impl ProseView {
             .state
             .page_in_view()
             .unwrap_or(ambre_core::index::Pos::new(0));
-        let now = (self.state.word_count, page);
+        let selected = self.state.selection_count().map(|(_, count)| count);
+        let now = (self.state.word_count, selected, page);
         if self.shown != Some(now) {
             self.shown = Some(now);
             self.figures
-                .set(Some(status_figures(&self.state.word_count, page)));
+                .set(Some(status_figures(&self.state.word_count, selected, page)));
         }
     }
 
@@ -314,6 +319,7 @@ impl ProseView {
         // A press outside the open picker answers it, and what that press
         // asked for comes after.
         self.take_ref_pick();
+        self.take_sign_picks();
         self.take_intent();
         self.take_format();
         self.take_band_pick();
@@ -324,6 +330,7 @@ impl ProseView {
         self.take_table_pick();
         self.take_slash_pick();
         self.take_file_drag();
+        self.take_handle();
     }
 
     /// Act on what the panel or the popover asked for. An intent that waits
@@ -543,20 +550,28 @@ impl ProseView {
         {
             self.annotations.toolbar.set(bar);
         }
-        // The words the subtitle of the panel counts (`CHROME-241`).
-        let words = self.state.selected_words();
-        if self.annotations.selection_words.get_untracked() != words {
-            self.annotations.selection_words.set(words);
+        // The count the head of the panel shows (`CHROME-241`).
+        let count = self.state.selection_count().map(|(_, count)| count);
+        if self.annotations.selection_count.get_untracked() != count {
+            self.annotations.selection_count.set(count);
         }
         // The selection a pick of the panel copies into its write, so a
         // later caret move leaves the write where it was picked
         // (`PROSE-UI-281`).
         let selection = self.state.picked_selection();
         if self.annotations.selection.get_untracked() != selection {
-            self.annotations
-                .selected_text
-                .set(self.state.selected_text());
             self.annotations.selection.set(selection);
+        }
+        // The text of a selection that stays changes under it: its case, or
+        // an edit of a peer. The find panel opens on the text as it is
+        // (`PROSE-UI-594`).
+        let selected = self.state.selected_text();
+        if self
+            .annotations
+            .selected_text
+            .with_untracked(|told| *told != selected)
+        {
+            self.annotations.selected_text.set(selected);
         }
         // The block of a caret with no selection, which the head of the
         // panel names; none with nothing in focus (`PROSE-UI-319`,

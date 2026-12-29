@@ -24,6 +24,8 @@ impl TrameView {
         self.document_id = document_id;
         self.state = TrameUiState::new(self.state.canvas_width, self.state.canvas_height);
         self.editor = None;
+        self.pick = None;
+        self.editor_field = None;
         self.seed = None;
         self.lost_edits.clear();
         self.gone_session = None;
@@ -196,6 +198,10 @@ impl TrameView {
             if self.selection_ref.get_untracked() != selection {
                 self.selection_ref.set(selection);
             }
+            let place = self.place();
+            if self.place.get_untracked() != place {
+                self.place.set(place);
+            }
             let bar = self.range_bar_anchor();
             if self.range_bar.get_untracked() != bar {
                 self.range_bar.set(bar);
@@ -366,6 +372,13 @@ impl TrameView {
         text_cache: &mut TextCache,
         stats: &FrameStats,
     ) {
+        // The buffer is final once its queued edits ran, before anything over
+        // the grid is drawn: the frames of the references follow it.
+        self.editor_field = self.editor.as_mut().and_then(|editor| {
+            renderer::lay_edit(&self.state, self.theme.palette(), editor, font_cx)
+        });
+        self.read_references(font_cx);
+
         renderer::draw_overlay(
             surface,
             &self.state,
@@ -377,6 +390,16 @@ impl TrameView {
             },
             &*self.clock,
             &mut self.draw_stats,
+        );
+
+        if self.editor.is_none() {
+            renderer::draw_fill_handle(surface, &self.state, self.theme.palette());
+        }
+        renderer::draw_references(
+            surface,
+            &self.state,
+            self.theme.palette(),
+            self.theme.chrome_palette(),
         );
 
         // Publish the per-frame perf snapshot to the DOM status bar (the HUD no
@@ -397,19 +420,21 @@ impl TrameView {
         });
 
         // The in-cell edit field sits above everything (after the active border).
-        // draw_edit flushes the editor's queued intents (a FontContext is live
-        // here), so the buffer is final afterwards. That is why a deferred commit
-        // is resolved below, not in the key handler.
+        // `lay_edit` ran the queued intents above (a FontContext is live here).
+        // That is why a deferred commit is resolved below, not in the key
+        // handler.
         self.caret_drawn = None;
         if let Some(editor) = &mut self.editor {
-            let caret = renderer::draw_edit(
-                surface,
-                &self.state,
-                self.theme.palette(),
-                editor,
-                self.caret_on,
-                font_cx,
-            );
+            let caret = self.editor_field.and_then(|field| {
+                renderer::draw_edit(
+                    surface,
+                    &self.state,
+                    self.theme.palette(),
+                    editor,
+                    field,
+                    ambre_canvas::Caret::shown_if(self.caret_on),
+                )
+            });
             // The pipe leaves the cell's corner for the caret inside it, so
             // the IME popup follows the text being typed (`CHROME-007`).
             if let Some(caret) = caret {
@@ -656,8 +681,18 @@ impl TrameView {
             self.deferred_input.push(ev.clone());
             return ambre_draw::Consumed::Yes;
         }
+        // A press on the grid acts on the formula as it reads once each typed
+        // key is in it (`TRAME-UI-367`).
+        if self.pending_commit.is_none() && self.waits_for_text(ev) {
+            self.deferred_input.push(ev.clone());
+            self.edit_dirty = true;
+            return ambre_draw::Consumed::Yes;
+        }
         // An open edit session owns text, IME and the editing keys.
         if self.editor.is_some() {
+            if let Some(consumed) = self.handle_pick(ev) {
+                return consumed;
+            }
             return self.handle_input_editing(ev);
         }
         if let Some(consumed) = self.handle_floating(ev) {
@@ -671,7 +706,7 @@ impl TrameView {
 /// key leaves its text to the `Text` event. A chord with the primary modifier
 /// goes to the chrome keymap, unless the grid or the editor owns it. The
 /// browser serves `Shift+Delete` as a cut.
-fn waits_for_commit(ev: &InputEvent) -> bool {
+pub(super) fn waits_for_commit(ev: &InputEvent) -> bool {
     use ambre_commands::{Key, ModifierKeys};
     match ev {
         InputEvent::Text { .. }

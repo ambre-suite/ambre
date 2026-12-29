@@ -211,13 +211,26 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
 /// The stored style the block `id` names, as the form names it. A deleted
 /// style leaves as the live style it resolves to (`PROSE-STYLE-077`,
 /// `PROSE-STYLE-078`). An entry in the place of a built-in leaves under
-/// the id of its role.
+/// the id of its role. A body paragraph stores no name, and leaves under Body
+/// when the document sets it (`PROSE-IO-196`). A file reads the values of
+/// Body off that name alone.
 fn named_style(
     tree: &loro::LoroTree,
     id: &TreeID,
     maps: &WalkMaps,
 ) -> Option<ambre_core::Redacted<String>> {
-    document::style_of(tree, id)
+    let named = document::style_of(tree, id);
+    let of_body = named.is_none()
+        && document::block_type_of(tree, id) != Some(BlockType::Heading)
+        && maps.sheet.override_of(BuiltInStyle::Body).is_some();
+    if of_body {
+        return super::export_styles::file_id(
+            &maps.sheet,
+            &crate::message::StyleId::new(BuiltInStyle::Body.name().to_owned()),
+        )
+        .map(ambre_core::Redacted::new);
+    }
+    named
         .filter(|style| BuiltInStyle::of(style).is_none())
         .and_then(|style| super::export_styles::file_id(&maps.sheet, &style))
         .map(ambre_core::Redacted::new)
@@ -415,7 +428,12 @@ impl ProseState {
                 styles: ambre_prose_form::IrStyles {
                     named: super::export_styles::word_styles(&maps.sheet),
                     default_paragraph: default_paragraph(&self.doc, &self.roots),
-                    ..ambre_prose_form::IrStyles::default()
+                    // A file that names styles and gives no size reads in
+                    // Word at 10 points (`PROSE-IO-198`).
+                    default_run: ambre_prose_form::style_model::RunFormat {
+                        size: Some(document::read_defaults(&self.doc, &self.roots).font_size),
+                        ..Default::default()
+                    },
                 },
             },
             maps,
@@ -657,7 +675,7 @@ impl ProseState {
             ExportFormat::Ambre => Self::err_write(document::WriteError::Refused(
                 document::RefusalCause::FileByLogic,
             )),
-            ExportFormat::Markdown(_)
+            ExportFormat::Markdown
             | ExportFormat::Html(_)
             | ExportFormat::Word(_)
             | ExportFormat::OpenDocument(_)

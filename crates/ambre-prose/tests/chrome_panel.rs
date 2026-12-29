@@ -161,11 +161,11 @@ fn an_interop_report_reaches_the_user() {
     let toasts = ambre_chrome::Toasts::new();
     let mut report = ConversionReport::new(Direction::Export, FileFormat::Markdown);
     report.record(
-        ProseConstruct::Feature(UnsupportedFeature::Footnote),
+        ProseConstruct::Feature(UnsupportedFeature::TableOfContents),
         Outcome::Dropped,
     );
     report.record(
-        ProseConstruct::Feature(UnsupportedFeature::Footnote),
+        ProseConstruct::Feature(UnsupportedFeature::TableOfContents),
         Outcome::Dropped,
     );
     chrome::notify_event(
@@ -193,7 +193,7 @@ fn an_interop_report_reaches_the_user() {
         .text_content()
         .unwrap_or_default();
     assert!(text.contains("notes.md"), "{text}");
-    assert!(text.contains("footnote (2)"), "{text}");
+    assert!(text.contains("table of contents (2)"), "{text}");
     root.remove();
 }
 
@@ -1744,9 +1744,9 @@ async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
 }
 
 /// `PROSE-UI-300`: a document spacing that is no choice of the list reads
-/// as the default, never as a mixed one. A Word file may hold 1.08.
+/// as itself, never as a mixed one. A Word file may hold 1.08.
 #[wasm_bindgen_test]
-async fn a_document_spacing_no_choice_offers_reads_as_the_default() {
+async fn a_document_spacing_no_choice_offers_reads_as_itself() {
     use ambre_prose::ui::panel;
     let signals = ProseSignals::new();
     signals
@@ -1767,7 +1767,7 @@ async fn a_document_spacing_no_choice_offers_reads_as_the_default() {
         .unwrap()
         .and_then(|e| e.text_content())
         .unwrap_or_default();
-    assert_eq!(shown, "Default");
+    assert_eq!(shown, "1.08");
     root.remove();
 }
 
@@ -1964,8 +1964,9 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
 
 /// `CHROME-214`, `CHROME-353`, `CHROME-355`: over a selection of text, the
 /// page menu lists the clipboard, then bold, italic and the link. The comment
-/// and clearing the formatting follow. Each row shows its icon and the chord
-/// its command declares, and the note of a selection ends the menu. A caret
+/// and clearing the formatting follow, then the four cases. Each row but a
+/// case shows its icon, and each shows the chord its command declares. The
+/// note of a selection ends the menu. A caret
 /// alone shows the clipboard, cut and copy disabled (`CHROME-358`). Its note
 /// says that only the clipboard applies.
 #[wasm_bindgen_test]
@@ -1994,11 +1995,22 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
             None,
             Some(c::COMMENT_SELECTION),
             Some(c::CLEAR_FORMATTING),
+            None,
+            Some(c::SENTENCE_CASE),
+            Some(c::LOWER_CASE),
+            Some(c::UPPER_CASE),
+            Some(c::CAPITAL_PER_WORD),
         ]
     );
     for entry in &entries {
         if let MenuEntry::Item(item) = entry {
-            assert!(item.icon().is_some(), "{:?} has an icon", item.command());
+            // The title of a case is written in that case, and shows it alone.
+            assert_eq!(
+                item.icon().is_none(),
+                c::CASE_MENU.contains(&item.command()),
+                "{:?} has its icon",
+                item.command()
+            );
             let declared = ambre_commands::find(c::COMMANDS, item.command())
                 .and_then(ambre_commands::Command::chip);
             assert_eq!(item.shortcut(), declared, "{:?}", item.command());

@@ -6,7 +6,7 @@
 //! nothing. The page is read before the first menu opens, so a menu that only
 //! closes behind its entry is no effect.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use leptos::wasm_bindgen::JsCast;
 use wasm_bindgen::JsValue;
@@ -340,7 +340,7 @@ fn pressed(el: &web_sys::HtmlElement) -> bool {
 
 /// Whether `el` states the choice made, whose press changes nothing by right.
 fn chosen(el: &web_sys::HtmlElement) -> bool {
-    el.matches("[role=radio][aria-checked=true], .ambre-select-option[aria-selected=true]")
+    el.matches("[aria-checked=true]:is([role=radio], [role=option]), .ambre-select-option[aria-selected=true]")
         .unwrap()
 }
 
@@ -350,7 +350,7 @@ fn entry(el: &web_sys::HtmlElement) -> bool {
 }
 
 /// Press `el` as a pointer does.
-fn press(el: &web_sys::HtmlElement) {
+pub(super) fn press(el: &web_sys::HtmlElement) {
     let init = web_sys::PointerEventInit::new();
     init.set_bubbles(true);
     init.set_cancelable(true);
@@ -408,6 +408,7 @@ pub(super) async fn walk<P: Walked>(
     let start = shot();
     let caret = page.canvas();
     let mut seen: HashSet<Name> = HashSet::new();
+    let mut read: HashSet<Name> = HashSet::new();
     let mut ways: VecDeque<Vec<Name>> = VecDeque::new();
     for (name, el) in controls() {
         note(&mut report, &name, &el, &[]);
@@ -457,10 +458,17 @@ pub(super) async fn walk<P: Walked>(
         }
         let wrote = page.writes() != writes || page.canvas() != caret;
         for (name, el) in controls() {
-            if wrote || shown.contains(&name) || !seen.insert(name.clone()) {
+            if shown.contains(&name) || seen.contains(&name) {
                 continue;
             }
-            note(&mut report, &name, &el, &way);
+            if read.insert(name.clone()) {
+                note(&mut report, &name, &el, &way);
+            }
+            // What a written document shows is no page a second visit finds.
+            if wrote {
+                continue;
+            }
+            seen.insert(name.clone());
             if pressed(&el) && !chosen(&el) && way.len() < 4 {
                 ways.push_back([way.clone(), vec![name]].concat());
             }
@@ -517,7 +525,8 @@ pub(super) struct Gap<At: 'static> {
     pub(super) controls: &'static [&'static str],
 }
 
-/// Hold the dead controls of `report` against `gaps`. A control no gap names
+/// Hold the controls at fault in `report` against `gaps`, which name a dead one
+/// by its name alone. A control no gap names
 /// fails the walk, and so does a gap the walk no longer meets: the list only
 /// shrinks.
 pub(super) fn settle<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) {
@@ -526,18 +535,27 @@ pub(super) fn settle<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) {
         "not found again: {:#?}",
         report.lost
     );
-    let dead = |(fault, way): &(Fault, String)| {
-        (*fault == Fault::Dead).then(|| way.split(" > ").last().unwrap().to_owned())
+    // Each fault by its name, with the way a user takes to it.
+    let named = |(fault, way): &(Fault, String)| {
+        let last = way.split(" > ").last().unwrap();
+        let name = match fault {
+            Fault::Dead => last.to_owned(),
+            Fault::Nameless => format!("nameless: {last}"),
+            Fault::Refused => format!("refused: {last}"),
+        };
+        (name, way.clone())
     };
-    let worse: Vec<_> = report.faults.iter().filter(|f| dead(f).is_none()).collect();
-    assert!(worse.is_empty(), "nameless or refused: {worse:#?}");
-    let met: HashSet<String> = report.faults.iter().filter_map(dead).collect();
+    let ways: HashMap<String, String> = report.faults.iter().map(named).collect();
+    let met: HashSet<String> = ways.keys().cloned().collect();
     let here = gaps.iter().copied().flatten().filter(|gap| (gap.at)(at));
     let known: HashSet<String> = here
         .flat_map(|gap| gap.controls)
         .map(|name| (*name).to_owned())
         .collect();
-    let new: Vec<_> = met.difference(&known).collect();
+    let new: BTreeMap<_, _> = ways
+        .iter()
+        .filter(|(name, _)| !known.contains(*name))
+        .collect();
     let causes = |name: &&String| {
         let mut held = gaps.iter().copied().flatten();
         let named = held.find(|gap| (gap.at)(at) && gap.controls.contains(&name.as_str()));
@@ -546,6 +564,6 @@ pub(super) fn settle<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) {
     let closed: Vec<_> = known.difference(&met).map(|name| causes(&name)).collect();
     assert!(
         new.is_empty() && closed.is_empty(),
-        "dead, and no gap names it: {new:#?}\na gap to take off the list: {closed:#?}"
+        "at fault, and no gap names it: {new:#?}\na gap to take off the list: {closed:#?}"
     );
 }

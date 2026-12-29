@@ -190,10 +190,7 @@ impl TrameState {
                 cells,
                 text,
             } => {
-                tracing::info!(
-                    "[Logic] FillCellEdit session={session} {} cells",
-                    cells.len()
-                );
+                tracing::info!("[Logic] FillCellEdit session={session}");
                 if let Some(refused) = self.refuse_stale_edit(session, &text) {
                     return refused;
                 }
@@ -203,6 +200,10 @@ impl TrameState {
             TrameCommand::SetCellsBatch { cells } => {
                 tracing::info!("[Logic] SetCellsBatch {} cells", cells.len());
                 self.write_cells(cells)
+            }
+            TrameCommand::ClearSelection => {
+                let cells = self.selected_cells().into_iter();
+                self.write_cells(cells.map(|at| (at, String::new())).collect())
             }
             TrameCommand::SetCellStyle { patch } => self.set_cell_style(patch),
             TrameCommand::SetCellLink { link } => self.set_cell_link(link),
@@ -293,10 +294,8 @@ impl TrameState {
             TrameCommand::InsertColRight => self.insert_beside::<Col>(InsertSide::After),
             TrameCommand::DeleteSelectedRows => self.delete_selected_axis::<Row>(),
             TrameCommand::DeleteSelectedCols => self.delete_selected_axis::<Col>(),
-            TrameCommand::MergeSelection => self.merge_cells(self.live_selection_rect()),
-            TrameCommand::MergeSelectionLines { lines } => {
-                self.merge_lines(self.live_selection_rect(), lines)
-            }
+            TrameCommand::MergeSelection => self.merge_selection(None),
+            TrameCommand::MergeSelectionLines { lines } => self.merge_selection(Some(lines)),
             TrameCommand::SizeSelection { size } => self.size_selection(size),
             TrameCommand::UnmergeActive => self.unmerge_selection(),
             // Single-column shared sort over the tracked selection
@@ -712,6 +711,8 @@ impl TrameState {
             let condition = (!is_covered)
                 .then(|| conditions.style_at(at, &text))
                 .flatten();
+            let bar = condition.and_then(|painted| painted.bar);
+            let condition = condition.map(|painted| painted.style);
             let bold = self.bold.contains(&at) || condition.is_some_and(|c| c.bold == Weight::Bold);
             let kind = CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at));
             cells.push(DisplayCell {
@@ -730,6 +731,7 @@ impl TrameState {
                 wrap: style.wrap,
                 fg: condition.and_then(|c| c.fg).or(style.fg),
                 bg: condition.and_then(|c| c.bg).or(style.bg),
+                bar,
                 font: style.font.clone(),
                 size: style.size,
                 borders: style.borders,

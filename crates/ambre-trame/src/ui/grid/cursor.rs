@@ -1,6 +1,7 @@
 //! TrameUiState: the active cell, the selection and the cursor moves.
 
 use super::*;
+use crate::message::{Selected, SelectionKind};
 use ambre_commands::SelectionMode;
 use ambre_core::index::{Delta, Len, Pos};
 
@@ -41,7 +42,11 @@ impl TrameUiState {
             anchor: rect.top_left,
             corner: rect.bottom_right,
             extra: Vec::new(),
-            kind: SelKind::Cells,
+            kind: match Selected::new(rect, SelectionKind::Cells) {
+                Selected::Cells(_) => SelKind::Cells,
+                Selected::Cols(_) | Selected::Sheet => SelKind::Cols,
+                Selected::Rows(_) => SelKind::Rows,
+            },
         };
     }
 
@@ -56,7 +61,7 @@ impl TrameUiState {
     /// Resolve `at` to its merge master when inside a merged block, else
     /// return it unchanged. The single chokepoint that keeps the active cell on a
     /// master rather than a covered sub-cell.
-    fn snap_to_master(&self, at: CellPos) -> CellPos {
+    pub(crate) fn snap_to_master(&self, at: CellPos) -> CellPos {
         self.merge_master_at(at).map_or(at, |block| block.top_left)
     }
 
@@ -73,13 +78,16 @@ impl TrameUiState {
     /// a merge conflict. A no-op when the active cell is unmerged.
     pub fn snap_active_to_master(&mut self) -> bool {
         let at = self.selection.anchor;
+        // A band is whole lines, whatever block lies under its first cell.
+        let Selected::Cells(bounds) = self.selection.selected() else {
+            return false;
+        };
         let Some(block) = self.merge_master_at(at) else {
             return false;
         };
         // A selection spanning more than this block keeps its full extent, for
         // example a fill that produced a grid of merges. The bounds re-expand
         // through `expand_to_merges`, so the render still covers every block.
-        let bounds = self.selection.bounds();
         let covers_selection = self.selection.extra.is_empty()
             && block.contains(bounds.top_left)
             && block.contains(bounds.bottom_right);
@@ -123,8 +131,14 @@ impl TrameUiState {
         dc: Delta<Col>,
         extend: SelectionMode,
     ) -> Option<CursorMove> {
-        use std::cmp::Ordering;
         let at = self.selection.lead(extend);
+        self.move_to(self.step_from(at, dr, dc), extend)
+    }
+
+    /// The cell `dr` rows and `dc` columns from `at`, held to the grid. It
+    /// steps past a merged block whole and over the rows a filter hides.
+    pub(crate) fn step_from(&self, at: CellPos, dr: Delta<Row>, dc: Delta<Col>) -> CellPos {
+        use std::cmp::Ordering;
         // Stepping off a merge master must clear its whole span, else the
         // candidate lands on a covered sub-cell and snaps straight back (cursor
         // trapped). Advance by the span in the travel direction.
@@ -149,7 +163,7 @@ impl TrameUiState {
             Ordering::Less => self.prev_visible_row(row),
             Ordering::Equal => row,
         };
-        self.move_to(CellPos::new(row, col), extend)
+        CellPos::new(row, col)
     }
 
     /// Move the active cell to absolute `at`, clamped to the grid.

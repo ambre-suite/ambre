@@ -34,6 +34,13 @@ pub(super) const PICTURE_TOO_LARGE: ambre_commands::TitleWords =
 /// The same, when this board could not store the file.
 pub(super) const PICTURE_NOT_STORED: ambre_commands::TitleWords =
     ambre_commands::words!("The picture could not be saved. Paste it again.");
+/// What the user is told when the shapes to intersect share no area
+/// (`TOILE-UI-594`).
+pub(super) const NO_OVERLAP: ambre_commands::TitleWords =
+    ambre_commands::words!("The shapes do not overlap");
+/// The same, when the shapes on top cover the bottom one whole.
+pub(super) const NOTHING_LEFT: ambre_commands::TitleWords =
+    ambre_commands::words!("The top shapes cover the bottom one, so nothing would be left");
 /// What the user is told when a frame entry finds no frame to act on
 /// (`TOILE-UI-153`).
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -171,7 +178,7 @@ pub(super) fn wheel_device(delta: WheelDelta, px: Vector<Px<Css>>) -> Option<Whe
 ///   chose in the View menu, and the view obeys.
 ///
 /// Dragging always pans as well (Hand tool / Space-drag).
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PointerMode {
     /// Detect the device per event; fall back to trackpad behaviour until a
     /// confident mouse signature latches (the gentler wrong default).

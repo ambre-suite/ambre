@@ -23,6 +23,7 @@ crates/ambre-prose/src/chrome/bands.rs#band_section	button	Context panel
 crates/ambre-prose/src/chrome/bands.rs#band_switches	button	Context panel
 crates/ambre-prose/src/chrome/bands.rs#phone_controls	button	Text bar on a phone
 crates/ambre-prose/src/chrome/bands.rs#pick_button	button	Context panel
+crates/ambre-prose/src/chrome/case_menu.rs	button	Context panel
 crates/ambre-prose/src/chrome/cell_bar.rs	button	Cell bar
 crates/ambre-prose/src/chrome/file_drop.rs	nothing	the command a dropped file runs
 crates/ambre-prose/src/chrome/code_names.rs#code_section	button	Context panel
@@ -39,12 +40,16 @@ crates/ambre-prose/src/chrome/review.rs#review_button	button	Context panel
 crates/ambre-prose/src/chrome/notify.rs	nothing	the undo a notice offers for the act it tells of
 crates/ambre-prose/src/chrome/panel	button	Context panel
 crates/ambre-prose/src/chrome/panel_styles.rs#run_style_command	nothing	the code that runs a command
+crates/ambre-prose/src/chrome/sign_picker.rs#picker_body	nothing	the undo of the document, from the empty field of the picker of a sign
 crates/ambre-prose/src/chrome/table_picker.rs	button	Creation bar
 crates/ambre-prose/src/chrome/text_bar.rs	button	Text bar on a phone
 crates/ambre-prose/src/chrome/text_bar.rs#pressed_of	nothing	the state of a button
 crates/ambre-prose/src/ui/annotate.rs	nothing	the code that runs a command
+crates/ambre-prose/src/ui/commands/blocks.rs#BLOCK_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/blocks.rs#CONTENTS_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/blocks.rs#PICTURE_MENU	menu	Context menu
+crates/ambre-prose/src/ui/commands/cases.rs#CASE_MENU	button	Context panel
+crates/ambre-prose/src/ui/commands/cases.rs#case_step	nothing	the case a command names
 crates/ambre-prose/src/ui/commands/cells.rs#TABLE_CONTEXT_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/cells.rs#TABLE_MENU	nothing	the list of every table command
 crates/ambre-prose/src/ui/commands/headings.rs	nothing	the chords of the levels
@@ -104,6 +109,7 @@ crates/ambre-toile/src/ui/commands.rs#READS	nothing	the commands a reader keeps
 crates/ambre-toile/src/ui/commands.rs#UNTAGGED	gap	the commands the palette tags with no home
 crates/ambre-toile/src/ui/marks.rs#holds	nothing	the state of a button
 crates/ambre-toile/src/ui/menu.rs#COMMANDS	nothing	the list of every command of the module
+crates/ambre-toile/src/ui/menu.rs#READER	menu	Context menu
 crates/ambre-toile/src/ui/menu.rs#REACTION_EMOJI	nothing	the emoji each command places
 crates/ambre-toile/src/ui/menu.rs#context_menu_ids	menu	Context menu
 crates/ambre-toile/src/ui/menu_bar.rs	nothing	the list of every command of the module
@@ -182,6 +188,8 @@ toile.arrow.head_start	button	Context panel	crates/ambre-toile/src/chrome/style/
 toile.arrow.head_start	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.arrow.straight	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
 toile.arrow.straight	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.combine.exclude	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.combine.exclude	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.combine.intersect	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
 toile.combine.intersect	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.combine.subtract	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel

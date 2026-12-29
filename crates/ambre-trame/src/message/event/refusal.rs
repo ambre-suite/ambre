@@ -50,6 +50,10 @@ pub enum TrameRefusal {
     FilterOffScreen,
     /// The column holds no data to filter.
     NothingToFilter,
+    /// A sort finds fewer than two rows with content (`TRAME-435`).
+    NothingToSort,
+    /// The selection holds no merged cell to split (`TRAME-435`).
+    NothingToSplit,
     /// The sheet holds as many filter views as it keeps.
     TooManyFilterViews,
     /// The sheet holds as many charts and pictures as a sheet reads.
@@ -61,6 +65,9 @@ pub enum TrameRefusal {
     /// A field of the validation form reads as no value of its kind: no
     /// list, no reference, no number or no date (`TRAME-FEAT-100`).
     RuleUnreadable,
+    /// Whole lines hold fewer than two cells in use, so a merge joins
+    /// nothing (`TRAME-UI-339`).
+    NothingToMerge,
     /// The margins leave less than the smallest printable area on the
     /// paper (`TRAME-IO-085`).
     NoPrintableArea,
@@ -72,6 +79,9 @@ pub enum TrameRefusal {
     /// A cut or its paste takes a part of a merged block, so the block did
     /// not move (`TRAME-387`).
     MoveSplitsMerge,
+    /// The sheet of an edit was deleted before the edit reached it, so
+    /// nothing was written (`AUTHOR-056`).
+    SheetGone,
     /// A peer moved or deleted a line the command names before it arrived, so
     /// nothing was written (`TRAME-UI-283`).
     LinesMoved,
@@ -101,8 +111,18 @@ impl std::fmt::Display for TrameRefusal {
             Self::MoveSplitsMerge => f.write_str(ambre_commands::tr!(
                 "the move would split a merged block: nothing was moved"
             )),
+            Self::SheetGone => f.write_str(ambre_commands::tr!(
+                "the sheet was deleted first: nothing was written"
+            )),
             Self::LinesMoved => f.write_str(ambre_commands::tr!(
                 "a collaborator changed those rows or columns first: nothing was written"
+            )),
+            Self::NothingToSort => f.write_str(ambre_commands::tr!(
+                "there is nothing to sort: select two rows or more that hold data"
+            )),
+            Self::NothingToSplit => f.write_str(ambre_commands::tr!("no selected cell is merged")),
+            Self::NothingToMerge => f.write_str(ambre_commands::tr!(
+                "these rows or columns hold no two cells in use: nothing was merged"
             )),
             Self::LastSheet => f.write_str(ambre_commands::tr!(
                 "a workbook must keep at least one sheet"

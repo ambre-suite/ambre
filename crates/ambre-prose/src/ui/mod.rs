@@ -14,8 +14,12 @@ pub mod a11y;
 pub mod annotate;
 /// The misspelled word the page menu acts on, and the keys that name it.
 mod annotate_spelling;
+/// The scroll of a drag held near an edge.
+mod autoscroll;
 /// The caret in a header or a footer, the way in and the way back.
 pub mod band;
+/// The handle beside a block, its drag and its menu.
+pub mod block_handle;
 /// The block a menu press falls on.
 mod block_menu;
 /// The blocks a key moves, and the caret that goes with them.
@@ -52,6 +56,8 @@ pub mod format_copy;
 pub mod format_source;
 /// The headings of the navigation list, and the one the reader is in.
 pub mod headings;
+/// The marks pressed at a caret, held for the letters typed next.
+mod held;
 /// The inline highlights a block paint carries.
 mod highlight;
 /// From a point on the canvas to a place in the text.
@@ -62,6 +68,8 @@ pub mod input;
 pub(crate) mod marker_shape;
 /// The caret in a footnote, and the ways between a note and its call.
 pub mod note;
+/// The picture, the rule or the page break a key selects, and removes.
+pub(crate) mod object;
 /// The page in view, and the label at the bottom right of the canvas.
 pub mod page_label;
 /// The paint of the pages.
@@ -74,6 +82,8 @@ pub mod panel;
 mod panel_contents;
 /// The choices of the drop cap control, and the write each one makes.
 mod panel_drop_cap;
+/// The settings of a paragraph the panel folds, and a fixed line height.
+pub mod panel_more;
 /// The papers and the orientations of the page section.
 mod panel_paper;
 /// The selected picture, and the writes of its section.
@@ -102,6 +112,12 @@ pub mod review;
 pub mod ruler;
 /// The scroll bar of the canvas, published to the chrome.
 pub mod scroll_bar;
+/// The form state of the picker of a special character.
+pub mod sign_form_state;
+/// Where that picker hangs, and what a press of it writes.
+pub mod sign_picker;
+/// The special characters the picker lists, and their names.
+pub mod signs;
 /// The state of the slash menu, published to the chrome.
 pub mod slash;
 /// The UI thread state and its send path, with no document data.
@@ -116,6 +132,8 @@ pub(crate) mod table_handle;
 pub mod table_picker;
 /// What a control of the table sections writes.
 pub mod table_write;
+/// What the view does with a change of the text.
+mod text_change;
 /// The state of the format bar, published to the chrome.
 pub mod toolbar;
 /// The document walk of the pages.

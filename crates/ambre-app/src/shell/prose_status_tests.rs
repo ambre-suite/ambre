@@ -129,6 +129,48 @@ async fn bound_marks(
     (shown, rx)
 }
 
+/// `SETTINGS-085`, `SETTINGS-086`: a sign inserted before the account answers
+/// goes before the ones it holds, and the list then follows the account. This
+/// device keeps none of them.
+#[wasm_bindgen_test]
+async fn the_last_signs_follow_the_account() {
+    let signs = |text: &str| {
+        let signs = text.chars().filter_map(ambre_client_core::Sign::new);
+        signs.collect::<LastSigns>()
+    };
+    let held = |prose_signs| {
+        Some(UserSettings {
+            prose_signs,
+            ..UserSettings::default()
+        })
+    };
+    let before = storage().length().unwrap();
+    let account = RwSignal::new(None);
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>(),
+    );
+    let outbox = crate::outbox::ShellOutbox::new(tx);
+    let last = owned(move || {
+        let last = RwSignal::new(LastSigns::default());
+        bind_signs(last, account, outbox);
+        last
+    })
+    .await;
+    last.set(signs("x"));
+    leptos::task::tick().await;
+    assert!(changes(&rx).is_empty(), "the account has yet to answer");
+    account.set(held(signs("ab")));
+    leptos::task::tick().await;
+    assert_eq!(last.get_untracked(), signs("xab"));
+    assert_eq!(changes(&rx), vec![SettingChange::ProseSigns(signs("xab"))]);
+    // Another device used one: the list follows, and is not written back.
+    account.set(held(signs("cxab")));
+    leptos::task::tick().await;
+    assert_eq!(last.get_untracked(), signs("cxab"));
+    assert!(changes(&rx).is_empty());
+    assert_eq!(storage().length().unwrap(), before, "no word on the device");
+}
+
 /// `PROSE-UI-444`: before the account answers, the page shows the marks
 /// the device kept, and a device that kept none shows no mark.
 #[wasm_bindgen_test]
@@ -171,4 +213,40 @@ async fn the_formatting_marks_follow_the_account() {
         storage().get_item(MARKS_KEY.as_str()).unwrap().as_deref(),
         Some("hidden")
     );
+}
+
+/// `PROSE-FEAT-511`: the count of a long selection never pushes a control out
+/// of the bar. It is whole in a wide one.
+#[wasm_bindgen_test]
+async fn a_long_count_leaves_every_control_in_the_bar() {
+    use crate::shell::prose_phone::styled_frame;
+    for (width, whole) in [(1500, true), (1060, false), (720, false)] {
+        let (frame, inner) = styled_frame(width);
+        let figures = RwSignal::new(Some(StatusFigures {
+            words: "18,412 of 120,480 words".to_owned(),
+            characters: "108,300 of 702,650 characters".to_owned(),
+            page: "page 214 of 312".to_owned(),
+        }));
+        let zoom = RwSignal::new(Scale::ONE);
+        let signals = crate::host::ProseSignals::new();
+        let handle = crate::shell::test_mount::mount_owned(inner.body().unwrap(), move || {
+            view! {
+                <div class="ambre-statusbar">
+                    <ProseFigures figures=figures zoom=zoom signals=signals />
+                </div>
+            }
+        });
+        leptos::task::tick().await;
+        let el = |selector: &str| inner.query_selector(selector).unwrap().unwrap();
+        let end = el(".statusbar-zoom-btn").get_bounding_client_rect().right();
+        assert!(end <= f64::from(width), "{width}: the zoom ends at {end}");
+        let words = el(".stat");
+        assert_eq!(
+            words.scroll_width() <= words.client_width(),
+            whole,
+            "{width}: the words"
+        );
+        drop(handle);
+        frame.remove();
+    }
 }

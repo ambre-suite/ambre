@@ -177,6 +177,37 @@ impl StyleModel {
     pub fn text_look(&self, edit: TextEdit) -> PanelEdit {
         PanelEdit::Text(self.on.clone(), edit)
     }
+
+    /// Show the look of the `texts` that the selected groups hold beside the
+    /// texts selected (`TOILE-UI-589`). A group has no letter of its own, so
+    /// its own style says nothing.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn hold_texts(&mut self, texts: &[DisplayElement]) {
+        let mut fold = StyleFold::default();
+        if self.text.is_some() {
+            fold.base = Some(self.base.clone());
+            fold.mixed = self.mixed;
+        }
+        for e in texts {
+            fold.add_body(&e.style, e.geom.body());
+            self.text = [self.text.take(), text_of(e)]
+                .into_iter()
+                .flatten()
+                .reduce(TextShown::joined);
+        }
+        let Some(base) = fold.base.filter(|_| !texts.is_empty()) else {
+            return;
+        };
+        (self.base.font, self.base.text_color) = (base.font, base.text_color);
+        self.mixed = MixedFlags {
+            fill: self.mixed.fill,
+            stroke: self.mixed.stroke,
+            stroke_w: self.mixed.stroke_w,
+            opacity: self.mixed.opacity,
+            corner: self.mixed.corner,
+            ..fold.mixed
+        };
+    }
 }
 
 /// What the panel styles. In a selection of both kinds it styles the elements
@@ -242,15 +273,7 @@ pub fn style_scope_for(
     // No element resolved: the inspector stays hidden.
     let base = fold.base?;
     let mixed = fold.mixed;
-    let text = found()
-        .filter_map(|e| {
-            Some(TextShown::of(
-                TextHost::of(e.kind)?,
-                &e.style,
-                e.geom.body()?,
-            ))
-        })
-        .reduce(TextShown::joined);
+    let text = found().filter_map(text_of).reduce(TextShown::joined);
 
     Some(StyleModel {
         base,
@@ -267,6 +290,12 @@ pub fn style_scope_for(
         layout: super::layout::FrameLayout::of(selection, selected),
         combines: super::combine::Combinable::of(selection, selected),
     })
+}
+
+/// What the paragraphs of `element` show, `None` for one with no text.
+fn text_of(element: &DisplayElement) -> Option<TextShown> {
+    let host = TextHost::of(element.kind)?;
+    Some(TextShown::of(host, &element.style, element.geom.body()?))
 }
 
 /// The size in points every selected element with a body draws it at, or

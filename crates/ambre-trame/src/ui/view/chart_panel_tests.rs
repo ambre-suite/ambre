@@ -166,7 +166,7 @@ fn a_chart_of_another_sheet_keeps_reading_it() {
     assert_eq!(chart.source.as_ref().map(|s| s.sheet.clone()), Some(home));
 }
 
-/// `TRAME-UI-337`: a series goes up, leaves the chart and comes back.
+/// `TRAME-UI-321`: a series goes up, leaves the chart and comes back.
 #[test]
 fn a_series_goes_up_leaves_and_comes_back() {
     let (mut wired, _) = Wired::paneled();
@@ -194,7 +194,7 @@ fn a_series_goes_up_leaves_and_comes_back() {
     assert_eq!(panel.shown().count(), end + 1, "then the next line");
 }
 
-/// `TRAME-UI-337`: the last series of a chart stays.
+/// `TRAME-UI-321`: the last series of a chart stays.
 #[test]
 fn the_last_series_of_a_chart_stays() {
     let (mut wired, mut panel) = Wired::paneled();
@@ -233,7 +233,7 @@ fn markers_and_curves_go_to_each_series_at_once() {
     assert_eq!(looks(&wired.panel()), looks(&plain), "one step for all");
 }
 
-/// `TRAME-UI-336`: a format of the panel is stored as its code, and the
+/// `TRAME-UI-320`: a format of the panel is stored as its code, and the
 /// panel knows it again.
 #[test]
 fn a_format_of_the_panel_reads_back() {
@@ -280,4 +280,49 @@ fn the_panel_names_the_cell_that_holds_no_number() {
     });
     let words = wired.panel().left_out().expect("a missing point");
     assert!(words.contains("B3"), "{words}");
+}
+
+/// `TRAME-UI-357`: over several series, the panel names the one a pie draws,
+/// and the rings of a doughnut in their order. Over one, it has no more to say.
+#[test]
+fn the_panel_names_the_series_of_a_round_chart() {
+    let (mut wired, panel) = Wired::paneled();
+    assert_eq!(panel.notes(), Vec::<String>::new());
+    let kind = |kind| vec![ChartSetting::Kind(kind)];
+    let round = wired.ask(Some(panel.set(kind(ChartKind::Doughnut))));
+    let all = names(&round).join(", ");
+    assert_eq!(
+        round.notes(),
+        [format!("One ring per series, from the inside: {all}.")]
+    );
+    wired.ask(Some(panel.set(kind(ChartKind::Pie))));
+    let mut left = names(&wired.panel());
+    while left.len() > 1 {
+        let round = wired.panel();
+        assert_eq!(
+            round.notes(),
+            [format!("A pie draws one series: {}.", left[0])]
+        );
+        let line = round.shown().next().expect("a series").id.clone();
+        let out = SeriesChange::Shown(SeriesShown::Hidden);
+        wired.ask(Some(round.change(&line, out)));
+        left.remove(0);
+    }
+    assert_eq!(wired.panel().notes(), Vec::<String>::new());
+}
+
+/// `TRAME-UI-358`: the panel says that slices are pooled, and that bars are
+/// left out.
+#[test]
+fn the_panel_says_what_the_drawing_leaves_out() {
+    use ambre_chart::Crowding;
+    let (_, mut panel) = Wired::paneled();
+    let share = Bounded::new(0.1).expect("a share");
+    for (crowding, word) in [
+        (Crowding::Bars, "Too many bars"),
+        (Crowding::Slices { share }, "Others"),
+    ] {
+        panel.crowding = Some(crowding);
+        assert!(panel.notes()[0].contains(word), "{:?}", panel.notes());
+    }
 }

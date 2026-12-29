@@ -167,6 +167,7 @@ pub fn main() {
     let sheet_setup = RwSignal::new(None);
     let formula_text = RwSignal::new(String::new());
     let formula_action = RwSignal::new(None::<FormulaAction>);
+    let live_edit = RwSignal::new(ambre_trame::render::LiveEdit::Closed);
 
     // TOFU share-dialog signals (`ambre-spec-key-verification.md`), created here in the
     // launcher owner and shared with both `AppRoot` (dialog) and the switchboard (trust decision + phase-2 dispatch).
@@ -307,12 +308,14 @@ pub fn main() {
         sheet_setup,
         formula_text,
         formula_action,
+        live_edit,
         sel_stats,
         ctx_scope,
         zoom,
         look: grid_look,
         active_sheet,
         filter_active,
+        place: RwSignal::new(ambre_trame::ui::why_off::Place::default()),
         find: trame_chrome::find_port(),
         view_cmd: RwSignal::new(None),
         cover: shell_cover,
@@ -1387,12 +1390,14 @@ pub fn main() {
                         sheet_setup: RwSignal::new(None),
                         formula_text: ch_formula_text,
                         formula_action: ch_formula_action,
+                        live_edit: RwSignal::new(ambre_trame::render::LiveEdit::Closed),
                         sel_stats: ch_tr_sel_stats,
                         ctx_scope: ch_tr_ctx_scope,
                         zoom: ch_tr_zoom,
                         look: RwSignal::new(ambre_trame::ui::grid::GridLook::default()),
                         active_sheet: ch_tr_active_sheet,
                         filter_active: ch_tr_filter_active,
+                        place: RwSignal::new(ambre_trame::ui::why_off::Place::default()),
                         find: ch_tr_find,
                         view_cmd: RwSignal::new(None),
                         cover: RwSignal::new(ambre_client_core::cover::Cover::default()),

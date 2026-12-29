@@ -78,21 +78,18 @@ fn each_entry_sends_its_rule() {
     let selected = [rect("a"), rect("b")];
     let sent = ALL.map(|id| {
         let sent = command_for(id, &ids, &selected).expect("a combination");
-        let [
-            ToileCommand::BooleanOp {
-                op,
-                ids: on,
-                sources: Sources::Consume,
-                ..
-            },
-        ] = sent.as_slice()
-        else {
+        let [ToileCommand::BooleanOp { op, ids: on, .. }] = sent.as_slice() else {
             panic!("{id:?} sent {sent:?}")
         };
         assert_eq!(*on, ids);
         *op
     });
-    let wanted = [BoolOp::Union, BoolOp::Intersect, BoolOp::Subtract];
+    let wanted = [
+        BoolOp::Union,
+        BoolOp::Intersect,
+        BoolOp::Subtract,
+        BoolOp::Exclude,
+    ];
     assert_eq!(sent, wanted);
     assert!(command_for(super::super::menu::GROUP, &ids, &selected).is_none());
 }

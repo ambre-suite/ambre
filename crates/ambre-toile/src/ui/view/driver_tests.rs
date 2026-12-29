@@ -459,6 +459,7 @@ fn an_editor_on_an_element_a_peer_deleted_closes_without_a_write_and_says_so() {
         framed: Vec::new(),
         missing: Vec::new(),
         own: Default::default(),
+        texts: Vec::new(),
     });
     rig.type_text("!");
     rig.paint();
@@ -473,6 +474,7 @@ fn an_editor_on_an_element_a_peer_deleted_closes_without_a_write_and_says_so() {
         framed: Vec::new(),
         missing: vec![eid("a")],
         own: Default::default(),
+        texts: Vec::new(),
     });
     rig.paint();
     assert!(rig.view.editor.is_none());
@@ -627,6 +629,7 @@ fn a_title_editor_outlives_a_pan_and_leaves_with_the_board() {
         framed: Vec::new(),
         missing: Vec::new(),
         own: Default::default(),
+        texts: Vec::new(),
     });
     assert!(
         rig.view.selection_data.is_empty(),
@@ -655,6 +658,7 @@ fn a_title_editor_outlives_a_pan_and_leaves_with_the_board() {
         framed: Vec::new(),
         missing: vec![eid("f")],
         own: Default::default(),
+        texts: Vec::new(),
     });
     rig.paint();
     assert!(rig.view.editor.is_none(), "the board lost it");
@@ -737,6 +741,7 @@ fn a_peer_deletion_reaches_the_selection_through_update() {
         framed: Vec::new(),
         missing: vec![eid("b")],
         own: Default::default(),
+        texts: Vec::new(),
     });
     assert_eq!(rig.view.selection, [eid("a")]);
 }
@@ -857,6 +862,7 @@ fn selected_in(frame_bounds: Rect, framed: &[&str]) -> Rig {
         framed: framed.iter().map(|id| eid(id)).collect(),
         missing: Vec::new(),
         own: Default::default(),
+        texts: Vec::new(),
     });
     rig.sent();
     rig
@@ -2068,6 +2074,7 @@ fn a_style_reaches_every_selected_arrow() {
         framed: Vec::new(),
         missing: Vec::new(),
         own: Default::default(),
+        texts: Vec::new(),
     });
     rig.sent();
     write_look(&mut rig, LookEdit::Fill(None));
@@ -3445,6 +3452,7 @@ fn chord_board(selection: &[&str]) -> Rig {
         framed: Vec::new(),
         missing: Vec::new(),
         own: Default::default(),
+        texts: Vec::new(),
     });
     rig.sent();
     rig
@@ -3544,6 +3552,8 @@ fn a_pointer_mode_entry_stays_in_the_view() {
     ] {
         rig.view.apply_menu_command(id);
         assert!(rig.view.pointer_mode == mode, "{id:?} set another mode");
+        // The look the palette marks from (`TOILE-UI-588`).
+        assert_eq!(rig.view.board_look().pointer, mode);
         rig.view.update();
         assert!(rig.sent().is_empty(), "{id:?} reached a thread");
         assert_eq!(rig.view.cam, cam, "{id:?} moved the camera");
@@ -3618,6 +3628,7 @@ fn the_bar_hides_during_a_move() {
         framed: Vec::new(),
         missing: Vec::new(),
         own: Default::default(),
+        texts: Vec::new(),
     });
     assert!(
         rig.view
@@ -3670,6 +3681,7 @@ fn a_panel_restyle_names_every_member_and_keeps_the_selection() {
         framed: Vec::new(),
         missing: Vec::new(),
         own: Default::default(),
+        texts: Vec::new(),
     });
     rig.sent();
     let model = crate::ui::style::style_scope_for(&rig.view.selection, &rig.view.selection_data)
@@ -5652,6 +5664,10 @@ mod text;
 /// Each act of a user beside the control that takes it back.
 #[path = "driver_opposites_tests.rs"]
 mod opposites;
+
+/// The controls of a text over a group and a frame.
+#[path = "driver_group_text_tests.rs"]
+mod group_text;
 
 /// A frame that lays out its content.
 #[path = "driver_layout_tests.rs"]

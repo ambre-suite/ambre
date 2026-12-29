@@ -30,6 +30,21 @@ pub(super) fn formula_input_focused() -> bool {
         .unwrap_or(false)
 }
 
+/// The bytes the caret or the selection of the formula bar holds, or `None`
+/// while the bar has no focus.
+#[cfg(target_arch = "wasm32")]
+pub(super) fn formula_input_held() -> Option<ambre_core::index::Span<ambre_core::text_offset::Byte>>
+{
+    use wasm_bindgen::JsCast;
+    let input = web_sys::window()?
+        .document()?
+        .active_element()
+        .filter(|el| el.id() == "ambre-formula-input")?
+        .dyn_into::<web_sys::HtmlInputElement>()
+        .ok()?;
+    crate::chrome::held_bytes(&input)
+}
+
 /// Trigger a browser download of `data` named `filename` (interop export,
 /// `trame-import-export`). Wraps the bytes in a `Blob`, mints an object URL,
 /// and clicks a synthetic `<a download>`. The URL is revoked right after so it

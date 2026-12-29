@@ -340,6 +340,7 @@ impl SettingsDoc {
             murmure_channels: self.channel_prefs(),
             prose_marks: self.read(catalogue::PROSE_MARKS),
             prose_punctuation: self.read(catalogue::PROSE_PUNCTUATION),
+            prose_signs: self.read(catalogue::PROSE_SIGNS),
             account_end: self.read(catalogue::ACCOUNT_END),
         }
     }
@@ -379,6 +380,7 @@ impl SettingsDoc {
             SettingChange::ProsePunctuation(typed) => {
                 self.write(catalogue::PROSE_PUNCTUATION, typed)
             }
+            SettingChange::ProseSigns(signs) => self.write(catalogue::PROSE_SIGNS, signs),
             SettingChange::AccountEnd(end) => self.write(catalogue::ACCOUNT_END, end),
         }
     }

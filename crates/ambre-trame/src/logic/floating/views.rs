@@ -118,17 +118,7 @@ impl TrameState {
                     before
                 }
                 None => {
-                    let view = FloatingView {
-                        id: id.clone(),
-                        place,
-                        description: record.description.clone(),
-                        body: match &record.chart {
-                            Some(chart) => {
-                                FloatingBody::Chart(Box::new(self.chart_view(chart, place.size)))
-                            }
-                            None => FloatingBody::Later,
-                        },
-                    };
+                    let view = self.floating_view(id.clone(), &record);
                     changed.push(view.clone());
                     Told { record, view }
                 }
@@ -145,6 +135,29 @@ impl TrameState {
             changed,
             made,
         })
+    }
+
+    /// The object `record` of the active sheet as a surface draws it.
+    fn floating_view(&self, id: Id<Floating>, record: &FloatingRecord) -> FloatingView {
+        let place = self.floating_place(record);
+        FloatingView {
+            id,
+            place,
+            description: record.description.clone(),
+            body: match &record.chart {
+                Some(chart) => FloatingBody::Chart(Box::new(self.chart_view(chart, place.size))),
+                None => FloatingBody::Later,
+            },
+        }
+    }
+
+    /// Every object of the active sheet, read from the document as it stands.
+    pub(in crate::logic) fn floating_views(&self) -> Vec<FloatingView> {
+        let records = self.floating_records(&self.active_sheet);
+        let views = records.into_iter();
+        views
+            .map(|(id, record)| self.floating_view(id, &record))
+            .collect()
     }
 
     /// Whether a change of the cells `reached` may change the drawing of

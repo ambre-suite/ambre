@@ -9,7 +9,6 @@ use ambre_commands::SelectionMode;
 use ambre_core::StepDirection;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Point, Px, View};
-use ambre_draw::kinetic::EdgeSpeed;
 
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::DocChar;
@@ -20,7 +19,6 @@ use crate::logic::layout::run::{Affinity, LineEdge, ParleyRunData, RunChar, RunL
 use crate::ui::hit::HitOffset;
 use crate::ui::presence::Told;
 use crate::ui::state::ProseUiState;
-use ambre_core::{Instant, PageLoad};
 
 /// A walk of the caret with the keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -600,7 +598,7 @@ impl ProseUiState {
     }
 
     /// Scroll the least that brings a span of the column into the window.
-    fn reveal_span(&mut self, (top, bottom): (Px<Doc>, Px<Doc>)) {
+    pub(super) fn reveal_span(&mut self, (top, bottom): (Px<Doc>, Px<Doc>)) {
         let visible = self.viewport.visible_height();
         let scroll = self.viewport.scroll_y;
         let wanted = if top < scroll {
@@ -743,31 +741,6 @@ impl ProseUiState {
         });
         self.caret_affinity = Affinity::Downstream;
         self.x_goal = None;
-    }
-
-    /// The autoscroll speed the last pointer of a drag asks for, in screen
-    /// pixels per millisecond, down for a positive one. It is the shared
-    /// edge speed (`KINETIC-007`).
-    fn autoscroll_speed(&self) -> Option<EdgeSpeed> {
-        let at = self.drag_pointer.filter(|_| self.dragging.is_some())?;
-        Some(EdgeSpeed::at(at.y, self.viewport.height))
-    }
-
-    /// One autoscroll tick, once a frame (`PROSE-UI-038`). A drag held near
-    /// an edge scrolls, and then the last pointer is resolved again, so the
-    /// selection follows the text being revealed. Answers whether the view
-    /// moved. With no drag in flight nothing is armed (`PROSE-UI-163`).
-    pub fn tick_autoscroll(&mut self, now: Instant<PageLoad>) -> bool {
-        let speed = self.autoscroll_speed().map(|y| (EdgeSpeed::NONE, y));
-        let Some(step) = self.autoscroll.tick(speed, now) else {
-            return false;
-        };
-        let before = self.viewport.scroll_y;
-        self.scroll_by(step);
-        if let Some(at) = self.drag_pointer {
-            self.update_drag(at);
-        }
-        self.viewport.scroll_y != before
     }
 
     /// The word under a place, or the whole paragraph, as a selection

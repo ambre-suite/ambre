@@ -107,6 +107,18 @@ impl TrameState {
         Some(ambre_core::Payload::<ambre_core::DeltaBytes>::new(delta))
     }
 
+    /// The sheet the view of this workbook shows.
+    #[must_use]
+    pub fn shown_sheet(&self) -> &Id<Sheet> {
+        &self.active_sheet
+    }
+
+    /// Take the number of the last window the view of `shown` asked for. This
+    /// state replaces that one under the same view (`AUTHOR-055`).
+    pub fn follow_view(&mut self, shown: &Self) {
+        self.served_version = shown.served_version;
+    }
+
     /// Write under the session identity Sync issued for this workbook
     /// (`AUTHOR-002`), and write its registry entry first (`AUTHOR-009`).
     ///

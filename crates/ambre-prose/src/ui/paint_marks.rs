@@ -203,6 +203,18 @@ pub(crate) struct BreakLine {
     pub y: f64,
 }
 
+/// The caret of the paragraph a split opens, before the document names its
+/// block. The clip and the bar are two rects side by side, so each is named.
+#[derive(Clone, Copy)]
+pub(super) struct GhostCaret {
+    /// The top of its page.
+    pub(super) top: Px<Surface>,
+    /// The fragment it is clipped to.
+    pub(super) clip: Rect,
+    /// The caret bar itself.
+    pub(super) bar: Rect,
+}
+
 /// Draw a page break: a dotted line across the column, broken in the middle
 /// by `label`, a text shaped in the interface language.
 pub(crate) fn paint_break<S: DrawSurface>(
@@ -261,13 +273,13 @@ impl ProseUiState {
     }
 
     /// Shape the label of a page break in the interface language, while the
-    /// marks show (`PROSE-UI-434`). A shape made for the same words is kept.
+    /// marks show, or while a break is selected (`PROSE-UI-434`). A shape made for the same words is kept.
     pub(super) fn shape_break_label(
         &mut self,
         font_cx: &mut parley::FontContext,
         layout_cx: &mut parley::LayoutContext<ambre_draw::ParleyBrush>,
     ) {
-        if self.formatting_marks == ambre_client_core::FormattingMarks::Hidden {
+        if !self.names_break() {
             self.break_label = None;
             return;
         }

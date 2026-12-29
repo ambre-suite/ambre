@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::logic::formula::text::CellText;
-use crate::message::TrameRefusal;
+use crate::message::{Filled, TrameRefusal};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{IdxVec, Len, Pos};
 
@@ -70,7 +70,7 @@ pub(super) fn end_of<L: Line>(known: &IdxVec<L, Uid>, index: &SheetIndex) -> Pos
 #[derive(Debug, Clone)]
 pub(super) struct EditAnchor {
     /// The UI's token for the session, echoed in every event about it.
-    session: ambre_bus::Token<crate::EditSession>,
+    pub(super) session: ambre_bus::Token<crate::EditSession>,
     /// The sheet the session opened on.
     sheet: Id<Sheet>,
     row: Pin<Row>,
@@ -173,7 +173,7 @@ impl TrameState {
     pub(super) fn fill_cell_edit(
         &mut self,
         session: ambre_bus::Token<crate::EditSession>,
-        cells: &[CellPos],
+        cells: &Filled,
         text: &str,
     ) -> TrameOutcome {
         let Some(anchor) = self.edit_anchor.take_if(|a| a.session == session) else {
@@ -186,7 +186,12 @@ impl TrameState {
                 Some(left) if away => left.cell(at),
                 _ => Some(at),
             };
-            let cells: Vec<CellPos> = cells.iter().map(place).collect::<Option<_>>()?;
+            let cells: Vec<CellPos> = match cells {
+                Filled::These(cells) => cells.iter().map(place).collect::<Option<_>>()?,
+                // The selection is of the sheet on screen, not of this one.
+                Filled::Selection if away => return None,
+                Filled::Selection => state.selected_cells(),
+            };
             let batch = cells.into_iter().map(|at| (at, text.to_owned()));
             Some(state.write_cells(batch.collect()))
         })

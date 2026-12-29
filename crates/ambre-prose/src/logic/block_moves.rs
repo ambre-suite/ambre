@@ -1,4 +1,4 @@
-//! A selection of blocks moved by one place
+//! A selection of blocks moved by one place, or deleted whole
 //! (`features/ambre-spec-prose-block-moves.md section 3`).
 
 use ambre_core::index::Pos;
@@ -8,7 +8,7 @@ use super::ProseState;
 use super::lists::parent_of;
 use super::outcome::{ProseOutcome, tree_id};
 use crate::logic::document;
-use crate::message::{BlockId, BlockType, DocChar, MoveStep};
+use crate::message::{BlockId, BlockInit, BlockType, DocChar, MoveStep};
 
 /// The blocks that move together, and the ones on each side of them.
 struct Moved {
@@ -57,6 +57,35 @@ impl ProseState {
             Ok(()) => self.commit_with(Vec::new()),
             Err(e) => Self::err_write(e),
         }
+    }
+}
+
+impl ProseState {
+    /// Delete the blocks a selection touches, each with the blocks under it,
+    /// in one commit (`PROSE-198`). A document left with no block takes an
+    /// empty paragraph, so the caret always has a place.
+    pub(super) fn delete_blocks(
+        &mut self,
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    ) -> ProseOutcome {
+        let tree = document::blocks(&self.doc);
+        let spans = self.block_spans(anchor, focus);
+        let (Some((first, _)), Some((last, _))) = (spans.first(), spans.last()) else {
+            return Self::err_bad_range();
+        };
+        let Some(gone) = moved_blocks(&tree, tree_id(*first), tree_id(*last)) else {
+            return ProseOutcome::nothing();
+        };
+        for id in &gone.blocks {
+            if let Err(e) = document::hide_block(&self.doc, &tree, id) {
+                return Self::err_write(e);
+            }
+        }
+        if document::roots(&tree).is_empty() {
+            return self.insert_block(None, None, &BlockInit::Paragraph, None);
+        }
+        self.commit_with(Vec::new())
     }
 }
 

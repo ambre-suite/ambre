@@ -35,6 +35,8 @@ mod features;
 mod find;
 /// The number pattern a user types, tried before it is written.
 mod number_pattern;
+/// The marks a number pattern is typed and read with.
+mod pattern_marks;
 
 /// The charts and the pictures over the cells.
 mod floating;
@@ -47,18 +49,19 @@ pub use ambre_bus::app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use calendar::{DateParts, DayOfMonth, Month, Year};
 pub use clipboard::{ClipboardCell, ClipboardPayload};
 pub use command::{
-    CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession, Formulas,
-    FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize, MergeLines, NameEntry, NamePlace,
-    PageMargins, PageOrientation, PageSetup, PageSetupPatch, PaperSize, PdfExport, PrintFit,
-    PrintRange, ProtectionEntry, ProtectionHold, ProtectionTerms, ProtectionWrite, SelectionKind,
-    SheetName, SheetNameKey, SheetNameRefusal, SheetProtections, SizeRefusal, TitleRow,
-    TrameCommand, TrameExport, TrameImport, TrameInterop, WorkbookImport, inserted_lines,
+    CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession, Filled,
+    Formulas, FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize, MergeLines, NameEntry,
+    NamePlace, PageMargins, PageOrientation, PageSetup, PageSetupPatch, PaperSize, PdfExport,
+    PrintFit, PrintRange, ProtectionEntry, ProtectionHold, ProtectionTerms, ProtectionWrite,
+    Selected, SelectionKind, SheetName, SheetNameKey, SheetNameRefusal, SheetProtections,
+    SizeRefusal, TitleRow, TrameCommand, TrameExport, TrameImport, TrameInterop, WorkbookImport,
+    inserted_lines,
 };
 pub use comments::{CellReply, CellThread, ReplyId, ReplyOwner};
 pub use event::{
-    CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, LineLayout,
-    LineMoves, LineNow, LineRun, ListArrow, Merge, NumericStats, Overwide, RowFilter, SheetTab,
-    SheetVisibility, SpanNow, TabStrip, Told, TrameConstruct, TrameEvent, TrameRefusal,
+    CellBar, CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView,
+    LineLayout, LineMoves, LineNow, LineRun, ListArrow, Merge, NumericStats, Overwide, RowFilter,
+    SheetTab, SheetVisibility, SpanNow, TabStrip, Told, TrameConstruct, TrameEvent, TrameRefusal,
     TrameReport, kept_cell,
 };
 pub use features::{
@@ -69,6 +72,7 @@ pub use features::{
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use number_pattern::{PatternRefusal, PatternShown, PatternTry};
+pub use pattern_marks::PatternMarks;
 
 pub use floating::{
     ChartHeads, ChartSource, ChartView, CornerTie, FLOATING_SIDES, FigureStyles, FloatingBody,

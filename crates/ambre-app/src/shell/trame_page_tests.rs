@@ -58,6 +58,13 @@ pub(super) struct Page {
     pub(super) sent: Vec<TrameCommand>,
     /// What the page asked of the relay, in order. Nothing answers.
     pub(super) asked: Vec<ambre_bus::RestCommand>,
+    /// How many commands left the page for another reader than the document
+    /// or the relay.
+    pub(super) others: usize,
+    /// How many commands asked the document to change and changed nothing.
+    pub(super) idle: usize,
+    /// What the last frame drew on the canvas.
+    drawn: String,
     pub(super) trame: ambre_trame::ui::TrameSignals,
     /// The state of the dialog of the members.
     pub(super) people: RwSignal<crate::people_form_state::State>,
@@ -175,6 +182,9 @@ impl Page {
             _listeners: listeners,
             sent: Vec::new(),
             asked: Vec::new(),
+            others: 0,
+            idle: 0,
+            drawn: String::new(),
             trame,
             people: shell.people(),
         };
@@ -228,9 +238,19 @@ impl Page {
                 &mut self.cache,
                 &ambre_canvas::FrameStats::default(),
             );
+            // The caret of an open cell blinks with the clock.
+            self.drawn = if view.is_editing() {
+                String::from("a cell under edit")
+            } else {
+                format!("{:?}", surface.ops())
+            };
         }
         self.host.borrow_mut().publish_copy();
         self.outbox.flush();
+        // The relay raises the notice of a reader who writes (`CHROME-700`).
+        if self.outbox.take_read_only_attempt() {
+            self.others += 1;
+        }
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
             let command = match command {
@@ -239,14 +259,19 @@ impl Page {
                     self.asked.push(cmd);
                     continue;
                 }
-                _ => continue,
+                _ => {
+                    self.others += 1;
+                    continue;
+                }
             };
             let Ok(command) = Embed::<TrameCommand>::project(command) else {
                 panic!("a command of a sheet");
             };
             took = true;
             self.sent.push(command.clone());
+            let writes = command.is_mutating();
             let outcome = self.state.handle_command(command);
+            self.idle += usize::from(writes && outcome.update.is_none());
             self.answer(outcome.display);
         }
         took
@@ -502,18 +527,13 @@ impl Page {
     pub(super) fn writes(&mut self) -> Vec<TrameCommand> {
         std::mem::take(&mut self.sent)
             .into_iter()
-            .filter(|c| {
-                !matches!(
-                    c,
-                    TrameCommand::ScrollViewport { .. }
-                        | TrameCommand::SetActiveCell { .. }
-                        | TrameCommand::RequestSelectionStats
-                        | TrameCommand::RequestDataRules { .. }
-                        | TrameCommand::RequestCellList
-                        | TrameCommand::TryPattern { .. }
-                )
-            })
+            .filter(|command| !follows(command))
             .collect()
+    }
+
+    /// What the canvas shows, as the last frame drew it.
+    pub(super) fn drawn(&self) -> &str {
+        &self.drawn
     }
 
     /// Closes the open dialog of the page, and lets its close be heard.
@@ -533,6 +553,20 @@ impl Page {
     pub(super) fn range(&self) -> String {
         self.trame.formula_ref.get_untracked()
     }
+}
+
+/// Whether `command` is one the view sends to draw the page or to follow the
+/// selection, and no user asked for.
+pub(super) fn follows(command: &TrameCommand) -> bool {
+    matches!(
+        command,
+        TrameCommand::ScrollViewport { .. }
+            | TrameCommand::SetActiveCell { .. }
+            | TrameCommand::RequestSelectionStats
+            | TrameCommand::RequestDataRules { .. }
+            | TrameCommand::RequestCellList
+            | TrameCommand::TryPattern { .. }
+    )
 }
 
 /// The middle of the cell at `row` and `col` on the canvas.

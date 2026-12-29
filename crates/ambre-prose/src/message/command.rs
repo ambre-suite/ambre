@@ -18,7 +18,7 @@ use super::table::{CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBord
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, MoveStep, ParagraphKind};
 use super::typeset::Typeset;
-use super::{CodeLang, HeadingLevel, MarkKey};
+use super::{CodeLang, HeadingLevel, HeldMarks, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
@@ -47,6 +47,14 @@ pub enum ProseCommand {
         block_id: BlockId,
         pos: Pos<DocChar>,
         text: String,
+    },
+    /// The same run, written with the marks pressed at the caret, as one step
+    /// of the history (`PROSE-FEAT-522`).
+    InsertHeld {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+        text: String,
+        held: HeldMarks,
     },
     /// A range inside one block.
     DeleteText {
@@ -358,11 +366,10 @@ pub enum ProseCommand {
     /// Recount the four text counts. The view sends it once a run of changes
     /// has stopped (`PROSE-FEAT-124`); it writes nothing.
     CountWords,
-    /// Count the words and the characters of the selected text, once the
-    /// selection rests (`PROSE-FEAT-516`). It writes nothing.
+    /// Count the words and the characters of the selection, once it rests
+    /// (`PROSE-FEAT-516`). It writes nothing.
     CountSelection {
-        anchor: (BlockId, Pos<DocChar>),
-        focus: (BlockId, Pos<DocChar>),
+        selection: super::CountedSelection,
     },
 
     // -- Format bar (`features/ambre-spec-prose-toolbar.md`) --
@@ -403,6 +410,8 @@ pub enum ProseCommand {
         text: String,
         html: Option<String>,
         payload: Option<ambre_core::Payload<ambre_core::ClipboardBytes>>,
+        /// The marks pressed at the caret, which plain text takes.
+        held: HeldMarks,
     },
     /// Apply one presence mark over a whole selection, or remove it. Every
     /// block the selection covers changes in one commit, so one undo takes
@@ -506,6 +515,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         edit: crate::message::DropCapEdit,
     },
+    /// Write the letters a selection covers in another case, in one commit
+    /// (`PROSE-FEAT-527`). With no selection, the word around the caret.
+    SetSelectionCase {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        step: crate::message::CaseStep,
+    },
     /// Make every block a selection covers a body paragraph, a heading, a
     /// quote or a list item, in one commit (`PROSE-UI-189`).
     SetSelectionKind {
@@ -558,6 +574,12 @@ pub enum ProseCommand {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
         step: MoveStep,
+    },
+    /// Delete every block a selection touches, with the blocks under it, in
+    /// one commit (`PROSE-198`).
+    DeleteBlocks {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
     },
     /// Set the body font or the heading font of the document,
     /// `meta/defaults` (`PROSE-UI-261`, `PROSE-UI-266`).

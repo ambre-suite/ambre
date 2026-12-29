@@ -24,6 +24,8 @@ pub mod chart_range_form_state;
 pub mod chart_sections;
 /// The command registry: one description per affordance, and the context menus.
 pub mod commands;
+/// The form state of the correction of a reply.
+pub mod comment_edit_form_state;
 /// What the comments section of the context panel shows and asks.
 pub mod comments;
 /// The form state of the conditional formats of the context panel.
@@ -36,6 +38,8 @@ pub mod data_tools;
 pub mod filter_form_state;
 /// The charts and the pictures over the cells, as the view holds them.
 pub mod floating;
+/// The references of the formula being edited, and their colours.
+pub mod formula_refs;
 /// The grid state of the UI thread: selection, scroll and viewport cache.
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.
@@ -66,6 +70,8 @@ pub mod validation_form_state;
 pub mod view;
 /// The form state of the filter views of the context panel.
 pub mod view_form_state;
+/// Why a command cannot run on the selection as it stands.
+pub mod why_off;
 
 pub use grid::TrameUiState;
 #[cfg(target_arch = "wasm32")]

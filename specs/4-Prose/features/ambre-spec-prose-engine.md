@@ -344,6 +344,8 @@ pub enum ProseCommand {
 
     // -- Text editing (`features/ambre-spec-prose-text-editing.md`) --
     InsertText    { block_id: BlockId, pos: Pos<DocChar>, text: String },
+    /// The same run, with the marks pressed at the caret (`PROSE-FEAT-522`).
+    InsertHeld    { block_id: BlockId, pos: Pos<DocChar>, text: String, held: HeldMarks },
     DeleteText    { block_id: BlockId, range: Span<DocChar> },
     /// One arbitrary, possibly cross-block, selection deleted in one command. The endpoints
     /// arrive in either order and the dispatcher normalizes them; it is also the single join
@@ -424,8 +426,8 @@ pub enum ProseCommand {
     // -- Word count (`features/ambre-spec-prose-word-count.md`) --
     /// The view sends it once a run of changes stops; it writes nothing.
     CountWords,
-    /// The view sends it once a selected text rests; it writes nothing (`PROSE-FEAT-516`).
-    CountSelection { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
+    /// The view sends it once a selection rests; it writes nothing (`PROSE-FEAT-516`).
+    CountSelection { selection: CountedSelection },
 
     // -- Styles (`features/ambre-spec-prose-style-management.md`) --
     /// `ListStyles`, which the view sends with nothing in focus and which writes nothing
@@ -605,8 +607,7 @@ pub enum ProseEvent {
     TocUpdated         { block_id: BlockId, toc: TableOfContents },
     WordCountUpdated   { count: WordCount },
     /// The answer to `CountSelection`, with the selection it was asked for (`PROSE-FEAT-517`).
-    SelectionCounted   { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>),
-                         count: SelectionCount },
+    SelectionCounted   { selection: CountedSelection, count: SelectionCount },
     FindResults        { reveal: FindReveal, matches: Vec<FindMatch>,
                          current: Option<Pos<Match>> },
     FindUpdated        { current: Option<Pos<Match>> },
@@ -906,7 +907,7 @@ must swallow the event. The Prose view is an arm of the frame host's application
 | the clipboard payload | hands it to the host, which writes the system clipboard (`features/ambre-spec-prose-clipboard.md`) (`PROSE-UI-041`) |
 | the table of contents | refreshes the generated block and the outline (`features/ambre-spec-prose-table-of-contents.md`) (`PROSE-FEAT-447`) |
 | the word count | feeds the shared status-bar slot (`features/ambre-spec-prose-word-count.md`) (`PROSE-FEAT-040`) |
-| the find results, the find cursor | sets the highlight set and reveals the current match (`features/ambre-spec-prose-find-replace.md`) |
+| the find results, the find cursor | sets the highlight set and reveals the current match (`features/ambre-spec-prose-find-replace.md`) (`PROSE-UI-593`, `PROSE-FEAT-448`) |
 | the spelling errors | stores them per block and underlines them (`features/ambre-spec-prose-spell-check.md`) (`PROSE-UI-247`) |
 | the masked cell | surfaces a non-blocking hint (`features/ambre-spec-prose-tables.md`) (`PROSE-FEAT-048`) |
 | an import report, an export payload, either progress | surfaces the count and drives the download (`features/ambre-spec-prose-import-export.md`) (`PROSE-IO-004`, `PROSE-IO-020`) |

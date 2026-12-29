@@ -111,7 +111,7 @@ impl ProseUiState {
             return ToolbarState {
                 anchor: None,
                 values,
-                active,
+                active: self.shown_active(active),
                 held: crate::ui::panel::TextSelected::Empty,
                 picture: self.selected_picture(),
                 contents: self.contents_focus(),
@@ -131,7 +131,7 @@ impl ProseUiState {
         ToolbarState {
             anchor,
             values: self.panel_of(active.as_ref()),
-            active,
+            active: self.shown_active(active),
             held: crate::ui::panel::TextSelected::Held,
             picture: self.selected_picture(),
             contents: None,
@@ -224,7 +224,7 @@ impl ProseUiState {
     }
 
     /// The spot of a caret with no selection.
-    fn caret_spot(&self) -> Option<Spot> {
+    pub(super) fn caret_spot(&self) -> Option<Spot> {
         if self.selection().is_some() {
             return None;
         }
@@ -236,6 +236,16 @@ impl ProseUiState {
     #[must_use]
     pub fn panel_values(&self) -> Option<crate::message::SelectionValues> {
         self.toolbar().values
+    }
+
+    /// The marks the buttons show: those read, with those held over them
+    /// (`PROSE-FEAT-522`).
+    fn shown_active(&self, read: Option<ActiveMarks>) -> Option<ActiveMarks> {
+        let held = self.held_marks();
+        if held.is_empty() {
+            return read;
+        }
+        Some(held.over(read.unwrap_or_default()))
     }
 
     fn panel_of(&self, active: Option<&ActiveMarks>) -> Option<crate::message::SelectionValues> {
@@ -299,7 +309,7 @@ impl ProseUiState {
             // sits in, as the slash menu's item does (`CHROME-254`).
             // A header, a footer and a note hold none (`PROSE-UI-610`).
             let block = self.cursor.as_ref()?.block_id;
-            return (!self.is_band(block)).then(|| item.resolve(block));
+            return item.resolve(block).filter(|_| !self.is_band(block));
         }
         if let Some(align) = crate::ui::commands::paragraph_align(id) {
             // The selected picture takes the alignment, and the paragraph of
@@ -329,6 +339,14 @@ impl ProseUiState {
         }
         if id == crate::ui::commands::DROP_CAP {
             return self.drop_cap_toggle();
+        }
+        if let Some(step) = crate::ui::commands::case_step(id) {
+            let (anchor, focus) = self.selection_or_caret()?;
+            return Some(ProseCommand::SetSelectionCase {
+                anchor,
+                focus,
+                step,
+            });
         }
         let (anchor, focus) = self.selection()?;
         if id == crate::ui::commands::CLEAR_FORMATTING {
@@ -575,11 +593,16 @@ impl ProseUiState {
                 anchor,
                 focus,
             })),
-            TextValue::ClearSource(property) => {
+            TextValue::TabStop(edit) => Some(ProseCommand::SetTabStop {
+                block_id: focus.0,
+                from: edit.from,
+                to: edit.to,
+            }),
+            TextValue::ClearSource(properties) => {
                 Some(ProseCommand::Style(StyleCommand::ClearSourceProperty {
                     anchor,
                     focus,
-                    property,
+                    properties,
                 }))
             }
             TextValue::CharacterStyle(style) => {

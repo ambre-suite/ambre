@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
@@ -316,11 +316,33 @@ impl Page {
 
     /// Runs the command whose palette row reads `label`: the palette chord, the
     /// label typed into the query, then the row clicked.
+    ///
+    /// A row that is off answers a press with its reason alone (`CHROME-728`).
+    /// The view behind the palette is held (`CANVAS-058`), so an answer that
+    /// lands after it opened shows at the next opening. The palette is then
+    /// closed and opened again until the row is on.
     pub async fn command(&self, label: &str) {
-        self.palette_row(label).await;
-        self.browser
-            .script(&format!("{}.click();", palette_row_js(label)), json!([]))
-            .await;
+        let row = palette_row_js(label);
+        let deadline = Instant::now() + STEP;
+        loop {
+            self.palette_row(label).await;
+            let press = format!(
+                "const r = {row}; \
+                 if (!r || r.getAttribute('aria-disabled') === 'true') return false; \
+                 r.click(); return true;"
+            );
+            if self.browser.script(&press, json!([])).await == Value::Bool(true) {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the row {label:?} stays off");
+            self.browser
+                .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
+                    { "type": "keyDown", "value": "\u{E00C}" },
+                    { "type": "keyUp", "value": "\u{E00C}" },
+                ]}]))
+                .await;
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
     }
 
     /// Runs the export row `label`, whose ellipsis asks the options of the

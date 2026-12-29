@@ -7,12 +7,18 @@
 //! width of a column. Main links the serde code of this form alone
 //! (`2-Trame/features/ambre-spec-trame-import-export.md section 3`).
 
+/// The chart of a file as one block of cells, and back.
+#[cfg(feature = "codec")]
+mod block;
+/// A chart as the book holds it.
+mod chart;
 /// The map between the book and the workbook.
 #[cfg(feature = "codec")]
 mod map;
 /// The book and its sheets, cells and styles.
 mod model;
 
+pub use chart::{BlockEnd, BookChart, BookSeries, ChartBlock, SeriesAlong};
 #[cfg(feature = "codec")]
 pub use map::{book_of, workbook_of};
 pub use model::{

@@ -40,7 +40,7 @@ impl TrameState {
             // A formula Trame cannot run shows its Excel text, without the
             // marker it is stored behind (`TRAME-IO-011`).
             // A plain text shows past its quote prefix (`TRAME-IO-110`).
-            return match s.strip_prefix(super::xlsx::VERBATIM_MARKER) {
+            return match s.strip_prefix(super::xlsx_cells::VERBATIM_MARKER) {
                 Some(excel) => excel.to_owned(),
                 None => crate::message::literal_of(&s).to_owned(),
             };
@@ -352,6 +352,7 @@ impl TrameState {
     /// ops may have added rows/columns the cache does not yet know about.
     pub(super) fn rebuild_index(&mut self) {
         self.index = self.axes().index();
+        self.engine.moved();
         self.note_index_read(&self.index);
     }
 

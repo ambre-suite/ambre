@@ -90,6 +90,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         sheet_setup,
         formula_text,
         formula_action,
+        live_edit,
         tofu_prompt,
         tofu_confirm,
         opened_file,
@@ -343,6 +344,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             if ctx_menu.with(Option::is_none) && prose_signals.menu.with_untracked(Option::is_some)
             {
                 prose_signals.menu.set(None);
+                prose_signals
+                    .menu_kind
+                    .set(ambre_prose::chrome::MenuKind::Page);
             }
         });
     }
@@ -598,9 +602,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
         toile_chrome::live_title(id, live_start_toile)
             .or_else(|| selection_ref.with(|now| now.counted_title(id)))
     });
+    let access = commands.access;
     let ctx_entries = Memo::new(move |_| {
         if boot_is_toile {
-            toile_chrome::context_entries_for(&toile_ctx_scope.get())
+            toile_chrome::context_entries_for(&toile_ctx_scope.get(), access.writing())
         } else if boot_is_prose {
             ambre_prose::chrome::page_entries(prose_signals)
         } else if boot_is_murmure {
@@ -688,6 +693,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // (`features/ambre-spec-prose-formatting-marks.md section 3`).
         super::super::prose_status::bind_marks(
             prose_signals.formatting_marks,
+            account_settings,
+            to_logic.clone(),
+        );
+        super::super::prose_status::bind_signs(
+            prose_signals.last_signs,
             account_settings,
             to_logic.clone(),
         );
@@ -798,7 +808,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // panel does (`CHROME-359`). Murmure lays out no panel, and its menu no
     // head.
     let ctx_title = (!boot_is_murmure).then_some(panel_content.title);
-    let ctx_count = (!boot_is_murmure).then_some(panel_content.subtitle);
+    let ctx_count = (!boot_is_murmure).then_some(match boot_is_prose {
+        true => ambre_prose::chrome::menu_count(prose_signals, panel_content.subtitle),
+        false => panel_content.subtitle,
+    });
 
     // Whether the header of a phone offers an undo and a redo: what the Logic
     // thread holds for the document of the page (`UNDO-006`).
@@ -996,6 +1009,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         content=formula_text
                         on_action=Callback::new(move |action| formula_action.set(Some(action)))
                         locale=trame_locale
+                        live=live_edit
                     />
                     // The bar of the view this reader has open, under the
                     // formula bar and over the grid (`trame-shared-filter`).
@@ -1299,11 +1313,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
             <ambre_prose::chrome::ProseCodeNames signals=prose_signals />
             <WriterOnly>
+                <ambre_prose::chrome::ProseBlockHandle signals=prose_signals />
                 <ambre_prose::chrome::ProseCodeList signals=prose_signals />
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseRefPicker signals=prose_signals />
+                <ambre_prose::chrome::ProseSignPicker signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
                 <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />

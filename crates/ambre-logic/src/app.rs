@@ -38,6 +38,27 @@ pub enum AppCommand {
     Prose(ProseCommand),
 }
 
+impl AppCommand {
+    /// Whether this command writes nothing and yet sets where a later edit
+    /// lands. That is the sheet, the cell, the open filter view, or the lines
+    /// on screen. One given before the session identity is given again among
+    /// the held edits (`AUTHOR-054`).
+    pub(crate) fn places_edits(&self) -> bool {
+        matches!(
+            self,
+            Self::Trame(
+                TrameCommand::ActivateSheet { .. }
+                    | TrameCommand::SetActiveCell { .. }
+                    | TrameCommand::EndCellEdit { .. }
+                    | TrameCommand::Shows { .. }
+                    | TrameCommand::ActivateFilterView { .. }
+                    | TrameCommand::OpenTemporaryView { .. }
+                    | TrameCommand::LeaveFilterView { .. }
+            )
+        )
+    }
+}
+
 impl Mutation for AppCommand {
     fn is_mutating(&self) -> bool {
         match self {

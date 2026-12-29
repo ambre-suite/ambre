@@ -121,12 +121,11 @@ impl Ink {
             Self::Series(tint) => tint.color(inks),
             Self::Over(tint) => {
                 let [r, g, b, _] = tint.color(inks).to_rgba8().to_u8_array();
-                // The weight of each channel in the light a reader sees.
-                let light = 0.299 * f32::from(r) + 0.587 * f32::from(g) + 0.114 * f32::from(b);
-                if light > 140.0 {
-                    Color::BLACK
-                } else {
+                let under = Rgb::from_bits(u32::from_be_bytes([0, r, g, b]));
+                if under.initials_ink() == Rgb::WHITE {
                     Color::WHITE
+                } else {
+                    Color::BLACK
                 }
             }
         }

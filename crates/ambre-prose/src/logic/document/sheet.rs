@@ -20,7 +20,7 @@ use super::style::{BuiltInStyle, StoredMarkValues, read_paragraph_fields};
 use super::values::{read_i64, read_string};
 use crate::logic::Roots;
 use crate::message::mark::MarkRoot;
-use crate::message::{MarkKey, ParagraphStyle, StyleId};
+use crate::message::{MarkKey, ParagraphStyle, SourceProperty, StyleId};
 use ambre_core::Opaque;
 use ambre_core::crdt::CrdtName as _;
 use loro::{LoroDoc, LoroMap, LoroValue};
@@ -595,12 +595,10 @@ pub(crate) fn write_named_style(
 pub(crate) enum EntryWrite<'a> {
     /// The paragraph fields the value sets, and no other.
     Paragraph(&'a ParagraphStyle),
-    /// One paragraph field, taken away.
-    ResetParagraph(crate::message::ParagraphField),
     /// One character default, in its canonical spelling.
     Mark(&'a MarkKey, &'a Opaque<StoredMarkValues>),
-    /// One character default, taken away.
-    ResetMark(&'a MarkKey),
+    /// These paragraph fields and character defaults, taken away.
+    Reset(&'a [SourceProperty]),
     Name(&'a Opaque<StyleNames>),
     Parent(&'a StyleId),
     Next(Option<&'a StyleId>),
@@ -661,25 +659,14 @@ pub(crate) fn write_entry(
         EntryWrite::Paragraph(style) => {
             write_paragraph_style(&Fields::<NodeKey>::new(entry.map().clone()), style)?;
         }
-        EntryWrite::ResetParagraph(field) => {
-            delete_key(
-                &Fields::<NodeKey>::new(entry.map().clone()),
-                field_key(field),
-            )?;
-        }
         EntryWrite::Mark(key, value) => {
             entry
                 .ensure_mergeable_map(StyleKey::Run)?
                 .insert(key.as_str(), value.as_str())?;
         }
-        EntryWrite::ResetMark(key) => {
-            if let Some(run) = entry
-                .get(StyleKey::Run)
-                .and_then(|value| value.into_container().ok())
-                .and_then(|container| container.into_map().ok())
-                && run.get(key.as_str()).is_some()
-            {
-                run.delete(key.as_str())?;
+        EntryWrite::Reset(properties) => {
+            for property in properties {
+                reset_property(&entry, property)?;
             }
         }
         EntryWrite::Name(name) => entry.insert(StyleKey::Name, name.as_str())?,
@@ -692,6 +679,27 @@ pub(crate) fn write_entry(
         EntryWrite::Restored => delete_key(&entry, StyleKey::Gone)?,
     }
     Ok(())
+}
+
+/// Take one property off the entry of a style (`PROSE-STYLE-052`).
+fn reset_property(entry: &Fields<StyleKey>, property: &SourceProperty) -> Result<(), WriteError> {
+    match property {
+        SourceProperty::Paragraph(field) => {
+            let node = Fields::<NodeKey>::new(entry.map().clone());
+            delete_key(&node, field_key(*field))
+        }
+        SourceProperty::Mark(key) => {
+            let run = entry
+                .get(StyleKey::Run)
+                .and_then(|value| value.into_container().ok())
+                .and_then(|container| container.into_map().ok())
+                .filter(|run| run.get(key.as_str()).is_some());
+            if let Some(run) = run {
+                run.delete(key.as_str())?;
+            }
+            Ok(())
+        }
+    }
 }
 
 /// Remove the entry `id` of `styles`, as a take-back of the import that

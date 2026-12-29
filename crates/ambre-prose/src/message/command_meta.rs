@@ -33,6 +33,12 @@ impl fmt::Debug for ProseCommand {
                 pos,
                 text,
             } => texts!("InsertText", block_id, pos; text),
+            Self::InsertHeld {
+                block_id,
+                pos,
+                text,
+                held,
+            } => texts!("InsertHeld", block_id, pos; text, held),
             Self::DeleteText { block_id, range } => fields!("DeleteText", block_id, range),
             Self::Typeset(typeset) => typeset.fmt(f),
             Self::Find(command) => command.fmt(f),
@@ -181,7 +187,7 @@ impl fmt::Debug for ProseCommand {
             Self::ShowBlock { block_id } => fields!("ShowBlock", block_id),
             Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
-            Self::CountSelection { anchor, focus } => fields!("CountSelection", anchor, focus),
+            Self::CountSelection { selection } => fields!("CountSelection", selection),
             Self::ReadBlockKind { block_id } => fields!("ReadBlockKind", block_id),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyPicture(ticket, block) => f
@@ -200,6 +206,7 @@ impl fmt::Debug for ProseCommand {
                 text,
                 html,
                 payload,
+                held,
             } => f
                 .debug_struct("Paste")
                 .field("at", at)
@@ -207,6 +214,7 @@ impl fmt::Debug for ProseCommand {
                 .field("text", &ambre_core::RedactedChars::of(text))
                 .field("html", &html.as_deref().map(ambre_core::RedactedChars::of))
                 .field("payload", payload)
+                .field("held", held)
                 .finish(),
             Self::FormatSelection {
                 anchor,
@@ -250,6 +258,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 edit,
             } => fields!("SetSelectionDropCap", anchor, focus, edit),
+            Self::SetSelectionCase {
+                anchor,
+                focus,
+                step,
+            } => fields!("SetSelectionCase", anchor, focus, step),
             Self::SetSelectionKind {
                 anchor,
                 focus,
@@ -286,6 +299,7 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 step,
             } => fields!("MoveSelection", anchor, focus, step),
+            Self::DeleteBlocks { anchor, focus } => fields!("DeleteBlocks", anchor, focus),
             Self::SetDefaultFont { font } => fields!("SetDefaultFont", font),
             Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::InsertFootnote {
@@ -357,6 +371,7 @@ impl ambre_bus::Mutation for ProseCommand {
             Self::Sync { .. }
             | Self::ReadBlockKind { .. }
             | Self::InsertText { .. }
+            | Self::InsertHeld { .. }
             | Self::DeleteText { .. }
             | Self::Typeset(_)
             | Self::DeleteRange { .. }
@@ -424,6 +439,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::MarkSelection { .. }
             | Self::SetSelectionParagraph { .. }
             | Self::SetSelectionDropCap { .. }
+            | Self::SetSelectionCase { .. }
             | Self::SetSelectionKind { .. }
             | Self::ToggleSelectionHeading { .. }
             | Self::SetSelectionList { .. }
@@ -431,6 +447,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::CopyFormat { .. }
             | Self::IndentSelection { .. }
             | Self::MoveSelection { .. }
+            | Self::DeleteBlocks { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
             | Self::InsertFootnote { .. }
@@ -528,7 +545,7 @@ impl ProseCommand {
     pub fn name(&self) -> StaticKey<CommandNames> {
         StaticKey::new(match self {
             Self::Sync { .. } => "catching up",
-            Self::InsertText { .. } | Self::Typeset(_) => "typing",
+            Self::InsertText { .. } | Self::InsertHeld { .. } | Self::Typeset(_) => "typing",
             Self::CopyRange { .. } | Self::CopyPicture(..) => "copying",
             Self::Paste { .. } => return Self::PASTE_NAME,
             Self::DeleteText { .. } => "deleting text",
@@ -599,6 +616,7 @@ impl ProseCommand {
             Self::MarkSelection { .. } => "formatting the selection",
             Self::SetSelectionParagraph { .. } => "setting the paragraph",
             Self::SetSelectionDropCap { .. } => "setting the drop cap",
+            Self::SetSelectionCase { .. } => "changing the case",
             Self::SetSelectionKind { .. } | Self::ToggleSelectionHeading { .. } => {
                 "setting the paragraph style"
             }
@@ -607,6 +625,7 @@ impl ProseCommand {
             Self::CopyFormat { .. } => "copying the formatting",
             Self::IndentSelection { .. } => "indenting the paragraphs",
             Self::MoveSelection { .. } => "moving the paragraphs",
+            Self::DeleteBlocks { .. } => "deleting the blocks",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",
             Self::InsertFootnote { .. } => "inserting a footnote",

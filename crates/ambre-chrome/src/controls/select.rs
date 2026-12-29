@@ -4,14 +4,17 @@
 use ambre_commands::{Key, Reach};
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
-use ambre_core::{Css, Point, Px};
+use ambre_core::{Css, Px};
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 use leptos_icons::Icon;
 
-use super::place::below;
+use super::place::{Stretch, fixed_origin, hang, seen};
 use crate::menu::{MenuKey, MenuRow, Openness, Selected, initial, menu_key};
 use crate::{ChoiceRow, ChoiceView, ControlSize};
+
+/// The space between a button and its open list.
+const GAP: Px<Css> = Px::<Css>::new(4.0);
 
 /// The place of the choice an open list moves to on `ev`, from `at`, or what
 /// else the key does. Tab leaves a list, as a native select lets it.
@@ -33,6 +36,30 @@ fn options(list: &web_sys::Element) -> Vec<web_sys::HtmlElement> {
     (0..found.length())
         .filter_map(|i| found.item(i)?.dyn_into::<web_sys::HtmlElement>().ok())
         .collect()
+}
+
+/// Hang `list`, which is shown, from `button`. A height an earlier opening set
+/// is taken off first, so the list measures its own.
+fn hang_list(button: &web_sys::Element, list: &web_sys::HtmlElement) {
+    let css = |value: f64| Px::<Css>::new(value as f32);
+    let style = list.style();
+    let _ = style.remove_property("max-height");
+    let trigger = button.get_bounding_client_rect();
+    let trigger_box = Stretch {
+        top: css(trigger.top()),
+        bottom: css(trigger.bottom()),
+    };
+    let tall = css(f64::from(list.offset_height()));
+    let place = hang(trigger_box, tall, GAP, seen());
+    let origin = fixed_origin(button);
+    let middle = css(trigger.left() + trigger.width() / 2.0);
+    for (name, value) in [
+        ("left", middle - origin.x),
+        ("top", place.top - origin.y),
+        ("max-height", place.bottom - place.top),
+    ] {
+        let _ = style.set_property(name, &format!("{}px", value.get()));
+    }
 }
 
 /// A list of choices behind a button that shows the current one. It opens
@@ -67,17 +94,13 @@ pub fn Select(
     shown_as: Option<Signal<Option<String>>>,
 ) -> impl IntoView {
     let open = RwSignal::new(Openness::Closed);
-    let at = RwSignal::new(None::<Point<Px<Css>>>);
     let root = NodeRef::<leptos::html::Span>::new();
     let trigger = NodeRef::<leptos::html::Button>::new();
     let list = NodeRef::<leptos::html::Div>::new();
     let initials: Vec<char> = choices.iter().map(|c| initial(&c.label)).collect();
     let count = choices.len();
 
-    let close = move || {
-        open.set(Openness::Closed);
-        at.set(None);
-    };
+    let close = move || open.set(Openness::Closed);
     let press = window_event_listener(leptos::ev::pointerdown, move |ev| {
         if open.get_untracked() == Openness::Closed {
             return;
@@ -96,17 +119,15 @@ pub fn Select(
     // Open under the trigger. The keyboard takes the focus to the current
     // choice; a pointer leaves it on the canvas.
     let open_list = move |focus: Openness| {
-        let Some(button) = trigger.get_untracked() else {
+        let (Some(button), Some(list)) = (trigger.get_untracked(), list.get_untracked()) else {
             return;
         };
-        at.set(Some(below(&button)));
+        // The attribute follows the signal on a later tick. An element still
+        // hidden has no height and refuses the focus, so show it now.
+        list.set_hidden(false);
+        hang_list(&button, &list);
         open.set(Openness::Open);
-        if focus == Openness::Open
-            && let Some(list) = list.get_untracked()
-        {
-            // The attribute follows the signal on a later tick; an element
-            // still hidden refuses the focus, so show it now.
-            list.set_hidden(false);
+        if focus == Openness::Open {
             let index = selected
                 .get_untracked()
                 .and_then(Pos::to_index)
@@ -247,8 +268,6 @@ pub fn Select(
                 aria-label=label
                 node_ref=list
                 hidden=move || open.get() == Openness::Closed
-                style:left=move || at.get().map(|p| format!("{}px", p.x.get()))
-                style:top=move || at.get().map(|p| format!("{}px", p.y.get()))
                 on:keydown=on_list_key
             >
                 {rows}

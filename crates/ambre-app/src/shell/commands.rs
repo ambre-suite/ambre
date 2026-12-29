@@ -178,7 +178,8 @@ pub(crate) struct CommandPath {
 pub(crate) fn spends(id: StaticKey<Commands>, event: &web_sys::KeyboardEvent) -> Consumed {
     let spent = event.repeat()
         && (ambre_prose::ui::commands::format_step(id).is_some()
-            || ambre_prose::ui::commands::heading_level(id).is_some());
+            || ambre_prose::ui::commands::heading_level(id).is_some()
+            || ambre_prose::ui::commands::case_step(id).is_some());
     if spent {
         event.prevent_default();
     }

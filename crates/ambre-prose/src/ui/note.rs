@@ -270,8 +270,9 @@ impl ProseUiState {
     /// Put the caret at `spot` and show it.
     fn jump(&mut self, spot: Spot) {
         self.set_caret(spot);
+        self.held = crate::ui::held::HeldStyle::default();
         self.last_press = None;
-        self.picture_selected = None;
+        self.object_selected = None;
         self.reveal_caret();
     }
 

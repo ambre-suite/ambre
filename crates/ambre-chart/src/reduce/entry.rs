@@ -55,7 +55,10 @@ pub fn reduce(
 
 /// The highest and the lowest value the chart reads, the first of equals.
 fn peaks(table: &ChartTable<'_>, look: &ChartLook) -> (Option<PeakAt>, Option<PeakAt>) {
-    let read = if look.kind.is_round() { 1 } else { usize::MAX };
+    let read = match look.kind {
+        ChartKind::Pie => 1,
+        _ => usize::MAX,
+    };
     let mut ends: Option<[(usize, usize, Bounded<CellFloat>); 2]> = None;
     for (of, series) in table.series.iter().enumerate().take(read) {
         let cells = series.cells.iter().take(table.places.to_usize());

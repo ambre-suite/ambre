@@ -26,6 +26,8 @@ use leptos::prelude::*;
 
 /// The board section: its grounds and its grid.
 mod board;
+/// What a lock takes from the sections.
+mod lock;
 /// The sections of the context panel and the fields of each.
 mod sections;
 /// The Slides section and the speaker notes of a frame.

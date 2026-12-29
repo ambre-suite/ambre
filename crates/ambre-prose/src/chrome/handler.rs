@@ -10,7 +10,7 @@
 // ============================================================================
 
 use crate::message::{
-    ExportFormat, ImportFormat, MarkdownFlavor, ProseCommand, ProseImport, ReviewExport, WordExport,
+    ExportFormat, ImportFormat, ProseCommand, ProseImport, ReviewExport, WordExport,
 };
 use ambre_bus::interop::InteropRequest;
 use ambre_chrome::{CommandHandler, FileAccept, FilePick, KeyRoute, ShellAction};
@@ -161,7 +161,10 @@ impl CommandHandler for ProseHandler {
             || matches!(id, CONTENTS_NUMBERS | CONTENTS_DELETE | PICTURE_DELETE)
             || crate::ui::commands::NOTE_MENU.contains(&id)
             || id == crate::ui::commands::FOOTNOTE
-            || id == crate::ui::commands::INSERT_REFERENCE
+            || matches!(
+                id,
+                crate::ui::commands::INSERT_REFERENCE | crate::ui::commands::INSERT_SIGN
+            )
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
             || matches!(id, UNDO | REDO)
         {
@@ -234,9 +237,7 @@ impl CommandHandler for ProseHandler {
         let action = match id {
             PALETTE => ShellAction::OpenPalette,
             SAVE_FILE => ShellAction::Send(export(ExportFormat::Ambre)),
-            EXPORT_MARKDOWN => {
-                ShellAction::Send(export(ExportFormat::Markdown(MarkdownFlavor::Gfm)))
-            }
+            EXPORT_MARKDOWN => ShellAction::Send(export(ExportFormat::Markdown)),
             // The bytes are converted on the client (`PROSE-IO-001`).
             IMPORT_MARKDOWN => pick(
                 ImportFormat::Markdown,
@@ -350,12 +351,13 @@ impl CommandHandler for ProseHandler {
         // reloads the page on `Ctrl+Shift+R` and opens a console on
         // `Ctrl+Shift+J`. A chrome field has no paragraph, so it aligns
         // nothing (`CHROME-455`, `CHROME-456`).
-        // The chords of the format copy, of a heading level, of a footnote
-        // and of a move take the key the same way.
+        // The chords of the format copy, a heading level, a footnote, a move
+        // and the case take the key the same way.
         if paragraph_align(id).is_some()
             || format_step(id).is_some()
             || heading_level(id).is_some()
             || crate::ui::commands::move_step(id).is_some()
+            || crate::ui::commands::case_step(id).is_some()
             || id == crate::ui::commands::FOOTNOTE
         {
             if target == ambre_chrome::KeyTarget::Canvas {

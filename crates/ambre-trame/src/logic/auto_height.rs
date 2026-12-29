@@ -300,7 +300,7 @@ impl TrameState {
                     .conditions
                     .get_or_init(|| self.cond_tests(context.rows))
                     .style_at(at, &text)
-                    .is_some_and(|c| c.bold == Weight::Bold);
+                    .is_some_and(|c| c.style.bold == Weight::Bold);
             let max_width = if wraps {
                 let width: Px<Doc> = at
                     .col

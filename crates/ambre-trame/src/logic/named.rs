@@ -189,7 +189,7 @@ impl TrameState {
             // Every definition is qualified: one that is not would read another
             // sheet for each reader, so it reads as no definition (`TRAME-062`).
             let target = FollowingRange::read(reference).reference().and_then(|ast| {
-                if matches!(ast, Expr::CellRef(_) | Expr::Range(_)) {
+                if matches!(ast, Expr::CellRef(_) | Expr::Range(_) | Expr::AxisSpan(_)) {
                     return None;
                 }
                 let placed = identity::unbind(ast, &|q| lines.of(&self.active_sheet, q));
@@ -276,7 +276,7 @@ impl TrameState {
     }
 
     /// The reference a name's definition stores, written out as its text. It is
-    /// `None` when `reference` is not a cell or range reference on a live
+    /// `None` when `reference` is not a cell, a range or whole lines on a live
     /// sheet.
     ///
     /// The qualifier is always a stable sheet id. An unqualified reference
@@ -290,7 +290,7 @@ impl TrameState {
     fn canonical_name_reference(&self, reference: &str) -> Option<StoredNameTarget> {
         let body = reference.trim().trim_start_matches('=');
         let qualified = match without_anchors(parse_formula(body).ok()?) {
-            bare @ (Expr::CellRef(_) | Expr::Range(_)) => Expr::SheetRef {
+            bare @ (Expr::CellRef(_) | Expr::Range(_) | Expr::AxisSpan(_)) => Expr::SheetRef {
                 sheet: SheetQualifier::Id(self.active_sheet.clone()),
                 inner: Box::new(bare),
             },

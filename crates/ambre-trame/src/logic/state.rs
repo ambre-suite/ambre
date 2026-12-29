@@ -8,11 +8,11 @@ use crate::DefinedName;
 use crate::logic::document::{SheetIndex, Uid};
 use crate::logic::formula::{EngineSheet, FormulaEngine, NameTarget};
 use crate::logic::hash::{HashMap, HashSet};
-use crate::message::{CellStyle, SelectionKind, SheetName, SheetNameKey};
+use crate::message::{CellStyle, Selected, SelectionKind, SheetName, SheetNameKey};
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::Validated;
 use ambre_core::id::{Id, Sheet, User};
-use ambre_core::index::Pos;
+use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Px};
 #[cfg(all(test, not(target_arch = "wasm32")))]
 use loro::UndoManager;
@@ -309,6 +309,9 @@ pub struct TrameState {
     /// ranged repaint names it, so the view knows which answers already show
     /// the change (`TRAME-284`).
     pub(super) served_version: ambre_core::Seq<ambre_bus::ViewportVersion>,
+    /// What the passes of the scales, the bars and the rankings of the sheet
+    /// on screen found (`TRAME-434`).
+    pub(super) spreads: std::cell::RefCell<cond_spread::Spreads>,
     /// The reader's own locale and convention, which the device holds and no
     /// document carries (`LOCALE-017`).
     pub(super) reader: ambre_client_core::ReaderLocale,
@@ -500,6 +503,7 @@ impl TrameState {
             undecodable: std::cell::Cell::new(false),
             entry_end: None,
             served_version: ambre_core::Seq::ZERO,
+            spreads: std::cell::RefCell::default(),
             reader: ambre_client_core::ReaderLocale::default(),
             imported,
             lines,
@@ -518,49 +522,35 @@ impl Default for TrameState {
 }
 
 impl TrameState {
-    /// The live rectangle (the active cell and the far corner), normalized.
-    /// The primary range of the tracked selection.
-    pub(super) fn live_selection_rect(&self) -> CellRect {
-        CellRect::spanning(self.active, self.selection.corner)
+    /// What the live selection takes: cells, or whole lines (`TRAME-UI-336`).
+    pub(super) fn selected(&self) -> Selected {
+        let live = CellRect::spanning(self.active, self.selection.corner);
+        Selected::new(live, self.selection.kind)
+    }
+
+    /// The cells the live selection takes, a band up to the used range.
+    pub(super) fn selected_in_use(&self) -> CellRect {
+        self.selected()
+            .within(self.index.row_len(), self.index.col_len())
+    }
+
+    /// The lines an insert beside the live selection counts (`TRAME-374`).
+    pub(super) fn lines_beside<L: SheetLine>(&self) -> Span<L> {
+        let (first, last) = L::bounds(self.selected().every_cell());
+        crate::message::inserted_lines(first.through(last), L::GRID)
     }
 
     /// Every rectangle a range intent acts on, resolved from the tracked
-    /// selection (`TRAME-UI-129`). A `Cells` selection returns the live rectangle
-    /// plus the committed disjoint ones; a `Cols`/`Rows` band expands to the
-    /// materialized used range across its axis (`TRAME-UI-033`).
+    /// selection (`TRAME-UI-129`): the committed disjoint ones, then the live
+    /// one. Whole lines reach as far as the used range (`TRAME-UI-033`).
     pub(super) fn selection_rects(&self) -> Vec<CellRect> {
-        let live = self.live_selection_rect();
-        match self.selection.kind {
-            SelectionKind::Cells => {
-                let mut rects = self.selection.extra.clone();
-                rects.push(live);
-                rects
-            }
-            SelectionKind::Cols => {
-                let row_end = self
-                    .index
-                    .row_len()
-                    .as_end()
-                    .prev()
-                    .unwrap_or(Pos::<Row>::ZERO);
-                vec![CellRect::spanning(
-                    CellPos::new(Pos::<Row>::ZERO, live.top_left.col),
-                    CellPos::new(row_end, live.bottom_right.col),
-                )]
-            }
-            SelectionKind::Rows => {
-                let col_end = self
-                    .index
-                    .col_len()
-                    .as_end()
-                    .prev()
-                    .unwrap_or(Pos::<Col>::ZERO);
-                vec![CellRect::spanning(
-                    CellPos::new(live.top_left.row, Pos::<Col>::ZERO),
-                    CellPos::new(live.bottom_right.row, col_end),
-                )]
-            }
-        }
+        let (rows, cols) = (self.index.row_len(), self.index.col_len());
+        self.selection
+            .extra
+            .iter()
+            .map(|rect| Selected::new(*rect, SelectionKind::Cells).within(rows, cols))
+            .chain(std::iter::once(self.selected_in_use()))
+            .collect()
     }
 
     /// The bounding box of [`selection_rects`](Self::selection_rects): the single
@@ -568,7 +558,7 @@ impl TrameState {
     /// used-range rectangle first.
     pub(super) fn selection_bounds(&self) -> CellRect {
         let mut rects = self.selection_rects().into_iter();
-        let first = rects.next().unwrap_or_else(|| self.live_selection_rect());
+        let first = rects.next().unwrap_or_else(|| self.selected_in_use());
         rects.fold(first, |a, b| {
             CellRect::spanning(
                 CellPos::new(

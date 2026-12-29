@@ -53,7 +53,7 @@ impl TrameState {
             .collect();
         TrameEvent::DataRules {
             sheet_id: self.active_sheet.clone(),
-            selection: self.live_selection_rect(),
+            selection: self.selected().every_cell(),
             validation,
             cond_formats,
             protections: Box::new(SheetProtections {

@@ -12,7 +12,7 @@ use crate::message::{
 };
 use crate::message::{
     BlockInit, BlockType, ConversionReport, DocChar, ExportFormat, HeadingLevel, ImportFormat,
-    InteropError, LiftedBlock, MarkdownFlavor, ProseConstruct, ProseImport, UnsupportedFeature,
+    InteropError, LiftedBlock, ProseConstruct, ProseImport, UnsupportedFeature,
 };
 use crate::ui::tests::append;
 use crate::{logic::document::comment, logic::document::suggest};
@@ -42,9 +42,9 @@ fn import(state: &mut ProseState, markdown: &str) -> ProseOutcome {
     })))
 }
 
-fn export(state: &mut ProseState, flavor: MarkdownFlavor) -> (String, ConversionReport) {
+fn export(state: &mut ProseState) -> (String, ConversionReport) {
     let outcome = state.handle_converted(ProseCommand::Interop(InteropRequest::Export(
-        ExportFormat::Markdown(flavor),
+        ExportFormat::Markdown,
     )));
     let Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, report })) =
         outcome.display.into_iter().next()
@@ -79,7 +79,7 @@ fn a_file_keeps_the_characters_on_both_sides() {
     });
     import(&mut state, text);
     assert_eq!(texts(&state), [text]);
-    let (written, _) = export(&mut state, MarkdownFlavor::CommonMark);
+    let (written, _) = export(&mut state);
     // The writer escapes the mark, which a reader of Markdown takes off.
     assert_eq!(written.trim().replace('\\', ""), text);
 }
@@ -96,8 +96,9 @@ fn a_file_in_a_new_document_takes_the_space_after_each_paragraph() {
     let roots = state.root_blocks();
     assert_eq!(texts(&state), ["Title", "One.", "Two."]);
     assert_eq!(state.paragraph_style_of(&roots[0]).space_after, None);
+    assert_eq!(state.body_space(), nine, "the text reads it off Body");
     for paragraph in &roots[1..] {
-        assert_eq!(state.paragraph_style_of(paragraph).space_after, nine);
+        assert_eq!(state.paragraph_style_of(paragraph).space_after, None);
     }
     // A document whose empty paragraph names no space lands none.
     let mut plain = document();
@@ -127,7 +128,8 @@ fn a_file_in_a_new_document_takes_no_first_line_indent_of_the_empty_paragraph() 
     for paragraph in &state.root_blocks() {
         let style = state.paragraph_style_of(paragraph);
         assert_eq!(style.indent_first, None, "the file names no indent");
-        assert_eq!(style.space_after, nine, "the space still carries");
+        assert_eq!(state.body_space(), nine, "Body gives the space");
+        assert_eq!(style.space_after, None);
     }
 }
 
@@ -160,7 +162,7 @@ fn a_markdown_file_lands_as_blocks() {
             "let x = 1;"
         ]
     );
-    let (written, _) = export(&mut state, MarkdownFlavor::Gfm);
+    let (written, _) = export(&mut state);
     assert_eq!(written, SAMPLE);
 }
 
@@ -179,7 +181,7 @@ fn a_styled_cell_is_reported_on_export() {
         crate::logic::outcome::block_id(cell),
         crate::message::CellFormat::Fill(Some(ambre_core::Rgb::from_bits(0x00ff_8800))),
     );
-    let (_, report) = export(&mut state, MarkdownFlavor::Gfm);
+    let (_, report) = export(&mut state);
     assert_eq!(
         report
             .count(
@@ -333,8 +335,8 @@ fn an_export_is_idempotent_and_writes_nothing() {
     let mut state = document();
     import(&mut state, SAMPLE);
     let before = state.doc.oplog_vv();
-    let first = export(&mut state, MarkdownFlavor::Gfm);
-    let second = export(&mut state, MarkdownFlavor::Gfm);
+    let first = export(&mut state);
+    let second = export(&mut state);
     assert_eq!(first, second);
     assert_eq!(state.doc.oplog_vv(), before);
 }
@@ -415,7 +417,7 @@ fn the_walk_keeps_a_stored_level_outside_the_range() {
 #[test]
 fn the_page_model_is_reported() {
     let mut state = document();
-    let (_, report) = export(&mut state, MarkdownFlavor::CommonMark);
+    let (_, report) = export(&mut state);
     assert!(
         !report
             .count(
@@ -1127,8 +1129,7 @@ mod word {
     fn a_word_file_in_a_new_document_keeps_its_own_spacing() {
         let mut state = signed_in();
         state.handle_command(crate::message::ProseCommand::SeedNewDocument);
-        let blank = state.root_blocks()[0];
-        assert!(state.paragraph_style_of(&blank).space_after.is_some());
+        assert!(state.body_space().is_some(), "Body gives the space first");
         let pt = ambre_core::PrintLength::<ambre_core::Pt>::new;
         // Every Word file gives its page.
         let model = WordDocument {
@@ -1156,7 +1157,8 @@ mod word {
                 .into_bytes(),
         );
         let landed = *state.root_blocks().last().expect("the paragraph lands");
-        assert_eq!(state.paragraph_style_of(&landed).space_after, None);
+        let landed = crate::logic::outcome::tree_id(landed);
+        assert_eq!(state.space_shown(&landed, &state.sheet()), None);
     }
 
     /// `PROSE-IO-165`: the footer of a Word file lands as the document's
@@ -2657,6 +2659,7 @@ mod html {
             text: String::new(),
             html: Some(PAGE.to_owned()),
             payload: None,
+            held: crate::message::HeldMarks::default(),
         });
         assert_eq!(shape(&imported), shape(&pasted));
         assert!(
@@ -2814,7 +2817,7 @@ fn a_chain_of_ten_thousand_nested_items_exports_on_a_small_stack() {
             let mut walk = state.walk_start();
             let _ = state.walk_roots(&mut walk, Count::new(u32::MAX));
             let depth = list_depth(&walk.ir.blocks);
-            let (file, _) = export(&mut state, MarkdownFlavor::Gfm);
+            let (file, _) = export(&mut state);
             (depth, file.is_empty())
         })
         .expect("a thread")

@@ -112,24 +112,28 @@ impl ProseState {
         for (block, span) in self.block_spans(anchor, focus) {
             // The paragraph's own setting, else its named style's
             // (`PROSE-164`).
-            let lone_lines = crate::logic::layout::effective::EffectiveStyle::resolve(
+            let style = crate::logic::layout::effective::EffectiveStyle::resolve(
                 &defaults,
                 &tree,
                 &tree_id(block),
                 ambre_core::Weight::Regular,
-            )
-            .lone_lines;
+            );
+            let breaks = PageBreaks {
+                lone_lines: style.lone_lines,
+                keep_together: style.keep_together,
+                keep_with_next: style.keep_with_next,
+            };
             fold.take_drop_cap(self.drop_cap_of(&block));
             fold.take_text_kind(TextKind::from_bool(
                 self.block_type_of(&block) == Some(BlockType::CodeBlock),
             ));
-            let mut paragraph = self.paragraph_style_of(&block);
+            let mut paragraph = self.shown_paragraph(&tree, &sheet, &block);
             if let Some(band) = bands.band_of(&tree_id(block)) {
                 paragraph.align = Some(band.align);
             }
             fold.take_block(
                 &paragraph,
-                lone_lines,
+                breaks,
                 self.paragraph_kind_of(&block),
                 self.style_of(&block)
                     .filter(|style| sheet.get(style).is_some()),
@@ -181,6 +185,24 @@ impl ProseState {
             marks: Box::new(marks),
         });
         outcome
+    }
+
+    /// The settings `block` draws with: its own, else those its style gives,
+    /// as the layout reads them (`PROSE-UI-737`). A list marker is its own.
+    fn shown_paragraph(
+        &self,
+        tree: &loro::LoroTree,
+        sheet: &document::sheet::StyleSheet,
+        block: &BlockId,
+    ) -> crate::message::ParagraphStyle {
+        let own = self.paragraph_style_of(block);
+        let given = document::sheet::style_of_block(tree, &tree_id(*block))
+            .map(|style| sheet.paragraph_of(&style))
+            .unwrap_or_default();
+        crate::message::ParagraphStyle {
+            list_marker: own.list_marker,
+            ..document::sheet::overlay(own, given)
+        }
     }
 
     /// The text colours and the highlights the document holds, each in the
@@ -418,15 +440,7 @@ impl ProseState {
 
 /// The seven on-or-off keys of the format bar and the context panel, in the
 /// order of [`ActiveMarks`].
-pub(super) const BAR_KEYS: [MarkRoot; 7] = [
-    MarkRoot::Bold,
-    MarkRoot::Italic,
-    MarkRoot::Underline,
-    MarkRoot::Strike,
-    MarkRoot::Code,
-    MarkRoot::Superscript,
-    MarkRoot::Subscript,
-];
+pub(super) const BAR_KEYS: [MarkRoot; 7] = crate::message::HeldMarks::ROOTS;
 
 /// What the values folded so far say of one property: none yet, one, or
 /// two that disagree.
@@ -458,6 +472,15 @@ impl<T: PartialEq> Fold<T> {
     }
 }
 
+/// What a paragraph asks of a page break, its style and the defaults resolved
+/// (`PROSE-164`).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PageBreaks {
+    pub(super) lone_lines: crate::message::LoneLines,
+    pub(super) keep_together: crate::message::KeepTogether,
+    pub(super) keep_with_next: crate::message::KeepWithNext,
+}
+
 /// The value of each property over the selected runs and blocks.
 #[derive(Default)]
 struct ValueFold {
@@ -472,6 +495,8 @@ struct ValueFold {
     space_before: Fold<PrintLength<Pt>>,
     space_after: Fold<PrintLength<Pt>>,
     lone_lines: Fold<crate::message::LoneLines>,
+    keep_together: Fold<crate::message::KeepTogether>,
+    keep_with_next: Fold<crate::message::KeepWithNext>,
     kind: Fold<Option<crate::message::ParagraphKind>>,
     text_kind: Fold<TextKind>,
     named: Fold<Option<crate::message::StyleId>>,
@@ -494,6 +519,8 @@ impl ValueFold {
             space_before: self.space_before.reading(PrintLength::<Pt>::ZERO),
             space_after: self.space_after.reading(PrintLength::<Pt>::ZERO),
             lone_lines: self.lone_lines.reading(crate::message::LoneLines::Guarded),
+            keep_together: self.keep_together.reading(Default::default()),
+            keep_with_next: self.keep_with_next.reading(Default::default()),
             kind: match self.kind {
                 Fold::Unseen => empty.kind,
                 other => other.reading(None),
@@ -567,12 +594,14 @@ impl MarkFold {
     pub(super) fn take_block(
         &mut self,
         paragraph: &crate::message::ParagraphStyle,
-        lone_lines: crate::message::LoneLines,
+        breaks: PageBreaks,
         kind: Option<crate::message::ParagraphKind>,
         named: Option<crate::message::StyleId>,
     ) {
         let v = &mut self.values;
-        v.lone_lines = std::mem::take(&mut v.lone_lines).with(lone_lines);
+        v.lone_lines = std::mem::take(&mut v.lone_lines).with(breaks.lone_lines);
+        v.keep_together = std::mem::take(&mut v.keep_together).with(breaks.keep_together);
+        v.keep_with_next = std::mem::take(&mut v.keep_with_next).with(breaks.keep_with_next);
         v.named = std::mem::take(&mut v.named).with(named);
         v.align = std::mem::take(&mut v.align)
             .with(paragraph.align.unwrap_or(crate::message::Align::Left));

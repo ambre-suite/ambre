@@ -12,6 +12,7 @@
 //! and a cross-paragraph delete are therefore one code path and one convergence
 //! case (`PROSE-039`).
 
+use crate::message::HeldMarks;
 use crate::message::{DocChar, MarkKey};
 use ambre_core::StepDirection;
 use ambre_core::index::{Len, Pos, Span};
@@ -61,12 +62,14 @@ impl ProseState {
 
     // -- the four editing commands -----------------------------------------
 
-    /// Insert one committed run of text at one position in one block.
+    /// Insert one committed run of text at one position in one block, with the
+    /// marks pressed at the caret (`PROSE-FEAT-522`).
     pub(super) fn insert_text(
         &mut self,
         id: &TreeID,
         pos: Pos<DocChar>,
         text: &str,
+        held: HeldMarks,
     ) -> ProseOutcome {
         let Some(body) = self.body_of(id) else {
             return Self::err_no_block(id);
@@ -81,13 +84,14 @@ impl ProseState {
         if let Err(e) = body.insert(pos.to_usize(), text) {
             return Self::err_write(e);
         }
+        let typed = Span::<DocChar>::from_len(pos, ambre_core::char_len(text).as_axis::<DocChar>());
         // Plain text typed inside a suggestion is no part of it
         // (`PROSE-FEAT-307`).
-        if let Err(e) = crate::logic::document::suggest::strip_inherited(
-            &body,
-            Span::<DocChar>::from_len(pos, ambre_core::char_len(text).as_axis::<DocChar>()),
-        ) {
+        if let Err(e) = crate::logic::document::suggest::strip_inherited(&body, typed) {
             return Self::err_write(e);
+        }
+        if let Err(refused) = self.write_held(id, typed, held) {
+            return refused;
         }
         self.commit_with(Vec::new())
     }
@@ -124,6 +128,8 @@ impl ProseState {
     /// Join `id` with the block that touches it on `side`, for a caret at
     /// `pos`. It is the deletion of an empty range (`PROSE-039`).
     ///
+    /// An empty paragraph beside a table is deleted alone (`PROSE-196`).
+    ///
     /// The block beside it is read here, whatever the view held. A table, a
     /// picture, a break or the edge of a cell may stand there. Nothing is
     /// written then, and the caret goes back to `pos` (`PROSE-190`).
@@ -133,6 +139,9 @@ impl ProseState {
         pos: Pos<DocChar>,
         side: StepDirection,
     ) -> ProseOutcome {
+        if self.leaves_a_table(id, side) {
+            return self.delete_block(&id);
+        }
         let Some((from, to)) = self.joined_edges(id, pos, side) else {
             return ProseOutcome {
                 display: vec![ProseEvent::CaretPlaced {
@@ -149,6 +158,32 @@ impl ProseState {
             }]),
             Err(refused) => refused,
         }
+    }
+
+    /// Whether `id` is an empty paragraph between a table on `side` and a text
+    /// on its other side. It alone goes, and a place to write stays
+    /// (`PROSE-196`).
+    fn leaves_a_table(&self, id: TreeID, side: StepDirection) -> bool {
+        let order = self.document_order();
+        let Some(at) = order.iter().position(|block| *block == id) else {
+            return false;
+        };
+        let before = at.checked_sub(1).and_then(|at| order.get(at));
+        let (Some(before), Some(after)) = (before, order.get(at + 1)) else {
+            return false;
+        };
+        let (table, text) = match side {
+            StepDirection::Forward => (after, before),
+            StepDirection::Backward => (before, after),
+        };
+        let tree = document::blocks(&self.doc);
+        let in_table = |id: &TreeID| Self::nearest(&tree, id, BlockType::Table).is_some();
+        self.body_of(&id).is_some_and(|body| body.is_empty())
+            && document::children_of(&tree, Some(id)).is_empty()
+            && !in_table(&id)
+            && in_table(table)
+            && self.body_of(text).is_some()
+            && !in_table(text)
     }
 
     /// The end of one block and the start of the next one, around the edge a
@@ -462,8 +497,12 @@ impl ProseState {
     }
 
     /// Write the body style of a new document on a new paragraph: the space
-    /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`).
+    /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`). A
+    /// document whose Body gives a space needs none on the paragraph.
     fn write_body_style(&self, target: &TreeID) -> Result<(), document::WriteError> {
+        if self.body_space().is_some() {
+            return Ok(());
+        }
         let tree = document::blocks(&self.doc);
         let Some(node) = document::node_of(&tree, target) else {
             return Err(document::WriteError::Refused(
@@ -472,7 +511,7 @@ impl ProseState {
         };
         node.insert(
             document::NodeKey::SpaceAfter,
-            f64::from(super::selection::NEW_SPACE_AFTER.get()),
+            f64::from(super::spacing::NEW_SPACE_AFTER.get()),
         )?;
         Ok(())
     }

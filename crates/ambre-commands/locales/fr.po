@@ -50,6 +50,22 @@ msgstr " votre compte utilise "
 msgid " · presenting"
 msgstr " · présente"
 
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "1 connector"
+msgstr "1 connecteur"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "A block of code cannot be a heading"
+msgstr "Un bloc de code ne peut pas être un titre"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "A cell holds no separator"
+msgstr "Une cellule ne contient pas de séparateur"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "A header and a footer stand left, centred or right"
+msgstr "Un en-tête et un pied de page se placent à gauche, au centre ou à droite"
+
 #: crates/ambre-prose/src/chrome/file_drop.rs
 msgid "A page takes PNG or JPEG pictures, and one document at a time: Word, OpenDocument, HTML or Markdown."
 msgstr "Une page accepte des images PNG ou JPEG, et un document à la fois : Word, OpenDocument, HTML ou Markdown."
@@ -70,9 +86,17 @@ msgstr "Un stockage de données"
 msgid "A4 page"
 msgstr "Page A4"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Add a tab stop"
+msgstr "Ajouter un taquet"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Adds a slide after the current one"
 msgstr "Ajoute une diapositive après celle en cours"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Alignment of the tab stop"
+msgstr "Alignement du taquet"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "An input or an output of a flow chart"
@@ -82,18 +106,148 @@ msgstr "Une entrée ou une sortie d'un organigramme"
 msgid "As the current slide"
 msgstr "Comme la diapositive en cours"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "At least"
+msgstr "Au moins"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Avoid lone lines"
+msgstr "Éviter les lignes isolées"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgctxt "tab stop"
+msgid "Centre"
+msgstr "Centré"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "Condition"
+msgstr "Condition"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "contains"
+msgstr "contient"
+
+#: crates/ambre-trame/src/chrome/formula_bar.rs
+msgid "Content of the cell"
+msgstr "Contenu de la cellule"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Copy a format first"
+msgstr "Copiez d'abord une mise en forme"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Dashes"
+msgstr "Tirets"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Decimal"
+msgstr "Décimal"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "does not contain"
+msgstr "ne contient pas"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Draw a slide of the presentation"
 msgstr "Dessiner une diapositive de la présentation"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "equals"
+msgstr "est égal à"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Exactly"
+msgstr "Exactement"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "greater or equal"
+msgstr "est supérieur ou égal à"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "greater than"
+msgstr "est supérieur à"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Height of a line"
+msgstr "Hauteur d’une ligne"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "is empty"
+msgstr "est vide"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "is not empty"
+msgstr "n'est pas vide"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Keep the lines together"
+msgstr "Garder les lignes ensemble"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Keep with the next paragraph"
+msgstr "Garder avec le paragraphe suivant"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Kept with next"
+msgstr "Gardé avec le suivant"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Leader of the tab stop"
+msgstr "Points de suite du taquet"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "less or equal"
+msgstr "est inférieur ou égal à"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "less than"
+msgstr "est inférieur à"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Lines together"
+msgstr "Lignes ensemble"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Lone lines allowed"
+msgstr "Lignes isolées permises"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Makes one note of each line"
 msgstr "Fait une note de chaque ligne"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Mixed page breaks"
+msgstr "Sauts de page mixtes"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgctxt "panel"
+msgid "More"
+msgstr "Plus"
+
 #: crates/ambre-toile/src/chrome/style/slides.rs
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "New slide"
 msgstr "Nouvelle diapositive"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "No frame contains the selection"
+msgstr "Aucun cadre ne contient la sélection"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "No row or column is frozen"
+msgstr "Aucune ligne ni colonne n'est figée"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "no selected cell is merged"
+msgstr "aucune cellule sélectionnée n'est fusionnée"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "not equals"
+msgstr "est différent de"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "nothing selected"
+msgstr "aucune sélection"
 
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "Nothing to paste: no text and no picture was found."
@@ -147,6 +301,11 @@ msgstr "Chaque élément reste où il est posé."
 msgid "Fixed"
 msgstr "Fixe"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Flat sign"
+msgstr "Bémol"
+
 #: crates/ambre-toile/src/chrome/layout.rs
 msgid "Fit"
 msgstr "Ajustée"
@@ -163,13 +322,173 @@ msgstr "Au milieu"
 msgid "At the end"
 msgstr "À la fin"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "off"
+msgstr "non"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Position of the tab stop"
+msgstr "Position du taquet"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Remove the tab stop"
+msgstr "Retirer le taquet"
+
+#: crates/ambre-trame/src/chrome/icons.rs
+msgid "Select a cell with a number first"
+msgstr "Sélectionnez d'abord une cellule qui contient un nombre"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "Select a chart first"
+msgstr "Sélectionnez d'abord un graphique"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select a frame first"
+msgstr "Sélectionnez d'abord un cadre"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select a group first"
+msgstr "Sélectionnez d'abord un groupe"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "Select a merged cell first"
+msgstr "Sélectionnez d'abord une cellule fusionnée"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select an arrow first"
+msgstr "Sélectionnez d'abord une flèche"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select an object first"
+msgstr "Sélectionnez d'abord un objet"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Select cells of two columns or more first"
+msgstr "Sélectionnez d'abord des cellules de deux colonnes ou plus"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Select cells of two rows or more first"
+msgstr "Sélectionnez d'abord des cellules de deux lignes ou plus"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select one note first"
+msgstr "Sélectionnez d'abord une seule note"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select one object first"
+msgstr "Sélectionnez d'abord un seul objet"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select one object that holds a text first"
+msgstr "Sélectionnez d'abord un seul objet qui contient un texte"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select one unlocked note of two lines or more first"
+msgstr "Sélectionnez d'abord une seule note non verrouillée d'au moins deux lignes"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select three objects or more first"
+msgstr "Sélectionnez d'abord au moins trois objets"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Select two cells or more first"
+msgstr "Sélectionnez d'abord deux cellules ou plus"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select two closed and unlocked shapes or more first"
+msgstr "Sélectionnez d'abord au moins deux formes fermées et non verrouillées"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "Select two objects or more first"
+msgstr "Sélectionnez d'abord au moins deux objets"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgid "Set here"
+msgstr "Défini ici"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgid "Set in this style"
+msgstr "Défini dans ce style"
+
+#: crates/ambre-trame/src/chrome/sort_dialog.rs
+msgid "Sort column"
+msgstr "Colonne de tri"
+
+#: crates/ambre-trame/src/chrome/sort_dialog.rs
+msgid "Sort order"
+msgstr "Ordre de tri"
+
 #: crates/ambre-toile/src/chrome/layout.rs
 msgid "Spread out"
 msgstr "Répartis"
 
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "starts with"
+msgstr "commence par"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "Tab stop"
+msgstr "Taquet de tabulation"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "Tab stops"
+msgstr "Taquets de tabulation"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The cell holds no link"
+msgstr "La cellule ne contient aucun lien"
+
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "The frame gives this element its place. Drag it to change the order."
 msgstr "Le cadre donne sa place à cet élément. Faites-le glisser pour changer l’ordre."
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The link of the cell is its text"
+msgstr "Le lien de la cellule est son texte"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The link of the cell opens no page"
+msgstr "Le lien de la cellule n'ouvre aucune page"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "The selection holds no link"
+msgstr "La sélection ne contient aucun lien"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "The selection is in no frame"
+msgstr "La sélection n'est dans aucun cadre"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "The selection is locked"
+msgstr "La sélection est verrouillée"
+
+#: crates/ambre-toile/src/ui/why_off.rs
+msgid "The selection is not locked"
+msgstr "La sélection n'est pas verrouillée"
+
+#: crates/ambre-toile/src/ui/view/driver.rs
+msgid "The shapes do not overlap"
+msgstr "Les formes ne se chevauchent pas"
+
+#: crates/ambre-trame/src/chrome/icons.rs
+msgid "The sheet has no filter"
+msgstr "La feuille n'a pas de filtre"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet holds no chart"
+msgstr "La feuille ne contient aucun graphique"
+
+#: crates/ambre-trame/src/ui/why_off.rs
+msgid "The sheet holds no other chart"
+msgstr "La feuille ne contient aucun autre graphique"
+
+#: crates/ambre-toile/src/ui/view/driver.rs
+msgid "The top shapes cover the bottom one, so nothing would be left"
+msgstr "Les formes du dessus couvrent celle du dessous : il ne resterait rien"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "there is nothing to sort: select two rows or more that hold data"
+msgstr "il n'y a rien à trier : sélectionnez au moins deux lignes qui contiennent des données"
 
 #: crates/ambre-toile/src/ui/combine.rs
 msgid "Unite"
@@ -179,9 +498,19 @@ msgstr "Réunir"
 msgid "Makes one shape of the selected shapes"
 msgstr "Fait une seule forme des formes sélectionnées"
 
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Maps to"
+msgstr "Flèche d'application"
+
 #: crates/ambre-toile/src/ui/combine.rs
 msgid "Intersect"
 msgstr "Garder l’intersection"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Intersection"
+msgstr "Intersection"
 
 #: crates/ambre-toile/src/ui/combine.rs
 msgid "Keeps the part that all the selected shapes cover"
@@ -194,6 +523,14 @@ msgstr "Soustraire les formes du dessus"
 #: crates/ambre-toile/src/ui/combine.rs
 msgid "Cuts the bottom shape by the shapes above it"
 msgstr "Découpe la forme du dessous avec les formes au-dessus"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Exclude"
+msgstr "Exclure"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Drops the parts that the selected shapes share"
+msgstr "Retire les parties que les formes sélectionnées partagent"
 
 #: crates/ambre-toile/src/ui/combine.rs
 msgid "Combine the shapes"
@@ -214,6 +551,16 @@ msgstr "Sélectionnez d’abord au moins deux formes fermées et déverrouillée
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "One note per line"
 msgstr "Une note par ligne"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "One quarter"
+msgstr "Un quart"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "One third"
+msgstr "Un tiers"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Rounded rectangle"
@@ -250,6 +597,10 @@ msgstr "Cette image est trop grande pour être collée."
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "This text is too long for one note. The limit is 20,000 characters."
 msgstr "Ce texte est trop long pour une note. La limite est de 20 000 caractères."
+
+#: crates/ambre-toile/src/chrome/choosers.rs
+msgid "Web address"
+msgstr "Adresse web"
 
 #: crates/ambre-toile/src/chrome/style/slides.rs
 msgid "Wide, 16:9"
@@ -561,6 +912,10 @@ msgid "angles of a chart in three dimensions"
 msgstr "angles d’un graphique en trois dimensions"
 
 #: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "ranges of a chart"
+msgstr "plages d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "bubble chart"
 msgstr "graphique à bulles"
 
@@ -617,16 +972,17 @@ msgid "number format of a chart axis"
 msgstr "format de nombre d’un axe de graphique"
 
 #: crates/ambre-trame/src/message/event/chart_words.rs
-msgid "outer rings of a doughnut"
-msgstr "anneaux extérieurs d’un graphique"
-
-#: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "pattern or gradient of a chart"
 msgstr "motif ou dégradé d’un graphique"
 
 #: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "pie split in two"
 msgstr "secteurs en deux parties"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Pilcrow sign"
+msgstr "Pied-de-mouche"
 
 #: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "place of a chart legend"
@@ -727,6 +1083,11 @@ msgstr "Actions"
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Actual size"
 msgstr "Taille réelle"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Acute accent"
+msgstr "Accent aigu"
 
 #: crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Add a comment"
@@ -874,9 +1235,10 @@ msgstr "Tous les formats"
 msgid "All sheets"
 msgstr "Toutes les feuilles"
 
-#: crates/ambre-prose/src/ui/panel.rs
-msgid "Allowed"
-msgstr "Permises"
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Almost equal to"
+msgstr "Presque égal à"
 
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "Also in the document:"
@@ -970,6 +1332,11 @@ msgstr "Un propriétaire peut le restaurer pendant {} jours. Une modification fa
 msgid "And"
 msgstr "Et"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Angle"
+msgstr "Angle"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "angry face"
@@ -1003,6 +1370,11 @@ msgstr "S'applique à"
 msgid "approximated"
 msgstr "approché"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Approximately equal to"
+msgstr "Approximativement égal à"
+
 #: crates/ambre-app/src/limits.rs
 msgid "Apr"
 msgstr "avr."
@@ -1024,6 +1396,36 @@ msgstr "Disposition"
 msgid "Arrow"
 msgstr "Flèche"
 
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrow down"
+msgstr "Flèche vers le bas"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrow down then right"
+msgstr "Flèche bas puis droite"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrow to the left"
+msgstr "Flèche vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrow to the right"
+msgstr "Flèche vers la droite"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrow up"
+msgstr "Flèche vers le haut"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrow up then right"
+msgstr "Flèche haut puis droite"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "As the page setup of the sheet"
 msgstr "Selon la mise en page de la feuille"
@@ -1044,6 +1446,11 @@ msgstr "Redemander"
 msgctxt "emoji"
 msgid "astonished face"
 msgstr "visage stupéfait"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Asymptotically equal to"
+msgstr "Asymptotiquement égal à"
 
 #: crates/ambre-prose/src/ui/table_picker.rs
 msgid "At most 1 000 rows"
@@ -1084,10 +1491,6 @@ msgstr "Gain automatique"
 #: crates/ambre-trame/src/chrome/status.rs
 msgid "Average {}"
 msgstr "Moyenne {}"
-
-#: crates/ambre-prose/src/ui/panel.rs
-msgid "Avoided"
-msgstr "Évitées"
 
 #: crates/ambre-murmure/src/chrome/header.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "Back"
@@ -1141,14 +1544,39 @@ msgctxt "emoji"
 msgid "backhand index pointing up"
 msgstr "index pointant vers le haut"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Ballot box with cross"
+msgstr "Case avec croix"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Ballot cross"
+msgstr "Croix de vote"
+
 #: crates/ambre-prose/src/chrome/panel_style_edit.rs crates/ambre-prose/src/ui/style_list.rs
 msgid "Based on"
 msgstr "Basé sur"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Beamed eighth notes"
+msgstr "Deux croches liées"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Beamed sixteenth notes"
+msgstr "Deux doubles croches liées"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "beaming face with smiling eyes"
 msgstr "visage rayonnant aux yeux rieurs"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Because"
+msgstr "Parce que"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -1176,10 +1604,30 @@ msgstr "gâteau d’anniversaire"
 msgid "Black"
 msgstr "Noir"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Black circle"
+msgstr "Cercle plein"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Black diamond"
+msgstr "Losange plein"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "black heart"
 msgstr "cœur noir"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Black square"
+msgstr "Carré plein"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Black star"
+msgstr "Étoile pleine"
 
 #: crates/ambre-murmure/src/ui/read_aloud.rs
 msgid "blank"
@@ -1295,6 +1743,11 @@ msgstr "Avancer"
 msgid "Bring to front"
 msgstr "Mettre au premier plan"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Broken bar"
+msgstr "Barre verticale brisée"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "broken heart"
@@ -1312,6 +1765,11 @@ msgstr "intégré"
 #: crates/ambre-prose/src/chrome/panel_markers.rs
 msgid "Bullet"
 msgstr "Puce"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Bullet"
+msgstr "Puce ronde"
 
 #: crates/ambre-prose/src/ui/slash.rs
 msgid "Bullet list"
@@ -1386,6 +1844,360 @@ msgstr "Annuler la modification"
 msgid "Cannot reach the server"
 msgstr "Impossible de joindre le serveur"
 
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with acute"
+msgstr "A majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with breve"
+msgstr "A majuscule brève"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with circumflex"
+msgstr "A majuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with diaeresis"
+msgstr "A majuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with grave"
+msgstr "A majuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with macron"
+msgstr "A majuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with ogonek"
+msgstr "A majuscule ogonek"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with ring"
+msgstr "A majuscule rond en chef"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital A with tilde"
+msgstr "A majuscule tilde"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital C with acute"
+msgstr "C majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital C with caron"
+msgstr "C majuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital C with cedilla"
+msgstr "C majuscule cédille"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital D with stroke"
+msgstr "D majuscule barré"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital delta"
+msgstr "delta majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital E with acute"
+msgstr "E majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital E with caron"
+msgstr "E majuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital E with circumflex"
+msgstr "E majuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital E with diaeresis"
+msgstr "E majuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital E with grave"
+msgstr "E majuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital E with macron"
+msgstr "E majuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital E with ogonek"
+msgstr "E majuscule ogonek"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital eth"
+msgstr "eth majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital G with breve"
+msgstr "G majuscule brève"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital gamma"
+msgstr "gamma majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital I with acute"
+msgstr "I majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital I with circumflex"
+msgstr "I majuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital I with diaeresis"
+msgstr "I majuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital I with dot"
+msgstr "I majuscule point en chef"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital I with grave"
+msgstr "I majuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital I with macron"
+msgstr "I majuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital L with stroke"
+msgstr "L majuscule barré"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital lambda"
+msgstr "lambda majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital ligature AE"
+msgstr "ligature AE majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital ligature OE"
+msgstr "ligature OE majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital N with acute"
+msgstr "N majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital N with caron"
+msgstr "N majuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital N with tilde"
+msgstr "N majuscule tilde"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital O with acute"
+msgstr "O majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital O with circumflex"
+msgstr "O majuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital O with diaeresis"
+msgstr "O majuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital O with double acute"
+msgstr "O majuscule double accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital O with grave"
+msgstr "O majuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital O with macron"
+msgstr "O majuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital O with stroke"
+msgstr "O majuscule barré"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital O with tilde"
+msgstr "O majuscule tilde"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital omega"
+msgstr "oméga majuscule"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Capital Per Word"
+msgstr "Majuscule À Chaque Mot"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital phi"
+msgstr "phi majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital pi"
+msgstr "pi majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital psi"
+msgstr "psi majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital R with caron"
+msgstr "R majuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital S with acute"
+msgstr "S majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital S with caron"
+msgstr "S majuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital S with cedilla"
+msgstr "S majuscule cédille"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital sharp s"
+msgstr "Eszett majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital sigma"
+msgstr "sigma majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital theta"
+msgstr "thêta majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital thorn"
+msgstr "thorn majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital U with acute"
+msgstr "U majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital U with circumflex"
+msgstr "U majuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital U with diaeresis"
+msgstr "U majuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital U with double acute"
+msgstr "U majuscule double accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital U with grave"
+msgstr "U majuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital U with macron"
+msgstr "U majuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital U with ring"
+msgstr "U majuscule rond en chef"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital xi"
+msgstr "xi majuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital Y with acute"
+msgstr "Y majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital Y with diaeresis"
+msgstr "Y majuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital Z with acute"
+msgstr "Z majuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital Z with caron"
+msgstr "Z majuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Capital Z with dot"
+msgstr "Z majuscule point en chef"
+
 #: crates/ambre-app/src/before_home.rs
 msgid "Caps Lock is on."
 msgstr "Le verrouillage des majuscules est activé."
@@ -1406,9 +2218,19 @@ msgstr "carte"
 msgid "cards"
 msgstr "cartes"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Care of"
+msgstr "Aux bons soins de"
+
 #: crates/ambre-prose/src/ui/panel.rs
 msgid "Caret"
 msgstr "Curseur"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Caret"
+msgstr "Signe d'insertion"
 
 #: crates/ambre-commands/src/interop.rs
 msgid "carried"
@@ -1418,6 +2240,11 @@ msgstr "importé"
 msgctxt "emoji"
 msgid "cat face"
 msgstr "tête de chat"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Cedi sign"
+msgstr "Signe cedi"
 
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Cell"
@@ -1443,9 +2270,18 @@ msgstr "Cellule {}"
 msgid "Cells"
 msgstr "Cellules"
 
+#: crates/ambre-prose/src/ui/panel_table.rs
+msgid "cells"
+msgstr "cellules"
+
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "cells past the grid"
 msgstr "cellules hors de la grille"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Cent sign"
+msgstr "Signe cent"
 
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Centre"
@@ -1463,6 +2299,10 @@ msgstr "Centré"
 #: crates/ambre-prose/src/chrome/ruler.rs
 msgid "Centred tab stop"
 msgstr "Taquet centré"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Change case"
+msgstr "Changer la casse"
 
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "Change passphrase..."
@@ -1558,6 +2398,21 @@ msgstr "Choisissez une phrase de passe plus solide : elle se répète. Quatre m
 msgid "Choose your passphrase"
 msgstr "Choisissez votre phrase de passe"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Circled plus"
+msgstr "Plus cerclé"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Circled times"
+msgstr "Multiplié cerclé"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Circumflex accent"
+msgstr "Accent circonflexe"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "clapping hands"
@@ -1598,6 +2453,11 @@ msgstr "Presse-papiers indisponible ici (HTTPS requis) ; collez avec Ctrl+V"
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "clipped text"
 msgstr "texte rogné"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Clockwise arrow"
+msgstr "Flèche en sens horaire"
 
 #: crates/ambre-app/src/home/row.rs crates/ambre-app/src/home/screen.rs crates/ambre-app/src/shell/app_root/root.rs crates/ambre-app/src/shell/header.rs crates/ambre-app/src/shell/settings_dialog.rs crates/ambre-app/src/shell/share.rs crates/ambre-chrome/src/context_menu.rs crates/ambre-chrome/src/context_panel.rs crates/ambre-chrome/src/phone.rs crates/ambre-murmure/src/chrome/panels.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-toile/src/chrome/deck.rs crates/ambre-trame/src/chrome/cell_list.rs
 msgid "Close"
@@ -1648,6 +2508,11 @@ msgstr "Suite bureautique collaborative, 100 % Rust, chiffrée de bout en bout.
 msgid "Collapse the panel"
 msgstr "Réduire le panneau"
 
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Colon sign"
+msgstr "Signe colon"
+
 #: crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Colour"
 msgstr "Couleur"
@@ -1692,6 +2557,11 @@ msgstr "colonnes"
 msgid "Comma-separated values (.csv)"
 msgstr "Valeurs séparées par des virgules (.csv)"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Command key sign"
+msgstr "Signe touche Commande"
+
 #: crates/ambre-chrome/src/palette.rs crates/ambre-murmure/src/ui/commands/registry.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Command palette"
 msgstr "Palette de commandes"
@@ -1734,6 +2604,11 @@ msgstr "Commentaires"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "comments"
 msgstr "commentaires"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Complex numbers"
+msgstr "Ensemble des complexes"
 
 #: crates/ambre-toile/src/message/interop.rs
 msgid "component link"
@@ -1796,6 +2671,11 @@ msgstr "connecteur"
 msgid "connector label"
 msgstr "étiquette de connecteur"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Contains as member"
+msgstr "Contient comme élément"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "content control"
 msgstr "contrôle de contenu"
@@ -1852,6 +2732,11 @@ msgstr "Copie de {}"
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Copy text"
 msgstr "Copier le texte"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Copyright sign"
+msgstr "Signe copyright"
 
 #: crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Corners"
@@ -1930,6 +2815,11 @@ msgctxt "emoji"
 msgid "crescent moon"
 msgstr "croissant de lune"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Crescent moon"
+msgstr "Croissant de lune"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "cross mark"
@@ -1953,6 +2843,11 @@ msgstr "visage qui pleure"
 msgid "CSV"
 msgstr "CSV"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Cube root"
+msgstr "Racine cubique"
+
 #: crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Currency"
 msgstr "Monétaire"
@@ -1960,6 +2855,11 @@ msgstr "Monétaire"
 #: crates/ambre-trame/src/chrome/panel.rs
 msgid "Currency format"
 msgstr "Format monétaire"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Currency sign"
+msgstr "Signe monétaire"
 
 #: crates/ambre-app/src/account.rs
 msgid "Current passphrase"
@@ -1988,6 +2888,16 @@ msgstr "Thème sombre"
 #: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Dashed"
 msgstr "Tirets"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Dashed arrow to the left"
+msgstr "Flèche en tirets vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Dashed arrow to the right"
+msgstr "Flèche en tirets vers la droite"
 
 #: crates/ambre-trame/src/chrome/sort_dialog.rs
 msgid "Data has header row"
@@ -2077,6 +2987,21 @@ msgstr "Styles par défaut"
 msgid "defined name"
 msgstr "nom défini"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Degree Celsius"
+msgstr "Degré Celsius"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Degree Fahrenheit"
+msgstr "Degré Fahrenheit"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Degree sign"
+msgstr "Signe degré"
+
 #: crates/ambre-app/src/home/row.rs crates/ambre-murmure/src/chrome/dialogs.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/comments.rs crates/ambre-trame/src/chrome/sheet_tabs.rs
 msgid "Delete"
 msgstr "Supprimer"
@@ -2105,6 +3030,11 @@ msgstr "Supprimer définitivement"
 msgid "Delete for ever..."
 msgstr "Supprimer définitivement..."
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Delete key sign"
+msgstr "Signe touche Effacer"
+
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Delete message"
 msgstr "Supprimer le message"
@@ -2112,6 +3042,10 @@ msgstr "Supprimer le message"
 #: crates/ambre-prose/src/ui/commands/blocks.rs
 msgid "Delete picture"
 msgstr "Supprimer l'image"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete block"
+msgstr "Supprimer le bloc"
 
 #: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete row"
@@ -2185,9 +3119,19 @@ msgstr "Version de développement."
 msgid "Device names show once the microphone is allowed"
 msgstr "Les noms des appareils s'affichent une fois le micro autorisé"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Diaeresis"
+msgstr "Tréma"
+
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "diagonal border"
 msgstr "bordure diagonale"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Diameter sign"
+msgstr "Signe diamètre"
 
 #: crates/ambre-prose/src/ui/panel_properties.rs
 msgid "Different first page"
@@ -2234,6 +3178,11 @@ msgstr "Répartir horizontalement"
 msgid "Distribute vertically"
 msgstr "Répartir verticalement"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Division sign"
+msgstr "Signe de division"
+
 #: crates/ambre-chrome/src/access.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Document"
 msgstr "Document"
@@ -2276,6 +3225,21 @@ msgctxt "panel_style_edit"
 msgid "Done"
 msgstr "Terminé"
 
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Dong sign"
+msgstr "Signe dong"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Dot operator"
+msgstr "Opérateur point"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Dotless i"
+msgstr "i sans point"
+
 #: crates/ambre-toile/src/chrome/style/board.rs
 msgid "Dots"
 msgstr "Points"
@@ -2288,6 +3252,76 @@ msgstr "Pointillés"
 msgid "Double"
 msgstr "Double"
 
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow down"
+msgstr "Double flèche vers le bas"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow down and left"
+msgstr "Double flèche bas et gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow down and right"
+msgstr "Double flèche bas et droite"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow left and right"
+msgstr "Double flèche gauche et droite"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow to the left"
+msgstr "Double flèche vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow to the right"
+msgstr "Double flèche vers la droite"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow up"
+msgstr "Double flèche vers le haut"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow up and down"
+msgstr "Double flèche haut et bas"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow up and left"
+msgstr "Double flèche haut et gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Double arrow up and right"
+msgstr "Double flèche haut et droite"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Double dagger"
+msgstr "Double obèle"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Double integral"
+msgstr "Intégrale double"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Double prime"
+msgstr "Double prime"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Double question mark"
+msgstr "Double point d'interrogation"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "double strikethrough"
 msgstr "double barré"
@@ -2295,6 +3329,11 @@ msgstr "double barré"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "double strikethroughs"
 msgstr "doubles barrés"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Double vertical line"
+msgstr "Double barre verticale"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Drag to move the view of the board"
@@ -2368,6 +3407,12 @@ msgstr "Chaque membre du canal est notifié de ce message."
 msgid "Edit"
 msgstr "Modifier"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "{count} tab stop"
+msgid_plural "{count} tab stops"
+msgstr[0] "{count} taquet de tabulation"
+msgstr[1] "{count} taquets de tabulation"
+
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "{range} is protected."
 msgstr "{range} est protégée."
@@ -2383,6 +3428,11 @@ msgstr "Demandez au propriétaire de vous laisser y écrire."
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "Ask {name} to let you write here."
 msgstr "Demandez à {name} de vous laisser y écrire."
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Asterism"
+msgstr "Astérisme"
 
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "{count} protected cell kept its value."
@@ -2434,6 +3484,11 @@ msgstr "Éditeur"
 msgid "Edits the text of the shape"
 msgstr "Modifie le texte de la forme"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Eighth note"
+msgstr "Croche"
+
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Element"
 msgstr "Élément"
@@ -2442,6 +3497,11 @@ msgstr "Élément"
 msgid "element"
 msgstr "élément"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Element of"
+msgstr "Appartient à"
+
 #: crates/ambre-toile/src/message/interop.rs
 msgid "elements"
 msgstr "éléments"
@@ -2449,6 +3509,21 @@ msgstr "éléments"
 #: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Ellipse"
 msgstr "Ellipse"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Ellipsis"
+msgstr "Points de suspension"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Em dash"
+msgstr "Tiret cadratin"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Em space"
+msgstr "Espace cadratin"
 
 #: crates/ambre-toile/src/chrome/choosers.rs
 msgid "Embed"
@@ -2506,6 +3581,11 @@ msgstr "Tableau blanc intégré"
 msgid "Emoji"
 msgstr "Emoji"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Empty ballot box"
+msgstr "Case vide"
+
 #: crates/ambre-app/src/home/row.rs
 msgid "Empty the trash"
 msgstr "Vider la corbeille"
@@ -2517,6 +3597,16 @@ msgstr "Vider la corbeille..."
 #: crates/ambre-app/src/home/row.rs
 msgid "Empty the trash?"
 msgstr "Vider la corbeille ?"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "En dash"
+msgstr "Tiret demi-cadratin"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "En space"
+msgstr "Espace demi-cadratin"
 
 #: crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "End of the show"
@@ -2573,6 +3663,11 @@ msgstr "équation"
 msgid "equations"
 msgstr "équations"
 
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Equilibrium arrows"
+msgstr "Flèches d'équilibre"
+
 #: crates/ambre-murmure/src/chrome/dialogs.rs
 msgid "Erase"
 msgstr "Effacer"
@@ -2596,6 +3691,16 @@ msgstr "valeur d'erreur"
 #: crates/ambre-chrome/src/palette.rs
 msgid "Esc"
 msgstr "Échap"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Estimated sign"
+msgstr "Signe de quantité estimée"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Euro sign"
+msgstr "Signe euro"
 
 #: crates/ambre-prose/src/chrome/review.rs
 msgid "Every change is decided, and no thread is open."
@@ -2799,6 +3904,11 @@ msgstr "visage sans bouche"
 msgid "Feb"
 msgstr "févr."
 
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Feminine ordinal"
+msgstr "Indicateur ordinal féminin"
+
 #: crates/ambre-trame/src/chrome/panel.rs
 msgid "Fewer decimals"
 msgstr "Moins de décimales"
@@ -2826,6 +3936,11 @@ msgstr "champs"
 #: crates/ambre-commands/src/interop.rs
 msgid "Figma file"
 msgstr "fichier Figma"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Figure space"
+msgstr "Espace tabulaire"
 
 #: crates/ambre-prose/src/chrome/cell_bar.rs crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/range_bar.rs
 msgid "Fill"
@@ -2928,6 +4043,11 @@ msgstr "Ajuster à la largeur de la page"
 msgid "Fit to window"
 msgstr "Ajuster à la fenêtre"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Five eighths"
+msgstr "Cinq huitièmes"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "flexed biceps"
@@ -2940,6 +4060,16 @@ msgstr "image flottante"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "floating pictures"
 msgstr "images flottantes"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Floral heart"
+msgstr "Cœur floral"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Florin sign"
+msgstr "Signe florin"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -2995,7 +4125,7 @@ msgstr "Pied de page de la première page"
 msgid "Footer, first page"
 msgstr "Pied de page, première page"
 
-#: crates/ambre-commands/src/interop.rs crates/ambre-prose/src/message/interop.rs
+#: crates/ambre-commands/src/interop.rs
 msgid "footnote"
 msgstr "note de bas de page"
 
@@ -3014,6 +4144,11 @@ msgstr "Note de bas de page : indisponible pendant que vous suggérez des modifi
 #: crates/ambre-prose/src/message/interop.rs
 msgid "footnotes"
 msgstr "notes de bas de page"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "For all"
+msgstr "Pour tout"
 
 #: crates/ambre-app/src/keys_gate/view.rs
 msgid "Forgot your passphrase? Use your recovery words"
@@ -3055,9 +4190,19 @@ msgstr "La formule est"
 msgid "formula Trame cannot run"
 msgstr "formule que Trame ne peut pas exécuter"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Four diamonds"
+msgstr "Quatre losanges"
+
 #: crates/ambre-app/src/keys_gate/view.rs
 msgid "Four or more random words resist a guess. Ambre checks the strength on this device when you continue."
 msgstr "Quatre mots aléatoires ou plus résistent à une tentative. Ambre vérifie la solidité sur cet appareil quand vous continuez."
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Four pointed star"
+msgstr "Étoile à quatre branches"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -3067,6 +4212,11 @@ msgstr "renard"
 #: crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Fraction"
 msgstr "Fraction"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Fraction slash"
+msgstr "Barre de fraction"
 
 #: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Frame"
@@ -3111,6 +4261,11 @@ msgstr "Figer jusqu'à cette ligne"
 #: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "French"
 msgstr "Français"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "French franc sign"
+msgstr "Signe franc français"
 
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "From"
@@ -3208,6 +4363,11 @@ msgstr "remplissage en dégradé, à motif ou par image"
 msgid "Greater than"
 msgstr "Supérieur à"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Greater than or equal to"
+msgstr "Supérieur ou égal à"
+
 #: crates/ambre-chrome/src/color.rs crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Green"
 msgstr "Vert"
@@ -3286,9 +4446,23 @@ msgctxt "verb"
 msgid "Group"
 msgstr "Grouper"
 
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Group of signs"
+msgstr "Groupe de signes"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Group thousands"
 msgstr "Séparer les milliers"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Guarani sign"
+msgstr "Signe guarani"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Hair space"
+msgstr "Espace ultrafine"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -3311,6 +4485,16 @@ msgstr "Raccrocher"
 #: crates/ambre-prose/src/chrome/ruler.rs
 msgid "Hanging indent"
 msgstr "Retrait suspendu"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Harpoon to the left"
+msgstr "Harpon vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Harpoon to the right"
+msgstr "Harpon vers la droite"
 
 #: crates/ambre-prose/src/ui/band.rs
 msgid "Header"
@@ -3469,6 +4653,11 @@ msgstr "Horizontal"
 msgid "Horizontal alignment"
 msgstr "Alignement horizontal"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Horizontal bar"
+msgstr "Barre horizontale"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "horizontal rule"
 msgstr "ligne horizontale"
@@ -3482,6 +4671,11 @@ msgstr "boisson chaude"
 msgctxt "emoji"
 msgid "hourglass not done"
 msgstr "sablier qui s’écoule"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Hryvnia sign"
+msgstr "Signe hryvnia"
 
 #: crates/ambre-commands/src/interop.rs crates/ambre-prose/src/message/interop.rs
 msgid "HTML"
@@ -3499,6 +4693,16 @@ msgstr "cent points"
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "hyperlink"
 msgstr "lien hypertexte"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Hyphen"
+msgstr "Trait d'union"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Identical to"
+msgstr "Identique à"
 
 #: crates/ambre-prose/src/ui/commands/spelling.rs
 msgid "Ignore all"
@@ -3519,6 +4723,10 @@ msgstr "image à une adresse hors du fichier, non résolue"
 #: crates/ambre-toile/src/ui/menu_bar.rs
 msgid "Image of"
 msgstr "Image de"
+
+#: crates/ambre-prose/src/ui/object.rs
+msgid "Image selected"
+msgstr "Image sélectionnée"
 
 #: crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Import a file..."
@@ -3612,6 +4820,11 @@ msgstr "Appel entrant"
 msgid "Increase indent"
 msgstr "Augmenter le retrait"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Increment"
+msgstr "Accroissement"
+
 #: crates/ambre-prose/src/chrome/panel.rs
 msgid "Indent steps"
 msgstr "Pas de retrait"
@@ -3619,6 +4832,16 @@ msgstr "Pas de retrait"
 #: crates/ambre-prose/src/chrome/panel.rs
 msgid "Indents"
 msgstr "Retraits"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Indian rupee sign"
+msgstr "Signe roupie indienne"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Infinity"
+msgstr "Infini"
 
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Initials"
@@ -3716,6 +4939,21 @@ msgid_plural "Insert {count} rows below"
 msgstr[0] "Insérer {count} ligne en dessous"
 msgstr[1] "Insérer {count} lignes en dessous"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Integers"
+msgstr "Ensemble des entiers relatifs"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Integral"
+msgstr "Intégrale"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Interrobang"
+msgstr "Point exclarrogatif"
+
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Invalid entry"
 msgstr "Saisie non valide"
@@ -3723,6 +4961,16 @@ msgstr "Saisie non valide"
 #: crates/ambre-trame/src/chrome/commands.rs
 msgid "Invalid value: {message}"
 msgstr "Valeur non valide : {message}"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Inverted exclamation mark"
+msgstr "Point d'exclamation inversé"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Inverted question mark"
+msgstr "Point d'interrogation inversé"
 
 #: crates/ambre-app/src/shell/app_root/root.rs crates/ambre-murmure/src/chrome/header.rs crates/ambre-murmure/src/chrome/prompts.rs
 msgid "Invite"
@@ -3844,14 +5092,6 @@ msgstr "Justifier"
 msgid "Keep"
 msgstr "Garder"
 
-#: crates/ambre-prose/src/ui/format_source.rs
-msgid "Keep together"
-msgstr "Lignes solidaires"
-
-#: crates/ambre-prose/src/ui/format_source.rs
-msgid "Keep with next"
-msgstr "Paragraphes solidaires"
-
 #: crates/ambre-app/src/limits.rs
 msgid "Kept until "
 msgstr "Conservé jusqu'au "
@@ -3931,6 +5171,10 @@ msgstr "Dernière réponse de {} {}"
 msgid "Last step."
 msgstr "Dernière étape."
 
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Last used"
+msgstr "Derniers utilisés"
+
 #: crates/ambre-app/src/shell/call_bar/controls.rs crates/ambre-app/src/shell/share.rs crates/ambre-trame/src/chrome/view_bar.rs
 msgid "Leave"
 msgstr "Quitter"
@@ -3965,9 +5209,34 @@ msgctxt "side"
 msgid "Left"
 msgstr "À gauche"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Left angle quotation mark"
+msgstr "Guillemet français ouvrant"
+
 #: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Left border"
 msgstr "Bordure gauche"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Left bracket with quill"
+msgstr "Crochet ouvrant à barre"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Left ceiling"
+msgstr "Plafond ouvrant"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Left double quotation mark"
+msgstr "Guillemet double ouvrant"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Left floor"
+msgstr "Partie entière ouvrante"
 
 #: crates/ambre-prose/src/chrome/ruler.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs
 msgid "Left indent"
@@ -3976,6 +5245,16 @@ msgstr "Retrait gauche"
 #: crates/ambre-prose/src/chrome/ruler.rs crates/ambre-prose/src/ui/panel.rs
 msgid "Left margin"
 msgstr "Marge gauche"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Left single angle quotation mark"
+msgstr "Guillemet français simple ouvrant"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Left single quotation mark"
+msgstr "Guillemet simple ouvrant"
 
 #: crates/ambre-prose/src/chrome/ruler.rs
 msgid "Left tab stop"
@@ -3997,6 +5276,11 @@ msgstr "Citron"
 msgid "Less than"
 msgstr "Inférieur à"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Less than or equal to"
+msgstr "Inférieur ou égal à"
+
 #: crates/ambre-toile/src/chrome/presenter.rs
 msgid "Let co-editors follow"
 msgstr "Laisser suivre les coéditeurs"
@@ -4008,6 +5292,10 @@ msgstr "Lettre US"
 #: crates/ambre-prose/src/ui/panel.rs
 msgid "Letter · 21.59 × 27.94 cm"
 msgstr "Lettre US · 21,59 × 27,94 cm"
+
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Letters"
+msgstr "Lettres"
 
 #: crates/ambre-prose/src/chrome/panel_contents.rs crates/ambre-prose/src/ui/panel_properties.rs
 msgid "Levels"
@@ -4082,6 +5370,11 @@ msgstr "image liée"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "linked pictures"
 msgstr "images liées"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Lira sign"
+msgstr "Signe lire"
 
 #: crates/ambre-prose/src/ui/panel.rs
 msgid "List"
@@ -4164,18 +5457,57 @@ msgstr "cadenas fermé"
 msgid "Logic thread disconnected"
 msgstr "Fil logique déconnecté"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Logical and"
+msgstr "Et logique"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Logical or"
+msgstr "Ou logique"
+
 #: crates/ambre-prose/src/ui/commands/spelling.rs
 msgid "Looking for suggestions..."
 msgstr "Recherche de suggestions..."
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Looped arrow to the left"
+msgstr "Flèche à boucle vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Looped arrow to the right"
+msgstr "Flèche à boucle vers la droite"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "loudly crying face"
 msgstr "visage qui pleure à chaudes larmes"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Low double quotation mark"
+msgstr "Guillemet double inférieur"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Low single quotation mark"
+msgstr "Guillemet simple inférieur"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "lower case"
+msgstr "minuscules"
+
 #: crates/ambre-prose/src/message/interop.rs crates/ambre-trame/src/message/event/construct.rs
 msgid "macro"
 msgstr "macro"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Macron"
+msgstr "Macron"
 
 #: crates/ambre-prose/src/message/interop.rs
 msgid "macros"
@@ -4216,6 +5548,10 @@ msgstr "Respecter la casse"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "math"
 msgstr "formule mathématique"
+
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Maths"
+msgstr "Maths"
 
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Maximum"
@@ -4323,6 +5659,11 @@ msgstr "Messages de {} à {}"
 msgid "Messages since {}"
 msgstr "Messages depuis {}"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Micro sign"
+msgstr "Signe micro"
+
 #: crates/ambre-app/src/shell/call_bar/devices.rs
 msgid "Microphone"
 msgstr "Micro"
@@ -4355,6 +5696,11 @@ msgstr "Microsoft Word (.docx)"
 msgid "Microsoft Word with comments and suggestions (.docx)"
 msgstr "Microsoft Word avec commentaires et suggestions (.docx)"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Middle dot"
+msgstr "Point médian"
+
 #: crates/ambre-commands/src/failure.rs
 msgid "migrating schema {from} -> {to} failed"
 msgstr "la migration du schéma {from} vers {to} a échoué"
@@ -4372,6 +5718,16 @@ msgctxt "emoji"
 msgid "minus"
 msgstr "moins"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Minus or plus sign"
+msgstr "Signe moins ou plus"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Minus sign"
+msgstr "Signe moins"
+
 #: crates/ambre-commands/src/interop.rs
 msgid "Miro board"
 msgstr "tableau Miro"
@@ -4384,6 +5740,10 @@ msgstr "Mixte"
 msgctxt "emoji"
 msgid "mobile phone"
 msgstr "téléphone portable"
+
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Money"
+msgstr "Monnaies"
 
 #: crates/ambre-prose/src/ui/panel_drop_cap.rs
 msgid "Monospace"
@@ -4429,6 +5789,16 @@ msgstr "Monter"
 msgid "moved"
 msgstr "déplacé"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Multiplication cross"
+msgstr "Croix fine"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Multiplication sign"
+msgstr "Signe de multiplication"
+
 #: crates/ambre-murmure/src/chrome/channel_list.rs
 msgid "Murmure views"
 msgstr "Vues de Murmure"
@@ -4441,6 +5811,16 @@ msgstr "Couper le micro"
 msgid "Mute the channel"
 msgstr "Rendre le canal muet"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Nabla"
+msgstr "Nabla"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Naira sign"
+msgstr "Signe naira"
+
 #: crates/ambre-app/src/dev_login.rs crates/ambre-app/src/home/row.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-prose/src/chrome/panel_style_edit.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Name"
 msgstr "Nom"
@@ -4448,6 +5828,10 @@ msgstr "Nom"
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Name of the view"
 msgstr "Nom de la vue"
+
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Name or code of a sign"
+msgstr "Nom ou code d'un signe"
 
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Name, then Enter"
@@ -4460,6 +5844,21 @@ msgstr "Les noms et les contenus sont chiffrés sur cet appareil avant de le qui
 #: crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Narrow"
 msgstr "Étroites"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Narrow no-break space"
+msgstr "Espace fine insécable"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Natural numbers"
+msgstr "Ensemble des entiers naturels"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Natural sign"
+msgstr "Bécarre"
 
 #: crates/ambre-chrome/src/palette.rs
 msgid "navigate"
@@ -4530,6 +5929,11 @@ msgstr "Nouvelle phrase de passe"
 #: crates/ambre-app/src/before_home.rs
 msgid "New passphrase again"
 msgstr "Nouvelle phrase de passe, à nouveau"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "New shekel sign"
+msgstr "Signe shekel"
 
 #: crates/ambre-prose/src/ui/commands/table.rs
 msgid "New style from selection"
@@ -4717,6 +6121,10 @@ msgstr "aucune sélection · paragraphe {}"
 msgid "no sheet is named \"{name}\": the formula was not written"
 msgstr "aucune feuille ne s'appelle « {name} » : la formule n'a pas été écrite"
 
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "No sign has this name. Its code works as well, such as 00B0."
+msgstr "Aucun signe ne porte ce nom. Son code marche aussi, par exemple 00B0."
+
 #: crates/ambre-app/src/shell/share.rs
 msgid "No signed entry links this member to the document's creator"
 msgstr "Aucune entrée signée ne relie ce membre au créateur du document"
@@ -4749,6 +6157,16 @@ msgstr "aucun utilisateur n'a cette adresse e-mail"
 msgid "No video"
 msgstr "Pas de vidéo"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "No-break hyphen"
+msgstr "Trait d'union insécable"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "No-break space"
+msgstr "Espace insécable"
+
 #: crates/ambre-app/src/before_home.rs
 msgid "Nobody is signed in on this device. Try again."
 msgstr "Personne n'est connecté sur cet appareil. Réessayez."
@@ -4775,6 +6193,26 @@ msgstr "Aucune"
 msgid "Normal"
 msgstr "Normales"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Not a subset of"
+msgstr "Non inclus dans"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Not an element of"
+msgstr "N'appartient pas à"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Not equal to"
+msgstr "Différent de"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Not identical to"
+msgstr "Non identique à"
+
 #: crates/ambre-app/src/shell/sync_badge.rs
 msgid "Not saved"
 msgstr "Non enregistré"
@@ -4786,6 +6224,11 @@ msgstr "Non envoyé : le stockage du propriétaire de ce canal est plein. Deman
 #: crates/ambre-app/src/shell/composer_bar.rs
 msgid "Not sent: your storage is full. Delete a document you own, then empty the trash."
 msgstr "Non envoyé : votre stockage est plein. Supprimez un document dont vous êtes propriétaire, puis videz la corbeille."
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Not sign"
+msgstr "Négation"
 
 #: crates/ambre-app/src/keys_gate/view.rs
 msgid "Not you? Sign out"
@@ -4863,6 +6306,11 @@ msgstr "format de nombre"
 msgid "Kinds of number"
 msgstr "Types de numérotation"
 
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Kip sign"
+msgstr "Signe kip"
+
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/slash.rs
 msgid "Numbered list"
 msgstr "Liste numérotée"
@@ -4874,6 +6322,11 @@ msgstr "Numérotation"
 #: crates/ambre-trame/src/ui/locale.rs
 msgid "Numbers shown in {}; the document is in {}"
 msgstr "Nombres affichés en {} ; le document est en {}"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Numero sign"
+msgstr "Signe numéro"
 
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Ocean"
@@ -4898,6 +6351,11 @@ msgstr "Hors ligne."
 #: crates/ambre-app/src/home/row.rs
 msgid "Offline: a rename, a copy, a delete and a leave wait for the network."
 msgstr "Hors ligne : un renommage, une copie, une suppression et un départ attendent le réseau."
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Ohm sign"
+msgstr "Signe ohm"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -4932,6 +6390,21 @@ msgstr "Sur la première page seule"
 #: crates/ambre-app/src/doc_list.rs
 msgid "On this device"
 msgstr "Sur cet appareil"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "One dot leader"
+msgstr "Point de conduite"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "One eighth"
+msgstr "Un huitième"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "One half"
+msgstr "Un demi"
 
 #: crates/ambre-murmure/src/chrome/header.rs
 msgid "Online"
@@ -5042,6 +6515,11 @@ msgstr "Ouverture de Google..."
 msgid "Opening your organization..."
 msgstr "Ouverture de votre organisation..."
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Option key sign"
+msgstr "Signe touche Option"
+
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "or"
 msgstr "ou"
@@ -5075,6 +6553,11 @@ msgstr "Bordures extérieures"
 msgid "Overflow"
 msgstr "Déborder"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Overline"
+msgstr "Tiret haut"
+
 #: crates/ambre-app/src/home/row.rs crates/ambre-app/src/shell/app_root/root.rs crates/ambre-app/src/shell/share.rs
 msgid "Owner"
 msgstr "Propriétaire"
@@ -5103,6 +6586,10 @@ msgstr "Saut de page"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "page break"
 msgstr "saut de page"
+
+#: crates/ambre-prose/src/ui/object.rs
+msgid "Page break selected"
+msgstr "Saut de page sélectionné"
 
 #: crates/ambre-app/src/shell/prose_status.rs
 msgid "Page breaks"
@@ -5242,6 +6729,11 @@ msgstr "style de paragraphe"
 msgid "paragraphs now take its parent style."
 msgstr "paragraphes prennent désormais le style parent."
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Parallel to"
+msgstr "Parallèle à"
+
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Participants"
 msgstr "Participants"
@@ -5336,10 +6828,25 @@ msgstr "Stylo"
 msgid "Pencil"
 msgstr "Crayon"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Pencil"
+msgstr "Crayon"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "pensive face"
 msgstr "visage songeur"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Per mille sign"
+msgstr "Signe pour mille"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Per ten thousand sign"
+msgstr "Signe pour dix mille"
 
 #: crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Percent"
@@ -5349,9 +6856,24 @@ msgstr "Pourcentage"
 msgid "Percent format"
 msgstr "Format pourcentage"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Perpendicular to"
+msgstr "Perpendiculaire à"
+
 #: crates/ambre-app/src/shell/settings_dialog.rs
 msgid "Personal dictionary"
 msgstr "Dictionnaire personnel"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Peseta sign"
+msgstr "Signe peseta"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Peso sign"
+msgstr "Signe peso"
 
 #: crates/ambre-chrome/src/color.rs
 msgid "Pick a colour on the page"
@@ -5433,6 +6955,11 @@ msgctxt "emoji"
 msgid "plus"
 msgstr "plus"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Plus or minus sign"
+msgstr "Signe plus ou moins"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "PNG image (.png)..."
 msgstr "Image PNG (.png)..."
@@ -5453,6 +6980,16 @@ msgstr "Pointeur : souris (la molette zoome)"
 msgid "Pointer: trackpad (wheel pans)"
 msgstr "Pointeur : pavé tactile (la molette déplace)"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Pointing hand to the left"
+msgstr "Main pointant vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Pointing hand to the right"
+msgstr "Main pointant vers la droite"
+
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Portrait"
 msgstr "Portrait"
@@ -5468,6 +7005,11 @@ msgstr "Position"
 #: crates/ambre-toile/src/chrome/comments.rs
 msgid "Post"
 msgstr "Publier"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Pound sign"
+msgstr "Signe livre"
 
 #: crates/ambre-commands/src/interop.rs
 msgid "PowerPoint"
@@ -5537,6 +7079,11 @@ msgstr "Page précédente de l'appel"
 msgid "Previous slide"
 msgstr "Diapositive précédente"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Prime"
+msgstr "Prime"
+
 #: crates/ambre-app/src/account.rs crates/ambre-app/src/shell/header.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Print"
 msgstr "Imprimer"
@@ -5554,13 +7101,27 @@ msgstr "Privé"
 msgid "Private channel"
 msgstr "Canal privé"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Product"
+msgstr "Produit"
+
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Property"
 msgstr "Propriété"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Proportional to"
+msgstr "Proportionnel à"
+
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "protection"
 msgstr "protection"
+
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Punctuation"
+msgstr "Ponctuation"
 
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "A collaborator wrote in {range}, which is protected."
@@ -5610,6 +7171,11 @@ msgstr "mains levées"
 #: crates/ambre-trame/src/chrome/commands.rs
 msgid "Range sorted"
 msgstr "Plage triée"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Rational numbers"
+msgstr "Ensemble des rationnels"
 
 #: crates/ambre-app/src/tofu.rs
 msgid "Re-pin and invite"
@@ -5722,6 +7288,11 @@ msgstr "Rétablir"
 #: crates/ambre-trame/src/ui/validation_form_state.rs
 msgid "Refuse it"
 msgstr "La refuser"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Registered sign"
+msgstr "Signe marque déposée"
 
 #: crates/ambre-prose/src/chrome/annotations.rs
 msgid "Reject"
@@ -5890,6 +7461,16 @@ msgstr "Reprendre"
 msgid "Retry"
 msgstr "Réessayer"
 
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Return arrow"
+msgstr "Flèche de retour à la ligne"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Return key sign"
+msgstr "Signe touche Retour"
+
 #: crates/ambre-prose/src/chrome/review.rs
 msgid "Review"
 msgstr "Révision"
@@ -5926,9 +7507,39 @@ msgctxt "side"
 msgid "Right"
 msgstr "À droite"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Right angle"
+msgstr "Angle droit"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Right angle quotation mark"
+msgstr "Guillemet français fermant"
+
 #: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Right border"
 msgstr "Bordure droite"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Right bracket with quill"
+msgstr "Crochet fermant à barre"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Right ceiling"
+msgstr "Plafond fermant"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Right double quotation mark"
+msgstr "Guillemet double fermant"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Right floor"
+msgstr "Partie entière fermante"
 
 #: crates/ambre-prose/src/chrome/ruler.rs crates/ambre-prose/src/ui/format_source.rs
 msgid "Right indent"
@@ -5938,9 +7549,19 @@ msgstr "Retrait droit"
 msgid "Right margin"
 msgstr "Marge droite"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Right single angle quotation mark"
+msgstr "Guillemet français simple fermant"
+
 #: crates/ambre-prose/src/chrome/ruler.rs
 msgid "Right tab stop"
 msgstr "Taquet droit"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Ring operator"
+msgstr "Opérateur rond"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -5964,6 +7585,11 @@ msgstr "se rouler par terre de rire"
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Rose"
 msgstr "Rose"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Rotated floral heart"
+msgstr "Feuille aldine"
 
 #: crates/ambre-toile/src/ui/panel.rs
 msgid "Rotation"
@@ -6005,6 +7631,11 @@ msgstr "lignes"
 msgid "Rows and columns"
 msgstr "Lignes et colonnes"
 
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Ruble sign"
+msgstr "Signe rouble"
+
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Rule"
 msgstr "Règle"
@@ -6024,6 +7655,11 @@ msgstr "Règles pour"
 #: crates/ambre-chrome/src/palette.rs
 msgid "run"
 msgstr "lancer"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Rupee sign"
+msgstr "Signe roupie"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -6142,6 +7778,11 @@ msgstr "{covered} sur {listed} parcourus dans {open}"
 msgid "section"
 msgstr "section"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Section sign"
+msgstr "Signe paragraphe"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "sections"
 msgstr "sections"
@@ -6191,6 +7832,10 @@ msgstr "Actions sur la sélection"
 msgid "Selection as PDF (.pdf)"
 msgstr "Sélection en PDF (.pdf)"
 
+#: crates/ambre-prose/src/ui/a11y.rs
+msgid "Selection: {count}"
+msgstr "Sélection : {count}"
+
 #: crates/ambre-app/src/shell/composer_bar.rs crates/ambre-murmure/src/chrome/dialogs.rs crates/ambre-murmure/src/ui/commands/registry.rs crates/ambre-prose/src/chrome/annotations.rs crates/ambre-toile/src/chrome/comments.rs crates/ambre-trame/src/chrome/comments.rs
 msgid "Send"
 msgstr "Envoyer"
@@ -6211,6 +7856,10 @@ msgstr "Envoyez ce lien d'invitation à la personne invitée"
 msgid "Send to back"
 msgstr "Mettre à l'arrière-plan"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Sentence case"
+msgstr "Majuscule en début de phrase"
+
 #: crates/ambre-app/src/limits.rs
 msgid "Sep"
 msgstr "sept."
@@ -6218,6 +7867,10 @@ msgstr "sept."
 #: crates/ambre-prose/src/ui/a11y.rs crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Separator"
 msgstr "Séparateur"
+
+#: crates/ambre-prose/src/ui/object.rs
+msgid "Separator selected"
+msgstr "Séparateur sélectionné"
 
 #: crates/ambre-prose/src/ui/panel_drop_cap.rs
 msgid "Serif"
@@ -6298,6 +7951,16 @@ msgstr "partagé avec {}"
 #: crates/ambre-app/src/home/row.rs
 msgid "Sharing"
 msgstr "Partage"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Sharp s"
+msgstr "Eszett"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Sharp sign"
+msgstr "Dièse"
 
 #: crates/ambre-trame/src/chrome/panel.rs
 msgid "Sheet"
@@ -6490,6 +8153,10 @@ msgstr "Se connecter avec votre organisation"
 msgid "Sign out"
 msgstr "Se déconnecter"
 
+#: crates/ambre-prose/src/ui/slash.rs
+msgid "Sign, symbol"
+msgstr "Signe, symbole"
+
 #: crates/ambre-commands/src/failure.rs
 msgid "Sign-in failed: the account key did not seal"
 msgstr "Échec de la connexion : la clé du compte ne s'est pas scellée"
@@ -6513,6 +8180,11 @@ msgstr "Déconnexion..."
 #: crates/ambre-app/src/before_home.rs
 msgid "Signing you in..."
 msgstr "Connexion en cours..."
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Six pointed star"
+msgstr "Étoile à six branches"
 
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Size"
@@ -6570,9 +8242,434 @@ msgctxt "emoji"
 msgid "slightly smiling face"
 msgstr "visage avec un léger sourire"
 
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with acute"
+msgstr "a minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with breve"
+msgstr "a minuscule brève"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with circumflex"
+msgstr "a minuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with diaeresis"
+msgstr "a minuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with grave"
+msgstr "a minuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with macron"
+msgstr "a minuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with ogonek"
+msgstr "a minuscule ogonek"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with ring"
+msgstr "a minuscule rond en chef"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small a with tilde"
+msgstr "a minuscule tilde"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small alpha"
+msgstr "alpha minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small beta"
+msgstr "bêta minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small c with acute"
+msgstr "c minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small c with caron"
+msgstr "c minuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small c with cedilla"
+msgstr "c minuscule cédille"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "small capitals"
 msgstr "petites majuscules"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small chi"
+msgstr "khi minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small d with stroke"
+msgstr "d minuscule barré"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small delta"
+msgstr "delta minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small e with acute"
+msgstr "e minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small e with caron"
+msgstr "e minuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small e with circumflex"
+msgstr "e minuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small e with diaeresis"
+msgstr "e minuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small e with grave"
+msgstr "e minuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small e with macron"
+msgstr "e minuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small e with ogonek"
+msgstr "e minuscule ogonek"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small epsilon"
+msgstr "epsilon minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small eta"
+msgstr "êta minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small eth"
+msgstr "eth minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small final sigma"
+msgstr "sigma final minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small g with breve"
+msgstr "g minuscule brève"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small gamma"
+msgstr "gamma minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small i with acute"
+msgstr "i minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small i with circumflex"
+msgstr "i minuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small i with diaeresis"
+msgstr "i minuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small i with grave"
+msgstr "i minuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small i with macron"
+msgstr "i minuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small iota"
+msgstr "iota minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small kappa"
+msgstr "kappa minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small l with stroke"
+msgstr "l minuscule barré"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small lambda"
+msgstr "lambda minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small ligature ae"
+msgstr "ligature ae minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small ligature oe"
+msgstr "ligature oe minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small mu"
+msgstr "mu minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small n with acute"
+msgstr "n minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small n with caron"
+msgstr "n minuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small n with tilde"
+msgstr "n minuscule tilde"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small nu"
+msgstr "nu minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small o with acute"
+msgstr "o minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small o with circumflex"
+msgstr "o minuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small o with diaeresis"
+msgstr "o minuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small o with double acute"
+msgstr "o minuscule double accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small o with grave"
+msgstr "o minuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small o with macron"
+msgstr "o minuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small o with stroke"
+msgstr "o minuscule barré"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small o with tilde"
+msgstr "o minuscule tilde"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small omega"
+msgstr "oméga minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small omicron"
+msgstr "omicron minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small phi"
+msgstr "phi minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small pi"
+msgstr "pi minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small psi"
+msgstr "psi minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small r with caron"
+msgstr "r minuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small rho"
+msgstr "rhô minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small s with acute"
+msgstr "s minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small s with caron"
+msgstr "s minuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small s with cedilla"
+msgstr "s minuscule cédille"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small sigma"
+msgstr "sigma minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small tau"
+msgstr "tau minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small theta"
+msgstr "thêta minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small thorn"
+msgstr "thorn minuscule"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Small tilde"
+msgstr "Petit tilde"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Small triangle to the right"
+msgstr "Petit triangle vers la droite"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small u with acute"
+msgstr "u minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small u with circumflex"
+msgstr "u minuscule accent circonflexe"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small u with diaeresis"
+msgstr "u minuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small u with double acute"
+msgstr "u minuscule double accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small u with grave"
+msgstr "u minuscule accent grave"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small u with macron"
+msgstr "u minuscule macron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small u with ring"
+msgstr "u minuscule rond en chef"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small upsilon"
+msgstr "upsilon minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small xi"
+msgstr "xi minuscule"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small y with acute"
+msgstr "y minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small y with diaeresis"
+msgstr "y minuscule tréma"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small z with acute"
+msgstr "z minuscule accent aigu"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small z with caron"
+msgstr "z minuscule caron"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small z with dot"
+msgstr "z minuscule point en chef"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Small zeta"
+msgstr "zêta minuscule"
 
 #: crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "Smaller notes"
@@ -6702,6 +8799,11 @@ msgstr "Trier la feuille par colonne (décroissant)"
 msgid "Sort Z to A"
 msgstr "Trier de Z à A"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Sound recording copyright"
+msgstr "Signe copyright phonographique"
+
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Source"
 msgstr "Source"
@@ -6747,6 +8849,10 @@ msgstr "Notes de l'orateur"
 msgid "speaker notes"
 msgstr "notes de l'orateur"
 
+#: crates/ambre-prose/src/ui/commands/notes.rs
+msgid "Special characters"
+msgstr "Caractères spéciaux"
+
 #: crates/ambre-canvas/src/text_input.rs
 msgid "Spreadsheet cell"
 msgstr "Cellule du classeur"
@@ -6754,6 +8860,11 @@ msgstr "Cellule du classeur"
 #: crates/ambre-canvas/src/text_input.rs
 msgid "spreadsheet cell"
 msgstr "cellule de tableur"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Square root"
+msgstr "Racine carrée"
 
 #: crates/ambre-chrome/src/color.rs
 msgid "Standard"
@@ -6837,10 +8948,6 @@ msgstr "Barré"
 msgid "Strikethrough"
 msgstr "Barré"
 
-#: crates/ambre-prose/src/message/interop.rs
-msgid "strikethrough"
-msgstr "barré"
-
 #: crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Stroke"
 msgstr "Contour"
@@ -6881,6 +8988,16 @@ msgstr "Indice"
 msgid "subscript"
 msgstr "indice"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Subset of"
+msgstr "Inclus dans"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Subset of or equal to"
+msgstr "Inclus dans ou égal à"
+
 #: crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Suggest changes"
 msgstr "Suggérer des modifications"
@@ -6911,6 +9028,11 @@ msgstr "Suggestion"
 msgid "suggestion"
 msgstr "suggestion"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Sum"
+msgstr "Somme"
+
 #: crates/ambre-trame/src/chrome/status.rs
 msgid "Sum {}"
 msgstr "Somme {}"
@@ -6928,6 +9050,56 @@ msgstr "Exposant"
 msgid "superscript"
 msgstr "exposant"
 
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Superscript d"
+msgstr "Exposant d"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Superscript e"
+msgstr "Exposant e"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Superscript n"
+msgstr "Exposant n"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Superscript one"
+msgstr "Exposant un"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Superscript r"
+msgstr "Exposant r"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Superscript s"
+msgstr "Exposant s"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Superscript three"
+msgstr "Exposant trois"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Superscript two"
+msgstr "Exposant deux"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Superset of"
+msgstr "Contient l'ensemble"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Superset of or equal to"
+msgstr "Contient ou égal à"
+
 #: crates/ambre-commands/src/interop.rs
 msgid "SVG"
 msgstr "SVG"
@@ -6944,6 +9116,11 @@ msgstr "Glissez pour avancer · touchez pour les commandes"
 msgid "Switch space"
 msgstr "Changer d'espace"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Swung dash"
+msgstr "Tiret ondulé"
+
 #: crates/ambre-app/src/chrome_status.rs
 msgid "Synced"
 msgstr "Synchronisé"
@@ -6959,6 +9136,16 @@ msgstr "La synchronisation rattrape son retard : certaines modifications metten
 #: crates/ambre-murmure/src/ui/read_aloud.rs
 msgid "tab"
 msgstr "tabulation"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Tab arrow to the left"
+msgstr "Flèche de tabulation vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Tab arrow to the right"
+msgstr "Flèche de tabulation vers la droite"
 
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Table"
@@ -6999,6 +9186,16 @@ msgstr "Liste de tâches"
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Teal"
 msgstr "Sarcelle"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Telephone location sign"
+msgstr "Signe téléphone"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Tenge sign"
+msgstr "Signe tenge"
 
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/text_bar.rs crates/ambre-prose/src/ui/slash.rs crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Text"
@@ -7525,6 +9722,10 @@ msgid "the move would split a merged block: nothing was moved"
 msgstr "le déplacement couperait un bloc fusionné : rien n'a été déplacé"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the sheet was deleted first: nothing was written"
+msgstr "la feuille a été supprimée avant : rien n’a été écrit"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the sheet has no room for that many new rows or columns; nothing was inserted"
 msgstr "la feuille n'a pas la place pour autant de nouvelles lignes ou colonnes ; rien n'a été inséré"
 
@@ -7535,6 +9736,10 @@ msgstr "la feuille a refusé une nouvelle ligne ou colonne ; l'écriture a ét�
 #: crates/ambre-app/src/before_home.rs
 msgid "The sign-in did not finish."
 msgstr "La connexion n'a pas abouti."
+
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "The signs you insert come here."
+msgstr "Les signes que vous insérez apparaissent ici."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "the snapshot was rejected by the CRDT engine"
@@ -7584,6 +9789,16 @@ msgstr "Thème"
 msgid "then by"
 msgstr "puis par"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "There does not exist"
+msgstr "Il n'existe pas"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "There exists"
+msgstr "Il existe"
+
 #: crates/ambre-commands/src/failure.rs
 msgid "there is nothing to convert"
 msgstr "il n'y a rien à convertir"
@@ -7603,6 +9818,11 @@ msgstr "cette personne est déjà membre du canal"
 #: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Thick"
 msgstr "Épais"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Thin space"
+msgstr "Espace fine"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -7741,6 +9961,16 @@ msgstr "Fils"
 msgid "Threads with no proof"
 msgstr "Fils sans preuve"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Three eighths"
+msgstr "Trois huitièmes"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Three quarters"
+msgstr "Trois quarts"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "thumbs down"
@@ -7750,6 +9980,11 @@ msgstr "pouce vers le bas"
 msgctxt "emoji"
 msgid "thumbs up"
 msgstr "pouce vers le haut"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Tilde operator"
+msgstr "Opérateur tilde"
 
 #: crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Time"
@@ -7843,6 +10078,11 @@ msgstr "marque de paragraphe suivie"
 msgid "tracked paragraph marks"
 msgstr "marques de paragraphe suivies"
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Trade mark sign"
+msgstr "Signe marque commerciale"
+
 #: crates/ambre-app/src/home/screen.rs
 msgid "Trash"
 msgstr "Corbeille"
@@ -7850,6 +10090,31 @@ msgstr "Corbeille"
 #: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Triangle"
 msgstr "Triangle"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Triangle down"
+msgstr "Triangle vers le bas"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Triangle to the left"
+msgstr "Triangle vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Triangle to the right"
+msgstr "Triangle vers la droite"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Triangle up"
+msgstr "Triangle vers le haut"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Triangular bullet"
+msgstr "Puce triangulaire"
 
 #: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "trend line of a chart"
@@ -7864,6 +10129,16 @@ msgstr "trophée"
 msgid "Try now"
 msgstr "Réessayer maintenant"
 
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Tugrik sign"
+msgstr "Signe tugrik"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Turkish lira sign"
+msgstr "Signe livre turque"
+
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Turn the camera off"
 msgstr "Couper la caméra"
@@ -7876,6 +10151,21 @@ msgstr "Activer la caméra"
 msgctxt "emoji"
 msgid "turtle"
 msgstr "tortue"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Two dot leader"
+msgstr "Deux points de conduite"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Two headed arrow to the left"
+msgstr "Flèche à deux pointes vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Two headed arrow to the right"
+msgstr "Flèche à deux pointes vers la droite"
 
 #: crates/ambre-app/src/account.rs crates/ambre-chrome/src/passphrase.rs
 msgid "Type a passphrase."
@@ -7930,6 +10220,11 @@ msgstr "Souligné"
 msgid "underline"
 msgstr "souligné"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Undertie"
+msgstr "Liaison basse"
+
 #: crates/ambre-prose/src/chrome/notify.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Undo"
 msgstr "Annuler"
@@ -7946,6 +10241,11 @@ msgstr "Dissocier"
 msgctxt "emoji"
 msgid "unicorn"
 msgstr "licorne"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Union"
+msgstr "Union"
 
 #: crates/ambre-prose/src/message/interop.rs
 msgid "unknown block"
@@ -8047,6 +10347,10 @@ msgstr "Mettre à jour le style selon la sélection"
 msgid "uploading"
 msgstr "envoi en cours"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "UPPER CASE"
+msgstr "MAJUSCULES"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "upside down face"
@@ -8064,7 +10368,7 @@ msgstr "Validation : {message}"
 msgid "Validation warning: {message}"
 msgstr "Avertissement de validation : {message}"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
+#: crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "Value"
 msgstr "Valeur"
 
@@ -8155,6 +10459,16 @@ msgctxt "emoji"
 msgid "waving hand"
 msgstr "main qui salue"
 
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Wavy arrow to the left"
+msgstr "Flèche ondulée vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Wavy arrow to the right"
+msgstr "Flèche ondulée vers la droite"
+
 #: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Web page"
 msgstr "Page web"
@@ -8182,6 +10496,86 @@ msgstr "Où"
 #: crates/ambre-toile/src/ui/grid.rs
 msgid "White"
 msgstr "Blanc"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "White arrow down"
+msgstr "Flèche creuse vers le bas"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "White arrow to the left"
+msgstr "Flèche creuse vers la gauche"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "White arrow to the right"
+msgstr "Flèche creuse vers la droite"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "White arrow up"
+msgstr "Flèche creuse vers le haut"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White bullet"
+msgstr "Puce creuse"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White circle"
+msgstr "Cercle creux"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White club"
+msgstr "Trèfle creux"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White diamond"
+msgstr "Losange creux"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White diamond suit"
+msgstr "Carreau creux"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White heart"
+msgstr "Cœur creux"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White spade"
+msgstr "Pique creux"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White square"
+msgstr "Carré creux"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White star"
+msgstr "Étoile creuse"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White sun"
+msgstr "Soleil"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White telephone"
+msgstr "Téléphone"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "White triangle"
+msgstr "Triangle creux"
 
 #: crates/ambre-canvas/src/text_input.rs
 msgid "Whiteboard"
@@ -8215,10 +10609,6 @@ msgstr "widget"
 msgid "widgets"
 msgstr "widgets"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs
-msgid "Widows and orphans"
-msgstr "Veuves et orphelines"
-
 #: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Width"
 msgstr "Largeur"
@@ -8240,6 +10630,11 @@ msgstr "Avec la vue présentateur"
 #: crates/ambre-app/src/tofu.rs
 msgid "Without out-of-band verification (in person, phone, SMS), this protection reduces to trusting the server. Compare this fingerprint with the recipient over a channel the server does not control."
 msgstr "Sans vérification hors bande (en personne, par téléphone, par SMS), cette protection se réduit à faire confiance au serveur. Comparez cette empreinte avec le destinataire par un canal que le serveur ne contrôle pas."
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Won sign"
+msgstr "Signe won"
 
 #: crates/ambre-prose/src/ui/status.rs
 msgid "word"
@@ -8323,6 +10718,11 @@ msgstr "Fond jaune, texte jaune"
 msgctxt "emoji"
 msgid "yellow heart"
 msgstr "cœur jaune"
+
+#: crates/ambre-prose/src/ui/signs/money.rs
+msgctxt "sign"
+msgid "Yen sign"
+msgstr "Signe yen"
 
 #: crates/ambre-murmure/src/ui/paint/place.rs
 msgid "Yesterday"
@@ -8632,6 +11032,10 @@ msgstr "{text}, sélectionné"
 msgid "{verb}: {list}"
 msgstr "{verb} : {list}"
 
+#: crates/ambre-prose/src/ui/panel.rs
+msgid "{words} in {cells}"
+msgstr "{words} dans {cells}"
+
 #: crates/ambre-prose/src/ui/a11y.rs
 msgid "{word}, misspelled"
 msgstr "{word}, faute d'orthographe"
@@ -8675,6 +11079,10 @@ msgstr "il y a {} min"
 #: crates/ambre-app/src/home/row.rs
 msgid "{} mo ago"
 msgstr "il y a {} mois"
+
+#: crates/ambre-prose/src/ui/status.rs
+msgid "{} of {}"
+msgstr "{} sur {}"
 
 #: crates/ambre-murmure/src/ui/sidebar/requests.rs
 msgid "{} wants to message you"
@@ -8744,6 +11152,11 @@ msgstr "Autre navigateur"
 msgid "another system"
 msgstr "un autre système"
 
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Anticlockwise arrow"
+msgstr "Flèche en sens antihoraire"
+
 #: crates/ambre-app/src/shell/devices_section.rs
 msgid "{browser} on {system}"
 msgstr "{browser} sur {system}"
@@ -8764,9 +11177,19 @@ msgstr "Losange"
 msgid "Parallelogram"
 msgstr "Parallélogramme"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Partial differential"
+msgstr "Dérivée partielle"
+
 #: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Cylinder"
 msgstr "Cylindre"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Dagger"
+msgstr "Obèle"
 
 #: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Hexagon"
@@ -8877,6 +11300,11 @@ msgstr "Supprimer mon compte"
 msgid "Reading what your account holds..."
 msgstr "Lecture du contenu de votre compte..."
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Real numbers"
+msgstr "Ensemble des réels"
+
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "What your account holds could not be read. Check the connection."
 msgstr "Le contenu de votre compte n’a pas pu être lu. Vérifiez la connexion."
@@ -8925,6 +11353,10 @@ msgstr "Transférer..."
 msgid "{name} owns it"
 msgstr "Propriétaire : {name}"
 
+#: crates/ambre-prose/src/ui/sign_form_state.rs
+msgid "{name}, inserted"
+msgstr "{name}, inséré"
+
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "Name another owner of this organization first."
 msgstr "Nommez d’abord un autre propriétaire de cette organisation."
@@ -8944,6 +11376,11 @@ msgstr "À régler : {count}"
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "Settled"
 msgstr "Réglé"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Seven eighths"
+msgstr "Sept huitièmes"
 
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "Deleted with your account"
@@ -9063,6 +11500,25 @@ msgstr "Types de flèche"
 msgid "Arrowheads"
 msgstr "Pointes"
 
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Arrows"
+msgstr "Flèches"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrows left over right"
+msgstr "Flèches gauche et droite superposées"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrows right over left"
+msgstr "Flèches droite et gauche superposées"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Arrows up and down"
+msgstr "Flèches haut et bas côte à côte"
+
 #: crates/ambre-toile/src/ui/view/driver.rs
 msgid "Select an arrow first."
 msgstr "Sélectionnez d’abord une flèche."
@@ -9121,6 +11577,13 @@ msgstr "Placez d'abord le curseur dans une suggestion"
 msgid "A format is copied from text, not from cells"
 msgstr "Une mise en forme se copie depuis du texte, pas depuis des cellules"
 
+msgid "Delete block: off while you suggest changes"
+msgstr "Supprimer le bloc : indisponible pendant que vous suggérez des modifications"
+
+#: crates/ambre-prose/src/chrome/block_handle.rs
+msgid "Block: drag to move, press for the menu"
+msgstr "Bloc : glisser pour déplacer, appuyer pour le menu"
+
 msgid "Delete footnote: off while you suggest changes"
 msgstr "Supprimer la note : désactivé pendant que vous suggérez des modifications"
 
@@ -9136,11 +11599,30 @@ msgstr "Le texte d'une table des matières vient de ses titres"
 msgid "Put the caret in a table of contents first"
 msgstr "Placez d'abord le curseur dans une table des matières"
 
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Put the caret in a text first"
+msgstr "Placez d'abord le curseur dans un texte"
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Quarter note"
+msgstr "Noire"
+
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Question and exclamation mark"
+msgstr "Points d'interrogation et d'exclamation"
+
 msgid "Select a picture first"
 msgstr "Sélectionnez d'abord une image"
 
 msgid "There is nothing to undo"
 msgstr "Il n'y a rien à annuler"
+
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Therefore"
+msgstr "Donc"
 
 msgid "There is nothing to redo"
 msgstr "Il n'y a rien à rétablir"
@@ -9291,6 +11773,30 @@ msgstr "Autres"
 msgid "The cells of this chart are gone"
 msgstr "Les cellules de ce graphique ont disparu"
 
+#: crates/ambre-trame/src/render/chart.rs
+msgid "No value above zero to share out"
+msgstr "Aucune valeur au-dessus de zéro à répartir"
+
+#: crates/ambre-trame/src/render/chart.rs
+msgid "No row holds both numbers of a point"
+msgstr "Aucune ligne ne contient les deux nombres d’un point"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "A pie draws one series: {series}."
+msgstr "Un secteur dessine une seule série : {series}."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "One ring per series, from the inside: {series}."
+msgstr "Un anneau par série, depuis l’intérieur : {series}."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "The smallest slices are drawn as one: Others."
+msgstr "Les plus petites parts n’en forment qu’une : Autres."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Too many bars for this width: only the tallest show. Lines show them all."
+msgstr "Trop de barres pour cette largeur : seules les plus hautes sont visibles. Des lignes les montrent toutes."
+
 #: crates/ambre-trame/src/ui/floating/views.rs
 msgid "No number in these cells yet"
 msgstr "Aucun nombre dans ces cellules pour l’instant"
@@ -9299,7 +11805,7 @@ msgstr "Aucun nombre dans ces cellules pour l’instant"
 msgid "A newer version of Ambre draws this object"
 msgstr "Une version plus récente d’Ambre dessine cet objet"
 
-#: crates/ambre-trame/src/ui/floating/spoken.rs
+#: crates/ambre-trame/src/ui/data_tools.rs crates/ambre-trame/src/ui/floating/spoken.rs
 msgid "Bars"
 msgstr "Barres"
 
@@ -9331,6 +11837,11 @@ msgstr "Combiné"
 msgid "Chart, {kind}: {title}."
 msgstr "Graphique, {kind} : {title}."
 
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Check mark"
+msgstr "Coche"
+
 #: crates/ambre-trame/src/ui/floating/spoken.rs
 msgid "Chart, {kind}."
 msgstr "Graphique, {kind}."
@@ -9346,6 +11857,11 @@ msgstr "Maximum : {of} : {value}."
 #: crates/ambre-trame/src/ui/floating/spoken.rs
 msgid "Lowest: {of}: {value}."
 msgstr "Minimum : {of} : {value}."
+
+#: crates/ambre-prose/src/ui/signs/marks.rs
+msgctxt "sign"
+msgid "Lozenge"
+msgstr "Losange étroit"
 
 #: crates/ambre-trame/src/chrome/cond_format_panel.rs
 msgid "Add a format"
@@ -9457,6 +11973,11 @@ msgstr "Ajouter une série"
 msgid "Apart"
 msgstr "Séparées"
 
+#: crates/ambre-prose/src/ui/signs/punctuation.rs
+msgctxt "sign"
+msgid "Apostrophe"
+msgstr "Apostrophe"
+
 #: crates/ambre-trame/src/ui/chart_panel.rs
 msgid "As the cells"
 msgstr "Comme les cellules"
@@ -9493,13 +12014,18 @@ msgstr "Description"
 msgid "Empty cells"
 msgstr "Cellules vides"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Empty set"
+msgstr "Ensemble vide"
+
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Format of the axis"
 msgstr "Format de l’axe"
 
 #: crates/ambre-trame/src/ui/panel.rs
-msgid "Gap between bars"
-msgstr "Écart entre les barres"
+msgid "Bar gap"
+msgstr "Espacement"
 
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Grid lines"
@@ -9528,6 +12054,15 @@ msgstr "Axe principal"
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Markers"
 msgstr "Points"
+
+#: crates/ambre-prose/src/chrome/sign_picker.rs
+msgid "Marks"
+msgstr "Symboles"
+
+#: crates/ambre-prose/src/ui/signs/letters.rs
+msgctxt "sign"
+msgid "Masculine ordinal"
+msgstr "Indicateur ordinal masculin"
 
 #: crates/ambre-trame/src/chrome/chart_panel.rs
 msgid "Move {name} up"
@@ -9596,6 +12131,11 @@ msgstr "Écrivez un nombre, ou rien."
 #: crates/ambre-trame/src/ui/chart_panel.rs
 msgid "Zero"
 msgstr "Zéro"
+
+#: crates/ambre-prose/src/ui/signs/arrows.rs
+msgctxt "sign"
+msgid "Zigzag arrow"
+msgstr "Flèche en zigzag"
 
 #: crates/ambre-trame/src/ui/chart_panel.rs
 msgid "{cell} holds no number, so its point is missing."
@@ -9752,6 +12292,11 @@ msgstr "Appliquer"
 msgid "Two places"
 msgstr "Deux décimales"
 
+#: crates/ambre-prose/src/ui/signs/maths.rs
+msgctxt "sign"
+msgid "Two thirds"
+msgstr "Deux tiers"
+
 #: crates/ambre-trame/src/chrome/number_pattern_panel.rs
 msgid "With a unit"
 msgstr "Avec une unité"
@@ -9791,6 +12336,62 @@ msgstr "Trois parties au plus : au-dessus de zéro, sous zéro, zéro."
 #: crates/ambre-trame/src/chrome/number_pattern_panel.rs
 msgid "No digit in the pattern. Write 0 or # where the number goes."
 msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Scale of two colours"
+msgstr "Dégradé de deux couleurs"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Scale of three colours"
+msgstr "Dégradé de trois couleurs"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest values"
+msgstr "Valeurs les plus hautes"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest values"
+msgstr "Valeurs les plus basses"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest values, in percent"
+msgstr "Valeurs les plus hautes, en pourcentage"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest values, in percent"
+msgstr "Valeurs les plus basses, en pourcentage"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest"
+msgstr "La plus basse"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Middle"
+msgstr "Au milieu"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest"
+msgstr "La plus haute"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "The usual colour"
+msgstr "La couleur habituelle"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Write a whole number above 0."
+msgstr "Écrivez un nombre entier au-dessus de 0."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Write a percentage above 0, and 100 at most."
+msgstr "Écrivez un pourcentage au-dessus de 0, et de 100 au plus."
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Move down: nothing stands below"
+msgstr "Descendre : rien ne se trouve en dessous"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Move up: nothing stands above"
+msgstr "Monter : rien ne se trouve au-dessus"
 
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move: off while you suggest changes"
@@ -10168,3 +12769,25 @@ msgstr "Une seule fois, c'est souvent un appareil en retard."
 
 msgid "If the same name comes back often, tell an owner of the space."
 msgstr "Si le même nom revient souvent, prévenez un propriétaire de l'espace."
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Long date"
+msgstr "Date longue"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Short date"
+msgstr "Date courte"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "YYYY-MM-DD"
+msgstr "AAAA-MM-JJ"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "these rows or columns hold no two cells in use: nothing was merged"
+msgstr "ces lignes ou ces colonnes n’ont pas deux cellules utilisées : rien n’a été fusionné"
+
+msgid "Turn the anchors"
+msgstr "Changer les $ de la référence"
+
+msgid "Turn the anchors (F4)"
+msgstr "Changer les $ de la référence (F4)"
