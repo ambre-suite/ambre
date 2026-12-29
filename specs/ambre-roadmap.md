@@ -177,7 +177,7 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` Charts on the board | MVP | a chart of a PowerPoint deck lands as a text of its values. The board draws the charts the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) builds, from values of its own or from a sheet. Done when a row binding each reads `verified` |
+| `[ ]` Charts on the board | MVP | a chart of a PowerPoint deck lands as a text of its values. The board draws the charts the `Charts in a sheet` Story (`ambre-roadmap-journal.md` MVP) builds, from values of its own or from a sheet. Done when a row binding each reads `verified` |
 | `[ ]` A group resizes | MVP | the resize refuses a group (`TOILE-155`), so a drawing of ten elements is resized one by one. A drag on a corner scales the members, their places and their strokes by one rule, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A table on the board | MVP | a grid of texts is drawn as loose rectangles. A table holds rows and columns that resize, take a text per cell and move as one element, and a pasted range of a sheet can land as one. Done when a row binding each reads `verified` |
 | `[ ]` A board keeps named versions | MVP | the undo stack dies with the session, and nothing brings back a board a member damaged. The `A document keeps named versions` Story (`ambre-roadmap.md` MVP) builds the same for Prose. Done when a row binding each reads `verified` |
