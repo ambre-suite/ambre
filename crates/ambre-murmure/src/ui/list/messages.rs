@@ -225,8 +225,8 @@ impl MessageList {
         at
     }
 
-    /// The rows of the list, oldest first, as a test that failed prints them:
-    /// each segment of the channel in order, then what the list holds of it.
+    /// What a failed test prints of the list, oldest first: the segments `meta`
+    /// lists, then each row the list holds.
     pub fn outline(&self) -> Vec<String> {
         let order = self.order.iter().map(|id| format!("in meta: {id}"));
         let held = self.segments.iter().flat_map(|s| {
