@@ -388,7 +388,7 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                 // lands it before the caret moves (`UI-THREAD-083`).
                 if marked.is_some()
                     && !own_copy
-                    && matches!(intake, PasteIntake::Richest | PasteIntake::NoPicture)
+                    && intake == PasteIntake::Richest
                     && let Some(clipboard) = crate::platform::async_clipboard()
                 {
                     event.prevent_default();
