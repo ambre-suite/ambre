@@ -6035,7 +6035,8 @@ button.ambre-code-name:focus-visible {
 
 .ambre-select-list {
     position: fixed;
-    z-index: 900;
+    inset: auto;
+    margin: 0;
     min-width: 160px;
     max-height: 280px;
     padding: var(--space-3);
