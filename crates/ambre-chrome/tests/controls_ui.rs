@@ -816,6 +816,35 @@ async fn an_unlisted_family_shows_its_name_and_the_face_that_draws_it() {
     assert_eq!(value.text_content().unwrap().trim(), "Comic Sans MS");
 }
 
+/// `CHROME-741`: a control no class styles reads in the font of the page, and
+/// a class still sets its own size and weight.
+#[wasm_bindgen_test]
+fn a_control_of_the_browser_reads_in_the_font_of_the_page() {
+    with_styles();
+    let root = document().create_element("div").unwrap();
+    root.set_inner_html(
+        "<button>Go</button><input><select></select><textarea></textarea>\
+         <button class='ambre-btn-primary'>Go</button>",
+    );
+    document().body().unwrap().append_child(&root).unwrap();
+    let window = web_sys::window().unwrap();
+    let of = |el: &web_sys::Element, name: &str| {
+        let style = window.get_computed_style(el).unwrap().unwrap();
+        style.get_property_value(name).unwrap()
+    };
+    let body: web_sys::Element = document().body().unwrap().into();
+    for tag in ["button", "input", "select", "textarea"] {
+        let el = q(&root, tag);
+        for name in ["font-family", "font-size"] {
+            assert_eq!(of(&el, name), of(&body, name), "{tag}");
+        }
+    }
+    let styled = q(&root, ".ambre-btn-primary");
+    assert_eq!(of(&styled, "font-family"), of(&body, "font-family"));
+    assert_eq!(of(&styled, "font-weight"), "600");
+    root.remove();
+}
+
 /// A select of `count` choices in a box of `style`, opened by a click. Answers
 /// its root, the box of its button and the one of its list.
 async fn opened_in(style: &str, count: usize) -> (web_sys::Element, [web_sys::DomRect; 2]) {
