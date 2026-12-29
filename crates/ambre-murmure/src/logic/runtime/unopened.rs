@@ -9,14 +9,20 @@ use super::*;
 use std::collections::{HashMap, HashSet};
 
 use ambre_bus::{Relay, Seq, SyncCommand};
-use ambre_core::id::{Call, Channel, Document, Id, Space};
+use ambre_core::id::{Call, Category, Channel, Document, Id, Space};
 
 use ambre_bus::{
     ChannelDocumentKind, ChannelMeta, ChannelName, ChannelPlace, DocumentActivity, MemberChannel,
 };
 
-/// A name of a channel, as `meta` holds it or as the seal beside `meta` holds it.
-type HeldName = Option<ambre_core::Validated<ambre_core::Name>>;
+/// The name of a channel and its category, as `meta` holds them or as the seal
+/// beside `meta` holds them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Sealed {
+    name: Option<ambre_core::Validated<ambre_core::Name>>,
+    /// The category a private channel shows in, if any.
+    category: Option<Id<Category>>,
+}
 
 /// The segments of a channel, each with the last number the activity
 /// answer gave, if any.
@@ -39,10 +45,10 @@ pub(crate) struct ListedChannels {
     segments: Option<HashMap<Id<Channel>, Segments>>,
     /// The channels watched unopened, so a listing that drops one ends it.
     watched: HashSet<Id<Channel>>,
-    /// The name sealed beside the `meta` of each channel of the latest
-    /// listing, `None` for a channel listed with no name that opened. It is a
-    /// hint: a seal that failed, or two renames racing, leave an older one.
-    hints: HashMap<Id<Channel>, HeldName>,
+    /// What is sealed beside the `meta` of each channel of the latest listing,
+    /// nothing for a channel whose seal did not open. It is a hint: a seal
+    /// that failed, or two renames racing, leave an older one.
+    hints: HashMap<Id<Channel>, Sealed>,
     /// Where the latest listing places each channel: the space whose
     /// catalogue may list a public one (`MURMURE-879`).
     places: HashMap<Id<Channel>, ChannelPlace>,
@@ -112,7 +118,11 @@ impl<D> Runtime<D> {
                 let hint = names
                     .iter()
                     .find(|n| n.channel_id == *channel_id)
-                    .map(|n| n.name.clone());
+                    .map(|n| Sealed {
+                        name: Some(n.name.clone()),
+                        category: n.category,
+                    })
+                    .unwrap_or_default();
                 (*channel_id, hint)
             })
             .collect();
@@ -149,8 +159,8 @@ impl<D> Runtime<D> {
         }
     }
 
-    /// Seal the name `meta` reads beside it again when the hint of the latest
-    /// listing differs (`MURMURE-682`). A failed seal, two renames racing, or
+    /// Seal the name and the category `meta` reads beside it again when the hint
+    /// of the latest listing differs (`MURMURE-682`). A failed seal, two renames racing, or
     /// an older seal the relay served leave a stale hint. An open channel
     /// reads the true name. A channel no listing named, or one not open, seals
     /// nothing. Nor does a channel whose `meta` this client cannot write, and
@@ -160,7 +170,11 @@ impl<D> Runtime<D> {
         let Some(channel) = self.channels.get(&channel_id) else {
             return;
         };
-        let (meta, name) = (channel.meta_id(), channel.name());
+        let meta = channel.meta_id();
+        let held = Sealed {
+            name: channel.name(),
+            category: channel.placing().category,
+        };
         let writes_meta = self
             .meta_roles
             .get(&meta.document_id())
@@ -171,19 +185,29 @@ impl<D> Runtime<D> {
         let Some(hint) = self.listed_channels.hints.get_mut(&channel_id) else {
             return;
         };
-        if *hint == name {
+        if *hint == held {
             return;
         }
-        // The hint takes the name sealed now, so a later open seals it once.
-        hint.clone_from(&name);
-        self.ask(SyncCommand::NameChannel { meta, name });
+        // The hint takes what is sealed now, so a later open seals it once.
+        hint.clone_from(&held);
+        self.ask(SyncCommand::NameChannel {
+            meta,
+            name: held.name,
+            category: held.category,
+        });
     }
 
-    /// Note the name this client just sealed beside the `meta` of a listed
-    /// channel, so an open does not seal it twice.
-    pub(crate) fn note_sealed_name(&mut self, channel_id: Id<Channel>, name: &HeldName) {
+    /// Note what this client just sealed beside the `meta` of a listed channel,
+    /// so an open does not seal it twice.
+    pub(crate) fn note_sealed(
+        &mut self,
+        channel_id: Id<Channel>,
+        name: &Option<ambre_core::Validated<ambre_core::Name>>,
+        category: Option<Id<Category>>,
+    ) {
         if let Some(hint) = self.listed_channels.hints.get_mut(&channel_id) {
-            hint.clone_from(name);
+            hint.name.clone_from(name);
+            hint.category = category;
         }
     }
 

@@ -452,6 +452,7 @@ fn a_hint_names_a_channel_until_its_meta_reads_one() {
     let hint = |channel_id, name: &str| ChannelName {
         channel_id,
         name: ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap(),
+        category: None,
     };
     let mut sidebar = Sidebar::default();
     let place = |channel_id, place| MemberChannel {
@@ -538,6 +539,7 @@ fn an_unnamed_direct_message_shows_its_other_members() {
     sidebar.set_hints(&[ChannelName {
         channel_id: direct,
         name: ambre_core::Validated::<ambre_core::Name>::parse("trip").unwrap(),
+        category: None,
     }]);
     assert_eq!(
         sidebar

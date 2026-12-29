@@ -104,6 +104,7 @@ impl MurmureMirror {
             self.to_logic.send(command.map(AppCommand::embed));
         }
         ambre_murmure::chrome::notify_pin(self.toasts, self.chrome, self.send(), ev);
+        ambre_murmure::chrome::notify_placed(self.toasts, self.chrome, ev);
         // A call message of a direct message rings the page (the Murmure calls spec, the
         // ring).
         if let UiEvent::CallCue { channel_id, cue } = ev {

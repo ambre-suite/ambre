@@ -1492,6 +1492,7 @@ async fn a_named_channel_not_open_shows_its_name() {
         let named = |channel_id, name: &str| ChannelName {
             channel_id,
             name: ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap(),
+            category: None,
         };
         *names = vec![named(acme.board, "board"), named(acme.direct, "trip")];
     }
@@ -5747,6 +5748,7 @@ async fn the_menu_of_a_channel_opens_from_its_name_and_its_row() {
         [
             "Members",
             "Pinned messages",
+            "Topic and category...",
             "Mute",
             "Hide",
             "Leave channel",
@@ -6451,6 +6453,268 @@ async fn a_direct_message_is_named_from_its_menu() {
     frame.type_into(field, "").await;
     frame.click(submit).await;
     assert_eq!(named(&frame), None);
+}
+
+/// A category of the space of `acme`, as its catalogue lists it.
+fn category(text: &str) -> ambre_murmure::message::CategoryView {
+    ambre_murmure::message::CategoryView {
+        id: Id::mint(),
+        name: name(text),
+        position: ambre_bus::Rank::FIRST,
+    }
+}
+
+impl Acme {
+    /// The catalogue an owner reads, with `categories`. `placing` is what it
+    /// lists for the channel `general`.
+    fn catalogue_with(
+        &self,
+        categories: Vec<ambre_murmure::message::CategoryView>,
+        placing: ambre_murmure::message::ChannelPlacing,
+    ) -> UiEvent {
+        let mut ev = self.catalogue_as(ambre_bus::Role::Owner);
+        let general = self.general;
+        if let UiEvent::Space {
+            event:
+                ambre_murmure::message::SpaceEvent::Catalogue {
+                    categories: held,
+                    channels,
+                    ..
+                },
+            ..
+        } = &mut ev
+        {
+            *held = categories;
+            let entry = channels.iter_mut().find(|e| e.channel_id == general);
+            let entry = entry.expect("general is listed");
+            (entry.topic, entry.category) = (placing.topic, placing.category);
+        }
+        ev
+    }
+}
+
+/// `MURMURE-995`, `MURMURE-996`: the menu of a public channel gives it a topic
+/// and a new category, after the last one of the list. The page says where the
+/// channel went once its sidebar shows it there, and not before.
+#[wasm_bindgen_test]
+async fn a_public_channel_gets_its_topic_and_a_new_category_from_its_menu() {
+    use ambre_murmure::message::{ChannelPlacing, SpaceCommand};
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let product = category("Product");
+    let bare = acme.catalogue_with(vec![product.clone()], ChannelPlacing::default());
+    frame.absorb(bare.clone()).await;
+    frame.right_click("general").await;
+    frame.click("[data-act=\"place\"]").await;
+    leptos::task::tick().await;
+    assert_eq!(
+        frame.texts(".murmure-placing :is(h2, .murmure-create-hint)"),
+        [
+            "Topic and category of #general",
+            "Everyone in Acme sees both."
+        ]
+    );
+    frame.click(".murmure-placing .ambre-select-trigger").await;
+    assert_eq!(
+        frame.texts(".murmure-placing .ambre-select-option"),
+        ["Product", "No category", "New category..."]
+    );
+    assert!(frame.query(".murmure-placing-category").is_none());
+    frame
+        .click(".murmure-placing .ambre-select-option:last-child")
+        .await;
+    leptos::task::tick().await;
+    let submit = ".murmure-placing button[type=\"submit\"]";
+    let refused = |frame: &Frame| {
+        let button: web_sys::HtmlButtonElement = frame.query(submit).unwrap().dyn_into().unwrap();
+        button.disabled()
+    };
+    assert!(refused(&frame), "the new category has no name");
+    let topic = ".murmure-placing-topic";
+    frame.type_into(topic, &"a".repeat(200)).await;
+    frame.type_into(".murmure-placing-category", "Brand").await;
+    assert_eq!(
+        frame.texts(".murmure-placing [role=\"alert\"]"),
+        ["This topic is too long."]
+    );
+    assert!(refused(&frame));
+    frame.type_into(topic, " Final reviews ").await;
+    frame.sent.set(Vec::new());
+    type_then_enter(&frame, ".murmure-placing-category", "Brand");
+    leptos::task::tick().await;
+    let sent = frame.sent.get_untracked();
+    let [
+        LogicCommand::Space {
+            space_id: first,
+            command:
+                SpaceCommand::AddCategory {
+                    category_id,
+                    name: named,
+                    position,
+                },
+        },
+        LogicCommand::Space {
+            space_id: second,
+            command:
+                SpaceCommand::PlaceChannel {
+                    channel_id,
+                    placing,
+                },
+        },
+    ] = sent.as_slice()
+    else {
+        panic!("a category, then the place of the channel: {sent:?}");
+    };
+    assert_eq!(
+        (*first, *second, *channel_id),
+        (acme.space, acme.space, acme.general)
+    );
+    assert_eq!(named.as_str(), "Brand");
+    assert_eq!(*position, ambre_bus::Rank::FIRST.next());
+    assert_eq!(placing.category, Some(*category_id));
+    assert_eq!(
+        placing.topic.as_ref().map(ambre_core::Validated::as_str),
+        Some("Final reviews")
+    );
+
+    let toasts = ambre_chrome::Toasts::new();
+    let host = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&host).unwrap();
+    let mount: web_sys::HtmlElement = host.clone().dyn_into().unwrap();
+    let _notices = mount_to(
+        mount,
+        move || view! { <ambre_chrome::ToastHost toasts=toasts /> },
+    );
+    let brand = ambre_murmure::message::CategoryView {
+        id: *category_id,
+        name: named.clone(),
+        position: *position,
+    };
+    let held = vec![product, brand];
+    let created = acme.catalogue_with(held.clone(), ChannelPlacing::default());
+    let placed = acme.catalogue_with(held, placing.clone());
+    for (ev, said) in [(bare, 0), (created, 0), (placed.clone(), 1), (placed, 1)] {
+        frame.absorb(ev.clone()).await;
+        ambre_murmure::chrome::notify_placed(toasts, frame.relay, &ev);
+        leptos::task::tick().await;
+        let shown = host.query_selector_all(".ambre-toast-message").unwrap();
+        assert_eq!(shown.length(), said);
+        if let Some(shown) = shown.item(0) {
+            let words = shown.text_content().unwrap_or_default();
+            assert_eq!(words, "#general is now in Brand.");
+        }
+    }
+    frame.select("general").await;
+    assert_eq!(frame.texts(".murmure-channel-topic"), ["Final reviews"]);
+}
+
+/// `MURMURE-995`, `MURMURE-997`: an editor of a private channel places it in a
+/// category the space has, and is offered no new one. The dialog opens the
+/// channel, and shows what its `meta` holds. The entry keeps its lock there.
+#[wasm_bindgen_test]
+async fn a_private_channel_is_placed_among_the_categories_of_its_space() {
+    use ambre_murmure::message::{ChannelPlacing, MurmureCommand};
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let product = category("Product");
+    let bare = acme.catalogue_with(vec![product.clone()], ChannelPlacing::default());
+    frame.absorb(bare).await;
+    let (alice, members) = alice_and_bob(&acme);
+    let session = UiEvent::Rest {
+        id: Some(ambre_bus::next_request()),
+        evt: ambre_bus::RestEvent::SessionReady {
+            user_id: alice,
+            display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Alice").unwrap(),
+            email: ambre_core::Email::from("alice@test.local"),
+        },
+    };
+    frame.absorb(session).await;
+    frame.absorb(members).await;
+    let on_board = |event| UiEvent::Channel {
+        channel_id: acme.board,
+        event,
+    };
+    let topic = ambre_core::Validated::<ambre_bus::ChannelTopic>::parse("Hiring plan").unwrap();
+    let mine = ambre_bus::MemberInfo {
+        user_id: alice,
+        ..channel_member(
+            "Alice",
+            ambre_bus::Role::Editor,
+            ambre_bus::MemberStanding::Verified,
+        )
+    };
+    let placed = |category| ChannelPlacing {
+        topic: Some(topic.clone()),
+        category,
+    };
+    for event in [
+        MurmureEvent::Named {
+            name: Some(name("leadership")),
+        },
+        MurmureEvent::Placed {
+            placing: placed(None),
+        },
+        MurmureEvent::Members {
+            members: vec![mine],
+        },
+    ] {
+        frame.absorb(on_board(event)).await;
+    }
+    frame.right_click("leadership").await;
+    frame.click("[data-act=\"place\"]").await;
+    leptos::task::tick().await;
+    assert_eq!(
+        frame.relay.pane.get_untracked().shown_channel(),
+        Some(acme.board)
+    );
+    assert_eq!(frame.texts(".murmure-channel-topic"), ["Hiring plan"]);
+    let words = frame.texts(".murmure-placing :is(h2, .murmure-create-who)");
+    assert_eq!(words[0], "Topic and category of leadership");
+    assert!(
+        words[1].starts_with("Only the members of leadership see its topic and its category."),
+        "{words:?}"
+    );
+    let input: web_sys::HtmlInputElement = frame
+        .query(".murmure-placing-topic")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    assert_eq!(input.value(), "Hiring plan");
+    frame.click(".murmure-placing .ambre-select-trigger").await;
+    assert_eq!(
+        frame.texts(".murmure-placing .ambre-select-option"),
+        ["Product", "No category"]
+    );
+    frame
+        .click(".murmure-placing .ambre-select-option:first-child")
+        .await;
+    frame.sent.set(Vec::new());
+    frame
+        .click(".murmure-placing button[type=\"submit\"]")
+        .await;
+    let sent = frame.sent.get_untracked();
+    let [
+        LogicCommand::Channel {
+            channel_id,
+            command: MurmureCommand::Place { placing },
+        },
+    ] = sent.as_slice()
+    else {
+        panic!("one write, to the channel alone: {sent:?}");
+    };
+    assert_eq!(*channel_id, acme.board);
+    assert_eq!(*placing, placed(Some(product.id)));
+
+    frame
+        .absorb(on_board(MurmureEvent::Placed {
+            placing: placing.clone(),
+        }))
+        .await;
+    let entry = frame.entry("leadership");
+    let group = entry.closest(".murmure-section").unwrap().unwrap();
+    assert!(group.text_content().unwrap().contains("Product"));
+    let lock = entry.query_selector(".murmure-entry-icon[data-kind=\"private\"]");
+    assert!(lock.unwrap().is_some(), "it keeps its lock");
 }
 
 /// `MURMURE-991`: the menu of a direct message asks the shell to leave it, once it

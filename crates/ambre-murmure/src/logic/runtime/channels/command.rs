@@ -140,6 +140,7 @@ impl<D> Runtime<D> {
                 channel.call_segment(*call).map(|segment| segment.document_id())
             }
             MurmureCommand::Name { .. }
+            | MurmureCommand::Place { .. }
             | MurmureCommand::Pin { .. }
             | MurmureCommand::Unpin { .. } => Some(channel.meta_id().document_id()),
             // A reply changes in its thread, which the channel holds once
@@ -478,6 +479,7 @@ impl<D> Runtime<D> {
                 }
             }
             MurmureCommand::Leave { now } => self.leave_direct(channel_id, now),
+            MurmureCommand::Place { placing } => self.place_private(channel_id, &placing),
             MurmureCommand::Name { name } => {
                 // Trimmed once, so the sealed name is the name `meta` holds.
                 let name = name
@@ -493,10 +495,11 @@ impl<D> Runtime<D> {
                         });
                         // Sealed beside meta too, so the name shows before the
                         // channel opens (the Murmure layout spec).
-                        self.note_sealed_name(channel_id, &name);
+                        self.note_sealed(channel_id, &name, None);
                         self.ask(SyncCommand::NameChannel {
                             meta: named.meta,
                             name,
+                            category: None,
                         });
                         self.emit(UiEvent::Channel {
                             channel_id,

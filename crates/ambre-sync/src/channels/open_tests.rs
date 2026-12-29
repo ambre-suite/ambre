@@ -629,6 +629,7 @@ fn a_listing_of_the_users_channels_forwards_their_places() {
     let named = vec![ChannelName {
         channel_id: private,
         name: ambre_core::Validated::<ambre_core::Name>::parse("Design").unwrap(),
+        category: None,
     }];
     let listed = ambre_bus::ChannelMeta {
         channel_id: private,
@@ -787,6 +788,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
                     meta,
                     &key,
                     &ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap(),
+                    None,
                 )
                 .unwrap(),
         )
@@ -835,6 +837,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
         vec![ChannelName {
             channel_id: answer.channels[0].channel_id,
             name: ambre_core::Validated::<ambre_core::Name>::parse("Design").unwrap(),
+            category: None,
         }]
     );
     // `SYNC-291`: a meta this client never walked shows no name, nor
@@ -891,11 +894,11 @@ fn a_channel_name_is_sealed_under_the_channel_key_for_its_meta() {
     let (meta, key) = (Id::<Meta>::mint(), DocumentKey::generate());
     let design = ambre_core::Validated::<ambre_core::Name>::parse("Design").unwrap();
     assert!(
-        state.seal_channel_name(meta, &key, &design).is_err(),
+        state.seal_channel_name(meta, &key, &design, None).is_err(),
         "locked"
     );
     state.signing_key = Some(ambre_crypto::MasterSeed::from_array([5; 32]).derive_signing_key());
-    let sealed = state.seal_channel_name(meta, &key, &design).unwrap();
+    let sealed = state.seal_channel_name(meta, &key, &design, None).unwrap();
     let bytes = sealed.as_bytes().to_vec();
     assert!(!bytes.windows(6).any(|w| w == b"Design"));
     let open = |document_id| {
@@ -926,11 +929,11 @@ fn a_reader_of_meta_seals_no_channel_name() {
     held.role = Role::Viewer;
     let design = ambre_core::Validated::<ambre_core::Name>::parse("Design").unwrap();
     assert!(matches!(
-        state.sealed_channel_name(meta, &design),
+        state.sealed_channel_name(meta, &design, None),
         Err(SyncError::NameRefused)
     ));
     state.documents.get_mut(&meta.document_id()).unwrap().role = Role::Editor;
-    assert!(state.sealed_channel_name(meta, &design).is_ok());
+    assert!(state.sealed_channel_name(meta, &design, None).is_ok());
 }
 
 /// `SYNC-170`: a space this client creates is marked until the relay
@@ -1740,7 +1743,7 @@ fn every_request_sealing_under_an_unsettled_key_is_refused() {
             [SyncEvent::HttpError { failure, .. }] if *failure == refused
         ));
         assert!(matches!(
-            state.sealed_channel_name(meta, &ambre_core::Validated::default()),
+            state.sealed_channel_name(meta, &ambre_core::Validated::default(), None),
             Err(SyncError::LogUnsettled)
         ));
 

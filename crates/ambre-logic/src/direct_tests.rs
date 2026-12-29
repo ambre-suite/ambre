@@ -453,7 +453,7 @@ fn a_name_leaves_on_meta_and_reaches_the_view() {
             drain(&sync_rx).as_slice(),
             [
                 SyncCommand::SendUpdate { document_id, summary: None, .. },
-                SyncCommand::NameChannel { meta: sealed, name: sealed_name },
+                SyncCommand::NameChannel { meta: sealed, name: sealed_name, category: None },
             ] if *document_id == meta.document_id() && *sealed == meta
                 && sealed_name.as_ref().map(ambre_core::Validated::as_str) == shown
         ));

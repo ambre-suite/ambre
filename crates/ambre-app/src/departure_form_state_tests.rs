@@ -283,7 +283,7 @@ fn role() -> impl Strategy<Value = Role> {
     prop_oneof![Just(Role::Owner), Just(Role::Editor), Just(Role::Viewer)]
 }
 
-/// `MURMURE-989`: nobody owns a direct message, so its departure names no heir.
+/// Nobody owns a direct message, so its departure names no heir.
 /// It leaves on a yes, and a departure the relay did not make keeps the
 /// question with its reason. The dialog closes once the user is out.
 #[test]

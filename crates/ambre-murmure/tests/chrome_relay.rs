@@ -414,6 +414,7 @@ fn three_named() -> (Owner, MurmureRelay, [Id<Channel>; 3]) {
     let name = |channel_id, name: &str| ChannelName {
         channel_id,
         name: ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap(),
+        category: None,
     };
     relay.absorb(&Event::MemberChannels {
         channels: vec![

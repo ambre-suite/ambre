@@ -153,6 +153,7 @@ pub(crate) fn MurmureShell(
             now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
         />
         <DirectNameDialog relay=relay send=send />
+        <PlacingDialog relay=relay send=send />
         // The view stamps the deletion: the Logic thread reads no clock.
         <DeleteConfirm
             relay=relay

@@ -123,6 +123,8 @@ mod numbers;
 mod peers;
 /// Compression and the cryptographic envelope of the three wire messages.
 mod pipeline;
+/// The name sealed beside a document, and the category of its channel.
+mod placed_name;
 /// The push subscription of this device (`ambre-spec-push.md`).
 mod push;
 /// What this client sent, and what it owes, around a rotation.

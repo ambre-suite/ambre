@@ -16,7 +16,6 @@ ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client
 ProseCommand::SetImageDistance	story	Text wrapped around a picture
 ProseCommand::SetImageWrap	story	Text wrapped around a picture
 ProseCommand::SetSection	story	A document holds sections
-SpaceCommand::AddCategory	story	A channel has a topic and a category
 ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a board this client creates
 ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 TrameCommand::EditReply	story	A user corrects a comment of a document

@@ -203,6 +203,14 @@ impl MurmureRelay {
             }
             UiEvent::Channel {
                 channel_id,
+                event: MurmureEvent::Placed { placing },
+            } => {
+                self.sidebar
+                    .update(|s| s.set_placing(*channel_id, placing.clone()));
+                Vec::new()
+            }
+            UiEvent::Channel {
+                channel_id,
                 event: MurmureEvent::Members { members },
             } => {
                 self.note_company(*channel_id, members);

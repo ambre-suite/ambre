@@ -153,10 +153,15 @@ impl core::fmt::Debug for SyncCommand {
                 .field("visibility", visibility)
                 .field("name", name)
                 .finish(),
-            Self::NameChannel { meta, name } => f
+            Self::NameChannel {
+                meta,
+                name,
+                category,
+            } => f
                 .debug_struct("NameChannel")
                 .field("meta", meta)
                 .field("name", name)
+                .field("category", category)
                 .finish(),
             Self::CloseSegment {
                 channel_id,

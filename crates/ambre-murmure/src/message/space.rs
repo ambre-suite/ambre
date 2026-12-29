@@ -136,6 +136,12 @@ pub enum SpaceCommand {
         /// The rank among the categories: lower first, ties by identifier.
         position: Rank<CatalogPosition>,
     },
+    /// Give a public channel its topic and its category, in the catalogue
+    /// (`MURMURE-968`). What `placing` leaves out is cleared.
+    PlaceChannel {
+        channel_id: Id<Channel>,
+        placing: ChannelPlacing,
+    },
     /// Create a public channel, then list it in the catalogue with its key
     /// sealed under the space key (`MURMURE-037`).
     CreatePublicChannel {

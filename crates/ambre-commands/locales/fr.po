@@ -10093,3 +10093,45 @@ msgstr "Vous ne pourrez pas la récupérer, et personne ne pourra vous y écrire
 
 msgid "You did not leave the conversation: the server did not answer."
 msgstr "Vous n'avez pas quitté la conversation : le serveur n'a pas répondu."
+
+msgid "the topic and the category could not be changed"
+msgstr "le sujet et la catégorie n'ont pas pu être changés"
+
+msgid "Topic and category..."
+msgstr "Sujet et catégorie..."
+
+msgid "Topic and category of {name}"
+msgstr "Sujet et catégorie de {name}"
+
+msgid "Topic"
+msgstr "Sujet"
+
+msgid "What is this channel for?"
+msgstr "À quoi sert ce canal ?"
+
+msgid "This topic is too long."
+msgstr "Ce sujet est trop long."
+
+msgid "Category"
+msgstr "Catégorie"
+
+msgid "No category"
+msgstr "Aucune catégorie"
+
+msgid "New category..."
+msgstr "Nouvelle catégorie..."
+
+msgid "Name of the new category"
+msgstr "Nom de la nouvelle catégorie"
+
+msgid "Everyone in {space} sees both."
+msgstr "Tout le monde dans {space} voit les deux."
+
+msgid "Only the members of {channel} see its topic and its category."
+msgstr "Seuls les membres de {channel} voient son sujet et sa catégorie."
+
+msgid "The rest of {space} does not learn that the channel exists."
+msgstr "Le reste de {space} n'apprend pas que le canal existe."
+
+msgid "{name} is now in {category}."
+msgstr "{name} est maintenant dans {category}."

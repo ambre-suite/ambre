@@ -518,6 +518,7 @@ ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | message
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | role_word() | ret | &'static str	free-text	the closed set's display label
 ambre-murmure | src/chrome/new_channel.rs | crate::chrome::new_channel | MurmureRelay::space_name() | ret | String	free-text	the name of a space a person reads in the dialog, or the words of a space with none
 ambre-murmure | src/chrome/new_channel.rs | crate::chrome::new_channel | open_label() | ret | &'static str	free-text	the closed set's display label
+ambre-murmure | src/chrome/placing.rs | crate::chrome::placing | title() | ret | String	free-text	the title of the dialog, with the name of the channel
 ambre-murmure | src/chrome/relay/linking.rs | crate::chrome::relay::linking | MurmureRelay::link_to() | ret | Option<(String,String)>	free-text	the address of a message, and the translated sentence of the toast that follows the copy
 ambre-murmure | src/message/content.rs | crate::message::content | Attachment.name | field | String	free-text	file name as the author's file system gave it
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji.0 | field | std::borrow::Cow<'static,str>	newtype-inner	Emoji newtype, borrowed for a static table and owned otherwise
@@ -561,6 +562,15 @@ ambre-murmure | src/ui/direct_name_form_state.rs | crate::ui::direct_name_form_s
 ambre-murmure | src/ui/direct_name_form_state.rs | crate::ui::direct_name_form_state | State.text | field | String	free-text	what the field holds, before any check
 ambre-murmure | src/ui/direct_name_form_state.rs | crate::ui::direct_name_form_state | State::is_too_long() | ret | bool	generic	predicate result: whether the text passes the budget of a name
 ambre-murmure | src/ui/direct_name_form_state.rs | crate::ui::direct_name_form_state | State::text() | ret | &str	free-text	what the field shows
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | Msg::CategoryTyped.0 | field | String	free-text	what the user types, before any check
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | Msg::TopicTyped.0 | field | String	free-text	what the user types, before any check
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | State.named | field | String	free-text	what the field of the new category holds, before any check
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | State.topic | field | String	free-text	what the field holds, before any check
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | State::can_submit() | ret | bool	generic	predicate result: whether Save writes
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | State::is_too_long() | ret | bool	generic	predicate result: whether the topic passes its budget
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | State::named() | ret | &str	free-text	what the field of the new category shows
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | State::topic() | ret | &str	free-text	what the field shows
+ambre-murmure | src/ui/placing_form_state.rs | crate::ui::placing_form_state | State::typed_topic() | ret | Result<Option<Validated<ChannelTopic>>,&'static str>	free-text	the reason the rule of a topic refuses
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::knows_every_channel() | ret | bool	generic	predicate result: whether the listing and the catalogue of each space came
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::shows_in() | ret | bool	generic	predicate result: whether a channel shows under a space
 ambre-murmure | src/ui/sidebar/quiet.rs | crate::ui::sidebar::quiet | Sidebar::space_is_empty() | ret | bool	generic	predicate result: whether a space holds no channel
@@ -868,6 +878,7 @@ ambre-trame | src/message/style.rs | crate::message::style | FilterKind::Conditi
 ambre-trame | src/message/style.rs | crate::message::style | FilterKind::Values.0 | field | Vec<String>	free-text	cell text / query / user message
 ambre-trame | src/message/style.rs | crate::message::style | DecimalsStep.0 | field | i8	newtype-inner	newtype inner, accessor or constructor
 ambre-trame | src/message/style.rs | crate::message::style | DecimalsStep::new(places) | param | i8	newtype-inner	newtype inner, accessor or constructor
+ambre-bus | src/app/murmure.rs | crate::app::murmure | TOPIC_MAX_CHARS | const | usize	generic	topic cap and its rule
 ambre-bus | src/conduit.rs | crate::conduit | Backlog<T>::is_empty() | ret | bool	generic	predicate or internal state flag
 ambre-bus | src/conduit.rs | crate::conduit | Doorbell::is_current() | ret | bool	generic	predicate or internal state flag
 ambre-bus | src/conduit.rs | crate::conduit | Queue<T>::is_empty() | ret | bool	generic	predicate or internal state flag
@@ -2515,6 +2526,8 @@ ambre-sync | src/document.rs | crate::document | SyncDocumentState::accept_ephem
 ambre-sync | src/document.rs | crate::document | SyncDocumentState::first_arrival() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/event.rs | crate::event | SyncEvent::DebtUnsettled.message | field | String	free-text	free text: message, label, name or report
 ambre-sync | src/event.rs | crate::event | SyncEvent::WsDisconnected.reason | field | String	free-text	free text: message, label, name or report
+ambre-sync | src/placed_name.rs | crate::placed_name | SEPARATOR | const | char	generic	the character between a sealed name and its category
+ambre-sync | src/placed_name.rs | crate::placed_name | read(text) | param | &str	free-text	the text a seal opened to, before any check
 ambre-sync | src/state.rs | crate::state | SyncState::ws_connected() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/state.rs | crate::state | carries_payload() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/lifecycle.rs | crate::lifecycle | Lifecycle::back_off(jitter) | param | f64	math	a scalar multiplier: a random fraction in [0, 1) the capped delay is spread by

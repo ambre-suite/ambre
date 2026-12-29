@@ -487,6 +487,157 @@ fn a_private_channel_writes_no_catalogue() {
     )));
 }
 
+// --- The topic and the category ---
+
+fn placing(topic: &str, category: Option<Id<Category>>) -> ambre_murmure::message::ChannelPlacing {
+    ambre_murmure::message::ChannelPlacing {
+        topic: Validated::<ambre_bus::ChannelTopic>::parse(topic).ok(),
+        category,
+    }
+}
+
+/// An editor of the space places a listed channel, and the catalogue shows it.
+/// A channel the catalogue does not list, and a viewer, write nothing, and the
+/// user reads why.
+#[test]
+fn a_listed_channel_is_placed_by_a_writer_of_the_space() {
+    for role in [Role::Editor, Role::Viewer] {
+        let (mut state, ui, sync) = harness();
+        let space_id = Id::<Space>::mint();
+        let mut stored =
+            identified_space(SpaceState::create(space_id, &fit_name("Acme"), NOW).expect("create"));
+        let design = draft("design");
+        let channel = ChannelState::create(
+            design.channel_id,
+            ChannelType::Public,
+            Some(&design.name),
+            NOW,
+        )
+        .expect("create");
+        stored
+            .list_channel(
+                &channel,
+                &Listing {
+                    topic: None,
+                    category: None,
+                    position: ambre_bus::Rank::FIRST,
+                    key: sealed(1),
+                },
+            )
+            .expect("list");
+        opened_space(&mut state, &stored, role, &ui, &sync);
+        let wanted = placing("Final reviews", Some(Id::<Category>::mint()));
+        let mut place = |channel_id| {
+            state.handle_logic_command(LogicCommand::Space {
+                space_id,
+                command: SpaceCommand::PlaceChannel {
+                    channel_id,
+                    placing: wanted.clone(),
+                },
+            });
+            (drain(&sync), drain(&ui))
+        };
+        let refused = |events: &[UiEvent]| {
+            matches!(
+                events,
+                [UiEvent::ApiError {
+                    request: ambre_bus::ApiRequest::PlaceChannel,
+                    ..
+                }]
+            )
+        };
+        let (sent, shown) = place(Id::<Channel>::mint());
+        assert!(sent.is_empty() && refused(&shown), "{shown:?}");
+        let (sent, shown) = place(design.channel_id);
+        if role == Role::Viewer {
+            assert!(sent.is_empty() && refused(&shown), "{shown:?}");
+            continue;
+        }
+        assert_eq!(updates_of(&sent, space_id.document_id()), 1);
+        let [
+            UiEvent::Space {
+                event: SpaceEvent::Catalogue { channels, .. },
+                ..
+            },
+        ] = shown.as_slice()
+        else {
+            panic!("the catalogue with its new line: {shown:?}");
+        };
+        assert_eq!(
+            (&channels[0].topic, channels[0].category),
+            (&wanted.topic, wanted.category)
+        );
+    }
+}
+
+/// An editor of a private channel places it in its `meta`. The category is
+/// sealed beside the name, and nothing goes to the space. The other member reads
+/// both from the delta, and the creator reads them again at the next open.
+#[test]
+fn a_private_channel_is_placed_in_its_meta_alone() {
+    let (mut state, ui, sync) = harness();
+    let space_id = Id::<Space>::mint();
+    let stored = SpaceState::create(space_id, &fit_name("Acme"), NOW).expect("create");
+    opened_space(&mut state, &stored, Role::Viewer, &ui, &sync);
+    let channel_id = Id::<Channel>::mint();
+    state.handle_logic_command(LogicCommand::Space {
+        space_id,
+        command: SpaceCommand::CreatePrivateChannel {
+            draft: PrivateChannelDraft {
+                channel_id,
+                name: Validated::<Name>::parse("leadership").unwrap(),
+            },
+            now: NOW,
+        },
+    });
+    state.handle_logic_event(LogicEvent::ChannelCreated {
+        channel_id,
+        key: None,
+    });
+    let meta = state.rt().channels()[&channel_id].meta_id();
+    state.grant_identity(meta.document_id());
+    ready(&mut state, meta.document_id(), Role::Owner);
+    let _ = (drain(&ui), drain(&sync));
+
+    let category = Id::<Category>::mint();
+    for wanted in [placing("Hiring plan", Some(category)), placing("", None)] {
+        state.handle_logic_command(LogicCommand::Channel {
+            channel_id,
+            command: ambre_murmure::message::MurmureCommand::Place {
+                placing: wanted.clone(),
+            },
+        });
+        let sent = drain(&sync);
+        assert!(
+            matches!(
+                sent.as_slice(),
+                [
+                    SyncCommand::SendUpdate { document_id, .. },
+                    SyncCommand::NameChannel { meta: beside, name: Some(name), category },
+                ] if *document_id == meta.document_id()
+                    && *beside == meta
+                    && name.as_str() == "leadership"
+                    && *category == wanted.category
+            ),
+            "{sent:?}"
+        );
+        assert!(matches!(
+            drain(&ui).as_slice(),
+            [UiEvent::Channel { event: ambre_murmure::message::MurmureEvent::Placed { placing }, .. }]
+                if *placing == wanted
+        ));
+    }
+    assert!(
+        state
+            .rt()
+            .space(space_id)
+            .expect("an open space")
+            .catalogue()
+            .is_empty(),
+        "the space learns nothing"
+    );
+}
+
 // --- A self-join ---
 
 /// Bob's client holds a space where Alice listed a channel. The join hands

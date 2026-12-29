@@ -59,6 +59,8 @@ pub mod paint;
 pub mod pictures;
 /// What the page knows of the pins of each channel.
 pub mod pins;
+/// The form state of the topic and the category of a channel.
+pub mod placing_form_state;
 /// The words a screen reader hears from the composer.
 pub(crate) mod read_aloud;
 /// The text a drag selects across messages.

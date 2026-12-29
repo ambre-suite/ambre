@@ -202,11 +202,14 @@ pub(super) fn open_channel_names(
             chain: kept.chains.get(&entry.meta_id.document_id()),
             authors,
         };
-        match listed.open(own) {
-            Some(name) if !ambre_core::name_is_empty(&name) => names.push(ChannelName {
-                channel_id: entry.channel_id,
-                name,
-            }),
+        match listed.open_placed(own) {
+            Some((name, category)) if !ambre_core::name_is_empty(&name) => {
+                names.push(ChannelName {
+                    channel_id: entry.channel_id,
+                    name,
+                    category,
+                });
+            }
             _ => {}
         }
     }

@@ -180,6 +180,10 @@ pub struct MurmureRelay {
     pub(in crate::chrome) new_channel: RwSignal<crate::ui::channel_form_state::State>,
     /// The dialog that names a direct message (`MURMURE-992`).
     pub(in crate::chrome) direct_name: RwSignal<crate::ui::direct_name_form_state::State>,
+    /// The dialog of the topic and the category of a channel (`MURMURE-995`).
+    pub(in crate::chrome) placing: RwSignal<crate::ui::placing_form_state::State>,
+    /// The channel this page just gave a category, until it shows there.
+    pub(in crate::chrome) moving: RwSignal<Option<(Id<Channel>, Id<ambre_core::id::Category>)>>,
     /// The private channel this page just created, while its creator is alone in
     /// it and nobody wrote (`MURMURE-971`).
     pub(in crate::chrome) fresh: RwSignal<Option<Id<Channel>>>,
@@ -247,6 +251,8 @@ impl MurmureRelay {
             hiding: RwSignal::new(None),
             gone: RwSignal::new(None),
             direct_name: RwSignal::default(),
+            placing: RwSignal::default(),
+            moving: RwSignal::new(None),
             space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
             new_channel: RwSignal::new(crate::ui::channel_form_state::State::default()),
             fresh: RwSignal::new(None),
@@ -412,7 +418,7 @@ impl MurmureRelay {
         })
     }
 
-    /// The topic the space lists for the channel the pane shows, if any
+    /// The topic of the channel the pane shows, if any
     /// (`MURMURE-778`).
     pub fn channel_topic(&self) -> Signal<Option<Validated<ambre_bus::ChannelTopic>>> {
         let (sidebar, pane) = (self.sidebar, self.pane);

@@ -220,9 +220,11 @@ pub enum SyncCommand {
     /// Seal the name just written into the `meta` of an open channel beside
     /// it on the relay, under the channel key. `None` seals an empty name: the
     /// channel is unnamed. A failure is logged, and the next name replaces it.
+    /// The category of a private channel is sealed in the same bytes.
     NameChannel {
         meta: Id<Meta>,
         name: Option<ambre_core::Validated<ambre_core::Name>>,
+        category: Option<Id<ambre_core::id::Category>>,
     },
     /// Close the active segment `closing` of an open channel into
     /// `successor` (the Murmure segments spec). The Sync worker creates the

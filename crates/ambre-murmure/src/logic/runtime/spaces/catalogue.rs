@@ -33,6 +33,7 @@ impl<D> Runtime<D> {
             command,
             SpaceCommand::AddCategory { .. }
                 | SpaceCommand::CreatePublicChannel { .. }
+                | SpaceCommand::PlaceChannel { .. }
                 | SpaceCommand::DeleteChannel { .. }
         );
         if writes
@@ -69,6 +70,10 @@ impl<D> Runtime<D> {
                     Err(error) => tracing::warn!("Logic: category refused: {error}"),
                 }
             }
+            SpaceCommand::PlaceChannel {
+                channel_id,
+                placing,
+            } => self.place_public(space_id, channel_id, &placing),
             SpaceCommand::CreatePublicChannel { draft, now } => {
                 let channel_id = draft.channel_id;
                 if !admin {

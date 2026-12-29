@@ -75,7 +75,7 @@ impl MurmureRelay {
     }
 
     /// The name of `channel` in a sentence: a public one carries its hash.
-    fn words_of(&self, channel: Id<Channel>) -> String {
+    pub(super) fn words_of(&self, channel: Id<Channel>) -> String {
         let name = self.name_of(channel).map(Validated::into_string);
         let public = self
             .sidebar
@@ -152,6 +152,7 @@ pub fn ChannelMenu(
             }
             ChannelAct::Pins => relay.show_pins(channel),
             ChannelAct::Name => relay.ask_name(channel),
+            ChannelAct::Place => relay.ask_placing(channel),
             ChannelAct::Mute => {
                 let level = match muting {
                     Muting::Heard => NotifyLevel::Mentions,
@@ -206,6 +207,10 @@ pub fn ChannelMenu(
                         }
                     },
                     // The dots say that a question comes.
+                    ChannelAct::Place => (
+                        "murmure-i-tag",
+                        ambre_commands::tr!("Topic and category..."),
+                    ),
                     ChannelAct::Name => (
                         "murmure-i-pencil",
                         ambre_commands::tr!("Name this conversation..."),
@@ -235,6 +240,7 @@ pub fn ChannelMenu(
                     ChannelAct::Members => "members",
                     ChannelAct::Pins => "pins",
                     ChannelAct::Name => "name",
+                    ChannelAct::Place => "place",
                     ChannelAct::Mute => "mute",
                     ChannelAct::Hide => "hide",
                     ChannelAct::Leave => "leave",

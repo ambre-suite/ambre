@@ -1314,7 +1314,7 @@ fn sealed_names(sync: &Receiver<SyncCommand>) -> Vec<(Id<Meta>, Option<String>)>
     drain(sync)
         .into_iter()
         .filter_map(|cmd| match cmd {
-            SyncCommand::NameChannel { meta, name } => {
+            SyncCommand::NameChannel { meta, name, .. } => {
                 Some((meta, name.map(|n| n.as_str().to_owned())))
             }
             _ => None,
@@ -1344,6 +1344,7 @@ fn an_open_channel_seals_its_name_again_when_the_hint_is_stale() {
         names: vec![ambre_bus::ChannelName {
             channel_id,
             name: ambre_core::Validated::<ambre_core::Name>::parse(hint).expect("a name"),
+            category: None,
         }],
         peers: Vec::new(),
         metas: vec![ambre_bus::ChannelMeta {
@@ -1402,6 +1403,7 @@ fn a_reader_of_meta_keeps_the_stale_hint_until_it_writes() {
         names: vec![ambre_bus::ChannelName {
             channel_id,
             name: ambre_core::Validated::<ambre_core::Name>::parse("old board").expect("a name"),
+            category: None,
         }],
         peers: Vec::new(),
         metas: vec![ambre_bus::ChannelMeta {
@@ -1738,6 +1740,7 @@ fn the_users_channels_reach_the_view_and_open_nothing() {
     let names = vec![ambre_bus::ChannelName {
         channel_id: channels[0].channel_id,
         name: ambre_core::Validated::<ambre_core::Name>::parse("board").unwrap(),
+        category: None,
     }];
     let peers = vec![ambre_bus::DirectPeers {
         channel_id: channels[1].channel_id,

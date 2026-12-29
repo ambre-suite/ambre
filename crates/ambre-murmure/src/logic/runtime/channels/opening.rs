@@ -391,6 +391,7 @@ impl<D> Runtime<D> {
                     channel_id,
                     event: MurmureEvent::Named { name: state.name() },
                 });
+                self.show_placing(channel_id, &state);
                 // No event below finds the channel in the table yet.
                 self.tell_order(&state);
                 // A closing segment the channel opened without shows as a

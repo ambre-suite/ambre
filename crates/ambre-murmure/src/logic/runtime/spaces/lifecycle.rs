@@ -14,7 +14,7 @@ use ambre_core::{Name, Validated};
 /// its members with their presence.
 pub(crate) struct OpenSpace {
     pub(in crate::logic::runtime) state: SpaceState,
-    pub(super) role: Role,
+    pub(in crate::logic::runtime) role: Role,
     pub(super) roster: Roster,
     /// The deleted channels of its catalogue, as the relay sees them.
     pub(super) trash: super::trash::TrashWatch,
@@ -359,7 +359,7 @@ impl<D> Runtime<D> {
     }
 
     /// Hand the view the name, the categories and the catalogue of a space.
-    pub(super) fn show_catalogue(&mut self, space_id: Id<Space>) {
+    pub(in crate::logic::runtime) fn show_catalogue(&mut self, space_id: Id<Space>) {
         self.watch_deletes(space_id);
         let Some(space) = self.spaces.get(&space_id) else {
             return;

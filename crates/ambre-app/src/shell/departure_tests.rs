@@ -291,7 +291,7 @@ async fn the_toast_of_a_deleted_channel_restores_it() {
     page.root.remove();
 }
 
-/// `MURMURE-989`: leaving a direct message says what goes and who keeps it, and
+/// Leaving a direct message says what goes and who keeps it, and
 /// offers to hide it. A departure that fails says so in the dialog.
 #[wasm_bindgen_test]
 async fn a_direct_message_is_left_or_hidden() {

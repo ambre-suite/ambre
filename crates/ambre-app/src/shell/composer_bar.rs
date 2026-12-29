@@ -34,7 +34,7 @@ pub(super) fn ComposerBar(
 ) -> impl IntoView {
     // The card of a space with no channel takes the place of the channel and its composer.
     let ready = relay.ready_space();
-    // A direct message everybody else left takes no message (`MURMURE-990`).
+    // A direct message everybody else left takes no message.
     let company = relay.shown_company();
     let shown = move || {
         company.get() == Company::Kept

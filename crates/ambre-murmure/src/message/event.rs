@@ -78,6 +78,9 @@ pub enum MurmureEvent {
     Named {
         name: Option<ambre_core::Validated<ambre_core::Name>>,
     },
+    /// The topic and the category the `meta` of a private channel holds, at
+    /// the open and after any change to it (`MURMURE-967`).
+    Placed { placing: super::ChannelPlacing },
     /// This user is no member of the channel any more. They left it from
     /// another client, or the relay refused its open. Nothing of it is held
     /// any more (`MURMURE-468`, `MURMURE-469`).

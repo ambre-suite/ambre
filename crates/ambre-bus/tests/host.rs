@@ -433,7 +433,11 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             visibility: ambre_core::Visibility::Private,
             name: Some(ambre_core::Validated::<ambre_core::Name>::parse("board").unwrap()),
         },
-        SyncCommand::NameChannel { meta, name: None },
+        SyncCommand::NameChannel {
+            meta,
+            name: None,
+            category: None,
+        },
         SyncCommand::JoinChannel {
             channel_id: chan,
             space_id: space,
@@ -900,6 +904,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             names: vec![ChannelName {
                 channel_id: chan,
                 name: ambre_core::Validated::<ambre_core::Name>::parse("board").unwrap(),
+                category: None,
             }],
             peers: vec![DirectPeers {
                 channel_id: direct,

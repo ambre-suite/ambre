@@ -1,10 +1,8 @@
 //! The groups, the entries and the sections of the channel list.
 
 use super::{Company, SpaceActivity, SpaceHead};
-use crate::message::{CatalogPosition, CatalogueEntry, CategoryView};
-use ambre_bus::{
-    ChannelActivity, ChannelName, ChannelPlace, MemberChannel, Mentions, Role, Unread,
-};
+use crate::message::{CatalogPosition, CatalogueEntry, CategoryView, ChannelPlacing};
+use ambre_bus::{ChannelActivity, ChannelPlace, MemberChannel, Mentions, Role, Unread};
 use ambre_client_core::ChannelVisibility;
 use ambre_core::StepDirection;
 use ambre_core::id::{Category, Channel, Id, Space, User};
@@ -92,10 +90,10 @@ pub struct SidebarSection {
 
 /// The catalogue of one open space.
 #[derive(Debug, Clone, Default)]
-struct Catalogue {
+pub(super) struct Catalogue {
     name: Option<ambre_core::Validated<ambre_core::Name>>,
-    categories: Vec<CategoryView>,
-    channels: Vec<CatalogueEntry>,
+    pub(super) categories: Vec<CategoryView>,
+    pub(super) channels: Vec<CatalogueEntry>,
     /// The role of the user on the space document.
     role: Option<Role>,
     /// The mark of the space document, absent until a writer set it.
@@ -118,16 +116,20 @@ ambre_core::define_flag! {
 /// name a member chose, which `DisplayName` prints whole.
 #[derive(Clone, Default)]
 pub struct Sidebar {
-    members: Vec<MemberChannel>,
+    pub(super) members: Vec<MemberChannel>,
     /// The spaces in the order the user's channels first named them.
     spaces: Vec<Id<Space>>,
-    catalogues: HashMap<Id<Space>, Catalogue>,
+    pub(super) catalogues: HashMap<Id<Space>, Catalogue>,
     pub(super) activity: HashMap<Id<Channel>, Activity>,
     /// What each open channel read in its meta, none when it holds no name.
     pub(super) names: HashMap<Id<Channel>, Option<ambre_core::Validated<ambre_core::Name>>>,
     /// The names the relay's listing carried sealed, for channels not open
     /// (`MURMURE-490`). What meta reads always wins over them.
     pub(super) hints: HashMap<Id<Channel>, ambre_core::Validated<ambre_core::Name>>,
+    /// What each open private channel read in its meta (`MURMURE-967`).
+    pub(super) placings: HashMap<Id<Channel>, ChannelPlacing>,
+    /// The category sealed beside the name of a private channel not open.
+    pub(super) placed: HashMap<Id<Channel>, Id<Category>>,
     /// The other members of each direct message, by display name, which a
     /// direct message nobody named shows (`MURMURE-492`).
     pub(super) peers: HashMap<Id<Channel>, Vec<ambre_core::Validated<ambre_core::DisplayName>>>,
@@ -162,6 +164,8 @@ impl std::fmt::Debug for Sidebar {
             .field("activity", &self.activity)
             .field("names", &self.names)
             .field("hints", &self.hints)
+            .field("placings", &self.placings.len())
+            .field("placed", &self.placed.len())
             .field("peers", &peers)
             .field("unopened", &self.unopened)
             .field("requests", &self.requests.rows().len())
@@ -309,20 +313,14 @@ impl Sidebar {
         self.names.insert(channel, name);
     }
 
-    /// Take the names the relay's listing carried, whole.
-    pub fn set_hints(&mut self, hints: &[ChannelName]) {
-        self.hints = hints
-            .iter()
-            .map(|hint| (hint.channel_id, hint.name.clone()))
-            .collect();
-    }
-
     /// Drop a channel the user left, or the relay deleted.
     pub fn forget(&mut self, channel: Id<Channel>) {
         self.members.retain(|m| m.channel_id != channel);
         self.activity.remove(&channel);
         self.names.remove(&channel);
         self.hints.remove(&channel);
+        self.placings.remove(&channel);
+        self.placed.remove(&channel);
         self.peers.remove(&channel);
         self.left.remove(&channel);
         self.awaiting.remove(&channel);
@@ -412,19 +410,6 @@ impl Sidebar {
             .or_else(|| self.people_of(channel))
     }
 
-    /// The topic the catalogue of a space lists for a public channel, if any
-    /// (`MURMURE-778`).
-    pub fn topic_of(
-        &self,
-        channel: Id<Channel>,
-    ) -> Option<ambre_core::Validated<ambre_bus::ChannelTopic>> {
-        self.catalogues
-            .values()
-            .flat_map(|c| &c.channels)
-            .find(|e| e.channel_id == channel)
-            .and_then(|e| e.topic.clone())
-    }
-
     /// The space whose members a public channel shows: the place the listing
     /// gave a joined one, else the catalogue that lists it. A private channel
     /// or a direct message has members of its own, so it shows none.
@@ -478,9 +463,18 @@ impl Sidebar {
         }
     }
 
+    /// The entries of `channels` the sidebar draws, in the order given.
+    fn shown(&self, channels: Vec<Id<Channel>>) -> Vec<SidebarEntry> {
+        let entries = channels.into_iter().map(|id| self.entry(id));
+        entries
+            .filter(|entry| self.drawn(entry) == ChannelVisibility::Shown)
+            .collect()
+    }
+
     /// The sections, in the order they are drawn. The joined public channels
     /// of each space come by category, then the private channels and the
-    /// direct messages (`MURMURE-163`). The channels to join come apart
+    /// direct messages (`MURMURE-163`). A private channel with a category of its
+    /// space shows there (`MURMURE-994`). The channels to join come apart
     /// (`MURMURE-164`). An empty section is left out.
     pub fn sections(&self) -> Vec<SidebarSection> {
         let mut sections = Vec::new();
@@ -495,10 +489,12 @@ impl Sidebar {
             let listed = |id: Id<Channel>| {
                 catalogue.and_then(|c| c.channels.iter().find(|e| e.channel_id == id))
             };
-            let mut categories: Vec<&CategoryView> = catalogue
-                .map(|c| c.categories.iter().collect())
-                .unwrap_or_default();
-            ambre_core::order::sort_by_key_then_id(&mut categories, |c| (c.position, c.id));
+            let categories = self.categories_of(space);
+            // A category the space holds no more is none, so its channels show.
+            let place = |id: Id<Channel>| {
+                let named = listed(id)?.category?;
+                categories.iter().any(|c| c.id == named).then_some(named)
+            };
             let groups = std::iter::once((None, catalogue.and_then(|c| c.name.clone()))).chain(
                 categories
                     .iter()
@@ -508,18 +504,20 @@ impl Sidebar {
                 let mut channels: Vec<Id<Channel>> = joined
                     .iter()
                     .copied()
-                    .filter(|&id| listed(id).and_then(|e| e.category) == category)
+                    .filter(|&id| place(id) == category)
                     .collect();
                 channels.sort_by_key(|&id| rank(listed(id), id));
+                let mut entries = self.shown(channels);
+                // The catalogue ranks no private channel, so they come last.
+                let mut private =
+                    category.map_or_else(Vec::new, |id| self.shown(self.private_in(space, id)));
+                sort_by_name(&mut private);
+                entries.append(&mut private);
                 push(
                     &mut sections,
                     SidebarGroup::Category { space, category },
                     title,
-                    channels
-                        .into_iter()
-                        .map(|id| self.entry(id))
-                        .filter(|entry| self.drawn(entry) == ChannelVisibility::Shown)
-                        .collect(),
+                    entries,
                 );
             }
         }
@@ -531,7 +529,8 @@ impl Sidebar {
                 .members
                 .iter()
                 .filter(|m| match place {
-                    None => matches!(m.place, ChannelPlace::Private(_)),
+                    None => matches!(m.place, ChannelPlace::Private(space)
+                        if self.private_category(space, m.channel_id).is_none()),
                     Some(place) => m.place == place,
                 })
                 .map(|m| self.entry(m.channel_id))

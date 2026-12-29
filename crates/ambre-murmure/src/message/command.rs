@@ -73,6 +73,10 @@ pub enum MurmureCommand {
     Name {
         name: Option<ambre_core::Validated<ambre_core::Name>>,
     },
+    /// Give an open private channel its topic and its category, in its `meta`
+    /// (`MURMURE-967`). What `placing` leaves out is cleared. The answer is
+    /// [`MurmureEvent::Placed`](super::MurmureEvent::Placed).
+    Place { placing: super::ChannelPlacing },
     /// Leave a direct message. It writes a line for the members who stay, then
     /// asks the relay (`MURMURE-989`). The answer is [`MurmureEvent::Left`], or
     /// [`MurmureEvent::LeaveFailed`]. A channel of a space is left through
@@ -228,6 +232,7 @@ impl MurmureCommand {
             | Self::EndCall { .. }
             | Self::DeclineCall { .. }
             | Self::Name { .. }
+            | Self::Place { .. }
             // It writes its line, then the log of the `meta`.
             | Self::Leave { .. }
             | Self::React { .. }
@@ -284,6 +289,7 @@ impl ambre_bus::Mutation for MurmureCommand {
             | Self::MarkUnread { .. }
             | Self::MarkThreadRead { .. }
             | Self::Name { .. }
+            | Self::Place { .. }
             | Self::Leave { .. }
             | Self::React { .. }
             | Self::Unreact { .. }

@@ -16,6 +16,8 @@ pub enum ChannelAct {
     Pins,
     /// Names a direct message.
     Name,
+    /// Gives a channel its topic and its category.
+    Place,
     /// Mutes the channel, or lets it sound again.
     Mute,
     /// Hides the channel from the sidebar, or shows it again.
@@ -30,11 +32,11 @@ impl ChannelAct {
     /// its space, and `own` their role on the channel, `None` while unknown.
     ///
     /// An owner of the space deletes its public channels. A private one takes
-    /// an owner of its own: the space does not even know it exists.
+    /// an owner of its own: the space does not even know it exists. The same
+    /// split says who sets the topic and the category (`MURMURE-995`).
     #[must_use]
     pub fn offered(place: ChannelPlace, space: Option<Role>, own: Option<Role>) -> Vec<Self> {
-        let mut acts = vec![Self::Members, Self::Pins, Self::Mute, Self::Hide];
-        let owner = match place {
+        let role = match place {
             ChannelPlace::Direct => {
                 return vec![
                     Self::Members,
@@ -47,8 +49,12 @@ impl ChannelAct {
             ChannelPlace::Public(_) => space,
             ChannelPlace::Private(_) => own,
         };
-        acts.push(Self::Leave);
-        if owner == Some(Role::Owner) {
+        let mut acts = vec![Self::Members, Self::Pins];
+        if matches!(role, Some(Role::Owner | Role::Editor)) {
+            acts.push(Self::Place);
+        }
+        acts.extend([Self::Mute, Self::Hide, Self::Leave]);
+        if role == Some(Role::Owner) {
             acts.push(Self::Delete);
         }
         acts

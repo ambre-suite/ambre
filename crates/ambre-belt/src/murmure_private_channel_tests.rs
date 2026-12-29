@@ -171,3 +171,111 @@ async fn the_only_owner_names_the_next_one_who_deletes_and_restores_the_channel(
     open(&bob_page, "budget").await;
     read_latest(&bob_page, CHANNEL, "I read on").await;
 }
+
+/// Types `topic` in the dialog of the topic and the category, picks the
+/// category at `choice` in its list, and saves.
+async fn place(page: &Page, topic: &str, choice: &str) {
+    channel_act(page, "place").await;
+    tap(page, ".murmure-placing-topic").await;
+    let keys: Vec<String> = topic.chars().map(String::from).collect();
+    press(page, &keys.iter().map(String::as_str).collect::<Vec<_>>()).await;
+    tap(page, ".murmure-placing .ambre-select-trigger").await;
+    tap(
+        page,
+        &format!(".murmure-placing .ambre-select-option{choice}"),
+    )
+    .await;
+}
+
+/// The head of the group the channel `name` shows in, with its lock or `-`.
+fn group_js(name: &str) -> String {
+    let entry = entry_js(name);
+    format!(
+        "const e = {entry}; if (!e) return false; \
+         const lock = e.querySelector('[data-kind=\"private\"]') ? 'locked ' : 'open '; \
+         return lock + e.closest('.murmure-section').textContent;"
+    )
+}
+
+/// Waits until `page` shows the channel `name` in the group `category`.
+async fn shows_in(page: &Page, name: &str, lock: &str, category: &str) {
+    let shown = format!(
+        "const told = (() => {{ {} }})(); \
+         return told && told.startsWith('{lock} ') && told.includes('{category}');",
+        group_js(name)
+    );
+    page.browser
+        .wait_for(&format!("{name} in {category}"), &shown, STEP)
+        .await;
+}
+
+/// `MURMURE-994`, `MURMURE-995`, `MURMURE-998`: Ada gives a public channel a
+/// topic and a new category, and Bob sees both. She then places a private channel
+/// in a second category, and Bob sees nothing of it: no name and no category
+/// that appears. Once he is invited, it shows there after a reload, with its
+/// lock, before he opens it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_placed_private_channel_shows_nothing_outside_it() {
+    let relay = Arc::new(Relay::start().await);
+    let (ada, bob) = (user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    open(&bob_page, "general").await;
+
+    // A second category exists for a while, and then holds no public channel.
+    open(&ada_page, "general").await;
+    for (topic, category) in [("Reviews", "Quiet"), ("", "Brand")] {
+        place(&ada_page, topic, ":last-child").await;
+        tap(&ada_page, ".murmure-placing-category").await;
+        let mut keys: Vec<String> = category.chars().map(String::from).collect();
+        keys.push(ENTER.to_owned());
+        press(
+            &ada_page,
+            &keys.iter().map(String::as_str).collect::<Vec<_>>(),
+        )
+        .await;
+        for page in [&ada_page, &bob_page] {
+            shows_in(page, "general", "open", category).await;
+        }
+    }
+    bob_page
+        .browser
+        .wait_for(
+            "the topic in the header of the other member",
+            "return document.querySelector('.murmure-channel-topic')?.textContent === 'Reviews';",
+            STEP,
+        )
+        .await;
+
+    create_private(&ada_page, "leadership").await;
+    place(&ada_page, "Hiring", ":first-child").await;
+    tap(&ada_page, ".murmure-placing button[type=\"submit\"]").await;
+    shows_in(&ada_page, "leadership", "locked", "Quiet").await;
+    // A message in the channel they share says Bob's page took in all that came
+    // before it.
+    open(&ada_page, "general").await;
+    send(&ada_page, CHANNEL, "In the open").await;
+    read_latest(&bob_page, CHANNEL, "In the open").await;
+    let told = bob_page
+        .browser
+        .script(
+            "return document.querySelector('.ambre-sidebar').textContent;",
+            json!([]),
+        )
+        .await;
+    let told = told.as_str().expect("the sidebar");
+    for word in ["leadership", "Quiet", "Hiring"] {
+        assert!(!told.contains(word), "{word} in {told}");
+    }
+
+    invite_into(&ada_page, &bob_page, "leadership").await;
+    shows_in(&bob_page, "leadership", "locked", "Quiet").await;
+    open(&bob_page, "general").await;
+    reload(&bob_page).await;
+    shows_in(&bob_page, "leadership", "locked", "Quiet").await;
+}

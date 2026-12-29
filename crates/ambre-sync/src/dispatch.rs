@@ -158,7 +158,11 @@ impl SyncState {
                 }
                 self.handle_create_channel(channel_id, space_id, (meta, segment), visibility, name)
             }
-            SyncCommand::NameChannel { meta, name } => self.handle_name_channel(meta, name),
+            SyncCommand::NameChannel {
+                meta,
+                name,
+                category,
+            } => self.handle_name_channel(meta, name, category),
             SyncCommand::JoinChannel {
                 channel_id,
                 space_id,

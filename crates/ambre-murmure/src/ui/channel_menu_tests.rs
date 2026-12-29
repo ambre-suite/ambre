@@ -36,3 +36,24 @@ fn a_direct_message_offers_a_name_and_a_leave() {
         ]
     );
 }
+
+/// `MURMURE-995`: an owner or an editor of the space places its public
+/// channels, and one of the channel a private one. A viewer has no entry, and
+/// neither has a direct message.
+#[test]
+fn a_writer_alone_sets_the_topic_and_the_category() {
+    let space = Id::<Space>::from_bytes([9; 16]);
+    let (public, private) = (ChannelPlace::Public(space), ChannelPlace::Private(space));
+    let places = |place, on_space, own| {
+        ChannelAct::offered(place, on_space, own).contains(&ChannelAct::Place)
+    };
+    let (owner, editor, viewer) = (Some(Role::Owner), Some(Role::Editor), Some(Role::Viewer));
+    for writer in [owner, editor] {
+        assert!(places(public, writer, viewer));
+        assert!(places(private, viewer, writer));
+        assert!(!places(ChannelPlace::Direct, writer, writer));
+    }
+    assert!(!places(public, viewer, owner));
+    assert!(!places(private, owner, viewer));
+    assert!(!places(private, owner, None), "unknown yet");
+}
