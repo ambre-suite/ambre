@@ -882,3 +882,38 @@ fn an_unknown_wrap_reads_as_alone_and_is_kept() {
     });
     assert_eq!(record(&state, block).wrap, Some(ImageWrap::Alone));
 }
+
+/// `PROSE-FEAT-542`, `PROSE-FEAT-543`: the text goes beside a centred picture
+/// by moving it to the left, and one undo takes both back. A side it stands at
+/// already stays, and so does all the rest of the picture.
+#[test]
+fn the_text_beside_a_centred_picture_moves_it_to_the_left() {
+    use crate::message::ImageWrap;
+    for (stands, lands) in [
+        (ImageAlign::Center, ImageAlign::Left),
+        (ImageAlign::Right, ImageAlign::Right),
+        (ImageAlign::Block, ImageAlign::Block),
+    ] {
+        let (mut state, block) = with_picture(1, &hash_of('a'));
+        state.handle_command(ProseCommand::SetImageAlign {
+            block_id: block,
+            align: stands,
+        });
+        let was = record(&state, block);
+        state.handle_command(ProseCommand::SetImageWrap {
+            block_id: block,
+            wrap: ImageWrap::Side,
+        });
+        let now = record(&state, block);
+        assert_eq!((now.align, now.wrap), (lands, Some(ImageWrap::Side)));
+        let rest = |record: ImageRecord| ImageRecord {
+            align: ImageAlign::Block,
+            wrap: None,
+            ..record
+        };
+        assert_eq!(rest(now), rest(was));
+        state.handle_command(ProseCommand::Undo);
+        let back = record(&state, block);
+        assert_eq!((back.align, back.wrap), (stands, Some(ImageWrap::Alone)));
+    }
+}

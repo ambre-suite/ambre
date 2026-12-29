@@ -3195,7 +3195,7 @@ fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> 
         BOLD, GROUPING, INSERT_FUNCTION, ITALIC, OPEN_LINK, ZOOM_TO_SELECTION,
     };
     let of_view = [ZOOM_TO_SELECTION, INSERT_FUNCTION, OPEN_LINK].contains(&id);
-    if of_view || crate::ui::commands::CHART_COMMANDS.contains(&id) {
+    if of_view || crate::ui::chart_commands::CHART_COMMANDS.contains(&id) {
         wired.rig.view.run_view_command(id);
         return Some(wired.pump());
     }
@@ -3932,3 +3932,8 @@ mod chart_panel;
 #[cfg(test)]
 #[path = "picking_tests.rs"]
 mod picking;
+
+/// The functions offered to a name being typed.
+#[cfg(test)]
+#[path = "offering_tests.rs"]
+mod offering;

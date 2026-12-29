@@ -673,6 +673,38 @@ fn a_printed_picture_stands_where_its_alignment_puts_it() {
     }
 }
 
+/// `PROSE-FEAT-537`: a PDF lays the text beside a picture as the page does.
+#[test]
+fn a_printed_text_runs_beside_its_picture() {
+    use ambre_draw::list::DrawOp;
+    let mut state = with_picture(&address());
+    let is_picture = |id: &crate::message::BlockId| {
+        state.block_type_of(id) == Some(crate::message::BlockType::Image)
+    };
+    let picture = state.root_blocks().into_iter().find(is_picture);
+    let picture = picture.expect("a picture");
+    let text = append(&mut state, BlockInit::Paragraph, "beside");
+    state.handle_command(ProseCommand::SetImageWrap {
+        block_id: picture,
+        wrap: crate::message::ImageWrap::Side,
+    });
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let shaped = state.shaped_layout();
+    let run = shaped.blocks[&crate::logic::outcome::tree_id(text)].data();
+    let (line, _) = run.lines().next().expect("a line");
+    let at = line.metrics().inline_min_coord + line.metrics().offset;
+    let x = shaped.layout.margin_left.get() + at;
+    assert!(x > shaped.layout.margin_left.get() + 200.0);
+    let (document, _) = printed(&mut state, std::collections::HashMap::new());
+    let drawn = document.pages.iter().flatten().find_map(|op| match op {
+        DrawOp::Glyphs {
+            text, transform, ..
+        } if text.contains("beside") => Some(transform.translation().x),
+        _ => None,
+    });
+    assert!((drawn.expect("the text is drawn") - f64::from(x)).abs() < 0.5);
+}
+
 /// `PROSE-FEAT-328`, `PROSE-IO-107`: a JPEG stored on its side is drawn
 /// turned, through the transform its orientation states.
 #[test]

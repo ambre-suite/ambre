@@ -726,3 +726,82 @@ fn a_drop_cap_leaves_as_a_framed_letter() {
     };
     assert_eq!(run.text, "nce upon a time");
 }
+
+/// A picture on the side `align` names, with text beside it.
+fn beside(align: crate::IrImageAlign) -> crate::IrImage {
+    crate::IrImage {
+        alt: Validated::new("a cat"),
+        align,
+        wrap: crate::IrImageWrap::Beside(ambre_core::PrintLength::new(12.0)),
+        width: ambre_core::PrintLength::new(90.0),
+        height: ambre_core::PrintLength::new(60.0),
+        bytes: Some(crate::IrImageBytes {
+            format: ambre_docx::model::ImageFormat::Png,
+            data: ambre_core::Payload::new(vec![0]),
+        }),
+        ..crate::IrImage::default()
+    }
+}
+
+/// How often `report` says a picture lost the text beside it.
+fn alone(report: &FormReport) -> u32 {
+    let feature = ProseConstruct::Feature(UnsupportedFeature::TextBeside);
+    report.count(feature, Outcome::Approximated).get()
+}
+
+/// `PROSE-IO-203`: a picture with text beside it comes back before the text
+/// it stands beside, on its side, with its distance, and nothing is lost.
+#[test]
+fn a_picture_comes_back_before_the_text_beside_it() {
+    for align in [crate::IrImageAlign::Block, crate::IrImageAlign::Right] {
+        let ir = ProseIr {
+            blocks: vec![
+                para(vec![IrRun::plain("before")]),
+                IrBlock::Image(Box::new(beside(align))),
+                para(vec![IrRun::plain("the text beside")]),
+                para(vec![IrRun::plain("after")]),
+            ],
+            ..ProseIr::default()
+        };
+        let (back, report) = round_trip(&ir);
+        assert_eq!(back.blocks, ir.blocks, "{align:?}");
+        assert_eq!(report.entries().len(), 0, "{report:?}");
+    }
+}
+
+/// `PROSE-IO-205`: a picture whose frame cannot say what the document holds
+/// stands alone in the file, and the report says so.
+#[test]
+fn a_picture_a_frame_cannot_hold_stands_alone() {
+    let text = || Some(para(vec![IrRun::plain("text")]));
+    let left = beside(crate::IrImageAlign::Left);
+    let captioned = crate::IrImage {
+        caption: Validated::new("under it"),
+        ..left.clone()
+    };
+    let unknown = crate::IrImage {
+        wrap: crate::IrImageWrap::Unknown,
+        ..left.clone()
+    };
+    for (image, next) in [
+        (left.clone(), None),
+        (left, Some(IrBlock::HRule)),
+        (captioned, text()),
+        (unknown, text()),
+    ] {
+        let case = format!("{image:?} before {next:?}");
+        let ir = ProseIr {
+            blocks: [Some(IrBlock::Image(Box::new(image))), next]
+                .into_iter()
+                .flatten()
+                .collect(),
+            ..ProseIr::default()
+        };
+        let (back, report) = round_trip(&ir);
+        assert_eq!(alone(&report), 1, "{case}");
+        let Some(IrBlock::Image(image)) = back.blocks.first() else {
+            panic!("the picture comes first: {case}");
+        };
+        assert_eq!(image.wrap, crate::IrImageWrap::Alone, "{case}");
+    }
+}

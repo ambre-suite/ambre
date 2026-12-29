@@ -1622,6 +1622,24 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     grid-column: 1 / -1;
 }
 
+/* The text beside a picture: two choices in words, over the whole section. */
+.ambre-prose-beside {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-beside .ambre-kit-segmented {
+    flex-wrap: nowrap;
+}
+
+.ambre-prose-beside .ambre-segments {
+    flex: 1;
+}
+
+.ambre-prose-beside .ambre-kit-segmented button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
 .ambre-prose-words {
     box-sizing: border-box;
     width: 100%;
@@ -2591,6 +2609,7 @@ button.ambre-code-name:focus-visible {
    `TRAME-UI-203`). The row is 32 px with its border; the content and the name
    box take the platform's monospace face, as the chrome loads no web face. */
 .ambre-formulabar {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-4);
@@ -2664,6 +2683,81 @@ button.ambre-code-name:focus-visible {
 .ambre-formulabar .formula-field[data-live="formula"] > .formula-input {
     color: transparent;
     caret-color: var(--text);
+}
+
+/* The functions a typed name starts, then the arguments of the call, under
+   the bar and over the grid (`TRAME-UI-371`). */
+.ambre-formula-help {
+    position: absolute;
+    top: 100%;
+    left: 110px;
+    z-index: 40;
+    box-sizing: border-box;
+    width: min(340px, calc(100% - 118px));
+    margin-top: var(--space-1);
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-mid);
+    font-family: var(--font-sans);
+    font-size: var(--font-ui);
+    color: var(--text);
+}
+
+.ambre-formula-offer {
+    display: block;
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-formula-offer:hover {
+    background: var(--surface-hover);
+}
+
+.ambre-formula-offer[aria-selected="true"] {
+    background: var(--accent-soft);
+}
+
+.ambre-formula-offer > b,
+.ambre-formula-offer > small {
+    display: block;
+}
+
+.ambre-formula-offer > small {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-formula-call {
+    padding: var(--space-2) var(--space-4);
+    font-family: ui-monospace, monospace;
+    overflow-wrap: anywhere;
+}
+
+/* The arguments are read, never pressed: a press on a header under them picks
+   its line. */
+.ambre-formula-help:has(> .ambre-formula-call) {
+    pointer-events: none;
+}
+
+.ambre-formula-call > [data-on] {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+@media (max-width: 599px) {
+    .ambre-formula-help {
+        left: var(--space-4);
+        width: calc(100% - 2 * var(--space-4));
+    }
 }
 
 /* The `$` button turns the anchors of the reference at the caret. A phone has
@@ -5593,6 +5687,25 @@ button.ambre-code-name:focus-visible {
     width: 100%;
 }
 
+/* The same kinds on one row, in the bar above the chart (`TRAME-UI-376`). */
+.ambre-chart-bar .ambre-segments {
+    display: flex;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+}
+
+.ambre-chart-bar .ambre-segments > .ambre-icon-button[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: none;
+}
+
+/* The commands on the whole chart, spread over the width of the section. */
+.ambre-trame-acts {
+    justify-content: space-between;
+}
+
 /* The hairline of a joined group, on two rows: one over the second row, and
    none at the left edge of it. */
 .ambre-trame-kinds > .ambre-segments > button:nth-child(n + 5) {
@@ -6275,7 +6388,8 @@ button.ambre-code-name:focus-visible {
     /* The height the list measures is the one it is cut to, frame included
        (`CHROME-740`). */
     box-sizing: border-box;
-    z-index: 900;
+    inset: auto;
+    margin: 0;
     min-width: 160px;
     max-height: 280px;
     padding: var(--space-3);
@@ -6284,7 +6398,6 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--shadow-mid);
-    transform: translateX(-50%);
 }
 
 .ambre-select-list[hidden] {
@@ -8053,7 +8166,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-share-members li {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) max-content auto;
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-4) var(--space-5);
@@ -8078,8 +8191,6 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
-.ambre-share-members select,
-.ambre-share-invite select,
 .ambre-share-input {
     appearance: none;
     border: 1px solid var(--border);
@@ -8103,12 +8214,13 @@ button.ambre-code-name:focus-visible {
 
 .ambre-share-invite {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) max-content auto;
+    align-items: center;
     gap: var(--space-4);
     margin-bottom: var(--space-8);
 }
 
-.ambre-share-invite button {
+.ambre-share-invite > button {
     appearance: none;
     border: 1px solid var(--border);
     background: var(--accent);
@@ -11924,7 +12036,6 @@ button.ambre-code-name:focus-visible {
     gap: var(--space-3);
 }
 
-.ambre-filter-cond select,
 .ambre-filter-cond input {
     width: 100%;
     box-sizing: border-box;
@@ -12160,17 +12271,11 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-sort-col,
 .ambre-sort-dir {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius);
-    font: inherit;
+    display: flex;
+    min-width: 0;
 }
 .ambre-sort-col {
     flex: 1 1 auto;
-    min-width: 0;
 }
 .ambre-sort-remove {
     appearance: none;

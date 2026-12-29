@@ -34,7 +34,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-728` | `POST` | `Shift+F3` MUST write the next case, once per press. | this spec section 4; `PROSE-FEAT-529`; `CHROME-730` | `ambre_app::shell::prose_case::shift_f3_goes_from_one_case_to_the_next` -- wasm tier | none | verified |
 | `PROSE-UI-729` | `FRAME` | The page of a reader MUST NOT show the case button, and `Shift+F3` there changes no letter. | this spec section 4; `CHROME-696` | `ambre_app::shell::prose_case::a_reader_changes_no_case` -- wasm tier | none | verified |
 
-* **Budget.** none of its own. The command runs once per press on the Logic thread.
+* **Budget.** the "Prose change of case" row of `ambre-spec-budgets.md section 1`. The command runs
+  once per press on the Logic thread. A long selection of many words takes longer than that row.
 * **Boundary.** none: the letters are text of the document, sealed with it (`ZK-001`).
 * **Verification.** 9 `verified`. Host tests hold the letters, the marks and the places. Wasm tests
   start from the button, the menu, the palette and the keys.

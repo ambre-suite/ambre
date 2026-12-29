@@ -104,6 +104,7 @@ fn a_picture_line_takes_what_the_spacing_adds_to_a_line_of_text() {
             format: ambre_docx::model::ImageFormat::Png,
             bytes: ambre_core::Payload::new(vec![0_u8]),
             place: None,
+            beside: None,
         };
         let document = WordDocument {
             default_run: ambre_docx::model::RunFormat {
@@ -269,6 +270,7 @@ fn a_picture_takes_the_alignment_of_the_style_of_its_paragraph() {
                     format: ambre_docx::model::ImageFormat::Png,
                     bytes: ambre_core::Payload::new(vec![0]),
                     place: None,
+                    beside: None,
                 })],
                 style: Some(ambre_core::Redacted::new("Figure".to_owned())),
                 align: own,

@@ -22,7 +22,7 @@ fn metrics(lines: u32) -> TextMetrics {
     }
 }
 
-pub(super) fn text(n: i32, lines: u32) -> MeasuredBlock {
+pub(in crate::logic::layout) fn text(n: i32, lines: u32) -> MeasuredBlock {
     MeasuredBlock {
         block_id: id(n),
         block_type: BlockType::Paragraph,
@@ -41,10 +41,11 @@ pub(super) fn text(n: i32, lines: u32) -> MeasuredBlock {
         picture: None,
         code: None,
         list: None,
+        beside: None,
     }
 }
 
-pub(super) fn of_type(n: i32, kind: BlockType, height_px: f32) -> MeasuredBlock {
+pub(in crate::logic::layout) fn of_type(n: i32, kind: BlockType, height_px: f32) -> MeasuredBlock {
     MeasuredBlock {
         block_id: id(n),
         block_type: kind,
@@ -63,6 +64,7 @@ pub(super) fn of_type(n: i32, kind: BlockType, height_px: f32) -> MeasuredBlock 
         picture: None,
         code: None,
         list: None,
+        beside: None,
     }
 }
 

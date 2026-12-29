@@ -89,6 +89,11 @@ pub(super) enum FileJob {
     WritePdf {
         filename: ambre_client_core::ExportFilename,
     },
+    /// The PDF module fills the pixels of one chart (`CHART-048`).
+    WritePicture {
+        to: crate::message::PictureTarget,
+        filename: ambre_client_core::ExportFilename,
+    },
 }
 
 /// The file conversions of one workbook on the converter thread.
@@ -98,9 +103,10 @@ impl ambre_convert::FileJob for FileJob {
     fn work(&self) -> FileWork {
         match self {
             Self::ReadCsv { .. } | Self::ReadWorkbook(_) => FileWork::Read,
-            Self::WriteCsv { .. } | Self::WriteWorkbook { .. } | Self::WritePdf { .. } => {
-                FileWork::Write
-            }
+            Self::WriteCsv { .. }
+            | Self::WriteWorkbook { .. }
+            | Self::WritePdf { .. }
+            | Self::WritePicture { .. } => FileWork::Write,
         }
     }
 }
@@ -247,6 +253,9 @@ impl TrameState {
                 report,
             } => super::xlsx::workbook_written(answer, file, filename, *report),
             FileJob::WritePdf { filename } => super::print::pdf_written(answer, filename),
+            FileJob::WritePicture { to, filename } => {
+                super::floating::picture_written(answer, to, filename)
+            }
         })
     }
 

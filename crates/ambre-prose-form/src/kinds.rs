@@ -282,6 +282,9 @@ pub enum UnsupportedFeature {
     PictureMissing,
     /// A picture's caption, written as the paragraph under it.
     PictureCaption,
+    /// The text beside a picture. The file stands the picture alone on its
+    /// lines (`PROSE-IO-205`).
+    TextBeside,
     /// The date of a tracked change: a suggestion holds its author and no
     /// date.
     SuggestionDate,
@@ -330,6 +333,7 @@ impl UnsupportedFeature {
             Self::Endnote => "endnote",
             Self::PictureMissing => "picture not available",
             Self::PictureCaption => "picture caption",
+            Self::TextBeside => "text beside a picture",
             Self::SuggestionDate => "date of a suggestion",
             Self::StyleLink => "link between a paragraph style and a character style",
             Self::FontFamily => "font family not shipped",

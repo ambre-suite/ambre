@@ -6,8 +6,9 @@
 // Under the list, the dialog shows the link of the last invite (`SYNC-245`).
 
 use ambre_bus::{MemberInfo, MemberStanding, RestCommand, Role};
-use ambre_chrome::{For, Show};
+use ambre_chrome::{ChoiceRow, ChoiceView, For, Show};
 use ambre_core::id::{Document, Id, User};
+use ambre_core::index::Pos;
 use ambre_core::{FixedBytes, InviterPin};
 use leptos::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -53,6 +54,44 @@ fn standing_badge(standing: MemberStanding) -> Option<impl IntoView> {
     Some(view! { <span class="ambre-share-member-standing" title=title>{label}</span> })
 }
 
+/// The roles a document grants, in the order the list offers them.
+const ROLES: [Role; 3] = [Role::Editor, Role::Viewer, Role::Owner];
+
+/// The list of the roles of a document. It shows the role held, so a pick the
+/// relay refuses leaves the list on the true one.
+#[component]
+pub(super) fn RoleList(
+    /// The role the list shows.
+    #[prop(into)]
+    role: Signal<Role>,
+    /// What a pick asks for.
+    on_pick: Callback<Role>,
+) -> impl IntoView {
+    let choices = vec![
+        ChoiceView::text(ambre_chrome::commands::tr!("Editor")),
+        ChoiceView::text(ambre_chrome::commands::tr!("Viewer")),
+        ChoiceView::text(ambre_chrome::commands::tr!("Owner")),
+    ];
+    let selected = Signal::derive(move || {
+        let held = role.get();
+        let at = ROLES.iter().position(|one| *one == held);
+        at.map(Pos::<ChoiceRow>::from_usize)
+    });
+    let pick = Callback::new(move |row: Pos<ChoiceRow>| {
+        if let Some(role) = row.to_index().and_then(|at| ROLES.get(at)) {
+            on_pick.run(*role);
+        }
+    });
+    view! {
+        <ambre_chrome::Select
+            label=ambre_chrome::commands::tr!("Role")
+            choices=choices
+            selected=selected
+            on_pick=pick
+        />
+    }
+}
+
 /// The members of the current document, one row each. `send` takes every
 /// command a row issues; the caller stamps it with a request id.
 #[component]
@@ -80,18 +119,15 @@ pub(crate) fn ShareMembers(
                         })
                     });
                     let role = move || held.get().0;
-                    let on_role = move |ev| {
-                        let Some(document_id) = current_doc.get_untracked() else {
-                            return;
-                        };
-                        if let Ok(role) = event_target_value(&ev).parse::<Role>() {
+                    let on_role = Callback::new(move |role| {
+                        if let Some(document_id) = current_doc.get_untracked() {
                             send.run(RestCommand::UpdateDocumentMemberRole {
                                 document_id,
                                 user_id: uid,
                                 role,
                             });
                         }
-                    };
+                    });
                     let action = move || row_action(uid, role(), me.get());
                     view! {
                         <li>
@@ -100,11 +136,7 @@ pub(crate) fn ShareMembers(
                                 {move || standing_badge(held.get().1)}
                             </span>
                             <span class="ambre-share-member-email">{member.email.as_str().to_owned()}</span>
-                            <select prop:value=move || role().as_str() on:change=on_role>
-                                <option value="owner" selected=move || role() == Role::Owner>{ambre_chrome::commands::tr!("Owner")}</option>
-                                <option value="editor" selected=move || role() == Role::Editor>{ambre_chrome::commands::tr!("Editor")}</option>
-                                <option value="viewer" selected=move || role() == Role::Viewer>{ambre_chrome::commands::tr!("Viewer")}</option>
-                            </select>
+                            <RoleList role=Signal::derive(role) on_pick=on_role />
                             {move || match action() {
                                 RowAction::Revoke => view! {
                                     <button

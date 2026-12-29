@@ -24,6 +24,7 @@ const NO_STORED_LINK: TitleWords = words!("The link of the cell is its text");
 const NO_FROZEN: TitleWords = words!("No row or column is frozen");
 const NO_CHART: TitleWords = words!("The sheet holds no chart");
 const NO_OTHER_CHART: TitleWords = words!("The sheet holds no other chart");
+const NO_CHART_CELLS: TitleWords = words!("The cells of the chart are gone");
 const NO_SELECTED_CHART: TitleWords = words!("Select a chart first");
 
 /// What the charts of the sheet allow.
@@ -37,6 +38,13 @@ pub enum Charts {
     Lone,
     /// One of several is selected.
     Selected,
+}
+
+/// Whether the cells the selected chart reads still stand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChartCells {
+    Standing,
+    Gone,
 }
 
 /// What the commands of the sheet depend on.
@@ -54,6 +62,7 @@ pub struct Place {
     pub link: MenuLink,
     pub frozen: FrozenPane,
     pub charts: Charts,
+    pub chart_cells: ChartCells,
 }
 
 impl Default for Place {
@@ -66,6 +75,7 @@ impl Default for Place {
             link: MenuLink::None,
             frozen: FrozenPane::NONE,
             charts: Charts::None,
+            chart_cells: ChartCells::Standing,
         }
     }
 }
@@ -104,10 +114,16 @@ impl Place {
                 Charts::Lone => Some(NO_OTHER_CHART),
                 Charts::Loose | Charts::Selected => None,
             },
-            c::DUPLICATE_CHART | c::DELETE_CHART => match self.charts {
+            c::DUPLICATE_CHART
+            | c::DELETE_CHART
+            | c::COPY_CHART_PICTURE
+            | c::SAVE_CHART_PICTURE
+            | c::SWITCH_CHART => match self.charts {
                 Charts::None => Some(NO_CHART),
                 Charts::Loose => Some(NO_SELECTED_CHART),
-                Charts::Lone | Charts::Selected => None,
+                Charts::Lone | Charts::Selected => (id == c::SWITCH_CHART
+                    && self.chart_cells == ChartCells::Gone)
+                    .then_some(NO_CHART_CELLS),
             },
             // A lone chart is at both ends of the stack.
             c::CHART_FRONT | c::CHART_BACK => match self.charts {

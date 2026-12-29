@@ -6,6 +6,7 @@
 // clipboard are handled natively by the input element.
 // ============================================================================
 
+use ambre_core::StepDirection;
 use ambre_core::index::{Pos, Span};
 use ambre_core::text_offset::{
     Byte, Utf16, byte_to_char, char_to_byte, char_to_utf16, utf16_to_char,
@@ -13,7 +14,9 @@ use ambre_core::text_offset::{
 use leptos::html;
 use leptos::prelude::*;
 
-use crate::render::{CommitDirection, FormulaAction, LiveEdit};
+use super::formula_help::{FormulaHelpBox, LIST_ID, option_id};
+use crate::render::{CommitDirection, FormulaAction};
+use crate::ui::completion::{FormulaHelp, LiveEdit, Offer, offer_at, offers_at, taking};
 
 /// The bytes of its text the caret or the selection of `input` holds.
 pub(crate) fn held_bytes(input: &web_sys::HtmlInputElement) -> Option<Span<Byte>> {
@@ -31,6 +34,22 @@ fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<()> {
     let unit = |at: Pos<Byte>| char_to_utf16(&turned, byte_to_char(&turned, at)).get();
     input.set_value(&turned);
     let _ = input.set_selection_range(unit(at.start), unit(at.end));
+    Some(())
+}
+
+/// Take the function at `place` of the list for the name before the caret of
+/// `input` (`TRAME-UI-372`). `None` when no list stands there.
+fn take_offer(input: &web_sys::HtmlInputElement, place: Pos<Offer>) -> Option<()> {
+    let text = input.value();
+    let caret = held_bytes(input).filter(|held| held.is_empty())?.start;
+    let function = offer_at(&offers_at(&text, caret)?, place)?;
+    let (name, taken) = taking(&text, caret, function)?;
+    let mut text = text;
+    text.replace_range(name.to_usize_range(), &taken);
+    let at = Pos::<Byte>::from_usize(name.start.to_usize() + taken.len());
+    let at = char_to_utf16(&text, byte_to_char(&text, at)).get();
+    input.set_value(&text);
+    let _ = input.set_selection_range(at, at);
     Some(())
 }
 
@@ -92,7 +111,7 @@ pub fn FormulaBar(
     // holds one colour, so the layer under it draws the letters.
     let ink_ref = NodeRef::<html::Div>::new();
     let ink = move || {
-        (live.get() == LiveEdit::Formula).then(|| {
+        live.get().is_formula().then(|| {
             crate::ui::formula_refs::inked(&content.get())
                 .into_iter()
                 .map(|(text, ink)| {
@@ -117,19 +136,43 @@ pub fn FormulaBar(
     });
     // The press keeps the focus where it is, so the caret stays on its
     // reference.
-    let on_turn = move |_| {
-        let bar = input_ref.get_untracked().filter(|input| {
+    let focused = move || {
+        input_ref.get_untracked().filter(|input| {
             document()
                 .active_element()
                 .is_some_and(|el| el.is_same_node(Some(input)))
-        });
-        match bar {
-            Some(input) => {
-                if turn_reference(&input).is_some() {
-                    content.set(input.value());
-                }
+        })
+    };
+    let on_turn = move |_| match focused() {
+        Some(input) => {
+            if turn_reference(&input).is_some() {
+                content.set(input.value());
             }
-            None => on_action.run(FormulaAction::TurnAnchors),
+        }
+        None => on_action.run(FormulaAction::TurnAnchors),
+    };
+
+    // The bar and the cell each write where their own caret stands.
+    let on_take = Callback::new(move |place: Pos<Offer>| match focused() {
+        Some(input) => {
+            if take_offer(&input, place).is_some() {
+                content.set(input.value());
+            }
+        }
+        None => on_action.run(FormulaAction::TakeOffer(place)),
+    });
+    // The place `Tab` takes, while a list stands at the caret of the bar. The
+    // text of the bar is read, for the grid answers a frame later.
+    let offered = move || {
+        let input = input_ref.get_untracked()?;
+        let caret = held_bytes(&input).filter(|held| held.is_empty())?.start;
+        let now = offers_at(&input.value(), caret)?;
+        match live.get_untracked() {
+            LiveEdit::Formula(FormulaHelp::Dismissed) => None,
+            LiveEdit::Formula(FormulaHelp::Offers { offers, chosen }) if offers == now => {
+                Some(chosen)
+            }
+            _ => Some(Pos::ZERO),
         }
     };
 
@@ -140,7 +183,24 @@ pub fn FormulaBar(
     let on_keydown = move |ev: web_sys::KeyboardEvent| {
         // An input method keeps its own keys, as the `Enter` that accepts a
         // candidate (`TRAME-UI-280`).
-        match ambre_chrome::typed_key(&ev).as_str() {
+        let key = ambre_chrome::typed_key(&ev);
+        let bare = !(ev.ctrl_key() || ev.meta_key() || ev.alt_key() || ev.shift_key());
+        // The list of functions takes four keys. `Enter` stays the end of the
+        // formula (`TRAME-UI-372`).
+        if bare
+            && matches!(key.as_str(), "Tab" | "Escape" | "ArrowUp" | "ArrowDown")
+            && let Some(chosen) = offered()
+        {
+            ev.prevent_default();
+            match key.as_str() {
+                "Tab" => on_take.run(chosen),
+                "Escape" => on_action.run(FormulaAction::DismissOffers),
+                "ArrowUp" => on_action.run(FormulaAction::StepOffer(StepDirection::Backward)),
+                _ => on_action.run(FormulaAction::StepOffer(StepDirection::Forward)),
+            }
+            return;
+        }
+        match key.as_str() {
             "Enter" => {
                 ev.prevent_default();
                 // Ctrl/Cmd+Enter fills the whole selection with the value.
@@ -158,7 +218,7 @@ pub fn FormulaBar(
                 ev.prevent_default();
                 on_action.run(FormulaAction::Cancel);
             }
-            "F4" if !(ev.ctrl_key() || ev.meta_key() || ev.alt_key() || ev.shift_key()) => {
+            "F4" if bare => {
                 ev.prevent_default();
                 if let Some(input) = input_ref.get()
                     && turn_reference(&input).is_some()
@@ -168,6 +228,12 @@ pub fn FormulaBar(
             }
             _ => {}
         }
+    };
+
+    // The option a screen reader stands on, while the list shows.
+    let chosen = move || match live.get() {
+        LiveEdit::Formula(FormulaHelp::Offers { chosen, .. }) => Some(chosen),
+        _ => None,
     };
 
     view! {
@@ -180,7 +246,7 @@ pub fn FormulaBar(
             data-live=move || match live.get() {
                 LiveEdit::Closed => None,
                 LiveEdit::Text => Some("text"),
-                LiveEdit::Formula => Some("formula"),
+                LiveEdit::Formula(_) => Some("formula"),
             }
         >
             <div class="formula-ink" aria-hidden="true" node_ref=ink_ref>{ink}</div>
@@ -191,6 +257,11 @@ pub fn FormulaBar(
                 aria-label=ambre_commands::tr!("Content of the cell")
                 node_ref=input_ref
                 readonly=move || access.writing() == ambre_chrome::Writing::ReadOnly
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls=LIST_ID
+                aria-expanded=move || if chosen().is_some() { "true" } else { "false" }
+                aria-activedescendant=move || chosen().map(option_id)
                 on:input=on_input
                 on:keydown=on_keydown
                 on:keyup=move |_| follow()
@@ -198,7 +269,8 @@ pub fn FormulaBar(
             />
         </div>
         {preview}
-        <Show when=move || live.get() == LiveEdit::Formula>
+        <FormulaHelpBox live=live on_take=on_take />
+        <Show when=move || live.get().is_formula()>
             <button
                 type="button"
                 class="formula-anchors"

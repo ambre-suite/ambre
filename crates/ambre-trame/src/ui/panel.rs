@@ -16,8 +16,8 @@
 
 use super::chart_sections::{
     CHART_AXIS, CHART_AXIS_FORMAT, CHART_DAYS, CHART_DESCRIPTION, CHART_EMPTY, CHART_GAP,
-    CHART_GRID, CHART_KIND, CHART_LABELS, CHART_LEGEND, CHART_LINES, CHART_MARKERS, CHART_RANGE,
-    CHART_SERIES, CHART_SMOOTH, CHART_STACKING, CHART_TITLE,
+    CHART_GRID, CHART_KIND, CHART_LABELS, CHART_LEGEND, CHART_MARKERS, CHART_RANGE, CHART_SERIES,
+    CHART_SMOOTH, CHART_STACKING, CHART_TITLE,
 };
 use ambre_commands::{Property, Reach, Reading, words};
 use ambre_core::Flag as _;
@@ -145,7 +145,6 @@ properties! {
     CHART_KIND: CHART_KIND, words!("Kind");
     CHART_STACKING: CHART_STACKING, words!("Series");
     CHART_RANGE: CHART_RANGE, words!("Cells");
-    CHART_LINES: CHART_LINES, words!("Switch rows and columns");
     CHART_SERIES: CHART_SERIES, words!("Series of the chart");
     CHART_EMPTY: CHART_EMPTY, words!("Empty cells");
     CHART_TITLE: CHART_TITLE, words!("Title");
@@ -248,8 +247,20 @@ impl SelectionShape {
 /// that carries it holds no value a view also keeps (`UI-THREAD-059`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RangeBarAnchor {
-    /// The centre of the top edge of the selection.
+    /// The centre of the edge of the selection the bar stands at.
     pub at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
+    pub over: BarOver,
+}
+
+/// What a bar stands beside. Each bar draws itself over its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarOver {
+    /// The cells of a range, whose top edge carries the bar.
+    Range,
+    /// The top edge of the selected chart (`TRAME-UI-376`).
+    ChartTop,
+    /// Its bottom edge, where the grid has no room above it.
+    ChartFoot,
 }
 
 /// The reference of a selection the header of the panel names, such as

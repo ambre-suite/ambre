@@ -16,6 +16,8 @@
 pub mod cell_list;
 /// The ends and the step of an axis of a chart, as the user types them.
 pub mod chart_axis_form_state;
+/// The commands of a chart, by the place that shows them.
+pub mod chart_commands;
 /// What the panel shows of the selected chart.
 pub mod chart_panel;
 /// The cells a chart reads, as the user types them.
@@ -28,6 +30,8 @@ pub mod commands;
 pub mod comment_edit_form_state;
 /// What the comments section of the context panel shows and asks.
 pub mod comments;
+/// What helps a user type a formula: the functions, then the arguments.
+pub mod completion;
 /// The form state of the conditional formats of the context panel.
 pub mod cond_format_form_state;
 /// What the context panel shows of the data rules and the filter views.
@@ -40,6 +44,8 @@ pub mod filter_form_state;
 pub mod floating;
 /// The references of the formula being edited, and their colours.
 pub mod formula_refs;
+/// The functions a formula can call, as a user reads them.
+pub mod functions;
 /// The grid state of the UI thread: selection, scroll and viewport cache.
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.

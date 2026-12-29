@@ -1154,8 +1154,9 @@ async fn a_merged_block_pressed_alone_splits_from_each_place() {
             _ => run_menu_entry(&page, "Unmerge").await,
         }
         wait_name_box(&page, "A1:B2").await;
-        go_to(&page, 1, 1).await;
-        wait_name_box(&page, "B2").await;
+        // The split reaches the arrows with the cells it freed, a few frames
+        // after the selection.
+        wait_cell(&page, 1, 1, "B2, empty").await;
     }
 }
 

@@ -5,6 +5,7 @@
 //! (`PROSE-078`). A constraint it cannot meet is resolved by moving forward,
 //! and the constraint order of section 2 decides which one gives way.
 
+use super::beside::{self, BesideRoom, Opened};
 use crate::logic::layout::measure::{Block, BlockLine, TextMetrics};
 use crate::logic::layout::run::{RunChar, ShapedRun, TableShape};
 use crate::message::DocChar;
@@ -111,6 +112,9 @@ pub struct MeasuredBlock {
     /// The marker of a list item: its style and its depth. `None` for any
     /// other block.
     pub list: Option<super::markers::ListMark>,
+    /// On a picture, the room it leaves to the text after it. On a text, the
+    /// room a picture before it takes from its lines (`PROSE-FEAT-537`).
+    pub beside: Option<BesideRoom>,
 }
 
 /// Two measurements are equal when placement would treat them alike. The run
@@ -130,10 +134,23 @@ impl PartialEq for MeasuredBlock {
             && self.metrics == other.metrics
             && self.notes == other.notes
             && self.list == other.list
+            && self.beside == other.beside
     }
 }
 
 impl MeasuredBlock {
+    /// Whether the text after this picture runs beside it.
+    #[must_use]
+    pub fn opens_beside(&self) -> bool {
+        self.block_type == BlockType::Image && self.beside.is_some()
+    }
+
+    /// Whether this text starts beside a picture.
+    #[must_use]
+    pub fn runs_beside(&self) -> bool {
+        self.block_type != BlockType::Image && self.beside.is_some()
+    }
+
     /// Whether this block may be cut at all.
     ///
     /// A heading and an image never split (`PROSE-013`, `PROSE-014`), and a
@@ -154,7 +171,7 @@ impl MeasuredBlock {
 
     /// The height the first `lines` lines take, or the whole block when it has
     /// no line structure.
-    fn height_of_first(&self, lines: Len<BlockLine>) -> Px<Doc> {
+    pub(super) fn height_of_first(&self, lines: Len<BlockLine>) -> Px<Doc> {
         match &self.metrics {
             Some(metrics) => metrics.height_of_first(lines),
             None => self.height,
@@ -181,14 +198,14 @@ impl MeasuredBlock {
     /// The fewest lines a break leaves on either side: two, or one for a
     /// block that lets a line stand alone (`PROSE-072`, `PROSE-073`,
     /// `PROSE-164`).
-    fn min_lines_at_break(&self) -> Len<BlockLine> {
+    pub(super) fn min_lines_at_break(&self) -> Len<BlockLine> {
         match self.lone_lines {
             LoneLines::Guarded => MIN_LINES_AT_BREAK,
             LoneLines::Allowed => Len::<BlockLine>::ONE,
         }
     }
 
-    fn line_count(&self) -> Len<BlockLine> {
+    pub(super) fn line_count(&self) -> Len<BlockLine> {
         match &self.metrics {
             Some(metrics) => metrics.line_count,
             None => Len::<BlockLine>::ONE,
@@ -231,6 +248,9 @@ pub struct BlockLayout {
     /// The height the notes take at the foot of the block's last page once
     /// this block is placed. Earlier blocks' notes on that page count too.
     pub foot_height: Px<Doc>,
+    /// The picture on the block's last page that text still runs beside, or
+    /// that the next block starts below.
+    pub opened: Option<Opened>,
 }
 
 impl BlockLayout {
@@ -292,6 +312,8 @@ pub(crate) struct Cursor {
     /// The height the current page's notes hold at its foot, separator
     /// included.
     pub(crate) foot_height: Px<Doc>,
+    /// The picture of this page that text runs beside.
+    pub(crate) opened: Option<Opened>,
 }
 
 impl Cursor {
@@ -302,17 +324,21 @@ impl Cursor {
             pending_margin: Px::<Doc>::ZERO,
             body_height,
             foot_height: Px::<Doc>::ZERO,
+            opened: None,
         }
     }
 
     fn at_page_top(&self) -> bool {
-        self.y <= Px::<Doc>::ZERO
+        self.y <= Px::<Doc>::ZERO && self.opened.is_none()
     }
 
     /// The gap before a block: the collapse of its leading margin against the
     /// previous trailing one, dropped entirely at a page top (`PROSE-069`).
+    /// Past a picture with text beside it, [`Opened::gap`] says it.
     fn gap_before(&self, block: &MeasuredBlock) -> Px<Doc> {
-        if self.at_page_top() {
+        if let Some(opened) = self.opened {
+            opened.gap(self.y, self.pending_margin, block)
+        } else if self.at_page_top() {
             Px::<Doc>::ZERO
         } else {
             self.pending_margin.max(block.space_before)
@@ -360,6 +386,23 @@ impl Cursor {
         self.y = Px::<Doc>::ZERO;
         self.pending_margin = Px::<Doc>::ZERO;
         self.foot_height = Px::<Doc>::ZERO;
+        self.opened = None;
+    }
+
+    /// Move past `block`, placed with its last fragment from `top` to
+    /// `bottom`. The text beside a picture starts at the top of it.
+    fn pass(&mut self, block: &MeasuredBlock, top: Px<Doc>, bottom: Px<Doc>) {
+        if block.opens_beside() {
+            self.opened = Opened::by(block, top);
+            self.y = top;
+            self.pending_margin = Px::<Doc>::ZERO;
+            return;
+        }
+        if !block.runs_beside() {
+            self.opened = None;
+        }
+        self.y = bottom;
+        self.pending_margin = block.space_after;
     }
 }
 
@@ -417,8 +460,7 @@ pub(crate) fn place_tail_until(
             cursor.open_new_page();
             continue;
         }
-        let successor = blocks.get(at + 1);
-        place_one(block, successor, cursor, placed);
+        place_one(block, blocks.get(at..).unwrap_or_default(), cursor, placed);
     }
     None
 }
@@ -438,33 +480,50 @@ pub(crate) fn cursor_after(
         cursor.page = entry.page_start.next();
         return cursor;
     }
-    let last_page = entry.last_page();
-    let y = match entry.continuation_heights.last() {
-        Some(height) => *height,
-        None => entry.y_in_page + entry.height,
+    let (top, bottom) = match entry.continuation_heights.last() {
+        Some(height) => (Px::<Doc>::ZERO, *height),
+        None => (entry.y_in_page, entry.y_in_page + entry.height),
     };
-    Cursor {
-        page: last_page,
-        y,
-        pending_margin: block.space_after,
-        body_height,
+    let mut cursor = Cursor {
+        page: entry.last_page(),
         foot_height: entry.foot_height,
-    }
+        opened: entry.opened,
+        ..Cursor::new(body_height)
+    };
+    cursor.pass(block, top, bottom);
+    cursor
 }
 
 /// Place one block, opening pages and splitting it as the constraint order
-/// allows.
+/// allows. `rest` starts at the block.
 fn place_one(
     block: &MeasuredBlock,
-    successor: Option<&MeasuredBlock>,
+    rest: &[MeasuredBlock],
     cursor: &mut Cursor,
     placed: &mut Vec<BlockLayout>,
 ) {
     let room = cursor.room_after_gap(block);
+    if let Some(group) = beside::group_at(rest) {
+        // The picture and the lines beside it go to a page that holds them
+        // all (`PROSE-FEAT-539`). When none does, they stay with what this one
+        // holds.
+        let notes = group.notes.iter().copied();
+        let whole = group.height + Cursor::new(Px::<Doc>::ZERO).foot_cost(notes.clone());
+        let wanted = if whole <= cursor.body_height {
+            group.height + cursor.foot_cost(notes)
+        } else {
+            block.height
+        };
+        if wanted > room && !cursor.at_page_top() {
+            cursor.open_new_page();
+        }
+        emit_whole(block, cursor, placed);
+        return;
+    }
     // The room the spacing adds under the last line may reach past the body
     // (`PROSE-165`).
     if block.height - block.overhang + cursor.foot_cost(block.notes.iter()) <= room {
-        if moves_to_keep_with_successor(block, successor, room, cursor) {
+        if moves_to_keep_with_successor(block, rest.get(1..).unwrap_or_default(), room, cursor) {
             cursor.open_new_page();
         }
         emit_whole(block, cursor, placed);
@@ -509,23 +568,27 @@ fn place_one(
 /// would not terminate.
 fn moves_to_keep_with_successor(
     block: &MeasuredBlock,
-    successor: Option<&MeasuredBlock>,
+    after: &[MeasuredBlock],
     room: Px<Doc>,
     cursor: &Cursor,
 ) -> bool {
-    if cursor.at_page_top() {
+    // A text beside a picture stays with the picture (`PROSE-FEAT-539`).
+    if cursor.at_page_top() || block.runs_beside() {
         return false;
     }
     if !(block.keep_with_next == KeepWithNext::WithNext || block.block_type == BlockType::Heading) {
         return false;
     }
-    let Some(next) = successor else {
+    let Some(next) = after.first() else {
         return false;
     };
     if next.block_type.ends_page() {
         return false;
     }
     let after_block = room - block.height - next.space_before.max(block.space_after);
+    if let Some(group) = beside::group_at(after) {
+        return group.height > after_block;
+    }
     let wanted = next.line_count().min(next.min_lines_at_break());
     next.height_of_first(wanted) - next.overhang > after_block
 }
@@ -536,6 +599,7 @@ fn emit_whole(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<Block
     let y = cursor.y + gap;
     let mut notes = Vec::with_capacity(block.notes.len());
     cursor.reserve(block.notes.iter(), &mut notes);
+    cursor.pass(block, y, y + block.height);
     placed.push(BlockLayout {
         block_id: block.block_id,
         block_type: block.block_type,
@@ -548,9 +612,8 @@ fn emit_whole(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<Block
         head: Px::<Doc>::ZERO,
         notes,
         foot_height: cursor.foot_height,
+        opened: cursor.opened,
     });
-    cursor.y = y + block.height;
-    cursor.pending_margin = block.space_after;
 }
 
 /// Cut a block across pages, at a line and never inside one (`PROSE-071`).
@@ -587,15 +650,11 @@ fn split(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayou
         continuation_heights.push(above + height_between(block, taken, taken + next));
         taken += next;
     }
-    cursor.y = if split_points.is_empty() {
-        first_y + first_height
-    } else {
-        continuation_heights
-            .last()
-            .copied()
-            .unwrap_or(Px::<Doc>::ZERO)
+    let (top, bottom) = match continuation_heights.last() {
+        Some(height) => (Px::<Doc>::ZERO, *height),
+        None => (first_y, first_y + first_height),
     };
-    cursor.pending_margin = block.space_after;
+    cursor.pass(block, top, bottom);
     placed.push(BlockLayout {
         block_id: block.block_id,
         block_type: block.block_type,
@@ -608,6 +667,7 @@ fn split(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayou
         head,
         notes,
         foot_height: cursor.foot_height,
+        opened: cursor.opened,
     });
 }
 
@@ -705,13 +765,14 @@ fn zero_height_at(block: &MeasuredBlock, cursor: &Cursor) -> BlockLayout {
         head: Px::<Doc>::ZERO,
         notes: Vec::new(),
         foot_height: cursor.foot_height,
+        opened: None,
     }
 }
 
 /// The unit tests of the `place` module.
 #[cfg(test)]
 #[path = "place_tests.rs"]
-mod tests;
+pub(super) mod tests;
 
 /// The `properties` tests of the `place` module.
 #[cfg(test)]

@@ -16,6 +16,7 @@
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, Count, PrintLength, Pt, Slant, Strikethrough, ThreadState, Underline};
 use ambre_docx::WordDocument;
+use ambre_docx::floating::{Beside, Side};
 use ambre_docx::model::{
     Alignment, Block, BreakKind, Comment, CommentMarker, CommentState, HeadingDepth, Image, Inline,
     Link, LinkTarget, ListDepth, ListInstance, ListKind, ListMembership, Margins, Note, NoteKind,
@@ -25,9 +26,9 @@ use ambre_docx::model::{
 
 use crate::zone::Zone;
 use crate::{
-    Banding, FormReport, InlineCode, IrBlock, IrChange, IrImage, IrImageAlign, IrListStyle,
-    IrOrderedStyle, IrRun, IrThread, OwnStyle, Paging, ProseIr, Subscript, SuggestionKind,
-    Superscript, UnsupportedFeature,
+    Banding, FormReport, InlineCode, IrBlock, IrChange, IrImage, IrImageAlign, IrImageWrap,
+    IrListStyle, IrOrderedStyle, IrRun, IrThread, OwnStyle, Paging, ProseIr, Subscript,
+    SuggestionKind, Superscript, UnsupportedFeature,
 };
 use ambre_core::Flag as _;
 
@@ -202,7 +203,17 @@ impl Writer<'_> {
     fn blocks(&mut self, blocks: &[IrBlock]) -> Vec<Block> {
         let mut out = Vec::new();
         let mut list: Option<(WordId<ListInstance>, Vec<LevelKind>)> = None;
-        for block in blocks {
+        // The picture the next paragraph runs beside.
+        let mut floating: Option<Image> = None;
+        for (at, block) in blocks.iter().enumerate() {
+            if let IrBlock::Image(image) = block
+                && let Some(image) = beside_next(image, blocks.get(at + 1))
+            {
+                list = None;
+                floating = Some(image);
+                continue;
+            }
+            let first = out.len();
             if let IrBlock::ListItem { .. } = block {
                 let start = out.len();
                 let (mut id, mut kinds) = match list.take() {
@@ -227,6 +238,11 @@ impl Writer<'_> {
             } else {
                 list = None;
                 self.block(block, &mut out);
+            }
+            if let Some(image) = floating.take()
+                && let Some(Block::Paragraph(paragraph)) = out.get_mut(first)
+            {
+                paragraph.inlines.insert(0, Inline::Image(image));
             }
         }
         out
@@ -297,6 +313,9 @@ impl Writer<'_> {
     /// paragraph holding its alternative text in brackets, and a line of the
     /// report (`PROSE-IO-008`). The caption is the paragraph under it.
     fn image(&mut self, image: &IrImage, out: &mut Vec<Block>) {
+        if image.wrap != IrImageWrap::Alone {
+            self.warnings.approximated(UnsupportedFeature::TextBeside);
+        }
         let align = match image.align {
             IrImageAlign::Center => Some(Alignment::Center),
             IrImageAlign::Right => Some(Alignment::End),
@@ -310,6 +329,7 @@ impl Writer<'_> {
                 format: bytes.format,
                 bytes: bytes.data.clone(),
                 place: None,
+                beside: None,
             }),
             None => {
                 self.warnings
@@ -682,4 +702,38 @@ fn band(band: &crate::IrBand) -> Vec<Block> {
         inlines,
         ..Paragraph::default()
     })]
+}
+
+/// The picture `image` as a frame at the top of the paragraph `next`, whose
+/// text runs beside it (`PROSE-IO-203`).
+///
+/// `None` when the frame cannot say what the document holds. A frame has no
+/// caption, and stands on a side of a paragraph or a heading. The
+/// picture then stands alone on its lines (`PROSE-IO-205`).
+fn beside_next(image: &IrImage, next: Option<&IrBlock>) -> Option<Image> {
+    let IrImageWrap::Beside(distance) = image.wrap else {
+        return None;
+    };
+    let side = match image.align {
+        IrImageAlign::Block | IrImageAlign::Left => Side::Left,
+        IrImageAlign::Right => Side::Right,
+        IrImageAlign::Center => return None,
+    };
+    let text = matches!(
+        next,
+        Some(IrBlock::Paragraph { drop_cap: None, .. } | IrBlock::Heading { .. })
+    );
+    if !text || !image.caption.as_str().is_empty() || image.indent.get() > 0.0 {
+        return None;
+    }
+    let bytes = image.bytes.as_ref()?;
+    Some(Image {
+        description: image.alt.clone(),
+        width: image.width,
+        height: image.height,
+        format: bytes.format,
+        bytes: bytes.data.clone(),
+        place: None,
+        beside: Some(Beside { side, distance }),
+    })
 }
