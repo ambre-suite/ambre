@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**8093 rows: 7665 shipped, of which 19 loose. 428 unbuilt.**
+**8097 rows: 7671 shipped, of which 19 loose. 426 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2833 | 979 | 1299 | 1735 | 800 | 7646 |
+| `verified` | 2833 | 984 | 1299 | 1736 | 800 | 7652 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
-| `unimplemented` | 193 | 41 | 29 | 15 | 150 | 428 |
+| `unimplemented` | 193 | 39 | 29 | 15 | 150 | 426 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -92,7 +92,7 @@
 | `ambre-spec-trame-schema.md` | 49 | 49 | 49 |  |  |
 | `ambre-spec-trame-autofill.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-trame-cell-comments.md` | 33 | 33 | 33 |  |  |
-| `ambre-spec-trame-cell-editing.md` | 105 | 101 | 101 |  | 4 |
+| `ambre-spec-trame-cell-editing.md` | 108 | 106 | 106 |  | 2 |
 | `ambre-spec-trame-cell-links.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-trame-cell-merges.md` | 49 | 47 | 47 |  | 2 |
 | `ambre-spec-trame-cell-rendering.md` | 21 | 18 | 18 |  | 3 |
@@ -177,7 +177,7 @@
 | `ambre-spec-prose-special-characters.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-prose-spell-check.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-prose-style-management.md` | 84 | 84 | 84 |  |  |
-| `ambre-spec-prose-table-configuration.md` | 85 | 85 | 85 |  |  |
+| `ambre-spec-prose-table-configuration.md` | 86 | 86 | 86 |  |  |
 | `ambre-spec-prose-table-of-contents.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-prose-tables.md` | 66 | 66 | 66 |  |  |
 | `ambre-spec-prose-tabs.md` | 27 | 27 | 27 |  |  |
@@ -319,7 +319,7 @@
 | `ambre-spec-prose-special-characters.md` | PROSE-FEAT-533..536; PROSE-UI-707..708,731..736 |
 | `ambre-spec-prose-spell-check.md` | PROSE-FEAT-019,041..043,102..112,333..335,392..393; PROSE-UI-247..248,464..471 |
 | `ambre-spec-prose-style-management.md` | PROSE-STYLE-001..084 |
-| `ambre-spec-prose-table-configuration.md` | PROSE-FEAT-394..446,489..490; PROSE-IO-179..186; PROSE-UI-472..489,500..501,691,710 |
+| `ambre-spec-prose-table-configuration.md` | PROSE-FEAT-394..446,489..490; PROSE-IO-179..186; PROSE-UI-472..489,500..501,691,710,746 |
 | `ambre-spec-prose-table-of-contents.md` | PROSE-FEAT-003,060..062,113..118,291..292,447,501; PROSE-UI-082..083,365,582,638..641,680 |
 | `ambre-spec-prose-tables.md` | PROSE-009,040,156,159; PROSE-FEAT-017,044..051,227..256,293..294,369,493,507; PROSE-UI-147,179..181,411,567..569,572,580,597,669..675 |
 | `ambre-spec-prose-tabs.md` | PROSE-FEAT-340..357; PROSE-UI-367..374,503 |
@@ -376,7 +376,7 @@
 | `ambre-spec-toile-z-order.md` | TOILE-057..061,119..129 |
 | `ambre-spec-trame-autofill.md` | TRAME-UI-067..074,133..134,180,257..262 |
 | `ambre-spec-trame-cell-comments.md` | TRAME-FEAT-051..069,108..111; TRAME-UI-221..225,341..344,354 |
-| `ambre-spec-trame-cell-editing.md` | TRAME-411; TRAME-FEAT-020..024,047..050,081..086,093..096,100..107; TRAME-UI-010..011,015,050..058,091..092,155..171,176,183,200..203,208,214,233..235,239,246..250,252..256,276,278..285,297,305..310,360..367 |
+| `ambre-spec-trame-cell-editing.md` | TRAME-411; TRAME-FEAT-020..024,047..050,081..086,093..096,100..107; TRAME-UI-010..011,015,050..058,091..092,155..171,176,183,200..203,208,214,233..235,239,246..250,252..256,276,278..285,297,305..310,360..367,371..373 |
 | `ambre-spec-trame-cell-links.md` | TRAME-FEAT-070..080; TRAME-UI-226..228 |
 | `ambre-spec-trame-cell-merges.md` | TRAME-019..020,027..031,125..128,130..133,135..138,140..150,315,318..323; TRAME-IO-016; TRAME-UI-009,111..116,291..293,351 |
 | `ambre-spec-trame-cell-rendering.md` | TRAME-UI-020..021,093..100,139..140,177,204,211,216,266..270 |

@@ -129,6 +129,7 @@ impl TrameView {
             editor_text_drag: false,
             edit_mode: EditMode::Edit,
             pick: None,
+            offering: None,
             editor_field: None,
             selecting_drag: false,
             axis_drag: None,

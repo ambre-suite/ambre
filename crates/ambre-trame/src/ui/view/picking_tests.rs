@@ -293,9 +293,15 @@ fn the_grid_frames_the_cells_a_formula_reads() {
     assert_eq!(inks.len(), 3);
     assert_eq!(inks[0], inks[2]);
     assert_ne!(inks[0], inks[1]);
-    assert_eq!(rig.view.live_edit(), crate::render::LiveEdit::Formula);
+    assert_eq!(
+        rig.view.live_edit(),
+        crate::ui::completion::LiveEdit::Formula(crate::ui::completion::FormulaHelp::Nothing)
+    );
     rig.key(Key::Escape);
     rig.frame();
-    assert_eq!(rig.view.live_edit(), crate::render::LiveEdit::Closed);
+    assert_eq!(
+        rig.view.live_edit(),
+        crate::ui::completion::LiveEdit::Closed
+    );
     assert!(rig.view.state.formula_refs.is_empty());
 }

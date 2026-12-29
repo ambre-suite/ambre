@@ -3932,3 +3932,8 @@ mod chart_panel;
 #[cfg(test)]
 #[path = "picking_tests.rs"]
 mod picking;
+
+/// The functions offered to a name being typed.
+#[cfg(test)]
+#[path = "offering_tests.rs"]
+mod offering;

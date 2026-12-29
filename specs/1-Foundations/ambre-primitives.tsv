@@ -7701,3 +7701,21 @@ ambre-prose | src/logic/layout/beside.rs | crate::logic::layout::beside | runs()
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | word_lines(taken) | param | &dyn Fn(usize,Px<Doc>)->Px<Doc>	generic	callback that answers what a line loses, by the line index parley counts in usize
 ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | MeasuredBlock::opens_beside() | ret | bool	generic	predicate: whether the text after a picture runs beside it
 ambre-prose | src/logic/layout/place.rs | crate::logic::layout::place | MeasuredBlock::runs_beside() | ret | bool	generic	predicate: whether a text starts beside a picture
+ambre-trame | src/chrome/formula_help.rs | crate::chrome::formula_help | LIST_ID | const | &str	foreign-api	the id of an element of the page
+ambre-trame | src/chrome/formula_help.rs | crate::chrome::formula_help | option_id() | ret | String	foreign-api	the id of an element of the page
+ambre-trame | src/render/formula_bar.rs | crate::render::formula_bar | FormulaAction::is_of_editor() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/completion.rs | crate::ui::completion | LiveEdit::is_formula() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/completion.rs | crate::ui::completion | OFFERS_MAX | const | usize	generic	the length of a fixed array
+ambre-trame | src/ui/completion.rs | crate::ui::completion | arguments() | ret | Vec<(String,AtCaret)>	free-text	the arguments of a function, as a reader sees them
+ambre-trame | src/ui/completion.rs | crate::ui::completion | arguments(args) | param | &str	free-text	the arguments of a function, as a reader sees them
+ambre-trame | src/ui/completion.rs | crate::ui::completion | call_at(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/completion.rs | crate::ui::completion | offers_at(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/completion.rs | crate::ui::completion | taking() | ret | Option<(Span<Byte>,String)>	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/completion.rs | crate::ui::completion | taking(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/completion.rs | crate::ui::completion | typed_name(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-trame | src/ui/functions.rs | crate::ui::functions | <Function as PartialEq>::eq() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/functions.rs | crate::ui::functions | Function.name | field | &'static str	free-text	the name of a function, as a formula spells it
+ambre-trame | src/ui/functions.rs | crate::ui::functions | function_named(name) | param | &str	free-text	the name of a function, as a formula spells it
+ambre-trame | src/ui/view/offering.rs | crate::ui::view::offering | Offering.name | field | String	free-text	the text of a formula as the user typed it
+ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call() | ret | Option<(&str,Pos<Argument>)>	free-text	the name of a function, as a formula spells it
+ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call(formula) | param | &str	free-text	the text of a formula as the user typed it
