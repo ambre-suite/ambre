@@ -217,6 +217,8 @@ mod walk;
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
 pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
+#[cfg(all(test, target_arch = "wasm32"))]
+pub(crate) use departure::DepartureDialog;
 pub(crate) use departure::Departures;
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};

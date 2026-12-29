@@ -24,6 +24,7 @@ impl Entry {
         view! {
             {self.parts.then(|| view! { <hr class="ambre-menu-sep" /> })}
             <button
+                r#type="button"
                 role="menuitem"
                 class=self.class
                 disabled=self.waits
@@ -51,6 +52,7 @@ pub(super) fn more_button(
     let open = move || rows.menu_for.get() == Some(id);
     view! {
         <button
+            r#type="button"
             class="ambre-home-more"
             tabindex=tabindex
             aria-label=name.accessible_name(ambre_chrome::commands::tr!("more actions"))
@@ -103,6 +105,7 @@ pub(super) fn menu_frame(
                 {tile(kind)}
                 <b id=head_id>{name.into_view()}</b>
                 <button
+                    r#type="button"
                     class="ambre-home-sheet-close"
                     aria-label=ambre_chrome::commands::tr!("Close")
                     on:click=move |_| close()

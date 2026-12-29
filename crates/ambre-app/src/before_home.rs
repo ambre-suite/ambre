@@ -333,6 +333,7 @@ pub(crate) fn sign_in_panel(
             (Some(SignInMode::Dev), _) if username.get().is_some() => view! {
                 <div class="ambre-dev-panel">
                     <button
+                        r#type="button"
                         class="ambre-signin-link ambre-signin-recover"
                         on:click=move |_| keys.open(crate::account::KeysFace::Recover)
                     >
@@ -421,7 +422,7 @@ fn offline_face(arrival: RwSignal<Arrival>, to_logic: ShellOutbox) -> impl IntoV
                     "Your session is still on this device. Ambre tries again on its own every minute."
                 )}</p>
             </div>
-            <button class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-try-now" on:click=move |_| retry()>
+            <button r#type="button" class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-try-now" on:click=move |_| retry()>
                 {tr!("Try now")}
             </button>
             <p class="ambre-hint">{tr!(
@@ -521,6 +522,7 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
             let leaving = RwSignal::new(Leaving::Idle);
             view! {
                 <button
+                    r#type="button"
                     class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-signin-btn"
                     class:busy=move || leaving.get() == Leaving::Asked
                     disabled=move || leaving.get() == Leaving::Asked

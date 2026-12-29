@@ -562,6 +562,7 @@ const STORIES=[
  ["Space, owner",{spaceMenu:spm(1)},"The switcher holds the menu of the space shown, above the list of the spaces, which this drawing leaves out."],
  ["Space, member",{role:"editor",spaceMenu:spm(0)},"A member who owns nothing sees the people and Leave."],
  ["Leave the space",{role:"editor",dlg:dlg("Leave North Studio?","<p>You leave its channels too, the private ones included, and their keys change. Your direct messages stay. <b>Only an owner can invite you back.</b></p>",btn("Cancel")+btn("Leave the space","dan"))},"The words of the home for a document, with what a space adds."],
+ ["Alone in the space",{dlg:dlg("Delete North Studio?","<p>You are its only member, so nobody would be left in it. <b>It waits 30 days in your trash, where you can restore it.</b></p>",btn("Cancel")+btn("Delete","dan"))},"Nobody can take the space over, so the leave of its last member is a delete, and a delete has a trash. A document reads the same. The last member of a private channel or of a direct message erases it: see “Last member”."],
  ["Trash",{home:trash},"The trash of the home gains two kinds. A space comes back whole, with its channels. A private channel shows its name from the key of the user, never from the server."],
  ["For the others",{noHead:1,ch:"",side:{noDesign:1},full:card("trash","The owner deleted #design","It can come back for 30 days. Ask an owner of North Studio.")},"What a member who had the channel open sees. The words follow the page of a trashed document."]]],
 ["Manage the members of a space",[

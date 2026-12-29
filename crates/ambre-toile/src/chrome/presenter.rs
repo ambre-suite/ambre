@@ -285,6 +285,7 @@ pub fn PresenterPanel(
                         aria-label=ambre_commands::tr!("Show controls")
                     >
                         <button
+                            r#type="button"
                             class="ambre-presenter-prev"
                             aria-label=ambre_commands::tr!("Previous slide")
                             title=ambre_commands::tr!("Previous (Left)")
@@ -296,6 +297,7 @@ pub fn PresenterPanel(
                             {move || slide_counter_label(slide.get())}
                         </span>
                         <button
+                            r#type="button"
                             class="ambre-presenter-next"
                             aria-label=ambre_commands::tr!("Next slide")
                             title=ambre_commands::tr!("Next (Right, Space)")
@@ -305,6 +307,7 @@ pub fn PresenterPanel(
                         </button>
                         <span class="ambre-presenter-sep"></span>
                         <button
+                            r#type="button"
                             class="ambre-presenter-grid"
                             aria-label=ambre_commands::tr!("Slide grid")
                             title=ambre_commands::tr!("Slide grid (G)")
@@ -314,6 +317,7 @@ pub fn PresenterPanel(
                             "\u{25a6}"
                         </button>
                         <button
+                            r#type="button"
                             class="ambre-presenter-laser"
                             aria-label=ambre_commands::tr!("Laser pointer")
                             title=ambre_commands::tr!("Laser pointer (L)")
@@ -323,6 +327,7 @@ pub fn PresenterPanel(
                             "\u{25cf}"
                         </button>
                         <button
+                            r#type="button"
                             class="ambre-presenter-view"
                             aria-label=ambre_commands::tr!("Presenter view")
                             title=ambre_commands::tr!("Presenter view (S)")
@@ -332,6 +337,7 @@ pub fn PresenterPanel(
                             "\u{25eb}"
                         </button>
                         <button
+                            r#type="button"
                             class="ambre-presenter-notes-toggle"
                             aria-label=ambre_commands::tr!("Show speaker notes")
                             aria-pressed=move || if notes_open.get().is_open() { "true" } else { "false" }
@@ -344,6 +350,7 @@ pub fn PresenterPanel(
                         <span class="ambre-presenter-sep"></span>
                         // The Live switch: co-editors may follow this show.
                         <button
+                            r#type="button"
                             class="ambre-presenter-broadcast"
                             aria-label=ambre_commands::tr!("Let co-editors follow")
                             aria-pressed=move || if broadcasting.get().is_on() { "true" } else { "false" }
@@ -359,6 +366,7 @@ pub fn PresenterPanel(
                         </button>
                         <span class="ambre-presenter-sep"></span>
                         <button
+                            r#type="button"
                             class="ambre-presenter-exit"
                             aria-label=ambre_commands::tr!(ctxt = "presenter", "End the show")
                             title=ambre_commands::tr!("End the show (Esc)")
@@ -445,6 +453,7 @@ fn follow_offer(
                 <i class="ambre-follow-dot" aria-hidden="true"></i>
                 <span class="ambre-follow-label">{label}</span>
                 <button
+                    r#type="button"
                     class="ambre-follow-go"
                     aria-label=ambre_commands::tr!("Follow presenter")
                     on:click=move |_| on_follow.run(peer)
@@ -477,6 +486,7 @@ pub fn PresentSplit(
             aria-label=ambre_commands::tr!("Present")
         >
             <button
+                r#type="button"
                 class="ambre-present-go"
                 title=ambre_commands::tr!("Present (F5)")
                 on:click=move |_| on_command.run(PRESENT)
@@ -490,6 +500,7 @@ pub fn PresentSplit(
                 trigger={|| view! { <span aria-hidden="true">"\u{25be}"</span> }}
             >
                 <button
+                    r#type="button"
                     class="ambre-menu-item"
                     role="menuitem"
                     on:click=move |_| on_command.run(PRESENT_FROM)
@@ -498,6 +509,7 @@ pub fn PresentSplit(
                     <span class="ambre-kbd">"Shift+F5"</span>
                 </button>
                 <button
+                    r#type="button"
                     class="ambre-menu-item"
                     role="menuitem"
                     on:click=move |_| on_command.run(PRESENT_VIEW)
@@ -508,6 +520,7 @@ pub fn PresentSplit(
                 // A reader changes no order (`TOILE-UI-587`).
                 {move || access.offers(DECK).then(|| view! {
                     <button
+                        r#type="button"
                         class="ambre-menu-item"
                         role="menuitem"
                         on:click=move |_| on_command.run(DECK)
@@ -518,6 +531,7 @@ pub fn PresentSplit(
                 // A choice made before the show: whether co-editors may
                 // follow it. The show starts live until this is turned off.
                 <button
+                    r#type="button"
                     class="ambre-menu-item ambre-present-live"
                     role="menuitemcheckbox"
                     aria-checked=move || if live_start.get().is_on() { "true" } else { "false" }

@@ -53,6 +53,7 @@ pub(crate) fn HomedRows(
             let label = command.title.pick(&ambre_chrome::language()).into_string();
             view! {
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-command"
                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
@@ -90,7 +91,7 @@ pub(crate) fn unavailable(
     chord: Option<KeyBinding>,
 ) -> impl IntoView {
     view! {
-        <button role="menuitem" class=format!("ambre-menu-item {}", class.as_str()) aria-disabled="true">
+        <button r#type="button" role="menuitem" class=format!("ambre-menu-item {}", class.as_str()) aria-disabled="true">
             <Icon icon=icon />
             <span>{said(&label)}</span>
             {chord.map(|c| view! { <ambre_chrome::Kbd binding=c /> })}
@@ -135,6 +136,7 @@ fn export_group(
             let id = row.command;
             view! {
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item ambre-export-row"
                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
@@ -172,6 +174,7 @@ fn new_rows(booted: DocType) -> impl IntoView {
             let creator = creator.clone();
             view! {
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item ambre-new-row"
                     data-kind=kind.name()
@@ -348,6 +351,7 @@ pub(crate) fn FileRows(
         <hr class="ambre-menu-sep" />
         <div class="ambre-menu-sub">
             <button
+                r#type="button"
                 role="menuitem"
                 class="ambre-menu-item ambre-menu-new"
                 aria-haspopup="menu"
@@ -363,7 +367,7 @@ pub(crate) fn FileRows(
                     <div class="ambre-export-grab" aria-hidden="true"></div>
                     <div class="ambre-export-head">
                         <b>{said(&words!("New document"))}</b>
-                        <button class="ambre-export-close" aria-label=words!("Close").pick(&ambre_chrome::language()).into_string()>
+                        <button r#type="button" class="ambre-export-close" aria-label=words!("Close").pick(&ambre_chrome::language()).into_string()>
                             <Icon icon=icondata::LuX />
                         </button>
                     </div>
@@ -372,6 +376,7 @@ pub(crate) fn FileRows(
             </Show>
         </div>
         {offers(import).then(|| view! { <button
+            r#type="button"
             role="menuitem"
             class="ambre-menu-item ambre-menu-import"
             data-reach=ambre_chrome::commands::Reach::Command(import).marker()
@@ -384,6 +389,7 @@ pub(crate) fn FileRows(
         </button> })}
         <div class="ambre-menu-sub">
             <button
+                r#type="button"
                 role="menuitem"
                 class="ambre-menu-item ambre-menu-export"
                 aria-haspopup="menu"
@@ -399,7 +405,7 @@ pub(crate) fn FileRows(
                     <div class="ambre-export-grab" aria-hidden="true"></div>
                     <div class="ambre-export-head">
                         <b>{said(&words!("Export"))}</b>
-                        <button class="ambre-export-close" aria-label=words!("Close").pick(&ambre_chrome::language()).into_string()>
+                        <button r#type="button" class="ambre-export-close" aria-label=words!("Close").pick(&ambre_chrome::language()).into_string()>
                             <Icon icon=icondata::LuX />
                         </button>
                     </div>
@@ -411,6 +417,7 @@ pub(crate) fn FileRows(
         {match print {
             Some(id) => view! {
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-print"
                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
@@ -427,7 +434,7 @@ pub(crate) fn FileRows(
         {view_rows(menu, booted, on_command)}
         {unavailable(icondata::LuHistory, words!("Version history"), StaticKey::new("ambre-menu-history"), None)}
         <ambre_chrome::WriterOnly>
-            <button role="menuitem" class="ambre-menu-item ambre-menu-rename" on:click=move |_| edit_the_name()>
+            <button r#type="button" role="menuitem" class="ambre-menu-item ambre-menu-rename" on:click=move |_| edit_the_name()>
                 <Icon icon=icondata::LuPencilLine />
                 <span>{said(&words!("Rename"))}</span>
                 <ambre_chrome::Kbd binding=RENAME_CHORD />
@@ -435,6 +442,7 @@ pub(crate) fn FileRows(
         </ambre_chrome::WriterOnly>
         // The copy needs the relay, and a document the relay holds.
         <button
+            r#type="button"
             role="menuitem"
             class="ambre-menu-item ambre-menu-duplicate"
             disabled=move || duplicate.is_none_or(|(_, status)| {
@@ -452,6 +460,7 @@ pub(crate) fn FileRows(
             let id = command.id;
             view! {
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-search ambre-menu-phone"
                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
@@ -463,6 +472,7 @@ pub(crate) fn FileRows(
             }
         })}
         <button
+            r#type="button"
             role="menuitem"
             class="ambre-menu-item ambre-menu-shortcuts"
             aria-haspopup="dialog"
@@ -473,6 +483,7 @@ pub(crate) fn FileRows(
             <ambre_chrome::Kbd binding=SHORTCUTS_CHORD />
         </button>
         <button
+            r#type="button"
             role="menuitem"
             class="ambre-menu-item ambre-menu-help"
             aria-haspopup="dialog"
@@ -496,6 +507,7 @@ fn find_row(
         let chord = command.chord();
         view! {
             <button
+                r#type="button"
                 role="menuitem"
                 class="ambre-menu-item ambre-menu-find"
                 data-reach=ambre_chrome::commands::Reach::Command(id).marker()
@@ -535,6 +547,7 @@ fn view_rows(
                 let icon = glyph(command);
                 view! {
                     <button
+                        r#type="button"
                         role="menuitem"
                         class="ambre-menu-item ambre-menu-view"
                         data-reach=ambre_chrome::commands::Reach::Command(id).marker()
@@ -572,6 +585,7 @@ fn setup_rows(
             let icon = glyph(command);
             view! {
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-setup"
                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
@@ -623,7 +637,7 @@ pub(crate) fn ShortcutsDialog(
                 </tbody>
             </table>
             <div class="ambre-dialog-actions">
-                <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{said(&words!("Close"))}</button>
+                <button r#type="button" on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{said(&words!("Close"))}</button>
             </div>
         </ambre_chrome::Dialog>
     }

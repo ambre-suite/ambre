@@ -170,6 +170,7 @@ pub(super) fn marker_menu(
         };
         view! {
             <button
+                r#type="button"
                 class="tile"
                 aria-label=glyph.to_string()
                 title=glyph.to_string()
@@ -206,6 +207,7 @@ pub(super) fn marker_menu(
             .collect_view();
         view! {
             <button
+                r#type="button"
                 class="tile"
                 aria-label=spell(0)
                 aria-pressed=on
@@ -234,6 +236,7 @@ pub(super) fn marker_menu(
                 <div class="tiles numbers">{library}</div>
                 {held}
                 <button
+                    r#type="button"
                     class="none"
                     on:mousedown=move |ev| ev.prevent_default()
                     on:click=move |_| pick(TextValue::Kind(ParagraphKind::Body))
@@ -275,6 +278,7 @@ pub(super) fn marker_menu(
                     />
                 </label>
                 <button
+                    r#type="button"
                     class="none"
                     on:mousedown=move |ev| ev.prevent_default()
                     on:click=move |_| pick(TextValue::Kind(ParagraphKind::Body))

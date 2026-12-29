@@ -25,12 +25,13 @@ pub(super) fn ambre_menu(
                 <Icon icon=icondata::LuChevronDown />
             }
         >
-            <button role="menuitem" class="ambre-menu-item ambre-home-entry" aria-current="page">
+            <button r#type="button" role="menuitem" class="ambre-menu-item ambre-home-entry" aria-current="page">
                 <Icon icon=icondata::LuHouse />
                 <span>{ambre_chrome::commands::tr!("Ambre home")}</span>
             </button>
             <div class="ambre-menu-sub">
                 <button
+                    r#type="button"
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-new"
                     aria-haspopup="menu"
@@ -52,6 +53,7 @@ pub(super) fn ambre_menu(
                             .iter()
                             .map(|&kind| view! {
                                 <button
+                                    r#type="button"
                                     role="menuitem"
                                     class="ambre-menu-item ambre-new-row"
                                     data-kind=kind.name()
@@ -66,17 +68,18 @@ pub(super) fn ambre_menu(
                     </div>
                 </Show>
             </div>
-            <button role="menuitem" class="ambre-menu-item ambre-menu-import" on:click=move |_| open_file.run(())>
+            <button r#type="button" role="menuitem" class="ambre-menu-item ambre-menu-import" on:click=move |_| open_file.run(())>
                 <Icon icon=icondata::LuFileUp />
                 <span>{open_file_label()}</span>
             </button>
             // The navigation holds the trash; a phone has no navigation.
-            <button role="menuitem" class="ambre-menu-item ambre-menu-trash" on:click=move |_| open_trash.run(())>
+            <button r#type="button" role="menuitem" class="ambre-menu-item ambre-menu-trash" on:click=move |_| open_trash.run(())>
                 <Icon icon=icondata::LuTrash2 />
                 <span>{Place::Trash.title()}</span>
             </button>
             <hr class="ambre-menu-sep" />
             <button
+                r#type="button"
                 role="menuitem"
                 class="ambre-menu-item ambre-menu-shortcuts"
                 aria-haspopup="dialog"
@@ -87,6 +90,7 @@ pub(super) fn ambre_menu(
                 <ambre_chrome::Kbd binding=crate::shell::SHORTCUTS_CHORD />
             </button>
             <button
+                r#type="button"
                 role="menuitem"
                 class="ambre-menu-item ambre-menu-help"
                 aria-haspopup="dialog"
@@ -119,6 +123,7 @@ pub(super) fn navigation(
     let entry = move |target: Place, icon: icondata::Icon| {
         view! {
             <button
+                r#type="button"
                 class="ambre-home-nav"
                 aria-current=move || {
                     (place.get() == target && rows.query.with(String::is_empty)).then_some("page")

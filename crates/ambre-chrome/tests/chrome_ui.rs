@@ -503,7 +503,7 @@ async fn a_header_menu_opens_and_closes() {
                 class={StaticKey::<ambre_core::CssClasses>::new("t-menu")}
                 trigger={|| view! { "AL" }}
             >
-                <button role="menuitem" class="t-item" on:click=move |_| picked.set(true)>"Theme"</button>
+                <button r#type="button" role="menuitem" class="t-item" on:click=move |_| picked.set(true)>"Theme"</button>
             </ambre_chrome::HeaderMenu>
         }
     });
@@ -997,7 +997,7 @@ async fn closing_the_floating_menu_returns_the_focus_to_its_opener() {
     let entries = vec![MenuEntry::command(&item, &ambre_commands::Locale::En)];
     let root = mount_in_container(move || {
         view! {
-            <button class="test-opener">"Opener"</button>
+            <button r#type="button" class="test-opener">"Opener"</button>
             <input class="test-elsewhere"/>
             <ContextMenu pos=pos entries=entries on_command=Callback::new(|_| {})/>
         }
@@ -1047,7 +1047,7 @@ async fn a_toast_leaves_the_focus_where_it_was() {
     let toasts = Toasts::new();
     let root = mount_in_container(move || {
         view! {
-            <button class="test-focus">"Here"</button>
+            <button r#type="button" class="test-focus">"Here"</button>
             <ToastHost toasts=toasts/>
         }
     });
@@ -1521,7 +1521,7 @@ fn mount_modal_with(open: RwSignal<Openness>, dismissal: ambre_chrome::Dismissal
         provide_context(hold);
         view! {
             <ambre_chrome::Dialog open=open on_close=on_close dismissal=dismissal>
-                <button class="inside">"Inside"</button>
+                <button r#type="button" class="inside">"Inside"</button>
             </ambre_chrome::Dialog>
         }
         .into_any()
@@ -1858,7 +1858,7 @@ impl FloatingMenu {
         let on_command = Callback::new(move |id| ran.update(|r| r.push(id)));
         let root = mount_in_container(move || {
             view! {
-                <button class="test-outside">"Outside"</button>
+                <button r#type="button" class="test-outside">"Outside"</button>
                 <ContextMenu pos=pos entries=ctx_entries() on_command=on_command/>
             }
         });
@@ -2430,7 +2430,7 @@ async fn the_shell_fills_its_toolbar_and_sidebar_and_the_sidebar_folds() {
         view! {
             <AppShell>
                 <Header slot>"H"</Header>
-                <Toolbar slot><button class="test-tool">"Bold"</button></Toolbar>
+                <Toolbar slot><button r#type="button" class="test-tool">"Bold"</button></Toolbar>
                 <Sidebar slot label="Channels"><p class="test-nav">"General"</p></Sidebar>
             </AppShell>
         }
@@ -2481,9 +2481,9 @@ fn an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content() {
         view! {
             <AppShell rows=rows>
                 <Header slot>"H"</Header>
-                <Toolbar slot><button class="test-tool">"Menu"</button></Toolbar>
+                <Toolbar slot><button r#type="button" class="test-tool">"Menu"</button></Toolbar>
                 <FormulaBar slot><input class="test-formula" /></FormulaBar>
-                <Tabs slot><button class="test-tab">"Sheet1"</button></Tabs>
+                <Tabs slot><button r#type="button" class="test-tab">"Sheet1"</button></Tabs>
             </AppShell>
         }
     });
@@ -2503,7 +2503,7 @@ fn an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content() {
         view! {
             <AppShell rows=none>
                 <Header slot>"H"</Header>
-                <Toolbar slot><button class="test-tool">"Menu"</button></Toolbar>
+                <Toolbar slot><button r#type="button" class="test-tool">"Menu"</button></Toolbar>
             </AppShell>
         }
     });

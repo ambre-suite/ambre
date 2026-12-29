@@ -394,10 +394,11 @@ pub(super) fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
                                 rows.docs.update(|v| v.retain(|d| d.document_id != id));
                             }
                         }
-                        RowAction::Leave => rows.doubt.set(Some(Doubt::Leave(
+                        RowAction::Leave => rows.departures.leave_document(
                             id,
-                            ComposedName::or_placeholder(doc.name.as_ref()),
-                        ))),
+                            doc.name.as_ref(),
+                            rows.me.get_untracked(),
+                        ),
                     }
                 }),
             }
@@ -493,9 +494,6 @@ pub(super) fn rename_field(rows: Rows, id: Id<Document>) -> impl IntoView {
 /// something no undo gives back.
 #[derive(Clone)]
 pub(super) enum Doubt {
-    /// The departure of a member: only an owner invites them back
-    /// (`CHROME-540`).
-    Leave(Id<Document>, ComposedName),
     /// The final erasure of one document of the trash (`CHROME-041`).
     Erase(Id<Document>, ComposedName),
     /// The final erasure of the whole trash (`CHROME-661`).
@@ -513,11 +511,6 @@ struct DoubtWords {
 impl Doubt {
     fn words(self, trash: &crate::trash::Trash) -> DoubtWords {
         match self {
-            Self::Leave(_, name) => DoubtWords {
-                head: ("", Some(name), ""),
-                body: ambre_chrome::commands::tr!("Only an owner can invite you back.").to_owned(),
-                action: ambre_chrome::commands::tr!("Leave document"),
-            },
             Self::Erase(_, name) => DoubtWords {
                 head: (
                     ambre_chrome::commands::tr!("Delete \""),
@@ -541,15 +534,6 @@ impl Doubt {
     /// Send what the person confirmed.
     fn confirmed(self, rows: Rows) {
         let _ = match self {
-            // The Sync worker signs the departure into the membership log,
-            // then answers `DocumentLeft`, which drops the row. Nothing is
-            // removed before: a refused departure leaves the member in.
-            Self::Leave(document_id, _) => rows.to_logic.with_value(|outbox| {
-                outbox.send(LogicCommand::Rest {
-                    id: ambre_bus::next_request(),
-                    cmd: RestCommand::LeaveDocument { document_id },
-                })
-            }),
             Self::Erase(document_id, _) => rows.ask(Ask::Trash(TrashAct::Erase(document_id))),
             Self::Empty => rows.ask(Ask::Trash(TrashAct::Empty)),
         };
@@ -583,10 +567,10 @@ pub(super) fn Confirm(rows: Rows) -> impl IntoView {
                     <h3>{before}{name.map(ComposedName::into_view)}{after}</h3>
                     <p>{body}</p>
                     <div class="ambre-confirm-actions">
-                        <button class="ambre-btn-secondary" on:click=move |_| close()>
+                        <button r#type="button" class="ambre-btn-secondary" on:click=move |_| close()>
                             {ambre_chrome::commands::tr!("Cancel")}
                         </button>
-                        <button class="ambre-btn-danger" on:click=confirm>{action}</button>
+                        <button r#type="button" class="ambre-btn-danger" on:click=confirm>{action}</button>
                     </div>
                 }
             })}

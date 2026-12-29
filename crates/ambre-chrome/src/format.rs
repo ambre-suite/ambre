@@ -145,6 +145,7 @@ pub fn FormatToggle(
     let title = label.clone();
     view! {
         <button
+            r#type="button"
             aria-label=label
             title=title
             aria-pressed=move || pressed.get().aria()
@@ -281,6 +282,7 @@ pub fn FormatBar(
                 let text = control.label.clone();
                 view! {
                     <button
+                        r#type="button"
                         class="ambre-format-control"
                         aria-pressed=control.pressed.aria()
                         aria-label=control.label

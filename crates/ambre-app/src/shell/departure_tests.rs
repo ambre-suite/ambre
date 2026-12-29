@@ -220,7 +220,7 @@ async fn the_only_owner_picks_the_next_one_and_leaves() {
 async fn members_that_did_not_load_offer_a_retry() {
     let page = Page::new();
     page.departures
-        .leave_document(space().document_id(), "Plan".to_owned(), Some(user(1)));
+        .leave_document(space().document_id(), None, Some(user(1)));
     settle().await;
     let (id, _) = page.asked();
     page.refuse(id).await;

@@ -28,6 +28,7 @@ pub(super) fn text_button(
 ) -> AnyView {
     view! {
         <button
+            r#type="button"
             class="ambre-icon-button ambre-action ambre-action-text ambre-action-bare"
             data-reach=reach.map(|reach| reach.marker())
             on:mousedown=move |ev| ev.prevent_default()

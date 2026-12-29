@@ -49,7 +49,7 @@ pub fn RefusedCopyDialog(relay: MurmureRelay) -> impl IntoView {
                 </Show>
             </p>
             <div class="ambre-dialog-actions">
-                <button class="murmure-refused-close" on:click=move |_| close()>
+                <button r#type="button" class="murmure-refused-close" on:click=move |_| close()>
                     {ambre_commands::tr!("Close")}
                 </button>
             </div>

@@ -167,15 +167,15 @@ fn HideConfirm(
             // Cancel comes first, so the focus the dialog opens on changes
             // nothing.
             <div class="ambre-dialog-actions">
-                <button class="murmure-hide-cancel" on:click=move |_| cancel()>
+                <button r#type="button" class="murmure-hide-cancel" on:click=move |_| cancel()>
                     {ambre_commands::tr!("Cancel")}
                 </button>
                 <Show when=move || place.get().is_some()>
-                    <button class="ambre-btn-danger murmure-hide-leave" on:click=leave>
+                    <button r#type="button" class="ambre-btn-danger murmure-hide-leave" on:click=leave>
                         {ambre_commands::tr!("Leave instead")}
                     </button>
                 </Show>
-                <button class="ambre-btn-primary murmure-hide-confirm" on:click=confirm>
+                <button r#type="button" class="ambre-btn-primary murmure-hide-confirm" on:click=confirm>
                     {ambre_commands::tr!("Hide")}
                 </button>
             </div>

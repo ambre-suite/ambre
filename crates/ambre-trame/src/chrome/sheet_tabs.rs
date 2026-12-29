@@ -123,6 +123,7 @@ pub fn SheetTabs(
                                 let drag_id = drag_id.clone();
                                 view! {
                                     <button
+                                        r#type="button"
                                         class="tab"
                                         class:active=is_active.clone()
                                         class:dragging=is_dragging.clone()
@@ -245,6 +246,7 @@ pub fn SheetTabs(
                     view! {
                         <li role="none">
                             <button
+                                r#type="button"
                                 role="menuitem"
                                 tabindex="-1"
                                 class="ambre-tab-show"
@@ -276,6 +278,7 @@ pub fn SheetTabs(
                 >
                     <li role="none">
                         <button
+                            r#type="button"
                             role="menuitem"
                             tabindex="-1"
                             on:click=move |_| start_rename(id_rename.clone())
@@ -285,6 +288,7 @@ pub fn SheetTabs(
                     </li>
                     <li role="none">
                         <button
+                            r#type="button"
                             role="menuitem"
                             tabindex="-1"
                             on:click=move |_| {
@@ -297,6 +301,7 @@ pub fn SheetTabs(
                     </li>
                     <li role="none">
                         <button
+                            r#type="button"
                             role="menuitem"
                             tabindex="-1"
                             class="ambre-tab-hide"
@@ -318,6 +323,7 @@ pub fn SheetTabs(
         {tabs}
         <ambre_chrome::WriterOnly>
         <button
+            r#type="button"
             class="tab-add"
             title=ambre_commands::tr!("Add sheet")
             aria-label=ambre_commands::tr!("Add sheet")

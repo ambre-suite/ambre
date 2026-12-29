@@ -65,7 +65,7 @@ fn card_view(head: &'static str, body: AnyView, restore: Option<Callback<()>>) -
                 <p>{body}</p>
                 <div class="ambre-gone-actions">
                     {restore.map(|restore| view! {
-                        <button class="ambre-btn-primary" on:click=move |_| restore.run(())>
+                        <button r#type="button" class="ambre-btn-primary" on:click=move |_| restore.run(())>
                             {crate::home::restore_words()}
                         </button>
                     })}

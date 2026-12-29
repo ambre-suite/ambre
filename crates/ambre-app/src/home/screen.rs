@@ -168,13 +168,17 @@ pub(super) struct Rows {
     pub(super) menu_for: RwSignal<Option<Id<Document>>>,
     /// The row whose name is a field.
     pub(super) renaming: RwSignal<Option<Id<Document>>>,
-    /// What waits for a confirmation: a departure, or a final erasure.
+    /// The final erasure that waits for a confirmation.
     pub(super) doubt: RwSignal<Option<Doubt>>,
     /// The trash of the user, and what the page asked of a document.
     pub(super) trash: RwSignal<Trash>,
     pub(super) booted: DocType,
     pub(super) toasts: Toasts,
     pub(super) to_logic: StoredValue<ShellOutbox, LocalStorage>,
+    /// Leaves a document, through the one dialog of a departure
+    /// (`CHROME-540`).
+    pub(super) departures: crate::shell::Departures,
+    pub(super) me: RwSignal<Option<Id<User>>>,
 }
 
 /// Whether a row opens while the home shows the offline state
@@ -261,6 +265,8 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         booted,
         toasts,
         to_logic: StoredValue::new_local(to_logic.clone()),
+        departures: crate::shell::Departures::new(wiring.state, toasts, to_logic.clone()),
+        me: wiring.me,
     };
     // The owners of the list are asked once each in the session
     // (`CHROME-539`): one member list per owner names them.
@@ -335,6 +341,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                     // header gives the way back (`CHROME-656`).
                     <Show when=move || place.get() == Place::Trash>
                         <button
+                            r#type="button"
                             class="ambre-home-back"
                             aria-label=ambre_chrome::commands::tr!("Back to the documents")
                             on:click=move |_| place.set(Place::Documents)
@@ -347,6 +354,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                 </Show>
                 <label class="ambre-home-search" role="search">
                     <button
+                        r#type="button"
                         class="ambre-home-search-back"
                         aria-label=ambre_chrome::commands::tr!("Close the search")
                         on:click=move |_| {
@@ -379,6 +387,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         fallback=|| view! { <ambre_chrome::Kbd binding=ambre_chrome::commands::shared::PALETTE_CHORD /> }
                     >
                         <button
+                            r#type="button"
                             class="ambre-home-search-clear"
                             aria-label=ambre_chrome::commands::tr!("Clear the search")
                             on:click=move |_| query.set(String::new())
@@ -401,6 +410,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         </span>
                     </Show>
                     <button
+                        r#type="button"
                         class="ambre-home-search-open"
                         aria-label=ambre_chrome::commands::tr!("Search documents")
                         on:click=move |_| searching.set(Openness::Open)
@@ -420,6 +430,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
             </div>
             <Show when=move || !matches!(place.get(), Place::Murmure | Place::Trash) && query.with(String::is_empty)>
                 <button
+                    r#type="button"
                     class="ambre-home-fab"
                     aria-label=ambre_chrome::commands::tr!("New")
                     aria-haspopup="dialog"
@@ -439,6 +450,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         };
                         view! {
                             <button
+                                r#type="button"
                                 aria-current=move || (place.get() == tab).then_some("page")
                                 on:click=move |_| place.set(tab)
                             >
@@ -458,6 +470,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                     <div class="ambre-home-sheet-head">
                         <b>{ambre_chrome::commands::tr!("New")}</b>
                         <button
+                            r#type="button"
                             class="ambre-home-sheet-close"
                             aria-label=ambre_chrome::commands::tr!("Close")
                             on:click=move |_| sheet.set(Openness::Closed)
@@ -469,6 +482,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         .iter()
                         .map(|&kind| view! {
                             <button
+                                r#type="button"
                                 class="ambre-home-sheet-kind"
                                 data-kind=kind.as_str()
                                 on:click=move |_| {
@@ -483,6 +497,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         .collect_view()}
                     <hr />
                     <button
+                        r#type="button"
                         class="ambre-home-sheet-file"
                         on:click=move |_| {
                             sheet.set(Openness::Closed);
@@ -677,7 +692,7 @@ fn no_result(query: RwSignal<String>) -> impl IntoView {
             <p>{ambre_chrome::commands::tr!(
                 "The search reads the names alone. The contents stay encrypted on each device, so no server can search them."
             )}</p>
-            <button class="ambre-home-btn" on:click=move |_| query.set(String::new())>
+            <button r#type="button" class="ambre-home-btn" on:click=move |_| query.set(String::new())>
                 {ambre_chrome::commands::tr!("Clear the search")}
                 <kbd class="ambre-kbd">"Esc"</kbd>
             </button>
@@ -699,6 +714,7 @@ fn creation_row(
                 .iter()
                 .map(|&kind| view! {
                     <button
+                        r#type="button"
                         class="ambre-home-create-btn"
                         data-kind=kind.as_str()
                         class:ambre-home-busy=move || busy.get() == Some(kind)
@@ -720,7 +736,7 @@ fn creation_row(
                     </button>
                 })
                 .collect_view()}
-            <button class="ambre-home-create-btn ambre-home-create-file" on:click=move |_| open_file.run(())>
+            <button r#type="button" class="ambre-home-create-btn ambre-home-create-file" on:click=move |_| open_file.run(())>
                 <Icon icon=icondata::LuFileUp />
                 {open_file_label()}
             </button>
@@ -745,7 +761,7 @@ fn welcome(
                 {DocType::creatable()
                     .iter()
                     .map(|&kind| view! {
-                        <button class="ambre-home-kind" data-kind=kind.as_str() on:click=move |_| create.run(kind)>
+                        <button r#type="button" class="ambre-home-kind" data-kind=kind.as_str() on:click=move |_| create.run(kind)>
                             {tile(kind)}
                             <b>{new_label(kind)}</b>
                             <span>{purpose(kind)}</span>
@@ -754,7 +770,7 @@ fn welcome(
                     .collect_view()}
             </div>
             <div class="ambre-home-alt">
-                <button class="ambre-home-alt-file" on:click=move |_| open_file.run(())>
+                <button r#type="button" class="ambre-home-alt-file" on:click=move |_| open_file.run(())>
                     {ambre_chrome::commands::tr!("Open an .ambre file from this device")}
                 </button>
                 <a rel="external" href=move || murmure_path(murmure)>

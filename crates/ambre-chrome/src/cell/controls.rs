@@ -79,6 +79,7 @@ pub fn BorderGrid(
                                 let label = ambre_commands::shown(&preset_words(preset));
                                 view! {
                                     <button
+                                        r#type="button"
                                         role="menuitem"
                                         aria-label=label
                                         title=label
@@ -172,6 +173,7 @@ pub fn BorderLineList(
                             let label = ambre_commands::shown(&words);
                             view! {
                                 <button
+                                    r#type="button"
                                     class="line-style-item"
                                     role="menuitem"
                                     aria-label=label

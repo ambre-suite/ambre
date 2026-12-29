@@ -43,7 +43,7 @@ pub(super) async fn create_private(page: &Page, name: &str) {
 
 /// Invites the one other member of the space into the private channel `name`,
 /// and opens it on their page.
-async fn invite_into(owner: &Page, invited: &Page, name: &str) {
+pub(super) async fn invite_into(owner: &Page, invited: &Page, name: &str) {
     open(owner, name).await;
     tap(owner, ".murmure-invite-toggle").await;
     tap(owner, ".murmure-invite-picker .murmure-member-open").await;

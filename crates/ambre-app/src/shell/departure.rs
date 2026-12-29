@@ -61,13 +61,18 @@ impl Departures {
         told
     }
 
-    /// Leave the document `document_id`, named `name`.
+    /// Leave the document `document_id`, whose name in a list is `name`.
     pub(crate) fn leave_document(
         self,
         document_id: Id<Document>,
-        name: String,
+        name: Option<&Validated<ambre_core::Name>>,
         me: Option<Id<User>>,
     ) {
+        let name = name
+            .map(|name| name.as_str().trim())
+            .filter(|name| !name.is_empty())
+            .unwrap_or(tr!("this document"))
+            .to_owned();
         self.tell(Msg::LeavePressed {
             subject: Subject::Document(document_id),
             name,

@@ -347,7 +347,7 @@ fn message(
     });
     view! {
         <div class="ambre-review-message">
-            <button class="ambre-review-words" on:click=move |_| signals.review_act(ReviewMsg::Focus(id))>
+            <button r#type="button" class="ambre-review-words" on:click=move |_| signals.review_act(ReviewMsg::Focus(id))>
                 {head}
                 <span class="ambre-review-text">{message.text.clone()}</span>
             </button>

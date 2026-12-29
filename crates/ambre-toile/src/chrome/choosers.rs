@@ -99,8 +99,8 @@ pub fn ToileChoosers(
                     {move || embed_web_error.get().map_or("", AddressError::message)}
                 </p>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| embed_web_open.set(Openness::Closed)>{ambre_commands::tr!("Cancel")}</button>
-                    <button on:click=move |_| place_web()>{ambre_commands::tr!("Embed")}</button>
+                    <button r#type="button" on:click=move |_| embed_web_open.set(Openness::Closed)>{ambre_commands::tr!("Cancel")}</button>
+                    <button r#type="button" on:click=move |_| place_web()>{ambre_commands::tr!("Embed")}</button>
                 </div>
             </div>
         </Dialog>
@@ -118,7 +118,7 @@ pub fn ToileChoosers(
                             let target = EmbedTarget::Document { document_id, doc_type };
                             view! {
                                 <li>
-                                    <button on:click=move |_| {
+                                    <button r#type="button" on:click=move |_| {
                                         placed.set(Some(PlacedEmbed { target: target.clone(), at: None }));
                                         embed_doc_open.set(Openness::Closed);
                                     }>{label(&doc)}</button>
@@ -128,7 +128,7 @@ pub fn ToileChoosers(
                     </For>
                 </ul>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| embed_doc_open.set(Openness::Closed)>{ambre_commands::tr!("Cancel")}</button>
+                    <button r#type="button" on:click=move |_| embed_doc_open.set(Openness::Closed)>{ambre_commands::tr!("Cancel")}</button>
                 </div>
             </div>
         </Dialog>
@@ -178,7 +178,7 @@ pub fn ToileChoosers(
                             };
                             view! {
                                 <li>
-                                    <button on:click=move |_| {
+                                    <button r#type="button" on:click=move |_| {
                                         set_link.set(Some(LinkEdit::new(Some(LinkTarget::Frame(id.clone().into())))));
                                         link_open.set(Openness::Closed);
                                     }>{label}</button>
@@ -194,7 +194,7 @@ pub fn ToileChoosers(
                             let (document_id, doc_type) = (doc.document_id, doc.doc_type);
                             view! {
                                 <li>
-                                    <button on:click=move |_| {
+                                    <button r#type="button" on:click=move |_| {
                                         let target = LinkTarget::Document { document_id, doc_type };
                                         set_link.set(Some(LinkEdit::new(Some(target))));
                                         link_open.set(Openness::Closed);
@@ -205,8 +205,8 @@ pub fn ToileChoosers(
                     </For>
                 </ul>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| link_open.set(Openness::Closed)>{ambre_commands::tr!("Cancel")}</button>
-                    <button on:click=move |_| link_web()>{ambre_commands::tr!(ctxt = "verb", "Link")}</button>
+                    <button r#type="button" on:click=move |_| link_open.set(Openness::Closed)>{ambre_commands::tr!("Cancel")}</button>
+                    <button r#type="button" on:click=move |_| link_web()>{ambre_commands::tr!(ctxt = "verb", "Link")}</button>
                 </div>
             </div>
         </Dialog>

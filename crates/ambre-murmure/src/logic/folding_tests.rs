@@ -987,3 +987,66 @@ fn a_pin_of_an_old_segment_reads_that_segment_alone() {
         "{failed:?}"
     );
 }
+
+/// The snapshot an open held back is checked under the rules of the document
+/// that waits for it. That is one open for a removal, an older segment or its
+/// amendments. A final snapshot holds no history, so it stays unchecked. One
+/// that is no document of Loro is refused.
+#[test]
+fn a_snapshot_is_checked_for_each_document_still_arriving() {
+    let a = amended();
+    let segment = a.segment.document_id();
+    let numbered = ambre_core::Seq::<ambre_core::Relay>::new(9);
+    let amendments = a.alice.snapshot(a.amendments).expect("amendments");
+    let garbage = Payload::<SnapshotBytes>::new(b"no snapshot".to_vec());
+    let mut bob = peer_of(&a.alice);
+    let check = |bob: &ChannelState, document_id, bytes: &Payload<SnapshotBytes>| {
+        bob.check_arriving(document_id, numbered, bytes)
+    };
+    let arriving = |bob: &ChannelState, document_id, bytes: &Payload<SnapshotBytes>| {
+        assert_eq!(
+            check(bob, document_id, &garbage),
+            Some(SnapshotVerdict::Mismatch)
+        );
+        assert_ne!(
+            check(bob, document_id, bytes),
+            Some(SnapshotVerdict::Mismatch)
+        );
+        assert!(check(bob, document_id, bytes).is_some());
+    };
+    assert_eq!(check(&bob, segment, &a.sealed), None, "nothing arrives");
+
+    assert_eq!(bob.sweep_step(), crate::SweepStep::Open(segment));
+    arriving(&bob, segment, &a.sealed);
+    assert_eq!(check(&bob, a.amendments, &amendments), None, "not yet");
+    let _ = bob.apply_remote(segment, (&a.sealed).into()).expect("kept");
+    assert_eq!(bob.sweep_ready(segment), Ok(Some(a.amendments)));
+    arriving(&bob, a.amendments, &amendments);
+    assert_eq!(check(&bob, segment, &a.sealed), None, "read already");
+    assert_eq!(bob.end_sweep(), Some(a.amendments));
+    assert_eq!(check(&bob, a.amendments, &amendments), None);
+
+    assert_eq!(bob.request_older(bob.active_id()), Some(a.segment));
+    arriving(&bob, segment, &a.sealed);
+}
+
+/// `MURMURE-346`: a message its own segment deleted stays deleted, whatever
+/// the amendments of that segment say. Its pin leaves the list.
+#[test]
+fn amendments_that_say_nothing_revive_no_deleted_message() {
+    let mut a = amended();
+    let place = (a.segment, a.ids[2]);
+    let _ = a.alice.pin(place.0, place.1, NOW).expect("a pin");
+    assert_eq!(a.alice.pins().len(), 1);
+    let doc = a.alice.doc(a.segment.document_id()).expect("held");
+    let list = crate::logic::document::schema::root_list(doc, Root::Messages);
+    let message = list
+        .get(2)
+        .and_then(crate::logic::document::schema::fields_of::<MessageKey>)
+        .expect("the third message");
+    message
+        .insert(MessageKey::Deleted, true)
+        .expect("the mark of a delete");
+    doc.commit();
+    assert!(a.alice.pins().is_empty());
+}

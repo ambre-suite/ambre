@@ -1640,3 +1640,40 @@ fn a_channel_takes_the_longest_name() {
         assert!(state.is_ok());
     }
 }
+
+/// `MURMURE-952`: a snapshot for the relay leaves out what this session wrote
+/// and the relay has not numbered. The next one, once it has, holds it.
+#[test]
+fn a_snapshot_for_the_relay_leaves_out_what_has_no_number() {
+    let mut alice = ChannelState::create(Id::<Channel>::mint(), ChannelType::Public, None, NOW)
+        .expect("create")
+        .identify();
+    let segment = alice.active_id();
+    let document_id = segment.document_id();
+    let shown = |alice: &ChannelState| -> Vec<String> {
+        let bytes = alice.numbered_snapshot(document_id).expect("a snapshot");
+        assert!(!bytes.as_bytes().is_empty());
+        let meta = alice.snapshot(alice.meta_id().document_id()).expect("meta");
+        let bob = ChannelState::open(
+            alice.channel_id(),
+            alice.meta_id(),
+            &meta,
+            &HashMap::from([(segment, bytes)]),
+        )
+        .expect("open");
+        let messages = bob.messages(segment).expect("held");
+        messages.into_iter().map(|message| message.text).collect()
+    };
+    let author = Id::<User>::mint();
+    let sent = alice.send(&draft("one"), author, NOW).expect("send");
+    let signer = Signer {
+        nonce: crate::logic::delta::TEST_NONCE,
+        peer: alice.peer(document_id).expect("a session"),
+        user: Some(author),
+    };
+    alice
+        .apply_signed(document_id, Seq::<Relay>::new(1), &sent.delta, signer)
+        .expect("its own echo");
+    let _ = alice.send(&draft("two"), author, NOW).expect("send");
+    assert_eq!(shown(&alice), ["one"]);
+}

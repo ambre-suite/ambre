@@ -7022,6 +7022,45 @@ fn an_exit_from_a_space_reads_the_open_documents_whose_replay_is_done() {
     assert!(left.is_empty() && removed.is_empty(), "the replay runs");
 }
 
+/// Holds `SYNC-356`: a departure starts from the footing of the log it signs
+/// at the end of. A segment stands on the log of its `meta`, so that footing
+/// says nothing of a log of its own.
+#[test]
+fn a_departure_takes_the_footing_of_its_own_log_alone() {
+    let (mut state, _rx, doc, key, sk, _snap) = setup();
+    let author = || crate::sharing::Author {
+        user_id: Id::<User>::from_bytes([1; 16]),
+        signing_key: sk.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
+    };
+    let xk = x25519_dalek::StaticSecret::from([7; 32]);
+    for (log, taken) in [(doc, true), (Id::<Document>::mint(), false)] {
+        let own = crate::sharing::OwnKeys::test(&xk);
+        let entry = crate::sharing::creation(log, &key, &own, &author())
+            .unwrap()
+            .entry;
+        let footing = crate::key_vouch::Footing::created(log, &entry, &author().public());
+        state.documents.get_mut(&doc).unwrap().footing = footing;
+        let request = Seq::<Request>::new(1);
+        let clock = Seq::<DeltaAuthor>::new(1);
+        let leave = state.leave_params((request, doc), clock, author(), xk.clone());
+        assert_eq!(leave.footing.is_some(), taken);
+    }
+}
+
+/// A snapshot names no clock for a session that wrote
+/// nothing. A clock of zero would claim a delta that does not exist.
+#[test]
+fn a_snapshot_names_no_clock_for_a_writer_of_nothing() {
+    let (mut state, _rx, doc, _key, sk, _snap) = setup();
+    let own =
+        ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(sk.verifying_key().to_bytes());
+    assert_eq!(state.documents[&doc].folded_clocks(&own), []);
+    let at = Seq::<DeltaAuthor>::new(3);
+    state.documents.get_mut(&doc).unwrap().local_clock = at;
+    assert_eq!(state.documents[&doc].folded_clocks(&own), [(own, at)]);
+}
+
 /// Audit `N16`, at the delta. A space document checks its writers
 /// against its own log, as any document does. A viewer of the space who
 /// writes a catalogue entry, forwarded by the relay, reaches no document;

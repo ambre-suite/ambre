@@ -209,11 +209,11 @@ pub fn PassphraseDialog(
                     {move || prompt_line(error.get(), weakness.and_then(|w| w.get()))}
                 </p>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| {
+                    <button r#type="button" on:click=move |_| {
                         clear();
                         open.set(crate::Openness::Closed);
                     }>{ambre_commands::tr!("Cancel")}</button>
-                    <button on:click=move |_| submit()>
+                    <button r#type="button" on:click=move |_| submit()>
                         {if sealing { ambre_commands::tr!("Save") } else { ambre_commands::tr!("Open") }}
                     </button>
                 </div>

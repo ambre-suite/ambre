@@ -343,7 +343,7 @@ async fn a_bare_row_shows_its_body_with_no_head() {
             || view! { <p>"one"</p> }.into_any(),
         ),
         PanelSection::bare(StaticKey::new("t.add"), || {
-            view! { <button class="t-add">"+ Add"</button> }.into_any()
+            view! { <button r#type="button" class="t-add">"+ Add"</button> }.into_any()
         }),
     ]);
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
@@ -631,7 +631,9 @@ async fn the_panel_header_holds_the_collapse_button_and_the_second_view() {
     leptos::task::tick().await;
     assert_eq!(prefs.fold.get_untracked(), Fold::Rail);
     assert_eq!(prefs.side.get_untracked(), DockSide::Right);
-    let aside = Callback::new(|()| view! { <button aria-label="Review"></button> }.into_any());
+    let aside = Callback::new(|()| {
+        view! { <button r#type="button" aria-label="Review"></button> }.into_any()
+    });
     let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
     let root = mount_in_container(move || {
         view! { <ContextPanel prefs=prefs title="Caret" sections=two_sections() aside=Some(aside) cover=cover /> }
