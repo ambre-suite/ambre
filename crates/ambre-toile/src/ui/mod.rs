@@ -17,6 +17,8 @@
 pub mod a11y;
 /// The selection of an arrow, which is no element.
 pub mod arrow;
+/// The entries of the floating bar, as plain values.
+pub mod bar_entries;
 /// The changes a burst of the style panel holds back.
 pub mod burst_form_state;
 /// The three ways to make one shape of several.

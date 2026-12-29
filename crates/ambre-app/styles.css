@@ -12999,9 +12999,19 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-deck-name {
     flex: 1 1 auto;
-    overflow: hidden;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    padding: var(--space-1) var(--space-2);
     text-overflow: ellipsis;
-    white-space: nowrap;
+}
+/* The number a frame shows until it has a title: it reads as its name. */
+.ambre-deck-name::placeholder,
+.toile-slide-name::placeholder {
+    color: var(--text-dim);
 }
 .ambre-deck-plus {
     flex: 0 0 auto;

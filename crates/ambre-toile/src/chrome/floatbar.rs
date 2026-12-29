@@ -35,8 +35,8 @@ use leptos::prelude::*;
 
 use super::text_controls::TextControls;
 use crate::message::{LookEdit, TextEdit};
+use crate::ui::bar_entries::{BarEntry, bar_entries};
 use crate::ui::floatbar::FloatBar;
-use crate::ui::marks::Votable;
 use crate::ui::menu;
 use crate::ui::menu_bar::LINK_SET;
 use crate::ui::panel::{self, PanelEdit};
@@ -90,13 +90,11 @@ pub fn SelectionToolbar(
             ambre_chrome::cover::clear(cover, Surface::ContextBar);
         }
     });
-    // A new kind of selection alone makes a new bar. A press that changes a
-    // look then keeps the button under the pointer, and an open picker.
-    let kind = Memo::new(move |_| model.with(|m| panel::PanelKind::of(m.as_ref())));
-    // A locked element opens no text and takes no link (`TOILE-UI-564`).
-    let opens = Memo::new(move |_| model.with(|m| panel::PanelKind::opens(m.as_ref())));
-    let edits_text = Memo::new(move |_| model.with(|m| panel::PanelKind::edits_text(m.as_ref())));
-    let votes = super::marks::takes_vote(model);
+    // The bar of a text under edit is another toolbar. Any other change of the
+    // selection keeps the toolbar and each entry that stays (`TOILE-UI-606`).
+    let over_text = Memo::new(move |_| {
+        model.with(|m| panel::PanelKind::of(m.as_ref())) == panel::PanelKind::Text
+    });
     let controls = TextControls {
         model,
         write: super::text_controls::writes(model, edits),
@@ -152,14 +150,6 @@ pub fn SelectionToolbar(
             .into_any()
         })
     };
-    let cmd_button = move |command| button_of(command, None);
-    let linked_button =
-        move |command| button_of(command, Some(super::marks::pressed(model, command)));
-    // A kind of line or an arrowhead, pressed when each arrow holds it.
-    let wire_button = move |&command: &StaticKey<Commands>| {
-        button_of(command, Some(super::arrow::pressed(model, command)))
-    };
-
     // The command that follows a paste, with its label: an icon alone would
     // not name an entry the user meets for a moment (`TOILE-UI-532`).
     let lead_button = move |command: StaticKey<Commands>| {
@@ -188,23 +178,47 @@ pub fn SelectionToolbar(
         )
     };
 
-    // A "Mixed" hint beside a colour that differs across the selection
-    // (`TOILE-UI-164`).
-    let mixed_hint = move |differs: bool| {
-        differs.then(|| {
-            view! { <span class="ambre-inspector-mixed">{ambre_commands::tr!("Mixed")}</span> }
-                .into_any()
-        })
+    let entry = move |entry: BarEntry| match entry {
+        BarEntry::Lead(command) => lead_button(command).into_any(),
+        BarEntry::Rule(_) => separator(),
+        BarEntry::Mixed(_) => view! {
+            <span class="ambre-inspector-mixed">{ambre_commands::tr!("Mixed")}</span>
+        }
+        .into_any(),
+        BarEntry::Control(Reach::Property(panel::FILL)) => colour(
+            panel::FILL,
+            icondata::LuPaintBucket,
+            Rgba::from_bits(0xffff_ffff),
+            ambre_commands::tr!("No fill"),
+            |m| m.base.fill.filter(|_| !m.mixed.fill.is_mixed()),
+            |m, c| m.look(LookEdit::Fill(c)),
+        ),
+        BarEntry::Control(Reach::Property(panel::STROKE)) => stroke(),
+        BarEntry::Control(Reach::Property(panel::COMBINE)) => {
+            super::combine::combine_button(model, on_command)
+        }
+        BarEntry::Control(Reach::Property(_)) => super::marks::react_button(model, on_command),
+        BarEntry::Control(Reach::Command(id)) => {
+            let pressed = if matches!(id, LINK_SET | menu::VOTE) {
+                Some(super::marks::pressed(model, id))
+            } else if super::arrow::LINES.contains(&id) || super::arrow::HEADS.contains(&id) {
+                Some(super::arrow::pressed(model, id))
+            } else {
+                None
+            };
+            button_of(id, pressed).into_any()
+        }
     };
 
     // A bar that only moves keeps its elements (`TOILE-UI-602`).
-    let held = Memo::new(move |_| {
-        bar.get().map(|b| FloatBar {
-            at: Default::default(),
-            fill: None,
-            ..b
+    let entries = Memo::new(move |_| {
+        bar.with(|b| {
+            b.as_ref()
+                .map(|b| model.with(|m| bar_entries(m.as_ref(), b)))
+                .unwrap_or_default()
         })
     });
+    let shows = Memo::new(move |_| bar.with(Option::is_some));
     let at = Memo::new(move |last: Option<&ambre_core::Point<_>>| {
         bar.with(|b| b.as_ref().map(|b| b.at))
             .or(last.copied())
@@ -215,8 +229,8 @@ pub fn SelectionToolbar(
 
     view! {
         {move || {
-            held.get()
-                .map(|b| {
+            shows.get()
+                .then(|| {
                     // Anchor: fixed at the selection's top-edge midpoint; the CSS
                     // lifts the bar above it with a gap (`.ambre-selbar` transform),
                     // and keeps it inside the canvas.
@@ -224,60 +238,11 @@ pub fn SelectionToolbar(
                         at.track();
                         canvas_box().map_or(none.to_owned(), |canvas| format!("{}px", of(canvas)))
                     };
-                    let text = kind.get() == panel::PanelKind::Text;
-                    let lead = b.lead.and_then(lead_button);
+                    let text = over_text.get();
                     let entries = if text {
-                        text_entries(controls, colour, sheet)
-                    } else if kind.get() == panel::PanelKind::Connector {
-                        super::arrow::LINES
-                            .iter()
-                            .map(wire_button)
-                            .chain([Some(separator())])
-                            .chain(super::arrow::HEADS.iter().map(wire_button))
-                            .chain([
-                                Some(stroke()),
-                                mixed_hint(b.mixed.stroke.is_mixed()),
-                                Some(separator()),
-                                cmd_button(menu::EDIT_TEXT),
-                                cmd_button(menu::BRING_FRONT),
-                                cmd_button(menu::DELETE),
-                            ])
-                            .flatten()
-                            .collect()
+                        text_entries(controls, colour, sheet).into_any()
                     } else {
-                        // Two elements or more open no text and take no link, as
-                        // the panel does (`CHROME-433`, `CHROME-451`). A locked
-                        // selection takes no write (`TOILE-UI-591`).
-                        let free = b.locks != menu::LockMix::Locked;
-                        [
-                            lead.is_some().then(separator),
-                            free.then(|| colour(
-                                panel::FILL,
-                                icondata::LuPaintBucket,
-                                Rgba::from_bits(0xffff_ffff),
-                                ambre_commands::tr!("No fill"),
-                                |m| m.base.fill.filter(|_| !m.mixed.fill.is_mixed()),
-                                |m, c| m.look(LookEdit::Fill(c)),
-                            )),
-                            mixed_hint(b.mixed.fill.is_mixed()),
-                            free.then(stroke),
-                            mixed_hint(b.mixed.stroke.is_mixed()),
-                            edits_text.get().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
-                            opens.get().then(|| linked_button(LINK_SET)).flatten(),
-                            Some(super::marks::react_button(model, on_command)),
-                            (votes.get() == Votable::Yes).then(|| linked_button(menu::VOTE)).flatten(),
-                            (kind.get() == panel::PanelKind::Several)
-                                .then(|| super::combine::combine_button(model, on_command)),
-                            Some(separator()),
-                            free.then(|| cmd_button(menu::DUPLICATE)).flatten(),
-                            free.then(|| cmd_button(menu::BRING_FRONT)).flatten(),
-                            b.locks.any_unlocked().then(|| cmd_button(menu::LOCK)).flatten(),
-                            b.locks.any_locked().then(|| cmd_button(menu::UNLOCK)).flatten(),
-                            free.then(|| cmd_button(menu::DELETE)).flatten(),
-                        ]
-                        .into_iter()
-                        .flatten()
-                        .collect()
+                        view! { <For each=move || entries.get() key=|e| *e children=entry /> }.into_any()
                     };
                     view! {
                         <div
@@ -304,7 +269,6 @@ pub fn SelectionToolbar(
                             style:top=down
                             style=("--keyboard", move || format!("{}px", keyboard.get().get()))
                         >
-                            {lead}
                             {entries}
                         </div>
                     }
