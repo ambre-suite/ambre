@@ -6650,6 +6650,14 @@ ambre-chart | src/paint/axes.rs | crate::paint::axes | meets() | ret | bool	gene
 ambre-chart | src/paint/axes.rs | crate::paint::axes | push_apart(gap) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
 ambre-chart | src/paint/disc.rs | crate::paint::disc | HOLE | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
 ambre-chart | src/paint/disc.rs | crate::paint::disc | RIM | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | HOLE_GIVES | const | f64	math	a share of the radius, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | NO_SHARE | const | f64	math	the rounding of a sum of shares, in the f64 it is summed with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | Ring.inner | field | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | Ring.outer | field | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | beside(radius) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | holds() | ret | bool	local	a test of two shapes, read once by its caller
+ambre-chart | src/paint/disc.rs | crate::paint::disc | inside() | ret | bool	local	a test of two boxes, read once by its caller
+ambre-chart | src/paint/disc.rs | crate::paint::disc | lay_slice((start,sweep)) | param | (f64,f64)	math	two angles in radians, in the f64 kurbo computes with
 ambre-chart | src/paint/inks.rs | crate::paint::inks | Tint::is_repeated() | ret | bool	generic	predicate result
 ambre-chart | src/paint/laid.rs | crate::paint::laid | DOT_REACH | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
 ambre-chart | src/paint/plot.rs | crate::paint::plot | BAR | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
@@ -7408,6 +7416,7 @@ ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state
 ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State.step | field | String	free-text	a number as the user types it, before it reads as one
 ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State::put(text) | param | String	free-text	a number as the user types it, before it reads as one
 ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State::text() | ret | &str	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::notes() | ret | Vec<String>	free-text	sentences of the interface, translated
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisFormat as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisSide as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <EmptyCells as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user

@@ -122,7 +122,7 @@ pub(super) fn slices(table: &ChartTable<'_>, drawing: &mut Drawing) {
             .iter()
             .take(table.places.to_usize())
             .enumerate()
-            .filter_map(|(at, cell)| Some((at, drawn(Some(cell), empty)?)))
+            .filter_map(|(at, cell)| Some((Pos::from_usize(at), drawn(Some(cell), empty)?)))
             .filter(|(_, value)| value.get() > 0.0)
             .collect();
         // Halved, as the scale is: a sum of doubles may pass the largest one.
@@ -148,8 +148,8 @@ pub(super) fn slices(table: &ChartTable<'_>, drawing: &mut Drawing) {
                 let start = from;
                 from += share(value);
                 Some(Mark {
-                    place: Pos::from_usize(at),
-                    across: finite(at as f64)?,
+                    place: at,
+                    across: finite(at.to_usize() as f64)?,
                     from: finite(start)?,
                     to: finite(from)?,
                     value,
@@ -176,15 +176,15 @@ pub(super) fn slices(table: &ChartTable<'_>, drawing: &mut Drawing) {
 /// The values above zero of one ring, and half their sum.
 struct Ring<'t> {
     series: &'t ChartSeries<'t>,
-    slices: Vec<(usize, Bounded<CellFloat>)>,
+    slices: Vec<(Pos<Place>, Bounded<CellFloat>)>,
     whole: Bounded<CellFloat>,
 }
 
 /// The places each ring draws with a slice of their own. Past the bound, the
 /// ones of the largest shares over every ring keep theirs (`CHART-040`). A
 /// place then has a slice in each ring or in none.
-fn named_places(rings: &[Ring<'_>]) -> HashSet<usize> {
-    let mut shares: std::collections::HashMap<usize, f64> = std::collections::HashMap::new();
+fn named_places(rings: &[Ring<'_>]) -> HashSet<Pos<Place>> {
+    let mut shares: std::collections::HashMap<Pos<Place>, f64> = std::collections::HashMap::new();
     for ring in rings {
         for (at, value) in &ring.slices {
             *shares.entry(*at).or_default() += value.get() / 2.0 / ring.whole.get();
