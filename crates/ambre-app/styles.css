@@ -2269,6 +2269,36 @@ button.ambre-code-name:focus-visible {
     display: contents;
 }
 
+/* The field of the bar that asks a link or a comment, and the field of a
+   style name: the ground and the ink of a field of the panel. */
+.ambre-format-prompt,
+.ambre-prose-style-name {
+    box-sizing: border-box;
+    min-width: 0;
+    height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-small);
+}
+
+.ambre-format-prompt {
+    width: 240px;
+}
+
+.ambre-prose-style-name {
+    width: 100%;
+}
+
+.ambre-format-prompt:focus-visible,
+.ambre-prose-style-name:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: 0;
+}
+
 .ambre-prose-format-bar[data-field="closed"] > .ambre-format-bar {
     display: none;
 }
@@ -2280,6 +2310,12 @@ button.ambre-code-name:focus-visible {
 @media (min-width: 600px) {
     .ambre-prose-format-bar[data-field="closed"] > .ambre-format-bar {
         display: flex;
+    }
+
+    /* The fill and the borders of the bar over cells are no icon buttons. */
+    .ambre-prose-cell-bar > .ambre-format-bar > :not(.ambre-format-sep) {
+        display: inline-flex;
+        align-items: center;
     }
 
     .ambre-prose-format-bar > .ambre-format-bar > .ambre-format-sep {
@@ -2466,6 +2502,71 @@ button.ambre-code-name:focus-visible {
     display: flex;
     align-items: center;
     gap: var(--space-3);
+}
+
+/* A stepper keeps its two buttons inside its box, whatever room is left. */
+.ambre-prose-picker-steppers > .ambre-stepper {
+    flex: none;
+}
+
+.ambre-prose-picker-insert {
+    box-sizing: border-box;
+    height: var(--control);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    cursor: pointer;
+}
+
+.ambre-prose-picker-insert:hover {
+    background: var(--surface-hover);
+}
+
+.ambre-prose-picker-insert:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
+}
+
+/* The picker under the caret. */
+.ambre-prose-table-float {
+    position: fixed;
+    z-index: 61;
+}
+
+/* A sheet on a phone, with steps a finger can press. */
+@media (max-width: 599px) {
+    .ambre-prose-table-float {
+        inset: auto 0 0 !important;
+        z-index: 1000;
+    }
+
+    .ambre-prose-table-float > .ambre-prose-table-picker {
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+
+    .ambre-prose-table-float .ambre-stepper {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+    }
+
+    .ambre-prose-table-float .ambre-stepper > input {
+        flex: 1 1 auto;
+        text-align: center;
+    }
+
+    .ambre-prose-table-float .ambre-stepper > .ambre-stepper-step {
+        flex: none;
+        width: 44px;
+    }
+
+    .ambre-prose-table-float .ambre-prose-picker-insert {
+        height: 44px;
+    }
 }
 
 .ambre-prose-picker-bound:empty {
@@ -5363,9 +5464,7 @@ button.ambre-code-name:focus-visible {
     color: var(--text-faint);
     font-size: var(--font-xs);
     font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .ambre-ctx-title {
@@ -5809,28 +5908,24 @@ button.ambre-code-name:focus-visible {
 }
 
 .ambre-kit-label {
+    min-width: 0;
     color: var(--text-dim);
     font-size: var(--font-ui);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
 }
 
 /* A field that takes its value from elsewhere, such as the parent of a
    style: the name of the giver under the label, and the control in the
-   faint ink until the user sets it (`PROSE-STYLE-017`). */
+   dim ink until the user sets it (`PROSE-STYLE-017`). */
 .ambre-kit-from {
     display: block;
     font-size: var(--font-xs);
     color: var(--text-faint);
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
-.ambre-kit-field[data-inherited] > .ambre-kit-control {
-    opacity: 0.7;
-}
-.ambre-kit-field[data-inherited] > .ambre-kit-control:focus-within {
-    opacity: 1;
+.ambre-kit-field[data-inherited] .ambre-stepper:not(:focus-within) > *,
+.ambre-kit-field[data-inherited] .ambre-select-trigger:not(:focus-visible),
+.ambre-kit-field[data-inherited] .ambre-icon-button:not([aria-pressed="true"], [aria-checked="true"], :focus-visible, :hover) {
+    color: var(--text-dim);
 }
 
 /* A row with no label starts in the control column, under the controls of
@@ -8191,6 +8286,18 @@ button.ambre-code-name:focus-visible {
 .ambre-options-label {
     color: var(--text-dim);
     font-size: var(--font-small);
+}
+
+/* On a phone the list stands under its label and takes the whole width. */
+@media (max-width: 599px) {
+    .ambre-options-fields {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-2);
+    }
+
+    .ambre-options-field + .ambre-options-field > .ambre-options-label {
+        margin-top: var(--space-4);
+    }
 }
 
 /* About dialog: large amber photo backdrop with white text. The image fills
@@ -14237,8 +14344,9 @@ button.ambre-code-name:focus-visible {
    row, an icon button of the frame. A direct level takes the accent; a style name is a quiet button that
    opens the style. */
 .ambre-prose-source {
+    grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(64px, auto) 1fr auto auto;
+    grid-template-columns: minmax(64px, auto) auto minmax(min-content, 1fr) auto;
     gap: var(--space-1) var(--space-4);
     align-items: center;
     font-size: var(--font-small);
@@ -14251,9 +14359,6 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-prose-source-value {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 .ambre-prose-source-level {
     font: inherit;
@@ -14262,7 +14367,6 @@ button.ambre-code-name:focus-visible {
     background: none;
     border: 0;
     padding: 0;
-    white-space: nowrap;
     text-align: left;
 }
 button.ambre-prose-source-level {

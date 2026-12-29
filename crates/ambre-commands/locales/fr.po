@@ -6795,7 +6795,7 @@ msgstr "paragraphe"
 
 #: crates/ambre-prose/src/ui/panel_drop_cap.rs
 msgid "Paragraph font"
-msgstr "Police du paragraphe"
+msgstr "Police du texte"
 
 #: crates/ambre-prose/src/message/interop.rs
 msgid "paragraph formatting"

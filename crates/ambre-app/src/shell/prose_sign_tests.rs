@@ -199,3 +199,42 @@ async fn the_list_is_a_sheet_on_a_phone() {
         frame.remove();
     }
 }
+
+/// `PROSE-UI-708`: with the caret in a header, a footer or a footnote, the
+/// entry and the palette open the picker, and its sign lands there.
+#[wasm_bindgen_test]
+async fn a_band_and_a_note_take_a_sign() {
+    const MENU: &str = ".ambre-creation-bar [aria-label='Header and footer']";
+    const ROW: &str = ".ambre-creation-menu-list .ambre-menu-item";
+    for place in ["Header", "Footer", "Footnote"] {
+        let mut page = oven().await;
+        if place == "Footnote" {
+            page.press_on(".ambre-creation-bar [aria-label='Footnote']")
+                .await;
+        } else {
+            page.press_on(MENU).await;
+            page.press_labelled(ROW, place).await;
+        }
+        super::page::wait(700).await;
+        page.settle_later().await;
+        for from_palette in [false, true] {
+            if from_palette {
+                page.choose_in_palette("Special characters").await;
+            } else {
+                page.press_on(ENTRY).await;
+            }
+            assert_eq!(page.count(PICKER), 1, "{place}, palette {from_palette}");
+            page.type_in(FIELD, "degree").await;
+            page.press_key_in(FIELD, "Enter", NONE).await;
+            page.press_key_in(FIELD, "Escape", NONE).await;
+            assert_eq!(page.count(PICKER), 0, "{place}");
+        }
+        let written = match place {
+            "Header" => page.state.bands().header,
+            "Footer" => page.state.bands().footer,
+            _ => page.view(|view| view.state().cursor.map(|cursor| cursor.block_id)),
+        };
+        let written = page.state.text_of(&written.expect("a line of its own"));
+        assert_eq!(written.as_deref(), Some("\u{b0}\u{b0}"), "{place}");
+    }
+}
