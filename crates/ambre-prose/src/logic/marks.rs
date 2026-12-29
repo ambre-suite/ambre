@@ -127,7 +127,7 @@ impl ProseState {
             fold.take_text_kind(TextKind::from_bool(
                 self.block_type_of(&block) == Some(BlockType::CodeBlock),
             ));
-            let mut paragraph = self.paragraph_style_of(&block);
+            let mut paragraph = self.shown_paragraph(&tree, &sheet, &block);
             if let Some(band) = bands.band_of(&tree_id(block)) {
                 paragraph.align = Some(band.align);
             }
@@ -185,6 +185,24 @@ impl ProseState {
             marks: Box::new(marks),
         });
         outcome
+    }
+
+    /// The settings `block` draws with: its own, else those its style gives,
+    /// as the layout reads them (`PROSE-UI-737`). A list marker is its own.
+    fn shown_paragraph(
+        &self,
+        tree: &loro::LoroTree,
+        sheet: &document::sheet::StyleSheet,
+        block: &BlockId,
+    ) -> crate::message::ParagraphStyle {
+        let own = self.paragraph_style_of(block);
+        let given = document::sheet::style_of_block(tree, &tree_id(*block))
+            .map(|style| sheet.paragraph_of(&style))
+            .unwrap_or_default();
+        crate::message::ParagraphStyle {
+            list_marker: own.list_marker,
+            ..document::sheet::overlay(own, given)
+        }
     }
 
     /// The text colours and the highlights the document holds, each in the
