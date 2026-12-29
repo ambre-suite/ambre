@@ -1476,6 +1476,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         names,
         [
             "New slideCtrl+M",
+            "Insert a chart",
             "Insert a picture",
             "Embed a web page...",
             "Embed a document..."
