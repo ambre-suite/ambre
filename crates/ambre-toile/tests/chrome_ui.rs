@@ -2504,6 +2504,13 @@ fn the_web_dialog_places_a_normalised_address_and_keeps_a_refusal() {
         ambre_chrome::Openness::Open,
         "the refusal closed the dialog"
     );
+    let field = root
+        .query_selector(".ambre-embed-web input")
+        .unwrap()
+        .expect("the address field");
+    assert_eq!(field.get_attribute("aria-invalid").as_deref(), Some("true"));
+    let words = root.text_content().unwrap_or_default();
+    assert!(words.contains("There is no other document yet."));
 
     dialogs.embed_web_text.set("example.com".to_owned());
     assert!(click_in(&root, ".ambre-embed-web", "Embed"));

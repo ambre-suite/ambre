@@ -3541,6 +3541,10 @@ msgstr "intégration"
 msgid "Embed a document"
 msgstr "Intégrer un document"
 
+#: crates/ambre-toile/src/chrome/choosers.rs
+msgid "There is no other document yet."
+msgstr "Il n’y a pas encore d’autre document."
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Embed a document..."
 msgstr "Intégrer un document..."

@@ -8185,6 +8185,79 @@ button.ambre-code-name:focus-visible {
     color: var(--text);
 }
 
+/* What a board embeds and what an element links to: a field for an address,
+   then the frames and the documents as rows (`TOILE-086`, `TOILE-087`). */
+.ambre-dialog.ambre-embed-web,
+.ambre-dialog.ambre-embed-doc,
+.ambre-dialog.ambre-link-chooser {
+    width: min(92vw, 420px);
+    max-width: min(92vw, 420px);
+}
+
+.ambre-embed-panel h3 {
+    margin: var(--space-6) 0 var(--space-3);
+    font-size: var(--font-small);
+    font-weight: 600;
+    color: var(--text-dim);
+}
+
+.ambre-embed-panel h3:has(+ .ambre-embed-docs:empty) {
+    display: none;
+}
+
+/* Reserves its line, so the buttons do not jump when a refusal appears. */
+.ambre-embed-panel .ambre-embed-error {
+    min-height: 18px;
+    margin: var(--space-2) 0 var(--space-4);
+    font-size: var(--font-small);
+    color: var(--error);
+}
+
+.ambre-embed-docs {
+    list-style: none;
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    max-height: min(40vh, 260px);
+    overflow-y: auto;
+}
+
+.ambre-embed-docs button {
+    appearance: none;
+    width: 100%;
+    min-height: var(--control);
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.ambre-embed-docs button:hover {
+    background: var(--surface-hover);
+}
+
+.ambre-embed-docs button:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--focus-width));
+}
+
+.ambre-embed-web .ambre-dialog-actions button:first-child,
+.ambre-embed-doc .ambre-dialog-actions button:first-child,
+.ambre-link-chooser .ambre-dialog-actions button:first-child {
+    background: transparent;
+    color: var(--text);
+}
+
+@media (hover: none) {
+    .ambre-embed-docs button {
+        min-height: 44px;
+    }
+}
+
 /* TOFU key verification modal (ambre-spec-key-verification.md). */
 .ambre-tofu-panel {
     max-width: 420px;
