@@ -463,7 +463,7 @@ async fn a_font_the_visual_system_does_not_set_is_a_flaw() {
     let flaw = Some(("font", "a", "Add"));
     hold(&[
         (
-            &button("font-size: 13px; color: var(--text); background: var(--bg)"),
+            &button("font: 13px Arial; color: var(--text); background: var(--bg)"),
             flaw,
         ),
         ("<p class=\"a\" style=\"font-size: 13.5px\">Add</p>", flaw),
