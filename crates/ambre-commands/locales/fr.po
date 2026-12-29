@@ -12213,6 +12213,10 @@ msgstr "Enregistrer pour tout le monde"
 msgid "Nobody else sees this filter."
 msgstr "Personne d’autre ne voit ce filtre."
 
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "Open for you alone."
+msgstr "Ouverte pour vous uniquement."
+
 #: crates/ambre-trame/src/chrome/views_panel.rs
 msgid "Rename the view"
 msgstr "Renommer la vue"
