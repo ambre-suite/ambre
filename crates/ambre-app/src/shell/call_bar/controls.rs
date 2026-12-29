@@ -6,7 +6,7 @@ use ambre_chrome::{Availability, CallVerb, CommandTip, ControlSize, IconButton, 
 use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::MurmureRelay;
 use ambre_murmure::ui::call_controls::{
-    CallControls, CallPhase, Camera, CameraPress, Microphone, Share, SharePress,
+    CallControls, CallPhase, CameraPress, Microphone, Share, SharePress,
 };
 use ambre_murmure::ui::call_ring::Ring;
 use ambre_murmure::ui::call_videos::{GridPages, Layout, Turn, Width};

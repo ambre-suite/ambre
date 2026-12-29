@@ -566,9 +566,9 @@ test-wasm:
 
     just walk-branch
 
-# Walk over every control of the pages of `app` (`prose`, `trame` or `toile`),
-# for each state of the user and each kind of selection (`CHROME-726`). About
-# half an hour. It reads no look until `ambre-look.tsv` holds the flaws known
+# Walk over every control of the pages of `app` (`murmure`, `prose`, `toile` or
+# `trame`), for each state of the user and each kind of selection (`CHROME-726`).
+# About half an hour. It reads no look until `ambre-look.tsv` holds the flaws known
 # today (`CHROME-736`, `CHROME-737`, `CHROME-739`): `just screens` reads it.
 walk app:
     {{wasm_test_env}} python3 scripts/walk.py --press-only ::{{app}}_walk::
