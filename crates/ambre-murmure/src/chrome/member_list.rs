@@ -33,31 +33,39 @@ pub fn MemberList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl Int
     let public = Memo::new(move |_| matches!(relay.shown_place(), Some(ChannelPlace::Public(_))));
     let of_space = Memo::new(move |_| public.get() && state.with(|s| s.tab() == Tab::Space));
     let query = move || state.with(|s| s.query().to_owned());
+    let (name, rows, all) = (
+        relay.channel_name(),
+        relay.shown_rows(),
+        relay.shown_members(),
+    );
+    let labels = Signal::derive(move || {
+        let name = name.get().map(Validated::into_string).unwrap_or_default();
+        let joined = rows.with(|rows| rows.as_ref().map_or(0, |r| Readers::of(r).signed.len()));
+        vec![
+            ambre_commands::trf!("In #{name} ({count})", name = name, count = joined),
+            ambre_commands::trf!("In the space ({count})", count = all.with(Vec::len)),
+        ]
+    });
+    let choices = move || -> Vec<ChoiceView> {
+        let first = labels.get_untracked();
+        first.into_iter().map(ChoiceView::text).collect()
+    };
     view! {
         <div class="murmure-members">
             <Show when=move || public.get()>
-                {move || {
-                    let name = relay.channel_name().get().map(Validated::into_string).unwrap_or_default();
-                    let joined = relay.shown_rows().with(|rows| rows.as_ref().map_or(0, |r| Readers::of(r).signed.len()));
-                    let all = relay.shown_members().with(Vec::len);
-                    view! {
-                        <ambre_chrome::SegmentBar
-                            label=ambre_commands::tr!("Which members")
-                            choices=vec![
-                                ChoiceView::text(ambre_commands::trf!("In #{name} ({count})", name = name, count = joined)),
-                                ChoiceView::text(ambre_commands::trf!("In the space ({count})", count = all)),
-                            ]
-                            selected=Signal::derive(move || Some(Pos::<ChoiceRow>::from_usize(match state.with(|s| s.tab()) {
-                                Tab::Channel => 0,
-                                Tab::Space => 1,
-                            })))
-                            on_pick=Callback::new(move |at: Pos<ChoiceRow>| {
-                                let tab = if at.to_usize() == 0 { Tab::Channel } else { Tab::Space };
-                                relay.tell_members_panel(Msg::TabPicked(tab));
-                            })
-                        />
-                    }
-                }}
+                <ambre_chrome::SegmentBar
+                    label=ambre_commands::tr!("Which members")
+                    choices=choices()
+                    labels=labels
+                    selected=Signal::derive(move || Some(Pos::<ChoiceRow>::from_usize(match state.with(|s| s.tab()) {
+                        Tab::Channel => 0,
+                        Tab::Space => 1,
+                    })))
+                    on_pick=Callback::new(move |at: Pos<ChoiceRow>| {
+                        let tab = if at.to_usize() == 0 { Tab::Channel } else { Tab::Space };
+                        relay.tell_members_panel(Msg::TabPicked(tab));
+                    })
+                />
             </Show>
             <input
                 class="murmure-members-filter"
