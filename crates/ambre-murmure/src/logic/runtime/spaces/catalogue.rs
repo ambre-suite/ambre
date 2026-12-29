@@ -272,6 +272,8 @@ impl<D> Runtime<D> {
                 name: channel.name(),
             },
         });
+        // The view places no channel whose topic and category it never read.
+        self.show_placing(channel_id, &channel);
         self.hold_created(channel);
         self.emit(UiEvent::Space {
             space_id,

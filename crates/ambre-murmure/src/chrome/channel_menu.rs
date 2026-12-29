@@ -27,7 +27,12 @@ impl MurmureRelay {
         let Some(place) = self.sidebar.with(|s| s.place_of(channel)) else {
             return Vec::new();
         };
-        ChannelAct::offered(place, self.space_role(place), self.own_role(channel))
+        let mut acts = ChannelAct::offered(place, self.space_role(place), self.own_role(channel));
+        // The dialog opens on what the channel has, once it is read.
+        if self.sidebar.with(|s| s.placing_of(channel)).is_none() {
+            acts.retain(|act| *act != ChannelAct::Place);
+        }
+        acts
     }
 
     /// Whether `channel` has a menu.

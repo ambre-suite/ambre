@@ -6831,15 +6831,20 @@ async fn a_private_channel_is_placed_among_the_categories_of_its_space() {
         MurmureEvent::Named {
             name: Some(name("leadership")),
         },
-        MurmureEvent::Placed {
-            placing: placed(None),
-        },
         MurmureEvent::Members {
             members: vec![mine],
         },
     ] {
         frame.absorb(on_board(event)).await;
     }
+    // No entry that would do nothing, before both are read.
+    frame.right_click("leadership").await;
+    assert!(frame.query("[data-act=\"leave\"]").is_some());
+    assert!(frame.query("[data-act=\"place\"]").is_none());
+    let read = MurmureEvent::Placed {
+        placing: placed(None),
+    };
+    frame.absorb(on_board(read)).await;
     frame.right_click("leadership").await;
     frame.click("[data-act=\"place\"]").await;
     leptos::task::tick().await;

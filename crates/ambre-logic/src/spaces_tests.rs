@@ -603,10 +603,20 @@ fn a_private_channel_is_placed_in_its_meta_alone() {
             now: NOW,
         },
     });
+    let _ = drain(&ui);
     state.handle_logic_event(LogicEvent::ChannelCreated {
         channel_id,
         key: None,
     });
+    // The view places nothing it never read, so a new channel says that it has neither.
+    assert!(
+        drain(&ui).iter().any(|ev| matches!(
+            ev,
+            UiEvent::Channel { event: ambre_murmure::message::MurmureEvent::Placed { placing }, .. }
+                if *placing == ambre_murmure::message::ChannelPlacing::default()
+        )),
+        "its creator places it at once"
+    );
     let meta = state.rt().channels()[&channel_id].meta_id();
     state.grant_identity(meta.document_id());
     ready(&mut state, meta.document_id(), Role::Owner);
