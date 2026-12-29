@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::message::Filled;
-use ambre_core::index::Delta;
+use ambre_core::StepDirection;
 
 /// The sign a formula starts with.
 const FORMULA_SIGN: &str = "=";
@@ -525,20 +525,8 @@ impl TrameView {
                     return;
                 }
                 match dir {
-                    CommitDirection::Down => {
-                        self.nav_move(
-                            Delta::<Row>::new(1),
-                            Delta::<Col>::ZERO,
-                            ambre_commands::SelectionMode::Move,
-                        );
-                    }
-                    CommitDirection::Right => {
-                        self.nav_move(
-                            Delta::<Row>::ZERO,
-                            Delta::<Col>::new(1),
-                            ambre_commands::SelectionMode::Move,
-                        );
-                    }
+                    CommitDirection::Down => self.step_enter(),
+                    CommitDirection::Right => self.step_tab(StepDirection::Forward),
                     CommitDirection::Stay => {}
                 }
                 // Return the focus to the grid and reset the bar to the cell we

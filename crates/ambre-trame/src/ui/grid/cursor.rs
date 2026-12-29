@@ -47,6 +47,7 @@ impl TrameUiState {
                 Selected::Cols(_) | Selected::Sheet => SelKind::Cols,
                 Selected::Rows(_) => SelKind::Rows,
             },
+            tab_run: None,
         };
     }
 
@@ -91,7 +92,10 @@ impl TrameUiState {
         let covers_selection = self.selection.extra.is_empty()
             && block.contains(bounds.top_left)
             && block.contains(bounds.bottom_right);
-        let single = Selection::single(block.top_left);
+        let single = Selection {
+            tab_run: self.selection.tab_run,
+            ..Selection::single(block.top_left)
+        };
         if covers_selection && self.selection != single {
             self.selection = single;
             true

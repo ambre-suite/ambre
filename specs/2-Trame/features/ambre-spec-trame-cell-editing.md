@@ -73,6 +73,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-052` | `POST` | A commit MUST close the undo group, so one edit is one undo item. | this spec section 3 | `ambre_trame::logic::tests::group1::undo_then_redo_round_trips_a_cell_edit`; `group2::filtered_column_edit_is_one_undo_item`; `ambre_belt::trame_grid::tests::undo_takes_back_one_edit_and_redo_brings_it_back` -- in the browser, `Ctrl+Z` takes back the second commit alone | none | verified |
 | `TRAME-UI-161` | `POST` | A commit by `Enter` MUST move the selection down. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell below; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
 | `TRAME-UI-171` | `POST` | A commit by `Tab` MUST move the selection right. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell to the right; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
+| `TRAME-UI-384` | `POST` | After a run of `Tab`, `Enter` MUST move to the next row, under the column where the run began. Any other move MUST end the run. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_after_a_run_of_tab_goes_to_the_next_row`; `ambre_trame::ui::view::view_tests::another_move_ends_a_run_of_tab` | none | verified |
 | `TRAME-UI-183` | `FRAME` | A text or a key typed after a committing chord MUST NOT reach the buffer that chord commits. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_text_typed_before_the_commit_frame_reaches_the_next_cell`; `::a_grid_chord_pressed_before_the_commit_frame_follows_the_commit` -- `Ctrl+Home` and the other chords of the grid, after `Tab` and after `Enter`; `ambre_belt::trame_grid::tests::a_copied_range_pastes_with_its_formula_shifted` -- its setup types `21`, `Tab` and a formula in one burst | none | verified |
 | `TRAME-UI-276` | `POST` | While a cell is edited, the text input MUST follow its cell when a line above it changes size. | this spec section 4; `TRAME-UI-272` | `ambre_trame::ui::view::view_tests::the_input_pipe_follows_its_cell_when_a_row_above_grows` | none | verified |
 | `TRAME-UI-278` | `FRAME` | A text, a commit or a cancel of the formula bar MUST reach the cell the bar was on, whatever input of the grid comes before the frame that reads it. | this spec section 4, the formula bar; `TRAME-UI-169` | `ambre_trame::ui::view::view_tests::an_input_before_the_frame_follows_the_commit_of_the_bar` -- keys, a text and a press, after `Enter` and after `Tab`; `::an_input_before_the_frame_follows_the_cancel_of_the_bar`; `::a_press_before_the_frame_commits_the_text_of_the_bar`; `::a_text_of_the_bar_outlives_its_focus`; `::a_commit_of_the_bar_stays_in_its_document`; `ambre_trame::tests::chrome_ui::an_input_right_after_a_commit_of_the_bar_follows_it` -- wasm tier, the signals of the page, each action served once; `ambre_belt::trame_grid::tests::a_commit_of_the_bar_lands_with_no_frame_before_the_next_key` | none | verified |
@@ -486,7 +487,7 @@ session is open. The two undo chords are read before that split and reach the do
 
 | Key | Effect |
 |---|---|
-| `Enter` | commits and moves down (`TRAME-UI-161`) |
+| `Enter` | commits and moves down (`TRAME-UI-161`), under the column where a run of `Tab` began (`TRAME-UI-384`) |
 | `Tab` | commits and moves right (`TRAME-UI-171`) |
 | `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one. It is Excel's chord, `Option+Return` on a Mac (`research/ambre-trame-choices-study.md` section 3) (`TRAME-UI-157`) |
 | `Ctrl` with Left, Right, Backspace or Delete, or Option with one on a Mac | moves or erases by word. Command goes by line on a Mac (`TRAME-UI-383`, `UI-THREAD-096`) |
@@ -591,7 +592,7 @@ the bar while a cell is edited, and gives its row to the grid otherwise (`TRAME-
 |---|---|
 | the name box | names the selected range, such as `B2:D5`, whole lines, such as `B:B`, or the active cell alone, or their name. A user types a cell or a name in it to go there (`TRAME-UI-091`, `TRAME-UI-312`) |
 | the input | always editable. Focus or a keystroke opens a session on the active cell (`TRAME-UI-092`) |
-| `Enter` in the bar | commits and moves down; `Ctrl+Enter` fills the selection instead (`TRAME-UI-161`, `TRAME-UI-053`, `TRAME-UI-169`) |
+| `Enter` in the bar | commits and moves down, as in the cell; `Ctrl+Enter` fills the selection instead (`TRAME-UI-161`, `TRAME-UI-053`, `TRAME-UI-169`) |
 | `Tab` in the bar | commits and moves right (`TRAME-UI-171`, `TRAME-UI-169`) |
 | `Escape` in the bar | cancels, and the bar reverts to the cell's stored value (`TRAME-UI-165`) |
 | while a session is open | the bar and the in-cell editor show one buffer (`TRAME-UI-055`) |

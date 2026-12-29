@@ -98,7 +98,11 @@ impl EditMode {
 /// flushes its queued intents). Set by grid keys / clicks that finish an edit.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PendingCommit {
-    /// Commit and move the cursor by rows and columns (Enter, Tab, Up/Down).
+    /// Commit and go to the next row (Enter).
+    Enter,
+    /// Commit and go to the next column (Tab).
+    Tab,
+    /// Commit and move the cursor by rows and columns (an arrow).
     Nav(Delta<Row>, Delta<Col>),
     /// Commit in place, cursor unchanged (a click / right-click elsewhere; the
     /// click's own selection has already moved the active cell).
