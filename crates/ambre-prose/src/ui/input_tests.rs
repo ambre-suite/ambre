@@ -5872,6 +5872,10 @@ mod signs;
 #[path = "suggest_input_tests.rs"]
 mod suggest;
 
+/// The deletion of a word.
+#[path = "word_delete_tests.rs"]
+mod words;
+
 /// The keys pressed beside an object.
 #[path = "object_tests.rs"]
 mod object;

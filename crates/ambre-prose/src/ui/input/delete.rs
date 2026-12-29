@@ -1,0 +1,129 @@
+//! Backspace and Delete, by grapheme or by word
+//! (`features/ambre-spec-prose-text-editing.md section 3`).
+
+use ambre_commands::ModifierKeys;
+use ambre_core::index::{Pos, Span};
+use ambre_core::{Char, Flags, StepDirection};
+
+use crate::logic::layout::word_stop;
+use crate::message::{DocChar, ProseCommand};
+use crate::ui::caret::{Spot, StepUnit};
+use crate::ui::state::{ProseUiState, SendResult};
+use ambre_draw::Consumed;
+
+/// How much Backspace or Delete takes under `mods`: a word with `Ctrl`, or
+/// with the Option key of a Mac, and a grapheme otherwise (`PROSE-UI-740`).
+pub(super) fn erased_by(mods: Flags<ModifierKeys>) -> StepUnit {
+    if mods.contains(ModifierKeys::PRIMARY) || mods.contains(ModifierKeys::ALT) {
+        StepUnit::Word
+    } else {
+        StepUnit::Grapheme
+    }
+}
+
+impl ProseUiState {
+    /// Backspace, or Delete forward: the selection, else the grapheme or the
+    /// word beside the caret, else the join with the paragraph beside it.
+    pub(super) fn delete(
+        &mut self,
+        direction: StepDirection,
+        unit: StepUnit,
+        send: &mut dyn FnMut(ProseCommand) -> SendResult,
+    ) -> Consumed {
+        let forward = direction == StepDirection::Forward;
+        if let Some(command) = self.delete_over_cells() {
+            let _ = send(command);
+            return Consumed::Yes;
+        }
+        if self.taken().is_some() {
+            self.take_selection(send);
+            return Consumed::Yes;
+        }
+        let Some(cursor) = self.cursor else {
+            return Consumed::No;
+        };
+        let here: Spot = (cursor.block_id, cursor.offset);
+        let beside = match unit {
+            StepUnit::Grapheme => self.grapheme_beside(here, direction),
+            StepUnit::Word => self.word_beside(here, direction),
+        };
+        let (command, caret) = match beside {
+            Some(other) if forward => (
+                ProseCommand::DeleteText {
+                    block_id: here.0,
+                    range: Span::<DocChar>::new(here.1, other),
+                },
+                here,
+            ),
+            Some(other) => (
+                ProseCommand::DeleteText {
+                    block_id: here.0,
+                    range: Span::<DocChar>::new(other, here.1),
+                },
+                (here.0, other),
+            ),
+            // The Logic thread finds the block beside it, and joins the two
+            // or neither (`PROSE-190`). A text the view does not hold has no
+            // edge here (`PROSE-UI-696`).
+            None if self.run_of(here.0).is_none() => return Consumed::Yes,
+            None if self.delete_beside(here.0, direction, send).is_yes() => {
+                return Consumed::Yes;
+            }
+            None => {
+                let caret = match self.beside(here.0, direction) {
+                    Some(before) if !forward => (before, self.block_len(before).as_end()),
+                    _ => here,
+                };
+                (
+                    ProseCommand::JoinBlock {
+                        block_id: here.0,
+                        pos: here.1,
+                        side: direction,
+                    },
+                    caret,
+                )
+            }
+        };
+        if send(command).accepted() {
+            self.set_caret(caret);
+            self.reveal_caret();
+        }
+        Consumed::Yes
+    }
+
+    /// The grapheme boundary beside a place, in document offsets, reading the
+    /// text the view shows. `None` at the edge of the block.
+    fn grapheme_beside(&self, spot: Spot, direction: StepDirection) -> Option<Pos<DocChar>> {
+        use unicode_segmentation::UnicodeSegmentation;
+        let text = self.shown_text(spot.0)?;
+        let boundaries = text
+            .grapheme_indices(true)
+            .map(|(byte, _)| {
+                ambre_core::char_len(text.get(..byte).unwrap_or(""))
+                    .as_axis::<DocChar>()
+                    .as_end()
+            })
+            .chain(std::iter::once(
+                ambre_core::char_len(&text).as_axis::<DocChar>().as_end(),
+            ));
+        match direction {
+            StepDirection::Forward => boundaries.into_iter().find(|b| *b > spot.1),
+            StepDirection::Backward => boundaries.into_iter().rfind(|b| *b < spot.1),
+        }
+    }
+
+    /// The stop of a step by word from a place, in document offsets, reading
+    /// the text the view shows. `None` at the edge of the block.
+    fn word_beside(&self, spot: Spot, direction: StepDirection) -> Option<Pos<DocChar>> {
+        let mut text = self.shown_text(spot.0)?;
+        // The arrow reads the value a field shows, and stops at it as at a
+        // word (`PROSE-UI-618`). Here the field is one character.
+        if self.page_run(spot.0).is_some() {
+            text = text.replace(crate::logic::document::CARRIER, "0");
+        }
+        let at = ambre_core::char_to_byte(&text, spot.1.as_axis::<Char>());
+        let to = word_stop(&text, at, direction)?;
+        let before = ambre_core::char_len(text.get(..to.to_usize())?);
+        Some(before.as_axis::<DocChar>().as_end())
+    }
+}

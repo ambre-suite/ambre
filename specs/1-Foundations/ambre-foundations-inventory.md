@@ -65,10 +65,10 @@
 | `server` | The one process every client talks to. | partial | 228 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 360 | 3 |
 | `sync` | The one part of the client that talks to the network. | partial | 115 |  |
-| `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
+| `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 22 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3039 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3040 contract rows, 19 loose.**

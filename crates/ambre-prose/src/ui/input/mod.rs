@@ -14,6 +14,8 @@ pub(in crate::ui) mod caret_page;
 /// The copy, the paste and the drop of text, through the clipboard of the host.
 pub(super) mod clipboard;
 pub use clipboard::outlives_its_document;
+/// Backspace and Delete, by grapheme or by word.
+mod delete;
 /// The keys and the inputs the host hands in, and the command each sends.
 mod dispatch;
 /// What the host hands the view, one input at a time.
