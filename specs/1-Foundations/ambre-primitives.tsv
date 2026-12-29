@@ -8051,6 +8051,7 @@ ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | list_by_name(name) | param | &str	foreign-api	the name of a style of a file, as the file spells it
 ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle.0 | field | Option<u64>	newtype-inner	the hash of a style id, read for equality alone
 ambre-prose | src/logic/layout/gap.rs | crate::logic::layout::gap | SameStyle::joins() | ret | bool	generic	predicate
+ambre-prose | src/logic/layout/reflow.rs | crate::logic::layout::reflow | Known<'a>::may_open_part() | ret | bool	generic	predicate: whether a root block may be a section break
 ambre-prose | src/logic/lists.rs | crate::logic::lists | names_picked_style() | ret | bool	generic	predicate
 ambre-prose | src/logic/lists.rs | crate::logic::lists | plain_paragraph() | ret | bool	generic	predicate
 ambre-trame | src/chrome/form_actions.rs | crate::chrome::form_actions | save(name) | param | &'static str	free-text	the full name of a Save button, words of the catalogue a screen reader says
