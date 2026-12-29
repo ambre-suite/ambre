@@ -8588,6 +8588,8 @@ button.ambre-code-name:focus-visible {
     position: fixed;
     right: 16px;
     bottom: 16px;
+    /* The same margin on the left of a phone. */
+    max-width: calc(100vw - 32px);
     z-index: 2000;
     display: flex;
     flex-direction: column;
@@ -8680,12 +8682,17 @@ button.ambre-code-name:focus-visible {
 }
 
 /* A phone drops the search field of a document, its sync state and Share
-   (`CHROME-269`); a tablet restores them below. The Ambre menu still offers
-   the palette. */
+   (`CHROME-269`). Not saved stays (`CHROME-759`). A tablet restores them
+   below. The Ambre menu still offers the palette. */
 .ambre-header:has(.ambre-doc-name) .ambre-command-search,
 .ambre-header:has(.ambre-doc-name) .ambre-sync,
 .ambre-primary-button {
     display: none;
+}
+.ambre-header:has(.ambre-doc-name) .ambre-sync.ambre-sync-held {
+    display: inline-flex;
+    flex: none;
+    white-space: nowrap;
 }
 
 /* A phone folds the palette field to its icon (`CHROME-240`). The Ambre menu
