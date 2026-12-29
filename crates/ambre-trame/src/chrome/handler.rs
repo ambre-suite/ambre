@@ -8,7 +8,7 @@
 // for the sheet, the palette, the sealed-save prompt, the clipboard, a picker.
 // ============================================================================
 
-use crate::message::{StylePatch, TrameCommand};
+use crate::message::TrameCommand;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
 use ambre_chrome::{
     CommandHandler, FileAccept, FilePick, FindAsk, FindMode, FindPort, KeyRoute, ShellAction,
@@ -19,13 +19,13 @@ use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
 
 use super::commands::{
-    ADD_SHEET, BOLD, COMMENT, COPY, CUT, FILTER_COLUMN, FIND, GROUPING, IMPORT, IMPORT_CSV,
-    IMPORT_ODS, IMPORT_XLSX, INSERT_FUNCTION, ITALIC, OPEN_LINK, PALETTE, PASTE, PASTE_PLAIN,
-    REPLACE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI,
-    ZOOM_TO_SELECTION, command_to_app,
+    ADD_SHEET, BOLD, COMMENT, COPY, CUT, FILTER_COLUMN, FIND, IMPORT, IMPORT_CSV, IMPORT_ODS,
+    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, OPEN_LINK, PALETTE, PASTE, PASTE_PLAIN, REPLACE,
+    SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION,
+    command_to_app,
 };
 use super::popovers::FilterPopoverState;
-use super::style::{Flip, StyleState};
+use super::style::StyleState;
 
 /// The signals Trame's commands open its panels through. Each is `Copy`, so
 /// the handler is too.
