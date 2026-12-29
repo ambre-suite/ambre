@@ -47,6 +47,23 @@ impl TrameView {
         self.apply_cursor_move(mv);
     }
 
+    /// Ask where the content ends, to go there at the answer.
+    pub(super) fn ask_content_end(&mut self, within: crate::message::EndOf, mode: SelectionMode) {
+        let from = self.state.selection.lead(mode);
+        let ask = TrameCommand::RequestContentEnd { within, from, mode };
+        if self.send_command_lossless(ask).is_err() {
+            tracing::error!("Trame: the jump was refused, the cursor stays");
+        }
+    }
+
+    /// Go to the end of the content. A cursor that moved since the key, or an
+    /// editor opened since, keeps its place (`TRAME-UI-389`).
+    pub(super) fn go_to_content_end(&mut self, from: CellPos, mode: SelectionMode, at: CellPos) {
+        if self.editor.is_none() && self.state.selection.lead(mode) == from {
+            self.nav_goto(at, mode);
+        }
+    }
+
     /// Build the active-cell report from the current selection, carrying the
     /// whole selection (`trame-selection`): the live rectangle's corners, the
     /// committed disjoint rectangles and the band kind. The Logic thread needs

@@ -221,28 +221,4 @@ impl TrameUiState {
             scroll,
         })
     }
-
-    /// Rightmost cached non-empty column in `row`, or `None` if the row has no
-    /// cached content. Backs the End key: the UI thread has no used-range model.
-    /// The local cell cache is the only view of content available
-    /// (`trame-grid-viewport`), making this a best-effort jump to the end of the
-    /// visible data.
-    pub fn last_content_col(&self, row: Pos<Row>) -> Option<Pos<Col>> {
-        self.cell_cache
-            .iter()
-            .filter(|(at, d)| at.row == row && !d.text.is_empty())
-            .map(|(at, _)| at.col)
-            .max()
-    }
-
-    /// Bottom-right cached non-empty cell, or `None` if the cache
-    /// holds no content. Backs Ctrl+End (same cache-only caveat as
-    /// [`last_content_col`](Self::last_content_col)).
-    pub fn last_content_cell(&self) -> Option<CellPos> {
-        self.cell_cache
-            .iter()
-            .filter(|(_, d)| !d.text.is_empty())
-            .map(|(&pos, _)| pos)
-            .max()
-    }
 }

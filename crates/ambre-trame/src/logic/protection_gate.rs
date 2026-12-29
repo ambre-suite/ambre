@@ -116,6 +116,7 @@ impl TrameState {
             | C::RequestSelectionStats
             | C::RequestSortRange
             | C::RequestUsedRange
+            | C::RequestContentEnd { .. }
             | C::RequestColumnContent { .. }
             | C::RequestDataRules { .. }
             | C::RequestCellList

@@ -80,6 +80,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::SortComplete
             | TrameEvent::SortRange { .. }
             | TrameEvent::UsedRange { .. }
+            | TrameEvent::ContentEnd { .. }
             | TrameEvent::ColumnContent { .. }
             | TrameEvent::FilterApplied { .. }
             | TrameEvent::ColumnValues { .. }
@@ -256,6 +257,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::ColumnValues { .. }
         | TrameEvent::SortRange { .. }
         | TrameEvent::UsedRange { .. }
+        | TrameEvent::ContentEnd { .. }
         | TrameEvent::ColumnContent { .. }
         | TrameEvent::SelectionStats { .. }
         | TrameEvent::FindResult { .. }

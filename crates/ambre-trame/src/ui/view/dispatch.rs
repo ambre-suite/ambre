@@ -285,6 +285,7 @@ impl TrameView {
                     self.fit_to_window(used);
                 }
             }
+            TrameEvent::ContentEnd { from, mode, at } => self.go_to_content_end(from, mode, at),
             // The threads of the active sheet: the grid marks the cells that
             // hold an open one (`TRAME-UI-221`). The relay hands the same event
             // to the panel.

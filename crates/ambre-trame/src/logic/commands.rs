@@ -385,6 +385,9 @@ impl TrameState {
             TrameCommand::RequestPivotSource => self.propose_pivot_source(),
             TrameCommand::RequestPivotLabels { id, column } => self.pivot_labels(&id, &column),
             TrameCommand::RequestUsedRange => self.used_range_query(),
+            TrameCommand::RequestContentEnd { within, from, mode } => {
+                self.content_end_query(within, from, mode)
+            }
             TrameCommand::RequestColumnContent { col } => self.column_content(col),
             TrameCommand::RequestSelectionStats => self.selection_stats(),
             // Authoritative copy: serialize the tracked selection from the
