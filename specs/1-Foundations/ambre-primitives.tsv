@@ -172,6 +172,7 @@ ambre-app | src/platform/browser.rs | crate::platform::browser | worker_url() | 
 ambre-app | src/platform/browser.rs | crate::platform::browser | target_is_editable() | ret | bool	generic	predicate result
 ambre-app | src/switchboard.rs | crate::switchboard | Notice.text | field | String	free-text	the words of a notice the user reads
 ambre-app | src/switchboard.rs | crate::switchboard | Notice::new(text) | param | impl Into<String>	free-text	the words of a notice the user reads
+ambre-app | src/switchboard.rs | crate::switchboard | Notice::spoken(text) | param | impl Into<String>	free-text	the words of a notice the user reads
 ambre-app | src/switchboard.rs | crate::switchboard | Notice::visual(text) | param | impl Into<String>	free-text	the words of a notice the user reads
 ambre-app | src/switchboard.rs | crate::switchboard | Switchboard::mirrors_link_of() | ret | bool	generic	predicate result
 ambre-app | src/route.rs | crate::route | doc_path() | ret | String	generic	generic codec/parser/bytes API
@@ -507,6 +508,8 @@ ambre-docx | src/bands.rs | crate::bands | chain(id) | param | Option<&str>	fore
 ambre-murmure | src/chrome/channel_menu.rs | crate::chrome::channel_menu | MurmureRelay::has_menu() | ret | bool	generic	predicate result: whether a channel opens a menu
 ambre-murmure | src/chrome/channel_menu.rs | crate::chrome::channel_menu | MurmureRelay::words_of() | ret | String	free-text	the name of a channel with its mark, for a question
 ambre-murmure | src/chrome/direct.rs | crate::chrome::direct | MurmureRelay::shuts() | ret | bool	generic	predicate result: whether a region takes no message
+ambre-murmure | src/chrome/direct.rs | crate::chrome::direct | MurmureRelay::reads_shut() | ret | bool	generic	predicate result: whether nobody else reads the conversation shown
+ambre-murmure | src/chrome/direct.rs | crate::chrome::direct | MurmureRelay::shown_shut() | ret | Memo<bool>	generic	predicate result, a memo of whether nobody else reads the conversation shown
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | MemberRow.choose | field | Option<(Callback<()>,&'static str)>	free-text	the verb of the row, titled on its button
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | Watching::of(here) | param | bool	generic	predicate result, whether the set of the watchers holds the member
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | claim_words() | ret | (String,String)	free-text	the sentence a person reads: its first words, then the rest
@@ -1044,7 +1047,7 @@ ambre-canvas | src/tokens.rs | crate::tokens | <ScaleName as Rule>::admit(text) 
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::Error | assoc | String	generic	an error that echoes the refused colour text
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::try_from(text) | param | String	newtype-inner	the colour text of the source that the fallible constructor of TokenColour parses into its channels
 ambre-canvas | src/tokens.rs | crate::tokens | CanvasColors::fields() | ret | [(&'static str,OpaqueColour);17]	generic	the codec of a struct that is no newtype: the Palette field name of each typed colour, which the generated Rust module spells and the compiler matches back
-ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);41]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
+ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);43]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
 ambre-canvas | src/tokens.rs | crate::tokens | Effects::vars() | ret | [(&'static str,&dyn fmt::Display);5]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed effect, written into the generated stylesheet
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.css | field | String	free-text	a whole generated file: the stylesheet or the Rust module
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.rust | field | String	free-text	a whole generated file: the stylesheet or the Rust module
@@ -1138,6 +1141,7 @@ ambre-chrome | src/toast.rs | crate::toast | Toasts::error(message) | param | im
 ambre-chrome | src/toast.rs | crate::toast | Toasts::info(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-chrome | src/toast.rs | crate::toast | Toasts::push(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-chrome | src/toast.rs | crate::toast | Toasts::raise(message) | param | impl Into<String>	free-text	text, label or user content
+ambre-chrome | src/toast.rs | crate::toast | Toasts::say(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-chrome | src/toast.rs | crate::toast | Toasts::success(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-chrome | src/toast.rs | crate::toast | Toasts::warning(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-commands | src/keybinding.rs | crate::keybinding | Key::from_dom(name) | param | &str	generic	the codec of an enum that carries data: the DOM KeyboardEvent.key name, which the caller reads and this parses into a Key
@@ -2424,7 +2428,8 @@ ambre-server | src/main.rs | crate | parse_cors_origins(allowed) | param | &str	
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | Peer::forwarded(entry) | param | &str	generic	one X-Forwarded-For entry before its parse: an address, or a socket address whose port is dropped
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | RateLimitCategory::classify(path) | param | &str	generic	path classifier
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | RateLimitCategory::fail_closed() | ret | bool	generic	predicate result
-ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | RateLimitCategory::prefix() | ret | &'static str	newtype-inner	the enum's own word, the prefix of the Redis key its counter is stored and read under
+ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | RateLimitCategory::prefix() | ret | &'static str	foreign-api	the prefix of the Redis key its counter is stored under, a string for the client of Redis
+ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | RENEWAL_BODY_MAX | const | usize	foreign-api	the byte limit axum::body::to_bytes takes
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | SLIDING_WINDOW_LUA | const | &str	free-text	Lua script text
 ambre-server | src/middleware/rate_limit.rs | crate::middleware::rate_limit | client_peer(x_forwarded_for) | param | Option<&str>	generic	the X-Forwarded-For header text before its parse: client_peer reads the entry of the first trusted proxy into an IpAddr at once
 ambre-server | src/oidc.rs | crate::oidc | <ProviderHttp as AsyncHttpClient<'c>>::Future | assoc | Pin<Box<dyn Future<Output=Result<HttpResponse,Self::Error>>+Send+'c>>	foreign-api	the future the AsyncHttpClient trait of oauth2 fixes, whose answer is the http::Response<Vec<u8>> the provider crate parses
