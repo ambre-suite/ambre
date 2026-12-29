@@ -53,10 +53,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-375` | `OBS` | `Shift+F10` and the menu key MUST open the menu of the selected chart beside it. | this spec section 4; `TRAME-UI-188`; `TRAME-UI-335` | `ambre_trame::ui::view::view_tests::floating::the_menu_keys_open_the_menu_of_the_chart`; `ambre_belt::trame_grid::tests::charts::a_chart_leaves_as_a_picture` -- browser tier | none | verified |
 | `TRAME-UI-376` | `OBS` | The selected chart MUST carry a bar above it, or below it where the grid leaves no room above: its kinds, Copy as a picture and Delete. | this spec section 4, ruled by the owner on 2026-12-27; `CHROME-208` | `ambre_trame::ui::view::view_tests::floating::the_bar_of_a_chart_follows_it`; `ambre_trame::tests::chrome_chart::the_bar_of_a_chart_changes_its_kind_and_copies_it` -- wasm tier; `ambre_trame::ui::panel::tests::the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command` -- each entry is a control of the panel | none | verified |
 | `TRAME-UI-377` | `OBS` | On a phone, the quick sheet over a selected chart MUST show the entries of its bar in place of those of the cells. | this spec section 4; `CHROME-474`; `TRAME-UI-335` | `ambre_trame::tests::chrome_chart::the_quick_sheet_of_a_chart_names_no_cell` -- wasm tier | none | verified |
+| `TRAME-UI-378` | `OBS` | The context panel over the cells and the menu of a cell MUST each offer Insert a chart. | this spec section 4, ruled by the owner on 2026-12-26; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections` -- the "+" row of the panel; `ambre_trame::ui::commands::tests::the_cell_menu_lists_the_rows_of_the_mockup`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, the press; `ambre_belt::trame_grid::tests::charts::the_panel_and_the_menu_of_a_cell_insert_a_chart` -- browser tier | none | verified |
 
 * **Budget.** none of its own: a chart draws and reduces inside `1-Foundations/ambre-spec-budgets.md`.
 * **Boundary.** none of its own: a chart is document content, sealed with it (`ZK-001`).
-* **Verification.** 19 `verified`.
+* **Verification.** 20 `verified`.
 
 ---
 
@@ -91,7 +92,7 @@ alone, so a peer who moves the chart meanwhile keeps the move.
 
 | Trigger | Behaviour |
 |---|---|
-| Insert a chart, in the creation bar, the Insert sheet of a phone and the palette | a chart of the selection, or of the block around a lone cell (`TRAME-UI-334`) |
+| Insert a chart, in the creation bar, the "+" row of the panel, the menu of a cell, the Insert sheet of a phone and the palette (`TRAME-UI-378`) | a chart of the selection, or of the block around a lone cell (`TRAME-UI-334`) |
 | a press on a chart | selects it, and says it to a screen reader (`TRAME-UI-335`, `CHART-027`) |
 | a drag of the chart, or of a handle | moves or resizes it; Shift keeps the line or the shape (`TRAME-UI-323`, `TRAME-UI-324`) |
 | an arrow, with Shift | moves it one pixel of the sheet, or ten (`TRAME-UI-325`) |

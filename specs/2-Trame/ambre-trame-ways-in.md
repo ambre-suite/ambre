@@ -61,7 +61,7 @@ None.
 | Import Excel workbook |  |  |  | yes |
 | Import OpenDocument spreadsheet |  |  |  | yes |
 | Import a file... | Ambre menu |  | Ctrl+O | yes |
-| Insert a chart |  | Creation bar |  | yes |
+| Insert a chart | Cell menu | Context panel, Creation bar |  | yes |
 | Insert a column to the left | Cell menu, Column menu | Context panel |  | yes |
 | Insert a column to the right | Column menu | Context panel |  | yes |
 | Insert a function |  | Creation bar |  | yes |

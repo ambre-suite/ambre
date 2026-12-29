@@ -685,14 +685,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     let sections = Signal::derive(move || {
         let keys = shown.get();
         // The row keeps its key, so its body reads the sections itself.
-        let add = (!crate::ui::data_tools::add_offers(&keys).is_empty()).then(|| {
-            PanelSection::bare(panel::ADD_ROW, move || {
-                super::data_panel::add_row(shown, data, on_command)
-            })
+        let add = PanelSection::bare(panel::ADD_ROW, move || {
+            super::data_panel::add_row(shown, data, on_command)
         });
         keys.iter()
             .flat_map(|&key| {
-                let row = (key == panel::SHEET).then(|| add.clone()).flatten();
+                let row = (key == panel::SHEET).then(|| add.clone());
                 row.into_iter().chain(section_of(key))
             })
             .collect::<Vec<_>>()
