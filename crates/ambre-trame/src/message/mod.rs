@@ -52,9 +52,9 @@ pub use calendar::{DateParts, DayOfMonth, Month, Year};
 pub use clipboard::{ClipboardCell, ClipboardPayload};
 pub use command::{
     ChartPicture, CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession,
-    Filled, Formulas, FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize, MergeLines,
-    NameEntry, NamePlace, PageMargins, PageOrientation, PageSetup, PageSetupPatch, PaperSize,
-    PdfExport, PictureTarget, PrintFit, PrintRange, ProtectionEntry, ProtectionHold,
+    EndOf, Filled, Formulas, FreezeIntent, FrozenPane, GoTo, InvalidDefinedName, LineSize,
+    MergeLines, NameEntry, NamePlace, PageMargins, PageOrientation, PageSetup, PageSetupPatch,
+    PaperSize, PdfExport, PictureTarget, PrintFit, PrintRange, ProtectionEntry, ProtectionHold,
     ProtectionTerms, ProtectionWrite, Selected, SelectionKind, SheetName, SheetNameKey,
     SheetNameRefusal, SheetProtections, SizeRefusal, TitleRow, TrameCommand, TrameExport,
     TrameImport, TrameInterop, WorkbookImport, export_stopped, inserted_lines,

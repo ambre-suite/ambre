@@ -55,6 +55,8 @@ mod comments;
 mod cond_formats;
 /// The scales, the bars and the rankings: one pass over a range.
 mod cond_spread;
+/// Where the content of a row or of a sheet ends.
+mod content_end;
 /// The cut and its paste, which move a block with its references.
 mod cut;
 /// What the panel lists of the data rules, and the values of a list.

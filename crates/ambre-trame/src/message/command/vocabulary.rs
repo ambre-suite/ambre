@@ -10,6 +10,15 @@ use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
 use ambre_core::index::Pos;
 use ambre_core::{Authored, Instant, ThreadState, Validated};
 
+/// What a jump goes to the end of.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EndOf {
+    /// The content of one row.
+    Row,
+    /// The content of the sheet.
+    Sheet,
+}
+
 /// Commands sent from the UI Thread to the Trame logic for an open document.
 #[derive(Clone)]
 pub enum TrameCommand {
@@ -292,6 +301,16 @@ pub enum TrameCommand {
     /// with [`TrameEvent::UsedRange`](super::super::TrameEvent::UsedRange). A
     /// read-only query: no CRDT delta.
     RequestUsedRange,
+    /// Where the content of the row of `from`, or of the sheet, ends: the keys
+    /// `End` and `Ctrl+End` (`TRAME-UI-388`). The page holds the loaded cells
+    /// alone. Replies with
+    /// [`TrameEvent::ContentEnd`](super::super::TrameEvent::ContentEnd), which
+    /// hands back `from` and `mode`. A read-only query: no CRDT delta.
+    RequestContentEnd {
+        within: EndOf,
+        from: CellPos,
+        mode: ambre_commands::SelectionMode,
+    },
     /// Every non-empty cell of grid column `col`, all rows, for a column
     /// auto-fit (`TRAME-UI-128`). The canvas caches the loaded window only. A
     /// column is measured whole or not resized. Replies with

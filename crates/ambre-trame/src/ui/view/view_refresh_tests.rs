@@ -1107,6 +1107,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::RequestPivotSource
         | C::RequestPivotLabels { .. }
         | C::RequestUsedRange
+        | C::RequestContentEnd { .. }
         | C::RequestColumnContent { .. }
         | C::CopyRange(_)
         | C::CopyChart(..)

@@ -184,6 +184,7 @@ impl Then<'_> {
                 criterion,
             } if self.here(sheet_id) => self.criterion(criterion),
             C::RequestColumnContent { col } => self.col(col),
+            C::RequestContentEnd { from, .. } => self.cell(from),
             C::GoTo(crate::message::GoTo::Cells(rect)) => self.rect(rect),
             // They act on the selection the Logic thread tracks.
             C::ClearSelection
