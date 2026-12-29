@@ -55,6 +55,16 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "the alignment and the place a kind of element gives its text, which that rule reads",
     ),
     (
+        "crates/ambre-toile/src/logic/state/chart_picture.rs",
+        "ambre_canvas::theme",
+        "the light theme a picture is read in, on white (CHART-026)",
+    ),
+    (
+        "crates/ambre-toile/src/logic/state/chart_picture.rs",
+        "ambre_toile::ui::walk::chart",
+        "the colours and the layout the screen gives the chart, so its picture shows the same marks (CHART-048)",
+    ),
+    (
         "crates/ambre-toile/src/logic/interop/deck_import.rs",
         "ambre_toile::ui::walk::board",
         "the place and the alignment a kind of element gives its text, so an imported text keeps its own only where they differ",

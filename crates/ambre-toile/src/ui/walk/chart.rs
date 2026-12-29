@@ -20,7 +20,13 @@ use crate::message::{
 };
 
 /// The words of a chart on a board, each axis in its own number format.
-pub(crate) struct BoardWords<'c>(pub(crate) &'c BoardChart);
+pub(crate) struct BoardWords<'c>(&'c BoardChart);
+
+impl<'c> BoardWords<'c> {
+    pub(crate) const fn new(chart: &'c BoardChart) -> Self {
+        Self(chart)
+    }
+}
 
 impl ChartWords for BoardWords<'_> {
     fn figure(&self, value: Bounded<CellFloat>, of: FigureOf) -> Validated<ChartText> {
@@ -51,7 +57,7 @@ pub(crate) fn lay_chart(
     shaper: &mut Shaper<'_>,
 ) -> Laid {
     let notice = match chart.drawing.blank() {
-        None => return Laid::of(&chart.drawing, size, &BoardWords(chart), shaper),
+        None => return Laid::of(&chart.drawing, size, &BoardWords::new(chart), shaper),
         Some(Blank::NoNumber) => ambre_commands::tr!("No number in these cells yet"),
         Some(Blank::NothingAboveZero) => ambre_commands::tr!("No value above zero to share out"),
         Some(Blank::NoPoint) => ambre_commands::tr!("No row holds both numbers of a point"),

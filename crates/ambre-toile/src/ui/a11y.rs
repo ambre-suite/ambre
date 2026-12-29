@@ -42,7 +42,7 @@ pub fn selection_announcement(
 fn chart_words(chart: &BoardChart) -> String {
     let written = chart.description.as_str().trim();
     if written.is_empty() {
-        ambre_chart_panel::built(&chart.drawing, &BoardWords(chart))
+        ambre_chart_panel::built(&chart.drawing, &BoardWords::new(chart))
     } else {
         written.to_owned()
     }

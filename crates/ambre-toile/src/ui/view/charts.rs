@@ -66,7 +66,7 @@ impl ToileView {
         let turn = element.transform;
         let from = (turn.inverse() * world - element.bounds.origin()) / scale;
         let hit = self.charts.laid(&id)?.hit(from.to_point())?;
-        let words = hit.read(&chart.drawing, &BoardWords(chart))?;
+        let words = hit.read(&chart.drawing, &BoardWords::new(chart))?;
         Some(Pointed {
             chart: id,
             drawn: Arc::clone(chart),

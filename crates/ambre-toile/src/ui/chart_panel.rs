@@ -56,7 +56,7 @@ impl ShownChart {
             choices: chart.choices.clone(),
             series: chart.series.clone(),
             description: chart.description.as_str().to_owned(),
-            built: built(&chart.drawing, &BoardWords(chart)),
+            built: built(&chart.drawing, &BoardWords::new(chart)),
             forms: chart.forms,
             currency: chart.currency,
             days: DayLabels::from_bool(chart.days == LabelDays::Days),
