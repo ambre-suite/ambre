@@ -12,7 +12,7 @@ use ambre_draw::Consumed;
 use crate::logic::layout::run::{Affinity, Flow};
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{
-    BlockId, BlockType, CursorPosition, DocChar, DropPlace, EditMode, ProseCommand,
+    BlockId, BlockType, CursorPosition, DocChar, DropPlace, EditMode, Page, ProseCommand,
 };
 use crate::ui::band::{BodyBox, ReadsOnly};
 use crate::ui::block_moves::Followed;
@@ -141,10 +141,10 @@ impl ProseUiState {
         else {
             return None;
         };
-        if x_in_page < Px::<Doc>::ZERO || x_in_page > self.column.page_width {
+        if x_in_page < Px::<Doc>::ZERO || x_in_page > self.column.page_width(page) {
             return None;
         }
-        let y = y_in_page - self.shaped.layout.body_top();
+        let y = y_in_page - self.part(page).body_top();
         let (pieces, _) = self.pieces(page);
         let under = pieces
             .iter()
@@ -160,7 +160,6 @@ impl ProseUiState {
     /// The handle of `block`, beside its first line in view.
     fn handle_of(&self, block: BlockId) -> Option<ShownHandle> {
         let index = self.flow_index(&tree_id(block))?;
-        let layout = &self.shaped.layout;
         let scale = self.viewport.scale();
         let on_canvas = |y: Px<Doc>| Px::<View>::new((y - self.viewport.scroll_y).get() * scale);
         // The parts of the block and of its nested items, page after page.
@@ -171,7 +170,7 @@ impl ProseUiState {
             .into_iter()
             .flatten()
         {
-            let top_of_page = self.column.page_top_y(page) + layout.body_top();
+            let top_of_page = self.text_corner(page).y;
             let (pieces, _) = self.pieces(page);
             for piece in pieces
                 .iter()
@@ -179,7 +178,7 @@ impl ProseUiState {
             {
                 let top = on_canvas(top_of_page + piece.fragment.top);
                 let end = on_canvas(top_of_page + piece.fragment.top + piece.fragment.height);
-                bottom = Some(end);
+                bottom = Some((page, end));
                 if end <= Px::<View>::ZERO {
                     continue;
                 }
@@ -187,16 +186,16 @@ impl ProseUiState {
                     Px::<View>::new(line.get() * scale).min(end - top)
                 });
                 let y = (top + (line - HANDLE.1) / 2.0).max(Px::<View>::ZERO);
-                return Some(self.handle_at(block, y));
+                return Some(self.handle_at(block, page, y));
             }
         }
         // Scrolled out during a drag: the handle waits at the edge.
-        bottom.map(|end| self.handle_at(block, end - HANDLE.1))
+        bottom.map(|(page, end)| self.handle_at(block, page, end - HANDLE.1))
     }
 
     /// The handle of `block` at a height of the canvas, in the left margin.
-    fn handle_at(&self, block: BlockId, y: Px<View>) -> ShownHandle {
-        let margin = self.shaped.layout.margin_left.get() * self.viewport.scale();
+    fn handle_at(&self, block: BlockId, page: Pos<Page>, y: Px<View>) -> ShownHandle {
+        let margin = self.text_corner(page).x.get() * self.viewport.scale();
         let text = self.column.left(&self.viewport) + Px::<View>::new(margin);
         let x = (text - HANDLE_GAP - HANDLE.0).max(Px::<View>::ZERO);
         ShownHandle {
@@ -379,14 +378,14 @@ impl ProseUiState {
     /// Where the dragged block stands in view, a box for each part of it.
     fn dragged_boxes(&self, block: BlockId) -> Vec<BodyBox> {
         let index = self.flow_index(&tree_id(block));
-        let layout = &self.shaped.layout;
         let scale = self.viewport.scale();
         let on_canvas = |length: Px<Doc>| Px::<View>::new(length.get() * scale);
-        let x = self.column.left(&self.viewport) + on_canvas(layout.margin_left);
         let pages = self.column.built_pages(&self.viewport).into_iter();
         let mut boxes = Vec::new();
         for page in pages.flatten() {
-            let top_of_page = self.column.page_top_y(page) + layout.body_top();
+            let top_of_page = self.text_corner(page).y;
+            let x = self.column.left(&self.viewport) + on_canvas(self.text_corner(page).x);
+            let wide = self.part(page).sheet.content_width;
             let (pieces, _) = self.pieces(page);
             for piece in pieces
                 .iter()
@@ -395,10 +394,7 @@ impl ProseUiState {
                 let top = top_of_page + piece.fragment.top - self.viewport.scroll_y;
                 boxes.push((
                     Point::new(x, on_canvas(top)),
-                    (
-                        on_canvas(layout.content_width),
-                        on_canvas(piece.fragment.height),
-                    ),
+                    (on_canvas(wide), on_canvas(piece.fragment.height)),
                 ));
             }
         }

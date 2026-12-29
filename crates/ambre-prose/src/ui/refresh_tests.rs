@@ -701,7 +701,7 @@ impl Member {
             ("the scroll bar", format!("{:?}", ui.scroll_bar())),
             (
                 "the page section",
-                format!("{:?} {:?}", layout.format, layout.fonts),
+                format!("{:?} {:?}", layout.first_part.sheet.format, layout.fonts),
             ),
             ("the mode", format!("{:?}", ui.edit_mode)),
             ("the comments", format!("{threads:?} {replies:?}")),
@@ -1424,7 +1424,6 @@ fn unseen(write: Covered) -> Option<&'static str> {
         Covered::EnableTrackChanges => Some("the mode belongs to the session, so no peer sees it"),
         Covered::RepeatHeaderRows => Some("the table fits on one page, so no row repeats"),
         Covered::StampModified => Some("no surface shows the stamp"),
-        Covered::SetSection => Some("`A document holds sections` lays the parts out"),
         _ => None,
     }
 }

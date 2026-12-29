@@ -160,7 +160,9 @@ pub fn write_pdf(
     document: PrintDocument,
     converter: &Converter,
 ) -> Result<ambre_core::Payload<ambre_client_core::FileBytes>, PdfExportError> {
-    match converter.convert(&Conversion::WritePdf { document })? {
+    match converter.convert(&Conversion::WritePdf {
+        document: Box::new(document),
+    })? {
         Converted::File(bytes) => Ok(bytes),
         _ => Err(ConvertError::Malformed.into()),
     }

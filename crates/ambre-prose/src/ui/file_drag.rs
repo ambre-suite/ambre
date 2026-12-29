@@ -74,7 +74,7 @@ impl ProseUiState {
         else {
             return None;
         };
-        let y = y_in_page - self.shaped.layout.body_top();
+        let y = y_in_page - self.part(page).body_top();
         let (pieces, _) = self.pieces(page);
         let under = pieces
             .iter()
@@ -124,11 +124,11 @@ impl ProseUiState {
         let Some(at) = self.file_place else {
             return;
         };
-        let layout = &self.shaped.layout;
-        let x = f64::from(layout.margin_left.get());
-        let y = f64::from((self.column.page_top_y(at.page) + layout.body_top() + at.y).get());
+        let corner = self.text_corner(at.page);
+        let x = f64::from(corner.x.get());
+        let y = f64::from((corner.y + at.y).get());
         let half = f64::from(LINE.get()) / f64::from(self.viewport.scale()) / 2.0;
-        let right = x + f64::from(layout.content_width.get());
+        let right = x + f64::from(self.part(at.page).sheet.content_width.get());
         surface.fill_rect(Rect::new(x, y - half, right, y + half), palette.accent);
     }
 }

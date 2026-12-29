@@ -222,7 +222,7 @@ fn settling_stops_once_the_pages_hold_and_never_runs_past_its_bound() {
         "{passes}"
     );
     let tree = crate::logic::document::blocks(&document);
-    let pages = crate::logic::document::toc::heading_pages(&tree, &paginator.layout().blocks);
+    let pages = crate::logic::document::toc::heading_pages(&tree, paginator.layout());
     assert_eq!(&pages, paginator.toc_pages());
     assert_eq!(pages.len(), headings.len());
     // Settled, a second call finds nothing to move.
@@ -256,7 +256,7 @@ fn a_reflow_does_not_settle_the_table_of_contents() {
     // entries on the pages they had.
     assert_eq!(paginator.toc_pages(), &settled);
     let tree = crate::logic::document::blocks(&document);
-    let moved = crate::logic::document::toc::heading_pages(&tree, &paginator.layout().blocks);
+    let moved = crate::logic::document::toc::heading_pages(&tree, paginator.layout());
     assert_ne!(&moved, paginator.toc_pages());
 }
 

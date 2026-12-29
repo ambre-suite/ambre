@@ -117,6 +117,8 @@ fn a_press_in_the_page_focuses_the_pipe() {
 /// there. The event is consumed, so the browser does not zoom the tab.
 #[wasm_bindgen_test]
 fn a_ctrl_wheel_zooms_the_page_about_the_pointer() {
+    use ambre_prose::logic::layout::geometry::PageBox;
+    use ambre_prose::logic::layout::part::PartLayout;
     use ambre_prose::logic::layout::pass::PageLayout;
     use ambre_prose::ui::column::{DocPos, PageColumn};
     let document = web_sys::window()
@@ -150,10 +152,13 @@ fn a_ctrl_wheel_zooms_the_page_about_the_pointer() {
         },
     );
     view.state.column = PageColumn::of(&PageLayout {
-        // Wider than the canvas at every factor the notches reach, so no
-        // recentring moves the point sideways (`PROSE-UI-026`).
-        page_width: Px::new(1000.0),
-        page_height: Px::new(800.0),
+        first_part: PartLayout::on(PageBox {
+            // Wider than the canvas at every factor the notches reach, so no
+            // recentring moves the point sideways (`PROSE-UI-026`).
+            page_width: Px::new(1000.0),
+            page_height: Px::new(800.0),
+            ..PageBox::default()
+        }),
         page_count: Len::<Page>::new(40),
         ..PageLayout::default()
     });

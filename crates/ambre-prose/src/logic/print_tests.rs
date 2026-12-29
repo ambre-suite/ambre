@@ -154,11 +154,11 @@ fn a_pdf_page_carries_the_pages_the_screen_shows() {
         .collect::<Vec<_>>();
     let points = |px: Px<Doc>| px.to_pt().get();
     assert!(
-        (media[2] - points(layout.page_width)).abs() < 0.01,
+        (media[2] - points(layout.first_part.sheet.page_width)).abs() < 0.01,
         "{media:?}"
     );
     assert!(
-        (media[3] - points(layout.page_height)).abs() < 0.01,
+        (media[3] - points(layout.first_part.sheet.page_height)).abs() < 0.01,
         "{media:?}"
     );
     let texts = page_texts(&bytes);
@@ -645,8 +645,8 @@ fn a_printed_picture_stands_where_its_alignment_puts_it() {
         state.load_faces(&crate::logic::layout::fonts::shipped_faces());
         let shaped = state.shaped_layout();
         let page = &shaped.layout;
-        let room = page.content_width.get() - 200.0;
-        let x = page.margin_left.get()
+        let room = page.first_part.sheet.content_width.get() - 200.0;
+        let x = page.first_part.sheet.margin_left.get()
             + match align {
                 ImageAlign::Block | ImageAlign::Left => 0.0,
                 ImageAlign::Center => room / 2.0,
@@ -693,8 +693,8 @@ fn a_printed_text_runs_beside_its_picture() {
     let run = shaped.blocks[&crate::logic::outcome::tree_id(text)].data();
     let (line, _) = run.lines().next().expect("a line");
     let at = line.metrics().inline_min_coord + line.metrics().offset;
-    let x = shaped.layout.margin_left.get() + at;
-    assert!(x > shaped.layout.margin_left.get() + 200.0);
+    let x = shaped.layout.first_part.sheet.margin_left.get() + at;
+    assert!(x > shaped.layout.first_part.sheet.margin_left.get() + 200.0);
     let (document, _) = printed(&mut state, std::collections::HashMap::new());
     let drawn = document.pages.iter().flatten().find_map(|op| match op {
         DrawOp::Glyphs {
@@ -862,4 +862,40 @@ fn a_list_item_prints_its_marker() {
     for drawn in ["1.alpha", "2.beta", "\u{2022}gamma"] {
         assert!(text.contains(drawn), "{drawn} is printed in {text:?}");
     }
+}
+
+/// `PROSE-IO-207`: each page of the file has the size of the page the screen
+/// shows, so a part on its side prints on its side.
+#[test]
+fn a_pdf_gives_each_page_the_sheet_of_its_part() {
+    let mut state = state();
+    let _ = paragraphs(&mut state, 1);
+    for (width, height) in [(297.0, 210.0), (210.0, 297.0)] {
+        let block_id = append(&mut state, BlockInit::SectionBreak, "");
+        state.handle_command(ProseCommand::SetSection {
+            block_id,
+            edit: crate::message::SectionEdit::Sheet {
+                width: ambre_core::PrintLength::<ambre_core::Mm>::new(width),
+                height: ambre_core::PrintLength::<ambre_core::Mm>::new(height),
+            },
+        });
+        let _ = paragraphs(&mut state, 1);
+    }
+    let file = export(&mut state, DocumentLocale::NONE);
+    let file = parsed(&file);
+    let sizes: Vec<(f32, f32)> = file
+        .get_pages()
+        .values()
+        .map(|page| {
+            let page = file.get_dictionary(*page).expect("a page");
+            let sides = page.get(b"MediaBox").and_then(lopdf::Object::as_array);
+            let side = |at: usize| {
+                sides.as_ref().expect("a box")[at]
+                    .as_float()
+                    .expect("a side")
+            };
+            (side(2).round(), side(3).round())
+        })
+        .collect();
+    assert_eq!(sizes, [(595.0, 842.0), (842.0, 595.0), (595.0, 842.0)]);
 }

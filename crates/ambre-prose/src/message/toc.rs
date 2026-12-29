@@ -4,7 +4,7 @@
 use super::HeadingLevel;
 use super::axes::Page;
 use super::block::BlockId;
-use ambre_core::Ordinal;
+use ambre_core::Rank;
 use std::fmt;
 
 /// The number drawn in front of a heading, one counter per level from the
@@ -77,7 +77,7 @@ pub struct TocEntry {
     pub heading_number: Option<HeadingNumber>,
     /// The page the heading starts on (`PROSE-FEAT-060`). `None` while the
     /// layout places no block that holds the heading.
-    pub page: Option<Ordinal<Page>>,
+    pub page: Option<Rank<Page>>,
 }
 
 // The heading's text is the author's: a log carries its length alone.

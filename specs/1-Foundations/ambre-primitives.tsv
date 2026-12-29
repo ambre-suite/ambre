@@ -7719,3 +7719,8 @@ ambre-trame | src/ui/functions.rs | crate::ui::functions | function_named(name) 
 ambre-trame | src/ui/view/offering.rs | crate::ui::view::offering | Offering.name | field | String	free-text	the text of a formula as the user typed it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call() | ret | Option<(&str,Pos<Argument>)>	free-text	the name of a function, as a formula spells it
 ambre-xlsx | src/formula/typed.rs | crate::formula::typed | open_call(formula) | param | &str	free-text	the text of a formula as the user typed it
+ambre-prose | src/logic/layout/part.rs | crate::logic::layout::part | PartLayout::draws_first() | ret | bool	generic	predicate result: whether a page is the first of its part and has bands of its own
+ambre-prose | src/logic/layout/part.rs | crate::logic::layout::part | Parts::draws_band() | ret | bool	generic	predicate result: whether a block is the text of a band a part draws
+ambre-prose | src/logic/layout/pass.rs | crate::logic::layout::pass | PageLayout::holds_band() | ret | bool	generic	predicate result: whether a block is the text of a band of the document
+ambre-prose | src/message/axes.rs | crate::message::axes | <Page as RankKind>::Repr | assoc | u32	newtype-inner	the number a page shows, the inside of Rank, zero included
+ambre-prose | src/ui/column.rs | crate::ui::column | PageColumn::sheets_before(starts) | param | impl Fn(&Sheets)->bool	generic	the predicate over the sheets of a part: which ones start before a page or a height

@@ -161,7 +161,7 @@ fn a_rule_is_drawn_and_a_selected_object_shows() {
     for kind in [BlockType::HRule, BlockType::PageBreak] {
         let (mut rig, _, _, last) = around(kind);
         let layout = &rig.ui.shaped.layout;
-        let width = f64::from(layout.content_width.get());
+        let width = f64::from(layout.first_part.sheet.content_width.get());
         let before = drawn(&mut rig);
         let lines = |ops: &[DrawOp]| {
             let across = ops.iter().filter(|op| {

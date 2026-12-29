@@ -74,7 +74,13 @@ fn stand(rig: &mut Rig, spot: (BlockId, u32), canvas: Canvas) {
     }
     settle(rig);
     let held = rig.ui.run_of(spot.0).is_some();
-    let band = rig.ui.shaped.layout.bands.register_of(&tree_id(spot.0));
+    let band = rig
+        .ui
+        .shaped
+        .layout
+        .first_part
+        .bands
+        .register_of(&tree_id(spot.0));
     assert_eq!(
         held,
         canvas == Canvas::AtTheCaret || band.is_some(),

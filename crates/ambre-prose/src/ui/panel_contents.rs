@@ -113,13 +113,13 @@ impl ProseUiState {
             return empty;
         }
         empty.canvas = (self.viewport.width, self.viewport.height);
-        let layout = &self.shaped.layout;
         for page in self
             .column
             .built_pages(&self.viewport)
             .into_iter()
             .flatten()
         {
+            let part = self.part(page);
             let (pieces, _) = self.pieces(page);
             for piece in pieces {
                 let Some(block) = self.shaped.block(piece.index) else {
@@ -132,10 +132,10 @@ impl ProseUiState {
                 if !self.tocs.iter().any(lists) {
                     continue;
                 }
-                let top = layout.body_top() + piece.fragment.top;
+                let top = part.body_top() + piece.fragment.top;
                 let point = |y: Px<Doc>| {
                     self.column
-                        .doc_to_screen(&self.viewport, page, layout.margin_left, y)
+                        .doc_to_screen(&self.viewport, page, part.sheet.margin_left, y)
                 };
                 let (at, end) = (point(top), point(top + piece.fragment.height));
                 empty.at.push((at, end.y - at.y));

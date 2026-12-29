@@ -66,7 +66,7 @@ impl ProseUiState {
         }
         let shown = |page: Pos<Page>| {
             let start = self.column.page_top_y(page);
-            let end = start + self.column.page_height;
+            let end = start + self.column.page_height(page);
             (end.min(bottom) - start.max(top)).max(Px::<Doc>::ZERO)
         };
         // A strict comparison keeps the earlier of two equal shares.

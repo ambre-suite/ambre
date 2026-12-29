@@ -202,7 +202,6 @@ impl ProseUiState {
         let index = self.flow_index(&table)?;
         let block = self.shaped.block(index)?;
         let last = block.last_page();
-        let layout = &self.shaped.layout;
         let scale = self.viewport.scale();
         block.page_span().into_iter().find_map(|page| {
             let (pieces, _) = self.pieces(page);
@@ -210,11 +209,9 @@ impl ProseUiState {
             if page != last && top >= piece.run_top + piece.height {
                 return None;
             }
-            let x = layout.margin_left + (left + right) / 2.0;
-            let y = self.column.page_top_y(page)
-                + layout.body_top()
-                + piece.top
-                + (top.max(piece.run_top) - piece.run_top);
+            let corner = self.text_corner(page);
+            let x = corner.x + (left + right) / 2.0;
+            let y = corner.y + piece.top + (top.max(piece.run_top) - piece.run_top);
             Some(ambre_core::Point::new(
                 self.column.left(&self.viewport) + Px::<View>::new(x.get() * scale),
                 Px::<View>::new((y - self.viewport.scroll_y).get() * scale),

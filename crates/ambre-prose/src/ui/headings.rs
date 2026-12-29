@@ -193,7 +193,7 @@ impl ProseUiState {
     /// while the layout in force does not carry it.
     fn first_block_shown(&self) -> Option<Pos<Flow>> {
         let (page, within) = self.column.doc_y_to_page(self.viewport.scroll_y)?;
-        let body = within - self.shaped.layout.body_top();
+        let body = within - self.part(page).body_top();
         let below = |at: &&Pos<Flow>| {
             self.shaped.block(**at).is_some_and(|block| {
                 let (top, height) = if block.page_start == page {

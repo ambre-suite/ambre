@@ -176,7 +176,7 @@ fn each_entry_is_set_in_and_dots_lead_to_its_page() {
     let marks = run.data().tab_leaders();
     assert_eq!(marks.len(), 2, "a row of dots for each entry");
     assert!(marks.iter().all(|mark| mark.leader == TabLeader::Dotted));
-    let width = shaped.layout.content_width.get();
+    let width = shaped.layout.first_part.sheet.content_width.get();
     let ends = |text: &str| {
         let end = ambre_core::char_len(text).as_axis::<crate::logic::layout::run::RunChar>();
         run.data().caret_box(end.as_end()).x0
@@ -563,7 +563,7 @@ fn a_pause_lists_the_headings_as_they_stand() {
             ProseEvent::TocUpdated { toc, .. } => Some(
                 toc.entries
                     .iter()
-                    .map(|entry| (entry.text.clone(), entry.page.map(ambre_core::Ordinal::get)))
+                    .map(|entry| (entry.text.clone(), entry.page.map(ambre_core::Rank::get)))
                     .collect::<Vec<_>>(),
             ),
             _ => None,

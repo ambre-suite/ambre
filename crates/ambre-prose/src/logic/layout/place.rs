@@ -115,6 +115,11 @@ pub struct MeasuredBlock {
     /// On a picture, the room it leaves to the text after it. On a text, the
     /// room a picture before it takes from its lines (`PROSE-FEAT-537`).
     pub beside: Option<BesideRoom>,
+    /// The width of the text of the part it was measured in.
+    pub column: Px<Doc>,
+    /// The height a page leaves to its text after a section break, in the
+    /// part it opens. `None` for any other block.
+    pub next_body: Option<Px<Doc>>,
 }
 
 /// Two measurements are equal when placement would treat them alike. The run
@@ -135,6 +140,7 @@ impl PartialEq for MeasuredBlock {
             && self.notes == other.notes
             && self.list == other.list
             && self.beside == other.beside
+            && self.next_body == other.next_body
     }
 }
 
@@ -408,10 +414,11 @@ impl Cursor {
 
 /// Lay measured blocks onto pages.
 ///
-/// `body_height` is what the two bands left, which the page box already
-/// capped (`PROSE-016`). It is treated as positive. A body of zero would take
-/// no block at all, so one line is forced onto each page rather than looping
-/// (`PROSE-017`).
+/// `body_height` is what the two bands left on the first page, each capped by
+/// the page box (`PROSE-016`). A section break sets it again for the pages
+/// after itself (`PROSE-FEAT-546`). It is treated as positive. A body of zero
+/// would take no block at all, so one line is forced onto each page rather
+/// than looping (`PROSE-017`).
 #[must_use]
 pub fn place(blocks: &[MeasuredBlock], body_height: Px<Doc>) -> Placement {
     let mut cursor = Cursor::new(body_height.max(Px::<Doc>::ZERO));
@@ -458,6 +465,7 @@ pub(crate) fn place_tail_until(
             // zero-height entry so a reader can still find it on its page.
             placed.push(zero_height_at(block, cursor));
             cursor.open_new_page();
+            cursor.body_height = block.next_body.unwrap_or(cursor.body_height);
             continue;
         }
         place_one(block, blocks.get(at..).unwrap_or_default(), cursor, placed);
@@ -476,7 +484,7 @@ pub(crate) fn cursor_after(
     body_height: Px<Doc>,
 ) -> Cursor {
     if entry.block_type.ends_page() {
-        let mut cursor = Cursor::new(body_height);
+        let mut cursor = Cursor::new(block.next_body.unwrap_or(body_height));
         cursor.page = entry.page_start.next();
         return cursor;
     }

@@ -136,6 +136,10 @@ mod prose_ref;
 #[cfg(test)]
 #[path = "prose_review_tests.rs"]
 mod prose_review;
+/// The browser-tier tests of the parts of a text document.
+#[cfg(test)]
+#[path = "prose_section_tests.rs"]
+mod prose_section;
 /// The browser-tier tests of the picker of a special character.
 #[cfg(test)]
 #[path = "prose_sign_tests.rs"]

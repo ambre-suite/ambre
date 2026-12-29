@@ -141,12 +141,12 @@ impl Rig {
         let placed = &layout.blocks[index.to_usize()];
         let run = ui.shaped.blocks[&placed.block_id].data();
         let caret = run.caret_box(Pos::<RunChar>::new(offset));
-        let x = layout.margin_left
+        let x = layout.first_part.sheet.margin_left
             + run.indent()
             + Px::<Doc>::new(caret.x0 as f32)
             + Px::<Doc>::new(0.5);
         let y_doc = ui.column.page_top_y(placed.page_start)
-            + layout.body_top()
+            + layout.first_part.body_top()
             + placed.y_in_page
             + Px::<Doc>::new((caret.y0 + caret.y1) as f32 / 2.0);
         let scale = ui.viewport.scale();
@@ -891,18 +891,19 @@ fn a_block_without_text_resolves_to_the_edge_on_the_pointers_side() {
     let placed = rig.ui.shaped.layout.blocks[index.to_usize()].clone();
     let layout = rig.ui.shaped.layout.clone();
     let y_doc = rig.ui.column.page_top_y(placed.page_start)
-        + layout.body_top()
+        + layout.first_part.body_top()
         + placed.y_in_page
         + placed.height / 2.0;
     let y = (y_doc - rig.ui.viewport.scroll_y).get();
-    let left = rig.ui.column.left(&rig.ui.viewport).get() + layout.margin_left.get();
+    let left =
+        rig.ui.column.left(&rig.ui.viewport).get() + layout.first_part.sheet.margin_left.get();
     rig.press((left + 5.0, y), false, Instant::<PageLoad>::new(0.0));
     assert_eq!(
         (rig.caret().block_id, rig.caret().offset),
         (before, Pos::<DocChar>::new(6))
     );
     rig.press(
-        (left + layout.content_width.get() - 5.0, y),
+        (left + layout.first_part.sheet.content_width.get() - 5.0, y),
         false,
         Instant::<PageLoad>::new(1000.0),
     );
@@ -1020,12 +1021,11 @@ fn a_press_on_a_document_with_no_block_asks_for_one() {
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
     let empty = crate::logic::layout::run::ShapedLayout::new(
         ambre_core::Seq::nth(1),
-        Arc::new(crate::logic::layout::pass::PageLayout {
-            page_width: Px::<Doc>::new(800.0),
-            page_height: Px::<Doc>::new(1000.0),
-            page_count: Len::<crate::message::Page>::ONE,
-            ..crate::logic::layout::pass::PageLayout::default()
-        }),
+        Arc::new(crate::logic::layout::pass::PageLayout::blank(
+            Px::<Doc>::new(800.0),
+            Px::<Doc>::new(1000.0),
+            Len::<crate::message::Page>::ONE,
+        )),
         HashMap::new(),
         HashMap::new(),
         HashMap::new(),
@@ -1827,8 +1827,10 @@ fn band_point(rig: &Rig, block: BlockId, offset: u32, page: u32) -> (f32, f32) {
         .expect("the band is drawn");
     let run = ui.shaped.blocks[&slot.block].data();
     let caret = run.caret_box(Pos::<RunChar>::new(offset));
-    let x =
-        layout.margin_left + run.indent() + Px::<Doc>::new(caret.x0 as f32) + Px::<Doc>::new(0.5);
+    let x = layout.first_part.sheet.margin_left
+        + run.indent()
+        + Px::<Doc>::new(caret.x0 as f32)
+        + Px::<Doc>::new(0.5);
     let y_doc =
         ui.column.page_top_y(page) + slot.top + Px::<Doc>::new((caret.y0 + caret.y1) as f32 / 2.0);
     let scale = ui.viewport.scale();
@@ -1972,8 +1974,10 @@ fn note_point(rig: &Rig, block: BlockId, offset: u32) -> (f32, f32) {
         .expect("the note is drawn");
     let run = ui.shaped.blocks[&slot.block].data();
     let caret = run.caret_box(Pos::<RunChar>::new(offset));
-    let x =
-        layout.margin_left + run.indent() + Px::<Doc>::new(caret.x0 as f32) + Px::<Doc>::new(0.5);
+    let x = layout.first_part.sheet.margin_left
+        + run.indent()
+        + Px::<Doc>::new(caret.x0 as f32)
+        + Px::<Doc>::new(0.5);
     let y_doc = ui.column.page_top_y(Pos::<crate::message::Page>::new(0))
         + slot.top
         + Px::<Doc>::new((caret.y0 + caret.y1) as f32 / 2.0);
@@ -4100,8 +4104,9 @@ fn a_press_on_a_failed_picture_asks_for_it_again() {
         .flow_index(&crate::logic::outcome::tree_id(picture))
         .expect("the picture is laid out");
     let block = ui.shaped.block(index).expect("in the window");
-    let top = ui.column.page_top_y(block.page_start) + layout.body_top() + block.y_in_page;
-    let x = ui.column.left(&ui.viewport).get() + layout.margin_left.get() + 100.0;
+    let top =
+        ui.column.page_top_y(block.page_start) + layout.first_part.body_top() + block.y_in_page;
+    let x = ui.column.left(&ui.viewport).get() + layout.first_part.sheet.margin_left.get() + 100.0;
     let at = (x, (top + Px::<Doc>::new(50.0) - ui.viewport.scroll_y).get());
     let now = Instant::<PageLoad>::new(10_000.0);
     rig.press(at, false, now);
@@ -5153,7 +5158,7 @@ fn a_page_write_keeps_the_selection_and_the_zoom() {
     let _ = rig.ui.zoom_to(Scale::positive(1.5));
     let zoom = rig.ui.viewport.zoom;
     let selection = rig.ui.cursor;
-    let width = rig.ui.shaped.layout.page_width;
+    let width = rig.ui.shaped.layout.first_part.sheet.page_width;
     let landscape = PageFormat {
         width: PageFormat::default().height,
         height: PageFormat::default().width,
@@ -5164,7 +5169,7 @@ fn a_page_write_keeps_the_selection_and_the_zoom() {
     rig.deliver();
     rig.lay();
     assert_ne!(
-        rig.ui.shaped.layout.page_width, width,
+        rig.ui.shaped.layout.first_part.sheet.page_width, width,
         "the write reached the layout"
     );
     assert_eq!(rig.ui.cursor, selection, "the selection stays");
@@ -5604,8 +5609,8 @@ fn aligned(rig: &mut Rig, block_id: BlockId, align: ImageAlign) -> PictureBox {
 fn text_edges(rig: &Rig) -> (Px<Doc>, Px<Doc>) {
     let layout = &rig.ui.shaped.layout;
     (
-        layout.margin_left,
-        layout.margin_left + layout.content_width,
+        layout.first_part.sheet.margin_left,
+        layout.first_part.sheet.margin_left + layout.first_part.sheet.content_width,
     )
 }
 

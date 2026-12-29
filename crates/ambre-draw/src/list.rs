@@ -16,7 +16,7 @@
 
 use std::collections::HashMap;
 
-use ambre_core::index::{Axis, Pos};
+use ambre_core::index::{Axis, Len, Pos};
 use ambre_core::{FontBytes, Payload, PrintLength, Pt, Px, Rgba, RgbaPixels, Surface};
 use kurbo::{Affine, BezPath, Line, Rect, Stroke};
 use peniko::{Brush, Color};
@@ -224,12 +224,16 @@ impl std::fmt::Debug for PrintMeta {
     }
 }
 
-/// A whole document to print: one op list per page, all pages of one size,
+/// A whole document to print: one op list per page, the size of the pages,
 /// and the faces and images the ops name by index.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct PrintDocument {
-    /// The size of every page. `None` only for a document with no page.
+    /// The size of the first page, and of each page after it until
+    /// [`Self::sizes`] says another. `None` only for a document with no page.
     pub page: Option<PrintPage>,
+    /// Each page from which the pages have another size, in the order of the
+    /// pages.
+    pub sizes: Vec<(Pos<PrintedPages>, PrintPage)>,
     /// The op list of each page, in order.
     pub pages: Vec<Vec<DrawOp>>,
     /// The faces the glyph ops name.
@@ -251,6 +255,29 @@ impl PrintDocument {
             page: Some(page),
             ..Self::default()
         }
+    }
+
+    /// Give the pages from the next one on the size `page`.
+    pub fn resize(&mut self, page: PrintPage) {
+        let next = Len::<PrintedPages>::of(self.pages.len()).as_end();
+        if self.size_of(next) == Some(page) {
+            return;
+        }
+        if self.pages.is_empty() {
+            self.page = Some(page);
+        } else {
+            self.sizes.push((next, page));
+        }
+    }
+
+    /// The size of `page`. `None` for a document with no page.
+    pub fn size_of(&self, page: Pos<PrintedPages>) -> Option<PrintPage> {
+        self.sizes
+            .iter()
+            .rev()
+            .find(|(from, _)| *from <= page)
+            .map(|(_, size)| *size)
+            .or(self.page)
     }
 
     /// The face an op names, or `None` for an index past the table.

@@ -7,7 +7,7 @@ use ambre_core::{PrintLength, Pt};
 
 use ambre_core::Byte;
 use ambre_core::id::{Id, User};
-use ambre_core::{Count, Doc, Px, Surface, View};
+use ambre_core::{Count, Doc, Px, View};
 use ambre_draw::testing::{DrawOp, RecordingSurface};
 use ambre_draw::{Color, DocumentWalk};
 
@@ -116,7 +116,9 @@ fn a_page_written_to_pdf_reads_back_as_its_text() {
     )
     .expect("the host links the engine");
     let Ok(ambre_convert::Converted::File(bytes)) =
-        converter.convert(&ambre_convert::Conversion::WritePdf { document })
+        converter.convert(&ambre_convert::Conversion::WritePdf {
+            document: Box::new(document),
+        })
     else {
         panic!("the page writes");
     };
@@ -243,8 +245,8 @@ fn each_sheet_shows_its_margins_as_a_dashed_box_while_the_ruler_shows() {
     ui.ruler_shown = ambre_client_core::RulerShown::Shown;
     let surface = paint(&mut ui);
     let layout = &ui.shaped.layout;
-    let left = f64::from(layout.margin_left.get());
-    let right = left + f64::from(layout.content_width.get());
+    let left = f64::from(layout.first_part.sheet.margin_left.get());
+    let right = left + f64::from(layout.first_part.sheet.content_width.get());
     let dashes: Vec<_> = surface
         .ops()
         .iter()
@@ -619,7 +621,7 @@ fn a_merged_region_is_drawn_as_one_cell_and_a_covered_cell_not_at_all() {
 
     let surface = paint(&mut ui);
     let border = palette().rule;
-    let page_width = f64::from(ui.shaped.layout.page_width.get());
+    let page_width = f64::from(ui.shaped.layout.first_part.sheet.page_width.get());
     let widths: Vec<f64> = surface
         .ops()
         .iter()
@@ -712,7 +714,7 @@ fn a_cell_draws_its_fill_and_its_border_and_a_plain_one_the_hairline() {
     };
     assert_eq!(fills(fill), 1, "one fill");
     assert_eq!(fills(edge), 4, "four edges");
-    let page_width = f64::from(ui.shaped.layout.page_width.get());
+    let page_width = f64::from(ui.shaped.layout.first_part.sheet.page_width.get());
     let hairlines = surface
         .ops()
         .iter()
@@ -1421,12 +1423,12 @@ fn a_press_in_the_paragraph_a_split_opens_lands_in_it() {
     let run = ui.ghost().expect("shaped").run.clone();
     let caret = run.data().caret_box(Pos::<RunChar>::new(3));
     let layout = &ui.shaped.layout;
-    let x = layout.margin_left
+    let x = layout.first_part.sheet.margin_left
         + run.data().indent()
         + Px::<Doc>::new(caret.x0 as f32)
         + Px::<Doc>::new(0.5);
     let y = ui.column.page_top_y(Pos::<crate::message::Page>::new(0))
-        + layout.body_top()
+        + layout.first_part.body_top()
         + at.top
         + Px::<Doc>::new((caret.y0 + caret.y1) as f32 / 2.0);
     let scale = ui.viewport.scale();
@@ -1474,13 +1476,13 @@ fn cell_point(ui: &ProseUiState, block: BlockId, at: u32) -> (f32, f32) {
     let run = ui.provisional_run(block).cloned().unwrap_or(run);
     let caret = run.data().caret_box(Pos::<RunChar>::new(at));
     let layout = &ui.shaped.layout;
-    let x = layout.margin_left
+    let x = layout.first_part.sheet.margin_left
         + frame.text_x
         + run.data().indent()
         + Px::<Doc>::new(caret.x0 as f32)
         + Px::<Doc>::new(0.5);
     let y = ui.column.page_top_y(Pos::<crate::message::Page>::new(0))
-        + layout.body_top()
+        + layout.first_part.body_top()
         + piece.fragment.top
         + frame.text_y
         + top
@@ -1765,15 +1767,12 @@ proptest::proptest! {
 
         let mut frame = super::Frame::default();
         for page in ui.column.built_pages(&ui.viewport).into_iter().flatten() {
-            let top = Px::<Surface>::new(f64::from(ui.column.page_top_y(page).get()));
-            ui.resolve_page(&mut frame, page, top);
+            ui.resolve_page(&mut frame, page, ui.sheet_rect(page));
         }
         let region = ui.walk_region(ui.camera(), &frame);
         let palette = palette();
         let view = PageView {
             palette: &palette,
-            width: Px::<Surface>::new(f64::from(ui.shaped.layout.page_width.get())),
-            height: Px::<Surface>::new(f64::from(ui.shaped.layout.page_height.get())),
             pages: &frame.pages,
             pictures: &ui.pictures,
             underlays: crate::ui::walk::Underlays::Underlaid,
@@ -1899,7 +1898,7 @@ fn a_failed_picture_paints_a_mark_the_placeholder_does_not() {
 #[test]
 fn a_picture_wider_than_the_text_is_drawn_at_its_width() {
     let (mut ui, _) = picture_view("", (4000.0, 1000.0));
-    let column = f64::from(ui.shaped.layout.content_width.get());
+    let column = f64::from(ui.shaped.layout.first_part.sheet.content_width.get());
     let surface = paint(&mut ui);
     let fill = palette().text.multiply_alpha(0.06);
     let frame = surface
@@ -1966,8 +1965,8 @@ fn a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment() {
             });
             let mut ui = view_of(&mut state);
             let layout = &ui.shaped.layout;
-            let left = f64::from(layout.margin_left.get());
-            let column = f64::from(layout.content_width.get());
+            let left = f64::from(layout.first_part.sheet.margin_left.get());
+            let column = f64::from(layout.first_part.sheet.content_width.get());
             let drawn = f64::from(width).min(column);
             let x = match align {
                 ImageAlign::Block | ImageAlign::Left => left,
@@ -2051,7 +2050,9 @@ fn a_picture_moved_to_the_next_page_keeps_its_place_across() {
     assert_eq!(block.page_start.get(), 1, "the first page has no room");
     assert_eq!(block.y_in_page, Px::<Doc>::ZERO);
     let layout = &ui.shaped.layout;
-    let right = f64::from((layout.margin_left + layout.content_width).get());
+    let right = f64::from(
+        (layout.first_part.sheet.margin_left + layout.first_part.sheet.content_width).get(),
+    );
     ui.resize(Px::<View>::new(1200.0), Px::<View>::new(4000.0));
     let frame = placeholder(&paint(&mut ui));
     assert!((frame.x1 - right).abs() < 0.5, "{frame:?}, not {right}");
@@ -2172,11 +2173,8 @@ fn item_edges(
     std::collections::HashMap<loro::TreeID, f64>,
 ) {
     let mut frame = super::Frame::default();
-    ui.resolve_page(
-        &mut frame,
-        Pos::<crate::message::Page>::ZERO,
-        Px::<Surface>::ZERO,
-    );
+    let first = Pos::<crate::message::Page>::ZERO;
+    ui.resolve_page(&mut frame, first, ui.sheet_rect(first));
     let (mut texts, mut markers) = (
         std::collections::HashMap::new(),
         std::collections::HashMap::new(),
@@ -2307,7 +2305,7 @@ fn a_row_taller_than_a_page_runs_on_to_the_next() {
     let cell = cell_at(&state, table, 0, 0);
     type_in(&mut state, cell, &"word ".repeat(3000));
     let ui = view_of(&mut state);
-    let body = ui.shaped.layout.body_height();
+    let body = ui.shaped.layout.first_part.body_height();
     let laid = ui
         .shaped
         .layout
@@ -2452,7 +2450,7 @@ fn a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip() {
             }
             DrawOp::StrokeRect { rect, color, .. } if *color == palette().rule => {
                 let Some(clip) = clips.last() else { continue };
-                if rect.width() >= f64::from(ui.shaped.layout.page_width.get()) {
+                if rect.width() >= f64::from(ui.shaped.layout.first_part.sheet.page_width.get()) {
                     continue;
                 }
                 checked += 1;
@@ -2734,7 +2732,9 @@ fn a_drop_cap_prints_its_letter_into_the_pdf() {
     )
     .expect("the host links the engine");
     let Ok(ambre_convert::Converted::File(bytes)) =
-        converter.convert(&ambre_convert::Conversion::WritePdf { document })
+        converter.convert(&ambre_convert::Conversion::WritePdf {
+            document: Box::new(document),
+        })
     else {
         panic!("the page writes");
     };
@@ -2845,7 +2845,7 @@ fn the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto() {
         through: Pos::new(0),
     });
     let ui = view_of(&mut state);
-    let body = ui.shaped.layout.body_height();
+    let body = ui.shaped.layout.first_part.body_height();
     let laid = ui
         .shaped
         .layout
@@ -2872,7 +2872,7 @@ fn the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto() {
 
     let mut frame = super::Frame::default();
     let second = laid.page_start + Len::<crate::message::Page>::ONE;
-    ui.resolve_page(&mut frame, second, Px::<Surface>::ZERO);
+    ui.resolve_page(&mut frame, second, ui.sheet_rect(second));
     let tables: Vec<_> = frame
         .pages
         .iter()

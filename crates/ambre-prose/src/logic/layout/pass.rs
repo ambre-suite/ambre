@@ -6,12 +6,15 @@
 //! what its type is, and the result is the flat sequence placement consumes.
 //! Nothing here writes to the document it reads (`PROSE-079`).
 
-pub(crate) use super::band_heights::BandHeights;
 use super::beside::{self, BesideRoom, NotesPlace};
+#[cfg(test)]
+use super::geometry::PageBox;
 pub use super::note_plan::NOTE_GAP;
 #[cfg(test)]
 pub(crate) use super::note_plan::NoteKey;
 pub(crate) use super::note_plan::NotePlan;
+pub use super::part::PartLayout;
+use super::part::Parts;
 use super::picture::{height_of, picture_shape};
 #[cfg(test)]
 pub(crate) use super::table::column_widths;
@@ -19,13 +22,13 @@ pub(crate) use super::table::{cell_style, row_min_height, row_whole};
 use super::table::{table_calls, table_metrics};
 use crate::logic::Roots;
 use crate::logic::document::{self, Live};
-use crate::logic::layout::geometry::PageBox;
 use crate::logic::layout::measure::{EffectiveStyle, Measurer};
 use crate::logic::layout::place::{self, BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
 use crate::logic::layout::ref_texts::RefTexts;
+use crate::logic::layout::reflow::Sheet;
 use crate::logic::layout::run::ShapedRun;
 use crate::message::{BlockType, DocChar, KeepTogether, KeepWithNext, LoneLines, Page};
-use ambre_core::Ordinal;
+use ambre_core::Rank;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Doc, Flags, Px};
 use ambre_draw::LazyScripts;
@@ -41,30 +44,22 @@ const RULE_HEIGHT: Px<Doc> = Px::<Doc>::new(1.0);
 /// font, as the default styles of the mockup do.
 pub const HEADING_WEIGHT: ambre_core::Weight = ambre_core::Weight::Bold;
 
-/// The whole document laid out: the page box, and every block on a page.
+/// The whole document laid out: its parts, and every block on a page.
 ///
 /// The single source of truth for both the screen and PDF export
 /// (`PROSE-064`). Derived on every recomputation and stored nowhere
 /// (`PROSE-033`, `PROSE-065`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PageLayout {
-    pub page_width: Px<Doc>,
-    pub page_height: Px<Doc>,
-    pub content_width: Px<Doc>,
-    pub content_height: Px<Doc>,
-    /// Where the content box starts on the sheet.
-    pub margin_left: Px<Doc>,
-    pub margin_top: Px<Doc>,
-    /// The page format the layout was measured on, in millimetres.
-    pub format: document::PageFormat,
+    /// The first part of the document: its sheet, its bands and its numbers.
+    pub first_part: PartLayout,
+    /// One part per section break that opens one, in the order of the pages
+    /// (`PROSE-FEAT-545`). Empty in a flow.
+    pub later_parts: Arc<[PartLayout]>,
     /// The two default fonts the layout was measured with (`PROSE-UI-261`).
     pub fonts: document::DocFonts,
     pub page_count: Len<Page>,
     pub blocks: Vec<BlockLayout>,
-    pub header_height: Px<Doc>,
-    pub header_first_height: Px<Doc>,
-    pub footer_height: Px<Doc>,
-    pub footer_first_height: Px<Doc>,
     /// The first page this layout differs from the one it replaces on
     /// (`PROSE-067`). `None` when nothing moved, and the first page for a layout
     /// that replaces nothing.
@@ -77,8 +72,6 @@ pub struct PageLayout {
     /// heights. A non-empty set means some text shaped into tofu, so a page
     /// number taken from here is not one to store (`PROSE-112`).
     pub missing_scripts: Flags<LazyScripts>,
-    /// The bands as the document held them when this layout was taken.
-    pub bands: document::Bands,
     /// `Some` for a flow, the view a narrow canvas reads (`PROSE-UI-354`):
     /// one continuous sheet cut into slices, with no page break. `None` for
     /// the pages a print draws.
@@ -94,24 +87,65 @@ pub struct Flowed {
 }
 
 impl PageLayout {
-    /// The width of the printed page this layout shows, whether it shows the
-    /// pages or the flow.
+    /// `pages` pages of `width` by `height`, with no block and no margin.
+    #[cfg(test)]
+    pub(crate) fn blank(width: Px<Doc>, height: Px<Doc>, pages: Len<Page>) -> Self {
+        Self {
+            first_part: PartLayout::on(PageBox {
+                page_width: width,
+                page_height: height,
+                ..PageBox::default()
+            }),
+            page_count: pages,
+            ..Self::default()
+        }
+    }
+
+    /// The width of the narrowest printed page of the document, whether this
+    /// layout shows the pages or the flow. A canvas that shows it reads the
+    /// pages, and scrolls across a wider one.
     #[must_use]
     pub fn sheet_width(&self) -> Px<Doc> {
-        self.flow.map_or(self.page_width, |flow| flow.sheet_width)
+        self.flow.map_or_else(
+            || narrowest(self.parts().map(|part| part.sheet.page_width)),
+            |flow| flow.sheet_width,
+        )
     }
-}
 
-impl PageLayout {
-    /// The header and the footer drawn on the zero-based `page`, each with
-    /// its block and its alignment (`PROSE-FEAT-169`, `PROSE-UI-133`,
-    /// `PROSE-FEAT-285`). `None` for a hidden side.
+    /// Every part, in the order of the pages.
+    pub fn parts(&self) -> impl Iterator<Item = &PartLayout> {
+        std::iter::once(&self.first_part).chain(self.later_parts.iter())
+    }
+
+    /// The part `page` belongs to.
+    #[must_use]
+    pub fn part_on(&self, page: Pos<Page>) -> &PartLayout {
+        let after = self.later_parts.partition_point(|part| part.first <= page);
+        after
+            .checked_sub(1)
+            .and_then(|at| self.later_parts.get(at))
+            .unwrap_or(&self.first_part)
+    }
+
+    /// The number a reader sees on `page` (`PROSE-FEAT-548`).
+    #[must_use]
+    pub fn number_of(&self, page: Pos<Page>) -> Rank<Page> {
+        self.part_on(page).number_of(page)
+    }
+
+    /// The header and the footer drawn on the zero-based `page`.
     #[must_use]
     pub fn bands_on_page(
         &self,
         page: Pos<Page>,
     ) -> (Option<document::Band>, Option<document::Band>) {
-        self.bands.on_page(page)
+        self.part_on(page).bands_on_page(page)
+    }
+
+    /// Whether `block` is the text of a band of the document.
+    #[must_use]
+    pub fn holds_band(&self, block: &TreeID) -> bool {
+        self.parts().any(|part| part.bands.holds(block))
     }
 
     /// Every fragment visible on a page, continuations of split blocks
@@ -141,41 +175,31 @@ impl PageLayout {
         Self {
             blocks,
             fonts: self.fonts.clone(),
+            later_parts: Arc::clone(&self.later_parts),
             ..*self
         }
     }
+}
 
-    /// Where the body starts on a sheet, below the taller header. Every page
-    /// gets the same body, so every page starts it at the same height.
-    #[must_use]
-    pub fn body_top(&self) -> Px<Doc> {
-        self.margin_top + self.header_height.max(self.header_first_height)
-    }
-
-    /// The height left for body content on a page, both bands deducted.
-    #[must_use]
-    pub fn body_height(&self) -> Px<Doc> {
-        let header = self.header_height.max(self.header_first_height);
-        let footer = self.footer_height.max(self.footer_first_height);
-        (self.content_height - header - footer).max(Px::<Doc>::ZERO)
-    }
+/// The least of `widths`, zero for none.
+pub(super) fn narrowest(widths: impl Iterator<Item = Px<Doc>>) -> Px<Doc> {
+    widths.reduce(Px::min).unwrap_or(Px::<Doc>::ZERO)
 }
 
 /// Lay the whole document out.
 ///
-/// The one entry point of a full recomputation: read the page box, measure
+/// The one entry point of a full recomputation: read the parts, measure
 /// every block, then place them. The bands are measured before the first
 /// block is placed (`PROSE-076`).
 pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> PageLayout {
-    let page_box = PageBox::read(document, roots);
     let refs = RefTexts::default();
-    let bands = BandHeights::measure(measurer, document, roots, &refs, page_box.content_width);
-    let notes = NotePlan::read(measurer, document, roots, &refs, page_box.content_width);
+    let parts = Parts::read(measurer, (document, roots, &refs), Sheet::Paged);
+    let notes = NotePlan::read(measurer, (document, roots, &refs), &parts);
     let blocks = measure_document_with(
         measurer,
         (document, roots, &refs),
         (
-            page_box.content_width,
+            &parts,
             &document::read_defaults(document, roots),
             NotesPlace::Foot,
         ),
@@ -184,36 +208,26 @@ pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> Pa
         &notes,
         None,
     );
-    let placement = place::place(&blocks, bands.body_height(&page_box));
-    let mut layout = layout_of(page_box, &placement);
+    let placement = place::place(&blocks, parts.first.body_height());
+    let mut layout = layout_of(&parts, &placement);
     layout.fonts = document::DocFonts::of(&document::read_defaults(document, roots));
-    bands.stamp(&mut layout);
     layout
 }
 
-/// Assemble the result from the page box and what placement returned.
+/// Assemble the result from the parts and what placement returned.
 #[must_use]
-pub(crate) fn layout_of(page_box: PageBox, placement: &Placement) -> PageLayout {
+pub(crate) fn layout_of(parts: &Parts, placement: &Placement) -> PageLayout {
+    let (first_part, later_parts) = parts.placed(placement);
     PageLayout {
-        page_width: page_box.page_width,
-        page_height: page_box.page_height,
-        content_width: page_box.content_width,
-        content_height: page_box.content_height,
-        margin_left: page_box.margin_left,
-        margin_top: page_box.margin_top,
-        format: page_box.format,
+        first_part,
+        later_parts: later_parts.into(),
         fonts: document::DocFonts::default(),
         page_count: placement.page_count,
         blocks: placement.blocks.clone(),
-        header_height: Px::<Doc>::ZERO,
-        header_first_height: Px::<Doc>::ZERO,
-        footer_height: Px::<Doc>::ZERO,
-        footer_first_height: Px::<Doc>::ZERO,
         first_dirty_page: Some(Pos::<Page>::ZERO),
         // The caller knows what its measurer was missing; this one assembles
         // geometry and placement alone.
         missing_scripts: Flags::<LazyScripts>::EMPTY,
-        bands: document::Bands::default(),
         flow: None,
     }
 }
@@ -247,6 +261,8 @@ pub(crate) fn measure_band(
             code: None,
             list: None,
             beside: None,
+            column: content_width,
+            next_body: None,
         };
     };
     let defaults = document::read_defaults(document, roots);
@@ -255,7 +271,8 @@ pub(crate) fn measure_band(
         document,
         tree: &tree,
         defaults: &defaults,
-        content_width,
+        content_width: std::cell::Cell::new(content_width),
+        parts: None,
         cached: &cached,
         previous: &cached,
         toc_pages: &toc_pages,
@@ -277,15 +294,15 @@ pub fn measure_document(
     measurer: &mut Measurer,
     document: &LoroDoc,
     roots: &Roots,
-    content_width: Px<Doc>,
 ) -> Vec<MeasuredBlock> {
     let refs = RefTexts::default();
-    let notes = NotePlan::read(measurer, document, roots, &refs, content_width);
+    let parts = Parts::read(measurer, (document, roots, &refs), Sheet::Paged);
+    let notes = NotePlan::read(measurer, (document, roots, &refs), &parts);
     measure_document_with(
         measurer,
         (document, roots, &refs),
         (
-            content_width,
+            &parts,
             &document::read_defaults(document, roots),
             NotesPlace::Foot,
         ),
@@ -310,12 +327,12 @@ pub fn measure_document(
 pub(crate) fn measure_document_with(
     measurer: &mut Measurer,
     (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
-    (content_width, defaults, notes_place): (Px<Doc>, &document::DocDefaults, NotesPlace),
+    (parts, defaults, notes_place): (&Parts, &document::DocDefaults, NotesPlace),
     (cached, previous): (
         &HashMap<TreeID, &MeasuredBlock>,
         &HashMap<TreeID, &MeasuredBlock>,
     ),
-    toc_pages: &HashMap<TreeID, Ordinal<Page>>,
+    toc_pages: &HashMap<TreeID, Rank<Page>>,
     notes: &NotePlan,
     keep: Option<&Keep<'_>>,
 ) -> Vec<MeasuredBlock> {
@@ -327,7 +344,8 @@ pub(crate) fn measure_document_with(
         document,
         tree: &tree,
         defaults,
-        content_width,
+        content_width: std::cell::Cell::new(parts.first.sheet.content_width),
+        parts: Some(parts),
         cached,
         previous,
         roots,
@@ -358,8 +376,8 @@ pub(crate) fn measure_document_with(
 pub(crate) fn reshape(
     measurer: &mut Measurer,
     (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
-    (content_width, defaults): (Px<Doc>, &document::DocDefaults),
-    toc_pages: &HashMap<TreeID, Ordinal<Page>>,
+    (parts, defaults): (&Parts, &document::DocDefaults),
+    toc_pages: &HashMap<TreeID, Rank<Page>>,
     notes: &NotePlan,
     ids: &[(TreeID, Option<BesideRoom>)],
 ) -> Vec<(TreeID, ShapedRun)> {
@@ -374,7 +392,8 @@ pub(crate) fn reshape(
         document,
         tree: &tree,
         defaults,
-        content_width,
+        content_width: std::cell::Cell::new(parts.first.sheet.content_width),
+        parts: None,
         cached: &none,
         previous: &none,
         roots,
@@ -387,8 +406,10 @@ pub(crate) fn reshape(
         beside: std::cell::Cell::new(None),
         notes_place: NotesPlace::Foot,
     };
+    let widths = parts.widths(&tree);
     ids.iter()
         .filter_map(|(id, room)| {
+            scope.content_width.set(widths.of(id));
             let block_type = document::block_type_of(&tree, id)?;
             if block_type == BlockType::Table {
                 return None;
@@ -417,7 +438,7 @@ pub(crate) struct Keep<'a> {
     /// a body takes at least one page. So a block preceded by more than two
     /// bodies past that page starts beyond it.
     pub past: Px<Doc>,
-    /// The height of the body of a page.
+    /// The height of the body of a page, the tallest of the parts.
     pub body_height: Px<Doc>,
     /// Every block of the layout before, by its place in the flow.
     pub order: &'a HashMap<TreeID, Pos<crate::logic::layout::run::Flow>>,
@@ -451,10 +472,14 @@ pub(super) struct Walk<'a> {
     pub(super) document: &'a LoroDoc,
     pub(super) tree: &'a LoroTree,
     pub(super) defaults: &'a document::DocDefaults,
-    pub(super) content_width: Px<Doc>,
+    /// The width of the text of the part the walk is in.
+    pub(super) content_width: std::cell::Cell<Px<Doc>>,
+    /// The parts the section breaks of this walk open. `None` for a walk that
+    /// stays in one.
+    pub(super) parts: Option<&'a Parts>,
     pub(super) cached: &'a HashMap<TreeID, &'a MeasuredBlock>,
     pub(super) previous: &'a HashMap<TreeID, &'a MeasuredBlock>,
-    pub(super) toc_pages: &'a HashMap<TreeID, Ordinal<Page>>,
+    pub(super) toc_pages: &'a HashMap<TreeID, Rank<Page>>,
     pub(super) roots: &'a Roots,
     /// What each cross reference is drawn as (`PROSE-UI-686`).
     pub(super) refs: &'a RefTexts,
@@ -478,7 +503,7 @@ impl Walk<'_> {
         let open = self.beside.get()?;
         let style =
             EffectiveStyle::resolve(self.defaults, self.tree, block, ambre_core::Weight::Regular);
-        open.room_for(block_type, &style, self.content_width)
+        open.room_for(block_type, &style, self.content_width.get())
     }
 }
 
@@ -549,7 +574,9 @@ pub(super) fn walk(
         let id = block.id();
         // A block measured before keeps its type, so only an edited one is
         // looked up in the tree.
-        let held = scope.cached.get(&id);
+        // A block that went to a part of another width breaks its lines again.
+        let width = scope.content_width.get();
+        let held = scope.cached.get(&id).filter(|block| block.column == width);
         let room = held.and_then(|held| scope.room_for(&block, held.block_type));
         let block_type = match held {
             Some(block) if shows_nothing(&id, block.block_type) => continue,
@@ -580,6 +607,11 @@ pub(super) fn walk(
                 block_type
             }
         };
+        if block_type == BlockType::SectionBreak
+            && let Some(part) = scope.parts.and_then(|parts| parts.opened_by(&id))
+        {
+            scope.content_width.set(part.sheet.content_width);
+        }
         if let Some(last) = out.last() {
             let open = beside::Running::after(scope.beside.get(), last, scope.notes_place);
             scope.beside.set(open);
@@ -607,7 +639,7 @@ fn measure_one(
 ) -> MeasuredBlock {
     let id = &document::block_id(block);
     let (document, tree, defaults) = (scope.document, scope.tree, scope.defaults);
-    let content_width = scope.content_width;
+    let content_width = scope.content_width.get();
     let weight = if block_type == BlockType::Heading {
         HEADING_WEIGHT
     } else {
@@ -686,7 +718,11 @@ fn measure_one(
             super::calls::number(&mut marks, &text, scope.notes.numbers_of(id));
             let calls = scope.notes.calls_of(id);
             let offsets: Vec<Pos<DocChar>> = calls.iter().map(|(offset, _)| *offset).collect();
-            let previous = scope.previous.get(id).and_then(|block| block.run.as_ref());
+            let previous = scope
+                .previous
+                .get(id)
+                .filter(|block| block.column == content_width)
+                .and_then(|block| block.run.as_ref());
             let (metrics, lines, shaped) = measurer.measure_with_lines(
                 (&text, &marks),
                 &style,
@@ -755,6 +791,10 @@ fn measure_one(
             }
         }),
         beside: room,
+        column: content_width,
+        next_body: scope
+            .parts
+            .and_then(|parts| Some(parts.opened_by(id)?.body_height())),
     }
 }
 

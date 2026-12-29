@@ -1,7 +1,8 @@
 //! The height the header and the footer take on each page
 //! (`features/ambre-spec-prose-headers-footers.md`).
 
-use super::pass::{PageLayout, measure_band};
+use super::part::PartLayout;
+use super::pass::measure_band;
 use crate::logic::Roots;
 use crate::logic::document;
 use crate::logic::layout::geometry::PageBox;
@@ -37,15 +38,13 @@ impl PartialEq for BandHeights {
 }
 
 impl BandHeights {
-    /// Measure every band a page may draw. A hidden side measures zero.
+    /// Measure every one of `bands` a page may draw. A hidden side measures zero.
     pub(crate) fn measure(
         measurer: &mut Measurer,
-        document: &LoroDoc,
-        roots: &Roots,
-        refs: &RefTexts,
+        (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
+        bands: document::Bands,
         content_width: Px<Doc>,
     ) -> Self {
-        let bands = document::read_bands(document, roots);
         let mut runs = Vec::new();
         let mut height = |band: document::Band, shown: bool| match band.block {
             Some(id) if shown => {
@@ -74,7 +73,7 @@ impl BandHeights {
         }
     }
 
-    /// The body height every page gets, each band capped at a quarter of the
+    /// The body height every page of the part gets, each band capped at a quarter of the
     /// content height (`PROSE-016`).
     ///
     /// One height for every page: the taller of the regular band and the
@@ -87,14 +86,13 @@ impl BandHeights {
         )
     }
 
-    /// Write the heights, capped, and the settings into a layout.
-    pub(crate) fn stamp(&self, layout: &mut PageLayout) {
-        let cap = (layout.content_height * crate::logic::layout::geometry::BAND_SHARE)
-            .max(Px::<Doc>::ZERO);
-        layout.header_height = self.header_height.min(cap);
-        layout.header_first_height = self.header_first_height.min(cap);
-        layout.footer_height = self.footer_height.min(cap);
-        layout.footer_first_height = self.footer_first_height.min(cap);
-        layout.bands = self.bands;
+    /// Write the heights, capped, and the settings into a part.
+    pub(crate) fn stamp(&self, part: &mut PartLayout) {
+        let cap = part.sheet.band_cap().max(Px::<Doc>::ZERO);
+        part.header_height = self.header_height.min(cap);
+        part.header_first_height = self.header_first_height.min(cap);
+        part.footer_height = self.footer_height.min(cap);
+        part.footer_first_height = self.footer_first_height.min(cap);
+        part.bands = self.bands;
     }
 }

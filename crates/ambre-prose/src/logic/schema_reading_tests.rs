@@ -854,7 +854,7 @@ fn mark_reading(
                 &crate::logic::layout::ref_texts::RefTexts::default(),
                 block,
                 crate::logic::document::band::BandPage {
-                    page: Pos::<crate::message::Page>::ZERO,
+                    page: ambre_core::Rank::<crate::message::Page>::FIRST.next(),
                     count: pages,
                     name: reader.document_name.as_ref(),
                 }

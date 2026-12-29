@@ -1,12 +1,14 @@
 //! The page column and the camera over it
 //! (`features/ambre-spec-prose-viewport.md section 2`).
 //!
-//! Pages of one size, stacked with a fixed gutter, centred across the canvas.
+//! Pages stacked with a fixed gutter, each centred on the widest of them. A
+//! part of the document has sheets of its own size (`PROSE-FEAT-545`).
 //! Everything here is arithmetic over the layout in force: nothing shapes,
 //! nothing reads the document, and nothing is sent.
 
 use crate::message::Page;
 use ambre_core::index::{Len, Pos, Span};
+use std::sync::Arc;
 
 use ambre_core::{Doc, Point, Px, View};
 
@@ -122,18 +124,32 @@ pub enum DocPos {
     Empty,
 }
 
+/// The sheets of one part, all of one size.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Sheets {
+    first: Pos<Page>,
+    /// Where the first of them starts, from the top of the column.
+    top: Px<Doc>,
+    width: Px<Doc>,
+    height: Px<Doc>,
+}
+
 /// The geometry of the page column, rebuilt from each layout applied
 /// (`PROSE-UI-131`).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct PageColumn {
-    pub page_width: Px<Doc>,
-    pub page_height: Px<Doc>,
+    /// The width of the widest sheet.
+    pub width: Px<Doc>,
     pub gutter: Px<Doc>,
     /// The ground above the first page and below the last.
     pub inset: Px<Doc>,
     /// Zero until a layout has arrived.
     pub page_count: Len<Page>,
     pub total_height: Px<Doc>,
+    /// The sheets of the first part.
+    first: Sheets,
+    /// The sheets of each part after it.
+    later: Arc<[Sheets]>,
 }
 
 impl PageColumn {
@@ -147,8 +163,6 @@ impl PageColumn {
     /// two sheets (`PROSE-UI-297`).
     #[must_use]
     pub fn with_breaks(layout: &PageLayout, breaks: PageBreaks) -> Self {
-        let page_height = layout.page_height.max(Px::<Doc>::ZERO);
-        let count = layout.page_count.get() as f32;
         // A flow is one sheet: its slices touch, whatever the toggle
         // (`PROSE-UI-355`).
         let gutter = if layout.flow.is_some() {
@@ -156,41 +170,92 @@ impl PageColumn {
         } else {
             breaks.gutter()
         };
-        let total_height = if layout.page_count.is_zero() {
-            Px::<Doc>::ZERO
-        } else {
-            INSET * 2.0 + page_height * count + gutter * (count - 1.0)
-        };
-        Self {
-            page_width: layout.page_width.max(Px::<Doc>::ZERO),
-            page_height,
+        let mut before: Option<Sheets> = None;
+        let mut sheets = layout.parts().map(|part| {
+            let top = before.map_or(INSET, |before| {
+                let pages = part.first.len_from(before.first).get() as f32;
+                before.top + (before.height + gutter) * pages
+            });
+            let sheets = Sheets {
+                first: part.first,
+                top,
+                width: part.sheet.page_width.max(Px::<Doc>::ZERO),
+                height: part.sheet.page_height.max(Px::<Doc>::ZERO),
+            };
+            before = Some(sheets);
+            sheets
+        });
+        let first = sheets.next().unwrap_or_default();
+        let later: Arc<[Sheets]> = sheets.collect();
+        let mut column = Self {
+            width: later
+                .iter()
+                .map(|sheets| sheets.width)
+                .fold(first.width, Px::max),
             gutter,
             inset: INSET,
             page_count: layout.page_count,
-            total_height,
+            total_height: Px::<Doc>::ZERO,
+            first,
+            later,
+        };
+        if let Some(last) = layout.page_count.last() {
+            column.total_height = column.page_top_y(last) + column.page_height(last) + INSET;
         }
+        column
     }
 
-    /// The zoom at which a page fills the width of `viewport`, less a band
+    /// The sheets `page` is one of.
+    fn sheets_of(&self, page: Pos<Page>) -> &Sheets {
+        self.sheets_before(|sheets| sheets.first <= page)
+    }
+
+    /// The last sheets `starts` accepts, the first ones when it accepts none.
+    fn sheets_before(&self, starts: impl Fn(&Sheets) -> bool) -> &Sheets {
+        let after = self.later.partition_point(starts);
+        after
+            .checked_sub(1)
+            .and_then(|at| self.later.get(at))
+            .unwrap_or(&self.first)
+    }
+
+    /// The width of the sheet of `page`.
+    #[must_use]
+    pub fn page_width(&self, page: Pos<Page>) -> Px<Doc> {
+        self.sheets_of(page).width
+    }
+
+    /// The height of the sheet of `page`.
+    #[must_use]
+    pub fn page_height(&self, page: Pos<Page>) -> Px<Doc> {
+        self.sheets_of(page).height
+    }
+
+    /// Where the sheet of `page` starts, from the left edge of the widest
+    /// one: each sheet stands on the middle of the column (`PROSE-UI-749`).
+    #[must_use]
+    pub fn page_left(&self, page: Pos<Page>) -> Px<Doc> {
+        (self.width - self.page_width(page)) / 2.0
+    }
+
+    /// The zoom at which the widest page fills the width of `viewport`, less a band
     /// of ground on each side (`PROSE-UI-298`). `None` before a layout, or
     /// on a canvas with no width.
     #[must_use]
     pub fn fit_width(&self, viewport: &Viewport) -> Option<ambre_core::Scale<Doc, View>> {
         let room = viewport.width.get() - FIT_GROUND.get() * 2.0;
-        let page = self.page_width.get();
+        let page = self.width.get();
         (room > 0.0 && page > 0.0)
             .then(|| ambre_core::Scale::<Doc, View>::new(f64::from(room / page)))
             .flatten()
     }
 
-    fn stride(&self) -> Px<Doc> {
-        self.page_height + self.gutter
-    }
-
     /// Where a page starts, from the top of the column.
     #[must_use]
     pub fn page_top_y(&self, page: Pos<Page>) -> Px<Doc> {
-        self.inset + self.stride() * page.get() as f32
+        let sheets = self.sheets_of(page);
+        let into = page.len_from(sheets.first).get() as f32;
+        sheets.top + (sheets.height + self.gutter) * into
     }
 
     /// The last offset the column scrolls to: its bottom at the canvas's.
@@ -209,11 +274,11 @@ impl PageColumn {
         scroll_y.clamp(Px::<Doc>::ZERO, self.max_scroll(viewport))
     }
 
-    /// The last horizontal offset: the page's right edge at the canvas's.
+    /// The last horizontal offset: the right edge of the widest page at the canvas's.
     /// Zero while the page fits the canvas.
     #[must_use]
     pub fn max_scroll_x(&self, viewport: &Viewport) -> Px<Doc> {
-        (self.page_width - viewport.visible_width()).max(Px::<Doc>::ZERO)
+        (self.width - viewport.visible_width()).max(Px::<Doc>::ZERO)
     }
 
     /// A horizontal offset brought inside the page (`PROSE-UI-251`). One that
@@ -235,28 +300,32 @@ impl PageColumn {
     #[must_use]
     pub fn doc_y_to_page(&self, doc_y: Px<Doc>) -> Option<(Pos<Page>, Px<Doc>)> {
         let last = self.page_count.last()?;
-        let stride = self.stride();
-        let below_inset = doc_y - self.inset;
-        if doc_y.get().is_nan() || below_inset <= Px::<Doc>::ZERO || stride <= Px::<Doc>::ZERO {
+        if doc_y.get().is_nan() || doc_y <= self.inset {
             return Some((Pos::<Page>::ZERO, Px::<Doc>::ZERO));
         }
-        let index = (below_inset / stride).floor();
-        if index >= last.get() as f32 {
-            let within = (doc_y - self.page_top_y(last)).min(self.page_height);
-            return Some((last, within));
-        }
-        // `index` is below `last`, so it fits a page index.
-        let page = Pos::<Page>::new(index as u32);
-        let within = doc_y - self.page_top_y(page);
-        if within <= self.page_height {
+        let page = self.page_from(doc_y).min(last);
+        let (within, height) = (doc_y - self.page_top_y(page), self.page_height(page));
+        if within <= height {
             return Some((page, within));
         }
-        let past_bottom = within - self.page_height;
-        if past_bottom * 2.0 <= self.gutter {
-            Some((page, self.page_height))
+        if page == last || (within - height) * 2.0 <= self.gutter {
+            Some((page, height))
         } else {
             Some((page.next(), Px::<Doc>::ZERO))
         }
+    }
+
+    /// The page whose sheet, or the gap under it, holds an offset below the
+    /// top of the first one. It may name a page past the last.
+    fn page_from(&self, doc_y: Px<Doc>) -> Pos<Page> {
+        let sheets = self.sheets_before(|sheets| sheets.top <= doc_y);
+        let stride = sheets.height + self.gutter;
+        if stride <= Px::<Doc>::ZERO {
+            return sheets.first;
+        }
+        // Not negative, and floored: a page index, saturated past `u32::MAX`.
+        let into = ((doc_y - sheets.top) / stride).floor().max(0.0);
+        sheets.first + Len::<Page>::new(into as u32)
     }
 
     /// The pages the canvas shows, first to last. `None` for a layout with no
@@ -279,7 +348,7 @@ impl PageColumn {
         let bottom = top + viewport.visible_height();
         let shown = |page: Pos<Page>| {
             let from = self.page_top_y(page);
-            (bottom.min(from + self.page_height) - top.max(from)).max(Px::<Doc>::ZERO)
+            (bottom.min(from + self.page_height(page)) - top.max(from)).max(Px::<Doc>::ZERO)
         };
         self.visible_pages(viewport)?
             .into_iter()
@@ -304,18 +373,24 @@ impl PageColumn {
         Some(first.through(end))
     }
 
-    /// The left edge of the column on the canvas, in screen pixels. A page
+    /// The left edge of the widest page on the canvas, in screen pixels. One
     /// that fits is centred (`PROSE-UI-026`). A wider one starts at the
     /// horizontal offset, so its whole width can be reached (`PROSE-UI-251`).
     #[must_use]
     pub fn left(&self, viewport: &Viewport) -> Px<View> {
         let scale = viewport.scale();
-        let spare = viewport.width.get() - self.page_width.get() * scale;
+        let spare = viewport.width.get() - self.width.get() * scale;
         if spare >= 0.0 {
             return Px::<View>::new(spare / 2.0);
         }
         let past = self.clamp_scroll_x(viewport, viewport.scroll_x);
         Px::<View>::new(-past.get() * scale)
+    }
+
+    /// The left edge of the sheet of `page` on the canvas.
+    #[must_use]
+    pub fn sheet_left(&self, viewport: &Viewport, page: Pos<Page>) -> Px<View> {
+        self.left(viewport) + Px::<View>::new(self.page_left(page).get() * viewport.scale())
     }
 
     /// A point of a page as a canvas point, the inverse of
@@ -331,7 +406,7 @@ impl PageColumn {
         let scale = viewport.scale();
         let doc_y = self.page_top_y(page) + y_in_page - viewport.scroll_y;
         Point::new(
-            self.left(viewport) + Px::<View>::new(x_in_page.get() * scale),
+            self.sheet_left(viewport, page) + Px::<View>::new(x_in_page.get() * scale),
             Px::<View>::new(doc_y.get() * scale),
         )
     }
@@ -343,22 +418,15 @@ impl PageColumn {
         if self.page_count.is_zero() || scale <= 0.0 {
             return false;
         }
-        let x = (at.x - self.left(viewport)).get() / scale;
-        if !(0.0..=self.page_width.get()).contains(&x) {
-            return false;
-        }
         let doc_y = Px::<Doc>::new(at.y.get() / scale) + viewport.scroll_y;
-        let below_inset = doc_y - self.inset;
-        let stride = self.stride();
-        if below_inset < Px::<Doc>::ZERO || stride <= Px::<Doc>::ZERO {
+        if doc_y < self.inset {
             return false;
         }
-        let index = (below_inset / stride).floor();
-        if index >= self.page_count.get() as f32 {
-            return false;
-        }
-        let within = below_inset - stride * index;
-        within <= self.page_height
+        let page = self.page_from(doc_y);
+        let x = (at.x - self.sheet_left(viewport, page)).get() / scale;
+        page < self.page_count.as_end()
+            && (0.0..=self.page_width(page).get()).contains(&x)
+            && doc_y - self.page_top_y(page) <= self.page_height(page)
     }
 
     /// A canvas point as a point of the document.
@@ -369,8 +437,7 @@ impl PageColumn {
         match self.doc_y_to_page(doc_y) {
             Some((page, y_in_page)) => DocPos::OnPage {
                 page,
-                x_in_page: Px::<Doc>::new((at.x - self.left(viewport)).get() / scale),
-
+                x_in_page: Px::<Doc>::new((at.x - self.sheet_left(viewport, page)).get() / scale),
                 y_in_page,
             },
             None => DocPos::Empty,

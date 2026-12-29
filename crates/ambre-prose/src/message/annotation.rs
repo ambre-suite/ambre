@@ -6,7 +6,7 @@ use super::block::BlockId;
 use super::{FootnoteCall, SuggestionKind};
 use ambre_core::id::{self, Comment, Footnote, Id, Reply, User};
 use ambre_core::index::Pos;
-use ambre_core::{Authored, Instant, Ordinal};
+use ambre_core::{Authored, Instant, Ordinal, Rank};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -236,7 +236,7 @@ pub struct RefTarget {
     /// The number of a note.
     pub number: Option<Ordinal<FootnoteCall>>,
     /// The page it starts on, once a layout placed it.
-    pub page: Option<Ordinal<super::Page>>,
+    pub page: Option<Rank<super::Page>>,
 }
 
 // The words are the author's: a log carries their length alone.

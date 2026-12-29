@@ -27,7 +27,7 @@ impl ProseUiState {
         ),
         origin: Point,
         clip: Rect,
-        page_top: Px<Surface>,
+        onto: Affine,
     ) -> Vec<CellPaint> {
         let mut cells = Vec::with_capacity(table.cells.len().to_usize());
         let head_end = table.header_rows.as_end();
@@ -60,7 +60,7 @@ impl ProseUiState {
                     id,
                     run.clone(),
                     placed,
-                    page_top,
+                    onto,
                     (LocalCaret::Shown, RemoteCarets::Hidden),
                 ));
             }

@@ -107,7 +107,7 @@ fn a_read_keeps_its_room_and_counts_what_it_cuts() {
 #[test]
 fn an_empty_document_is_refused_as_empty() {
     let answer = round_trip(&Conversion::WritePdf {
-        document: ambre_draw::list::PrintDocument::default(),
+        document: Box::new(ambre_draw::list::PrintDocument::default()),
     });
     assert_eq!(
         answer,

@@ -61,8 +61,10 @@ fn a_code_block_stands_on_a_ground_of_its_own() {
     assert_eq!(drawn.len(), 2);
     assert_eq!(drawn, paper, "the print draws what the screen shows");
     let (left, right) = (
-        f64::from(layout.margin_left.get()),
-        f64::from((layout.margin_left + layout.content_width).get()),
+        f64::from(layout.first_part.sheet.margin_left.get()),
+        f64::from(
+            (layout.first_part.sheet.margin_left + layout.first_part.sheet.content_width).get(),
+        ),
     );
     for ground in &drawn {
         assert!((ground.x0 - left).abs() < 0.01 && (ground.x1 - right).abs() < 0.01);
@@ -73,7 +75,7 @@ fn a_code_block_stands_on_a_ground_of_its_own() {
     let tall = f64::from((NAME_ROOM + block.height + CODE_FOOT).get());
     assert!((drawn[0].height() - tall).abs() < 0.01, "{:?}", drawn[0]);
     assert!(drawn[1].y0 - drawn[0].y1 >= 5.9, "a gap between the two");
-    let after = f64::from((layout.body_top() + layout.blocks[3].y_in_page).get());
+    let after = f64::from((layout.first_part.body_top() + layout.blocks[3].y_in_page).get());
     assert!(after - drawn[1].y1 >= 5.9, "a gap before the text");
 }
 
@@ -85,7 +87,7 @@ fn a_code_cut_by_a_page_keeps_its_ground_on_both() {
     let text = vec!["line"; 90].join("\n");
     let _ = append(&mut state, BlockInit::CodeBlock { lang: None }, &text);
     let mut ui = view_of(&mut state);
-    let body_top = f64::from(ui.shaped.layout.body_top().get());
+    let body_top = f64::from(ui.shaped.layout.first_part.body_top().get());
     let first = grounds(&printed(&mut ui, 0));
     let second = grounds(&printed(&mut ui, 1));
     assert_eq!((first.len(), second.len()), (1, 1));

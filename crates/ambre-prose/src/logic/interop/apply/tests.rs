@@ -1217,7 +1217,7 @@ mod word {
                 &crate::logic::layout::ref_texts::RefTexts::default(),
                 &footer,
                 crate::logic::document::band::BandPage {
-                    page: Pos::<crate::message::Page>::from_usize(page),
+                    page: ambre_core::Rank::<crate::message::Page>::new(page as u32 + 1),
                     count: ambre_core::index::Len::<crate::message::Page>::new(3),
                     name: None,
                 },

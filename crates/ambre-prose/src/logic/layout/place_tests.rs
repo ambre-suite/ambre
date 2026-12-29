@@ -42,6 +42,8 @@ pub(in crate::logic::layout) fn text(n: i32, lines: u32) -> MeasuredBlock {
         code: None,
         list: None,
         beside: None,
+        column: Px::<Doc>::ZERO,
+        next_body: None,
     }
 }
 
@@ -65,6 +67,8 @@ pub(in crate::logic::layout) fn of_type(n: i32, kind: BlockType, height_px: f32)
         code: None,
         list: None,
         beside: None,
+        column: Px::<Doc>::ZERO,
+        next_body: None,
     }
 }
 

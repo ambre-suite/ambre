@@ -50,8 +50,8 @@ pub(super) struct ScreenBlock {
     pub(super) id: BlockId,
     pub(super) run: ShapedRun,
     pub(super) placed: Placed,
-    /// The top of its page down the column.
-    pub(super) top: Px<Surface>,
+    /// From its page to the column.
+    pub(super) onto: Affine,
     /// Whether the local caret and selection show in it.
     pub(super) local: LocalCaret,
     /// Whether the other peers' carets show in it: body text only.
@@ -352,19 +352,15 @@ impl ProseUiState {
             return;
         };
         let camera = self.camera();
-        let width = Px::<Surface>::new(f64::from(self.shaped.layout.page_width.get()));
-        let height = Px::<Surface>::new(f64::from(self.shaped.layout.page_height.get()));
         let mut frame = Frame {
             lit_call: self.lit_call(),
             ..Frame::default()
         };
         for page in pages {
-            let top = Px::<Surface>::new(f64::from(self.column.page_top_y(page).get()));
-            self.resolve_page(&mut frame, page, top);
+            self.resolve_page(&mut frame, page, self.sheet_rect(page));
         }
 
         surface.push_transform(camera);
-        let margins = margin_box(&self.shaped.layout);
         let flow = self.shaped.layout.flow.is_some();
         let outlined = self.ruler_shown == ambre_client_core::RulerShown::Shown;
         // Hidden page breaks and a flow leave no gutter: the sheets touch
@@ -378,15 +374,17 @@ impl ProseUiState {
         let hair = Px::<Surface>::new(1.0 / f64::from(self.viewport.scale()));
         for (index, page) in pages.into_iter().zip(&frame.pages) {
             let outline = Outline::of(index, self.column.page_count, touching);
-            paint_sheet(surface, palette, (page.top, width, height), outline, hair);
+            surface.push_transform(page.onto());
+            paint_sheet(surface, palette, page.sheet.size(), outline, hair);
             if !flow && outlined {
-                paint_margins(surface, palette, page.top, margins);
+                paint_margins(surface, palette, margin_box(&self.part(index).sheet));
             }
+            surface.pop_transform();
         }
         // The cell fills go under the selections, so an opaque fill never
         // hides them (`PROSE-UI-283`).
         for page in &frame.pages {
-            surface.push_transform(Affine::translate((0.0, page.top.get())));
+            surface.push_transform(page.onto());
             fill_code(surface, page);
             fill_cells(surface, page);
             tint_cells(surface, page, palette.accent.multiply_alpha(0.2));
@@ -394,7 +392,7 @@ impl ProseUiState {
         }
         let cells = self.cell_range();
         for block in &frame.blocks {
-            surface.push_transform(Affine::translate((0.0, block.top.get())));
+            surface.push_transform(block.onto);
             surface.push_clip(block.placed.clip);
             fill_marks(surface, &block.run, &block.placed);
             self.paint_fields(surface, palette, block);
@@ -406,8 +404,6 @@ impl ProseUiState {
         let region = self.walk_region(camera, &frame);
         let view = PageView {
             palette,
-            width,
-            height,
             pages: &frame.pages,
             pictures: &self.pictures,
             underlays: Underlays::Underlaid,
@@ -425,21 +421,20 @@ impl ProseUiState {
         }
 
         for block in &frame.blocks {
-            self.page_frame = camera * Affine::translate((0.0, block.top.get()));
-            surface.push_transform(Affine::translate((0.0, block.top.get())));
+            self.page_frame = camera * block.onto;
+            surface.push_transform(block.onto);
             surface.push_clip(block.placed.clip);
             self.paint_caret(surface, palette, block);
             surface.pop_clip();
             surface.pop_transform();
         }
-        for &GhostCaret { top, clip, bar } in &frame.ghost_carets {
-            surface.push_transform(Affine::translate((0.0, top.get())));
+        for &GhostCaret { onto, clip, bar } in &frame.ghost_carets {
+            surface.push_transform(onto);
             surface.push_clip(clip);
             surface.fill_rect(bar, palette.accent);
             surface.pop_clip();
             surface.pop_transform();
-            self.caret_drawn =
-                Some((camera * Affine::translate((0.0, top.get()))).transform_rect_bbox(bar));
+            self.caret_drawn = Some((camera * onto).transform_rect_bbox(bar));
         }
         self.paint_picture_handles(surface, palette);
         self.paint_object_selected(surface, palette);
@@ -452,7 +447,7 @@ impl ProseUiState {
             .iter()
             .filter(|block| block.remote_carets == RemoteCarets::Shown)
         {
-            surface.push_transform(Affine::translate((0.0, block.top.get())));
+            surface.push_transform(block.onto);
             self.paint_carets(surface, block.id, block.run.data(), &block.placed);
             surface.pop_transform();
         }
@@ -470,8 +465,6 @@ impl ProseUiState {
     /// The region the walk covers: the canvas, and the pages built on each
     /// side of it. Their runs are then ready when a scroll reaches them.
     fn walk_region(&self, camera: Affine, frame: &Frame) -> Rect {
-        let width = f64::from(self.shaped.layout.page_width.get());
-        let height = f64::from(self.shaped.layout.page_height.get());
         let canvas = Rect::new(
             0.0,
             0.0,
@@ -480,30 +473,24 @@ impl ProseUiState {
         );
         frame.pages.iter().fold(
             camera.inverse().transform_rect_bbox(canvas),
-            |region, page| {
-                region.union(Rect::new(
-                    0.0,
-                    page.top.get(),
-                    width,
-                    page.top.get() + height,
-                ))
-            },
+            |region, page| region.union(page.sheet),
         )
     }
 
     /// Resolve what `page` shows into the items the walk draws, and the
-    /// blocks the screen draws around.
+    /// blocks the screen draws around. `sheet` is where its caller draws it.
     pub(super) fn resolve_page(
         &self,
         frame: &mut Frame,
         page: Pos<crate::message::Page>,
-        top: Px<Surface>,
+        sheet: Rect,
     ) {
-        let layout = std::sync::Arc::clone(&self.shaped.layout);
+        let onto = Affine::translate(sheet.origin().to_vec2());
+        let part = self.part(page);
         let content = ContentBox {
-            left: Px::<Surface>::new(f64::from(layout.margin_left.get())),
-            body_top: Px::<Surface>::new(f64::from(layout.body_top().get())),
-            width: Px::<Surface>::new(f64::from(layout.content_width.get())),
+            left: Px::<Surface>::new(f64::from(part.sheet.margin_left.get())),
+            body_top: Px::<Surface>::new(f64::from(part.body_top().get())),
+            width: Px::<Surface>::new(f64::from(part.sheet.content_width.get())),
         };
         let (left, body_top, content_width) = (
             content.left.get(),
@@ -551,7 +538,7 @@ impl ProseUiState {
                         (&table, range, HeadOnly::Head),
                         Point::new(left, clip_top),
                         head_clip,
-                        top,
+                        onto,
                     );
                     items.push(PageItem::Table {
                         clip: head_clip,
@@ -564,7 +551,7 @@ impl ProseUiState {
                     (&table, range, HeadOnly::All),
                     origin,
                     body_clip,
-                    top,
+                    onto,
                 );
                 items.push(PageItem::Table {
                     clip: body_clip,
@@ -583,7 +570,7 @@ impl ProseUiState {
             let y = body_top + f64::from(fragment.top.get());
             if block.block_type.ends_page() {
                 frame.breaks.push(BreakLine {
-                    top,
+                    onto,
                     x0: left,
                     x1: right,
                     y,
@@ -624,7 +611,7 @@ impl ProseUiState {
                 id,
                 run,
                 placed,
-                top,
+                onto,
                 (LocalCaret::Shown, RemoteCarets::Shown),
             )));
         }
@@ -638,7 +625,7 @@ impl ProseUiState {
                     new_block,
                     ghost.run,
                     placed,
-                    top,
+                    onto,
                     (LocalCaret::Shown, RemoteCarets::Hidden),
                 ))),
                 None => {
@@ -646,7 +633,7 @@ impl ProseUiState {
                         let rect = to_rect(&placed, &ghost.run.data().caret_box(caret));
                         let bar = Rect::new(rect.x0, rect.y0, rect.x0 + CARET_WIDTH.get(), rect.y1);
                         frame.ghost_carets.push(GhostCaret {
-                            top,
+                            onto,
                             clip: placed.clip,
                             bar,
                         });
@@ -685,7 +672,7 @@ impl ProseUiState {
                 id,
                 run,
                 placed,
-                top,
+                onto,
                 (local, RemoteCarets::Hidden),
             )));
         }
@@ -693,7 +680,7 @@ impl ProseUiState {
         // then its text (`PROSE-UI-187`). A page stacks them at the foot of
         // its body. A flow draws them under the block that calls them, each
         // clipped to its slice (`PROSE-UI-362`).
-        let sheet_bottom = f64::from(layout.page_height.get());
+        let sheet_bottom = f64::from(part.sheet.page_height.get());
         for slot in self.note_slots(page) {
             if let Some(rule) = slot.rule {
                 items.push(PageItem::Rule {
@@ -733,12 +720,12 @@ impl ProseUiState {
                     id,
                     text,
                     placed,
-                    top,
+                    onto,
                     (LocalCaret::Shown, RemoteCarets::Hidden),
                 )));
             }
         }
-        frame.pages.push(PagePaint { top, items });
+        frame.pages.push(PagePaint { sheet, items });
     }
 
     /// The walk's record of one block, and the screen's beside it. `shows`
@@ -750,7 +737,7 @@ impl ProseUiState {
         id: BlockId,
         run: ShapedRun,
         placed: Placed,
-        top: Px<Surface>,
+        onto: Affine,
         (local, remote_carets): (LocalCaret, RemoteCarets),
     ) -> BlockPaint {
         // The composition, placed before the run is drawn: the text after it
@@ -772,7 +759,7 @@ impl ProseUiState {
             id,
             run: run.clone(),
             placed,
-            top,
+            onto,
             local,
             remote_carets,
         });

@@ -27,7 +27,7 @@ pub enum Conversion {
         delimiter: CsvDelimiter,
     },
     /// Write a recorded document as a PDF file (`toile-pdf-export`).
-    WritePdf { document: PrintDocument },
+    WritePdf { document: Box<PrintDocument> },
     /// Read Markdown text into Prose's intermediate form, through the
     /// Markdown mapping (`prose-import-export`). Answered by
     /// [`Converted::Form`](crate::Converted::Form).
@@ -152,7 +152,7 @@ pub enum Conversion {
     /// [`Converted::File`](crate::Converted::File). An edge past [`RASTER_EDGE`] or a document of
     /// other than one page is refused.
     WritePng {
-        document: PrintDocument,
+        document: Box<PrintDocument>,
         size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
     },
     /// Look the words up in one dictionary (`prose-spell-check`). The

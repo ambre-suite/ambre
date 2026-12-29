@@ -37,12 +37,11 @@ fn point(x: f32, y: f32) -> Point<Px<View>> {
 }
 
 fn column(pages: u32) -> PageColumn {
-    PageColumn::of(&PageLayout {
-        page_width: Px::<Doc>::new(800.0),
-        page_height: Px::<Doc>::new(1000.0),
-        page_count: Len::<Page>::new(pages),
-        ..PageLayout::default()
-    })
+    PageColumn::of(&PageLayout::blank(
+        Px::<Doc>::new(800.0),
+        Px::<Doc>::new(1000.0),
+        Len::<Page>::new(pages),
+    ))
 }
 
 fn viewport(scroll_y: f32, height_px: f32, zoom: f32) -> Viewport {
@@ -119,7 +118,7 @@ proptest! {
             None => prop_assert_eq!(pages, 0),
             Some((page, within)) => {
                 prop_assert!(page.get() < pages);
-                prop_assert!((0.0..=column.page_height.get()).contains(&within.get()));
+                prop_assert!((0.0..=column.page_height(Pos::ZERO).get()).contains(&within.get()));
             }
         }
     }
@@ -161,10 +160,10 @@ proptest! {
 #[test]
 fn a_position_in_a_gutter_goes_to_the_nearer_page_edge() {
     let column = column(3);
-    let bottom = column.page_top_y(Pos::<Page>::ZERO) + column.page_height;
+    let bottom = column.page_top_y(Pos::<Page>::ZERO) + column.page_height(Pos::ZERO);
     assert_eq!(
         column.doc_y_to_page(bottom + Px::<Doc>::new(5.0)),
-        Some((Pos::<Page>::ZERO, column.page_height))
+        Some((Pos::<Page>::ZERO, column.page_height(Pos::ZERO)))
     );
     let next = column.page_top_y(Pos::<Page>::new(1)).get();
     assert_eq!(
@@ -180,7 +179,7 @@ fn a_position_in_a_gutter_goes_to_the_nearer_page_edge() {
 fn the_first_page_sits_below_an_inset_of_ground() {
     let column = column(3);
     assert_eq!(column.page_top_y(Pos::<Page>::ZERO), INSET);
-    let last = column.page_top_y(Pos::<Page>::new(2)) + column.page_height;
+    let last = column.page_top_y(Pos::<Page>::new(2)) + column.page_height(Pos::ZERO);
     assert_eq!(column.total_height, last + INSET);
     for zoom in [0.5, 1.0, 2.0] {
         let view = viewport(0.0, 800.0, zoom);

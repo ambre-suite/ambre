@@ -583,7 +583,7 @@ impl ProseView {
         self.publish_table();
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
-        let page = Some(self.state.shaped.layout.format);
+        let page = Some(self.state.shaped.layout.first_part.sheet.format);
         if self.annotations.page.with_untracked(|shown| *shown != page) {
             self.annotations.page.set(page);
         }
