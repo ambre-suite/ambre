@@ -450,10 +450,17 @@ impl TrameState {
     }
 
     /// The used range of the active sheet, for Fit to window of the grid
-    /// (`CHROME-278`). A read-only query: no CRDT delta.
+    /// (`CHROME-278`), grown to the cells its objects cover. The fit shows it
+    /// from the first cell, so it starts there. A read-only query: no CRDT
+    /// delta.
     pub(in crate::logic) fn used_range_query(&self) -> TrameOutcome {
+        let cells = self.used_range().map(|used| used.bottom_right);
+        let last = cells
+            .into_iter()
+            .chain(self.floating_extent())
+            .reduce(|a, b| CellPos::new(a.row.max(b.row), a.col.max(b.col)));
         TrameOutcome::display_only(vec![TrameEvent::UsedRange {
-            range: self.used_range(),
+            range: last.map(|last| CellRect::spanning(CellPos::ORIGIN, last)),
         }])
     }
 

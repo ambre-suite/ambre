@@ -45,6 +45,17 @@ fn decoded_square() -> ambre_convert::images::Pixels {
     }
 }
 
+/// The fonts the page lays text out with. Without a face an open text has no
+/// line, so it draws no letter and no caret.
+async fn fonts() -> ambre_draw::FontContext {
+    let sans = ambre_core::StaticKey::new("/fonts/NotoSans-Regular.ttf");
+    let bytes = ambre_canvas::host::fetch_bytes(sans).await.unwrap();
+    let mut fonts = ambre_draw::FontContext::new();
+    let face = ambre_draw::FontFace::new(ambre_core::Payload::new(bytes));
+    ambre_draw::register_face(&mut fonts, &face);
+    fonts
+}
+
 /// A board and everything around it.
 pub(super) struct Page {
     pub(super) state: ToileState,
@@ -95,6 +106,9 @@ impl Page {
     /// The page of a board that holds three rectangles, none selected, at
     /// 100 %.
     pub(super) async fn open() -> Self {
+        // Before the page is up: a wait after it lets the bars settle, and
+        // the first frame then sets the board beside them.
+        let fonts = fonts().await;
         clear_body();
         let listeners = Listeners::record();
         let mut state = ToileState::new();
@@ -194,7 +208,7 @@ impl Page {
             to_logic,
             to_view,
             mirror: shell.mirror(prose),
-            fonts: ambre_draw::FontContext::new(),
+            fonts,
             cache: ambre_canvas::TextCache::new(),
             id,
             address,
@@ -237,6 +251,16 @@ impl Page {
             self.mirror.mirror(&event);
             assert!(self.to_view.try_send(event).is_ok(), "the view hears it");
         }
+    }
+
+    /// Another member writes with `write`, on a copy of the board as it stands,
+    /// and the page receives it.
+    pub(super) fn member(&mut self, write: impl FnOnce(&mut ToileState)) {
+        let mut peer = ToileState::with_peer(ambre_core::PeerId::new(77));
+        peer.import_snapshot(&self.state.export_snapshot()).unwrap();
+        write(&mut peer);
+        let events = self.state.apply_remote_snapshot(&peer.export_snapshot());
+        self.answer(events);
     }
 
     /// Hand the page what the document answers. Each picture it stores gets
@@ -367,7 +391,12 @@ impl Page {
     // -- What a user does ----------------------------------------------------
 
     /// Press and release `button` at `at`, a point of the board.
-    fn press_at(&self, at: (f64, f64), button: PointerButton, mods: Flags<ModifierKeys>) {
+    pub(super) fn press_at(
+        &self,
+        at: (f64, f64),
+        button: PointerButton,
+        mods: Flags<ModifierKeys>,
+    ) {
         let at = on_canvas(at);
         for event in [
             InputEvent::PointerDown { at, button, mods },

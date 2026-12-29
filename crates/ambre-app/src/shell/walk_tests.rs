@@ -28,18 +28,8 @@ pub(super) enum Width {
 pub(super) struct Styled(web_sys::Element);
 
 impl Styled {
-    /// The sheets of the shell, in whatever fonts the machine has.
-    pub(super) fn of(width: Width) -> Self {
-        let css = [
-            include_str!("../../../ambre-canvas/src/theme.css"),
-            include_str!("../../styles.css"),
-        ]
-        .join("\n");
-        Self::sheet(&css, width)
-    }
-
     /// The sheets of the shell, with the style of the page around it and the
-    /// faces of [`super::faces`]. A measure then reads the same on each machine.
+    /// faces of [`super::faces`]. A measure is then the one a user gets.
     pub(super) async fn whole(width: Width) -> Self {
         super::faces::load_faces().await;
         let page = include_str!("../../index.html");
@@ -67,6 +57,7 @@ impl Styled {
         let css = css
             .replace("(pointer: coarse)", on_phone(true))
             .replace("(hover: none)", on_phone(true));
+        let css = css.replace("(prefers-reduced-motion: reduce)", "(grid: 0)");
         let css = settled(&css, "(max-", on_phone(true));
         let css = settled(&css, "(min-", on_phone(false));
         let sheet = document().create_element("style").unwrap();
@@ -208,6 +199,8 @@ pub(super) trait Walked: Sized {
     /// What the canvas holds that no element shows: the caret, the selection,
     /// the zoom.
     fn canvas(&self) -> String;
+    /// Make the change `how`, and let the page answer.
+    async fn stir(&mut self, how: super::kept::Stir);
 }
 
 /// A chord of the application, and the key that presses it.
@@ -378,8 +371,12 @@ fn entry(el: &web_sys::HtmlElement) -> bool {
     el.matches("[role^=menuitem], [role=option]").unwrap()
 }
 
-/// Press `el` as a pointer does.
+/// Press `el` as a pointer does, once a user scrolled it into sight.
 pub(super) fn press(el: &web_sys::HtmlElement) {
+    let near = web_sys::ScrollIntoViewOptions::new();
+    near.set_block(web_sys::ScrollLogicalPosition::Nearest);
+    near.set_inline(web_sys::ScrollLogicalPosition::Nearest);
+    el.scroll_into_view_with_scroll_into_view_options(&near);
     let init = web_sys::PointerEventInit::new();
     init.set_bubbles(true);
     init.set_cancelable(true);
@@ -403,6 +400,31 @@ pub(super) struct Visit {
     pub(super) common: bool,
     /// The first words of the panel, when they name what is selected.
     pub(super) head: Option<&'static str>,
+    /// The width the page is laid out for.
+    pub(super) width: Width,
+}
+
+/// The controls the runner asked for, one part of a name a step, or none for a
+/// whole walk. `scripts/walk.py --press` hands them on behind the name of the
+/// browser, as nothing else of the runner reaches the page.
+fn asked() -> Vec<String> {
+    let agent = web_sys::window().unwrap().navigator().user_agent().unwrap();
+    let Some((_, path)) = agent.split_once(" ambre-press/") else {
+        return Vec::new();
+    };
+    let path = js_sys::decode_uri_component(path).unwrap();
+    let steps = String::from(path).to_lowercase();
+    steps
+        .split('>')
+        .map(|step| step.trim().to_owned())
+        .collect()
+}
+
+/// Whether `way` goes through the controls `asked`, as far as both go.
+fn follows(way: &[Name], asked: &[String]) -> bool {
+    way.iter()
+        .zip(asked)
+        .all(|(step, part)| step.to_lowercase().contains(part))
 }
 
 /// What a walk found and what it cost.
@@ -413,6 +435,89 @@ pub(super) struct Report {
     /// The controls a second visit did not find again.
     pub(super) lost: Vec<String>,
     pub(super) opened: usize,
+    /// The walk pressed the controls it was asked for alone.
+    pub(super) partial: bool,
+    /// What is wrong with the look of the screens, each with the first way to
+    /// a screen that shows it.
+    pub(super) flaws: BTreeMap<super::look::Flaw, String>,
+    /// How many screens were read, and the time that took in milliseconds.
+    pub(super) screens: usize,
+    pub(super) reading: f64,
+    /// The controls built again while they showed, and the time that took to
+    /// read in milliseconds.
+    pub(super) rebuilt: super::kept::Found,
+    pub(super) keeping: f64,
+}
+
+/// The sections of the panel that stand open, each with whether its head is in
+/// view.
+fn sections() -> Vec<(String, bool)> {
+    let read = run(
+        "return [...document.querySelectorAll('[data-section]:not([data-folded=true])')].map((el) => {
+           const head = (el.querySelector('.ambre-ctx-section-head') || el).getBoundingClientRect();
+           const list = el.closest('.ambre-ctx-sections')?.getBoundingClientRect() || head;
+           const seen = head.top >= Math.max(list.top, 0) - 1
+             && head.bottom <= Math.min(list.bottom, innerHeight) + 1;
+           return [el.dataset.section, seen || head.width === 0];
+         });",
+    );
+    js_sys::Array::from(&read)
+        .iter()
+        .map(|one| {
+            let one = js_sys::Array::from(&one);
+            (one.get(0).as_string().unwrap(), one.get(1).is_truthy())
+        })
+        .collect()
+}
+
+/// Report the sections the last step of `way` opened when it brings none of
+/// them into view: the press then seems dead (`CHROME-745`).
+fn read_opened(report: &mut Report, visit: Visit, before: &[(String, bool)], way: &[Name]) {
+    if !super::look::reads(visit.width) {
+        return;
+    }
+    let mut opened = sections();
+    opened.retain(|(key, _)| !before.iter().any(|(known, _)| known == key));
+    let unseen = !opened.is_empty() && opened.iter().all(|(_, seen)| !seen);
+    if let (true, Some((section, _)), Some(last)) = (unseen, opened.first(), way.last()) {
+        let flaw = super::look::Flaw {
+            kind: "unseen".to_owned(),
+            who: section.clone(),
+            text: last.clone(),
+            detail: "opened out of view".to_owned(),
+        };
+        report.flaws.entry(flaw).or_insert_with(|| way.join(" > "));
+    }
+}
+
+/// Read the look of the screen that stands, once for each screen.
+fn read_look(report: &mut Report, visit: Visit, read: &mut HashSet<String>, way: &[Name]) {
+    if !super::look::reads(visit.width) || !read.insert(shot()) {
+        return;
+    }
+    let clock = web_sys::window().unwrap().performance().unwrap();
+    let began = clock.now();
+    for flaw in super::look::look() {
+        let same = |known: &super::look::Flaw| {
+            (&known.kind, &known.who, &known.text) == (&flaw.kind, &flaw.who, &flaw.text)
+        };
+        if !report.flaws.keys().any(same) {
+            report.flaws.insert(flaw, way.join(" > "));
+        }
+    }
+    report.screens += 1;
+    report.reading += clock.now() - began;
+}
+
+/// Make each change of [`super::kept::Stir`] to `page`, and report the controls
+/// it builds again.
+async fn stir_all<P: Walked>(report: &mut Report, page: &mut P) {
+    for how in super::kept::Stir::ALL {
+        super::kept::hold();
+        page.stir(how).await;
+        calm(page).await;
+        super::kept::compare(&mut report.rebuilt, how.name(), "the first screen");
+    }
 }
 
 /// Walk the page `open` answers. `chords` lists the chords of the
@@ -435,7 +540,17 @@ pub(super) async fn walk<P: Walked>(
         );
     }
     let start = shot();
+    let asked = asked();
+    report.partial = !asked.is_empty();
+    let mut looks = HashSet::new();
+    read_look(&mut report, visit, &mut looks, &[]);
     let caret = page.canvas();
+    let clock = web_sys::window().unwrap().performance().unwrap();
+    Box::pin(stir_all(&mut report, &mut page)).await;
+    drop(page);
+    page = Box::pin(open()).await;
+    calm(&mut page).await;
+    report.opened += 1;
     let mut seen: HashSet<Name> = HashSet::new();
     let mut read: HashSet<Name> = HashSet::new();
     let mut ways: VecDeque<Vec<Name>> = VecDeque::new();
@@ -447,6 +562,9 @@ pub(super) async fn walk<P: Walked>(
         }
     }
     ways.extend(chords.iter().map(|chord| vec![chord.name.clone()]));
+    let first = ways.iter().any(|way| follows(way, &asked));
+    assert!(first, "no control is named {asked:?}, of {ways:#?}");
+    ways.retain(|way| follows(way, &asked));
     while let Some(way) = ways.pop_front() {
         if shot() != start || page.canvas() != caret {
             drop(page);
@@ -460,17 +578,24 @@ pub(super) async fn walk<P: Walked>(
             Box::pin(step_on(&mut page, step, chords)).await;
         }
         let opened = shot();
+        let stood = sections();
         let shown: HashSet<Name> = controls().into_iter().map(|(name, _)| name).collect();
         let chord = chords.iter().any(|chord| chord.name == *last);
         let closes = chord
             || controls()
                 .iter()
                 .any(|(name, el)| name == last && !entry(el));
+        let began = clock.now();
+        super::kept::hold();
+        report.keeping += clock.now() - began;
         let Some(took) = Box::pin(step_on(&mut page, last, chords)).await else {
             report.lost.push(way.join(" > "));
             continue;
         };
         report.presses += 1;
+        let began = clock.now();
+        super::kept::compare(&mut report.rebuilt, "press", &way.join(" > "));
+        report.keeping += clock.now() - began;
         let now = shot();
         let moved = now != opened && (now != start || (closes && !before.is_empty()));
         let acted = page.sent() != sent || browser.heard() != heard || page.canvas() != caret;
@@ -485,6 +610,8 @@ pub(super) async fn walk<P: Walked>(
         if visit.reads && shown_enabled && (refused || page.writes() != writes) {
             report.faults.push((Fault::Refused, way.join(" > ")));
         }
+        read_look(&mut report, visit, &mut looks, &way);
+        read_opened(&mut report, visit, &stood, &way);
         let wrote = page.writes() != writes || page.canvas() != caret;
         for (name, el) in controls() {
             if shown.contains(&name) || seen.contains(&name) {
@@ -498,9 +625,23 @@ pub(super) async fn walk<P: Walked>(
                 continue;
             }
             seen.insert(name.clone());
-            if pressed(&el) && !chosen(&el) && way.len() < 4 {
-                ways.push_back([way.clone(), vec![name]].concat());
+            let next = [way.clone(), vec![name]].concat();
+            if pressed(&el) && !chosen(&el) && way.len() < 4 && follows(&next, &asked) {
+                ways.push_back(next);
             }
+        }
+        // What the way opened must stand while another member writes.
+        if way.len() == 1 && moved && !wrote && super::kept::opened() {
+            super::kept::hold();
+            Box::pin(page.stir(super::kept::Stir::Member)).await;
+            calm(&mut page).await;
+            let way = way.join(" > ");
+            super::kept::compare(&mut report.rebuilt, "member, open", &way);
+            drop(page);
+            page = Box::pin(open()).await;
+            calm(&mut page).await;
+            report.opened += 1;
+            continue;
         }
         for _ in 0..way.len() {
             if shot() == start && page.canvas() == caret {
@@ -591,8 +732,9 @@ pub(super) fn settle<At: Copy>(report: &Report, at: At, gaps: &[&[Gap<At>]]) {
         (name.to_string(), named.map(|gap| gap.cause))
     };
     let closed: Vec<_> = known.difference(&met).map(|name| causes(&name)).collect();
+    // A walk of some controls cannot tell that a gap is closed.
     assert!(
-        new.is_empty() && closed.is_empty(),
+        new.is_empty() && (closed.is_empty() || report.partial),
         "at fault, and no gap names it: {new:#?}\na gap to take off the list: {closed:#?}"
     );
 }

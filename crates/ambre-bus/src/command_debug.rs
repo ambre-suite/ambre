@@ -323,9 +323,13 @@ impl core::fmt::Debug for SyncCommand {
                 .field("space_id", space_id)
                 .field("key", key)
                 .finish(),
-            Self::DeleteChannel { channel_id } => f
+            Self::DeleteChannel {
+                channel_id,
+                catalogued,
+            } => f
                 .debug_struct("DeleteChannel")
                 .field("channel_id", channel_id)
+                .field("catalogued", catalogued)
                 .finish(),
             Self::LeaveChannel {
                 channel_id,

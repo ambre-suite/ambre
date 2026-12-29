@@ -63,6 +63,16 @@ pub enum ToastVoice {
     /// The toast is hidden from assistive technology: another line of the
     /// page announces the same words.
     Visual,
+    /// The live region says the words, and the page draws no toast: it shows
+    /// the result already (`CHROME-765`).
+    Spoken,
+}
+
+/// Whether the page draws a line of the live region.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Drawn {
+    Yes,
+    No,
 }
 
 /// The number a toast is raised under, so a dismissal names that toast alone.
@@ -163,6 +173,12 @@ impl Toasts {
         self.raise(kind, ToastVoice::Announced, message);
     }
 
+    /// Say `message` to a screen reader alone. It is for a result the page
+    /// shows already (`CHROME-765`).
+    pub fn say(self, message: impl Into<String>) {
+        self.raise(ToastKind::Info, ToastVoice::Spoken, message);
+    }
+
     /// Raise an announced toast, unless one with the same words stands.
     pub fn raise_once(self, kind: ToastKind, message: impl Into<String>) {
         let message = message.into();
@@ -222,6 +238,13 @@ impl Toasts {
             Some(id) => RaisedToast { toasts: self, id },
             None => self.add(kind, ToastVoice::Announced, message, Stay::Standing, action),
         }
+    }
+
+    /// The toasts the page draws, or the lines it says alone.
+    fn of(self, drawn: Drawn) -> Vec<Toast> {
+        let mut items = self.items.get();
+        items.retain(|toast| (toast.voice == ToastVoice::Spoken) == (drawn == Drawn::No));
+        items
     }
 
     fn add(
@@ -317,7 +340,14 @@ impl std::fmt::Debug for RaisedToast {
 pub fn ToastHost(toasts: Toasts) -> impl IntoView {
     view! {
         <div class="ambre-toasts" role="status" aria-live="polite" aria-atomic="false">
-            <For each=move || toasts.items.get() key=|t| t.id let:toast>
+            <For
+                each=move || toasts.of(Drawn::No)
+                key=|t| t.id
+                let:toast
+            >
+                <p class="ambre-toast-spoken">{toast.message}</p>
+            </For>
+            <For each=move || toasts.of(Drawn::Yes) key=|t| t.id let:toast>
                 <div
                     class=format!("ambre-toast {}", toast.kind.class())
                     aria-hidden=(toast.voice == ToastVoice::Visual).then_some("true")

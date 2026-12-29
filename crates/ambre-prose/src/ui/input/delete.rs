@@ -1,4 +1,5 @@
-//! Backspace and Delete, by grapheme or by word
+//! Backspace and Delete, by grapheme or by word, and the places beside the
+//! caret they read
 //! (`features/ambre-spec-prose-text-editing.md section 3`).
 
 use ambre_commands::{ModifierKeys, TextChord, TextReach};
@@ -9,7 +10,7 @@ use super::keys::ProseKey;
 use crate::logic::layout::run::LineEdge;
 use crate::logic::layout::word_stop;
 use crate::message::{DocChar, ProseCommand};
-use crate::ui::caret::Spot;
+use crate::ui::caret::{Direction, Spot, StepUnit};
 use crate::ui::state::{ProseUiState, SendResult};
 use ambre_draw::Consumed;
 
@@ -148,5 +149,35 @@ impl ProseUiState {
         let to = word_stop(&text, at, direction)?;
         let before = ambre_core::char_len(text.get(..to.to_usize())?);
         Some(before.as_axis::<DocChar>().as_end())
+    }
+
+    /// Where a step by one grapheme or one word goes in a block whose typed
+    /// letters no run holds yet. It reads the text the view shows, as a
+    /// deletion does (`PROSE-UI-771`). `None` when a run holds them, or for a
+    /// move by lines.
+    pub(in crate::ui) fn step_in_draft(&self, from: Spot, direction: Direction) -> Option<Spot> {
+        let block = from.0;
+        if !self.draft.touches(block) || self.provisional_run(block).is_some() {
+            return None;
+        }
+        let (way, unit) = match direction {
+            Direction::Left => (StepDirection::Backward, StepUnit::Grapheme),
+            Direction::Right => (StepDirection::Forward, StepUnit::Grapheme),
+            Direction::WordLeft => (StepDirection::Backward, StepUnit::Word),
+            Direction::WordRight => (StepDirection::Forward, StepUnit::Word),
+            _ => return None,
+        };
+        let inside = match unit {
+            StepUnit::Grapheme => self.grapheme_beside(from, way),
+            StepUnit::Word => self.word_beside(from, way),
+        };
+        if let Some(offset) = inside {
+            return Some((block, offset));
+        }
+        Some(match (self.reading_neighbour(block, way), way) {
+            (Some(next), StepDirection::Forward) => (next, Pos::<DocChar>::ZERO),
+            (Some(next), StepDirection::Backward) => (next, self.block_len(next).as_end()),
+            (None, _) => from,
+        })
     }
 }

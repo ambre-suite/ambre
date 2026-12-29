@@ -57,7 +57,7 @@ pub(super) enum SyncEvent {
         document_id: Id<Document>,
     },
     /// Fired by the timer armed when the relay did not create a document that
-    /// holds edits: ask again (`SYNC-435`).
+    /// holds edits: ask again (`SYNC-438`).
     CreateRetry {
         document_id: Id<Document>,
     },

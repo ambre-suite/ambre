@@ -4914,11 +4914,11 @@ async fn a_control_beside_the_unread_count_marks_everything_read() {
             ambre_murmure::chrome::notify_read(toasts, &ev);
             frame.absorb(ev).await;
             leptos::task::tick().await;
-            let shown = host.query_selector_all(".ambre-toast-message").unwrap();
+            let shown = host.query_selector_all(".ambre-toast-spoken").unwrap();
             assert_eq!(shown.length(), said);
         }
         assert_eq!(
-            host.query_selector(".ambre-toast-message")
+            host.query_selector(".ambre-toast-spoken")
                 .unwrap()
                 .and_then(|m| m.text_content())
                 .as_deref(),
@@ -6374,7 +6374,8 @@ async fn a_refused_pin_says_why() {
 
 /// The link of the last invite takes a line under the controls of the channel, on
 /// a desktop and on a phone. It pushes the list down, so it covers no message,
-/// and it lets the list of the members to invite show whole.
+/// and it lets the list of the members to invite show whole. Another channel puts
+/// it away (`SYNC-435`).
 #[wasm_bindgen_test]
 async fn the_invite_link_takes_a_line_under_the_controls() {
     let acme = Acme::new();
@@ -6383,10 +6384,11 @@ async fn the_invite_link_takes_a_line_under_the_controls() {
         frame.select("general").await;
         let header = ".murmure-channel-header";
         let before = frame.width_of(header);
-        frame.invite_link.set(Some(super::InviteLink {
+        let link = Some(super::InviteLink {
             document_id: Id::<ambre_core::id::Document>::mint(),
             inviter: ambre_core::FixedBytes::<ambre_core::InviterPin>::from_array([7; 32]),
-        }));
+        });
+        frame.invite_link.set(link);
         leptos::task::tick().await;
         assert_eq!(frame.width_of(header), before, "at {width}");
         let edge = |selector: &str| {
@@ -6398,6 +6400,9 @@ async fn the_invite_link_takes_a_line_under_the_controls() {
         assert!(card.left() >= 0.0 && card.right() <= f64::from(width));
         assert!(edge(".ambre-content").top() >= card.bottom(), "at {width}");
         frame.relay.pane.set(MurmurePane::channel(acme.board));
+        leptos::task::tick().await;
+        assert!(frame.query(".murmure-invite-link").is_none(), "at {width}");
+        frame.invite_link.set(link);
         let long = MurmureEvent::Named {
             name: Some(name("the hiring of the year and its many interviews")),
         };
@@ -6480,10 +6485,19 @@ fn direct_members(acme: &Acme, users: &[Id<User>]) -> UiEvent {
     }
 }
 
+/// The controls of the header that need somebody else to read the channel.
+const TO_OTHERS: [&str; 3] = [
+    ".murmure-invite-toggle",
+    ".murmure-call-start",
+    ".murmure-search-toggle",
+];
+
 /// `MURMURE-990`: a direct message everybody else left keeps their name with a
 /// mark, in the sidebar and in the header. A line takes the place of the
 /// composer, and writes to who left. The relay says so at the start, and an open
 /// channel learns it on the spot. Someone back in it gives the composer back.
+///
+/// `MURMURE-1006`: it offers no invite, no call and no search meanwhile.
 #[wasm_bindgen_test]
 async fn a_direct_message_everybody_left_takes_no_message() {
     let acme = Acme::new();
@@ -6500,6 +6514,8 @@ async fn a_direct_message_everybody_left_takes_no_message() {
     let line = frame.texts(".murmure-alone p").concat();
     assert!(line.contains("Nobody else is here"), "{line}");
     assert!(frame.query(".murmure-composer-bar").is_none());
+    let offered = |frame: &Frame| TO_OTHERS.map(|control| frame.query(control).is_some());
+    assert_eq!(offered(&frame), [false; 3]);
     assert_eq!(frame.texts(".murmure-write-to"), ["Message Bob"]);
     frame.click(".murmure-write-to").await;
     let sent = frame.sent.get_untracked();
@@ -6517,6 +6533,7 @@ async fn a_direct_message_everybody_left_takes_no_message() {
     assert!(frame.query(".murmure-alone").is_none());
     assert!(frame.query(".murmure-composer-bar").is_some());
     assert!(frame.query(".murmure-left").is_none());
+    assert_eq!(offered(&frame), [true; 3]);
     frame.absorb(direct_members(&acme, &[alice])).await;
     leptos::task::tick().await;
     assert_eq!(frame.texts(".murmure-write-to"), ["Message Bob"]);
@@ -6792,7 +6809,7 @@ async fn a_public_channel_gets_its_topic_and_a_new_category_from_its_menu() {
         frame.absorb(ev.clone()).await;
         ambre_murmure::chrome::notify_placed(toasts, frame.relay, &ev);
         leptos::task::tick().await;
-        let shown = host.query_selector_all(".ambre-toast-message").unwrap();
+        let shown = host.query_selector_all(".ambre-toast-spoken").unwrap();
         assert_eq!(shown.length(), said);
         if let Some(shown) = shown.item(0) {
             let words = shown.text_content().unwrap_or_default();
@@ -6918,7 +6935,8 @@ async fn a_private_channel_is_placed_among_the_categories_of_its_space() {
 }
 
 /// `MURMURE-991`: the menu of a direct message asks the shell to leave it, once it
-/// is open. The page then says that it went, and writes to the same person.
+/// is open. The page then says that it went, and writes to the same person. It
+/// offers no invite, no call and no search (`MURMURE-1006`).
 #[wasm_bindgen_test]
 async fn the_page_of_a_left_direct_message_writes_to_the_same_person() {
     let acme = Acme::new();
@@ -6951,6 +6969,13 @@ async fn the_page_of_a_left_direct_message_writes_to_the_same_person() {
         frame.query(".murmure-pins-control").is_none(),
         "no channel shows, so no pins"
     );
+    assert!(
+        frame.query(".murmure-channel-tools[hidden]").is_some(),
+        "no rule beside nothing"
+    );
+    for control in TO_OTHERS {
+        assert!(frame.query(control).is_none(), "{control}");
+    }
     assert!(
         !frame
             .texts(".murmure-entry-name")

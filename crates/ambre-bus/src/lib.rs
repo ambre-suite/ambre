@@ -102,7 +102,7 @@ pub use clipboard::{
     ClipToken, ClipboardBlob, CopyOutcome, CopyRequest, CopyTicket, CopyTurn, KeptCopy,
     PasteIntake, PasteSource, PictureStep,
 };
-pub use command::SyncCommand;
+pub use command::{CataloguedName, SyncCommand};
 pub use content::{Embed, Mutation, Traffic};
 pub use deletion::{DeletionAsk, DeletionPlan, DeletionStep, Departures, Holding};
 pub use event::{

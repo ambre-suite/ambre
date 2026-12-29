@@ -53,6 +53,7 @@ pub fn ChannelHeader(
         })
     };
     let company = relay.shown_company();
+    let shut = relay.shown_shut();
     let has_members = relay.has_members();
     // A space that waits for its first channel names itself in place of the channel
     // (`MURMURE-824`).
@@ -156,7 +157,10 @@ pub fn ChannelHeader(
                 };
                 topic.map(|topic| view! { <span class="murmure-channel-topic">{topic}</span> })
             }}
-            <div class="murmure-channel-tools" hidden=move || ready.with(Option::is_some)>
+            <div
+                class="murmure-channel-tools"
+                hidden=move || ready.with(Option::is_some) || relay.gone.with(Option::is_some)
+            >
                 {children.map(|children| children())}
                 <span class="murmure-channel-sep" aria-hidden="true"></span>
                 <Show when=move || pane.get().shown_channel().is_some()>
@@ -173,7 +177,7 @@ pub fn ChannelHeader(
                         on_press=Callback::new(toggle_members)
                     />
                 </Show>
-                {search_tip.map(|tip| view! {
+                {move || (!shut.get()).then_some(search_tip).flatten().map(|tip| view! {
                     <ambre_chrome::IconButton
                         icon=icondata::LuSearch
                         tip=tip

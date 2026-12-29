@@ -445,6 +445,15 @@ impl SpaceState {
         }
     }
 
+    /// The name the catalogue holds of `channel_id`, sealed for the trash when
+    /// the channel goes there. `None` when it lists none.
+    pub fn catalogued_name(&self, channel_id: Id<Channel>) -> Option<ambre_bus::CataloguedName> {
+        Some(ambre_bus::CataloguedName {
+            space_id: self.space_id,
+            name: schema::name(&self.listed(channel_id)?, EntryKey::Name)?,
+        })
+    }
+
     /// The catalogue entry of `channel_id`, or `None` when the catalogue
     /// does not list it.
     fn listed(&self, channel_id: Id<Channel>) -> Option<Fields<EntryKey>> {

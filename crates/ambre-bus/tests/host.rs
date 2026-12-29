@@ -316,7 +316,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 
 /// The number of arms of `sync_variant` and of `event_variant`.
 const SYNC_VARIANTS: usize = 59;
-const EVENT_VARIANTS: usize = 74;
+const EVENT_VARIANTS: usize = 75;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -523,7 +523,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             meta_last: Some(Seq::<Relay>::new(2)),
             documents: vec![(doc, Some(Seq::<Relay>::new(3))), (doc, None)],
         },
-        SyncCommand::DeleteChannel { channel_id: chan },
+        SyncCommand::DeleteChannel {
+            channel_id: chan,
+            catalogued: None,
+        },
         SyncCommand::LeaveChannel {
             channel_id: chan,
             named: vec![doc, doc],

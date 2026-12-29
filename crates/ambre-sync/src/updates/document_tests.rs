@@ -8360,7 +8360,7 @@ async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
     );
 }
 
-/// `SYNC-435`: a document made while the relay is out of reach keeps its edits.
+/// `SYNC-438`: a document made while the relay is out of reach keeps its edits.
 /// Its creation is asked again with no edit of the user. The page hears of
 /// a fault that lasts, then that the edits leave. A refusal by name asks
 /// nothing again.

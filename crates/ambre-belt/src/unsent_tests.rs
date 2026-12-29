@@ -107,7 +107,7 @@ async fn a_relay_whose_database_fails_takes_the_edits_once_it_answers() {
     wait_counted(&ada, "10 characters").await;
 }
 
-/// `SYNC-435`: the relay fails while a new document waits for its creation. The
+/// `SYNC-438`: the relay fails while a new document waits for its creation. The
 /// page says the edits are not saved. Once the relay answers, the document and
 /// its edits reach it with no gesture of the user, and another member reads them.
 #[tokio::test(flavor = "multi_thread")]

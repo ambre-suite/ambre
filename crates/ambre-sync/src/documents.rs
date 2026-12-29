@@ -62,13 +62,21 @@ impl SyncState {
                             // failed unwrap/decrypt renders as `None` ("Untitled").
                             let name = match (e.name_enc.as_ref(), own.as_ref()) {
                                 (Some(name_enc), Some(own)) => {
+                                    // The row of a public channel in the trash
+                                    // carries the key of its space (`SRV-501`).
+                                    let opened_by = e
+                                        .channel
+                                        .as_ref()
+                                        .and_then(http::TrashedChannel::space_of_public)
+                                        .map_or(document_id, |space| space.document_id());
                                     let listed = ListedName {
                                         document_id,
+                                        opened_by,
                                         doc_key_enc: &e.doc_key_enc,
                                         wrapper_signing_pub_key: e.wrapper_signing_pub_key.as_ref(),
                                         name_enc,
-                                        kept: kept.keys.get(&document_id).copied(),
-                                        chain: kept.chains.get(&document_id),
+                                        kept: kept.keys.get(&opened_by).copied(),
+                                        chain: kept.chains.get(&opened_by),
                                         authors: &authors,
                                     };
                                     listed.open(own)
@@ -483,6 +491,9 @@ pub(crate) struct KeptNames {
 /// document of the launcher, or the meta of a channel.
 pub(crate) struct ListedName<'a> {
     pub(crate) document_id: Id<Document>,
+    /// The document whose key and log open the name: the document itself, or
+    /// the space of a public channel in the trash (`SYNC-436`).
+    pub(crate) opened_by: Id<Document>,
     pub(crate) doc_key_enc: &'a ambre_core::Encoded<ambre_core::WrappedDocKey>,
     /// The signing key of the wrapper, which the copy binds. `None` for a
     /// self-wrapped owner row.
@@ -527,9 +538,9 @@ impl ListedName<'_> {
         if self.kept != Some(current.id()) {
             return None;
         }
-        let none = crate::chain::Chain::new(self.document_id, Vec::new());
+        let none = crate::chain::Chain::new(self.opened_by, Vec::new());
         open_name_through(
-            self.document_id,
+            (self.document_id, self.opened_by),
             &current,
             self.name_enc,
             self.chain.unwrap_or(&none),
@@ -543,7 +554,7 @@ impl ListedName<'_> {
             self.doc_key_enc,
             self.wrapper_signing_pub_key,
             own,
-            self.document_id,
+            self.opened_by,
         )
     }
 }
@@ -618,19 +629,21 @@ pub(crate) fn open_name(
     authors: &NameAuthors,
 ) -> Option<ambre_core::Validated<ambre_core::Name>> {
     let chain = crate::chain::Chain::new(document_id, links);
-    open_name_through(document_id, current, sealed, &chain, authors).map(|(name, _)| name)
+    open_name_through((document_id, document_id), current, sealed, &chain, authors)
+        .map(|(name, _)| name)
 }
 
 /// Opens a sealed name as [`open_name`] does, through the links `chain`
-/// already holds.
+/// already holds. The pair names the document of the name, then the one whose
+/// log admits its author.
 pub(crate) fn open_name_through(
-    document_id: Id<Document>,
+    (document_id, log): (Id<Document>, Id<Document>),
     current: &DocumentKey,
     sealed: &ambre_core::Encoded<ambre_core::SealedName>,
     chain: &crate::chain::Chain,
     authors: &NameAuthors,
 ) -> Option<crate::placed_name::Placed> {
-    if !authors.admits(document_id, sealed) {
+    if !authors.admits(log, sealed) {
         return None;
     }
     let wanted = pipeline::object_key(sealed).ok()?;
@@ -878,6 +891,7 @@ mod tests {
         let listed = |kept: Option<&DocumentKey>, chain: Option<&crate::chain::Chain>| {
             ListedName {
                 document_id,
+                opened_by: document_id,
                 doc_key_enc: &doc_key_enc,
                 wrapper_signing_pub_key: None,
                 name_enc: &name,
@@ -925,6 +939,67 @@ mod tests {
                 .get(&document_id)
                 .map(crate::chain::Chain::len),
             Some(1)
+        );
+    }
+
+    /// `SYNC-436`: the name a delete seals for the trash opens for an owner of
+    /// the space, under the key and the log of the space. Read as a name of
+    /// the channel itself, or beside another channel, it opens nothing.
+    #[test]
+    fn a_public_channel_shows_its_name_in_the_trash() {
+        let (sink, _rx) = crate::LogicSink::channel();
+        let mut state = SyncState::new(
+            sink,
+            crate::http::Url::<crate::RelayHost>::new(String::new()),
+        );
+        state.signing_key = Some(MasterSeed::from_array([5; 32]).derive_signing_key());
+        let space_id = Id::<Space>::mint();
+        let space = space_id.document_id();
+        let key = DocumentKey::generate();
+        state.documents.insert(
+            space,
+            crate::SyncDocumentState::new(
+                space,
+                key.clone(),
+                DocType::Murmure,
+                crate::Existence::OnRelay,
+            ),
+        );
+        let catalogued = ambre_bus::CataloguedName {
+            space_id,
+            name: ambre_core::Validated::<ambre_core::Name>::parse("general").unwrap(),
+        };
+        let meta = Id::<ambre_core::id::Meta>::mint();
+        let seal = state.trash_seal(catalogued.clone()).expect("a seal");
+        let name = seal.name_beside(meta).expect("a name");
+
+        let own = x25519_dalek::StaticSecret::from([1; 32]);
+        let own_pub = crate::sharing::own_exchange_key(&own);
+        let copy = crate::sharing::wrap_anchored_b64(&own, &own_pub, space, &key, None).unwrap();
+        let authors = NameAuthors::unchecked(space);
+        let shown = |document_id, opened_by| {
+            ListedName {
+                document_id,
+                opened_by,
+                doc_key_enc: &copy,
+                wrapper_signing_pub_key: None,
+                name_enc: &name,
+                kept: Some(key.id()),
+                chain: None,
+                authors: &authors,
+            }
+            .open(&crate::sharing::OwnKeys::test(&own))
+            .map(|name| name.as_str().to_owned())
+        };
+        let meta = meta.document_id();
+        assert_eq!(shown(meta, space).as_deref(), Some("general"));
+        assert_eq!(shown(meta, meta), None);
+        assert_eq!(shown(Id::<Document>::mint(), space), None);
+
+        state.documents.clear();
+        assert!(
+            state.trash_seal(catalogued).is_none(),
+            "no key of the space"
         );
     }
 

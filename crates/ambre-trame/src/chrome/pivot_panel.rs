@@ -144,12 +144,13 @@ pub(super) fn pivot_section(data: DataSignals) -> AnyView {
 }
 
 /// Give the focus back to the control the user pressed, when the page lost it.
+/// It runs a frame later, so the section may be gone.
 fn refocus(root: NodeRef<leptos::html::Div>, pressed: StoredValue<Option<String>>) {
     let lost = document()
         .active_element()
         .is_none_or(|held| held.tag_name() == "BODY");
     let name = pressed.try_update_value(Option::take).flatten();
-    let (Some(name), Some(root), true) = (name, root.get_untracked(), lost) else {
+    let (Some(name), Some(root), true) = (name, root.try_get_untracked().flatten(), lost) else {
         return;
     };
     let Ok(controls) = root.query_selector_all("[aria-label]") else {

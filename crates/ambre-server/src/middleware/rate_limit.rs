@@ -189,8 +189,9 @@ fn request_peer(trust_proxy: ProxyTrust, req: &Request) -> Peer {
 ///
 /// The sign-in tier counts by peer alone. Each account a caller sets up
 /// brings a token. A bucket per token would grow the rate of new accounts
-/// from one address with their count (`SRV-304`). The other tiers
-/// count a signed-in caller by its account (`SRV-019`).
+/// from one address with their count (`SRV-304`). A renewal counts by the
+/// account its refresh token names (`SRV-507`). The other tiers count a
+/// signed-in caller by its account (`SRV-019`).
 fn bucket_for(
     category: &RateLimitCategory,
     jwt: &crate::jwt::JwtKeys,
@@ -199,10 +200,43 @@ fn bucket_for(
 ) -> RateBucket {
     match category {
         RateLimitCategory::Auth => RateBucket::Peer(request_peer(trust_proxy, req)),
+        RateLimitCategory::Renewal(user) => RateBucket::User(*user),
         RateLimitCategory::Api | RateLimitCategory::WebSocket => {
             request_bucket(jwt, trust_proxy, req)
         }
     }
+}
+
+/// The most bytes the body of a renewal holds: one refresh token in its JSON
+/// object, with room to spare.
+const RENEWAL_BODY_MAX: usize = 4096;
+
+/// The tier of a renewal, read from the refresh token in its body, and the
+/// request with that body put back (`SRV-507`).
+///
+/// A token with no record names nobody, so the renewal stays in the sign-in
+/// tier, which counts by peer. So does a body that holds no token. A body past
+/// [`RENEWAL_BODY_MAX`] goes on empty, and the handler refuses it.
+///
+/// # Errors
+///
+/// The error of the token store. The caller closes on it (`SRV-013`).
+async fn renewal_tier(
+    state: &AppState,
+    req: Request,
+) -> Result<(RateLimitCategory, Request), AppError> {
+    let (parts, body) = req.into_parts();
+    let body = axum::body::to_bytes(body, RENEWAL_BODY_MAX)
+        .await
+        .unwrap_or_default();
+    let named = match serde_json::from_slice::<crate::routes::auth::RefreshRequest>(&body) {
+        Ok(renewal) => crate::redis_ops::refresh_get(&state.redis, &renewal.refresh_token).await?,
+        Err(_) => None,
+    };
+    let category = named.map_or(RateLimitCategory::Auth, |data| {
+        RateLimitCategory::Renewal(data.user_id)
+    });
+    Ok((category, Request::from_parts(parts, body.into())))
 }
 
 /// The peer of a request: the `X-Forwarded-For` entry `hops` places from the
@@ -258,9 +292,12 @@ struct RateLimit {
 
 /// Rate-limiting categories with different limits.
 enum RateLimitCategory {
-    /// Authentication endpoints (login, callback, setup).
-    /// Sensitive: low limit to prevent brute-force.
+    /// Authentication endpoints (login, callback, setup), and a renewal whose
+    /// token names nobody. Counted by address, so the limit admits an office
+    /// that signs in at one hour behind one address.
     Auth,
+    /// A renewal of a session, with the account its refresh token names.
+    Renewal(Id<User>),
     /// Authenticated REST API endpoints.
     Api,
     /// WebSocket upgrades.
@@ -271,7 +308,8 @@ impl RateLimitCategory {
     /// The limit of the category.
     fn limits(&self) -> RateLimit {
         let max_requests = Count::<Requests>::new(match self {
-            RateLimitCategory::Auth | RateLimitCategory::WebSocket => 10,
+            RateLimitCategory::Auth | RateLimitCategory::WebSocket => 60,
+            RateLimitCategory::Renewal(_) => 10,
             RateLimitCategory::Api => 300,
         });
         RateLimit {
@@ -283,6 +321,7 @@ impl RateLimitCategory {
     fn prefix(&self) -> &'static str {
         match self {
             RateLimitCategory::Auth => "auth",
+            RateLimitCategory::Renewal(_) => "renew",
             RateLimitCategory::Api => "api",
             RateLimitCategory::WebSocket => "ws",
         }
@@ -294,7 +333,10 @@ impl RateLimitCategory {
     /// and WS tiers stay fail-open so a transient Redis blip does not take the
     /// whole product offline.
     fn fail_closed(&self) -> bool {
-        matches!(self, RateLimitCategory::Auth)
+        matches!(
+            self,
+            RateLimitCategory::Auth | RateLimitCategory::Renewal(_)
+        )
     }
 
     /// Determines the rate-limit category from the request path and method.
@@ -335,7 +377,14 @@ pub async fn rate_limit_inner(state: Arc<AppState>, req: Request, next: Next) ->
         .map_or_else(|| req.uri().path(), |original| original.0.path())
         .to_string();
     let method = req.method().clone();
-    let category = RateLimitCategory::classify(&path, &method);
+    let (category, req) = if path == "/api/auth/refresh" {
+        match renewal_tier(&state, req).await {
+            Ok(read) => read,
+            Err(e) => return closed(&e),
+        }
+    } else {
+        (RateLimitCategory::classify(&path, &method), req)
+    };
     let RateLimit {
         max_requests: max_req,
         window,
@@ -358,16 +407,7 @@ pub async fn rate_limit_inner(state: Arc<AppState>, req: Request, next: Next) ->
         match check_sliding_window(&state, &category, &bucket, now, window_span, max_req).await {
             Ok(verdict) => verdict,
             Err(e) if category.fail_closed() => {
-                tracing::error!("Rate limiter Redis error on auth tier: {e:?}, failing closed");
-                return (
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    [("Retry-After", window.get().to_string())],
-                    crate::error::ErrorBody::json(
-                        ambre_core::RefusalCode::RateLimiterUnavailable,
-                        "Service temporarily unavailable, please retry",
-                    ),
-                )
-                    .into_response();
+                return closed(&e);
             }
             Err(e) => {
                 tracing::warn!("Rate limiter Redis error: {e:?}, allowing request");
@@ -406,6 +446,24 @@ pub async fn rate_limit_inner(state: Arc<AppState>, req: Request, next: Next) ->
         headers.insert("X-RateLimit-Reset", v);
     }
     response
+}
+
+/// The answer to a sign-in or a renewal the store could not count
+/// (`SRV-013`).
+fn closed(e: &AppError) -> Response {
+    tracing::error!("Rate limiter Redis error on auth tier: {e:?}, failing closed");
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        [(
+            "Retry-After",
+            RateLimitCategory::Auth.limits().window.get().to_string(),
+        )],
+        crate::error::ErrorBody::json(
+            ambre_core::RefusalCode::RateLimiterUnavailable,
+            "Service temporarily unavailable, please retry",
+        ),
+    )
+        .into_response()
 }
 
 /// What the sliding window says of one request.
@@ -868,6 +926,7 @@ mod tests {
         // The auth tier gates brute-force-sensitive endpoints, so a limiter
         // outage there must reject; API/WS stay fail-open (M6).
         assert!(RateLimitCategory::Auth.fail_closed());
+        assert!(RateLimitCategory::Renewal(Id::mint()).fail_closed());
         assert!(!RateLimitCategory::Api.fail_closed());
         assert!(!RateLimitCategory::WebSocket.fail_closed());
     }
@@ -894,7 +953,7 @@ mod tests {
         assert_eq!(
             category.limits(),
             RateLimit {
-                max_requests: Count::<Requests>::new(10),
+                max_requests: Count::<Requests>::new(60),
                 window: TimeSpan::<Sec>::new(60),
             }
         );
@@ -918,10 +977,26 @@ mod tests {
         assert_eq!(
             category.limits(),
             RateLimit {
-                max_requests: Count::<Requests>::new(10),
+                max_requests: Count::<Requests>::new(60),
                 window: TimeSpan::<Sec>::new(60),
             }
         );
+    }
+
+    /// `SRV-507`: a renewal counts by the account of its token, in a window
+    /// apart from the ones of the sign-in and of the API.
+    #[test]
+    fn a_renewal_counts_by_the_account_of_its_token() {
+        let jwt = crate::jwt::JwtKeys::from_seed(&crate::jwt::JwtSeed::from_array([5u8; 32]));
+        let user = Id::<User>::mint();
+        let renewal = RateLimitCategory::Renewal(user);
+        let req = request_from([10, 0, 0, 1], &[]);
+        assert_eq!(
+            bucket_for(&renewal, &jwt, ProxyTrust::Direct, &req),
+            RateBucket::User(user)
+        );
+        assert_eq!(renewal.limits().max_requests, Count::<Requests>::new(10));
+        assert_eq!(renewal.prefix(), "renew");
     }
 
     #[test]

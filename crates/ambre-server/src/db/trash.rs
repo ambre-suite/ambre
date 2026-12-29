@@ -8,7 +8,7 @@
 use super::*;
 use ambre_core::StoredAsI64 as _;
 use ambre_core::flag::Flag as _;
-use ambre_core::{Instant, UnixSec};
+use ambre_core::{Encoded, Instant, SealedName, UnixSec};
 
 /// Whether the document `d` waits in the trash: by its own date, or with the
 /// space of its channel.
@@ -126,11 +126,19 @@ pub async fn trash_reach(pool: &PgPool, document: &Id<Document>) -> Result<Reach
 /// # Errors
 ///
 /// [`AppError::Database`] when the register cannot be written.
-pub async fn trash_document(pool: &PgPool, document: &Id<Document>) -> Result<(), AppError> {
-    sqlx::query("UPDATE documents SET trashed_at = now() WHERE id = $1 AND trashed_at IS NULL")
-        .bind(id_to_uuid(*document))
-        .execute(pool)
-        .await?;
+pub async fn trash_document(
+    pool: &PgPool,
+    document: &Id<Document>,
+    name: Option<&Encoded<SealedName>>,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "UPDATE documents SET trashed_at = now(), name_enc = COALESCE($2, name_enc) \
+         WHERE id = $1 AND trashed_at IS NULL",
+    )
+    .bind(id_to_uuid(*document))
+    .bind(name.map(|name| name.as_bytes()))
+    .execute(pool)
+    .await?;
     Ok(())
 }
 

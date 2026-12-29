@@ -98,6 +98,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-576` | `POST` | Off a Mac, `Ctrl` with Left and Right MUST move the caret by one word. On every keyboard, `Ctrl` with Home and End MUST move it to the start and the end of the document. | this spec section 2; `UI-THREAD-096` | `ambre_prose::ui::input_tests::entries::ctrl_moves_the_caret_by_a_word_and_to_the_ends_of_the_document` | none | verified |
+| `PROSE-UI-771` | `POST` | A key that moves the caret MUST read each letter typed before it, whether or not a layout or a frame holds that letter. | this spec section 2; `PROSE-UI-201` | `ambre_prose::ui::input_tests::entries::a_move_reads_the_letters_typed_just_before_it` -- by letter, by word and by line | none | verified |
 | `PROSE-UI-577` | `POST` | Page Up and Page Down MUST move the caret by one window of lines and keep its column. | this spec section 2 | `ambre_prose::ui::input_tests::entries::page_down_and_page_up_move_the_caret_by_one_canvas` | none | verified |
 | `PROSE-UI-578` | `POST` | An insertion MUST leave the caret after the text inserted, on screen. | this spec section 2 | `ambre_prose::ui::input_tests::entries::a_letter_typed_moves_the_caret_past_it_and_shows_it` | none | verified |
 | `PROSE-UI-167` | `POST` | Selecting the whole document MUST set the anchor at the start of the first block and the moving end at the end of the last. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end`; `ambre_prose::ui::input_tests::entries::the_copy_of_a_selection_answers_its_whole_text` | none | verified |
@@ -119,7 +120,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: `PROSE-UI-010` (`features/ambre-spec-prose-engine.md section 1`) keeps the
   selection out of the document, and the UI thread reaches no network, crypto or persistence path
   (`UI-THREAD-004`).
-* **Verification.** 52 `verified`. The scroll tick is driven by hand in the tests, as the host
+* **Verification.** 53 `verified`. The scroll tick is driven by hand in the tests, as the host
   drives it once a frame. `PROSE-UI-008` is a round trip: the point the layout draws an offset at
   resolves back to that offset, at any zoom and scroll. `PROSE-UI-071` holds by the shape of the
   view: it sets a field and opens nothing, and the shell is the one reader of that field.
