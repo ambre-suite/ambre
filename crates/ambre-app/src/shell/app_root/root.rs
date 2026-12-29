@@ -245,15 +245,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let Some(Place::Document(here)) = place.get_untracked() else {
             return;
         };
-        let name = docs.with_untracked(|docs| {
-            let held = docs.iter().find(|d| d.document_id == here);
-            held.and_then(|d| d.name.as_ref())
-                .map(|name| name.as_str().trim().to_owned())
-                .filter(|name| !name.is_empty())
-                .unwrap_or_else(|| ambre_chrome::commands::tr!("this document").to_owned())
-        });
         share_open.set(ambre_chrome::Openness::Closed);
-        departures.leave_document(here, name, me.get_untracked());
+        docs.with_untracked(|docs| {
+            let held = docs.iter().find(|d| d.document_id == here);
+            let name = held.and_then(|d| d.name.as_ref());
+            departures.leave_document(here, name, me.get_untracked());
+        });
     });
     Effect::new(move |_| {
         if let Some(parting) = murmure_relay.parting.get() {
