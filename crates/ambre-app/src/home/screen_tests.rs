@@ -2211,6 +2211,35 @@ async fn a_query_marks_no_view_of_the_navigation() {
     home.root.remove();
 }
 
+/// `CHROME-742`: a button the home fills with a colour keeps the ink its
+/// class sets on that colour, in both themes.
+#[wasm_bindgen_test]
+async fn a_filled_button_of_the_home_keeps_its_own_ink() {
+    let owner = Owner::new();
+    owner.set();
+    for theme in [ambre_canvas::Theme::Light, ambre_canvas::Theme::Dark] {
+        let phone = Frame::new(390, theme, three()).await;
+        // The button of a confirmation, which shows on a question alone, and
+        // the ink each button must read in.
+        phone
+            .find(".ambre-home")
+            .insert_adjacent_html(
+                "beforeend",
+                "<button class='ambre-btn-danger'>Leave</button>\
+                 <i class='on-accent' style='color: var(--on-accent)'></i>\
+                 <i class='on-error' style='color: var(--bg)'></i>",
+            )
+            .unwrap();
+        for (button, ink) in [
+            (".ambre-home-fab", ".on-accent"),
+            (".ambre-btn-danger", ".on-error"),
+        ] {
+            let want = phone.style(ink, "color");
+            assert_eq!(phone.style(button, "color"), want, "{button} {theme:?}");
+        }
+    }
+}
+
 /// `CHROME-623`, `CHROME-624`: the account button of the home is 30 px tall
 /// and round around its avatar. The More button of a row and the open of a
 /// file read in the muted ink. A creation button sets its words at weight

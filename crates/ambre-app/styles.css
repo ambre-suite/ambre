@@ -8463,6 +8463,11 @@ button.ambre-code-name:focus-visible {
 
 .ambre-home button {
     font: inherit;
+}
+
+/* The ink yields to any class: a filled button keeps the ink of its fill
+   (`CHROME-742`). */
+:where(.ambre-home) button {
     color: inherit;
 }
 
