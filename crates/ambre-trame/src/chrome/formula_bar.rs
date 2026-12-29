@@ -13,16 +13,21 @@ use ambre_core::text_offset::{
 use leptos::html;
 use leptos::prelude::*;
 
-use crate::render::{CommitDirection, FormulaAction};
+use crate::render::{CommitDirection, FormulaAction, LiveEdit};
 
-/// Turn the reference under the caret of `input` to its next anchored form
-/// (`TRAME-UI-256`). `None` when the caret is on none, and nothing changes.
-fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<()> {
+/// The bytes of its text the caret or the selection of `input` holds.
+pub(crate) fn held_bytes(input: &web_sys::HtmlInputElement) -> Option<Span<Byte>> {
     let text = input.value();
     let byte = |unit: u32| char_to_byte(&text, utf16_to_char(&text, Pos::<Utf16>::new(unit)));
     let start = byte(input.selection_start().ok().flatten()?);
     let end = byte(input.selection_end().ok().flatten()?);
-    let (turned, at) = ambre_xlsx::formula::cycle_anchors(&text, Span::new(start, end))?;
+    Some(Span::new(start, end))
+}
+
+/// Turn the reference under the caret of `input` to its next anchored form
+/// (`TRAME-UI-256`). `None` when the caret is on none, and nothing changes.
+fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<()> {
+    let (turned, at) = ambre_xlsx::formula::cycle_anchors(&input.value(), held_bytes(input)?)?;
     let unit = |at: Pos<Byte>| char_to_utf16(&turned, byte_to_char(&turned, at)).get();
     input.set_value(&turned);
     let _ = input.set_selection_range(unit(at.start), unit(at.end));
@@ -43,6 +48,8 @@ pub fn FormulaBar(
     /// The workbook's locale and the reader's half, which the date preview
     /// reads.
     locale: RwSignal<Option<crate::ui::locale::LocaleView>>,
+    /// What the open session of the grid holds.
+    live: RwSignal<LiveEdit>,
 ) -> impl IntoView {
     // A reader reads the formula, and types none (`CHROME-696`).
     let access = ambre_chrome::PageAccess::here();
@@ -79,6 +86,52 @@ pub fn FormulaBar(
             }
         }
     });
+
+    // The colours of the references stand under the text of the field, which
+    // draws its caret and its selection alone (`TRAME-UI-366`). An input
+    // holds one colour, so the layer under it draws the letters.
+    let ink_ref = NodeRef::<html::Div>::new();
+    let ink = move || {
+        (live.get() == LiveEdit::Formula).then(|| {
+            crate::ui::formula_refs::inked(&content.get())
+                .into_iter()
+                .map(|(text, ink)| {
+                    // The policy of the page refuses a `style` attribute, and
+                    // lets a property through.
+                    let colour = ink.map_or("inherit", crate::ui::formula_refs::RefInk::css);
+                    view! { <span style:color=colour>{text}</span> }
+                })
+                .collect_view()
+        })
+    };
+    // A long formula scrolls in the field, and the layer goes with it.
+    let follow = move || {
+        if let (Some(input), Some(layer)) = (input_ref.get_untracked(), ink_ref.get_untracked()) {
+            layer.set_scroll_left(input.scroll_left());
+        }
+    };
+    Effect::new(move |_| {
+        content.track();
+        live.track();
+        follow();
+    });
+    // The press keeps the focus where it is, so the caret stays on its
+    // reference.
+    let on_turn = move |_| {
+        let bar = input_ref.get_untracked().filter(|input| {
+            document()
+                .active_element()
+                .is_some_and(|el| el.is_same_node(Some(input)))
+        });
+        match bar {
+            Some(input) => {
+                if turn_reference(&input).is_some() {
+                    content.set(input.value());
+                }
+            }
+            None => on_action.run(FormulaAction::TurnAnchors),
+        }
+    };
 
     let on_input = move |ev: web_sys::Event| {
         content.set(event_target_value(&ev));
@@ -122,16 +175,40 @@ pub fn FormulaBar(
         // (`TRAME-UI-202`). It is drawn for the eye: a screen reader skips
         // it.
         <span class="formula-fx" aria-hidden="true">"fx"</span>
-        <input
-            type="text"
-            id="ambre-formula-input"
-            class="formula-input"
-            aria-label=ambre_commands::tr!("Content of the cell")
-            node_ref=input_ref
-            readonly=move || access.writing() == ambre_chrome::Writing::ReadOnly
-            on:input=on_input
-            on:keydown=on_keydown
-        />
+        <div
+            class="formula-field"
+            data-live=move || match live.get() {
+                LiveEdit::Closed => None,
+                LiveEdit::Text => Some("text"),
+                LiveEdit::Formula => Some("formula"),
+            }
+        >
+            <div class="formula-ink" aria-hidden="true" node_ref=ink_ref>{ink}</div>
+            <input
+                type="text"
+                id="ambre-formula-input"
+                class="formula-input"
+                aria-label=ambre_commands::tr!("Content of the cell")
+                node_ref=input_ref
+                readonly=move || access.writing() == ambre_chrome::Writing::ReadOnly
+                on:input=on_input
+                on:keydown=on_keydown
+                on:keyup=move |_| follow()
+                on:scroll=move |_| follow()
+            />
+        </div>
         {preview}
+        <Show when=move || live.get() == LiveEdit::Formula>
+            <button
+                type="button"
+                class="formula-anchors"
+                title=ambre_commands::tr!("Turn the anchors (F4)")
+                aria-label=ambre_commands::tr!("Turn the anchors")
+                on:mousedown=move |ev| ev.prevent_default()
+                on:click=on_turn
+            >
+                "$"
+            </button>
+        </Show>
     }
 }

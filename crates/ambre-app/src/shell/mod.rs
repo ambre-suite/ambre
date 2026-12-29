@@ -88,6 +88,10 @@ mod prose_file_drop;
 #[cfg(test)]
 #[path = "prose_find_tests.rs"]
 mod prose_find;
+/// The browser-tier tests of the handle beside a block.
+#[cfg(test)]
+#[path = "prose_handle_tests.rs"]
+mod prose_handle;
 /// The browser-tier tests of the headings list of Prose.
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
@@ -112,6 +116,10 @@ mod prose_off;
 #[cfg(test)]
 #[path = "prose_page_tests.rs"]
 mod prose_page;
+/// The browser-tier tests of the settings of a paragraph.
+#[cfg(test)]
+#[path = "prose_paragraph_tests.rs"]
+mod prose_paragraph;
 /// The browser-tier tests of the Prose page on a phone.
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]

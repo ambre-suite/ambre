@@ -11,7 +11,7 @@
 use ambre_core::id::{Id, Thread};
 use ambre_core::{Authored, Instant, ThreadState};
 
-use crate::message::{CellPos, CellThread, TrameCommand};
+use crate::message::{CellPos, CellThread, ReplyId, TrameCommand};
 
 /// What one control of the comments section asks of the sheet. It carries
 /// the author's text, so it derives no `Debug` a log could print.
@@ -21,6 +21,12 @@ pub enum CommentIntent {
     Add { text: String },
     /// Append `text` to `thread`.
     Reply { thread: Id<Thread>, text: String },
+    /// Write `text` in place of the text of `reply`.
+    Edit {
+        thread: Id<Thread>,
+        reply: ReplyId,
+        text: String,
+    },
     /// Resolve `thread`, or open it again.
     SetState {
         thread: Id<Thread>,
@@ -41,6 +47,16 @@ impl CommentIntent {
             Self::Reply { thread, text } => {
                 filled(text).map(|text| TrameCommand::ReplyComment { thread, text, now })
             }
+            Self::Edit {
+                thread,
+                reply,
+                text,
+            } => filled(text).map(|text| TrameCommand::EditReply {
+                thread,
+                reply,
+                text,
+                now,
+            }),
             Self::SetState { thread, state } => {
                 Some(TrameCommand::SetCommentState { thread, state })
             }

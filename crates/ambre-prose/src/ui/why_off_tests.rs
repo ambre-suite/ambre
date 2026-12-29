@@ -280,4 +280,34 @@ fn a_block_moves_in_the_page_alone() {
         let place = Place { mode, ..page };
         assert_eq!(place.why_off(id), Some(NO_MOVE_SUGGESTED));
     }
+    let first = Place {
+        beyond: (Beyond::Nothing, Beyond::Block),
+        ..page
+    };
+    assert_eq!(first.why_off(c::MOVE_UP), Some(NO_BLOCK_ABOVE));
+    assert_eq!(first.why_off(c::MOVE_DOWN), None);
+    let last = Place {
+        beyond: (Beyond::Block, Beyond::Nothing),
+        ..page
+    };
+    assert_eq!(last.why_off(c::MOVE_DOWN), Some(NO_BLOCK_BELOW));
+}
+
+/// `PROSE-UI-739`: a selected picture and a table of contents take no cross
+/// reference, whatever the mode.
+#[test]
+fn a_reference_asks_for_a_caret_in_the_text() {
+    for block in [Block::Picture, Block::Contents] {
+        for mode in [EditMode::Editing, EditMode::Suggesting] {
+            let place = Place {
+                block,
+                mode,
+                ..Place::default()
+            };
+            assert_eq!(
+                why(place, c::INSERT_REFERENCE),
+                Some("Put the caret in a text first")
+            );
+        }
+    }
 }

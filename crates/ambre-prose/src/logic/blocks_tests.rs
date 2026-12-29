@@ -432,7 +432,8 @@ fn a_heading_of_a_new_document_takes_its_own_space_after() {
     let mut state = ProseState::new().expect("a document is built");
     state.handle_command(ProseCommand::SeedNewDocument);
     let block = state.root_blocks()[0];
-    let after = |state: &ProseState| state.paragraph_style_of(&block).space_after;
+    let id = crate::logic::outcome::tree_id(block);
+    let after = |state: &ProseState| state.space_shown(&id, &state.sheet());
     assert_eq!(after(&state), Some(PrintLength::<Pt>::new(9.0)));
     state.handle_command(ProseCommand::SetHeadingLevel {
         block_id: block,

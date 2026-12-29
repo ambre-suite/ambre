@@ -7,6 +7,7 @@ use crate::render::BODY_SIZE;
 use crate::{CellPos, EditSession, MergeSpan};
 use ambre_canvas::{TextEditor, TextEditorStyle};
 use ambre_core::Rgb;
+use ambre_core::id::{Id, Sheet};
 use ambre_draw::Color;
 
 /// A cached cell ready to render: text plus its pinned formatting runs.
@@ -33,6 +34,7 @@ pub struct CellData {
     pub wrap: ambre_core::Wrapping,
     pub fg: Option<Rgb>,
     pub bg: Option<Rgb>,
+    pub bar: Option<crate::message::CellBar>,
     pub font: Option<ambre_core::FontFamily>,
     pub size: Option<ambre_core::FontSize>,
     pub borders: crate::message::Borders,
@@ -65,6 +67,7 @@ impl Default for CellData {
             wrap: Default::default(),
             fg: Default::default(),
             bg: Default::default(),
+            bar: Default::default(),
             font: Default::default(),
             size: Default::default(),
             borders: Default::default(),
@@ -93,6 +96,7 @@ impl From<crate::DisplayCell> for CellData {
             wrap: cell.wrap,
             fg: cell.fg,
             bg: cell.bg,
+            bar: cell.bar,
             font: cell.font,
             size: cell.size,
             borders: cell.borders,
@@ -120,6 +124,7 @@ impl CellData {
             v_align: self.v_align,
             fg: self.fg,
             bg: self.bg,
+            bar: self.bar,
             font: self.font.as_ref(),
             size: self.size,
             wrap: self.wrap,
@@ -148,13 +153,21 @@ pub struct CellEditor {
     pub session: ambre_bus::Token<EditSession>,
     /// The shared editor core (drawn by `renderer::draw_edit`).
     pub(crate) core: TextEditor,
+    /// The sheet the session opened on. The grid may show another one while a
+    /// formula is open (`TRAME-UI-361`).
+    pub(crate) sheet: Id<Sheet>,
 }
 
 impl CellEditor {
     /// Open an editor on cell `at` seeded with `text`, caret at the end. The
     /// pinned style is a placeholder; `draw_edit` re-pins it from the cell's
     /// formatting each paint before flushing.
-    pub fn new(at: CellPos, session: ambre_bus::Token<EditSession>, text: String) -> Self {
+    pub fn new(
+        at: CellPos,
+        sheet: Id<Sheet>,
+        session: ambre_bus::Token<EditSession>,
+        text: String,
+    ) -> Self {
         let style = TextEditorStyle {
             weight: ambre_core::Bounded::<ambre_core::FontWeight>::REGULAR,
             italic: ambre_core::Slant::Upright,
@@ -169,6 +182,7 @@ impl CellEditor {
             at,
             session,
             core: TextEditor::new(&text, style),
+            sheet,
         }
     }
 

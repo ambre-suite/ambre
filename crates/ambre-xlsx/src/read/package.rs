@@ -83,6 +83,7 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         styles: &styles,
         dates,
         dxfs: &dxfs,
+        palette: &palette,
     };
     let mut sheets = Vec::new();
     let mut cells_read: Count<Cells> = Count::ZERO;

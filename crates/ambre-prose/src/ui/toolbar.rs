@@ -224,7 +224,7 @@ impl ProseUiState {
     }
 
     /// The spot of a caret with no selection.
-    fn caret_spot(&self) -> Option<Spot> {
+    pub(super) fn caret_spot(&self) -> Option<Spot> {
         if self.selection().is_some() {
             return None;
         }
@@ -593,11 +593,16 @@ impl ProseUiState {
                 anchor,
                 focus,
             })),
-            TextValue::ClearSource(property) => {
+            TextValue::TabStop(edit) => Some(ProseCommand::SetTabStop {
+                block_id: focus.0,
+                from: edit.from,
+                to: edit.to,
+            }),
+            TextValue::ClearSource(properties) => {
                 Some(ProseCommand::Style(StyleCommand::ClearSourceProperty {
                     anchor,
                     focus,
-                    property,
+                    properties,
                 }))
             }
             TextValue::CharacterStyle(style) => {

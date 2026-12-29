@@ -19,6 +19,21 @@ pub enum FormulaAction {
     /// keeping the selection and active cell put.
     CommitFill,
     Cancel,
+    /// The `$` button: turn the reference at the caret to its next anchored
+    /// form (`TRAME-UI-364`).
+    TurnAnchors,
     /// Give the focus back to the grid, and leave an open edit as it is.
     Leave,
+}
+
+/// What the edit session of the grid holds, as the chrome shows it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LiveEdit {
+    /// No cell is edited.
+    #[default]
+    Closed,
+    /// A cell is edited, and its text is no formula.
+    Text,
+    /// A formula is edited: its references take their colours.
+    Formula,
 }

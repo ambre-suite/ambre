@@ -53,6 +53,9 @@ mod styles;
 /// The writer of an xlsx package.
 #[cfg(feature = "codec")]
 mod write;
+/// The writer of the conditional formats.
+#[cfg(feature = "codec")]
+mod write_conditional;
 /// The XML reader and writer of the parts.
 #[cfg(feature = "codec")]
 mod xml;

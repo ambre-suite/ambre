@@ -18,7 +18,7 @@ use ambre_docx::model::{
 };
 
 use super::ProseState;
-use crate::logic::tests::{hash_of, png};
+use crate::logic::tests::{hash_of, history_of, png};
 use crate::message::ProseEvent;
 use crate::message::{
     BlockType, ConversionReport, ExportFormat, ImportFormat, MediaRequest, ProseCommand,
@@ -163,7 +163,14 @@ fn an_import_lands_once_every_picture_is_stored() {
     );
     let mut events = Vec::new();
     for upload in rest {
-        events.extend(answer(&mut state, upload).expect("this document's").display);
+        let landed = answer(&mut state, upload).expect("this document's");
+        // A write no command made still offers its undo (`UNDO-006`).
+        assert_eq!(
+            history_of(&landed).len(),
+            usize::from(landed.update.is_some())
+        );
+        assert!(landed.update.is_some());
+        events.extend(landed.display);
     }
     events.extend(drain(&mut state));
     let report = report_of(&events);

@@ -60,6 +60,12 @@ impl ProseUiState {
         }
     }
 
+    /// The object `block` is, if it is one.
+    pub(super) fn object_of(&self, block: BlockId) -> Option<ObjectSelected> {
+        let found = self.shaped.block(self.flow_index(&tree_id(block))?)?;
+        ObjectSelected::of(block, found.block_type)
+    }
+
     /// The object that is selected, and what a screen reader hears of it.
     pub(super) fn object_announcement(&self) -> Option<(BlockId, String)> {
         let object = self.object_selected?;

@@ -2,14 +2,15 @@
 //! drag to the document.
 
 use super::page::el;
-use super::prose_page::Page;
+use super::prose_page::{Page, append};
 use ambre_canvas::{InputEvent, PointerButton};
 use ambre_chrome::commands::ModifierKeys;
 use ambre_core::index::Len;
 use ambre_core::{Point, PrintLength, Pt, Px, View};
-use ambre_prose::message::{BlockType, ProseCommand};
+use ambre_prose::message::{BlockInit, BlockType, ProseCommand};
 use ambre_prose::ui::annotate::PageCursor;
 use leptos::prelude::GetUntracked as _;
+use leptos::wasm_bindgen::JsCast as _;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 const NONE: ambre_core::Flags<ModifierKeys> = ModifierKeys::NONE;
@@ -43,6 +44,34 @@ async fn the_two_fields_set_the_space_of_a_paragraph() {
     page.press_key("z", PRIMARY).await;
     assert_eq!(space(&page).0, points(12.0));
     assert_ne!(space(&page).1, points(30.0));
+}
+
+/// `PROSE-UI-737`: in a new document the field shows the 9 points the style
+/// Body gives, and a step starts from them. The step stays on its paragraph.
+#[wasm_bindgen_test]
+async fn the_space_a_style_gives_shows_in_the_field_and_a_step_starts_from_it() {
+    const AFTER: &str = ".ambre-ctx-panel [aria-label='Space after']";
+    let mut page = Page::of(|state| {
+        let _ = state.handle_command(ProseCommand::SeedNewDocument);
+        for text in ["One", "Two"] {
+            append(state, BlockInit::Paragraph, text);
+        }
+    })
+    .await;
+    page.press_key("Home", PRIMARY).await;
+    page.press_key("ArrowDown", NONE).await;
+    let field = || el(AFTER).unchecked_into::<web_sys::HtmlInputElement>();
+    assert_eq!(field().value(), "9");
+    page.press_control("Space after: more").await;
+    assert_eq!(field().value(), "10");
+    let stored = |page: &Page, at: usize| {
+        let block = page.state.root_blocks()[at];
+        page.state.paragraph_style_of(&block).space_after
+    };
+    let ten = Some(PrintLength::<Pt>::new(10.0));
+    assert_eq!((stored(&page, 1), stored(&page, 2)), (ten, None));
+    page.press_key("ArrowDown", NONE).await;
+    assert_eq!(field().value(), "9");
 }
 
 /// `PROSE-UI-580`, `PROSE-UI-670`, `PROSE-UI-675`: the pointer changes over

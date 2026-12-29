@@ -16,7 +16,7 @@ use super::toolbar::BarPrompt;
 use crate::message::EditMode;
 
 const NO_TEXT: TitleWords = words!("Select some text first");
-const NO_TEXT_ON_A_PICTURE: TitleWords = words!("Put the caret in a text first");
+const NO_CARET_IN_TEXT: TitleWords = words!("Put the caret in a text first");
 const NO_TABLE: TitleWords = words!("Put the caret in a table first");
 const NO_MERGE: TitleWords = words!("Put the caret in a merged cell first");
 const NO_NOTE: TitleWords = words!("Put the caret in a footnote first");
@@ -39,6 +39,10 @@ const NO_PICTURE: TitleWords = words!("Select a picture first");
 const NO_FOOTNOTE_SUGGESTED: TitleWords = words!("Footnote: off while you suggest changes");
 const NO_REFERENCE_SUGGESTED: TitleWords = words!("Cross reference: off while you suggest changes");
 const NO_MOVE_SUGGESTED: TitleWords = words!("Move: off while you suggest changes");
+const NO_BLOCK_ABOVE: TitleWords = words!("Move up: nothing stands above");
+const NO_BLOCK_BELOW: TitleWords = words!("Move down: nothing stands below");
+const NO_BLOCK_DELETION_SUGGESTED: TitleWords =
+    words!("Delete block: off while you suggest changes");
 const NO_DELETION_SUGGESTED: TitleWords = words!("Delete footnote: off while you suggest changes");
 
 ambre_core::define_flag! {
@@ -48,6 +52,16 @@ ambre_core::define_flag! {
         Apart,
         /// One merged cell.
         Whole,
+    }
+}
+
+ambre_core::define_flag! {
+    /// Whether a block stands on one side of the blocks a key moves.
+    pub enum Beyond {
+        /// One does, or the view waits for the layout of a move.
+        Block,
+        /// None does: a move that way changes nothing (`PROSE-UI-717`).
+        Nothing,
     }
 }
 
@@ -99,6 +113,8 @@ pub struct Place {
     pub format: FormatTaken,
     pub suggestion: CaretSuggestion,
     pub mode: EditMode,
+    /// Above, then below, the blocks a key moves.
+    pub beyond: (Beyond, Beyond),
 }
 
 impl Place {
@@ -154,11 +170,19 @@ impl Place {
             c::INSERT_SEPARATOR => in_table.then_some(NO_SEPARATOR_IN_A_CELL),
             c::INSERT_TABLE => in_table.then_some(NO_TABLE_IN_A_CELL),
             c::FOOTNOTE => suggesting.then_some(NO_FOOTNOTE_SUGGESTED),
-            c::MOVE_UP | c::MOVE_DOWN if self.aside != Aside::None => Some(NO_BLOCK_IN_A_BAND),
-            c::MOVE_UP | c::MOVE_DOWN => suggesting.then_some(NO_MOVE_SUGGESTED),
-            c::INSERT_SIGN if on_picture => Some(NO_TEXT_ON_A_PICTURE),
-            c::INSERT_SIGN => (self.block == Block::Contents).then_some(NO_MARK_IN_CONTENTS),
+            c::MOVE_UP | c::MOVE_DOWN | c::DELETE_BLOCK if self.aside != Aside::None => {
+                Some(NO_BLOCK_IN_A_BAND)
+            }
+            c::MOVE_UP | c::MOVE_DOWN if suggesting => Some(NO_MOVE_SUGGESTED),
+            c::MOVE_UP => (self.beyond.0 == Beyond::Nothing).then_some(NO_BLOCK_ABOVE),
+            c::MOVE_DOWN => (self.beyond.1 == Beyond::Nothing).then_some(NO_BLOCK_BELOW),
+            c::DELETE_BLOCK => suggesting.then_some(NO_BLOCK_DELETION_SUGGESTED),
+            // A picture and a table of contents hold no text of their own to
+            // refer from (`PROSE-UI-739`).
+            c::INSERT_REFERENCE if on_picture || in_contents => Some(NO_CARET_IN_TEXT),
             c::INSERT_REFERENCE => suggesting.then_some(NO_REFERENCE_SUGGESTED),
+            c::INSERT_SIGN if on_picture => Some(NO_CARET_IN_TEXT),
+            c::INSERT_SIGN => (self.block == Block::Contents).then_some(NO_MARK_IN_CONTENTS),
             _ if super::table_write::table_command(id).is_some() && !in_table => Some(NO_TABLE),
             c::TABLE_UNMERGE => (self.merged == Merged::Apart).then_some(NO_MERGE),
             c::TABLE_MERGE | c::TABLE_MERGE_ACROSS | c::TABLE_MERGE_DOWN => self.no_merge(id),
@@ -214,6 +238,7 @@ impl ProseUiState {
             format: self.format_taken,
             suggestion: CaretSuggestion::from_bool(self.suggestion_at_caret().is_some()),
             mode: self.edit_mode,
+            beyond: self.beyond_blocks(),
         }
     }
 }

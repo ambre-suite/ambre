@@ -7,10 +7,10 @@
 
 use crate::logic::document::mark::MarkRoot;
 use crate::message::{
-    Align, LineHeight, ParagraphField, SourceLevel, SourceProperty, SourceRow, SourceValue,
-    StyleChoice,
+    Align, KeepTogether, KeepWithNext, LineHeight, LoneLines, ParagraphField, SourceLevel,
+    SourceProperty, SourceRow, SourceValue, StyleChoice,
 };
-use ambre_core::{PanelSections, StaticKey};
+use ambre_core::{Flag as _, PanelSections, StaticKey};
 
 /// The Format source section. It closes the panel of a caret and of a
 /// selection, and starts folded.
@@ -40,9 +40,9 @@ pub fn property_words(property: &SourceProperty) -> &'static str {
             ParagraphField::SpaceBefore => tr!("Space before"),
             ParagraphField::SpaceAfter => tr!("Space after"),
             ParagraphField::LineHeight => tr!("Line spacing"),
-            ParagraphField::KeepTogether => tr!("Keep together"),
-            ParagraphField::KeepWithNext => tr!("Keep with next"),
-            ParagraphField::LoneLines => tr!("Widows and orphans"),
+            ParagraphField::KeepTogether => tr!("Keep the lines together"),
+            ParagraphField::KeepWithNext => tr!("Keep with the next paragraph"),
+            ParagraphField::LoneLines => tr!("Avoid lone lines"),
         },
     }
 }
@@ -75,8 +75,16 @@ pub fn value_words(value: &SourceValue) -> String {
                 LineHeight::Exact(length) => points(length),
                 LineHeight::AtLeast(length) => format!("\u{2265} {}", points(length)),
             });
+            let asked = [
+                style.keep_with_next.map(|v| v == KeepWithNext::WithNext),
+                style.keep_together.map(|v| v == KeepTogether::Together),
+                style.lone_lines.map(|v| v == LoneLines::Guarded),
+            ];
+            let asked = asked.into_iter().flatten().next();
+            let asked = asked.map(|on| if on { tr!("on") } else { tr!("off") }.to_owned());
             align
                 .or(line)
+                .or(asked)
                 .or_else(|| {
                     [
                         style.indent_left,
@@ -134,6 +142,41 @@ pub fn spoken(row: &SourceRow, styles: &[StyleChoice]) -> String {
     )
 }
 
+/// Whether what the panel shows sets one of `properties` itself: the style of
+/// the edit view, or the text and the paragraphs of a selection.
+#[must_use]
+pub fn sets_own(sources: &[SourceRow], properties: &[SourceProperty], shows: Shows) -> ValueOwner {
+    let own = |level: &SourceLevel| match shows {
+        Shows::Selection => *level == SourceLevel::Direct,
+        Shows::Style => matches!(
+            level,
+            SourceLevel::ParagraphStyle { giver: None, .. }
+                | SourceLevel::CharacterStyle { giver: None, .. }
+        ),
+    };
+    let set = |row: &SourceRow| properties.contains(&row.property) && own(&row.level);
+    ValueOwner::from_bool(sources.iter().any(set))
+}
+
+/// What the text and the paragraph groups of the panel show.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shows {
+    /// The text and the paragraphs of a selection.
+    Selection,
+    /// The style of the edit view.
+    Style,
+}
+
+ambre_core::define_flag! {
+    /// What sets the value a field shows.
+    pub enum ValueOwner {
+        /// A style, a parent or the document.
+        Elsewhere,
+        /// What the panel shows sets it, so a cross can clear it.
+        Shown,
+    }
+}
+
 /// The name of what gives a field of the edit view, or `None` when the style
 /// sets one of `properties` itself (`PROSE-STYLE-017`). The field then reads
 /// faint, after that name: the parent, the built-in or the document default.
@@ -147,14 +190,7 @@ pub fn inherited_from(
         .iter()
         .filter_map(|property| sources.iter().find(|row| row.property == *property))
         .collect();
-    let own = rows.iter().any(|row| {
-        matches!(
-            row.level,
-            SourceLevel::ParagraphStyle { giver: None, .. }
-                | SourceLevel::CharacterStyle { giver: None, .. }
-        )
-    });
-    if own {
+    if sets_own(sources, properties, Shows::Style) == ValueOwner::Shown {
         return None;
     }
     Some(match rows.first().map(|row| &row.level) {

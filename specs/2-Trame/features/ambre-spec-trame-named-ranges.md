@@ -195,5 +195,5 @@ listed, and says so.
 
 * **The box does not open a list.** Excel and Google Sheets show the names under an arrow of the box.
   Here the panel lists them, and the box only reads what a user types.
-* **A phone has no name box.** It shows no formula bar (`TRAME-UI-208`), so the panel alone reaches
-  the names there.
+* **A phone shows the name box during an edit alone.** Its bar is hidden otherwise (`TRAME-UI-208`),
+  so the panel is the way to the names there.

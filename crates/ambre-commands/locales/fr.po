@@ -86,9 +86,17 @@ msgstr "Un stockage de données"
 msgid "A4 page"
 msgstr "Page A4"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Add a tab stop"
+msgstr "Ajouter un taquet"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Adds a slide after the current one"
 msgstr "Ajoute une diapositive après celle en cours"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Alignment of the tab stop"
+msgstr "Alignement du taquet"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "An input or an output of a flow chart"
@@ -97,6 +105,19 @@ msgstr "Une entrée ou une sortie d'un organigramme"
 #: crates/ambre-toile/src/chrome/style/slides.rs
 msgid "As the current slide"
 msgstr "Comme la diapositive en cours"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "At least"
+msgstr "Au moins"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Avoid lone lines"
+msgstr "Éviter les lignes isolées"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgctxt "tab stop"
+msgid "Centre"
+msgstr "Centré"
 
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "Condition"
@@ -114,6 +135,14 @@ msgstr "Contenu de la cellule"
 msgid "Copy a format first"
 msgstr "Copiez d'abord une mise en forme"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Dashes"
+msgstr "Tirets"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Decimal"
+msgstr "Décimal"
+
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "does not contain"
 msgstr "ne contient pas"
@@ -126,6 +155,10 @@ msgstr "Dessiner une diapositive de la présentation"
 msgid "equals"
 msgstr "est égal à"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Exactly"
+msgstr "Exactement"
+
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "greater or equal"
 msgstr "est supérieur ou égal à"
@@ -133,6 +166,10 @@ msgstr "est supérieur ou égal à"
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "greater than"
 msgstr "est supérieur à"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Height of a line"
+msgstr "Hauteur d’une ligne"
 
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "is empty"
@@ -142,6 +179,22 @@ msgstr "est vide"
 msgid "is not empty"
 msgstr "n'est pas vide"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Keep the lines together"
+msgstr "Garder les lignes ensemble"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Keep with the next paragraph"
+msgstr "Garder avec le paragraphe suivant"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Kept with next"
+msgstr "Gardé avec le suivant"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Leader of the tab stop"
+msgstr "Points de suite du taquet"
+
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "less or equal"
 msgstr "est inférieur ou égal à"
@@ -150,9 +203,26 @@ msgstr "est inférieur ou égal à"
 msgid "less than"
 msgstr "est inférieur à"
 
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Lines together"
+msgstr "Lignes ensemble"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Lone lines allowed"
+msgstr "Lignes isolées permises"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Makes one note of each line"
 msgstr "Fait une note de chaque ligne"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "Mixed page breaks"
+msgstr "Sauts de page mixtes"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgctxt "panel"
+msgid "More"
+msgstr "Plus"
 
 #: crates/ambre-toile/src/chrome/style/slides.rs
 #: crates/ambre-toile/src/ui/commands.rs
@@ -252,6 +322,18 @@ msgstr "Au milieu"
 msgid "At the end"
 msgstr "À la fin"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "off"
+msgstr "non"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Position of the tab stop"
+msgstr "Position du taquet"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Remove the tab stop"
+msgstr "Retirer le taquet"
+
 #: crates/ambre-trame/src/chrome/icons.rs
 msgid "Select a cell with a number first"
 msgstr "Sélectionnez d'abord une cellule qui contient un nombre"
@@ -320,6 +402,14 @@ msgstr "Sélectionnez d'abord au moins deux formes fermées et non verrouillées
 msgid "Select two objects or more first"
 msgstr "Sélectionnez d'abord au moins deux objets"
 
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgid "Set here"
+msgstr "Défini ici"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgid "Set in this style"
+msgstr "Défini dans ce style"
+
 #: crates/ambre-trame/src/chrome/sort_dialog.rs
 msgid "Sort column"
 msgstr "Colonne de tri"
@@ -335,6 +425,14 @@ msgstr "Répartis"
 #: crates/ambre-trame/src/chrome/popovers/filter.rs
 msgid "starts with"
 msgstr "commence par"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "Tab stop"
+msgstr "Taquet de tabulation"
+
+#: crates/ambre-prose/src/chrome/panel_more.rs
+msgid "Tab stops"
+msgstr "Taquets de tabulation"
 
 #: crates/ambre-trame/src/ui/why_off.rs
 msgid "The cell holds no link"
@@ -1137,10 +1235,6 @@ msgstr "Tous les formats"
 msgid "All sheets"
 msgstr "Toutes les feuilles"
 
-#: crates/ambre-prose/src/ui/panel.rs
-msgid "Allowed"
-msgstr "Permises"
-
 #: crates/ambre-prose/src/ui/signs/maths.rs
 msgctxt "sign"
 msgid "Almost equal to"
@@ -1397,10 +1491,6 @@ msgstr "Gain automatique"
 #: crates/ambre-trame/src/chrome/status.rs
 msgid "Average {}"
 msgstr "Moyenne {}"
-
-#: crates/ambre-prose/src/ui/panel.rs
-msgid "Avoided"
-msgstr "Évitées"
 
 #: crates/ambre-murmure/src/chrome/header.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "Back"
@@ -2953,6 +3043,10 @@ msgstr "Supprimer le message"
 msgid "Delete picture"
 msgstr "Supprimer l'image"
 
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete block"
+msgstr "Supprimer le bloc"
+
 #: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete row"
 msgstr "Supprimer la ligne"
@@ -3312,6 +3406,12 @@ msgstr "Chaque membre du canal est notifié de ce message."
 #: crates/ambre-prose/src/chrome/review.rs
 msgid "Edit"
 msgstr "Modifier"
+
+#: crates/ambre-prose/src/ui/panel_more.rs
+msgid "{count} tab stop"
+msgid_plural "{count} tab stops"
+msgstr[0] "{count} taquet de tabulation"
+msgstr[1] "{count} taquets de tabulation"
 
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "{range} is protected."
@@ -4999,14 +5099,6 @@ msgstr "Justifier"
 #: crates/ambre-murmure/src/chrome/dialogs.rs
 msgid "Keep"
 msgstr "Garder"
-
-#: crates/ambre-prose/src/ui/format_source.rs
-msgid "Keep together"
-msgstr "Lignes solidaires"
-
-#: crates/ambre-prose/src/ui/format_source.rs
-msgid "Keep with next"
-msgstr "Paragraphes solidaires"
 
 #: crates/ambre-app/src/limits.rs
 msgid "Kept until "
@@ -10541,10 +10633,6 @@ msgstr "widget"
 msgid "widgets"
 msgstr "widgets"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs
-msgid "Widows and orphans"
-msgstr "Veuves et orphelines"
-
 #: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Width"
 msgstr "Largeur"
@@ -11509,6 +11597,13 @@ msgstr "Placez d'abord le curseur dans une suggestion"
 msgid "A format is copied from text, not from cells"
 msgstr "Une mise en forme se copie depuis du texte, pas depuis des cellules"
 
+msgid "Delete block: off while you suggest changes"
+msgstr "Supprimer le bloc : indisponible pendant que vous suggérez des modifications"
+
+#: crates/ambre-prose/src/chrome/block_handle.rs
+msgid "Block: drag to move, press for the menu"
+msgstr "Bloc : glisser pour déplacer, appuyer pour le menu"
+
 msgid "Delete footnote: off while you suggest changes"
 msgstr "Supprimer la note : désactivé pendant que vous suggérez des modifications"
 
@@ -11730,7 +11825,7 @@ msgstr "Aucun nombre dans ces cellules pour l’instant"
 msgid "A newer version of Ambre draws this object"
 msgstr "Une version plus récente d’Ambre dessine cet objet"
 
-#: crates/ambre-trame/src/ui/floating/spoken.rs
+#: crates/ambre-trame/src/ui/data_tools.rs crates/ambre-trame/src/ui/floating/spoken.rs
 msgid "Bars"
 msgstr "Barres"
 
@@ -12163,10 +12258,84 @@ msgstr "Trois parties au plus : au-dessus de zéro, sous zéro, zéro."
 msgid "No digit in the pattern. Write 0 or # where the number goes."
 msgstr "Aucun chiffre dans le modèle. Écrivez 0 ou # à la place du nombre."
 
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Scale of two colours"
+msgstr "Dégradé de deux couleurs"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Scale of three colours"
+msgstr "Dégradé de trois couleurs"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest values"
+msgstr "Valeurs les plus hautes"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest values"
+msgstr "Valeurs les plus basses"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest values, in percent"
+msgstr "Valeurs les plus hautes, en pourcentage"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest values, in percent"
+msgstr "Valeurs les plus basses, en pourcentage"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Lowest"
+msgstr "La plus basse"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Middle"
+msgstr "Au milieu"
+
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Highest"
+msgstr "La plus haute"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "The usual colour"
+msgstr "La couleur habituelle"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Write a whole number above 0."
+msgstr "Écrivez un nombre entier au-dessus de 0."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Write a percentage above 0, and 100 at most."
+msgstr "Écrivez un pourcentage au-dessus de 0, et de 100 au plus."
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Move down: nothing stands below"
+msgstr "Descendre : rien ne se trouve en dessous"
+
+#: crates/ambre-prose/src/ui/why_off.rs
+msgid "Move up: nothing stands above"
+msgstr "Monter : rien ne se trouve au-dessus"
+
 #: crates/ambre-prose/src/ui/why_off.rs
 msgid "Move: off while you suggest changes"
 msgstr "Déplacer : indisponible pendant que vous suggérez des modifications"
 
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Long date"
+msgstr "Date longue"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Short date"
+msgstr "Date courte"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "YYYY-MM-DD"
+msgstr "AAAA-MM-JJ"
+
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "these rows or columns hold no two cells in use: nothing was merged"
 msgstr "ces lignes ou ces colonnes n’ont pas deux cellules utilisées : rien n’a été fusionné"
+
+msgid "Turn the anchors"
+msgstr "Changer les $ de la référence"
+
+msgid "Turn the anchors (F4)"
+msgstr "Changer les $ de la référence (F4)"

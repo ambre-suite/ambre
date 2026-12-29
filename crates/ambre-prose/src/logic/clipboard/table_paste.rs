@@ -304,6 +304,7 @@ impl ProseState {
             };
             if index > 0 {
                 self.write_init(&id, &init).map_err(Self::err_write)?;
+                self.tighten_in_cell(&id).map_err(Self::err_write)?;
             }
             let text = document::get_block_text(&self.doc, &id);
             write_runs(&text, Pos::<DocChar>::ZERO, &marked(block)).map_err(Self::err_write)?;

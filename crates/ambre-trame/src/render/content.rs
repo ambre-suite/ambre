@@ -37,6 +37,8 @@ pub struct CellContent<'a> {
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = the palette `content_bg`).
     pub bg: Option<Rgb>,
+    /// The bar of a conditional format, behind the text (`TRAME-432`).
+    pub bar: Option<crate::message::CellBar>,
     /// Font family (`None` = the grid default).
     pub font: Option<&'a ambre_core::FontFamily>,
     /// Font size (`None` = the grid default [`BODY_FONT`](super::BODY_FONT)).
@@ -80,6 +82,7 @@ impl<'a> CellContent<'a> {
             v_align: crate::message::CellVAlign::Bottom,
             fg: None,
             bg: None,
+            bar: None,
             font: None,
             size: None,
             wrap: Wrapping::Overflow,
@@ -126,6 +129,87 @@ impl Decoration {
 pub(super) fn rgb(packed: Rgb) -> Color {
     let [r, g, b] = packed.channels();
     Color::from_rgb8(r, g, b)
+}
+
+/// The packed form of an opaque [`Color`].
+fn packed(color: Color) -> Rgb {
+    let c = color.to_rgba8();
+    Rgb::from_channels(c.r, c.g, c.b)
+}
+
+/// The contrast WCAG 2 asks of a text.
+const READS: f64 = 4.5;
+
+/// The fill of a cell and the colour of its text. The cells and the merged
+/// blocks both ask here, so a text reads the same in either.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Under {
+    pub(super) fill: Color,
+    pub(super) ink: Color,
+}
+
+impl Under {
+    /// The two colours `content` draws with. A text that names no colour takes
+    /// the one of the theme. It takes black or white where that one does not
+    /// read over a fill the cell names (`TRAME-UI-348`).
+    pub(super) fn of(content: &CellContent<'_>, palette: &Palette) -> Self {
+        let themed = palette.cell_text;
+        let ink = match (content.fg, content.bg) {
+            (Some(named), _) => rgb(named),
+            (None, Some(fill)) if fill.contrast(packed(themed)) < READS => rgb(fill.initials_ink()),
+            (None, _) => themed,
+        };
+        Self {
+            fill: content.bg.map_or(palette.content_bg, rgb),
+            ink,
+        }
+    }
+}
+
+/// `over` mixed into `ground`, at `share` percent.
+fn mixed(over: Rgb, ground: Rgb, share: u16) -> Rgb {
+    let ([r, g, b], [gr, gg, gb]) = (over.channels(), ground.channels());
+    let mix = |a: u8, b: u8| {
+        let sum = u16::from(a) * share + u16::from(b) * (100 - share);
+        u8::try_from(sum / 100).unwrap_or(u8::MAX)
+    };
+    Rgb::from_channels(mix(r, gr), mix(g, gg), mix(b, gb))
+}
+
+/// The colour a bar is drawn in: its own, mixed into the fill of the cell. The
+/// share falls until the text reads over it (`TRAME-UI-350`).
+///
+/// A fill the text barely reads on has no room for a bar near the colour of
+/// the text. The bar then goes the other way, to white or to black.
+pub(super) fn bar_ground(bar: Rgb, under: Under) -> Color {
+    /// The shares of the bar, in percent. The first is the one of the mockup.
+    const SHARES: [u16; 4] = [55, 45, 35, 25];
+    let (fill, ink) = (packed(under.fill), packed(under.ink));
+    rgb(SHARES
+        .into_iter()
+        .map(|share| mixed(bar, fill, share))
+        .find(|ground| ground.contrast(ink) >= READS)
+        .unwrap_or_else(|| mixed(ink.initials_ink(), fill, 25)))
+}
+
+/// Draw the bar of a cell over its fill, inset so two rows of bars stay apart
+/// (`TRAME-UI-347`).
+pub(super) fn draw_bar<S: DrawSurface>(
+    surface: &mut S,
+    layout: &super::GridLayout<'_>,
+    cell: Rect,
+    bar: &crate::message::CellBar,
+    under: Under,
+) {
+    let inset = super::BAR_INSET.zoomed_on_surface(layout.zoom).get();
+    let room = cell.inset(-inset);
+    let along = |t: ambre_core::Bounded<ambre_core::UnitFraction>| {
+        room.x0 + room.width() * f64::from(t.get())
+    };
+    let bounds = Rect::new(along(bar.from), room.y0, along(bar.to), room.y1);
+    if bounds.width() > 0.0 && room.height() > 0.0 {
+        surface.fill_rect(bounds, bar_ground(bar.color, under));
+    }
 }
 
 /// Resolve a cell's parley alignment from its [`CellHAlign`], deferring `Auto` to

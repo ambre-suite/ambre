@@ -364,9 +364,9 @@ without a blur, and it is lighter than the scrim of a dialog.
   it gets the focus trap and misses the pause of `CHROME-011`. It is harmless where it sits, because
   the loop is already paused behind the launcher. It is the counter-example that shows nothing
   enforces the rule.
-* **Two applications give no reason in the palette.** Trame and Toile name no command that is off,
-  so their palette still offers what cannot run. Each gives its reasons after its walk
-  (`CHROME-723`, `CHROME-724`).
+* **An answer that lands behind the open palette shows at its next opening.** The palette is a
+  modal, so it holds the view (`CHROME-011`), and the reasons of the view stay as they were. An undo
+  sent just before the palette opens is the one case seen.
 * **Nothing rules on what the palette does beyond the label.** The palette matches a substring of
   the label, in declaration order. It searches neither a command's category nor its identity, and it
   keeps no list of recent commands. No rule asks for any of the three.

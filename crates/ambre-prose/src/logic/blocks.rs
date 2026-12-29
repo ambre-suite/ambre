@@ -138,6 +138,11 @@ impl ProseState {
         {
             return Self::err_write(e);
         }
+        if style_id.is_none()
+            && let Err(e) = self.tighten_in_cell(&id)
+        {
+            return Self::err_write(e);
+        }
         self.commit_with(Vec::new())
     }
 
@@ -221,7 +226,9 @@ impl ProseState {
                 ))?;
                 Self::write_list_style(&map, *style)
             }
-            BlockInit::SectionBreak => document::section::open_section(&self.doc, &node),
+            BlockInit::SectionBreak => {
+                document::section::open_section(&self.doc, &node, self.tight_space())
+            }
             // The three remaining types carry no attribute, so they carry no
             // attribute map either (`PROSE-096`).
             BlockInit::Paragraph | BlockInit::HRule | BlockInit::PageBreak => Ok(()),
@@ -347,6 +354,8 @@ impl ProseState {
         let Some(level) = level else {
             return self.unmake_heading(id);
         };
+        let sheet = self.sheet();
+        let space = self.space_before_change(id, &sheet);
         if was == Some(BlockType::Paragraph) {
             let parent = match tree.parent(*id) {
                 Some(TreeParentId::Node(parent)) => Some(parent),
@@ -364,39 +373,16 @@ impl ProseState {
             {
                 return Self::err_write(e);
             }
-            // A body paragraph that keeps the space of a new document takes
-            // the space of a heading. A space the user set stays
-            // (`PROSE-UI-394`).
-            if let Err(e) = self.swap_space_after(
-                id,
-                super::selection::NEW_SPACE_AFTER,
-                super::selection::NEW_HEADING_SPACE_AFTER,
-            ) {
-                return Self::err_write(e);
-            }
         }
-        self.write_attr(id, document::AttrKey::Level, i64::from(level.get()).into())
-    }
-
-    /// Write `to` as the space after the block `id` when the block holds
-    /// `from` exactly. Any other space, or none, stays as it is.
-    fn swap_space_after(
-        &self,
-        id: &TreeID,
-        from: ambre_core::PrintLength<ambre_core::Pt>,
-        to: ambre_core::PrintLength<ambre_core::Pt>,
-    ) -> Result<(), document::WriteError> {
-        let tree = document::blocks(&self.doc);
-        if document::read_paragraph_style(&tree, id).space_after != Some(from) {
-            return Ok(());
+        // The level decides the style of a heading, so it lands first.
+        let level = i64::from(level.get()).into();
+        if let Err(e) = self
+            .write_attr_only(id, document::AttrKey::Level, level)
+            .and_then(|()| self.settle_space(id, &sheet, space))
+        {
+            return Self::err_write(e);
         }
-        match document::node_of(&tree, id) {
-            Some(node) => {
-                node.insert(document::NodeKey::SpaceAfter, f64::from(to.get()))?;
-                Ok(())
-            }
-            None => Ok(()),
-        }
+        self.commit_with(Vec::new())
     }
 
     /// Turn a heading back into a paragraph, keeping its text and its place.
@@ -412,22 +398,20 @@ impl ProseState {
         if document::block_type_of(&tree, id) == Some(BlockType::Paragraph) {
             return self.commit_with(Vec::new());
         }
+        let sheet = self.sheet();
+        let space = self.space_before_change(id, &sheet);
         if let Err(e) = node.insert(
             document::NodeKey::Type,
             i64::from(BlockType::Paragraph.code()),
         ) {
             return Self::err_write(e);
         }
-        // The space of a heading goes back to the space of a body paragraph
-        // (`PROSE-UI-394`).
-        if let Err(e) = self.swap_space_after(
-            id,
-            super::selection::NEW_HEADING_SPACE_AFTER,
-            super::selection::NEW_SPACE_AFTER,
-        ) {
+        if let Err(e) = node.delete(document::NodeKey::Attrs) {
             return Self::err_write(e);
         }
-        if let Err(e) = node.delete(document::NodeKey::Attrs) {
+        // The space of a heading goes back to the space of a body paragraph
+        // (`PROSE-UI-394`).
+        if let Err(e) = self.settle_space(id, &sheet, space) {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
@@ -453,19 +437,29 @@ impl ProseState {
         key: document::AttrKey,
         value: loro::LoroValue,
     ) -> ProseOutcome {
-        let tree = document::blocks(&self.doc);
-        let Some(node) = document::node_of(&tree, id) else {
+        if document::node_of(&document::blocks(&self.doc), id).is_none() {
             return Self::err_no_block(id);
-        };
-        let Some(attrs) = document::attrs_at(&node) else {
-            return Self::err_write(document::WriteError::Refused(
-                document::RefusalCause::AttrMapRefused,
-            ));
-        };
-        if let Err(e) = attrs.insert(key, value) {
-            return Self::err_write(e);
         }
-        self.commit_with(Vec::new())
+        match self.write_attr_only(id, key, value) {
+            Ok(()) => self.commit_with(Vec::new()),
+            Err(e) => Self::err_write(e),
+        }
+    }
+
+    /// The write of [`Self::write_attr`], for a caller that writes more in
+    /// the same commit.
+    fn write_attr_only(
+        &self,
+        id: &TreeID,
+        key: document::AttrKey,
+        value: loro::LoroValue,
+    ) -> Result<(), document::WriteError> {
+        let attrs = document::node_of(&document::blocks(&self.doc), id)
+            .and_then(|node| document::attrs_at(&node))
+            .ok_or(document::WriteError::Refused(
+                document::RefusalCause::AttrMapRefused,
+            ))?;
+        attrs.insert(key, value).map_err(document::WriteError::from)
     }
 
     /// Write the paragraph properties the command named, and no other key.

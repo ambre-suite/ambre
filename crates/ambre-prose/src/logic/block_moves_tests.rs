@@ -223,3 +223,49 @@ fn two_people_move_and_write_in_one_block() {
     assert_eq!(held.iter().filter(|text| *text == "xthree").count(), 1);
     assert_eq!(held.len(), 4);
 }
+
+/// Delete the blocks from one place to another.
+fn delete(state: &mut ProseState, from: Spot, to: Spot) -> ProseOutcome {
+    state.handle_command(ProseCommand::DeleteBlocks {
+        anchor: from,
+        focus: to,
+    })
+}
+
+/// `PROSE-198`: the blocks of a selection leave in one undo step, and a
+/// document left empty takes an empty paragraph.
+#[test]
+fn the_blocks_of_a_selection_are_deleted_as_one() {
+    let (mut state, blocks) = page(&["one", "two", "three", "four"]);
+    let inside = Pos::<DocChar>::new(1);
+    delete(&mut state, (blocks[2], inside), (blocks[1], START));
+    assert_eq!(texts(&state), ["one", "four"]);
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(texts(&state), ["one", "two", "three", "four"]);
+    let roots = state.root_blocks();
+    let ends = (roots[0], *roots.last().expect("a block"));
+    delete(&mut state, (ends.0, START), (ends.1, inside));
+    assert_eq!(texts(&state), [""]);
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(texts(&state), ["one", "two", "three", "four"]);
+}
+
+/// `PROSE-199`: a deletion in a header, or while the user suggests changes,
+/// writes nothing.
+#[test]
+fn a_header_and_a_suggestion_delete_nothing() {
+    let (mut state, blocks) = page(&["one", "two"]);
+    state.handle_command(ProseCommand::SetHeaderEnabled {
+        shown: crate::message::BandState::On,
+    });
+    let band = (state.bands().header.expect("a header"), START);
+    delete(&mut state, band, band);
+    assert_eq!(state.bands().header, Some(band.0));
+    state.set_user_id(ambre_core::id::Id::mint());
+    state.handle_command(ProseCommand::EnableTrackChanges {
+        mode: crate::message::EditMode::Suggesting,
+    });
+    let out = delete(&mut state, (blocks[0], START), (blocks[0], START));
+    assert_eq!(refusal(&out), Some(ProseRefusal::NotWhileSuggesting));
+    assert_eq!(texts(&state), ["one", "two"]);
+}

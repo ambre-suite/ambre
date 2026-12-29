@@ -149,6 +149,7 @@ impl TrameState {
         );
         self.note_index_read(&index);
         self.index = index;
+        self.engine.moved();
     }
 
     /// The walk over every formula of every sheet, for an engine that cannot

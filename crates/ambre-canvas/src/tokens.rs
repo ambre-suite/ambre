@@ -261,6 +261,14 @@ struct ChromeColors {
     mark_green: OpaqueColour,
     mark_ochre: OpaqueColour,
     mark_slate: OpaqueColour,
+    /// The references of a typed formula and the cells they read.
+    /// Each one reads as text on the cells.
+    ref_1: OpaqueColour,
+    ref_2: OpaqueColour,
+    ref_3: OpaqueColour,
+    ref_4: OpaqueColour,
+    ref_5: OpaqueColour,
+    ref_6: OpaqueColour,
     /// The tag of each home region in the command palette (`CHROME-282`).
     home_status_bar: OpaqueColour,
     home_creation_bar: OpaqueColour,
@@ -271,7 +279,7 @@ struct ChromeColors {
 
 impl ChromeColors {
     /// The CSS variable name of each colour, in declaration order.
-    fn vars(&self) -> [(&'static str, OpaqueColour); 35] {
+    fn vars(&self) -> [(&'static str, OpaqueColour); 41] {
         [
             ("bg", self.bg),
             ("surface", self.surface),
@@ -303,6 +311,12 @@ impl ChromeColors {
             ("mark-green", self.mark_green),
             ("mark-ochre", self.mark_ochre),
             ("mark-slate", self.mark_slate),
+            ("ref-1", self.ref_1),
+            ("ref-2", self.ref_2),
+            ("ref-3", self.ref_3),
+            ("ref-4", self.ref_4),
+            ("ref-5", self.ref_5),
+            ("ref-6", self.ref_6),
             ("home-status-bar", self.home_status_bar),
             ("home-creation-bar", self.home_creation_bar),
             ("home-context-menu", self.home_context_menu),

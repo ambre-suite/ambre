@@ -164,10 +164,17 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         data,
         on_data,
     } = signals;
+    // The cells the selection holds. A line that changes its size changes the
+    // selection the panel reads, and moves none of its cells.
+    let cells = Memo::new(move |_| {
+        let sheet = active_sheet.get();
+        selection.with(|s| (sheet, s.reference.clone(), s.active))
+    });
     // A new selection asks for its rules and closes the sections opened
     // empty; a new sheet asks for its views (`TRAME-UI-233`).
     Effect::new(move |_| {
-        selection.track();
+        // A memo that nobody reads never runs, and tracks nothing.
+        cells.with(|_| ());
         data.opened.set(Vec::new());
         let scope = data.rules.with_untracked(|r| r.scope);
         on_data.run(crate::message::TrameCommand::RequestDataRules { scope });

@@ -745,6 +745,14 @@ fn image_import_defers_until_media_uploads() {
     assert_eq!(st.media_count(), Count::<MediaEntries>::new(1));
     assert!(st.media_meta(&hx("realhash")).is_some());
     assert_eq!(st.pending_import_count(), Count::<PendingImports>::ZERO);
+    // No command made this write, and it still offers its undo (`UNDO-006`).
+    assert!(matches!(
+        done.display.last(),
+        Some(ToileEvent::UndoState {
+            undo: ambre_core::Availability::Enabled,
+            ..
+        })
+    ));
     // One Undo removes the whole (now-resolved) import.
     st.handle_command(ToileCommand::Undo);
     assert_eq!(st.element_count(), Count::<Elements>::ZERO);
