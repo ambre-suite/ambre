@@ -291,6 +291,7 @@ pub fn kind_name(kind: ElementKind) -> &'static str {
         ElementKind::Group => tr!("Group"),
         ElementKind::Drawing => tr!("Drawing"),
         ElementKind::Embed => tr!("Web page"),
+        ElementKind::Chart => tr!("Chart"),
         ElementKind::DocEmbed => tr!("Document"),
     }
 }

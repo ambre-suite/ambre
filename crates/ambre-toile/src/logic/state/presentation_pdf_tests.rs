@@ -209,6 +209,7 @@ fn a_page_carries_no_grid() {
             viewport: &pages[0].viewport,
             palette: ambre_canvas::Theme::Light.palette(),
             images: &ambre_core::hash::HashMap::default(),
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &ambre_core::hash::HashMap::default(),
         },
         crate::ui::walk::BoardWalk {

@@ -158,6 +158,7 @@ impl ToileState {
             ToileCommand::EditNotes { frame, base, delta } => {
                 self.edit_notes(&frame, &base, &delta)
             }
+            ToileCommand::EditChart { id, write } => self.edit_chart(&id, write),
             ToileCommand::EditLayout { frame, edit } => self.edit_layout(&frame, edit),
             ToileCommand::StepInLayout { id, step } => self.step_in_layout(&id, step),
             ToileCommand::ToggleReaction { targets, kind } => self.toggle_reaction(&targets, kind),

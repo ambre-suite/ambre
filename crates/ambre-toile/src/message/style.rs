@@ -310,6 +310,12 @@ impl ElementStyle {
                     ..Self::default()
                 }
             }
+            ElementKind::Chart => Self {
+                fill: None,
+                stroke: None,
+                stroke_w: Px::<StoredBoard>::ZERO,
+                ..Self::default()
+            },
             _ => Self::default(),
         }
     }

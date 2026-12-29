@@ -2,8 +2,8 @@
 
 use crate::look::{ChartText, ShownSeries};
 use ambre_core::index::Pos;
-use ambre_core::{Px, Size, Surface, Validated};
-use ambre_draw::{BezPath, DrawSurface, Line, Point, Rect};
+use ambre_core::{Flags, Px, Size, Surface, Validated};
+use ambre_draw::{BezPath, DrawSurface, LazyScripts, Line, Point, Rect};
 
 use super::inks::{ChartInks, Ink};
 use super::shapes::Shaped;
@@ -113,8 +113,8 @@ impl Laid {
     }
 
     /// Draw the chart with its top left corner at the origin of `surface`.
-    pub fn paint<S: DrawSurface>(&self, inks: &ChartInks, surface: &mut S) {
-        surface.fill_rect(self.bounds(), inks.surface);
+    pub fn paint<S: DrawSurface + ?Sized>(&self, inks: &ChartInks, surface: &mut S) {
+        surface.fill_rect(self.bounds(), inks.fade(inks.surface));
         for (line, ink) in &self.grid {
             surface.stroke_line(*line, ink.color(inks), Px::new(1.0));
         }
@@ -124,12 +124,20 @@ impl Laid {
             surface.pop_clip();
         }
         if let Some(base) = self.base {
-            surface.stroke_line(base, inks.base, Px::new(1.0));
+            surface.stroke_line(base, inks.fade(inks.base), Px::new(1.0));
         }
         self.above.iter().for_each(|mark| mark.paint(inks, surface));
         for text in &self.texts {
             text.paint(text.ink.color(inks), surface);
         }
+    }
+
+    /// The scripts of its texts that no base face draws (`CHART-061`).
+    #[must_use]
+    pub fn scripts(&self) -> Flags<LazyScripts> {
+        self.texts.iter().fold(Flags::EMPTY, |set, text| {
+            set.with(LazyScripts::of_text(text.text.as_str()))
+        })
     }
 
     /// The mark under `point`, the nearest one among the dots.

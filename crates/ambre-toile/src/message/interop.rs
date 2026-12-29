@@ -96,6 +96,7 @@ pub enum ToileConstruct {
     Group,
     Frame,
     Embed,
+    Chart,
     EmbeddedDocument,
     FreehandStroke,
     Connector,
@@ -152,6 +153,7 @@ impl ambre_commands::interop::ConstructWords for ToileConstruct {
             Self::Group => ambre_commands::words!("group"),
             Self::Frame => ambre_commands::words!("frame"),
             Self::Embed => ambre_commands::words!("embed"),
+            Self::Chart => ambre_commands::words!("chart"),
             Self::EmbeddedDocument => {
                 ambre_commands::words!("embedded document")
             }

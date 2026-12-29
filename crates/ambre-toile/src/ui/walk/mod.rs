@@ -22,6 +22,8 @@ pub(crate) use paths::{drawn_path, ellipse_path, polyline_path, rect_path, round
 mod board;
 /// A body with the looks of its runs, its paragraphs and its markers.
 mod body;
+/// The charts, laid out once and painted in the inks of their ground.
+mod chart;
 /// The ink of a line that carries no colour, on the ground it lies on.
 mod ground;
 /// The ink of a body on its card, and the contrast that picks it.
@@ -43,6 +45,7 @@ pub(crate) use board::{
 pub(crate) use body::{
     MarkerPen, PlacedMarker, body_alignment, body_drop, body_spans, paint_markers, placed_markers,
 };
+pub use chart::ChartLayouts;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) use ink::STICKY_INK_ON_DARK;
 #[cfg(test)]

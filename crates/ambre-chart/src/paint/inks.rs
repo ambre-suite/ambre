@@ -1,7 +1,7 @@
 //! The colours of a chart, read at the paint.
 
-use ambre_core::Rgb;
 use ambre_core::index::Pos;
+use ambre_core::{Bounded, Opacity, Rgb};
 use ambre_draw::Color;
 
 use crate::look::{SeriesLook, SeriesSlot};
@@ -18,6 +18,8 @@ pub struct ChartInks {
     /// The colours of the series, in the order a chart takes them
     /// (`CHART-021`).
     pub series: [Color; 6],
+    /// How much of every colour stands, as an element of a board fades.
+    pub opacity: Bounded<Opacity>,
 }
 
 impl ChartInks {
@@ -37,6 +39,7 @@ impl ChartInks {
             Color::from_rgb8(0xee, 0x7f, 0xac),
             Color::from_rgb8(0x00, 0x8a, 0x17),
         ],
+        opacity: Bounded::<Opacity>::OPAQUE,
     };
 
     /// The colours on a dark background.
@@ -54,7 +57,13 @@ impl ChartInks {
             Color::from_rgb8(0xe2, 0x4d, 0x8b),
             Color::from_rgb8(0x0a, 0xac, 0x23),
         ],
+        opacity: Bounded::<Opacity>::OPAQUE,
     };
+
+    /// `color` at the opacity of the chart.
+    pub(super) fn fade(&self, color: Color) -> Color {
+        color.multiply_alpha(self.opacity.get())
+    }
 
     /// The colour the theme gives the series of `slot`, the first ones again
     /// past the last.
@@ -113,7 +122,7 @@ impl Tint {
 
 impl Ink {
     pub(super) fn color(self, inks: &ChartInks) -> Color {
-        match self {
+        inks.fade(match self {
             Self::Text => inks.text,
             Self::Muted => inks.muted,
             Self::Grid => inks.grid,
@@ -128,6 +137,6 @@ impl Ink {
                     Color::BLACK
                 }
             }
-        }
+        })
     }
 }

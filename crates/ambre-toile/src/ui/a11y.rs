@@ -84,6 +84,7 @@ fn kind_name(element: &DisplayElement) -> &'static str {
         ElementKind::Group => ambre_commands::tr!("Group"),
         ElementKind::Drawing => ambre_commands::tr!("Drawing"),
         ElementKind::Embed => ambre_commands::tr!("Web page"),
+        ElementKind::Chart => ambre_commands::tr!("Chart"),
         ElementKind::DocEmbed => match element.geom {
             DisplayGeom::DocEmbed {
                 doc_type: DocType::Trame,

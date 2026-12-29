@@ -710,6 +710,7 @@ version = "0.1.0"
 dependencies = [
  "ambre-bus",
  "ambre-canvas",
+ "ambre-chart",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",

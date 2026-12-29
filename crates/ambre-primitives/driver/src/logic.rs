@@ -71,6 +71,11 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "crates/ambre-toile/src/logic/interop/pdf_export.rs",
+        "ambre_toile::ui::walk::chart",
+        "the layouts of the charts a page holds, made by the painter of the screen (CHART-025)",
+    ),
+    (
+        "crates/ambre-toile/src/logic/interop/pdf_export.rs",
         "ambre_toile::ui::walk::board",
         "the one board walk the screen and the export share (CANVAS-074)",
     ),

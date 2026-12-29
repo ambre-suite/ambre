@@ -459,6 +459,8 @@ pub struct ToileView {
     /// for the answer to a select-all (`TOILE-UI-541`). The board takes it in
     /// order once the drain of the frame ends.
     pub(super) replay: std::collections::VecDeque<super::landing::Held>,
+    /// The charts of the last frame, laid out.
+    pub(super) charts: crate::ui::walk::ChartLayouts,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so
     /// `Image` elements paint real pixels (`toile-media`). Each holds the

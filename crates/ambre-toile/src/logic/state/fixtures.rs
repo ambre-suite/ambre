@@ -19,9 +19,10 @@
     reason = "a fixture generator aborts on a corpus it cannot build"
 )]
 
+use ambre_chart::{ChartKind, FileCell, SeriesLook};
 use ambre_core::hash::HashMap;
 use ambre_core::index::{Axis, Len, Pos, Span};
-use ambre_core::{Px, TextAlign, Version, Weight};
+use ambre_core::{Bounded, Px, Rgb, TextAlign, Validated, Version, Weight};
 use std::collections::BTreeMap;
 
 use ambre_core::id::{Connector, Element, Id};
@@ -37,7 +38,7 @@ use crate::logic::command::{ClipboardPayload, InitContent, ToileCommand, ToileEv
 use crate::logic::document::values::{
     Anchor, ElementKind, EndCaps, FlowShape, NodeId, PathType, ShapeKind,
 };
-use crate::message::{Body, ListKind, TextEdit};
+use crate::message::{Body, ChartContent, ListKind, SeriesContent, TextEdit};
 
 use super::ToileState;
 use super::codec::value_has_type;
@@ -300,7 +301,9 @@ impl FixtureGen for ToileFixture {
         //
         // 7: the board holds one of each closed shape (`TOILE-309`). An
         // artifact frozen before holds six shapes of three kinds.
-        Version::<Generator>::new(7)
+        //
+        // 8: the board holds a chart with values of its own (`CHART-003`).
+        Version::<Generator>::new(8)
     }
 
     fn build(&self) -> ambre_core::Payload<ambre_core::PlaintextContainer> {
@@ -316,8 +319,8 @@ impl FixtureGen for ToileFixture {
     }
 }
 
-/// A frame, each closed shape, two stickies and a text node, then one restack and one
-/// lock.
+/// A frame, each closed shape, two stickies, a text node and a chart, then one
+/// restack and one lock.
 ///
 /// The restack is the point. It separates the paint order from the creation
 /// order. A canonical dump that walked the `elements` map instead of the
@@ -367,6 +370,13 @@ fn build_shapes_and_frame(state: &mut ToileState) {
         InitContent::Text("quarterly plan\nship it".into()),
     );
     dress(state, &caption);
+    create(
+        state,
+        ElementKind::Chart,
+        Point::new(320.0, 200.0),
+        Size::new(240.0, 160.0),
+        InitContent::Chart(Box::new(quarters())),
+    );
     state.handle_command(ToileCommand::ReorderAll {
         nodes: vec![NodeId::Element(caption)],
         to: ZTarget::Back,
@@ -375,6 +385,32 @@ fn build_shapes_and_frame(state: &mut ToileState) {
         ids: vec![ids[0].clone()],
         lock: crate::message::LockState::Locked,
     });
+}
+
+/// A chart with one setting of its own, one of a series, and an empty cell.
+fn quarters() -> ChartContent {
+    let word = |word: &str| FileCell::Text(Validated::new(word.to_owned()));
+    let number = |value| FileCell::Number(Bounded::new(value).expect("a finite number"));
+    let mut chart = ChartContent {
+        cells: vec![
+            vec![FileCell::Empty, word("Paper"), word("Ink")],
+            vec![word("Q1"), number(4.5), number(2.0)],
+            vec![word("Q2"), number(6.0), FileCell::Empty],
+        ],
+        series: vec![
+            SeriesContent::default(),
+            SeriesContent {
+                look: SeriesLook {
+                    colour: Some(Rgb::from_bits(0x0011_9988)),
+                    ..SeriesLook::default()
+                },
+                slot: None,
+            },
+        ],
+        ..ChartContent::default()
+    };
+    chart.choices.look.kind = ChartKind::Lines;
+    chart
 }
 
 /// Give the text of `id` one look of a run, one of each family of paragraph

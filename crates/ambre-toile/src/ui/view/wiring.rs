@@ -275,6 +275,7 @@ impl ToileView {
             landing: None,
             replay: std::collections::VecDeque::new(),
             images: HashMap::default(),
+            charts: Default::default(),
             media_requested: HashSet::default(),
             media_retry: false,
             sharp: crate::ui::sharp::SharpPictures::default(),

@@ -327,11 +327,14 @@ impl ToileView {
         } else {
             &self.gesture_overrides
         };
+        self.charts
+            .refresh(&self.display, anim, font_cx, text_cache);
         let scene = Scene {
             grid: self.grid,
             viewport: &self.display,
             palette: self.theme.palette(),
             images: &self.images,
+            charts: &self.charts,
             anim,
         };
         let walk = BoardWalk {
@@ -358,6 +361,7 @@ impl ToileView {
                         viewport: &self.display,
                         palette: self.theme.palette(),
                         images: &self.images,
+                        charts: &self.charts,
                         anim: &self.anim_overrides,
                     };
                     let walk = BoardWalk {
@@ -504,6 +508,8 @@ impl ToileView {
             f64::from(size.height.get()),
         ));
         self.needs_full = true;
+        // The host also calls here once a face arrives (`CHART-061`).
+        self.charts.clear();
         self.queue_viewport();
     }
 

@@ -31,7 +31,9 @@ use crate::logic::state::ToileState;
 use crate::message::{DisplayElement, DisplayGeom, DisplayNode};
 use crate::ui::grid;
 use crate::ui::viewport::ViewportTransform;
-use crate::ui::walk::{BoardView, BoardWalk, DecodedImage, StoredPicture, StoredPictures};
+use crate::ui::walk::{
+    BoardView, BoardWalk, ChartLayouts, DecodedImage, StoredPicture, StoredPictures,
+};
 use ambre_bus::Request;
 use ambre_core::{ContentHash, MediaBytes, Octets, Payload, Seq, Validated};
 
@@ -640,11 +642,14 @@ pub(crate) fn paint_page<S: DrawSurface>(
     // Nothing is under inline edit off-screen, and no Smart Animate
     // transition runs on export.
     let anim = HashMap::default();
+    let mut charts = ChartLayouts::default();
+    charts.refresh(&pdf_page.viewport, &anim, font_cx, text_cache);
     let view = BoardView {
         viewport: &pdf_page.viewport,
         palette,
         images,
         files,
+        charts: &charts,
         anim: &anim,
         muted_body: None,
         muted_caption: None,

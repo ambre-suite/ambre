@@ -49,6 +49,7 @@ fn drawn(body: Body, style: ElementStyle) -> Vec<DrawOp> {
         palette: &ambre_canvas::theme::LIGHT,
         images: &HashMap::default(),
         files: &StoredPictures::default(),
+        charts: &crate::ui::walk::ChartLayouts::default(),
         anim: &HashMap::default(),
         muted_body: None,
         muted_caption: None,

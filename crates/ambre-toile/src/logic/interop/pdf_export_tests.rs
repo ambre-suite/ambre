@@ -379,6 +379,7 @@ fn the_page_and_the_screen_share_one_walk() {
             viewport: &page.viewport,
             palette,
             images: &images,
+            charts: &crate::ui::walk::ChartLayouts::default(),
             anim: &HashMap::default(),
         },
         BoardWalk {
@@ -450,7 +451,7 @@ proptest::proptest! {
         };
 
         let mut screen = RecordingSurface::new();
-        crate::ui::render::paint_content(&mut screen, &camera, crate::ui::render::Scene { grid: crate::ui::grid::GridShown::Shown, viewport: &page.viewport, palette, images: &images, anim: &anim }, BoardWalk { font_cx: &mut font_cx, text_cache: &mut tc }, None, if present {
+        crate::ui::render::paint_content(&mut screen, &camera, crate::ui::render::Scene { grid: crate::ui::grid::GridShown::Shown, viewport: &page.viewport, palette, images: &images, charts: &crate::ui::walk::ChartLayouts::default(), anim: &anim }, BoardWalk { font_cx: &mut font_cx, text_cache: &mut tc }, None, if present {
                 crate::message::PresentMode::Presenting
             } else {
                 crate::message::PresentMode::Editing
@@ -460,7 +461,7 @@ proptest::proptest! {
             palette,
             images: &images,
             files: &StoredPictures::default(),
-            anim: &anim,
+            charts: &crate::ui::walk::ChartLayouts::default(), anim: &anim,
             muted_body: None,
             muted_caption: None,
         };

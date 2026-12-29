@@ -969,6 +969,7 @@ fn copied_note() -> crate::message::ClipElement {
             crate::message::ClipValue::Bool(false),
         )],
         notes: None,
+        chart: None,
     }
 }
 

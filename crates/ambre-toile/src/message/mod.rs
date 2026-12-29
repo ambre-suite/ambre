@@ -13,6 +13,8 @@
 
 /// The values a command carries.
 mod args;
+/// A chart on the board, its values and its changes.
+mod chart;
 /// The clipboard payload, portable across boards.
 mod clipboard;
 /// The command to the engine, `ToileCommand`.
@@ -74,6 +76,10 @@ pub use ambre_core::{
 pub use ambre_core::{Elements, FontFamily, IdCounter, UnitFraction};
 pub use args::{
     End, FindOptions, FindResults, ImportSlot, InitContent, MediaRef, TextDelta, ZTarget,
+};
+pub use chart::{
+    BoardChart, ChartContent, ChartWrite, NEW_CHART, SeriesContent, SharedChart, TableCell,
+    TableSide, chart_cell_text, chart_figure, chart_sheet, lines_beside,
 };
 pub use clipboard::{
     ClipBytes, ClipConnector, ClipElement, ClipFile, ClipMembership, ClipPicture, ClipSlot,

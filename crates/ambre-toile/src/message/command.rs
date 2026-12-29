@@ -396,6 +396,13 @@ pub enum ToileCommand {
         theme: super::PageTheme,
     },
 
+    // -- Charts (`ambre-spec-charts.md`) --
+    /// Change a chart: one gesture, and one undo item.
+    EditChart {
+        id: Id<Element>,
+        write: super::ChartWrite,
+    },
+
     // -- Vector boolean ops (`toile-vector-paths`) --
     /// Combine the selected shape / path elements with a boolean rule
     /// (`toile-vector-paths`), producing one new `shape:path` element whose
@@ -627,6 +634,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::FollowPresenter(..)
             | Self::EditNotes { .. }
             | Self::EditLayout { .. }
+            | Self::EditChart { .. }
             | Self::StepInLayout { .. }
             | Self::ToggleReaction { .. }
             | Self::CreateComment { .. }

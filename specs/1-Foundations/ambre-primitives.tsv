@@ -7742,3 +7742,12 @@ ambre-prose | src/logic/lists.rs | crate::logic::lists | names_picked_style() | 
 ambre-prose | src/logic/lists.rs | crate::logic::lists | plain_paragraph() | ret | bool	generic	predicate
 ambre-client-core | src/number_pattern/render.rs | crate::number_pattern::render | ShownAs::of_pattern(pattern) | param | &str	free-text	a number pattern, as the document stores it
 ambre-client-core | src/number_pattern/render.rs | crate::number_pattern::render | Token::Literal.0 | field | Redacted<String>	free-text	the text a pattern prints as it stands, redacted in a log
+ambre-toile | src/logic/document/chart.rs | crate::logic::document::chart | PART | const | char	generic	what parts the two halves of a key the untyped CRDT map holds
+ambre-toile | src/logic/document/chart.rs | crate::logic::document::chart | ROWS | const | &str	generic	the stored word of a chart whose rows are its series, written into an untyped CRDT value
+ambre-toile | src/logic/document/chart.rs | crate::logic::document::chart | SLOT | const | &str	generic	the half of a key that names the colour slot of a series, written into an untyped CRDT map
+ambre-toile | src/logic/document/chart.rs | crate::logic::document::chart | ChartRecord::lines_at() | ret | (usize,usize)	local	the ranks of a row and of a column, read straight into two slices
+ambre-toile | src/logic/document/chart.rs | crate::logic::document::chart | cell_key() | ret | String	generic	the composite key of a cell, written into an untyped CRDT map
+ambre-toile | src/logic/document/chart.rs | crate::logic::document::chart | put(key) | param | &str	generic	a key of an untyped CRDT map, of one of three key families
+ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | charts_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/message/chart.rs | crate::message::chart | CELLS_MAX | const | usize	local	the most cells a table reads, compared with the length of two slices
+ambre-toile | src/message/chart.rs | crate::message::chart | LINES_MAX | const | usize	local	the most lines a table reads, compared with the length of a slice

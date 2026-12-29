@@ -195,6 +195,7 @@ pub(super) fn content_matches(kind: ElementKind, content: &InitContent) -> bool 
                 | (ElementKind::Image, InitContent::Image(MediaRef::Stored(_)))
                 | (ElementKind::Embed, InitContent::Embed(_))
                 | (ElementKind::DocEmbed, InitContent::DocEmbed { .. })
+                | (ElementKind::Chart, InitContent::Chart(_))
                 | (
                     ElementKind::Sticky | ElementKind::Text,
                     InitContent::None | InitContent::Text(_)
@@ -216,6 +217,7 @@ pub(super) fn kind_of(em: &Fields<ElementKey>) -> ElementKind {
         Some("drawing") => ElementKind::Drawing,
         Some("embed") => ElementKind::Embed,
         Some("doc_embed") => ElementKind::DocEmbed,
+        Some("chart") => ElementKind::Chart,
         _ => ElementKind::Shape(ShapeKind::Rect),
     }
 }

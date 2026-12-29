@@ -80,6 +80,7 @@ impl fmt::Debug for ToileCommand {
                 .field("base", &ambre_core::RedactedChars::of(base))
                 .field("delta", delta)
                 .finish(),
+            Self::EditChart { id, write } => fields!("EditChart", id, write),
             Self::EditLayout { frame, edit } => fields!("EditLayout", frame, edit),
             Self::StepInLayout { id, step } => fields!("StepInLayout", id, step),
             Self::ToggleReaction { targets, kind } => fields!("ToggleReaction", targets, kind),

@@ -186,6 +186,11 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "ambre-toile",
+        "crate::ui::walk::chart",
+        "the layouts of the charts of the view, handed over ready, and their inks",
+    ),
+    (
+        "ambre-toile",
         "crate::ui::walk::ground",
         "the ink of the ground a board lies on, read from the palette and the ground alone",
     ),
