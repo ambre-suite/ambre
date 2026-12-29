@@ -1,5 +1,6 @@
 //! The rows of the message list and the list that folds them.
 
+use super::RefusedCopy;
 use super::row::Header;
 use super::row::{Row, RowKey};
 use crate::message::{LogicCommand, UiEvent};
@@ -72,6 +73,9 @@ pub struct MessageList {
     /// Every segment of the channel, oldest first, as `meta` lists them
     /// (`MURMURE-958`). Empty for a thread, and for a channel with only one.
     order: Vec<Id<id::Segment>>,
+    /// The saved copies thrown away since the page loaded, each with the
+    /// message it follows (`MURMURE-239`). One per segment, the latest.
+    refused: Vec<(RefusedCopy, Option<Id<Message>>)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -190,6 +194,33 @@ impl MessageList {
         }
     }
 
+    /// Show that `copy` was thrown away, under the newest message the list
+    /// holds now (`MURMURE-239`). A later copy of the segment takes the place
+    /// of the line before it, so a segment never fills the list.
+    pub fn refuse(&mut self, copy: RefusedCopy) {
+        let after = self.latest().map(|m| m.id);
+        self.refused.retain(|(c, _)| c.segment != copy.segment);
+        self.refused.push((copy, after));
+    }
+
+    /// The copies thrown away that follow `message`.
+    fn refused_after(&self, message: Id<Message>) -> impl Iterator<Item = &RefusedCopy> {
+        self.refused
+            .iter()
+            .filter(move |(_, after)| *after == Some(message))
+            .map(|(copy, _)| copy)
+    }
+
+    /// The copies thrown away that follow no message the list holds. They
+    /// close the list, and an empty list shows none.
+    fn refused_last(&self) -> impl Iterator<Item = &RefusedCopy> {
+        self.refused
+            .iter()
+            .filter(|_| !self.segments.is_empty())
+            .filter(|(_, after)| after.is_none_or(|m| self.message(m).is_none()))
+            .map(|(copy, _)| copy)
+    }
+
     /// Take the order of the segments of the channel, oldest first
     /// (`MURMURE-958`). Answers whether a segment the list holds moved.
     pub fn arrange(&mut self, order: Vec<Id<id::Segment>>) -> bool {
@@ -230,14 +261,16 @@ impl MessageList {
         Count::<Messages>::of(self.segments.iter().map(|s| s.messages.len()).sum())
     }
 
-    /// The rows the list draws: a row per message and per band. A capacity,
+    /// The rows the list draws: a row per message, per band and per copy
+    /// thrown away. A capacity,
     /// so a paint allocates once.
     fn row_capacity(&self) -> Len<ListRow> {
         Len::<ListRow>::of(
             self.segments
                 .iter()
                 .map(|s| s.messages.len() + usize::from(s.band.is_some()))
-                .sum(),
+                .sum::<usize>()
+                + self.refused.len(),
         )
     }
 
@@ -283,14 +316,19 @@ impl MessageList {
             if segment.band.is_some() {
                 keys.push(RowKey::Band(segment.id));
             }
-            keys.extend(segment.messages.iter().map(|m| RowKey::Message(m.id)));
+            for message in &segment.messages {
+                keys.push(RowKey::Message(message.id));
+                let refused = self.refused_after(message.id);
+                keys.extend(refused.map(|copy| RowKey::Refused(copy.segment)));
+            }
         }
+        keys.extend(self.refused_last().map(|c| RowKey::Refused(c.segment)));
         IdxVec::<ListRow, _>::from(keys)
     }
 
     /// The rows, oldest first, each message marked with whether it opens a
-    /// group under a header of its own (`MURMURE-183`). A band is one row,
-    /// and the message after it opens a group.
+    /// group under a header of its own (`MURMURE-183`). A band is one row, and
+    /// so is a copy thrown away. The message after either opens a group.
     pub fn rows(&self) -> IdxVec<ListRow, Row<'_>> {
         let mut rows = Vec::with_capacity(self.row_capacity().to_usize());
         let mut previous: Option<&MessageView> = None;
@@ -305,8 +343,13 @@ impl MessageList {
                 let header = if opens { Header::Opens } else { Header::Joined };
                 rows.push(Row::Message { message, header });
                 previous = Some(message);
+                for copy in self.refused_after(message.id) {
+                    rows.push(Row::Refused(copy));
+                    previous = None;
+                }
             }
         }
+        rows.extend(self.refused_last().map(Row::Refused));
         IdxVec::<ListRow, _>::from(rows)
     }
 }
@@ -432,6 +475,21 @@ impl Conversations {
                     .entry(channel_id)
                     .or_default()
                     .unreadable(segment, Band { cause, from, to });
+                true
+            }
+            MurmureEvent::SnapshotDropped {
+                segment,
+                author,
+                reporter,
+            } => {
+                self.channels
+                    .entry(channel_id)
+                    .or_default()
+                    .refuse(RefusedCopy {
+                        segment,
+                        author,
+                        reporter,
+                    });
                 true
             }
             MurmureEvent::CallMembers { call, members } => {

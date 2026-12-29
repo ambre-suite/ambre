@@ -172,6 +172,7 @@ pub(crate) fn MurmureShell(
             open=Callback::new(|address: ambre_core::LinkUrl| crate::host::open_address(&address))
         />
         <LinkTarget relay=relay />
+        <RefusedCopyDialog relay=relay />
         // The view stamps a reaction, as it stamps a deletion.
         <EmojiPicker
             relay=relay

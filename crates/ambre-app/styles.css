@@ -3094,6 +3094,28 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-body);
 }
 
+/* The details of a saved copy thrown away (`MURMURE-1003`). */
+.ambre-dialog.murmure-refused-copy {
+    width: min(92vw, 440px);
+}
+
+.murmure-refused-copy ul {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0 0 var(--space-8);
+    padding: 0;
+    list-style: none;
+}
+
+.murmure-refused-copy li {
+    gap: var(--space-4);
+    padding: 0;
+}
+
+.murmure-refused-copy strong {
+    color: var(--text);
+}
+
 /* A list in a form reads as the fields around it. */
 .murmure-field .ambre-select-trigger {
     justify-content: space-between;

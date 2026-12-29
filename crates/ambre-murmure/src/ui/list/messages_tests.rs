@@ -938,3 +938,58 @@ fn the_unread_line_of_a_thread_holds_while_the_thread_stays_on_screen() {
         "a channel left forgets its threads"
     );
 }
+
+/// `MURMURE-239`: the line of a copy thrown away follows the newest message at
+/// that time, and stays there. It names who made the copy when it can, and a
+/// later copy of the segment takes its place.
+#[test]
+fn a_refused_copy_shows_once_under_the_newest_message() {
+    let ada = Id::<User>::mint();
+    let channel = Id::<Channel>::mint();
+    let segment = Id::<id::Segment>::mint();
+    let mut talks = Conversations::default();
+    let mut tell = |event| {
+        let told = UiEvent::Channel {
+            channel_id: channel,
+            event,
+        };
+        assert!(talks.absorb(told));
+    };
+    let first = message(ada, Instant::<Authored>::new(0), "a");
+    let second = message(ada, Instant::<Authored>::new(1), "b");
+    let dropped = |author| MurmureEvent::SnapshotDropped {
+        segment,
+        author,
+        reporter: None,
+    };
+    tell(MurmureEvent::Messages {
+        segment,
+        messages: vec![first.clone()],
+    });
+    tell(dropped(None));
+    tell(dropped(Some(ada)));
+    tell(MurmureEvent::Messages {
+        segment,
+        messages: vec![first.clone(), second.clone()],
+    });
+    let list = talks.channel(channel).expect("a list");
+    assert_eq!(texts(list), ["a", "#", "b"]);
+    assert_eq!(headers(list), [true, false, true], "a new group after it");
+    let keys = list.keys();
+    assert_eq!(
+        keys.get(Pos::from_usize(1)),
+        Some(&RowKey::Refused(segment))
+    );
+
+    let name = |_| ambre_core::Validated::<ambre_core::DisplayName>::parse("Karim").ok();
+    let rows = list.rows();
+    let row = rows.get(Pos::from_usize(1)).expect("the line");
+    let time = |_: Instant<Authored>| String::new();
+    let named = row.words(name, time);
+    assert!(named.body.starts_with("Karim's copy"), "{}", named.body);
+    let details = named.action.expect("details").to_usize_range();
+    assert_eq!(&named.body[details], "Details");
+    let nobody = row.words(|_| None, time);
+    assert!(nobody.body.starts_with("A copy of older"));
+    assert_eq!(nobody.action, None);
+}

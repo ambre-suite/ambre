@@ -19,7 +19,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-062` | `INV` | A message sent live, and younger than the grace period, MUST NOT be in a final segment. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_murmure::logic::finalizing_tests::a_closing_segment_asks_for_its_lease_as_the_relay_says` -- the client asks no earlier than the relay's deferral, which holds the grace period (`SRV-199`); `ambre_logic::channels::tests::a_closing_segment_finalizes_once_its_horizon_is_in` -- the ticks within the deferral ask nothing | none | verified |
 | `MURMURE-063` | `INV` | A final snapshot MUST be shallow: it MUST hold no text deleted before the finalization. | this spec section 3 | `ambre_murmure::logic::finalizing_tests::the_lease_holder_seals_a_shallow_snapshot_at_the_horizon` -- a body deleted before the seal is in the full export, never in the snapshot | none | verified |
 | `MURMURE-222` | `INV` | An active segment MUST NOT hold more deltas past its latest snapshot than the budget register allows. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-038` | `ambre_server::compaction::tests::a_segment_is_asked_before_its_250th_delta` -- a segment past its snapshot is asked for a compaction before its 250th delta | none | verified |
-| `MURMURE-239` | `OBS` | A dropped snapshot MUST be shown to the members of the channel, with its author and its reporter. | this spec section 3; `AUTHOR-023` | `ambre_logic::channels::tests::a_dropped_final_snapshot_is_shown_and_sealed_again` -- the view is told the segment, the author and the reporter; `ambre_sync::updates::tests::a_dropped_snapshot_names_its_author_and_reporter` -- both keys of the relay's push resolve to users | none | verified |
+| `MURMURE-239` | `OBS` | A dropped snapshot MUST be shown to the members of the channel, with its author and its reporter. | this spec section 3; `AUTHOR-023` | `ambre_logic::channels::tests::a_dropped_final_snapshot_is_shown_and_sealed_again` -- the view is told the segment, the author and the reporter; `ambre_sync::updates::tests::a_dropped_snapshot_names_its_author_and_reporter` -- both keys of the relay's push resolve to users; `ambre_murmure::ui::list::messages::tests::a_refused_copy_shows_once_under_the_newest_message` -- the line of the list names the author | none | verified |
+| `MURMURE-1003` | `OBS` | The line of a dropped snapshot MUST open details that name its author and its reporter. | this spec section 3; `MURMURE-239` | `ambre_murmure::ui::view::state::tests::a_click_a_tap_or_enter_on_a_refused_copy_opens_its_details` -- a line that names nobody opens nothing; `ambre_app::shell::murmure_regions::the_details_of_a_refused_copy_name_both_members` -- wasm tier: a direct message speaks of no owner | none | verified |
 | `MURMURE-435` | `INV` | Every Murmure document MUST take the delta order and the quarantine of the document plane. | this spec section 3; `ambre-spec-delta-order.md` | `ambre_sync::updates::tests::a_murmure_document_takes_the_quarantine_and_the_delta_order` -- the deltas of a Murmure document wait for their parent snapshot, then leave in clock order | none | verified |
 
 ### 1.2 Close the active segment
@@ -96,7 +97,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   and the row beside it bounds the deltas a cold open replays.
 * **Boundary.** a final snapshot is sealed like any snapshot (`ZK-001`). The relay learns the state
   of each segment and its finalization time (`ZK-015`).
-* **Verification.** 39 `verified`. The engine tests hold the close on one peer and on two, the byte
+* **Verification.** 40 `verified`. The engine tests hold the close on one peer and on two, the byte
   bound, and the fetch again of a successor. They hold the lease, the shallow snapshot, the final
   mark, the lock, its replays, the check, the seal again and the fold. The Logic tests hold the
   close, each successor, the tick, the verdict, the replay and the fold. The Sync tests hold the
@@ -179,6 +180,10 @@ until another member confirms it, as any snapshot does (`SRV-126`, `AUTHOR-016`)
 finalization with it, and the segment stays locked at its horizon (`SRV-200`). Another member
 finalizes again (`MURMURE-238`). Every member sees who sealed the snapshot and who refused it
 (`MURMURE-239`). A member who refuses honest snapshots is named just as plainly.
+
+The channel shows one muted line, under the newest message at that time. A later drop of the segment
+takes its place, and a reload clears it. With no author to name, it offers no details
+(`MURMURE-1003`).
 
 **A finalization again.** Every member holding the segment as a final one asks for its lease. The
 author of the dropped snapshot does not: it would seal the same state. The relay grants one lease

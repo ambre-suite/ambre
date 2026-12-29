@@ -87,6 +87,7 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         linked: Rc::new(move |region| relay.linked_row(region)),
         leave_link: Rc::new(move || relay.leave_link()),
         check_link: Rc::new(move |check| relay.checking_link.set(Some(check))),
+        show_refused: Rc::new(move |copy| relay.refused_copy.set(Some(copy))),
         show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
             relay.link_target.set(target.cloned())
         }),

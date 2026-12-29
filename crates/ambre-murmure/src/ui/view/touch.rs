@@ -101,7 +101,7 @@ impl MurmureView {
                 }
                 None
             }
-            Some(at) if self.retry_at(at.y) => None,
+            Some(at) if self.press_row(at.y) => None,
             Some(at) => {
                 self.selecting.click = Some(at);
                 self.dirty = Repaint::Due;

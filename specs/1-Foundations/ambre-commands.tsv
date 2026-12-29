@@ -76,6 +76,5 @@ trame CondFormatKind::TopN	story	Data tools, second pass
 trame CondFormatKind::TopNPercent	story	Data tools, second pass
 trame FontFamily::Other	story	A user adds a font to a document
 MurmureEvent::Interop	story	Chat import
-MurmureEvent::SnapshotDropped	story	Every choice of a command has a control
 TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list
 UiEvent::Activity	story	Every choice of a command has a control

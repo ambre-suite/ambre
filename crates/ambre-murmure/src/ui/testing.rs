@@ -70,6 +70,7 @@ pub fn channel_of(
         linked: Rc::new(|_| None),
         leave_link: Rc::new(|| {}),
         check_link: Rc::new(|_| {}),
+        show_refused: Rc::new(|_| {}),
         show_target: Rc::new(|_| {}),
         show_row_bar: Rc::new(|_, _| {}),
         pointing: Rc::new(|_| crate::ui::view::Pointing::Over),

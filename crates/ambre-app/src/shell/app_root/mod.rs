@@ -17,8 +17,8 @@ use ambre_murmure::chrome::{
     ChannelHeader, ChannelList, ChannelMentionConfirm, ChannelMenu, ChannelQuiet, ChannelReady,
     DeleteConfirm, DirectAlone, DirectNameDialog, EmojiPicker, GonePage, InviteControl, KeyList,
     LinkConfirm, LinkPage, LinkTarget, MarkBarPanel, MemberList, MentionPanel, MessageBar,
-    MessageSearch, MurmureRelay, NewChannelDialog, PhoneTabs, PinList, PlacingDialog, SpaceList,
-    SpaceReady, SpaceScreen, ThreadHeader, UnprovenThreadsConfirm,
+    MessageSearch, MurmureRelay, NewChannelDialog, PhoneTabs, PinList, PlacingDialog,
+    RefusedCopyDialog, SpaceList, SpaceReady, SpaceScreen, ThreadHeader, UnprovenThreadsConfirm,
 };
 pub(crate) use shell_header::{AccountMenu, AccountWiring};
 use shell_reach::{sign_out, toggle_theme};
