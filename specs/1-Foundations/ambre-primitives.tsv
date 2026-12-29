@@ -1512,6 +1512,9 @@ ambre-murmure | src/logic/runtime/channels/opening.rs | crate::logic::runtime::c
 ambre-murmure | src/logic/runtime/channels/closing.rs | crate::logic::runtime::channels::closing | Runtime<D>::reads_channel_copy() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels/opening.rs | crate::logic::runtime::channels::opening | Runtime<D>::channel_reread() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels/opening.rs | crate::logic::runtime::channels::opening | Runtime<D>::no_space_left() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-logic | src/app.rs | crate::app | AppCommand::places_edits() | ret | bool	generic	predicate
+ambre-logic | src/held_edits.rs | crate::held_edits | LogicState::stands_on() | ret | bool	generic	predicate
+ambre-logic | src/held_edits.rs | crate::held_edits | answers_alone() | ret | bool	generic	predicate
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_remote() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_replay() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_signed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -5972,6 +5975,7 @@ ambre-toile | src/ui/view/editor.rs | crate::ui::view::editor | ToileView::edit_
 ambre-toile | src/ui/panel.rs | crate::ui::panel | kind_name() | ret | &'static str	free-text	the name of a kind a person reads in the header
 ambre-toile | src/ui/panel.rs | crate::ui::panel | elements() | ret | String	free-text	the count of a selection a person reads in the header
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::bar_style() | ret | usize	generic	the count of style entries of a constant bar list, before its separator
+ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::edits_text() | ret | bool	generic	predicate: whether the selection offers to open its text
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::opens() | ret | bool	generic	predicate: whether the selection opens its text and its link
 ambre-toile | src/ui/panel.rs | crate::ui::panel | shown_on_its_own() | ret | bool	generic	a predicate: whether the panel shows the command in a row of its own
 ambre-toile | src/ui/sharp.rs | crate::ui::sharp | DENSITY_ALLOWANCE | const | f64	math	a ratio: the physical pixels a logical pixel may fill on a dense screen
@@ -6644,6 +6648,14 @@ ambre-chart | src/paint/axes.rs | crate::paint::axes | meets() | ret | bool	gene
 ambre-chart | src/paint/axes.rs | crate::paint::axes | push_apart(gap) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
 ambre-chart | src/paint/disc.rs | crate::paint::disc | HOLE | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
 ambre-chart | src/paint/disc.rs | crate::paint::disc | RIM | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | HOLE_GIVES | const | f64	math	a share of the radius, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | NO_SHARE | const | f64	math	the rounding of a sum of shares, in the f64 it is summed with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | Ring.inner | field | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | Ring.outer | field | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | beside(radius) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | holds() | ret | bool	local	a test of two shapes, read once by its caller
+ambre-chart | src/paint/disc.rs | crate::paint::disc | inside() | ret | bool	local	a test of two boxes, read once by its caller
+ambre-chart | src/paint/disc.rs | crate::paint::disc | lay_slice((start,sweep)) | param | (f64,f64)	math	two angles in radians, in the f64 kurbo computes with
 ambre-chart | src/paint/inks.rs | crate::paint::inks | Tint::is_repeated() | ret | bool	generic	predicate result
 ambre-chart | src/paint/laid.rs | crate::paint::laid | DOT_REACH | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
 ambre-chart | src/paint/plot.rs | crate::paint::plot | BAR | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
@@ -7402,6 +7414,7 @@ ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state
 ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State.step | field | String	free-text	a number as the user types it, before it reads as one
 ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State::put(text) | param | String	free-text	a number as the user types it, before it reads as one
 ambre-trame | src/ui/chart_axis_form_state.rs | crate::ui::chart_axis_form_state | State::text() | ret | &str	free-text	a number as the user types it, before it reads as one
+ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | ChartPanel::notes() | ret | Vec<String>	free-text	sentences of the interface, translated
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisFormat as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <AxisSide as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user
 ambre-trame | src/ui/chart_panel.rs | crate::ui::chart_panel | <EmptyCells as Named>::name() | ret | &'static str	free-text	the name of a choice in the locale of the user

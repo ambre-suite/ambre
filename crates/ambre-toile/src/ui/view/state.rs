@@ -60,6 +60,8 @@ pub struct ToileView {
     /// What the user put on every selected element, from the same reply
     /// (`TOILE-UI-563`).
     pub(super) selection_own: crate::message::OwnReactions,
+    /// The texts the selected groups hold (`TOILE-UI-589`).
+    pub(super) selection_texts: Vec<DisplayElement>,
     /// A select-all waits for Logic's answer to `RequestBoardIds`, which names
     /// every element on the board, off-screen included (`TOILE-UI-033`). The
     /// list is asked for at each select-all: one read at the open would miss

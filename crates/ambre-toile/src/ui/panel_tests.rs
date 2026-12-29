@@ -165,6 +165,16 @@ fn a_locked_element_offers_neither_its_text_nor_its_link() {
         let locked = locks == LockMix::Locked;
         assert_eq!(offers(&model, Reach::Command(menu::UNLOCK)), locked);
         assert_eq!(offers(&model, Reach::Command(menu::LOCK)), !locked);
+        // A lock holds each entry that writes the element (`TOILE-UI-591`).
+        for write in [
+            Reach::Property(FILL),
+            Reach::Property(STROKE),
+            Reach::Command(menu::DUPLICATE),
+            Reach::Command(menu::BRING_FRONT),
+            Reach::Command(menu::DELETE),
+        ] {
+            assert_eq!(offers(&model, write), !locked, "{write:?}");
+        }
     }
 }
 
@@ -319,7 +329,10 @@ fn a_lone_frame_shows_its_notes_first() {
     let frame = lone(ElementKind::Frame);
     let sections = PanelKind::sections_for(Some(&frame));
     assert_eq!(sections.first(), Some(&NOTES));
-    assert_eq!(&sections[1..], PanelKind::of(Some(&frame)).sections());
+    let held: Vec<_> = PanelKind::of(Some(&frame)).sections().to_vec();
+    // It holds no text, so it shows none (`TOILE-UI-590`).
+    let held: Vec<_> = held.into_iter().filter(|&key| key != TEXT).collect();
+    assert_eq!(sections[1..], held);
     let note = lone(ElementKind::Sticky);
     assert!(!PanelKind::sections_for(Some(&note)).contains(&NOTES));
     assert!(!PanelKind::sections_for(None).contains(&NOTES));

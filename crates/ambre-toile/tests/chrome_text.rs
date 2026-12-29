@@ -323,7 +323,12 @@ async fn the_arrow_beside_the_numbers_opens_the_ways_to_count() {
     model.text.as_mut().unwrap().list =
         Reading::Uniform(Some(ListKind::Ordered(OrderedStyle::LowerRoman)));
     let rig = Rig::panel(model).await;
-    let row = || rig.find(panel::NUMBERING);
+    // The arrow names the same property, so the open list is the one inside.
+    let row = || {
+        rig.control(panel::NUMBERING)
+            .query_selector(".ambre-color-popover")
+            .unwrap()
+    };
     assert!(row().is_none(), "the list starts closed");
     rig.press("Kinds of number");
     leptos::task::tick().await;

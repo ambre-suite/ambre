@@ -29,7 +29,7 @@
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
-| `op-authorship` | Who wrote each operation of a document. | implemented | 54 |  |
+| `op-authorship` | Who wrote each operation of a document. | implemented | 55 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
 | `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 52 |  |
@@ -46,7 +46,7 @@
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `architecture` | How the client is split, and why. | partial | 168 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
-| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 56 |  |
+| `charts` | A user turns figures into a drawing: columns of sales, a line of measures, a pie of shares. | partial | 59 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 89 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 33 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | partial | 14 |  |
@@ -71,4 +71,4 @@
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 | `programmatic-api` | A person or a program uses Ambre through one client interface. | design-only | 22 |  |
 
-**55 features: 27 implemented, 25 partial, 3 design-only. 3033 contract rows, 19 loose.**
+**55 features: 27 implemented, 25 partial, 3 design-only. 3037 contract rows, 19 loose.**

@@ -84,7 +84,12 @@ fn each_entry_sends_its_rule() {
         assert_eq!(*on, ids);
         *op
     });
-    let wanted = [BoolOp::Union, BoolOp::Intersect, BoolOp::Subtract];
+    let wanted = [
+        BoolOp::Union,
+        BoolOp::Intersect,
+        BoolOp::Subtract,
+        BoolOp::Exclude,
+    ];
     assert_eq!(sent, wanted);
     assert!(command_for(super::super::menu::GROUP, &ids, &selected).is_none());
 }

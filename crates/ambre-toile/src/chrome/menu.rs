@@ -16,7 +16,7 @@ use crate::ui::combine::{self, Combinable};
 use crate::ui::commands as registry;
 use crate::ui::menu::{self, ClickSite, CtxScope, context_menu_ids};
 use crate::ui::{menu_bar, panel};
-use ambre_chrome::{Checked, MenuEntry, MenuNote};
+use ambre_chrome::{Checked, MenuEntry, MenuNote, Writing};
 use ambre_core::{Commands, StaticKey};
 
 /// The menu entry for one command, labelled and iconed from the registry.
@@ -47,8 +47,14 @@ pub(super) fn link_title() -> ambre_core::Validated<ambre_commands::CommandTitle
 ///
 /// On the empty canvas, cut and copy show disabled, and the note says that
 /// only the clipboard applies (`CHROME-355`).
-pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
+///
+/// A user who cannot write gets the view of the board there and over an arrow,
+/// where each other row writes (`TOILE-UI-592`).
+pub fn context_entries_for(scope: &CtxScope, writing: Writing) -> Vec<MenuEntry> {
     let empty = scope.site == ClickSite::Canvas;
+    if writing == Writing::ReadOnly && (empty || scope.wire.is_some()) {
+        return menu::READER.into_iter().filter_map(entry).collect();
+    }
     let reaction = |id| menu::REACTION_EMOJI.iter().find(|(emoji, _)| *emoji == id);
     let held = |id| <Checked as ambre_core::Flag>::from_bool(scope.marks.holds(id));
     let ids = context_menu_ids(scope);

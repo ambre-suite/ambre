@@ -57,8 +57,8 @@ impl ToileState {
     }
 
     /// Change one field of the look of each text of `ids`, in one commit
-    /// (`TOILE-UI-502`). An element that carries no body, or is locked, is
-    /// left as it is.
+    /// (`TOILE-UI-502`). A group stands for the texts it holds (`TOILE-UI-589`).
+    /// An element that carries no body, or is locked, is left as it is.
     pub(super) fn format_text(&mut self, ids: &[Id<Element>], edit: &TextEdit) -> ToileOutcome {
         for id in ids {
             if self.element_map(id).is_none() {
@@ -66,8 +66,14 @@ impl ToileState {
             }
         }
         let mut touched = false;
-        let held = self.under_lock(ids);
-        for (id, em) in ids
+        let mut texts = ids.to_vec();
+        for id in self.grouped_texts(ids) {
+            if !texts.contains(&id) {
+                texts.push(id);
+            }
+        }
+        let held = self.under_lock(&texts);
+        for (id, em) in texts
             .iter()
             .filter_map(|id| Some((id, self.element_map(id)?)))
         {

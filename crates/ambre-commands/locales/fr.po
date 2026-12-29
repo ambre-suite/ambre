@@ -427,6 +427,14 @@ msgid "Cuts the bottom shape by the shapes above it"
 msgstr "Découpe la forme du dessous avec les formes au-dessus"
 
 #: crates/ambre-toile/src/ui/combine.rs
+msgid "Exclude"
+msgstr "Exclure"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Drops the parts that the selected shapes share"
+msgstr "Retire les parties que les formes sélectionnées partagent"
+
+#: crates/ambre-toile/src/ui/combine.rs
 msgid "Combine the shapes"
 msgstr "Combiner les formes"
 
@@ -864,10 +872,6 @@ msgstr "échelle logarithmique d’un graphique"
 #: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "number format of a chart axis"
 msgstr "format de nombre d’un axe de graphique"
-
-#: crates/ambre-trame/src/message/event/chart_words.rs
-msgid "outer rings of a doughnut"
-msgstr "anneaux extérieurs d’un graphique"
 
 #: crates/ambre-trame/src/message/event/chart_words.rs
 msgid "pattern or gradient of a chart"
@@ -9650,6 +9654,10 @@ msgid "the move would split a merged block: nothing was moved"
 msgstr "le déplacement couperait un bloc fusionné : rien n'a été déplacé"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the sheet was deleted first: nothing was written"
+msgstr "la feuille a été supprimée avant : rien n’a été écrit"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the sheet has no room for that many new rows or columns; nothing was inserted"
 msgstr "la feuille n'a pas la place pour autant de nouvelles lignes ou colonnes ; rien n'a été inséré"
 
@@ -11690,6 +11698,30 @@ msgstr "Autres"
 msgid "The cells of this chart are gone"
 msgstr "Les cellules de ce graphique ont disparu"
 
+#: crates/ambre-trame/src/render/chart.rs
+msgid "No value above zero to share out"
+msgstr "Aucune valeur au-dessus de zéro à répartir"
+
+#: crates/ambre-trame/src/render/chart.rs
+msgid "No row holds both numbers of a point"
+msgstr "Aucune ligne ne contient les deux nombres d’un point"
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "A pie draws one series: {series}."
+msgstr "Un secteur dessine une seule série : {series}."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "One ring per series, from the inside: {series}."
+msgstr "Un anneau par série, depuis l’intérieur : {series}."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "The smallest slices are drawn as one: Others."
+msgstr "Les plus petites parts n’en forment qu’une : Autres."
+
+#: crates/ambre-trame/src/ui/chart_panel.rs
+msgid "Too many bars for this width: only the tallest show. Lines show them all."
+msgstr "Trop de barres pour cette largeur : seules les plus hautes sont visibles. Des lignes les montrent toutes."
+
 #: crates/ambre-trame/src/ui/floating/views.rs
 msgid "No number in these cells yet"
 msgstr "Aucun nombre dans ces cellules pour l’instant"
@@ -11917,8 +11949,8 @@ msgid "Format of the axis"
 msgstr "Format de l’axe"
 
 #: crates/ambre-trame/src/ui/panel.rs
-msgid "Gap between bars"
-msgstr "Écart entre les barres"
+msgid "Bar gap"
+msgstr "Espacement"
 
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Grid lines"
