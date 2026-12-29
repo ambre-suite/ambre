@@ -29,7 +29,7 @@
 | `toile-status-bar` | A user selects a handful of elements and reads how many there are and what box they occupy, without drawing a rectangle to find out. | implemented | 15 |  |
 | `toile-tools` | A user picks a tool and the board obeys one rule: the gesture shows what it will make, and the release makes it once. | implemented | 47 |  |
 | `toile-undo` | Toile's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a board, and which caches an undo refreshes. | implemented | 7 |  |
-| `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | implemented | 16 |  |
+| `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | implemented | 17 |  |
 | `toile-z-order` | What overlaps what. | implemented | 16 |  |
 | `toile-clipboard` | A user copies a selection and pastes it, on this board or another, in this tab or another. | partial | 48 |  |
 | `toile-comments` | A user pins a remark on an element or on empty board, and a teammate answers it hours later. | partial | 41 |  |
@@ -39,12 +39,12 @@
 | `toile-groups` | A user selects several elements and binds them: from then on one click takes the set, and one drag moves it. | partial | 33 |  |
 | `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | partial | 92 |  |
 | `toile-links` | A user makes an element clickable: a web address, a frame on this board, or another Ambre document. | partial | 22 |  |
-| `toile-menus` | A user right-clicks and gets what applies to what is under the cursor. | partial | 69 |  |
-| `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 101 |  |
+| `toile-menus` | A user right-clicks and gets what applies to what is under the cursor. | partial | 72 |  |
+| `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 102 |  |
 | `toile-reactions` | A user drops an emoji on a note and everyone sees it, with a count. | partial | 40 |  |
 | `toile-selection` | A user clicks an element and gets it, not the one behind it. | partial | 43 |  |
-| `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 37 |  |
-| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 67 |  |
+| `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 38 |  |
+| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 69 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**31 features: 16 implemented, 15 partial, 0 design-only. 1296 contract rows, 0 loose.**
+**31 features: 16 implemented, 15 partial, 0 design-only. 1304 contract rows, 0 loose.**

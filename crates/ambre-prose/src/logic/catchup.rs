@@ -42,6 +42,9 @@ pub(super) enum Prediction {
     Barrier,
     /// The runs the view drew, in the text the Logic thread holds.
     Text(Vec<TextEdit>),
+    /// The runs the view drew for a deletion that marks text rather than take
+    /// it out.
+    Marking(Vec<TextEdit>),
 }
 
 impl Prediction {
@@ -134,6 +137,14 @@ impl CatchUp {
         rebase::ends_through_all(head, tail, &self.unseen())
     }
 
+    /// The deletion in dispatch marks the text that is not the user's own
+    /// suggestion, so the view learns why that text is back.
+    pub(super) fn marks_what_it_deletes(&mut self) {
+        if let Prediction::Text(drawn) = &mut self.predicting {
+            self.predicting = Prediction::Marking(std::mem::take(drawn));
+        }
+    }
+
     /// Stamp a change of the text: whether the view drew it, its number, and
     /// the runs the view applies. A change the view did not draw is queued.
     pub(super) fn stamp(
@@ -151,22 +162,28 @@ impl CatchUp {
             ChangeSource::Import => Prediction::None,
         };
         use crate::message::ChangeOrigin;
-        let steps = |edits: Vec<TextEdit>| edits.into_iter().map(TextStep::Edit).collect();
+        let steps = |edits: Vec<TextEdit>| -> Vec<TextStep> {
+            edits.into_iter().map(TextStep::Edit).collect()
+        };
+        let taken_back = |drawn: &[TextEdit], edits: Vec<TextStep>| {
+            let mut runs = steps(rebase::inverse(drawn));
+            runs.extend(edits);
+            runs
+        };
         let (origin, edits) = match prediction {
             Prediction::None => (ChangeOrigin::Remote, edits),
             Prediction::Barrier => (ChangeOrigin::Local, edits),
-            Prediction::Text(drawn) if steps(rebase::joined(drawn.clone())) == edits => {
+            Prediction::Text(drawn) | Prediction::Marking(drawn)
+                if steps(rebase::joined(drawn.clone())) == edits =>
+            {
                 (ChangeOrigin::Local, edits)
             }
             // The document did not do what the view drew: take the drawing
             // back, then show what it did.
-            Prediction::Text(drawn) => {
-                let mut runs: Vec<TextStep> = steps(rebase::inverse(&drawn));
-                runs.extend(edits);
-                (ChangeOrigin::Remote, runs)
-            }
+            Prediction::Text(drawn) => (ChangeOrigin::Remote, taken_back(&drawn, edits)),
+            Prediction::Marking(drawn) => (ChangeOrigin::Marked, taken_back(&drawn, edits)),
         };
-        if origin == ChangeOrigin::Remote && !edits.is_empty() {
+        if origin != ChangeOrigin::Local && !edits.is_empty() {
             self.seq = self.seq.next();
             let seq = self.seq;
             self.queue.extend(edits.iter().map(|edit| (seq, *edit)));
@@ -523,7 +540,10 @@ impl ProseState {
     /// so it takes the drawing back. One it drew nothing for is
     /// acknowledged all the same, since the view counts the answers.
     pub(super) fn settle(&mut self, outcome: &mut ProseOutcome) {
-        if matches!(self.catchup.predicting, Prediction::Text(_)) {
+        if matches!(
+            self.catchup.predicting,
+            Prediction::Text(_) | Prediction::Marking(_)
+        ) {
             let (origin, seq, acked, edits) = self.catchup.stamp(ChangeSource::Command, Vec::new());
             outcome.display.push(ProseEvent::TextChanged {
                 origin,

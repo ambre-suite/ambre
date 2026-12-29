@@ -161,11 +161,11 @@ fn an_interop_report_reaches_the_user() {
     let toasts = ambre_chrome::Toasts::new();
     let mut report = ConversionReport::new(Direction::Export, FileFormat::Markdown);
     report.record(
-        ProseConstruct::Feature(UnsupportedFeature::Footnote),
+        ProseConstruct::Feature(UnsupportedFeature::TableOfContents),
         Outcome::Dropped,
     );
     report.record(
-        ProseConstruct::Feature(UnsupportedFeature::Footnote),
+        ProseConstruct::Feature(UnsupportedFeature::TableOfContents),
         Outcome::Dropped,
     );
     chrome::notify_event(
@@ -193,7 +193,7 @@ fn an_interop_report_reaches_the_user() {
         .text_content()
         .unwrap_or_default();
     assert!(text.contains("notes.md"), "{text}");
-    assert!(text.contains("footnote (2)"), "{text}");
+    assert!(text.contains("table of contents (2)"), "{text}");
     root.remove();
 }
 

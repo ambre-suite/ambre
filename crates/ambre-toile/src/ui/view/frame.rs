@@ -204,6 +204,7 @@ impl ToileView {
                 self.selection_data.clear();
                 self.selection_framed.clear();
                 self.selection_own = Default::default();
+                self.selection_texts.clear();
                 self.announce_selection();
                 self.reread_frames();
             } else {

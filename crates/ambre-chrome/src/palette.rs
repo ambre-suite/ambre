@@ -237,7 +237,10 @@ struct Drawn {
     /// The chord, the two-step chord or the slash word (`CHROME-574`).
     chord: Option<Chip>,
     /// Why the command cannot run now (`CHROME-727`).
-    off: Option<&'static str>,
+    off: Option<TitleWords>,
+    /// Whether the document already holds the choice the command gives
+    /// (`CHROME-733`).
+    current: Option<crate::menu::Checked>,
 }
 
 /// What a drawn row runs once chosen.
@@ -332,6 +335,7 @@ pub fn CommandPalette(
             home: None,
             chord: None,
             off: None,
+            current: None,
         });
         self::rows(&entries, table, &counted, shell, &query, &crate::language())
             .into_iter()
@@ -352,6 +356,7 @@ pub fn CommandPalette(
                     home: None,
                     chord: None,
                     off: None,
+                    current: None,
                 },
                 PaletteRow::Command(c) => Drawn {
                     chosen: Chosen::Command(c.id),
@@ -362,7 +367,8 @@ pub fn CommandPalette(
                     icon: icon(c),
                     home: (!untagged.contains(&c.id)).then_some(c.home),
                     chord: c.chip(),
-                    off: access.why_off(c.id).map(|why| ambre_commands::shown(&why)),
+                    off: access.why_off(c.id),
+                    current: access.current(c.id),
                 },
                 PaletteRow::Shell(row) => Drawn {
                     chosen: Chosen::Shell(row),
@@ -372,16 +378,17 @@ pub fn CommandPalette(
                     home: Some(row.home()),
                     chord: row.chord().map(Chip::Chord),
                     off: None,
+                    current: None,
                 },
             })
             .chain(find)
             .collect::<Vec<_>>()
     });
 
-    let run = move |chosen: Chosen, off: Option<&'static str>| {
+    let run = move |chosen: Chosen, off: Option<TitleWords>| {
         // A row that is off keeps the palette open, and says why.
         if off.is_some() {
-            said.set(off);
+            said.set(off.map(|why| ambre_commands::shown(&why)));
             return;
         }
         open.set(crate::Openness::Closed);
@@ -478,7 +485,10 @@ pub fn CommandPalette(
                             .enumerate()
                             .map(|(i, row)| {
                                 let i = Pos::<PaletteLine>::from_usize(i);
-                                let Drawn { chosen, label, hint, icon, home, chord, off } = row;
+                                let Drawn { chosen, label, hint, icon, home, chord, off, current } = row;
+                                // The mark takes the slot of the icon.
+                                let held = current == Some(crate::menu::Checked::On);
+                                let icon = if held { Some(icondata::LuCheck) } else { icon };
                                 view! {
                                     <li
                                         class="ambre-palette-row"
@@ -486,6 +496,7 @@ pub fn CommandPalette(
                                         class:off=off.is_some()
                                         role="option"
                                         aria-disabled=off.map(|_| "true")
+                                        aria-checked=current.map(crate::menu::Checked::aria)
                                         aria-selected=move || {
                                             crate::menu::Selected::from_bool(focused.get() == i).aria()
                                         }
@@ -506,7 +517,7 @@ pub fn CommandPalette(
                                         </span>
                                         <span class="ambre-palette-label">{label}</span>
                                         {hint
-                                            .or(off)
+                                            .or(off.map(|why| ambre_commands::shown(&why)))
                                             .map(|hint| {
                                                 view! {
                                                     <span class="ambre-palette-hint">{hint}</span>

@@ -47,6 +47,16 @@ pub enum StoreRoom {
     Full,
 }
 
+/// What the Main thread read a local copy for (`RESID-052`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopyRead {
+    /// The page started on this document. The copy is the one an earlier page
+    /// left, whatever Logic wrote since.
+    AtBoot,
+    /// Logic asked, after each write queued before.
+    ToReopen,
+}
+
 /// Whether every write the local store took for a document landed in the
 /// browser store, up to a [`LogicCommand::Stored`] answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,6 +137,8 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
         /// the nonce it derives from, so what one left unsent travels
         /// (`AUTHOR-028`).
         sessions: Vec<(ambre_core::PeerId, FixedBytes<SessionNonce>)>,
+        /// What the copy was read for (`RESID-052`).
+        read: CopyRead,
     },
 
     /// The browser refused to store a change of `document_id` that the relay
@@ -378,12 +390,14 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
                 snapshot,
                 deltas,
                 sessions,
+                read,
             } => LogicCommand::RestoreLocalSnapshot {
                 document_id,
                 doc_type,
                 snapshot,
                 deltas,
                 sessions,
+                read,
             },
             Self::LocalStoreFull { document_id, room } => {
                 LogicCommand::LocalStoreFull { document_id, room }

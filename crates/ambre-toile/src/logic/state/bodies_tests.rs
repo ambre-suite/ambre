@@ -314,6 +314,35 @@ fn a_change_of_a_whole_text_reaches_every_letter() {
     );
 }
 
+/// `TOILE-UI-589`: a look given to a group reaches each unlocked text inside,
+/// at any depth, as one undo item. Two groups a peer wrote into each other end.
+#[test]
+fn a_change_of_a_group_reaches_each_text_inside() {
+    let mut st = ToileState::new();
+    let ids = [0; 4].map(|_| create(&mut st, ElementKind::Sticky, "word"));
+    let [a, b, held, out] = &ids;
+    let mut bind = |members: &[&Id<Element>]| {
+        st.handle_command(ToileCommand::GroupElements {
+            ids: members.iter().map(|id| (*id).clone()).collect(),
+        });
+        st.enclosing_group(members[0]).expect("a group")
+    };
+    let inner = bind(&[a, held]);
+    let outer = bind(&[&inner, b]);
+    st.handle_command(ToileCommand::LockElements {
+        ids: vec![held.clone()],
+        lock: crate::message::LockState::Locked,
+    });
+    let bold = |st: &ToileState| {
+        ids.each_ref()
+            .map(|id| shown(st, id).style.font.weight == Bounded::<FontWeight>::BOLD)
+    };
+    format(&mut st, &outer, TextEdit::Weight(Weight::Bold));
+    assert_eq!(bold(&st), [true, true, false, false], "{out:?} is outside");
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(bold(&st), [false; 4]);
+}
+
 /// `TOILE-UI-503`, `TOILE-UI-504`: a whole text takes an alignment and a
 /// place, and a paragraph that had its own alignment follows.
 #[test]

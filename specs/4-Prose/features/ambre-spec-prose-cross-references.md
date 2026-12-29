@@ -43,6 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-583` | `POST` | A picker MUST list the headings, the pictures and the notes of the document, ask what the reference shows, and insert the reference at the caret. | this spec section 4 | `ambre_app::shell::prose_ref::the_picker_refers_to_a_heading_from_the_keyboard` -- wasm tier, as the three after it; `::the_slash_menu_opens_the_picker_of_each_target`; `::the_picker_asks_what_the_reference_shows`; `::a_reader_inserts_no_reference`; `ambre_prose::logic::xrefs::tests::the_picker_lists_what_a_reference_can_name` | none | verified |
 | `PROSE-UI-699` | `FRAME` | Escape, Cancel and a press outside MUST close the picker, write nothing and give the keys back to the page. | this spec section 4 | `ambre_app::shell::prose_ref::the_picker_closes_and_writes_nothing` -- wasm tier | none | verified |
 | `PROSE-UI-694` | `POST` | After an insert, the caret MUST stand right after the reference. | this spec section 4 | `ambre_prose::logic::xrefs::tests::the_caret_follows_a_new_reference`; `ambre_app::shell::prose_ref::the_picker_refers_to_a_heading_from_the_keyboard` -- wasm tier; `ambre_app::shell::prose_ref::a_letter_typed_right_after_the_pick_is_kept` -- wasm tier | none | verified |
+| `PROSE-UI-713` | `POST` | A press on Cross reference MUST open the picker, however short the press and however often it was closed. | this spec section 4 | `ambre_app::shell::prose_ref::the_picker_opens_again_after_a_close` -- wasm tier | none | verified |
 | `PROSE-FEAT-135` | `FRAME` | Inserting a reference MUST NOT touch the target block: no anchor, no mark and no text is written there. | derived | `ambre_prose::logic::xrefs::tests::a_reference_names_its_target_by_identity_and_writes_nothing_there` | none | verified |
 
 ### 1.3 Click a reference
@@ -58,7 +59,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 1`, owned by pagination and by the headings.
 * **Boundary.** none of its own: a reference is a mark on the text, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 25 `verified`. The record's round trip is a unit test with no document
+* **Verification.** 26 `verified`. The record's round trip is a unit test with no document
   (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs two peers:
   one deletes the target and undoes it, and the other sees the reference resolve again.
 

@@ -671,7 +671,7 @@ async fn the_save_and_the_export_entries_ask_for_their_file() {
     });
     assert!(matches!(
         asked.collect::<Vec<_>>()[..],
-        [ExportFormat::Ambre, ExportFormat::Markdown(_)]
+        [ExportFormat::Ambre, ExportFormat::Markdown]
     ));
     assert_eq!(page.state.export_snapshot().as_bytes(), before.as_bytes());
 }

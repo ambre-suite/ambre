@@ -165,7 +165,7 @@ never carries a call (`PROSE-FEAT-100`).
 | a press on a call | the caret in the note (`PROSE-UI-623`) |
 | a tap on a call | the note's text over the call, and a second tap goes to the note (`PROSE-UI-627`) |
 | a press on a note's number, or Escape in the note | the caret after the call (`PROSE-UI-624`) |
-| typing in the note | edits the note's body, as in any block |
+| typing in the note | edits the note's body, as in any block (`PROSE-UI-621`) |
 | a right press or a long press in a note | the page menu, with Go to its number and Delete footnote (`PROSE-UI-630`) |
 | Copy and Delete, in the panel, beside a note with no number | the text to the clipboard, or the note removed (`PROSE-UI-633`) |
 

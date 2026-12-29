@@ -101,6 +101,8 @@ pub mod view;
 pub mod viewport;
 /// The board walk that the screen and the page both draw.
 pub mod walk;
+/// Why a command cannot run on the selection as it stands.
+pub mod why_off;
 
 pub use tool::Tool;
 #[cfg(target_arch = "wasm32")]

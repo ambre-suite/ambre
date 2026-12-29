@@ -552,6 +552,12 @@ fn a_sort_of_fewer_than_two_rows_changes_nothing() {
                 .any(|e| matches!(e, TrameEvent::SortComplete)),
             "{row_end} {header:?}"
         );
+        // `TRAME-435`: the user hears why.
+        let why = crate::message::TrameRefusal::NothingToSort;
+        assert!(
+            matches!(&out.display[..], [TrameEvent::Error { refusal }] if *refusal == why),
+            "{row_end} {header:?}"
+        );
     }
     assert_eq!(state.doc.len_ops(), before);
     assert_eq!(read_col(&mut state, 0, 1, 86), vec!["9", "1"]);

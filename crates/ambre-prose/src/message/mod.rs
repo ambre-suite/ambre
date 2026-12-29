@@ -108,8 +108,7 @@ pub use typeset::Typeset;
 // module can link the form (`features/ambre-spec-prose-import-export.md`).
 pub use ambre_prose_form::{
     CodeLang, DroppedElement, EmptyCodeLang, FootnoteCall, HeadingLevel, HeadingLevelCode, MarkKey,
-    MarkdownFlavor, OrderedStyle, OrderedStyleCode, SuggestionKind, TimeZone, TodoMark,
-    UnsupportedFeature,
+    OrderedStyle, OrderedStyleCode, SuggestionKind, TimeZone, TodoMark, UnsupportedFeature,
 };
 
 /// Why a conversion produced nothing (`INTEROP-002`, `PROSE-IO-047`).

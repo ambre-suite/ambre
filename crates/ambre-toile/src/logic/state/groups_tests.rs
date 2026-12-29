@@ -176,6 +176,13 @@ fn a_group_cycle_a_peer_writes_ends_a_move_and_an_alignment() {
         let moved = was.map(|r| r.x0 + 5.0);
         assert_eq!(st.bounds.get(leaf).map(|r| r.x0), moved, "moved once");
     }
+    // The walk to the texts inside ends too, with each leaf once
+    // (`TOILE-UI-589`).
+    let mut texts = st.grouped_texts(std::slice::from_ref(&g1));
+    texts.sort();
+    let mut all = leaves.clone();
+    all.sort();
+    assert_eq!(texts, all);
     st.handle_command(ToileCommand::AlignElements {
         ids: vec![g1, g2],
         op: crate::logic::align::AlignOp::Left,

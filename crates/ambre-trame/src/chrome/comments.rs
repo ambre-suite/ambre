@@ -92,7 +92,11 @@ pub fn comments_section(
                         }
                     }
                 />
-                <button class="ambre-kit-button ambre-trame-comment-post" on:click=move |_| post()>
+                <button
+                    class="ambre-kit-button ambre-trame-comment-post"
+                    disabled=move || draft.with(|text| text.trim().is_empty())
+                    on:click=move |_| post()
+                >
                     {ambre_commands::tr!(ctxt = "comments", "Comment")}
                 </button>
             </div>
@@ -176,7 +180,11 @@ fn thread_card(
                     on:keydown=on_key
                 />
                 <div class="ambre-trame-comment-actions">
-                    <button class="ambre-kit-button ambre-trame-comment-send" on:click=move |_| answer.run(())>
+                    <button
+                        class="ambre-kit-button ambre-trame-comment-send"
+                        disabled=move || reply.with(|text| text.trim().is_empty())
+                        on:click=move |_| answer.run(())
+                    >
                         {ambre_commands::tr!("Send")}
                     </button>
                     <button class="ambre-kit-button ambre-trame-comment-state" on:click=move |_| set_state.run(())>

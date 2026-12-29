@@ -67,6 +67,7 @@ fn restore(
             snapshot,
             deltas: Vec::new(),
             sessions,
+            read: ambre_bus::CopyRead::AtBoot,
         });
 }
 

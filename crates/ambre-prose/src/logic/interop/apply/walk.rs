@@ -675,7 +675,7 @@ impl ProseState {
             ExportFormat::Ambre => Self::err_write(document::WriteError::Refused(
                 document::RefusalCause::FileByLogic,
             )),
-            ExportFormat::Markdown(_)
+            ExportFormat::Markdown
             | ExportFormat::Html(_)
             | ExportFormat::Word(_)
             | ExportFormat::OpenDocument(_)

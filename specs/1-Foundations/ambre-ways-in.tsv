@@ -103,6 +103,7 @@ crates/ambre-toile/src/ui/commands.rs#READS	nothing	the commands a reader keeps
 crates/ambre-toile/src/ui/commands.rs#UNTAGGED	gap	the commands the palette tags with no home
 crates/ambre-toile/src/ui/marks.rs#holds	nothing	the state of a button
 crates/ambre-toile/src/ui/menu.rs#COMMANDS	nothing	the list of every command of the module
+crates/ambre-toile/src/ui/menu.rs#READER	menu	Context menu
 crates/ambre-toile/src/ui/menu.rs#REACTION_EMOJI	nothing	the emoji each command places
 crates/ambre-toile/src/ui/menu.rs#context_menu_ids	menu	Context menu
 crates/ambre-toile/src/ui/menu_bar.rs	nothing	the list of every command of the module
@@ -181,6 +182,8 @@ toile.arrow.head_start	button	Context panel	crates/ambre-toile/src/chrome/style/
 toile.arrow.head_start	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.arrow.straight	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
 toile.arrow.straight	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.combine.exclude	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.combine.exclude	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.combine.intersect	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
 toile.combine.intersect	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.combine.subtract	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel

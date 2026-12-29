@@ -28,7 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-009` | `INV` | A reader MUST NOT emit a command. | this spec section 3 | structural -- `md_read::read` returns a `ProseIr` and names no command, document or engine type | none | verified |
 | `PROSE-IO-045` | `INV` | A writer MUST NOT read the document. | this spec section 3 | structural -- `md_write::write` takes a `&ProseIr` and nothing else | none | verified |
 | `PROSE-IO-046` | `INV` | The walk from the document into the intermediate form MUST be one, shared by every writer. | this spec section 3; `ambre-spec-budgets.md section 1` | structural -- `ProseState::walk_start` and `walk_roots` in `crates/ambre-prose/src/logic/interop/apply/walk.rs` are the one walk, and `start_export` in `logic/sliced/jobs.rs` runs it for every format a module writes | none | verified |
-| `PROSE-IO-004` | `INV` | Every fidelity loss MUST raise a warning naming the construct that was dropped. | this spec section 3; `INTEROP-003` | `ambre_convert::engine::prose::md_write::tests::what_markdown_lacks_is_reported_once_each`; `ambre_convert::engine::prose::md_write::tests::commonmark_writes_no_table_todo_or_footnote`; `ambre_prose::logic::interop::apply::tests::a_styled_cell_is_reported_on_export` | none | verified |
+| `PROSE-IO-004` | `INV` | Every fidelity loss MUST raise a warning naming the construct that was dropped. | this spec section 3; `INTEROP-003` | `ambre_convert::engine::prose::md_write::tests::what_markdown_lacks_is_reported_once_each`; `ambre_prose::logic::interop::apply::tests::a_styled_cell_is_reported_on_export` | none | verified |
 | `PROSE-IO-005` | `INV` | A reader MUST warn before it drops an element it does not recognise. | this spec section 3; `INTEROP-003` | `ambre_convert::engine::prose::md_read::tests::an_unknown_element_is_reported_and_its_text_kept`; `ambre_convert::engine::prose::html_doc::tests::an_unknown_element_is_reported_and_its_text_kept` | none | verified |
 | `PROSE-IO-086` | `INV` | A run effect the Word model has no form for MUST be named in the report: small capitals as dropped, hidden text and a double strikethrough as approximated. | this spec section 3; `INTEROP-003` | `ambre_docx::fixtures::a_run_effect_the_model_lacks_is_named_in_the_report` | none | verified |
 | `PROSE-IO-087` | `INV` | An import MUST name a look the form flags and carries no value of: a styled run, a styled paragraph and a styled cell. | this spec section 3; `INTEROP-003` | `ambre_prose::logic::interop::apply::tests::word::a_look_the_form_flags_is_named_on_import` | none | verified |
@@ -169,8 +169,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-IO-018` | `POST` | A Markdown export MUST report every construct the flavour has no syntax for, the page model included. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::what_markdown_lacks_is_reported_once_each`; `ambre_prose::logic::interop::apply::tests::the_page_model_is_reported` | none | verified |
-| `PROSE-IO-061` | `FRAME` | A Markdown export MUST NOT emit a table, a to-do item or a footnote the chosen flavour has no syntax for. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::commonmark_writes_no_table_todo_or_footnote` | none | verified |
+| `PROSE-IO-018` | `POST` | A Markdown export MUST report every construct Markdown has no syntax for, the page model included. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::what_markdown_lacks_is_reported_once_each`; `ambre_prose::logic::interop::apply::tests::the_page_model_is_reported` | none | verified |
+| `PROSE-IO-061` | `POST` | A Markdown export MUST write each table, to-do item and footnote in the syntax of GitHub. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::a_table_a_to_do_and_a_footnote_are_written` | none | verified |
 | `PROSE-IO-067` | `FRAME` | A Markdown export MUST NOT write a link whose target `PROSE-UI-186` holds back from the host: the run exports as its text alone. | this spec section 3; `PROSE-UI-186` | `ambre_convert::engine::prose::md_write::tests::a_link_that_could_run_code_exports_as_its_text` -- a `javascript:` and a `data:` link export as text, a `mailto:` link as a link | none | verified |
 | `PROSE-IO-068` | `FRAME` | A Markdown export MUST NOT write a link target that ends its destination, its paragraph or its block: a space, a control character, an angle bracket and a backslash are percent-encoded. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::a_link_target_cannot_break_out_of_its_destination` -- targets carrying a blank line and a link, a blank line and a heading, a paren, angle brackets, a trailing backslash, a tab and a delete | none | verified |
 | `PROSE-IO-069` | `FRAME` | A Markdown export MUST NOT write a link target longer than the HTML half of a copy writes: the run exports as its text alone. | this spec section 3; `PROSE-UI-235` | `ambre_convert::engine::prose::md_write::tests::a_link_longer_than_a_copy_writes_exports_as_its_text` -- a target one byte past the cap exports as text, a target at the cap as a link | none | verified |
@@ -705,7 +705,8 @@ pub enum ImportFormat { Markdown, Word, OpenDocument, Html }
 pub enum ExportFormat {
     /// The native file: the shared header over the document's own snapshot.
     Ambre,
-    Markdown(MarkdownFlavor),
+    /// Markdown text, as GitHub reads it.
+    Markdown,
     Word(ReviewExport),
     /// The OpenDocument text the Word export's model writes, under the same options.
     OpenDocument(ReviewExport),
@@ -714,9 +715,6 @@ pub enum ExportFormat {
     /// The pages the engine laid out (`features/ambre-spec-prose-pdf-export.md`).
     Pdf(PdfExport),
 }
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MarkdownFlavor { Gfm, CommonMark }
 
 /// Whether the Word export carries the threads and the suggestions. The Word writer is the
 /// first that reads an option, and this is the one it reads (`PROSE-IO-081`).
@@ -980,20 +978,20 @@ The comparison reads the form and the report. It joins two neighbour runs of the
 drops one leading tab of a Word note body, which LibreOffice writes after the note mark and the
 source does not hold.
 
-**What a Markdown file becomes.** The flavour decides the table, the to-do item and the footnote;
-everything else is common:
+**What a Markdown file becomes.** The file is in the syntax of GitHub, which every common
+editor reads (`PROSE-IO-061`):
 
 | Block | Markdown |
 |---|---|
 | a paragraph, a heading | a paragraph, a hash run |
 | a list item | a dash or an ordinal, nested by two spaces |
-| a to-do item | a dash and a bracket, in the extended flavour alone |
-| a table | a pipe table, in the extended flavour alone |
+| a to-do item | a dash and a bracket |
+| a table | a pipe table |
 | a code block | a fence carrying the language |
 | a picture | nothing, reported: the file could name no address |
 | a page break | a rule, and a warning: the format has no page (`PROSE-IO-018`) |
 | a table of contents | a comment marker, which no reader renders |
-| a footnote | a reference and a definition, in the extended flavour alone |
+| a footnote | a reference and a definition |
 
 Markdown has no superscript, subscript, colour, size, family, comment, suggestion or cross
 reference, and a picture's width, height, alignment and caption have no syntax either. Each one is

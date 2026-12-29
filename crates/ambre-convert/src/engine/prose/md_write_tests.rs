@@ -38,7 +38,7 @@ fn a_link_that_could_run_code_exports_as_its_text() {
         IrRun::plain(" "),
         link("mailto:a@example.org", "mail"),
     ])]);
-    let (text, _) = write(&doc, MarkdownFlavor::Gfm);
+    let (text, _) = write(&doc);
     assert_eq!(text, "run data [mail](mailto:a@example.org)\n");
 }
 
@@ -59,7 +59,7 @@ fn a_link_longer_than_a_copy_writes_exports_as_its_text() {
         IrRun::plain(" "),
         link(&edge, "edge"),
     ])]);
-    let (text, _) = write(&doc, MarkdownFlavor::Gfm);
+    let (text, _) = write(&doc);
     assert_eq!(text, format!("long [edge]({edge})\n"));
 }
 
@@ -83,7 +83,7 @@ fn a_link_target_cannot_break_out_of_its_destination() {
             link: Some(url.into()),
             ..IrRun::plain("t")
         }])]);
-        let (text, _) = write(&doc, MarkdownFlavor::Gfm);
+        let (text, _) = write(&doc);
         assert_eq!(text, expected, "{url:?}");
     }
 }
@@ -159,7 +159,7 @@ fn blocks_and_marks_write_as_markdown() {
             text: "fn main() {}".to_owned(),
         },
     ]);
-    let (text, report) = write(&doc, MarkdownFlavor::Gfm);
+    let (text, report) = write(&doc);
     assert_eq!(
         text,
         "## Title\n\n**bold*both*** and [here](https://example.org)\n\n```rust\nfn main() {}\n```\n"
@@ -190,7 +190,7 @@ fn nested_lists_indent_under_their_marker() {
         ),
         item(IrListStyle::Todo(TodoMark::Done), "done", Vec::new()),
     ]);
-    let (text, _) = write(&doc, MarkdownFlavor::Gfm);
+    let (text, _) = write(&doc);
     assert_eq!(text, "1. one\n   - inner\n2. two\n\n- [x] done\n");
 }
 
@@ -204,15 +204,15 @@ fn a_level_beyond_six_is_spelled_six_and_reported() {
         runs: vec![IrRun::plain("deep")],
         format: Default::default(),
     }]);
-    let (text, report) = write(&doc, MarkdownFlavor::Gfm);
+    let (text, report) = write(&doc);
     assert_eq!(text, "###### deep\n");
     assert_eq!(features(&report), ["heading level outside 1 to 6"]);
 }
 
-/// `PROSE-IO-061`: CommonMark has no table, to-do or footnote, so none is
-/// written, and each is reported.
+/// `PROSE-IO-061`: a table, a to-do and a footnote are written, and none is
+/// reported as lost.
 #[test]
-fn commonmark_writes_no_table_todo_or_footnote() {
+fn a_table_a_to_do_and_a_footnote_are_written() {
     let mut doc = ir(vec![
         table(),
         IrBlock::ListItem {
@@ -233,13 +233,8 @@ fn commonmark_writes_no_table_todo_or_footnote() {
         runs: vec![IrRun::plain("source")],
         format: ambre_docx::model::ParagraphFormat::default(),
     });
-    let (text, report) = write(&doc, MarkdownFlavor::CommonMark);
-    assert!(!text.contains('|'), "{text}");
-    assert!(!text.contains("[ ]"), "{text}");
-    assert!(!text.contains("[^"), "{text}");
-    assert!(!text.contains("source"), "{text}");
-    assert_eq!(features(&report), ["table", "to-do item", "footnote"]);
-    let (gfm, _) = write(&doc, MarkdownFlavor::Gfm);
+    let (gfm, report) = write(&doc);
+    assert_eq!(features(&report), ["column widths"]);
     assert!(gfm.contains("| a | b |\n| --- | --- |\n| 1 | 2 |"), "{gfm}");
     assert!(gfm.contains("- [ ] task"), "{gfm}");
     assert!(
@@ -275,7 +270,7 @@ fn what_markdown_lacks_is_reported_once_each() {
         header: None,
         footer: None,
     };
-    let (_, report) = write(&doc, MarkdownFlavor::Gfm);
+    let (_, report) = write(&doc);
     assert_eq!(
         features(&report),
         [
@@ -305,7 +300,7 @@ fn syntax_in_text_is_escaped() {
             ..IrRun::plain("a`b")
         }]),
     ]);
-    let (text, _) = write(&doc, MarkdownFlavor::Gfm);
+    let (text, _) = write(&doc);
     assert_eq!(
         text,
         "\\# not a heading \\*nor\\* \\[a link\\]\n\n\\1. not a list\n\n``a`b``\n"
@@ -326,7 +321,7 @@ fn a_filled_cell_is_reported_in_markdown() {
         blocks: vec![block],
         ..ProseIr::default()
     };
-    let (_, report) = write(&ir, MarkdownFlavor::Gfm);
+    let (_, report) = write(&ir);
     assert_eq!(
         report
             .count(
@@ -350,7 +345,7 @@ fn the_style_a_list_item_names_is_reported_as_dropped() {
         marker: Default::default(),
         paragraph_style: Some(ambre_core::Redacted::new("Steps".to_owned())),
     };
-    let (text, report) = write(&ir(vec![item(vec![item(Vec::new())])]), MarkdownFlavor::Gfm);
+    let (text, report) = write(&ir(vec![item(vec![item(Vec::new())])]));
     assert!(text.contains("step"), "{text}");
     assert_eq!(
         report

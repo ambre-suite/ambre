@@ -32,7 +32,7 @@ pub use propose::{FigureUnit, FirstColumn, Proposal, RangeShape, propose};
 /// The values of a chart brought down to what its pixels can show.
 mod reduce;
 pub use reduce::{
-    Crowding, Drawing, DrawnSeries, Mark, PLACES_OF_A_PIE, PeakAt, PlaceLabel, reduce,
+    Blank, Crowding, Drawing, DrawnSeries, Mark, PLACES_OF_A_PIE, PeakAt, PlaceLabel, reduce,
 };
 
 /// What a screen reader says of a chart.

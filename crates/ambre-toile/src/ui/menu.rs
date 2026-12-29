@@ -145,6 +145,14 @@ pub const REACTION_EMOJI: &[(StaticKey<Commands>, ambre_bus::Emoji)] = &[
     (REACT_PARTY, ambre_bus::Emoji::from_static("\u{1F389}")),    // party popper
 ];
 
+/// The rows of a user who cannot write, with nothing selected or an arrow
+/// (`TOILE-UI-592`).
+pub const READER: [StaticKey<Commands>; 3] = [
+    SELECT_ALL,
+    super::menu_bar::ZOOM_FIT,
+    super::menu_bar::COMMENTS,
+];
+
 /// Every command the Toile context menu contributes to the registry.
 pub const COMMANDS: &[StaticKey<Commands>] = &[
     CUT,
@@ -177,6 +185,7 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     super::combine::UNITE,
     super::combine::INTERSECT,
     super::combine::SUBTRACT,
+    super::combine::EXCLUDE,
     REACT_THUMBSUP,
     REACT_HEART,
     REACT_CHECK,
@@ -224,6 +233,10 @@ pub struct CtxScope {
     pub marks: super::marks::Marks,
     /// The selection holds two shapes to combine (`TOILE-UI-573`).
     pub combines: Combinable,
+    /// The arrows selected, beside elements or alone.
+    pub arrows: Count<Elements>,
+    /// The Text entry opens a text (`CHROME-338`).
+    pub text: Openable,
 }
 
 impl CtxScope {
@@ -251,6 +264,12 @@ ambre_core::define_flag! {
     pub enum NoteLines {
         Whole,
         Splits,
+    }
+
+    /// Whether a selection is one object whose text the user can open.
+    pub enum Openable {
+        No,
+        Yes,
     }
 
     /// Whether a frame holds any element of a selection.
@@ -391,6 +410,8 @@ pub fn ctx_scope_for(
         wire: None,
         marks: super::marks::Marks::default(),
         combines: Combinable::of(selection, selected),
+        arrows: Count::ZERO,
+        text: Openable::No,
     }
 }
 
@@ -508,7 +529,7 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
         }
     }
 
-    // The three combinations, which the entry builder disables below two shapes
+    // The four combinations, which the entry builder disables below two shapes
     // (`TOILE-UI-573`).
     if multi {
         ids.push(None);

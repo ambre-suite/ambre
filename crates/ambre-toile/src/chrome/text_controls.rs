@@ -173,6 +173,7 @@ impl TextControls {
                         close();
                     }
                 }
+                data-reach=ambre_commands::Reach::Property(panel::NUMBERING).marker()
             >
                 <IconButton
                     icon=icondata::LuChevronDown

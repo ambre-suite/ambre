@@ -194,6 +194,7 @@ impl ToileView {
                 framed,
                 missing,
                 own,
+                texts,
             } => {
                 // An element a peer deleted leaves the selection, so no later
                 // command names it (`TOILE-UI-385`).
@@ -219,6 +220,7 @@ impl ToileView {
                 self.selection_data = elements;
                 self.selection_framed = framed;
                 self.selection_own = own;
+                self.selection_texts = texts;
                 self.needs_full = true;
                 if std::mem::take(&mut self.announce_next_data) || relocked {
                     self.announce_selection();
@@ -281,12 +283,16 @@ impl ToileView {
                 e @ (ToileError::NoFrameToPresent
                 | ToileError::PictureNotCopied
                 | ToileError::PictureTooLarge
-                | ToileError::PictureNotStored),
+                | ToileError::PictureNotStored
+                | ToileError::BooleanEmpty
+                | ToileError::NoOverlap),
             ) => {
                 self.notices.publish(ambre_commands::shown(match e {
                     ToileError::PictureNotCopied => &super::driver::PICTURE_NOT_COPIED,
                     ToileError::PictureTooLarge => &super::driver::PICTURE_TOO_LARGE,
                     ToileError::PictureNotStored => &super::driver::PICTURE_NOT_STORED,
+                    ToileError::BooleanEmpty => &super::driver::NOTHING_LEFT,
+                    ToileError::NoOverlap => &super::driver::NO_OVERLAP,
                     _ => &super::driver::NO_FRAME_TO_PRESENT,
                 }));
             }

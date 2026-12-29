@@ -65,6 +65,8 @@ pub(super) struct Page {
     pub(super) told: Vec<String>,
     /// How many commands left the page for another reader than the document.
     pub(super) others: usize,
+    /// How many commands asked the document to change and changed nothing.
+    pub(super) idle: usize,
     /// The names the page asked for its document, in order.
     pub(super) names: Vec<Validated<ambre_core::Name>>,
     pub(super) prose: ProseSignals,
@@ -208,6 +210,7 @@ impl Page {
             notices: raised,
             told: Vec::new(),
             others: 0,
+            idle: 0,
             names: Vec::new(),
             prose,
             zoom,
@@ -281,7 +284,9 @@ impl Page {
             if !matches!(command, ProseCommand::Sync { .. }) {
                 self.sent.push(command.clone());
             }
+            let writes = command.is_mutating() && !matches!(command, ProseCommand::Sync { .. });
             let outcome = self.state.handle_view_command(command);
+            self.idle += usize::from(writes && outcome.update.is_none());
             self.answer(outcome.display);
         }
         if took {

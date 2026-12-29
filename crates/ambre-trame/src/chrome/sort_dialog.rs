@@ -74,6 +74,7 @@ pub fn SortDialog(
                 </span>
                 <select
                     class="ambre-sort-col"
+                    aria-label=ambre_commands::tr!("Sort column")
                     on:change=move |ev| {
                         if let Ok(col) = event_target_value(&ev).parse::<u32>() {
                             send(Msg::ColumnPicked(id, Len::<Col>::new(col)));
@@ -91,6 +92,7 @@ pub fn SortDialog(
                 </select>
                 <select
                     class="ambre-sort-dir"
+                    aria-label=ambre_commands::tr!("Sort order")
                     on:change=move |ev| {
                         let order = if event_target_value(&ev) == "asc" {
                             SortOrder::Ascending

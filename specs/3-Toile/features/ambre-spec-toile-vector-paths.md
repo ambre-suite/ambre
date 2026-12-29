@@ -21,7 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-006` | `INV` | Each combinator MUST be area-correct: a union is the two areas minus their overlap, an intersection is the overlap, a subtraction is the subject minus the union of the rest, an exclusion is the symmetric difference. | this spec section 3 | `ambre_toile::logic::boolean::tests::union_area_is_combined_minus_overlap`; `::intersect_area_is_overlap`; `::subtract_removes_the_clip`; `::exclude_is_symmetric_difference`; `::union_of_disjoint_keeps_both` -- a degenerate input; `::intersect_of_disjoint_is_empty` -- another; `::subtract_folds_over_multiple_clips` -- the subject against several clips | none | verified |
 | `TOILE-FEAT-033` | `INV` | A combinator MUST return the same outline for the same inputs. | this spec section 3 | `ambre_toile::logic::boolean::tests::deterministic_across_runs` -- it calls the solver twice in one process and compares the SVG, so it holds one build against itself, which is the rule as stated. Nothing compares two builds or two platforms, which is the wider rule the row once carried | none | verified |
-| `TOILE-FEAT-018` | `INV` | The union, the intersection and the subtraction MUST each be an entry of the bar, the panel, the context menu, the quick sheet and the palette, over several elements. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::opposites::two_pressed_shapes_become_one` -- two presses, then each entry; `ambre_belt::toile::tests::combine::two_shapes_become_one_that_moves_with_its_ink`; `ambre_toile::tests::chrome_combine::the_bar_opens_the_combinations`; `ambre_toile::tests::chrome_combine::the_panel_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_menu_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_quick_sheet_combines_the_shapes`; `ambre_toile::ui::combine::tests::each_entry_sends_its_rule`; `ambre_toile::ui::panel::tests::the_bar_of_several_drops_the_text` | none | verified |
+| `TOILE-FEAT-018` | `INV` | The union, the intersection, the subtraction and the exclusion MUST each be an entry of the bar, the panel, the context menu, the quick sheet and the palette, over several elements. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::opposites::two_pressed_shapes_become_one` -- two presses, then each entry; `ambre_belt::toile::tests::combine::two_shapes_become_one_that_moves_with_its_ink`; `ambre_toile::tests::chrome_combine::the_bar_opens_the_combinations`; `ambre_toile::tests::chrome_combine::the_panel_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_menu_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_quick_sheet_combines_the_shapes`; `ambre_toile::ui::combine::tests::each_entry_sends_its_rule`; `ambre_toile::ui::panel::tests::the_bar_of_several_drops_the_text` | none | verified |
 | `TOILE-FEAT-112` | `INV` | The flatten tolerance MUST be finite and positive. | this spec section 3 | `ambre_toile::logic::boolean::tests::a_flatten_tolerance_is_finite_and_positive` -- the constructor refuses zero, a negative, NaN and infinity | none | verified |
 
 ### 1.2 Draw a path with the pen
@@ -39,21 +39,22 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-FEAT-034` | `POST` | Combining MUST write one path element carrying the result and the style of section 3, and consume the sources in the same commit unless the caller keeps them. | this spec section 3, the style of the result; `research/ambre-toile-choices-study.md` section 2 | `ambre_toile::logic::state::boolean::tests::union_of_two_rects_makes_one_path_element`; `::boolean_is_one_undo_item`; `::keep_sources_leaves_inputs`; `ambre_toile::logic::convergence_tests::a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects` -- each combinator, the bottom source selected first; `ambre_toile::logic::state::boolean::tests::a_subtraction_cuts_the_bottom_shape` -- either one selected first | none | verified |
+| `TOILE-FEAT-034` | `POST` | Combining MUST write one path element carrying the result and the style of section 3, and consume the sources in the same commit. | this spec section 3, the style of the result; `research/ambre-toile-choices-study.md` section 2 | `ambre_toile::logic::state::boolean::tests::union_of_two_rects_makes_one_path_element`; `::boolean_is_one_undo_item`; `ambre_toile::logic::convergence_tests::a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects` -- each combinator, the bottom source selected first; `ambre_toile::logic::state::boolean::tests::a_subtraction_cuts_the_bottom_shape` -- either one selected first | none | verified |
 | `TOILE-FEAT-134` | `POST` | The result of a combination MUST take the place of the source whose style it keeps, in the paint order and in its group. | this spec section 3 | `ambre_toile::logic::state::boolean::tests::the_result_takes_the_place_of_its_source` | none | verified |
 | `TOILE-FEAT-035` | `FRAME` | Combining MUST NOT delete an element it did not resolve as a source: a locked element, an open outline and a non-shape are ignored, not consumed. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_combine_consumes_only_its_sources` -- a locked shape and a note among the ids; `ambre_toile::logic::state::boolean::tests::a_line_is_no_source` | none | verified |
 | `TOILE-FEAT-036` | `FAIL` | Fewer than two eligible outlines MUST be refused rather than write a degenerate element. | this spec section 3 | `ambre_toile::logic::state::boolean::tests::fewer_than_two_eligible_is_rejected` -- the handler; `ambre_toile::logic::boolean::tests::fewer_than_two_paths_is_empty` -- the solver | none | verified |
 | `TOILE-UI-573` | `FAIL` | With fewer than two unlocked elements of closed outline selected, an entry that combines MUST send nothing and say what it needs. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::combine::tests::two_closed_and_unlocked_shapes_combine`; `ambre_toile::ui::view::driver::view_tests::opposites::two_pressed_shapes_become_one` -- one shape, from the palette; `ambre_toile::tests::chrome_combine::the_bar_opens_the_combinations`; `ambre_toile::tests::chrome_combine::the_panel_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_menu_combines_the_shapes` -- the entries refuse the press; `ambre_toile::tests::chrome_combine::the_quick_sheet_combines_the_shapes` -- the sheet leaves them out | none | verified |
 | `TOILE-FEAT-037` | `FAIL` | An empty result MUST be refused rather than write an element with no outline. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_empty_combine_is_refused` | none | verified |
+| `TOILE-UI-594` | `FAIL` | Given shapes that share no area, Intersect MUST write nothing and raise a notice that they do not overlap. | this spec section 3; `TOILE-FEAT-037` | `ambre_toile::logic::convergence_tests::an_empty_combine_is_refused`; `ambre_app::shell::toile_off::shapes_that_do_not_overlap_say_so` -- wasm tier, from the palette to the notice | none | verified |
 
 * **Budget.** the in-flight preview under 0.5 ms, one row of
   `ambre-spec-budgets.md section 2` -- it is a view-state update per click, not per frame.
 * **Boundary.** none: the pen is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The finished path enters the document as one create and leaves as
   bytes the Sync worker seals (`ZK-001`).
-* **Verification.** 16 `verified`. The tests read the span each pen gesture places and both refusals.
-  They also read the frame conditions that keep a path in flight off the board. Each entry that
-  combines is pressed on its surface, and the result is read from the board.
+* **Verification.** 17 `verified`. The tests read the span each pen gesture places and both
+  refusals. They also read the frame conditions that keep a path in flight off the board. Each entry
+  that combines is pressed on its surface, and the result is read from the board.
 
 ---
 
@@ -62,8 +63,7 @@ status values are normative in `ambre-spec-template.md`.
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
 | draws a path | draws a path at the same moment | both paths, as two independent elements | both shapes | `logic::convergence_tests::two_peers_converge` |
-| combines two paths, consuming them | watches | one path element, and the two sources gone, from one change | the combined shape alone, on both screens | `logic::state::boolean::tests::boolean_is_one_undo_item` |
-| combines two paths, keeping them | deletes one source | the result and one surviving source | the result, unaffected by the deletion: it is a plain element | `logic::state::boolean::tests::keep_sources_leaves_inputs` |
+| combines two paths | watches | one path element, and the two sources gone, from one change | the combined shape alone, on both screens | `logic::state::boolean::tests::boolean_is_one_undo_item` |
 | is drawing, three nodes placed | watches | nothing yet | Alice's outline under her pointer, and nothing on Bob's screen | `ui::tool::machine::tests::pen_clicks_then_double_click_emits_path` |
 
 An in-flight path is not presence: unlike a freehand stroke, nothing streams it
@@ -111,10 +111,11 @@ new element under the token the surface sent, so the surface selects it.
    gives the style (`TOILE-FEAT-134`);
 6. delete the sources in the same commit unless they are kept, then commit once.
 
-**The style of the result.** A union and an intersection keep the style of the top source in paint
-order. A subtraction keeps the style of its subject, the bottom shape, which it cuts. Figma does both,
-and Illustrator keeps the frontmost style on a union (`research/ambre-toile-choices-study.md`
-section 2). The owner ruled the rule on 2026-12-10, and the subject of a subtraction on 2026-12-26.
+**The style of the result.** A union, an intersection and an exclusion keep the style of the top
+source in paint order. A subtraction keeps the style of its subject, the bottom shape, which it cuts.
+Figma does both, and Illustrator keeps the frontmost style on a union
+(`research/ambre-toile-choices-study.md` section 2). The owner ruled the rule on 2026-12-10, and the
+subject of a subtraction on 2026-12-26.
 
 **What a source loses.** A path holds no text and no link. So the label and the link of a consumed
 shape go with it, and an undo brings both back.
@@ -141,12 +142,11 @@ whiteboard.
 | the pen tool, then a click and drag | places a node with a handle, giving the span its curve (`TOILE-UI-058`) |
 | a double-click | finishes the path and emits the create (`TOILE-UI-057`) |
 | `Escape`, or switching tools | drops the gesture, and nothing reaches the document (`TOILE-UI-105`) |
-| Combine in the bar of several elements | opens Unite, Intersect and Subtract the top shapes (`TOILE-FEAT-018`) |
-| the Combine section of the panel, the context menu, the quick sheet, the palette | the same three (`TOILE-FEAT-018`) |
-| one of the three, over fewer than two closed shapes | refused: a control reads disabled, the palette says what it needs, and the quick sheet leaves it out (`TOILE-UI-573`) |
+| Combine in the bar of several elements | opens Unite, Intersect, Subtract the top shapes and Exclude (`TOILE-FEAT-018`) |
+| the Combine section of the panel, the context menu, the quick sheet, the palette | the same four (`TOILE-FEAT-018`) |
+| one of the four, over fewer than two closed shapes | refused: a control reads disabled, the palette says what it needs, and the quick sheet leaves it out (`TOILE-UI-573`) |
 
-**After a combination** the new shape is the selection, so the next press acts on it. The exclusion
-has no entry, by the ruling of 2026-12-26: the command keeps it.
+**After a combination** the new shape is the selection, so the next press acts on it.
 
 **What is deliberately absent.** Selecting a path and dragging its nodes. The behaviour is
 vector-illustration work, which this application rejects at the product line. The earlier design's

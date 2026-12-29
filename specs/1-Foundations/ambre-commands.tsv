@@ -29,9 +29,7 @@ prose CrossRefTarget::Block	engine	the Logic thread lists the targets, and the p
 prose CrossRefTarget::Note	engine	the Logic thread lists the targets, and the picker hands back the one the user picks
 prose FontFamily::Other	story	A user adds a font to a document
 prose ImageAlign::Left	engine	an import writes it; the page aligns a picture as it aligns a paragraph
-prose MarkdownFlavor::CommonMark	story	Every choice of a command has a control
 prose PatternKind::Regex	story	The later writing set
-toile BoolOp::Exclude	story	Every choice of a command has a control
 toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ConnectorKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
@@ -49,8 +47,6 @@ toile ShapeKind::Ellipse	engine	a shape has a command of its own	ToileCommand::D
 toile ShapeKind::Flow	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Line	engine	a shape has a command of its own	ToileCommand::DrawShape
 toile ShapeKind::Triangle	engine	a shape has a command of its own	ToileCommand::DrawShape
-toile Sources::Keep	story	Every choice of a command has a control
-toile ZTarget::Index	story	Every choice of a command has a control
 trame BarOrder::*	story	Charts in a sheet
 trame ChartSetting::Order	story	Charts in a sheet
 trame FileAcross::Numbers	story	Charts in a sheet
@@ -65,6 +61,6 @@ trame CondFormatKind::TopN	story	Data tools, second pass
 trame CondFormatKind::TopNPercent	story	Data tools, second pass
 trame FontFamily::Other	story	A user adds a font to a document
 MurmureEvent::Interop	story	Chat import
-MurmureEvent::SnapshotDropped	story	Every choice of a command has a control
+MurmureEvent::SnapshotDropped	story	The page says what the engine refused or hid
 TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list
-UiEvent::Activity	story	Every choice of a command has a control
+UiEvent::Activity	story	The page says what the engine refused or hid

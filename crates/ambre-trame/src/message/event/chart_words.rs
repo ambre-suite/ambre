@@ -28,7 +28,6 @@ pub(super) const fn part_words(of: ChartLoss) -> TitleWords {
         ChartLoss::StackedLines => ambre_commands::words!("stacked lines of a chart"),
         ChartLoss::CombinedStack => ambre_commands::words!("stack of a combined chart"),
         ChartLoss::SplitPie => ambre_commands::words!("pie split in two"),
-        ChartLoss::OuterRings => ambre_commands::words!("outer rings of a doughnut"),
         ChartLoss::ScatterLines => ambre_commands::words!("lines between the points of a scatter"),
         ChartLoss::ReversedAxis => ambre_commands::words!("reversed axis of a chart"),
         ChartLoss::HiddenAxis => ambre_commands::words!("hidden axis of a chart"),

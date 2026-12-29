@@ -124,6 +124,8 @@ pub(crate) mod table_handle;
 pub mod table_picker;
 /// What a control of the table sections writes.
 pub mod table_write;
+/// What the view does with a change of the text.
+mod text_change;
 /// The state of the format bar, published to the chrome.
 pub mod toolbar;
 /// The document walk of the pages.

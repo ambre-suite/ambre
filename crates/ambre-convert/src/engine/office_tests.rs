@@ -84,7 +84,7 @@ fn a_form_written_as_an_odt_by_the_module_reads_back_through_it() {
 /// of the four text formats. Its empty lines and its leading spaces are kept.
 #[test]
 fn the_lines_of_a_code_block_survive_every_text_format() {
-    use ambre_prose_form::{MarkdownFlavor, TimeZone};
+    use ambre_prose_form::TimeZone;
     // The second one ends on an empty line.
     for text in ["fn main() {\n    let a = 1 < 2 && b;\n\n\tend();\n}", "a\n"] {
         let code = IrBlock::CodeBlock {
@@ -105,10 +105,7 @@ fn the_lines_of_a_code_block_survive_every_text_format() {
                 form: form(),
                 zone: TimeZone::UTC,
             },
-            Conversion::WriteMarkdown {
-                form: form(),
-                flavor: MarkdownFlavor::Gfm,
-            },
+            Conversion::WriteMarkdown { form: form() },
             Conversion::WriteHtml { form: form() },
         ];
         for write in writes {

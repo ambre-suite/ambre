@@ -27,11 +27,16 @@ pub struct PageAccess {
     writing: Option<RwSignal<Writing>>,
     reads: &'static [StaticKey<Commands>],
     off: Option<WhyOff>,
+    current: Option<IsCurrent>,
 }
 
 /// Why a command cannot run where the caret or the selection is, and `None`
 /// for one that runs.
 pub type WhyOff = Callback<StaticKey<Commands>, Option<TitleWords>>;
+
+/// Whether a command gives a choice the document already holds, and `None`
+/// for a command that gives no choice.
+pub type IsCurrent = Callback<StaticKey<Commands>, Option<crate::menu::Checked>>;
 
 impl PageAccess {
     /// The access of a page whose application names in `reads` its commands
@@ -42,6 +47,7 @@ impl PageAccess {
             writing: Some(RwSignal::new(Writing::Allowed)),
             reads,
             off: None,
+            current: None,
         }
     }
 
@@ -61,6 +67,23 @@ impl PageAccess {
     #[must_use]
     pub fn why_off(self, id: StaticKey<Commands>) -> Option<TitleWords> {
         self.off.and_then(|off| off.run(id))
+    }
+
+    /// The same page, whose application says in `current` which commands give
+    /// a choice the document already holds (`CHROME-733`).
+    #[must_use]
+    pub fn with_current(self, current: IsCurrent) -> Self {
+        Self {
+            current: Some(current),
+            ..self
+        }
+    }
+
+    /// Whether the command `id` gives a choice the document already holds, and
+    /// `None` for one that gives no choice. It tracks what the answer reads.
+    #[must_use]
+    pub fn current(self, id: StaticKey<Commands>) -> Option<crate::menu::Checked> {
+        self.current.and_then(|current| current.run(id))
     }
 
     /// The access of the page that holds the current component.

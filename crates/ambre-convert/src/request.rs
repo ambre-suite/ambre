@@ -33,12 +33,9 @@ pub enum Conversion {
     /// [`Converted::Form`](crate::Converted::Form).
     ReadMarkdown { text: String },
     /// Write Prose's intermediate form, the bytes of an
-    /// `ambre_prose_form::ProseIr`, as Markdown text in `flavor`
+    /// `ambre_prose_form::ProseIr`, as Markdown text
     /// (`prose-import-export`). Answered by [`Converted::Written`](crate::Converted::Written).
-    WriteMarkdown {
-        form: Payload<FormBytes>,
-        flavor: ambre_prose_form::MarkdownFlavor,
-    },
+    WriteMarkdown { form: Payload<FormBytes> },
     /// Read an HTML document into the items a paste writes
     /// (`prose-clipboard`). Answered by [`Converted::Pasted`](crate::Converted::Pasted).
     ReadHtml { html: String },

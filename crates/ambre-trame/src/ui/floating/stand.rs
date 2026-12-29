@@ -6,7 +6,7 @@ use ambre_core::{Doc, Point, Px, Size, Surface, View};
 use ambre_draw::{FontContext, Rect};
 
 use super::Grip;
-use crate::message::{CellPos, CellRect, Col, FloatingPlace, FloatingView};
+use crate::message::{CellPos, CellRect, Col, FloatingPlace, FloatingView, Row};
 use crate::render::object_rect;
 use crate::ui::grid::TrameUiState;
 use crate::ui::renderer::{Pane, sheet_axes};
@@ -41,6 +41,23 @@ impl TrameUiState {
         }
         let place = self.floating.place(view);
         object_rect(&sheet_axes(self), place)
+    }
+
+    /// The cells the box of `view` stands on.
+    pub(crate) fn floating_cells(&self, view: &FloatingView) -> CellRect {
+        let rect = self.floating_rect(view);
+        let axes = sheet_axes(self);
+        // The far edge is a line between two cells, so the last pixel names one.
+        let cell = |x: f64, y: f64| {
+            CellPos::new(
+                axes.row_at(Px::<Surface>::new(y)),
+                axes.col_at(Px::<Surface>::new(x)),
+            )
+        };
+        CellRect::spanning(
+            cell(rect.x0, rect.y0),
+            cell((rect.x1 - 1.0).max(rect.x0), (rect.y1 - 1.0).max(rect.y0)),
+        )
     }
 
     /// The place of an object whose box is `rect`. A corner that
@@ -117,14 +134,44 @@ impl TrameUiState {
     }
 
     /// The cells a new chart reads: the selection, or the block around a lone
-    /// cell.
+    /// cell. A blank cell beside the block, such as the one Tab lands on,
+    /// widens the block by a blank line, which the chart leaves out.
     #[must_use]
     pub(crate) fn chart_range(&self) -> CellRect {
         let taken = self.selection.selected().every_cell();
         if self.selection.is_multi() {
             return taken;
         }
-        self.current_region().unwrap_or(taken)
+        let Some(mut block) = self.current_region() else {
+            return taken;
+        };
+        let blank = |line: CellRect| {
+            let mut cells = line.rows().into_iter().flat_map(|row| {
+                let cols = line.cols().into_iter();
+                cols.map(move |col| CellPos::new(row, col))
+            });
+            !cells.any(|at| self.cell_cache.get(&at).is_some_and(|d| !d.text.is_empty()))
+        };
+        let (start, end) = (block.top_left, block.bottom_right);
+        if start.col < end.col {
+            if blank(CellRect::spanning(start, CellPos::new(end.row, start.col))) {
+                block.top_left.col = start.col + Len::<Col>::ONE;
+            } else if blank(CellRect::spanning(CellPos::new(start.row, end.col), end))
+                && let Some(col) = end.col.prev()
+            {
+                block.bottom_right.col = col;
+            }
+        }
+        if start.row < end.row {
+            if blank(CellRect::spanning(start, CellPos::new(start.row, end.col))) {
+                block.top_left.row = start.row + Len::<Row>::ONE;
+            } else if blank(CellRect::spanning(CellPos::new(end.row, start.col), end))
+                && let Some(row) = end.row.prev()
+            {
+                block.bottom_right.row = row;
+            }
+        }
+        block
     }
 
     /// Where a new chart of `range` stands: on the right of its cells, and
