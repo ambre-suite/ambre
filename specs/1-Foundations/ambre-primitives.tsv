@@ -7504,7 +7504,6 @@ ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_sta
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | axis_title(name) | param | &'static str	free-text	a label or a text of the panel
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | series_choice(name) | param | String	free-text	a label or a text of the panel
-ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | series_line(name) | param | String	free-text	the name of a series, as the cells give it
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | switch(on) | param | impl Fn()->bool+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | switch(turn) | param | impl Fn(bool)+Send+Sync+'static	generic	the value of a switch, as the shared Switch hands it
 ambre-trame | src/chrome/chart_panel.rs | crate::chrome::chart_panel | text_field(name) | param | &'static str	free-text	a label or a text of the panel
@@ -8075,3 +8074,10 @@ ambre-client-core | src/inviter_pins.rs | crate::inviter_pins | key_of() | ret |
 ambre-logic | src/account_inviters.rs | crate::account_inviters | LogicState::land_inviters() | ret | bool	generic	predicate: whether a pin was written
 ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::drop_inviters() | ret | bool	generic	predicate: whether a pin was there to take out
 ambre-logic | src/settings_inviters.rs | crate::settings::inviter_entries | SettingsSession::keep_inviters() | ret | bool	generic	predicate: whether a pin was written
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | TrameState::holds_format() | ret | bool	generic	predicate result: whether a cell has a format of its own
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | parses() | ret | bool	generic	predicate result: whether a formula can write the text of an error
+ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | parses(shown) | param | &str	free-text	the shown text of a formula error, handed to the parser
+ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardCell.value | field | Option<String>	free-text	the text that writes what a formula shows, as raw is the text of the cell
+ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::covers_none() | ret | bool	generic	predicate result: whether the payload covers no cell
+ambre-trame | src/ui/view/clipboard.rs | crate::ui::view::clipboard | TrameView::grid_paste_part(text) | param | &str	free-text	the plain text of the clipboard, which a paste reads when no copy of a sheet made it
+ambre-trame | src/logic/content_end.rs | crate::logic::content_end | TrameState::holds_something() | ret | bool	generic	predicate result: whether a cell, or the merged block over it, holds something

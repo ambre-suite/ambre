@@ -193,7 +193,7 @@ pub(crate) fn mount_shell(
         find: find_toile,
         cover: shell_cover,
     } = toile;
-    leptos::mount::mount_to(document().body().expect("a page has a body"), move || {
+    leptos::mount::mount_to(leptos::tachys::dom::body(), move || {
         // The store stays here (in the mount owner, NOT in the view): it is `Rc`
         // and the switchboard drives it. The shell sees only its toggle
         // signals (Send), so the `<Router>` subtree stays Send.

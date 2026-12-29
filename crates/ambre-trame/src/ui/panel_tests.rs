@@ -350,6 +350,12 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
                         MenuRow::Separator => None,
                     })
                     .collect();
+            // The four special pastes belong to the clipboard group, which no
+            // panel holds (`TRAME-UI-390`).
+            let menu: Vec<Reach> = menu
+                .into_iter()
+                .filter(|entry| !matches!(entry, Reach::Command(id) if crate::ui::menu_layout::PASTE_PARTS.contains(id)))
+                .collect();
             assert_eq!(
                 ambre_commands::menu_defects(&menu, cmd::COMMANDS, PROPERTIES),
                 vec![],

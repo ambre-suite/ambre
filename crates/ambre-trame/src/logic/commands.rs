@@ -408,6 +408,11 @@ impl TrameState {
                 target_col,
                 payload,
             } => self.paste_range(CellPos::new(target_row, target_col), payload),
+            TrameCommand::PastePart {
+                part,
+                target,
+                payload,
+            } => self.paste_part(part, target, payload),
             TrameCommand::PasteCut {
                 ticket,
                 target,

@@ -107,7 +107,7 @@ async fn a_chart_is_made_changed_and_deleted() {
         .await;
 }
 
-/// `TRAME-UI-390`, `CANVAS-122`: a cell filled under a chart changes no pixel
+/// `TRAME-UI-402`, `CANVAS-122`: a cell filled under a chart changes no pixel
 /// of the chart. The frame of the active cell changes none either.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(

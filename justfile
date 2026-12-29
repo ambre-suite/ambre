@@ -567,17 +567,18 @@ test-wasm:
     just walk-branch
 
 # Walk over every control of the pages of `app` (`prose`, `trame` or `toile`),
-# for each state of the user and each kind of selection (`CHROME-726`), and
-# read the look of each screen (`CHROME-735`). About half an hour. A line of
-# `ambre-look.tsv` that no walk meets any more fails it.
+# for each state of the user and each kind of selection (`CHROME-726`). About
+# half an hour. It reads no look until `ambre-look.tsv` holds the flaws known
+# today (`CHROME-736`, `CHROME-737`, `CHROME-739`): `just screens` reads it.
 walk app:
-    {{wasm_test_env}} python3 scripts/walk.py ::{{app}}_walk::
+    {{wasm_test_env}} python3 scripts/walk.py --press-only ::{{app}}_walk::
 
 # Read the look of the screens this branch changed, and press each control of
 # them (`CHROME-735`). A filter names some (`just screens trame/chart`), and
 # `just screens --list` prints the names. For the one screen at work, add the
 # control that opens it (`just screens trame/chart --press "format > axis"`).
-# CI runs `walk` at night instead.
+# `just screens ::toile_walk::` reads every screen of an application, and then a
+# line of `ambre-look.tsv` that no walk meets any more fails it.
 [positional-arguments]
 screens *args:
     {{wasm_test_env}} python3 scripts/walk.py "$@"

@@ -261,6 +261,9 @@ pub struct RangeBarAnchor {
     /// The centre of the edge of the selection the bar stands at.
     pub at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
     pub over: BarOver,
+    /// The right side of the canvas, which the bar stays inside of. The panel
+    /// begins there.
+    pub right: ambre_core::Px<ambre_core::View>,
 }
 
 /// What a bar stands beside. Each bar draws itself over its own.

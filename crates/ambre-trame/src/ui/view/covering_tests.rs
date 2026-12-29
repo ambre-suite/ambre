@@ -59,7 +59,7 @@ fn marks_at(overlay: &RecordingSurface, at: kurbo::Point) -> usize {
     marks
 }
 
-/// `TRAME-UI-390`: the letters of the cells come before the raise, and each
+/// `TRAME-UI-402`: the letters of the cells come before the raise, and each
 /// chart draws after a raise of its own. A cell under a chart, and a chart
 /// under another, then show no letter through it.
 #[test]
@@ -96,7 +96,7 @@ fn a_chart_hides_the_text_under_it() {
     );
 }
 
-/// `TRAME-UI-390`: the frame of the active cell, the tint of a selected range
+/// `TRAME-UI-402`: the frame of the active cell, the tint of a selected range
 /// and the handle that fills stop at the edge of a chart.
 #[test]
 fn a_chart_hides_the_marks_of_the_cells() {
@@ -140,7 +140,7 @@ fn a_chart_hides_the_marks_of_the_cells() {
     assert_eq!(marks_at(&overlay, frame.center()), 0);
 }
 
-/// `TRAME-UI-390`: a cell under a chart opens its editor over it, so the user
+/// `TRAME-UI-402`: a cell under a chart opens its editor over it, so the user
 /// reads what they type.
 #[test]
 fn an_open_editor_stands_over_a_chart() {
@@ -169,7 +169,7 @@ fn an_open_editor_stands_over_a_chart() {
     assert!(marks_at(&overlay, field.center()) > 0, "the field shows");
 }
 
-/// `TRAME-UI-390`: a chart scrolled under a frozen band hides none of its
+/// `TRAME-UI-402`: a chart scrolled under a frozen band hides none of its
 /// marks.
 #[test]
 fn a_chart_passes_under_a_frozen_band() {

@@ -1,7 +1,7 @@
 use super::*;
 use ambre_draw::testing::{DrawOp, RecordingSurface};
 
-/// `TRAME-UI-390`: the parts of a mark no object covers fill it but for the
+/// `TRAME-UI-402`: the parts of a mark no object covers fill it but for the
 /// objects, and never overlap.
 #[test]
 fn a_mark_shows_where_no_object_stands() {

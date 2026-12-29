@@ -685,6 +685,7 @@ async fn a_phone_shows_no_floating_context_bar() {
         let anchor = RwSignal::new(Some(ambre_trame::ui::panel::RangeBarAnchor {
             at,
             over: ambre_trame::ui::panel::BarOver::Range,
+            right: ambre_core::Px::new(4000.0),
         }));
         let bar = RwSignal::new(Some(ambre_toile::ui::floatbar::FloatBar {
             at: ambre_core::Point::new(

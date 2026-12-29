@@ -6450,8 +6450,11 @@ button.ambre-code-name:focus-visible {
     display: contents;
 }
 
+/* A label shows whole: it may take half of the gap before its control, and a
+   longer one, as many are in French, goes to a second line. */
 .ambre-kit-label {
     min-width: 0;
+    margin-inline-end: calc(var(--space-2) * -1);
     color: var(--text-dim);
     font-size: var(--font-ui);
     overflow-wrap: break-word;
@@ -7114,11 +7117,11 @@ button.ambre-code-name:focus-visible {
 
 .ambre-select-list {
     position: fixed;
-    inset: auto;
-    margin: 0;
     /* The height the list measures is the one it is cut to, frame included
        (`CHROME-740`). */
     box-sizing: border-box;
+    inset: auto;
+    margin: 0;
     min-width: 160px;
     max-height: 280px;
     padding: var(--space-3);
@@ -9278,6 +9281,10 @@ button.ambre-code-name:focus-visible {
        the surface, its rows an icon, a name and a chord (CHROME-356). Each
        length takes the nearest token: the mockup's 11 px radius reads 12. */
     min-width: 252px;
+    /* A menu taller than the window scrolls (CHROME-764). */
+    box-sizing: border-box;
+    max-height: 100dvh;
+    overflow-y: auto;
     margin: 0;
     padding: var(--space-3);
     list-style: none;

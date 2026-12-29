@@ -73,154 +73,166 @@ pub fn SheetTabs(
         renaming.set(Some(id));
     };
 
-    // The tab list, rebuilt when `sheets` changes. Per-tab `active`/`dragging`/
-    // `drop` reactivity is handled by inner closures, so an active-sheet switch
-    // or a drag does not rebuild the list.
-    let tabs = move || {
-        sheets
-            .get()
-            .into_iter()
-            .enumerate()
-            .map(|(index, SheetTab { id, name })| {
-                let index = Pos::<TabStrip>::from_usize(index);
-                let is_active = {
-                    let id = id.clone();
-                    move || active.with(|a| *a == id)
-                };
-                let is_renaming = {
-                    let id = id.clone();
-                    move || renaming.with(|r| r.as_ref() == Some(&id))
-                };
-                let is_dragging = {
-                    let id = id.clone();
-                    move || dragging.with(|d| d.as_ref() == Some(&id))
-                };
-                let is_drop = move || drop_idx.get() == Some(index);
+    // One tab per sheet, kept by its id. The list comes again with each write
+    // of a member, and a tab under a press stays the same element
+    // (`CHROME-753`). Its place and its name are read when they are needed.
+    let ids = Memo::new(move |_| {
+        sheets.with(|tabs| tabs.iter().map(|tab| tab.id.clone()).collect::<Vec<_>>())
+    });
+    let tab = move |id: Id<Sheet>| {
+        let index = {
+            let id = id.clone();
+            Memo::new(move |_| {
+                ids.with(|ids| ids.iter().position(|one| *one == id))
+                    .map(Pos::<TabStrip>::from_usize)
+            })
+        };
+        // A tab that leaves keeps its last name while it goes.
+        let name = {
+            let id = id.clone();
+            Memo::new(move |last: Option<&String>| {
+                let now = sheets.with(|tabs| {
+                    tabs.iter()
+                        .find(|tab| tab.id == id)
+                        .map(|tab| tab.name.to_string())
+                });
+                now.or_else(|| last.cloned()).unwrap_or_default()
+            })
+        };
+        let is_active = {
+            let id = id.clone();
+            move || active.with(|a| *a == id)
+        };
+        let is_renaming = {
+            let id = id.clone();
+            move || renaming.with(|r| r.as_ref() == Some(&id))
+        };
+        let is_dragging = {
+            let id = id.clone();
+            move || dragging.with(|d| d.as_ref() == Some(&id))
+        };
+        let is_drop = move || index.get().is_some() && drop_idx.get() == index.get();
 
-                let click_id = id.clone();
-                let dbl_id = id.clone();
-                let ctx_id = id.clone();
-                let drag_id = id.clone();
-                let rename_id = id.clone();
-                let blur_id = id.clone();
-                let init_name = name.clone();
+        let click_id = id.clone();
+        let dbl_id = id.clone();
+        let ctx_id = id.clone();
+        let drag_id = id.clone();
+        let rename_id = id.clone();
+        let blur_id = id.clone();
 
-                view! {
-                    <Show
-                        when=is_renaming.clone()
-                        fallback={
-                            let name = name.clone();
-                            let is_active = is_active.clone();
-                            let is_dragging = is_dragging.clone();
-                            let click_id = click_id.clone();
-                            let dbl_id = dbl_id.clone();
-                            let ctx_id = ctx_id.clone();
-                            let drag_id = drag_id.clone();
-                            move || {
-                                let click_id = click_id.clone();
-                                let dbl_id = dbl_id.clone();
-                                let ctx_id = ctx_id.clone();
-                                let drag_id = drag_id.clone();
-                                view! {
-                                    <button
-                                        class="tab"
-                                        class:active=is_active.clone()
-                                        class:dragging=is_dragging.clone()
-                                        class:drop-before=is_drop
-                                        draggable=move || if writes() { "true" } else { "false" }
-                                        on:click=move |_| on_activate.run(click_id.clone())
-                                        on:dblclick=move |_| start_rename(dbl_id.clone())
-                                        on:contextmenu=move |ev: web_sys::MouseEvent| {
-                                            ev.prevent_default();
-                                            if !untrack(writes) {
-                                                return;
-                                            }
-                                            menu.set(Some((
-                                                ctx_id.clone(),
-                                                ev.client_x() as f64,
-                                                ev.client_y() as f64,
-                                            )));
+        view! {
+            <Show
+                when=is_renaming.clone()
+                fallback={
+                    let is_active = is_active.clone();
+                    let is_dragging = is_dragging.clone();
+                    let click_id = click_id.clone();
+                    let dbl_id = dbl_id.clone();
+                    let ctx_id = ctx_id.clone();
+                    let drag_id = drag_id.clone();
+                    move || {
+                        let click_id = click_id.clone();
+                        let dbl_id = dbl_id.clone();
+                        let ctx_id = ctx_id.clone();
+                        let drag_id = drag_id.clone();
+                        view! {
+                            <button
+                                class="tab"
+                                class:active=is_active.clone()
+                                class:dragging=is_dragging.clone()
+                                class:drop-before=is_drop
+                                draggable=move || if writes() { "true" } else { "false" }
+                                on:click=move |_| on_activate.run(click_id.clone())
+                                on:dblclick=move |_| start_rename(dbl_id.clone())
+                                on:contextmenu=move |ev: web_sys::MouseEvent| {
+                                    ev.prevent_default();
+                                    if !untrack(writes) {
+                                        return;
+                                    }
+                                    menu.set(Some((
+                                        ctx_id.clone(),
+                                        ev.client_x() as f64,
+                                        ev.client_y() as f64,
+                                    )));
+                                }
+                                on:dragstart=move |_| dragging.set(Some(drag_id.clone()))
+                                on:dragover=move |ev: web_sys::DragEvent| {
+                                    if dragging.get_untracked().is_some() {
+                                        ev.prevent_default();
+                                        drop_idx.set(index.get_untracked());
+                                    }
+                                }
+                                on:drop=move |ev: web_sys::DragEvent| {
+                                    ev.prevent_default();
+                                    if let Some((id, to_index)) =
+                                        dragging.get_untracked().zip(index.get_untracked())
+                                    {
+                                        on_reorder.run(ReorderSheet { id, to_index });
+                                    }
+                                    dragging.set(None);
+                                    drop_idx.set(None);
+                                }
+                                on:dragend=move |_| {
+                                    dragging.set(None);
+                                    drop_idx.set(None);
+                                }
+                            >
+                                {move || name.get()}
+                            </button>
+                        }
+                    }
+                }
+            >
+                {
+                    let rename_id = rename_id.clone();
+                    let blur_id = blur_id.clone();
+                    let init_name = name.get_untracked();
+                    view! {
+                        <input
+                            class="tab-rename"
+                            type="text"
+                            prop:value=init_name.clone()
+                            node_ref={
+                                let r = NodeRef::<leptos::html::Input>::new();
+                                r.on_load(|el: web_sys::HtmlInputElement| {
+                                    let _ = el.focus();
+                                    el.select();
+                                });
+                                r
+                            }
+                            on:keydown={
+                                let rename_id = rename_id.clone();
+                                move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
+                                    // A name the rule refuses keeps the editor open,
+                                    // its reason on the field (`TRAME-234`).
+                                    "Enter" => match SheetName::new(&event_target_value(&ev)) {
+                                        Ok(name) => {
+                                            on_rename.run((rename_id.clone(), name));
+                                            renaming.set(None);
                                         }
-                                        on:dragstart=move |_| dragging.set(Some(drag_id.clone()))
-                                        on:dragover=move |ev: web_sys::DragEvent| {
-                                            if dragging.get_untracked().is_some() {
-                                                ev.prevent_default();
-                                                drop_idx.set(Some(index));
-                                            }
+                                        Err(refusal) => {
+                                            let input = event_target::<web_sys::HtmlInputElement>(&ev);
+                                            input.set_title(&refusal.to_string());
+                                            let _ = input.set_attribute("aria-invalid", "true");
                                         }
-                                        on:drop=move |ev: web_sys::DragEvent| {
-                                            ev.prevent_default();
-                                            if let Some(src) = dragging.get_untracked() {
-                                                on_reorder.run(ReorderSheet {
-                                                    id: src,
-                                                    to_index: index,
-                                                });
-                                            }
-                                            dragging.set(None);
-                                            drop_idx.set(None);
-                                        }
-                                        on:dragend=move |_| {
-                                            dragging.set(None);
-                                            drop_idx.set(None);
-                                        }
-                                    >
-                                        {name.to_string()}
-                                    </button>
+                                    },
+                                    "Escape" => renaming.set(None),
+                                    _ => {}
                                 }
                             }
-                        }
-                    >
-                        {
-                            let rename_id = rename_id.clone();
-                            let blur_id = blur_id.clone();
-                            let init_name = init_name.to_string();
-                            view! {
-                                <input
-                                    class="tab-rename"
-                                    type="text"
-                                    prop:value=init_name.clone()
-                                    node_ref={
-                                        let r = NodeRef::<leptos::html::Input>::new();
-                                        r.on_load(|el: web_sys::HtmlInputElement| {
-                                            let _ = el.focus();
-                                            el.select();
-                                        });
-                                        r
-                                    }
-                                    on:keydown={
-                                        let rename_id = rename_id.clone();
-                                        move |ev: web_sys::KeyboardEvent| match ambre_chrome::typed_key(&ev).as_str() {
-                                            // A name the rule refuses keeps the editor open,
-                                            // its reason on the field (`TRAME-234`).
-                                            "Enter" => match SheetName::new(&event_target_value(&ev)) {
-                                                Ok(name) => {
-                                                    on_rename.run((rename_id.clone(), name));
-                                                    renaming.set(None);
-                                                }
-                                                Err(refusal) => {
-                                                    let input = event_target::<web_sys::HtmlInputElement>(&ev);
-                                                    input.set_title(&refusal.to_string());
-                                                    let _ = input.set_attribute("aria-invalid", "true");
-                                                }
-                                            },
-                                            "Escape" => renaming.set(None),
-                                            _ => {}
-                                        }
-                                    }
-                                    // Leaving the field with a refused name drops the edit.
-                                    on:blur=move |ev| {
-                                        if let Ok(name) = SheetName::new(&event_target_value(&ev)) {
-                                            on_rename.run((blur_id.clone(), name));
-                                        }
-                                        renaming.set(None);
-                                    }
-                                />
+                            // Leaving the field with a refused name drops the edit.
+                            on:blur=move |ev| {
+                                if let Ok(name) = SheetName::new(&event_target_value(&ev)) {
+                                    on_rename.run((blur_id.clone(), name));
+                                }
+                                renaming.set(None);
                             }
-                        }
-                    </Show>
+                        />
+                    }
                 }
-            })
-            .collect_view()
+            </Show>
+        }
+        .into_any()
     };
 
     // The per-tab context menu, anchored at the click point. It takes the focus
@@ -315,7 +327,7 @@ pub fn SheetTabs(
     };
 
     view! {
-        {tabs}
+        <For each=move || ids.get() key=Id::clone children=tab />
         <ambre_chrome::WriterOnly>
         <button
             class="tab-add"

@@ -47,6 +47,9 @@ pub enum TrameRefusal {
     FontSizeOutOfRange,
     /// A number pattern does not read (`TRAME-425`).
     PatternUnreadable,
+    /// The clipboard holds no cells, so a paste of formats has none to bring
+    /// (`TRAME-UI-396`).
+    NoCellsCopied,
     /// A filter applies to the sheet on screen only.
     FilterOffScreen,
     /// The column holds no data to filter.
@@ -172,6 +175,9 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::PatternUnreadable => f.write_str(ambre_commands::tr!(
                 "the pattern of the number format cannot be read"
+            )),
+            Self::NoCellsCopied => f.write_str(ambre_commands::tr!(
+                "the clipboard holds no cells of a sheet; copy cells first"
             )),
             Self::FilterOffScreen => f.write_str(ambre_commands::tr!(
                 "the filter applies to the sheet on screen only"

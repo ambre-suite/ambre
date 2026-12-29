@@ -323,6 +323,7 @@ impl TrameView {
         Some(RangeBarAnchor {
             at: super::view_point(ambre_draw::Point::new(x, y)),
             over,
+            right: self.canvas_right(),
         })
     }
 

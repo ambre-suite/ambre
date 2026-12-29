@@ -15,13 +15,13 @@
 use ambre_chrome::commands::Reach;
 use ambre_chrome::{FormatBar, IconButton, Pressed};
 use ambre_core::Flag as _;
-use ambre_core::{Commands, StaticKey};
+use ambre_core::{Commands, Point, Px, StaticKey};
 use leptos::prelude::*;
 
 use super::style::StyleState;
 use crate::message::StylePatch;
 use crate::ui::commands as registry;
-use crate::ui::panel::BarOver;
+use crate::ui::panel::{BarOver, RangeBarAnchor};
 
 /// The room between the bottom of the range bar and the top edge of the
 /// range, as the mockup's `.near` leaves it.
@@ -42,12 +42,14 @@ pub fn RangeBar(
     on_style: Callback<StylePatch>,
 ) -> impl IntoView {
     let command = move |id, pressed| command_button(id, pressed, on_command);
-    move || {
-        // The bar ends 10 px above the range, as the mockup hangs it
-        // (`CHROME-326`).
-        let anchor = anchor.get().filter(|bar| bar.over == BarOver::Range)?;
-        let at = super::handler::client_anchor(Some(anchor.at));
-        let at = ambre_core::Point::new(at.x, at.y - RANGE_BAR_GAP);
+    // The bar ends 10 px above the range, as the mockup hangs it
+    // (`CHROME-326`).
+    let at = Memo::new(move |_| {
+        let bar = anchor.get().filter(|bar| bar.over == BarOver::Range)?;
+        let at = super::handler::client_anchor(Some(bar.at));
+        Some(ambre_core::Point::new(at.x, at.y - RANGE_BAR_GAP))
+    });
+    let controls = move || {
         let merge = move || command(registry::merge_command(style.merged.get()), None);
         // One list of erased views: the bar adds no nested view type of its
         // own (`CHROME-246`).
@@ -64,14 +66,40 @@ pub fn RangeBar(
             merge.into_any(),
             command(registry::SORT_RANGE_ASC, None).into_any(),
         ];
-        // The wrapper lets a phone hide the bar: the quick sheet carries its
-        // entries there (`CHROME-477`).
-        Some(view! {
+        controls
+    };
+    // The wrapper lets a phone hide the bar: the quick sheet carries its
+    // entries there (`CHROME-477`).
+    view! {
+        <ambre_chrome::Show when=move || at.get().is_some()>
             <div class="ambre-range-bar">
-                <FormatBar anchor=at>{controls}</FormatBar>
+                <FormatBar anchor=held(at) sides=canvas_sides(anchor)>{controls()}</FormatBar>
             </div>
-        })
+        </ambre_chrome::Show>
     }
+}
+
+/// The sides of the canvas `anchor` stands on: a bar covers no panel beside it
+/// (`CHROME-705`).
+pub(super) fn canvas_sides(
+    anchor: RwSignal<Option<RangeBarAnchor>>,
+) -> Signal<ambre_chrome::BarSides> {
+    Signal::derive(move || {
+        let right = anchor.get().map(|bar| bar.right).unwrap_or_default();
+        let side = |x| super::handler::client_anchor(Some(Point::new(x, Px::ZERO))).x;
+        ambre_chrome::BarSides {
+            left: side(Px::ZERO),
+            right: side(right),
+        }
+    })
+}
+
+/// The point of a bar that shows. The bar leaves the page when `at` holds
+/// none, so the point of then is never drawn.
+pub(super) fn held(
+    at: Memo<Option<ambre_core::Point<ambre_core::Px<ambre_core::Css>>>>,
+) -> Signal<ambre_core::Point<ambre_core::Px<ambre_core::Css>>> {
+    Signal::derive(move || at.get().unwrap_or_default())
 }
 
 /// A command button with the glyph, the name and the chord its command
