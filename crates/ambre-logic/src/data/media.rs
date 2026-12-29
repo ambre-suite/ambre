@@ -109,23 +109,6 @@ impl LogicState {
         });
     }
 
-    /// Fan out what a workbook answered to its media flow, then send what it
-    /// owes next.
-    pub(crate) fn dispatch_trame_media(
-        &mut self,
-        document_id: Id<Document>,
-        outcome: ambre_trame::TrameOutcome,
-    ) {
-        self.dispatch_outcome(
-            document_id,
-            outcome.display.into_iter().map(AppEvent::Trame).collect(),
-            outcome.update,
-            outcome.ephemeral,
-            Vec::new(),
-        );
-        self.flush_trame_media(document_id);
-    }
-
     /// Land what a workbook still runs before the answer of the request `id`
     /// writes it. That is a replay, an import or the pages of a PDF.
     pub(crate) fn settle_before_media(&mut self, document_id: Id<Document>, id: Seq<Request>) {
@@ -136,7 +119,7 @@ impl LogicState {
     }
 
     /// Send the media requests a workbook owes the Sync worker, and its
-    /// decodes to the converter thread (`ARCH-098`).
+    /// decodes and its files to the converter thread (`ARCH-098`).
     pub(crate) fn flush_trame_media(&mut self, document_id: Id<Document>) {
         let Some(DocState::Trame(state)) = self.docs.get_mut(&document_id).map(|d| &mut d.state)
         else {
@@ -154,7 +137,6 @@ impl LogicState {
                 work: crate::converter_thread::Work::Convert(conversion),
             });
         }
-        // A picture of a pasted page is read as a file is.
         self.offload_trame_files(document_id);
     }
 

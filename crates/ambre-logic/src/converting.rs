@@ -369,7 +369,7 @@ impl LogicState {
                     return;
                 };
                 if let Some(outcome) = state.handle_decoded(ticket, answer.map_err(media_failure)) {
-                    self.dispatch_trame_media(document_id, outcome);
+                    self.dispatch_trame_outcome(document_id, outcome);
                 }
             }
             JobOwner::Prose(document_id) => {
@@ -479,15 +479,7 @@ impl LogicState {
         let Some(outcome) = state.handle_file_converted(ticket, answer) else {
             return;
         };
-        self.dispatch_outcome(
-            document_id,
-            outcome.display.into_iter().map(AppEvent::Trame).collect(),
-            outcome.update,
-            outcome.ephemeral,
-            Vec::new(),
-        );
-        // A picture pasted, or those of an import, leave to be stored.
-        self.flush_trame_media(document_id);
+        self.dispatch_trame_outcome(document_id, outcome);
     }
 
     /// Hand over the file the PDF module wrote for a deck's export, or why
@@ -591,14 +583,7 @@ impl LogicState {
         match (state, command) {
             (DocState::Trame(state), AppCommand::Trame(cmd)) => {
                 let outcome = state.handle_conversion(cmd);
-                self.dispatch_outcome(
-                    document_id,
-                    outcome.display.into_iter().map(AppEvent::Trame).collect(),
-                    outcome.update,
-                    outcome.ephemeral,
-                    Vec::new(),
-                );
-                self.offload_trame_files(document_id);
+                self.dispatch_trame_outcome(document_id, outcome);
             }
             (DocState::Toile(state), AppCommand::Toile(cmd)) => {
                 let outcome = state.handle_conversion(cmd);

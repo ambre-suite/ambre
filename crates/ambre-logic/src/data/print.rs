@@ -90,9 +90,8 @@ impl LogicState {
             Some(font_cx) => state.print_slice(font_cx, pace),
             None => state.print_stop(ambre_core::StopCause::FontsLoading),
         };
-        self.dispatch_trame_outcome(document_id, outcome);
         // The last page owes the write of the file (`ARCH-124`).
-        self.offload_trame_files(document_id);
+        self.dispatch_trame_outcome(document_id, outcome);
     }
 
     /// Land a sheet's running PDF export whole, now: before a command that

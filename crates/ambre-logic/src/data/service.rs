@@ -65,7 +65,7 @@ impl LogicState {
         }
         if let DocState::Trame(state) = &mut doc.state {
             if let Some(outcome) = state.handle_media_answer(id, Some(evt)) {
-                self.dispatch_trame_media(document_id, outcome);
+                self.dispatch_trame_outcome(document_id, outcome);
             }
             return;
         }
@@ -115,7 +115,7 @@ impl LogicState {
         }
         if let DocState::Trame(state) = &mut doc.state {
             if let Some(outcome) = state.handle_media_answer(id, None) {
-                self.dispatch_trame_media(document_id, outcome);
+                self.dispatch_trame_outcome(document_id, outcome);
             }
             return;
         }
