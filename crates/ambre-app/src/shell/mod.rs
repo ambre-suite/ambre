@@ -84,6 +84,10 @@ mod prose_file_drop;
 #[cfg(test)]
 #[path = "prose_find_tests.rs"]
 mod prose_find;
+/// The browser-tier tests of what the lists and the panel of Prose keep in view.
+#[cfg(test)]
+#[path = "prose_fit_tests.rs"]
+mod prose_fit;
 /// The browser-tier tests of the handle beside a block.
 #[cfg(test)]
 #[path = "prose_handle_tests.rs"]
@@ -100,10 +104,6 @@ mod prose_held;
 #[cfg(test)]
 #[path = "prose_look_tests.rs"]
 mod prose_look;
-/// The browser-tier tests of what the lists and the panel of Prose keep in view.
-#[cfg(test)]
-#[path = "prose_fit_tests.rs"]
-mod prose_fit;
 /// The browser-tier tests of the blocks a user moves.
 #[cfg(test)]
 #[path = "prose_move_tests.rs"]
