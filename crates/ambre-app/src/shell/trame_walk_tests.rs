@@ -156,7 +156,11 @@ const STANDS: &[Known] = &[
     },
     Gap {
         cause: "the active cell is in General, and the others may not be",
-        at: |(state, kind)| state != State::Reader && kind != Kind::Chart,
+        at: |(state, kind)| {
+            state != State::Reader
+                && !matches!(kind, Kind::Chart | Kind::Sheet)
+                && !(state == State::Phone && kind == Kind::Cell)
+        },
         controls: &["ambre-btn-secondary \"General\""],
     },
 ];
