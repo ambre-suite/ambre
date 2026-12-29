@@ -6438,8 +6438,9 @@ button.ambre-code-name:focus-visible {
     box-shadow: none;
 }
 
-/* The commands on the whole chart, spread over the width of the section. */
-.ambre-chart-acts {
+/* The commands on the whole chart, spread over the width of the section once
+   they are enough to fill it: a chart on a board has two. */
+.ambre-chart-acts:has(> :nth-child(4)) {
     justify-content: space-between;
 }
 
@@ -6484,7 +6485,7 @@ button.ambre-code-name:focus-visible {
 .ambre-chart-table td > input {
     box-sizing: border-box;
     width: 100%;
-    min-width: 4.5rem;
+    min-width: 4rem;
     padding: var(--space-2) var(--space-3);
     border: 0;
     background: transparent;
