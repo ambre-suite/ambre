@@ -10026,3 +10026,70 @@ msgstr "{} messages sont épinglés ici. Désépinglez-en un d'abord."
 
 msgid "This message cannot be read for now."
 msgstr "Ce message ne peut pas être lu pour l'instant."
+
+msgid "{} left the conversation"
+msgstr "{} a quitté la conversation"
+
+msgid "Name this conversation..."
+msgstr "Nommer cette conversation..."
+
+msgid "Leave conversation..."
+msgstr "Quitter la conversation..."
+
+msgid "Name this conversation"
+msgstr "Nommer cette conversation"
+
+msgid "This name is too long."
+msgstr "Ce nom est trop long."
+
+msgid "Everyone in the conversation sees this name. Leave it empty to show the people instead."
+msgstr "Tous les participants voient ce nom. Laissez-le vide pour afficher les personnes à la place."
+
+msgid "Nobody else is here to read a message. You are the only one who can read this conversation."
+msgstr "Il n'y a plus personne pour lire un message. Vous êtes la seule personne à pouvoir lire cette conversation."
+
+msgid "Message {name}"
+msgstr "Écrire à {name}"
+
+msgctxt "direct message"
+msgid "left"
+msgstr "parti"
+
+msgid "them"
+msgstr "ces personnes"
+
+msgid "You left the conversation"
+msgstr "Vous avez quitté la conversation"
+
+msgid "Write to {name} again and a new one starts, with an empty history."
+msgstr "Écrivez de nouveau à {name} et une nouvelle commence, avec un historique vide."
+
+msgid "Hide this conversation?"
+msgstr "Masquer cette conversation ?"
+
+msgid "Hide instead"
+msgstr "Masquer plutôt"
+
+msgid "Leave the conversation with {name}?"
+msgstr "Quitter la conversation avec {name} ?"
+
+msgid "It goes from all your devices, with its history."
+msgstr "Elle disparaît de tous vos appareils, avec son historique."
+
+msgid "Nobody else is in it, so its messages are erased for good."
+msgstr "Il n'y a plus personne d'autre, donc ses messages sont effacés pour de bon."
+
+msgid "To clear the list and keep the messages, hide it."
+msgstr "Pour alléger la liste et garder les messages, masquez-la."
+
+msgid "{name} keeps it."
+msgstr "{name} la garde."
+
+msgid "The others keep it."
+msgstr "Les autres la gardent."
+
+msgid "You cannot get it back, and nobody can write to you there."
+msgstr "Vous ne pourrez pas la récupérer, et personne ne pourra vous y écrire."
+
+msgid "You did not leave the conversation: the server did not answer."
+msgstr "Vous n'avez pas quitté la conversation : le serveur n'a pas répondu."

@@ -154,6 +154,9 @@ pub struct ChannelName {
 pub struct DirectPeers {
     pub channel_id: Id<Channel>,
     pub names: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
+    /// Those who left, once this user is alone in the direct message. `names`
+    /// then names them. Empty while someone else is in it.
+    pub left: Vec<Id<User>>,
 }
 
 /// A direct message that waits for this user's answer, as the relay lists

@@ -193,7 +193,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A user names and leaves a direct message | MVP | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
 | `[ ]` A channel has a topic and a category | MVP | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
 | `[ ]` Do not disturb | MVP | a member silences the notifications for a time or by a daily schedule, on every device, and the others see it. The relay learns no more than it must to hold a push back. Done when a row binding each reads `verified` |
 | `[ ]` A message is forwarded | MVP | a member copies the text by hand to share it elsewhere. A forward carries the message, its attachments and the name of its author, sealed under the key of the new channel, and says it left its first one. Done when a row binding each reads `verified` |

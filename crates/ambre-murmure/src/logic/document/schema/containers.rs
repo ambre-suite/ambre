@@ -391,6 +391,8 @@ impl ChannelType {
 pub(crate) enum NoticeKind {
     /// A member joins; the message names them under `member`.
     MemberAdded,
+    /// The author of the message leaves (`MURMURE-989`).
+    MemberLeft,
 }
 
 impl NoticeKind {
@@ -398,6 +400,7 @@ impl NoticeKind {
     pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::MemberAdded => "member_added",
+            Self::MemberLeft => "member_left",
         }
     }
 
@@ -405,6 +408,7 @@ impl NoticeKind {
     pub(crate) fn parse(word: &str) -> Option<Self> {
         match word {
             "member_added" => Some(Self::MemberAdded),
+            "member_left" => Some(Self::MemberLeft),
             _ => None,
         }
     }

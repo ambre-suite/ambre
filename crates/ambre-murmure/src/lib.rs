@@ -54,8 +54,8 @@ pub use logic::space::{Listing, SpaceState};
 pub use logic::watchers::{Sample, TICK_PERIOD, TYPING_EXPIRY, TYPING_REFRESH, Watchers};
 pub use ui::layout::{MessageRef, MurmurePane, Region};
 pub use ui::sidebar::{
-    Activity, DirectRequests, DrawnSection, Folding, Folds, HiddenMark, Kept, LiveCall, LiveCalls,
-    Narrowing, PhoneTab, RequestRow, ShownMark, Sidebar, SidebarEntry, SidebarGroup,
+    Activity, Company, DirectRequests, DrawnSection, Folding, Folds, HiddenMark, Kept, LiveCall,
+    LiveCalls, Narrowing, PhoneTab, RequestRow, ShownMark, Sidebar, SidebarEntry, SidebarGroup,
     SidebarSection, SpaceActivity, SpaceHead, SpaceRanks, UnreadChannels, awaiting_title, fold,
     request_title, unread_channels,
 };

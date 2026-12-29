@@ -10,9 +10,9 @@
 
 use ambre_chrome::Show;
 use ambre_chrome::{ControlSize, IconButton, IconLook};
-use ambre_murmure::Region;
 use ambre_murmure::chrome::MurmureRelay;
 use ambre_murmure::ui::composer::BarPress;
+use ambre_murmure::{Company, Region};
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 
@@ -34,11 +34,18 @@ pub(super) fn ComposerBar(
 ) -> impl IntoView {
     // The card of a space with no channel takes the place of the channel and its composer.
     let ready = relay.ready_space();
-    let shown = move || match region {
-        Region::Channel => {
-            relay.pane.get().shown_channel().is_some() && ready.with(Option::is_none)
-        }
-        Region::Thread => matches!(relay.pane.get(), ambre_murmure::MurmurePane::Thread { .. }),
+    // A direct message everybody else left takes no message (`MURMURE-990`).
+    let company = relay.shown_company();
+    let shown = move || {
+        company.get() == Company::Kept
+            && match region {
+                Region::Channel => {
+                    relay.pane.get().shown_channel().is_some() && ready.with(Option::is_none)
+                }
+                Region::Thread => {
+                    matches!(relay.pane.get(), ambre_murmure::MurmurePane::Thread { .. })
+                }
+            }
     };
     let input = NodeRef::<leptos::html::Input>::new();
     // Each file picked joins the draft as a dropped one does, then the field

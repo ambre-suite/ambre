@@ -9,6 +9,8 @@ mod channel_list;
 mod channel_menu;
 /// The confirmations the page asks for.
 mod dialogs;
+/// The name of a direct message, and the line of one nobody else reads.
+mod direct;
 /// The handler of the shell's commands and keys.
 mod handler;
 /// The channel and thread headers, and the member list.
@@ -44,6 +46,7 @@ pub use channel_menu::{ChannelMenu, ChannelMenuAt, GonePage};
 pub use dialogs::{
     ChannelMentionConfirm, DeleteConfirm, LinkConfirm, LinkTarget, UnprovenThreadsConfirm,
 };
+pub use direct::{DirectAlone, DirectNameDialog};
 pub use handler::MurmureHandler;
 pub use header::{ChannelHeader, InviteControl, ThreadHeader};
 pub use member_list::MemberList;

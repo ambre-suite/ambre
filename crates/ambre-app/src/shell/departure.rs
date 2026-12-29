@@ -10,6 +10,7 @@ use crate::trash;
 use ambre_bus::{MemberInfo, RestCommand, Role};
 use ambre_chrome::commands::{tr, trf};
 use ambre_chrome::{ConfirmDialog, For, Show, Toasts};
+use ambre_client_core::{ChannelVisibility, SettingChange};
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{Instant, Validated, Visibility};
 use ambre_logic::app::{LogicCommand, UiEvent};
@@ -100,6 +101,12 @@ impl Departures {
                 me,
                 request,
             }),
+            Parting::LeaveDirect { channel, name } => self.tell(Msg::LeavePressed {
+                subject: Subject::Direct(channel),
+                name,
+                me,
+                request,
+            }),
             Parting::DeleteSpace { space, name } => self.trash(space.document_id(), &name),
             Parting::DeleteChannel {
                 channel,
@@ -139,7 +146,7 @@ impl Departures {
                             document_id: space.document_id(),
                         },
                     },
-                    Subject::Channel { channel, .. } => {
+                    Subject::Channel { channel, .. } | Subject::Direct(channel) => {
                         murmure(channel_menu::list_members(channel, request))
                     }
                 };
@@ -175,17 +182,22 @@ impl Departures {
                     Subject::Channel { channel, space, .. } => {
                         murmure(channel_menu::leave_channel(space, channel))
                     }
+                    Subject::Direct(channel) => {
+                        murmure(channel_menu::leave_direct(channel, wall_clock()))
+                    }
                 };
                 (command, Msg::Refused { request })
             }
             Ask::DeleteChannel { channel, space } => (
-                murmure(channel_menu::delete_channel(
-                    space,
-                    channel,
-                    Instant::new(js_sys::Date::now() as u64),
-                )),
+                murmure(channel_menu::delete_channel(space, channel, wall_clock())),
                 Msg::ChannelFailed(channel),
             ),
+            Ask::Hide(channel) => {
+                let change = SettingChange::ChannelVisibility(channel, ChannelVisibility::Hidden);
+                self.to_logic
+                    .with_value(|outbox| outbox.send(LogicCommand::ChangeSetting { change }));
+                return None;
+            }
             Ask::DeleteDocument { document_id, name } => {
                 self.trash(document_id, &name);
                 return None;
@@ -209,6 +221,11 @@ impl Departures {
     }
 }
 
+/// Now, which the view stamps: the Logic thread reads no clock.
+fn wall_clock() -> Instant<ambre_core::Authored> {
+    Instant::new(js_sys::Date::now() as u64)
+}
+
 /// A command of Murmure as the shell sends it. It carries no document command,
 /// so it retypes as any.
 fn murmure(command: MurmureLogic) -> LogicCommand {
@@ -220,6 +237,9 @@ struct Words {
     /// What the act does, then what the user cannot take back.
     first: String,
     last: &'static str,
+    /// What the others keep, and the way that loses nothing. Empty but for a
+    /// direct message.
+    then: String,
     act: String,
 }
 
@@ -240,7 +260,7 @@ pub(crate) fn DepartureDialog(state: RwSignal<State>, tell: Callback<Msg>) -> im
             title=Signal::derive(move || state.with(title_of))
             on_cancel=Callback::new(move |()| tell.run(Msg::Cancelled))
         >
-            {move || words().map(|w| view! { <p>{w.first}" "<b>{w.last}</b></p> })}
+            {move || words().map(|w| view! { <p>{w.first}" "<b>{w.last}</b>" "{w.then}</p> })}
             <Show when=move || !heirs.get().is_empty()>
                 <div class="ambre-heirs" role="radiogroup" aria-label=tr!("Next owner")>
                     <For each=move || heirs.get() key=|m| m.user_id let:heir>
@@ -259,6 +279,15 @@ pub(crate) fn DepartureDialog(state: RwSignal<State>, tell: Callback<Msg>) -> im
                 >
                     {tr!("Cancel")}
                 </button>
+                <Show when=move || matches!(shown.get(), Some(Subject::Direct(_)))>
+                    <button
+                        r#type="button"
+                        class="ambre-btn-secondary ambre-departure-hide"
+                        on:click=move |_| tell.run(Msg::HideChosen)
+                    >
+                        {tr!("Hide instead")}
+                    </button>
+                </Show>
                 <Show
                     when=unread
                     fallback=move || view! {
@@ -313,6 +342,9 @@ fn Heir(state: RwSignal<State>, heir: MemberInfo, tell: Callback<Msg>) -> impl I
 /// question first.
 fn title_of(state: &State) -> String {
     let name = state.name();
+    if matches!(state.shown(), Some(Subject::Direct(_))) {
+        return trf!("Leave the conversation with {name}?", name = name);
+    }
     match state.question() {
         Some(Question::NameOwner) => trf!("Who owns {place} after you?", place = name),
         Some(Question::Erase) => trf!("Leave and erase {place}?", place = name),
@@ -329,7 +361,7 @@ fn words_of(state: &State) -> Option<Words> {
                 Subject::Space(_) => tr!(
                     "You are its only owner. The person you name manages its members and its channels. You then leave every channel of the space, the private ones too. Your direct messages stay."
                 ),
-                Subject::Document(_) | Subject::Channel { .. } => {
+                Subject::Document(_) | Subject::Channel { .. } | Subject::Direct(_) => {
                     tr!("You are its only owner. The person you name manages its members.")
                 }
             };
@@ -340,7 +372,29 @@ fn words_of(state: &State) -> Option<Words> {
             Words {
                 first: first.to_owned(),
                 last: "",
+                then: String::new(),
                 act: trf!("Make {name} owner and leave", name = heir),
+            }
+        }
+        (Question::Erase, Subject::Direct(_)) => Words {
+            first: tr!("It goes from all your devices, with its history.").to_owned(),
+            last: tr!("Nobody else is in it, so its messages are erased for good."),
+            then: tr!("To clear the list and keep the messages, hide it.").to_owned(),
+            act: tr!("Leave and erase").to_owned(),
+        },
+        (Question::Leave, Subject::Direct(_)) => {
+            let keeps = match state.only_other() {
+                Some(other) => trf!("{name} keeps it.", name = other.display_name.as_str()),
+                None => tr!("The others keep it.").to_owned(),
+            };
+            Words {
+                first: tr!("It goes from all your devices, with its history.").to_owned(),
+                last: tr!("You cannot get it back, and nobody can write to you there."),
+                then: format!(
+                    "{keeps} {}",
+                    tr!("To clear the list and keep the messages, hide it.")
+                ),
+                act: tr!("Leave").to_owned(),
             }
         }
         (Question::Erase, _) => Words {
@@ -348,11 +402,13 @@ fn words_of(state: &State) -> Option<Words> {
             last: tr!(
                 "Leaving erases the channel and its messages for good. No trash keeps it, since nobody would be left to restore it."
             ),
+            then: String::new(),
             act: tr!("Leave and erase").to_owned(),
         },
         (Question::Delete, _) => Words {
             first: tr!("You are its only member, so nobody would be left in it.").to_owned(),
             last: tr!("It waits 30 days in your trash, where you can restore it."),
+            then: String::new(),
             act: tr!("Delete").to_owned(),
         },
         (Question::Leave, Subject::Space(_)) => Words {
@@ -361,6 +417,7 @@ fn words_of(state: &State) -> Option<Words> {
             )
             .to_owned(),
             last: tr!("Only an owner can invite you back."),
+            then: String::new(),
             act: tr!("Leave the space").to_owned(),
         },
         (Question::Leave, Subject::Channel { visibility, .. }) => Words {
@@ -369,11 +426,13 @@ fn words_of(state: &State) -> Option<Words> {
                 Visibility::Private => tr!("Only a member can invite you back."),
                 Visibility::Public => "",
             },
+            then: String::new(),
             act: tr!("Leave channel").to_owned(),
         },
         (Question::Leave, Subject::Document(_)) => Words {
             first: tr!("Its key changes, so you read nothing written after you leave.").to_owned(),
             last: tr!("Only an owner can invite you back."),
+            then: String::new(),
             act: tr!("Leave document").to_owned(),
         },
     })
@@ -391,6 +450,9 @@ fn trouble_words(state: &State, trouble: Trouble) -> String {
                 "{name} is not an owner: the server refused it. You are still here.",
                 name = name
             )
+        }
+        Trouble::NotLeft if matches!(state.shown(), Some(Subject::Direct(_))) => {
+            tr!("You did not leave the conversation: the server did not answer.").to_owned()
         }
         Trouble::NotLeft => tr!("You are still here: the server refused it.").to_owned(),
     }

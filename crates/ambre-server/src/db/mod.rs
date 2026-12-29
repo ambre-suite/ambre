@@ -28,6 +28,8 @@ mod decode;
 mod deltas;
 /// The queries of a document row, its creation and its deletion.
 mod documents;
+/// Who left a direct message, as its log names them.
+mod former_members;
 /// The queries of the rotation of a document key and its chain of links.
 mod key_rotation;
 /// How many rows one query may return.
@@ -109,6 +111,7 @@ pub use documents::{
     delete_late_deltas, end_deletion, get_document, list_documents_for_user, pending_deletions,
     rename_document,
 };
+pub use former_members::{FormerMember, former_members};
 pub use key_rotation::{
     Rotation, document_key_links, revoke_and_rotate, rotate_document_keys, rotation_owed,
 };

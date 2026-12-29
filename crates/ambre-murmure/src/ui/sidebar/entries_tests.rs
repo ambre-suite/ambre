@@ -42,7 +42,11 @@ fn the_sidebar_debugs_its_peer_count_alone() {
         ambre_core::Validated::<ambre_core::DisplayName>::parse("Treasurer").expect("a name"),
     ];
     let channel_id = Id::<Channel>::mint();
-    sidebar.set_peers(&[DirectPeers { channel_id, names }]);
+    sidebar.set_peers(&[DirectPeers {
+        channel_id,
+        names,
+        left: Vec::new(),
+    }]);
     let shown = format!("{sidebar:?}");
     assert!(
         !shown.contains("Secretary") && !shown.contains("Treasurer"),
@@ -519,6 +523,7 @@ fn an_unnamed_direct_message_shows_its_other_members() {
             .iter()
             .map(|n| ambre_core::Validated::<ambre_core::DisplayName>::parse(*n).unwrap())
             .collect(),
+        left: Vec::new(),
     };
     sidebar.set_peers(&[peers(direct, &["Bob", "Carol"]), peers(lonely, &[])]);
     assert_eq!(
@@ -918,6 +923,7 @@ fn the_unread_view_keeps_the_channels_it_counts_and_the_one_shown() {
         name: None,
         activity,
         muting: ambre_client_core::Muting::Heard,
+        company: Company::Kept,
     };
     let counted = Activity::Count {
         messages: ambre_core::Count::<Unread>::new(3),

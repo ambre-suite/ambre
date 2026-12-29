@@ -205,6 +205,7 @@ impl MurmureRelay {
                 channel_id,
                 event: MurmureEvent::Members { members },
             } => {
+                self.note_company(*channel_id, members);
                 self.members_listed(*channel_id, members.clone());
                 let waiting: Vec<_> = members
                     .iter()
@@ -329,8 +330,9 @@ impl MurmureRelay {
                 channel_id,
                 event: event @ (MurmureEvent::Left | MurmureEvent::Trashed),
             } => {
-                if matches!(event, MurmureEvent::Trashed) {
-                    self.note_trashed_channel(*channel_id);
+                match event {
+                    MurmureEvent::Trashed => self.note_trashed_channel(*channel_id),
+                    _ => self.note_left_direct(*channel_id),
                 }
                 self.sidebar.update(|s| s.forget(*channel_id));
                 self.drop_channels(&[*channel_id]);

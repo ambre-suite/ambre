@@ -1,13 +1,13 @@
 //! The groups, the entries and the sections of the channel list.
 
-use super::{SpaceActivity, SpaceHead};
+use super::{Company, SpaceActivity, SpaceHead};
 use crate::message::{CatalogPosition, CatalogueEntry, CategoryView};
 use ambre_bus::{
-    ChannelActivity, ChannelName, ChannelPlace, DirectPeers, MemberChannel, Mentions, Role, Unread,
+    ChannelActivity, ChannelName, ChannelPlace, MemberChannel, Mentions, Role, Unread,
 };
 use ambre_client_core::ChannelVisibility;
 use ambre_core::StepDirection;
-use ambre_core::id::{Category, Channel, Id, Space};
+use ambre_core::id::{Category, Channel, Id, Space, User};
 use std::collections::HashMap;
 
 /// The section of the sidebar an entry sits in.
@@ -76,6 +76,8 @@ pub struct SidebarEntry {
     /// Whether the user muted the channel: the entry then shows dimmed
     /// (`MURMURE-917`).
     pub muting: ambre_client_core::Muting,
+    /// Whether someone else is still in it (`MURMURE-990`).
+    pub company: Company,
 }
 
 /// One section of the sidebar, in the order it is drawn.
@@ -122,13 +124,16 @@ pub struct Sidebar {
     catalogues: HashMap<Id<Space>, Catalogue>,
     pub(super) activity: HashMap<Id<Channel>, Activity>,
     /// What each open channel read in its meta, none when it holds no name.
-    names: HashMap<Id<Channel>, Option<ambre_core::Validated<ambre_core::Name>>>,
+    pub(super) names: HashMap<Id<Channel>, Option<ambre_core::Validated<ambre_core::Name>>>,
     /// The names the relay's listing carried sealed, for channels not open
     /// (`MURMURE-490`). What meta reads always wins over them.
-    hints: HashMap<Id<Channel>, ambre_core::Validated<ambre_core::Name>>,
+    pub(super) hints: HashMap<Id<Channel>, ambre_core::Validated<ambre_core::Name>>,
     /// The other members of each direct message, by display name, which a
     /// direct message nobody named shows (`MURMURE-492`).
-    peers: HashMap<Id<Channel>, Vec<ambre_core::Validated<ambre_core::DisplayName>>>,
+    pub(super) peers: HashMap<Id<Channel>, Vec<ambre_core::Validated<ambre_core::DisplayName>>>,
+    /// The direct messages everybody else left, with the one who left when
+    /// they were two (`MURMURE-990`).
+    pub(super) left: HashMap<Id<Channel>, Option<Id<User>>>,
     /// Whether the relay listed the channels of the user yet.
     listing: Listing,
     /// The spaces whose open failed. The next listing naming one opens it
@@ -312,14 +317,6 @@ impl Sidebar {
             .collect();
     }
 
-    /// Take the other members of each direct message, whole.
-    pub fn set_peers(&mut self, peers: &[DirectPeers]) {
-        self.peers = peers
-            .iter()
-            .map(|direct| (direct.channel_id, direct.names.clone()))
-            .collect();
-    }
-
     /// Drop a channel the user left, or the relay deleted.
     pub fn forget(&mut self, channel: Id<Channel>) {
         self.members.retain(|m| m.channel_id != channel);
@@ -327,6 +324,7 @@ impl Sidebar {
         self.names.remove(&channel);
         self.hints.remove(&channel);
         self.peers.remove(&channel);
+        self.left.remove(&channel);
         self.awaiting.remove(&channel);
     }
 
@@ -403,28 +401,15 @@ impl Sidebar {
     /// A direct message with no name shows its other members, composed here
     /// and never stored (`MURMURE-492`).
     pub fn name_of(&self, channel: Id<Channel>) -> Option<ambre_core::Validated<ambre_core::Name>> {
-        let read = match self.names.get(&channel) {
-            Some(read) => read.clone(),
-            None => self.hints.get(&channel).cloned(),
-        };
-        read.or_else(|| {
-            self.catalogues
-                .values()
-                .flat_map(|c| &c.channels)
-                .find(|e| e.channel_id == channel)
-                .map(|e| e.name.clone())
-        })
-        .or_else(|| {
-            let peers = self.peers.get(&channel)?;
-            (!peers.is_empty()).then(|| {
-                let joined = peers
-                    .iter()
-                    .map(ambre_core::Validated::as_str)
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                ambre_core::cut_name_to_fit(&joined)
+        self.given_name(channel)
+            .or_else(|| {
+                self.catalogues
+                    .values()
+                    .flat_map(|c| &c.channels)
+                    .find(|e| e.channel_id == channel)
+                    .map(|e| e.name.clone())
             })
-        })
+            .or_else(|| self.people_of(channel))
     }
 
     /// The topic the catalogue of a space lists for a public channel, if any
@@ -489,6 +474,7 @@ impl Sidebar {
             name: self.name_of(channel),
             activity: self.activity_of(channel),
             muting: self.prefs.muting(channel),
+            company: self.company(channel),
         }
     }
 

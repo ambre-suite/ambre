@@ -111,8 +111,7 @@ pub fn ChannelQuiet(
 }
 
 /// The dialog a hide opens (`MURMURE-282`). It says that the user stays a
-/// member and still receives the channel, and offers to leave instead. A
-/// direct message belongs to no space, so it offers no leave. Hide sends the
+/// member and still receives the channel, and offers to leave instead. Hide sends the
 /// visibility alone (`MURMURE-283`); Cancel, Escape and the backdrop send
 /// nothing.
 #[component]
@@ -129,14 +128,10 @@ fn HideConfirm(
         ))
     });
     let cancel = move || asking.set(None);
-    let space = move || {
-        asking.get().and_then(|channel| {
-            relay.sidebar.with(|s| match s.place_of(channel) {
-                Some(ChannelPlace::Public(space) | ChannelPlace::Private(space)) => Some(space),
-                Some(ChannelPlace::Direct) | None => None,
-            })
-        })
-    };
+    let place = Memo::new(move |_| {
+        let channel = asking.get()?;
+        relay.sidebar.with(|s| s.place_of(channel))
+    });
     let confirm = move |_| {
         if let Some(channel) = asking.get_untracked() {
             asking.set(None);
@@ -162,7 +157,10 @@ fn HideConfirm(
             class={StaticKey::<ambre_core::CssClasses>::new("murmure-hide")}
             label=ambre_commands::tr!("Hide this channel")
         >
-            <h2>{ambre_commands::tr!("Hide this channel?")}</h2>
+            <h2>{move || match place.get() {
+                Some(ChannelPlace::Direct) => ambre_commands::tr!("Hide this conversation?"),
+                _ => ambre_commands::tr!("Hide this channel?"),
+            }}</h2>
             <p>{ambre_commands::tr!(
                 "You stay a member, and still receive its messages. It shows again when someone mentions you."
             )}</p>
@@ -172,7 +170,7 @@ fn HideConfirm(
                 <button class="murmure-hide-cancel" on:click=move |_| cancel()>
                     {ambre_commands::tr!("Cancel")}
                 </button>
-                <Show when=move || space().is_some()>
+                <Show when=move || place.get().is_some()>
                     <button class="ambre-btn-danger murmure-hide-leave" on:click=leave>
                         {ambre_commands::tr!("Leave instead")}
                     </button>

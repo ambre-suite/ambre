@@ -530,6 +530,7 @@ fn entry_view(
             >
                 {start}
                 <span class="murmure-entry-name">{name}</span>
+                {super::direct::left_mark(entry.company)}
                 {call}
                 {badge}
             </button>

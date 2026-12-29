@@ -100,8 +100,11 @@ impl<D> Runtime<D> {
         }
         // A ring sounds on a page that may not hold its channel. The decline opens the
         // channel, and writes its end once it is open (the Murmure calls spec, the ring).
-        if matches!(command, MurmureCommand::DeclineCall { .. })
-            && !self.channels.contains_key(&channel_id)
+        // A leave writes a line first, so it needs its channel open too.
+        if matches!(
+            command,
+            MurmureCommand::DeclineCall { .. } | MurmureCommand::Leave { .. }
+        ) && !self.channels.contains_key(&channel_id)
         {
             self.held_for_open
                 .entry(channel_id)
@@ -257,6 +260,8 @@ impl<D> Runtime<D> {
             | MurmureCommand::FetchFile { .. }
             | MurmureCommand::ShowPicture { .. }
             | MurmureCommand::EraseUnproven { .. }
+            // A leave that cannot write its line leaves without it.
+            | MurmureCommand::Leave { .. }
             // A file writes no document: its message does, once it sends.
             | MurmureCommand::UploadFile { .. } => None,
             // Murmure reads and writes no format yet, so neither half exists.
@@ -472,6 +477,7 @@ impl<D> Runtime<D> {
                     self.emit_counted_first_unread(channel_id, unread);
                 }
             }
+            MurmureCommand::Leave { now } => self.leave_direct(channel_id, now),
             MurmureCommand::Name { name } => {
                 // Trimmed once, so the sealed name is the name `meta` holds.
                 let name = name

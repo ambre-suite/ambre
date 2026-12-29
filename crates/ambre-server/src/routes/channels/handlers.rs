@@ -94,6 +94,10 @@ pub struct MemberChannelJson {
     /// For a direct message, the display names of its other members, which
     /// the client composes a name from (`SRV-220`). Empty otherwise.
     pub peers: Vec<ambre_core::Validated<ambre_core::DisplayName>>,
+    /// For a direct message that holds the caller alone, those who were in it
+    /// (`SRV-504`). Empty otherwise.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub left: Vec<db::FormerMember>,
     /// The last number the relay gave in the channel's `meta`, zero for a
     /// `meta` that holds nothing (`SRV-223`).
     pub meta_last: ambre_core::Seq<ambre_core::Relay>,
@@ -131,6 +135,14 @@ pub async fn list_member_channels(
     let counters = crate::redis_ops::document_seqs(&state.redis, &metas).await?;
     let ids: Vec<Id<id::Channel>> = rows.iter().map(|row| row.id).collect();
     let calls = crate::redis_ops::channel_calls(&state.redis, &ids).await?;
+    // A direct message the others left keeps their names, so the client still
+    // says whose it was. The relay reads the log it already holds.
+    let alone: Vec<Id<Document>> = rows
+        .iter()
+        .filter(|row| row.space_id.is_none() && row.peers.is_empty())
+        .map(|row| row.meta_id.document_id())
+        .collect();
+    let mut former = db::former_members(&state.db, &alone, &auth.user_id).await?;
     let channels = rows
         .into_iter()
         .zip(counters)
@@ -147,6 +159,9 @@ pub async fn list_member_channels(
                 doc_key_enc: row.doc_key_enc,
                 wrapper_exchange_pub_key: row.wrapper_exchange_pubkey,
                 wrapper_signing_pub_key: row.wrapper_signing_pubkey,
+                left: former
+                    .remove(&row.meta_id.document_id())
+                    .unwrap_or_default(),
                 peers: row.peers,
                 meta_last: last,
                 call,

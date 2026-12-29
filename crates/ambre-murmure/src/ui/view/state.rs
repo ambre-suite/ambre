@@ -257,6 +257,9 @@ pub struct MurmureView {
     /// How far down a floating banner covers the region, as the last plan read it
     /// (`MURMURE-872`).
     pub(super) covered: Px<View>,
+    /// The room of the line that takes the place of the composer, as the last
+    /// plan read it. `None` while the region takes a message (`MURMURE-990`).
+    pub(super) shut: Option<Px<View>>,
     /// The draft the storage cap sent back, while the channel's composer
     /// holds one typed since: it waits for the composer to empty
     /// (`MURMURE-862`).
@@ -374,6 +377,7 @@ impl MurmureView {
             shelf_seen: Seq::ZERO,
             stage: None,
             covered: Px::<View>::ZERO,
+            shut: None,
             capped: None,
             dirty: Repaint::Due,
         }
@@ -406,7 +410,8 @@ impl MurmureView {
 
     /// The height the list lays out in: the region, less the video region and the composer.
     pub(super) fn list_height(&self) -> Px<View> {
-        (self.below().height - self.composer.band()).max(Px::<View>::ZERO)
+        (self.below().height - self.composer.band() - self.shut.unwrap_or(Px::<View>::ZERO))
+            .max(Px::<View>::ZERO)
     }
 
     /// Where the list starts: under the video region, and under a banner that floats over the

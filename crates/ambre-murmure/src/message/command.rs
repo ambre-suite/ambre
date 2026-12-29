@@ -73,6 +73,17 @@ pub enum MurmureCommand {
     Name {
         name: Option<ambre_core::Validated<ambre_core::Name>>,
     },
+    /// Leave a direct message. It writes a line for the members who stay, then
+    /// asks the relay (`MURMURE-989`). The answer is [`MurmureEvent::Left`], or
+    /// [`MurmureEvent::LeaveFailed`]. A channel of a space is left through
+    /// [`SpaceCommand::LeaveChannel`](crate::message::SpaceCommand::LeaveChannel).
+    ///
+    /// [`MurmureEvent::Left`]: crate::message::MurmureEvent::Left
+    /// [`MurmureEvent::LeaveFailed`]: crate::message::MurmureEvent::LeaveFailed
+    Leave {
+        /// When the user asked, stamped by the view.
+        now: Instant<Authored>,
+    },
     /// React to `message` with `emoji`, under this session's user
     /// (`MURMURE-092`). A reaction already there writes nothing. A reply
     /// takes it in its thread (`MURMURE-485`).
@@ -217,6 +228,8 @@ impl MurmureCommand {
             | Self::EndCall { .. }
             | Self::DeclineCall { .. }
             | Self::Name { .. }
+            // It writes its line, then the log of the `meta`.
+            | Self::Leave { .. }
             | Self::React { .. }
             | Self::Unreact { .. }
             | Self::EditMessage { .. }
@@ -271,6 +284,7 @@ impl ambre_bus::Mutation for MurmureCommand {
             | Self::MarkUnread { .. }
             | Self::MarkThreadRead { .. }
             | Self::Name { .. }
+            | Self::Leave { .. }
             | Self::React { .. }
             | Self::Unreact { .. }
             | Self::EditMessage { .. }

@@ -20,12 +20,19 @@ fn the_menu_offers_delete_to_whom_the_relay_grants_it() {
     assert!(!deletes(private, owner, None), "unknown yet");
 }
 
-/// A direct message is left from its own row, which comes with its name.
+/// A direct message has no owner, so its menu offers a name and a leave, and no
+/// delete (`MURMURE-054`, `MURMURE-989`).
 #[test]
-fn a_direct_message_offers_neither_leave_nor_delete() {
+fn a_direct_message_offers_a_name_and_a_leave() {
     let acts = ChannelAct::offered(ChannelPlace::Direct, None, Some(Role::Owner));
     assert_eq!(
         acts,
-        [ChannelAct::Members, ChannelAct::Mute, ChannelAct::Hide]
+        [
+            ChannelAct::Members,
+            ChannelAct::Name,
+            ChannelAct::Mute,
+            ChannelAct::Hide,
+            ChannelAct::Leave,
+        ]
     );
 }

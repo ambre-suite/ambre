@@ -43,6 +43,15 @@ pub fn ChannelHeader(
     let (name, topic) = (relay.channel_name(), relay.channel_topic());
     // A direct message names in the place of a topic the members it waits for (`MURMURE-907`).
     let awaiting = relay.shown_awaiting();
+    // One a member named keeps its people in sight there (`MURMURE-992`).
+    let people = move || {
+        let channel = pane.get().shown_channel()?;
+        relay.sidebar.with(|s| {
+            s.given_name(channel)?;
+            s.people_of(channel).map(Validated::into_string)
+        })
+    };
+    let company = relay.shown_company();
     let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
     // A space that waits for its first channel names itself in place of the channel
     // (`MURMURE-824`).
@@ -127,12 +136,13 @@ pub fn ChannelHeader(
                         <span class="murmure-i-chevron" aria-hidden="true"></span>
                     </button>
                 </Show>
+                {move || super::direct::left_mark(company.get())}
             </h2>
             {move || {
                 let topic = if ready.with(Option::is_some) {
                     Some(ambre_commands::tr!("Only you, for now").to_owned())
                 } else {
-                    topic.get().map(Validated::into_string).or_else(|| awaiting.get())
+                    topic.get().map(Validated::into_string).or_else(|| awaiting.get()).or_else(people)
                 };
                 topic.map(|topic| view! { <span class="murmure-channel-topic">{topic}</span> })
             }}

@@ -30,7 +30,9 @@ use ambre_core::crdt::CrdtName;
 use ambre_core::index::Span;
 use std::collections::BTreeSet;
 
-use crate::message::{Attachment, Mention, MentionTarget, MessageDraft, StyleMark, TextStyle};
+use crate::message::{
+    Attachment, Mention, MentionTarget, MessageDraft, Notice, StyleMark, TextStyle,
+};
 use ambre_bus::{
     Authored, ChannelTopic, ContentHash, Instant, MediaType, Octets, SealedChannelKey,
 };
@@ -291,7 +293,11 @@ pub(crate) fn channel_of_every_key() -> ChannelState {
         )
         .expect("react");
     state
-        .announce(MEMBER, AUTHOR, Instant::<Authored>::new(1_700_000_000_003))
+        .announce(
+            Notice::MemberAdded { member: MEMBER },
+            AUTHOR,
+            Instant::<Authored>::new(1_700_000_000_003),
+        )
         .expect("announce");
     // A third message the author edits, and a fourth one she deletes.
     for (text, ts) in [("draft", 1_700_000_000_004), ("gone", 1_700_000_000_005)] {

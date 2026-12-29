@@ -958,17 +958,26 @@ fn a_private_channel_holds_its_topic_and_its_category_for_its_members() {
     }
 }
 
+/// A notice reads the same for every member: one who joins, and the author who
+/// leaves (`MURMURE-989`).
 #[test]
-fn a_notice_names_the_member_who_joins_for_every_member() {
+fn a_notice_reads_the_same_for_every_member() {
+    let carol = Id::<User>::mint();
+    for notice in [Notice::MemberAdded { member: carol }, Notice::MemberLeft] {
+        a_notice_reaches_every_member(notice);
+    }
+}
+
+fn a_notice_reaches_every_member(notice: Notice) {
     let mut alice = ChannelState::create(Id::<Channel>::mint(), ChannelType::Direct, None, NOW)
         .expect("create")
         .identify();
     let mut bob = peer_of(&alice);
-    let (author, carol) = (Id::<User>::mint(), Id::<User>::mint());
+    let author = Id::<User>::mint();
 
-    let sent = alice.announce(carol, author, NOW).expect("announce");
+    let sent = alice.announce(notice, author, NOW).expect("announce");
     assert_eq!(sent.segment, alice.active_id());
-    let notice = Some(Notice::MemberAdded { member: carol });
+    let notice = Some(notice);
     let MurmureEvent::Messages { messages, .. } = &sent.event else {
         panic!("a notice is a message: {:?}", sent.event);
     };
@@ -997,7 +1006,7 @@ fn a_notice_of_a_kind_no_build_wrote_is_skipped() {
         .expect("create")
         .identify();
     alice
-        .announce(Id::<User>::mint(), Id::<User>::mint(), NOW)
+        .announce(Notice::MemberLeft, Id::<User>::mint(), NOW)
         .expect("announce");
     let doc = alice.doc(alice.active_id().document_id()).expect("held");
     let Some(message) = crate::logic::document::schema::root_list(doc, Root::Messages)

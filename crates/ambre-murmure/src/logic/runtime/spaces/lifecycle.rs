@@ -108,7 +108,8 @@ impl<D> Runtime<D> {
         self.creating.retain(|_, c| c.space_id != space_id);
         self.joining.retain(|_, s| *s != space_id);
         self.deleting.retain(|_, (s, _)| *s != space_id);
-        self.leaving.retain(|_, s| *s != space_id);
+        self.leaving
+            .retain(|_, l| *l != super::super::removals::Leaving::Channel(space_id));
         self.forget_murmure_session(space_id.document_id());
         if held || opening {
             self.ask(SyncCommand::CloseDocument {

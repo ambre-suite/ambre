@@ -283,6 +283,51 @@ fn role() -> impl Strategy<Value = Role> {
     prop_oneof![Just(Role::Owner), Just(Role::Editor), Just(Role::Viewer)]
 }
 
+/// `MURMURE-989`: nobody owns a direct message, so its departure names no heir.
+/// It leaves on a yes, and a departure the relay did not make keeps the
+/// question with its reason. The dialog closes once the user is out.
+#[test]
+fn a_direct_message_is_left_with_no_heir() {
+    let subject = Subject::Direct(channel_id());
+    let rows = vec![member(1, Role::Editor), member(2, Role::Editor)];
+    let mut state = asked(subject, rows);
+    assert_eq!(state.question(), Some(Question::Leave));
+    assert_eq!(state.only_other().map(|m| m.user_id), Some(user(2)));
+    let request = n(2);
+    assert_eq!(
+        state.update(Msg::Confirmed { request }),
+        Some(Ask::Leave { subject, request })
+    );
+    assert_eq!(state.update(Msg::HideChosen), None, "the leave is out");
+    state.update(Msg::ChannelFailed(channel_id()));
+    assert_eq!(state.trouble(), Some(Trouble::NotLeft));
+    assert!(state.confirmable(), "the user can try again");
+    state.update(Msg::Confirmed { request: n(3) });
+    state.update(Msg::ChannelLeft(channel_id()));
+    assert_eq!(state.shown(), None);
+}
+
+/// A hide in place of the departure closes the dialog and leaves nothing. No
+/// other subject offers it.
+#[test]
+fn a_hide_in_place_of_a_departure_leaves_nothing() {
+    let rows = || vec![member(1, Role::Editor), member(2, Role::Editor)];
+    let mut state = asked(Subject::Direct(channel_id()), rows());
+    assert_eq!(state.update(Msg::HideChosen), Some(Ask::Hide(channel_id())));
+    assert_eq!(state.shown(), None);
+    let mut state = asked(channel(Visibility::Private), rows());
+    assert_eq!(state.update(Msg::HideChosen), None);
+    assert!(state.shown().is_some());
+}
+
+/// The last one in a direct message erases it.
+#[test]
+fn the_last_one_in_a_direct_message_erases_it() {
+    let state = asked(Subject::Direct(channel_id()), vec![member(1, Role::Editor)]);
+    assert_eq!(state.question(), Some(Question::Erase));
+    assert_eq!(state.only_other(), None);
+}
+
 proptest! {
     /// `SYNC-418`: whatever the members are, the departure of an only owner
     /// never leaves while somebody who can own the place stays.

@@ -109,7 +109,7 @@ pub enum ChannelType { Direct, Private, Public }
 pub enum ChannelLayout { Stream, Forum }  // not built; absent means a stream
 pub enum SegmentState { Active, Closing, Final }
 pub(crate) enum DeletedBy { Author }   // `Moderator` joins with moderation
-pub(crate) enum NoticeKind { MemberAdded } // a notice has an empty body; absent on a written message
+pub(crate) enum NoticeKind { MemberAdded, MemberLeft } // an empty body; absent on a written message
 pub enum MentionTarget { User(Id<User>), Channel }
 pub enum NotifyLevel { All, Mentions, Nothing }  // the word `none` stores Nothing
 pub enum ChannelVisibility { Shown, Hidden }

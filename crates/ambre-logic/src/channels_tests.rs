@@ -1742,6 +1742,7 @@ fn the_users_channels_reach_the_view_and_open_nothing() {
     let peers = vec![ambre_bus::DirectPeers {
         channel_id: channels[1].channel_id,
         names: vec![ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap()],
+        left: Vec::new(),
     }];
     state.handle_logic_event(LogicEvent::MemberChannels {
         channels: channels.clone(),

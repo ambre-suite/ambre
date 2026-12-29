@@ -14,6 +14,8 @@ pub use requests::{DirectRequests, RequestRow, awaiting_title, request_title};
 
 /// The calls live in the channels of the sidebar.
 mod calls;
+/// Who else is in a direct message.
+mod company;
 /// The groups, the entries and the sections of the channel list.
 mod entries;
 /// The folds of the sections, and the narrowing to unread channels.
@@ -25,6 +27,7 @@ mod requests;
 /// One space as the switcher heads it.
 mod space_head;
 
+pub use company::Company;
 pub use entries::{
     Activity, PhoneTab, Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceRanks,
 };

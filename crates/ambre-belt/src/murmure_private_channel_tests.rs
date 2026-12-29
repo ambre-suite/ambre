@@ -59,7 +59,7 @@ async fn invite_into(owner: &Page, invited: &Page, name: &str) {
 }
 
 /// Presses the act `act` in the menu that the name of the channel opens.
-async fn channel_act(page: &Page, act: &str) {
+pub(super) async fn channel_act(page: &Page, act: &str) {
     tap(page, ".murmure-channel-menu-toggle").await;
     tap(page, &format!(".murmure-channel-act[data-act=\"{act}\"]")).await;
 }
@@ -131,7 +131,7 @@ async fn a_private_channel_shows_to_the_member_invited_alone() {
     }
 }
 
-/// `SYNC-418`, `SYNC-421`: Ada alone owns a private channel, and leaves it from
+/// `SYNC-418`, `SYNC-421`, `SYNC-396`: Ada alone owns a private channel, and leaves it from
 /// its menu. The dialog has her name Bob, who reads on and owns the channel
 /// from then on. He deletes it, and the undo of the toast brings it back.
 #[tokio::test(flavor = "multi_thread")]

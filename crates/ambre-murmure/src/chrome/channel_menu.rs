@@ -41,7 +41,14 @@ impl MurmureRelay {
         let (space, visibility) = match self.sidebar.with_untracked(|s| s.place_of(channel))? {
             ChannelPlace::Public(space) => (space, Visibility::Public),
             ChannelPlace::Private(space) => (space, Visibility::Private),
-            ChannelPlace::Direct => return None,
+            ChannelPlace::Direct => {
+                let open = self.select(channel);
+                self.parting.set(Some(Parting::LeaveDirect {
+                    channel,
+                    name: self.words_of(channel),
+                }));
+                return open;
+            }
         };
         let open = match visibility {
             Visibility::Private => self.select(channel),
@@ -144,6 +151,7 @@ pub fn ChannelMenu(
                 command
             }
             ChannelAct::Pins => relay.show_pins(channel),
+            ChannelAct::Name => relay.ask_name(channel),
             ChannelAct::Mute => {
                 let level = match muting {
                     Muting::Heard => NotifyLevel::Mentions,
@@ -177,9 +185,7 @@ pub fn ChannelMenu(
         let (muting, visibility) = relay
             .sidebar
             .with(|s| (s.prefs().muting(channel), s.prefs().visibility(channel)));
-        let private = relay
-            .sidebar
-            .with(|s| matches!(s.place_of(channel), Some(ChannelPlace::Private(_))));
+        let place = relay.sidebar.with(|s| s.place_of(channel));
         let rows = relay
             .channel_acts(channel)
             .into_iter()
@@ -200,10 +206,24 @@ pub fn ChannelMenu(
                         }
                     },
                     // The dots say that a question comes.
-                    ChannelAct::Leave if private => {
-                        ("murmure-i-leave", ambre_commands::tr!("Leave channel..."))
-                    }
-                    ChannelAct::Leave => ("murmure-i-leave", ambre_commands::tr!("Leave channel")),
+                    ChannelAct::Name => (
+                        "murmure-i-pencil",
+                        ambre_commands::tr!("Name this conversation..."),
+                    ),
+                    ChannelAct::Leave => (
+                        "murmure-i-leave",
+                        match place {
+                            Some(ChannelPlace::Direct) => {
+                                ambre_commands::tr!("Leave conversation...")
+                            }
+                            Some(ChannelPlace::Private(_)) => {
+                                ambre_commands::tr!("Leave channel...")
+                            }
+                            Some(ChannelPlace::Public(_)) | None => {
+                                ambre_commands::tr!("Leave channel")
+                            }
+                        },
+                    ),
                     ChannelAct::Delete => {
                         ("murmure-i-trash", ambre_commands::tr!("Delete channel"))
                     }
@@ -214,6 +234,7 @@ pub fn ChannelMenu(
                 let word = match act {
                     ChannelAct::Members => "members",
                     ChannelAct::Pins => "pins",
+                    ChannelAct::Name => "name",
                     ChannelAct::Mute => "mute",
                     ChannelAct::Hide => "hide",
                     ChannelAct::Leave => "leave",
@@ -281,9 +302,10 @@ impl MurmureRelay {
 }
 
 /// The page in place of a channel an owner deleted while it showed
-/// (`MURMURE-981`). It goes once the user opens another channel.
+/// (`MURMURE-981`), or of a direct message the user left (`MURMURE-991`). It
+/// goes once the user opens another channel.
 #[component]
-pub fn GonePage(relay: MurmureRelay) -> impl IntoView {
+pub fn GonePage(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
     Effect::new(move |_| {
         if relay.pane.get().shown_channel().is_some() && relay.gone.with_untracked(Option::is_some)
         {
@@ -292,7 +314,18 @@ pub fn GonePage(relay: MurmureRelay) -> impl IntoView {
     });
     move || {
         relay.gone.get().map(|gone| {
+            let (mark, writes) = match &gone {
+                Gone::Direct { only, .. } => ("murmure-i-leave", *only),
+                Gone::Space { .. } | Gone::Channel { .. } => ("murmure-i-trash", None),
+            };
             let (title, hint) = match gone {
+                Gone::Direct { name, .. } => (
+                    ambre_commands::tr!("You left the conversation").to_owned(),
+                    ambre_commands::trf!(
+                        "Write to {name} again and a new one starts, with an empty history.",
+                        name = name
+                    ),
+                ),
                 Gone::Space { name } => (
                     ambre_commands::trf!("The owner deleted {name}", name = name),
                     ambre_commands::tr!("It can come back for 30 days. Ask one of its owners.")
@@ -318,9 +351,10 @@ pub fn GonePage(relay: MurmureRelay) -> impl IntoView {
             view! {
                 <section class="murmure-ready murmure-gone" role="status">
                     <div class="murmure-ready-card">
-                        <span class="murmure-i-trash" aria-hidden="true"></span>
+                        <span class=mark aria-hidden="true"></span>
                         <h2>{title}</h2>
                         <p>{hint}</p>
+                        {writes.map(|user| super::direct::write_to(relay, send, user))}
                         // A phone shows this page in place of the list.
                         <button
                             r#type="button"

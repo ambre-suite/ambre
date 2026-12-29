@@ -4,7 +4,7 @@
 
 use crate::message::{LogicCommand, MurmureCommand, MurmureEvent, SpaceCommand, SpaceEvent};
 use ambre_bus::{ChannelPlace, Request, Role};
-use ambre_core::id::{Channel, Id, Meta, Space};
+use ambre_core::id::{Channel, Id, Meta, Space, User};
 use ambre_core::{Authored, Instant, Seq, Visibility};
 
 /// One row of the menu of a channel, in the order it shows.
@@ -14,6 +14,8 @@ pub enum ChannelAct {
     Members,
     /// Shows the pinned messages of the channel.
     Pins,
+    /// Names a direct message.
+    Name,
     /// Mutes the channel, or lets it sound again.
     Mute,
     /// Hides the channel from the sidebar, or shows it again.
@@ -33,7 +35,15 @@ impl ChannelAct {
     pub fn offered(place: ChannelPlace, space: Option<Role>, own: Option<Role>) -> Vec<Self> {
         let mut acts = vec![Self::Members, Self::Pins, Self::Mute, Self::Hide];
         let owner = match place {
-            ChannelPlace::Direct => return vec![Self::Members, Self::Mute, Self::Hide],
+            ChannelPlace::Direct => {
+                return vec![
+                    Self::Members,
+                    Self::Name,
+                    Self::Mute,
+                    Self::Hide,
+                    Self::Leave,
+                ];
+            }
             ChannelPlace::Public(_) => space,
             ChannelPlace::Private(_) => own,
         };
@@ -61,6 +71,11 @@ pub enum Parting {
         channel: Id<Channel>,
         space: Id<Space>,
         visibility: Visibility,
+        name: String,
+    },
+    /// A direct message, named by its people.
+    LeaveDirect {
+        channel: Id<Channel>,
         name: String,
     },
     DeleteChannel {
@@ -96,6 +111,12 @@ impl Parted {
                 channel_id,
                 event: MurmureEvent::Left | MurmureEvent::Trashed,
             } => Self::Gone(*channel_id),
+            // A departure opens its channel first, so an open that fails is one
+            // that never left.
+            ambre_bus::UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::LeaveFailed | MurmureEvent::OpenFailed,
+            } => Self::Failed(*channel_id),
             ambre_bus::UiEvent::Space { event, .. } => match event {
                 SpaceEvent::ChannelLeft { channel_id } => Self::Gone(*channel_id),
                 SpaceEvent::ChannelDeleted { channel_id, meta } => Self::Deleted {
@@ -130,6 +151,15 @@ pub fn leave_channel(space: Id<Space>, channel: Id<Channel>) -> LogicCommand {
     }
 }
 
+/// Takes the user out of the direct message `channel` at `now`.
+#[must_use]
+pub fn leave_direct(channel: Id<Channel>, now: Instant<Authored>) -> LogicCommand {
+    LogicCommand::Channel {
+        channel_id: channel,
+        command: MurmureCommand::Leave { now },
+    }
+}
+
 /// Puts `channel` in the trash at `now`.
 #[must_use]
 pub fn delete_channel(
@@ -146,9 +176,15 @@ pub fn delete_channel(
     }
 }
 
-/// What another owner put in the trash while the page showed it.
+/// What went while the page showed it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Gone {
+    /// A direct message the user left (`MURMURE-991`).
+    Direct {
+        name: String,
+        /// Whom a press writes to, when there was one other member.
+        only: Option<Id<User>>,
+    },
     Space {
         name: String,
     },

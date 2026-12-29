@@ -27,6 +27,8 @@ pub mod channel_menu;
 pub mod commands;
 /// The band where a member writes, edits and sends a message.
 pub mod composer;
+/// The form state of the dialog that names a direct message.
+pub mod direct_name_form_state;
 /// The unsent drafts the device keeps per channel.
 pub mod drafts;
 /// The emoji the picker offers and their search.

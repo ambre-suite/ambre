@@ -144,6 +144,7 @@ ambre-app | src/shell/departure.rs | crate::shell::departure | Departures::trash
 ambre-app | src/shell/departure.rs | crate::shell::departure | Words.act | field | String	free-text	the words of the button of a question
 ambre-app | src/shell/departure.rs | crate::shell::departure | Words.first | field | String	free-text	the first words of a question
 ambre-app | src/shell/departure.rs | crate::shell::departure | Words.last | field | &'static str	free-text	the last words of a question
+ambre-app | src/shell/departure.rs | crate::shell::departure | Words.then | field | String	free-text	what comes after the departure, a second paragraph of the dialog
 ambre-app | src/shell/departure.rs | crate::shell::departure | title_of() | ret | String	free-text	the title of a question
 ambre-app | src/shell/departure.rs | crate::shell::departure | trouble_words() | ret | String	free-text	the words of a failure
 ambre-app | src/shell/people.rs | crate::shell::people | PeopleDialog(space_name) | param | Callback<Id<Space>,String>	free-text	the callable that answers the name of a space, which a person reads
@@ -506,6 +507,7 @@ ambre-docx | src/write/styles.rs | crate::write::styles | alignment_value() | re
 ambre-docx | src/bands.rs | crate::bands | chain(id) | param | Option<&str>	foreign-api	the style id a paragraph names, as the file spells it, matched against WordStyle.id
 ambre-murmure | src/chrome/channel_menu.rs | crate::chrome::channel_menu | MurmureRelay::has_menu() | ret | bool	generic	predicate result: whether a channel opens a menu
 ambre-murmure | src/chrome/channel_menu.rs | crate::chrome::channel_menu | MurmureRelay::words_of() | ret | String	free-text	the name of a channel with its mark, for a question
+ambre-murmure | src/chrome/direct.rs | crate::chrome::direct | MurmureRelay::shuts() | ret | bool	generic	predicate result: whether a region takes no message
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | MemberRow.choose | field | Option<(Callback<()>,&'static str)>	free-text	the verb of the row, titled on its button
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | Watching::of(here) | param | bool	generic	predicate result, whether the set of the watchers holds the member
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | claim_words() | ret | (String,String)	free-text	the sentence a person reads: its first words, then the rest
@@ -548,11 +550,17 @@ ambre-murmure | src/ui/channel_members_form_state.rs | crate::ui::channel_member
 ambre-murmure | src/ui/channel_members_form_state.rs | crate::ui::channel_members_form_state | State::query() | ret | &str	free-text	the words of the filter, drawn back in its field
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Gone::Channel.name | field | String	free-text	the name of the deleted channel, which the page shows
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Gone::Channel.space | field | String	free-text	the name of its space, which the page shows
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Gone::Direct.name | field | String	free-text	the people of the direct message left, which the page shows
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Gone::Space.name | field | String	free-text	the name of the deleted space, which the page shows
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::DeleteChannel.name | field | String	free-text	the name of the channel, for the toast
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::DeleteSpace.name | field | String	free-text	the name of the space, for the toast
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveChannel.name | field | String	free-text	the name of the channel, for the question
+ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveDirect.name | field | String	free-text	the name of the direct message, for the question
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveSpace.name | field | String	free-text	the name of the space, for the question
+ambre-murmure | src/ui/direct_name_form_state.rs | crate::ui::direct_name_form_state | Msg::Typed.0 | field | String	free-text	what the user types, before any check
+ambre-murmure | src/ui/direct_name_form_state.rs | crate::ui::direct_name_form_state | State.text | field | String	free-text	what the field holds, before any check
+ambre-murmure | src/ui/direct_name_form_state.rs | crate::ui::direct_name_form_state | State::is_too_long() | ret | bool	generic	predicate result: whether the text passes the budget of a name
+ambre-murmure | src/ui/direct_name_form_state.rs | crate::ui::direct_name_form_state | State::text() | ret | &str	free-text	what the field shows
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::knows_every_channel() | ret | bool	generic	predicate result: whether the listing and the catalogue of each space came
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::shows_in() | ret | bool	generic	predicate result: whether a channel shows under a space
 ambre-murmure | src/ui/sidebar/quiet.rs | crate::ui::sidebar::quiet | Sidebar::space_is_empty() | ret | bool	generic	predicate result: whether a space holds no channel

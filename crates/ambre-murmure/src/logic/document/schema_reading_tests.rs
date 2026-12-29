@@ -565,12 +565,13 @@ fn message_reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
         // A notice is read through the notice the view is given.
         MessageKey::Notice => match message.notice? {
             Notice::MemberAdded { .. } => Some(format!("message {n} announces a member")),
+            Notice::MemberLeft => Some(format!("message {n} says its author left")),
         },
         MessageKey::Member => match message.notice? {
             Notice::MemberAdded { member } if member == MEMBER => {
                 Some(format!("message {n} names the member who joins"))
             }
-            Notice::MemberAdded { .. } => None,
+            Notice::MemberAdded { .. } | Notice::MemberLeft => None,
         },
         // A call message is read through the call the view is given.
         MessageKey::Call => {

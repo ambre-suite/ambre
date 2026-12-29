@@ -81,7 +81,12 @@ impl MurmureView {
             Region::Channel => (self.reads.covered_top)(),
             Region::Thread => Px::<View>::ZERO,
         };
-        if self.list_top() != before {
+        // The line of a direct message nobody else reads takes the place of the
+        // composer (`MURMURE-990`).
+        let shut = (self.reads.shut)(self.region);
+        let shuts = shut != self.shut;
+        self.shut = shut;
+        if self.list_top() != before || shuts {
             self.dirty = Repaint::Due;
         }
         if let Some(step) = self.kinetic.tick(now)

@@ -178,6 +178,8 @@ pub struct MurmureRelay {
     pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
     /// The dialog that creates a channel (`MURMURE-969`).
     pub(in crate::chrome) new_channel: RwSignal<crate::ui::channel_form_state::State>,
+    /// The dialog that names a direct message (`MURMURE-992`).
+    pub(in crate::chrome) direct_name: RwSignal<crate::ui::direct_name_form_state::State>,
     /// The private channel this page just created, while its creator is alone in
     /// it and nobody wrote (`MURMURE-971`).
     pub(in crate::chrome) fresh: RwSignal<Option<Id<Channel>>>,
@@ -244,6 +246,7 @@ impl MurmureRelay {
             channel_menu: RwSignal::new(None),
             hiding: RwSignal::new(None),
             gone: RwSignal::new(None),
+            direct_name: RwSignal::default(),
             space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
             new_channel: RwSignal::new(crate::ui::channel_form_state::State::default()),
             fresh: RwSignal::new(None),

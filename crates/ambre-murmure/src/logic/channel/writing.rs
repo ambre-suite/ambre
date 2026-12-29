@@ -5,7 +5,7 @@ use super::amending;
 use super::records::{
     content_of, identity_of, message_map, reaction_summary, summary_of, write_message,
 };
-use crate::logic::document::schema::{self, Fields, Mark, MessageKey, NoticeKind};
+use crate::logic::document::schema::{self, Fields, Mark, MessageKey};
 use crate::logic::error::MurmureError;
 use crate::logic::session::Session;
 use crate::logic::{attachment, mention, reaction, style};
@@ -119,11 +119,10 @@ impl ChannelState {
         })
     }
 
-    /// Announce in the active segment that `member` joins the channel
-    /// (`MURMURE-057`).
+    /// Write `notice` in the active segment (`MURMURE-057`, `MURMURE-989`).
     ///
-    /// The notice is a message with an empty body, written by `author`, the
-    /// member who invites. It names the member who joins.
+    /// The notice is a message with an empty body, written by `author`: the
+    /// member who invites, or the one who leaves.
     ///
     /// # Errors
     /// [`MurmureError::Crdt`] when Loro refuses a write or the export.
@@ -131,7 +130,7 @@ impl ChannelState {
     /// landed.
     pub fn announce(
         &mut self,
-        member: Id<User>,
+        notice: Notice,
         author: Id<User>,
         now: Instant<Authored>,
     ) -> Result<Sent, MurmureError> {
@@ -142,8 +141,7 @@ impl ChannelState {
         message.insert(MessageKey::Ts, schema::ts_value(now))?;
         message.insert_container(MessageKey::Content, LoroText::new())?;
         message.insert_container(MessageKey::Reactions, LoroMap::new())?;
-        message.insert(MessageKey::Notice, NoticeKind::MemberAdded.as_str())?;
-        message.insert(MessageKey::Member, member.to_string())?;
+        super::records::write_notice(&message, notice)?;
         let delta = session.export_json(doc)?;
         Ok(Sent {
             segment,
@@ -161,7 +159,7 @@ impl ChannelState {
                     styles: Vec::new(),
                     attachments: Vec::new(),
                     reactions: Vec::new(),
-                    notice: Some(Notice::MemberAdded { member }),
+                    notice: Some(notice),
                     edited: crate::message::Revision::Original,
                     deleted: crate::message::Deletion::Live,
                     thread: None,

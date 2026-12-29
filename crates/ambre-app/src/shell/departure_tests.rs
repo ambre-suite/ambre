@@ -290,3 +290,84 @@ async fn the_toast_of_a_deleted_channel_restores_it() {
     );
     page.root.remove();
 }
+
+/// `MURMURE-989`: leaving a direct message says what goes and who keeps it, and
+/// offers to hide it. A departure that fails says so in the dialog.
+#[wasm_bindgen_test]
+async fn a_direct_message_is_left_or_hidden() {
+    use ambre_murmure::message::{MurmureCommand, MurmureEvent};
+    let page = Page::new();
+    let channel = Id::<Channel>::mint();
+    let ask = async || {
+        let name = "member 2".to_owned();
+        page.departures
+            .part(Parting::LeaveDirect { channel, name }, Some(user(1)));
+        settle().await;
+        let id = match page.sent.try_recv() {
+            Ok(LogicCommand::Channel {
+                channel_id,
+                command: MurmureCommand::ListMembers { id },
+            }) if channel_id == channel => id,
+            other => panic!("the members first: {other:?}"),
+        };
+        page.answer(
+            id,
+            RestEvent::DocumentMembers {
+                document_id: Id::mint(),
+                members: vec![member(1, Role::Editor), member(2, Role::Editor)],
+            },
+        )
+        .await;
+    };
+    ask().await;
+    assert_eq!(
+        page.text(&format!("{OPEN} h3")),
+        "Leave the conversation with member 2?"
+    );
+    let words = page.text(&format!("{OPEN} p"));
+    for part in ["You cannot get it back", "member 2 keeps it.", "hide it."] {
+        assert!(words.contains(part), "{words}");
+    }
+    page.click(CONFIRM).await;
+    let sent = page.sent.try_recv();
+    assert!(
+        matches!(
+            sent,
+            Ok(LogicCommand::Channel { channel_id, command: MurmureCommand::Leave { .. } })
+                if channel_id == channel
+        ),
+        "{sent:?}"
+    );
+    page.hear(UiEvent::Channel {
+        channel_id: channel,
+        event: MurmureEvent::LeaveFailed,
+    })
+    .await;
+    let trouble = page.text(".ambre-share-trouble");
+    assert!(
+        trouble.contains("You did not leave the conversation"),
+        "{trouble}"
+    );
+    page.click(".ambre-departure-hide").await;
+    let sent = page.sent.try_recv();
+    assert!(
+        matches!(
+            sent,
+            Ok(LogicCommand::ChangeSetting {
+                change: SettingChange::ChannelVisibility(hidden, ChannelVisibility::Hidden)
+            }) if hidden == channel
+        ),
+        "{sent:?}"
+    );
+    assert!(page.find(OPEN).is_none());
+
+    ask().await;
+    page.click(CONFIRM).await;
+    page.hear(UiEvent::Channel {
+        channel_id: channel,
+        event: MurmureEvent::Left,
+    })
+    .await;
+    assert!(page.find(OPEN).is_none());
+    page.root.remove();
+}

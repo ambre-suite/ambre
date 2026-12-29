@@ -161,6 +161,9 @@ struct Page {
     presses: Rc<RefCell<Vec<crate::ui::call_videos::CallPress>>>,
     /// How far down a banner covers the top of the channel region (`MURMURE-872`).
     covered: Rc<Cell<Px<View>>>,
+    /// The room of the line in the place of the composer, `None` while the
+    /// region takes a message (`MURMURE-990`).
+    shut: Rc<Cell<Option<Px<View>>>>,
     /// A press on a control of the composer, for the region it names
     /// (`MURMURE-792`, `MURMURE-793`).
     bar: Rc<RefCell<Option<(Region, BarPress)>>>,
@@ -256,6 +259,8 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let call_pressed = Rc::clone(&presses);
     let covered = Rc::new(Cell::new(Px::<View>::ZERO));
     let covers = Rc::clone(&covered);
+    let shut = Rc::new(Cell::new(None::<Px<View>>));
+    let shuts = Rc::clone(&shut);
     let bar = Rc::new(RefCell::new(None::<(Region, BarPress)>));
     let bar_pressed = Rc::clone(&bar);
     let joined = Rc::new(RefCell::new(Vec::new()));
@@ -378,6 +383,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         warn: Rc::new(move |text: &str| warns.borrow_mut().push(text.to_owned())),
         call: Rc::new(move || received.borrow().clone()),
         covered_top: Rc::new(move || covers.get()),
+        shut: Rc::new(move |_| shuts.get()),
         press_call: Rc::new(move |press| call_pressed.borrow_mut().push(press)),
         join_call: Rc::new(move |call, channel| joins.borrow_mut().push((call, channel))),
     };
@@ -425,6 +431,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         call,
         presses,
         covered,
+        shut,
         bar,
         joined,
     }
@@ -3449,6 +3456,30 @@ fn a_banner_over_the_channel_pushes_the_list_under_it() {
     let (full, _, _) = painted_videos(&mut page);
     assert!(full, "the list takes its height back");
     assert_eq!(page.view.list_height().get(), whole);
+}
+
+/// `MURMURE-990`: a direct message nobody else reads draws no composer, and takes
+/// no key. Its list ends over the line in that place. Someone back in it
+/// brings the composer back.
+#[test]
+fn a_direct_message_nobody_else_reads_takes_no_message() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    let whole = page.view.list_height();
+    let tall = Px::<View>::new(400.0);
+    assert!(whole < tall, "the composer takes its band");
+    page.shut.set(Some(Px::<View>::new(60.0)));
+    assert!(frame(&mut page.view), "the region paints again");
+    frame_with_fonts(&mut page.view);
+    assert!(!frame(&mut page.view), "once");
+    assert_eq!(page.view.composer().band(), Px::<View>::ZERO);
+    assert_eq!(page.view.list_height(), tall - Px::<View>::new(60.0));
+    assert_eq!(page.view.writes_in(), None);
+    page.shut.set(None);
+    frame_with_fonts(&mut page.view);
+    frame_with_fonts(&mut page.view);
+    assert_eq!(page.view.list_height(), whole);
+    assert_eq!(page.view.writes_in(), Some(DraftOf::Channel(channel)));
 }
 
 /// `MURMURE-621`, `MURMURE-651`: out of a call, the channel region shows no video region and

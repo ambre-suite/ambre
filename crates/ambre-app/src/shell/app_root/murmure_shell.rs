@@ -105,7 +105,8 @@ pub(crate) fn MurmureShell(
                 <super::super::composer_bar::CapLine relay=relay />
                 <SpaceReady relay=relay />
                 <ChannelReady relay=relay />
-                <GonePage relay=relay />
+                <GonePage relay=relay send=send />
+                <DirectAlone relay=relay send=send region=ambre_murmure::Region::Channel />
                 <LinkPage relay=relay send=send />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
@@ -122,6 +123,7 @@ pub(crate) fn MurmureShell(
                         <div class="murmure-thread-body">
                             <CanvasCell id=crate::host::THREAD_CANVAS label=ambre_chrome::commands::tr!("Thread") />
                             <super::super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Thread />
+                            <DirectAlone relay=relay send=send region=ambre_murmure::Region::Thread />
                         </div>
                     }
                 >
@@ -150,6 +152,7 @@ pub(crate) fn MurmureShell(
             send=send
             now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
         />
+        <DirectNameDialog relay=relay send=send />
         // The view stamps the deletion: the Logic thread reads no clock.
         <DeleteConfirm
             relay=relay

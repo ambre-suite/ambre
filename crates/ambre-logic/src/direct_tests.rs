@@ -466,3 +466,101 @@ fn a_name_leaves_on_meta_and_reaches_the_view() {
         ));
     }
 }
+
+/// The line that says someone left, among the events of the view.
+fn left_line(events: &[UiEvent], on: Id<Channel>) -> Option<Id<ambre_core::id::Message>> {
+    events.iter().find_map(|e| match e {
+        UiEvent::Channel {
+            channel_id,
+            event: MurmureEvent::Messages { messages, .. },
+        } if *channel_id == on => messages
+            .iter()
+            .find(|m| m.notice == Some(Notice::MemberLeft))
+            .map(|m| m.id),
+        _ => None,
+    })
+}
+
+fn leave(state: &mut LogicState, channel_id: Id<Channel>) {
+    state.handle_logic_command(LogicCommand::Channel {
+        channel_id,
+        command: MurmureCommand::Leave { now: NOW },
+    });
+}
+
+/// Who leaves a direct message says so in it before the leave goes, since the
+/// relay takes no write of a member who left. The channel goes once the relay
+/// answers. A second press asks nothing more.
+#[test]
+fn a_leave_of_a_direct_message_writes_its_line_first() {
+    let (mut state, ui_rx, sync_rx) = harness();
+    let (channel_id, _, segment) = created_with(&mut state, &sync_rx, 2);
+    ready(&mut state, segment.document_id());
+    drain(&sync_rx);
+    drain(&ui_rx);
+
+    leave(&mut state, channel_id);
+    leave(&mut state, channel_id);
+    let sent = drain(&sync_rx);
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [
+                SyncCommand::SendUpdate { document_id, .. },
+                SyncCommand::LeaveChannel { channel_id: id, .. },
+            ] if *document_id == segment.document_id() && *id == channel_id
+        ),
+        "the line, then one leave: {sent:?}"
+    );
+    assert!(left_line(&drain(&ui_rx), channel_id).is_some());
+    assert!(state.rt().channels().contains_key(&channel_id));
+
+    state.handle_logic_event(LogicEvent::ChannelLeft { channel_id });
+    assert!(!state.rt().channels().contains_key(&channel_id));
+    assert!(matches!(
+        drain(&ui_rx).as_slice(),
+        [UiEvent::Channel { channel_id: id, event: MurmureEvent::Left }] if *id == channel_id
+    ));
+}
+
+/// A leave the relay did not make takes its line back: the user is still in
+/// the direct message, and can leave again.
+#[test]
+fn a_leave_that_fails_takes_its_line_back() {
+    let (mut state, ui_rx, sync_rx) = harness();
+    let (channel_id, _, segment) = created_with(&mut state, &sync_rx, 2);
+    ready(&mut state, segment.document_id());
+    drain(&ui_rx);
+    leave(&mut state, channel_id);
+    let line = left_line(&drain(&ui_rx), channel_id).expect("the line");
+    drain(&sync_rx);
+
+    state.handle_logic_event(LogicEvent::ChannelRequestFailed {
+        channel_id,
+        failure: ambre_bus::ApiFailure::Local(ambre_core::LocalFailure::ChannelNotOpen),
+    });
+    assert!(state.rt().channels().contains_key(&channel_id));
+    let shown = drain(&ui_rx);
+    assert!(shown.iter().any(|e| matches!(
+        e,
+        UiEvent::Channel {
+            event: MurmureEvent::LeaveFailed,
+            ..
+        }
+    )));
+    assert!(
+        format!("{shown:?}").contains(&format!("{line:?}")),
+        "the view hears of the line again: {shown:?}"
+    );
+    assert!(matches!(
+        drain(&sync_rx).as_slice(),
+        [SyncCommand::SendUpdate { document_id, .. }] if *document_id == segment.document_id()
+    ));
+
+    leave(&mut state, channel_id);
+    assert!(
+        drain(&sync_rx)
+            .iter()
+            .any(|c| matches!(c, SyncCommand::LeaveChannel { .. }))
+    );
+}

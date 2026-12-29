@@ -149,6 +149,10 @@ pub struct PageReads {
     /// How far down a banner floating over the channel region covers it, zero while none does.
     /// The list starts under it (`MURMURE-872`).
     pub covered_top: Rc<dyn Fn() -> Px<View>>,
+    /// The room the line of a direct message nobody else reads takes, in the
+    /// place of the composer of the region. `None` while a message has a
+    /// reader (`MURMURE-990`).
+    pub shut: Rc<dyn Fn(Region) -> Option<Px<View>>>,
     /// Hand the page a press on the video region. An arrow turns the page of the grid, and the
     /// tile of a participant pins it (`MURMURE-654`, `MURMURE-668`).
     pub press_call: Rc<dyn Fn(crate::ui::call_videos::CallPress)>,

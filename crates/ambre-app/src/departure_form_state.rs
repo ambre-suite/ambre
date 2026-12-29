@@ -25,6 +25,8 @@ pub(crate) enum Subject {
         space: Id<Space>,
         visibility: Visibility,
     },
+    /// A direct message.
+    Direct(Id<Channel>),
 }
 
 /// What the dialog asks, once the members are read.
@@ -118,6 +120,8 @@ pub(crate) enum Msg {
     Confirmed { request: Seq<Request> },
     /// The question was answered no.
     Cancelled,
+    /// Hide the direct message in place of leaving it.
+    HideChosen,
     /// The heir owns the place. The departure may leave under `next`.
     HandedOn {
         request: Seq<Request>,
@@ -194,6 +198,8 @@ pub(crate) enum Ask {
         subject: Subject,
         request: Seq<Request>,
     },
+    /// Hide a direct message from the sidebar.
+    Hide(Id<Channel>),
     /// Put a document or a space in the trash.
     DeleteDocument {
         document_id: Id<Document>,
@@ -310,6 +316,18 @@ impl State {
                 }
                 None
             }
+            Msg::HideChosen => {
+                let departure = self.departure.as_ref()?;
+                let Subject::Direct(channel) = departure.subject else {
+                    return None;
+                };
+                // A leave already on its way is not turned into a hide.
+                if !matches!(departure.phase, Phase::Reading(_) | Phase::Asking) {
+                    return None;
+                }
+                self.departure = None;
+                Some(Ask::Hide(channel))
+            }
             Msg::HandedOn { request, next } => {
                 let departure = self.awaiting(Phase::HandingOn(request))?;
                 departure.phase = Phase::Leaving(next);
@@ -416,7 +434,7 @@ impl State {
     /// Whether the departure from `channel` waits for its answer.
     fn leaves(&self, channel: Id<Channel>) -> bool {
         self.departure.as_ref().is_some_and(|d| {
-            matches!(d.subject, Subject::Channel { channel: held, .. } if held == channel)
+            matches!(d.subject, Subject::Channel { channel: held, .. } | Subject::Direct(held) if held == channel)
                 && matches!(d.phase, Phase::Leaving(_))
         })
     }
@@ -444,7 +462,7 @@ impl State {
         let heirs = departure.heirs();
         let last = !heirs.is_empty() && heirs.iter().all(|m| m.role != Role::Owner);
         Some(match departure.subject {
-            Subject::Channel { .. } if alone => Question::Erase,
+            Subject::Channel { .. } | Subject::Direct(_) if alone => Question::Erase,
             Subject::Document(_) | Subject::Space(_) if alone => Question::Delete,
             _ if mine == Some(Role::Owner) && last => Question::NameOwner,
             _ => Question::Leave,
@@ -458,6 +476,15 @@ impl State {
             .as_ref()
             .map(Departure::heirs)
             .unwrap_or_default()
+    }
+
+    /// The one other member, when there is one alone.
+    pub(crate) fn only_other(&self) -> Option<&MemberInfo> {
+        let departure = self.departure.as_ref()?;
+        let (_, rows) = departure.held.as_ref()?;
+        let mut others = rows.iter().filter(|m| Some(m.user_id) != departure.me);
+        let first = others.next()?;
+        others.next().is_none().then_some(first)
     }
 
     pub(crate) fn heir(&self) -> Option<&MemberInfo> {

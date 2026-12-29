@@ -2275,6 +2275,70 @@ async fn a_listed_direct_message_names_its_other_members(pool: sqlx::PgPool) {
     assert_eq!(peers(bob).await[&direct], ["Alice", "Carol"]);
 }
 
+/// `SRV-504`: once a user is alone in a direct message, the listing names those
+/// its log says were in it, by name. While someone else stays, it names none of
+/// those who left. No channel of a space names any.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_direct_message_everybody_left_names_who_was_in_it(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = named_user(&state, "alice@test.dev", "Alice").await;
+    let bob = named_user(&state, "bob@test.dev", "Bob").await;
+    let carol = named_user(&state, "carol@test.dev", "Carol").await;
+    let space = space(&state, alice, &[(bob, Role::Editor)]).await;
+    let private = private_channel(&state, alice, space).await;
+    grant(&state, private.meta.document_id(), bob, Role::Editor).await;
+    leave(&state, bob, &private).await.expect("leave");
+    let req = direct_request(alice, &[carol, bob]);
+    let (direct, meta) = (req.channel_id, req.meta_id.document_id());
+    open_accepted(&state, alice, req).await;
+
+    let listed = async || {
+        let answer = list_member_channels(State(state.clone()), session(alice)).await;
+        let channels = answer.expect("listed").0.channels;
+        assert!(
+            channels
+                .iter()
+                .all(|c| c.channel_id == direct || c.left.is_empty()),
+            "a channel of a space names nobody"
+        );
+        let row = channels.into_iter().find(|c| c.channel_id == direct);
+        let row = row.expect("the direct message");
+        let left: Vec<_> = row
+            .left
+            .iter()
+            .map(|m| (m.user_id, m.display_name.as_str().to_owned()))
+            .collect();
+        (row.peers.len(), left)
+    };
+    let out = async |who: Id<User>| {
+        let entries = db::RemovalEntries {
+            entry: Some(db::LogEntry {
+                position: ambre_core::Seq::<ambre_protocol::LogPlaces>::new(
+                    log_length(&state, meta).await,
+                ),
+                bytes: revoke_at_end(&state, meta, who, who).await,
+            }),
+            ..Default::default()
+        };
+        let due = crate::deletion::sweep_due(&state);
+        db::remove_document_member(&state.db, &meta, &who, &entries, due)
+            .await
+            .expect("leave");
+    };
+    assert_eq!(listed().await, (2, Vec::new()));
+    out(carol).await;
+    assert_eq!(listed().await, (1, Vec::new()), "Bob is still there");
+    out(bob).await;
+    assert_eq!(
+        listed().await,
+        (
+            0,
+            vec![(bob, "Bob".to_owned()), (carol, "Carol".to_owned())]
+        )
+    );
+}
+
 /// `SRV-452`: each listed channel carries its members, as a push counts
 /// them. A member still invited is no member yet.
 #[sqlx::test]

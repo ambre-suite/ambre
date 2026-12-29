@@ -2,6 +2,7 @@
 //! channels specs). A channel is created, joined, deleted, left or revoked
 //! here.
 
+use super::removals::{Leaving, Removal};
 use super::*;
 use crate::message::{PrivateChannelDraft, SpaceCommand, SpaceEvent};
 use crate::{ChannelState, ChannelType, Listing};
@@ -131,8 +132,8 @@ impl<D> Runtime<D> {
                 // As with a delete, nothing changes before the relay answers.
                 // The leave names the documents of the sealed `meta`, so a
                 // closed channel opens first (`SYNC-320`).
-                self.leaving.insert(channel_id, space_id);
-                self.remove_from_channel(channel_id, super::removals::Removal::Leave);
+                self.leaving.insert(channel_id, Leaving::Channel(space_id));
+                self.remove_from_channel(channel_id, Removal::Leave);
             }
             SpaceCommand::RefreshPresence { now } => {
                 let expired = space.roster.tick(now);
@@ -300,13 +301,19 @@ impl<D> Runtime<D> {
     /// The relay removed this user from the channel: drop it as a delete
     /// does. The catalogue keeps a public one, for the next member to join.
     pub fn channel_left(&mut self, channel_id: Id<Channel>) {
-        let Some(space_id) = self.leaving.remove(&channel_id) else {
+        let Some(leaving) = self.leaving.remove(&channel_id) else {
             return;
         };
         self.drop_channel(channel_id);
-        self.emit(UiEvent::Space {
-            space_id,
-            event: SpaceEvent::ChannelLeft { channel_id },
+        self.emit(match leaving {
+            Leaving::Channel(space_id) => UiEvent::Space {
+                space_id,
+                event: SpaceEvent::ChannelLeft { channel_id },
+            },
+            Leaving::Direct(_) => UiEvent::Channel {
+                channel_id,
+                event: crate::message::MurmureEvent::Left,
+            },
         });
     }
 
@@ -433,11 +440,16 @@ impl<D> Runtime<D> {
         {
             self.unmark_channel_deleted(space_id, channel_id);
         }
+        let left = match self.leaving.remove(&channel_id) {
+            Some(Leaving::Direct(line)) => return self.leave_failed(channel_id, line, &failure),
+            Some(Leaving::Channel(space_id)) => Some(space_id),
+            None => None,
+        };
         let space_id = match (
             self.creating.remove(&channel_id),
             self.joining.remove(&channel_id),
             self.deleting.remove(&channel_id).map(|(space, _)| space),
-            self.leaving.remove(&channel_id),
+            left,
         ) {
             (Some(creating), ..) => creating.space_id,
             (None, Some(space_id), ..)

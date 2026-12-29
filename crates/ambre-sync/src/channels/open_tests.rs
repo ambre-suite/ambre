@@ -603,6 +603,20 @@ fn a_listing_of_the_users_channels_forwards_their_places() {
             "spaces":["{space}","{bare}"]}}"#
     );
     let answer: http::MemberChannelsResponse = serde_json::from_str(&body).expect("decodes");
+    // A direct message this user alone is in names who left it (`SRV-504`).
+    let bob = Id::<ambre_core::id::User>::mint();
+    let gone = format!(r#""peers":[],"left":[{{"user_id":"{bob}","display_name":"Bob"}}]"#);
+    let alone = body.replace(r#""peers":["Bob","Carol"]"#, &gone);
+    let alone: http::MemberChannelsResponse = serde_json::from_str(&alone).expect("decodes");
+    let (_, _, alone) = alone.listing();
+    assert_eq!(
+        alone,
+        [ambre_bus::DirectPeers {
+            channel_id: direct,
+            names: vec![ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap()],
+            left: vec![bob],
+        }]
+    );
     let lasts: Vec<_> = answer.channels.iter().map(|c| c.meta_last).collect();
     assert_eq!(
         lasts,
@@ -671,6 +685,7 @@ fn a_listing_of_the_users_channels_forwards_their_places() {
             ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap(),
             ambre_core::Validated::<ambre_core::DisplayName>::parse("Carol").unwrap(),
         ],
+        left: Vec::new(),
     }];
     let expected = vec![
         MemberChannel {
@@ -753,6 +768,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
             doc_key_enc: doc_key_enc(meta),
             wrapper_signing_pub_key: None,
             peers: Vec::new(),
+            left: Vec::new(),
             meta_last: None,
             call: None,
             member_count: None,

@@ -1516,6 +1516,7 @@ async fn an_unnamed_direct_message_shows_its_other_members() {
                 ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap(),
                 ambre_core::Validated::<ambre_core::DisplayName>::parse("Carol").unwrap(),
             ],
+            left: Vec::new(),
         }];
     }
     assert!(frame.absorb(listing).await.is_empty());
@@ -5180,7 +5181,7 @@ async fn a_viewer_creates_a_private_channel_and_a_refusal_keeps_its_name() {
         "a viewer has no choice"
     );
     assert_eq!(
-        frame.texts(".murmure-create-hint"),
+        frame.texts("dialog:not(.murmure-name-direct) .murmure-create-hint"),
         ["Only an owner or an editor of the space creates a public channel."]
     );
     let submit = "form.murmure-new-channel button[type=\"submit\"]";
@@ -6264,7 +6265,6 @@ async fn the_invite_link_takes_a_line_under_the_controls() {
         let card = edge(".murmure-invite-link");
         assert!(card.top() >= edge(header).bottom() - 1.0, "at {width}");
         assert!(card.left() >= 0.0 && card.right() <= f64::from(width));
-        frame.click(".murmure-invite-link-close").await;
         assert!(edge(".ambre-content").top() >= card.bottom(), "at {width}");
         frame.relay.pane.set(MurmurePane::channel(acme.board));
         leptos::task::tick().await;
@@ -6279,6 +6279,223 @@ async fn the_invite_link_takes_a_line_under_the_controls() {
             "nothing covers the list, at {width}"
         );
         frame.click(".murmure-invite-toggle").await;
+        frame.click(".murmure-invite-link-close").await;
         assert!(frame.query(".murmure-invite-link").is_none());
     }
+}
+
+/// The direct message of `acme`, of Alice and Bob, listed with `left` as those
+/// who left it. Answers Bob too.
+async fn direct_of_two(acme: &Acme, frame: &Frame, gone: bool) -> (Id<User>, Id<User>) {
+    let (alice, members) = alice_and_bob(acme);
+    let UiEvent::Space {
+        event: SpaceEvent::Members { members: rows },
+        ..
+    } = &members
+    else {
+        panic!("the members of the space");
+    };
+    let bob = rows[1].user_id;
+    let session = UiEvent::Rest {
+        id: Some(ambre_bus::next_request()),
+        evt: ambre_bus::RestEvent::SessionReady {
+            user_id: alice,
+            display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Alice Martin")
+                .unwrap(),
+            email: ambre_core::Email::from("alice@test.local"),
+        },
+    };
+    frame.absorb(session).await;
+    frame.absorb(members).await;
+    let mut listing = acme.members(&[]);
+    if let UiEvent::MemberChannels { peers, .. } = &mut listing {
+        *peers = vec![DirectPeers {
+            channel_id: acme.direct,
+            names: vec![ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap()],
+            left: if gone { vec![bob] } else { Vec::new() },
+        }];
+    }
+    frame.absorb(listing).await;
+    (alice, bob)
+}
+
+/// The members of the direct message of `acme`, as its open lists them.
+fn direct_members(acme: &Acme, users: &[Id<User>]) -> UiEvent {
+    let row = |user_id: &Id<User>| ambre_bus::MemberInfo {
+        user_id: *user_id,
+        ..channel_member(
+            "Someone",
+            ambre_bus::Role::Editor,
+            ambre_bus::MemberStanding::Verified,
+        )
+    };
+    UiEvent::Channel {
+        channel_id: acme.direct,
+        event: MurmureEvent::Members {
+            members: users.iter().map(row).collect(),
+        },
+    }
+}
+
+/// `MURMURE-990`: a direct message everybody else left keeps their name with a
+/// mark, in the sidebar and in the header. A line takes the place of the
+/// composer, and writes to who left. The relay says so at the start, and an open
+/// channel learns it on the spot. Someone back in it gives the composer back.
+#[wasm_bindgen_test]
+async fn a_direct_message_everybody_left_takes_no_message() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let (alice, bob) = direct_of_two(&acme, &frame, true).await;
+    assert_eq!(frame.texts(".murmure-entry .murmure-left"), ["left"]);
+    frame.select("Bob").await;
+    leptos::task::tick().await;
+    assert_eq!(frame.texts(".murmure-channel-name"), ["Bob"]);
+    assert_eq!(
+        frame.texts(".murmure-channel-title .murmure-left"),
+        ["left"]
+    );
+    let line = frame.texts(".murmure-alone p").concat();
+    assert!(line.contains("Nobody else is here"), "{line}");
+    assert!(frame.query(".murmure-composer-bar").is_none());
+    assert_eq!(frame.texts(".murmure-write-to"), ["Message Bob"]);
+    frame.click(".murmure-write-to").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent.last(),
+            Some(LogicCommand::Rest { cmd: ambre_bus::RestCommand::FetchMemberKey { user_id }, .. })
+                if *user_id == bob
+        ),
+        "{sent:?}"
+    );
+
+    frame.absorb(direct_members(&acme, &[alice, bob])).await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-alone").is_none());
+    assert!(frame.query(".murmure-composer-bar").is_some());
+    assert!(frame.query(".murmure-left").is_none());
+    frame.absorb(direct_members(&acme, &[alice])).await;
+    leptos::task::tick().await;
+    assert_eq!(frame.texts(".murmure-write-to"), ["Message Bob"]);
+    frame.select("general").await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-alone").is_none(), "that one alone");
+}
+
+/// `MURMURE-992`: the menu of a direct message names it, from the name it has. A
+/// name too long stays in the field with the reason. An empty one takes the
+/// name away. A named one keeps its people in sight, in the header.
+#[wasm_bindgen_test]
+async fn a_direct_message_is_named_from_its_menu() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    direct_of_two(&acme, &frame, false).await;
+    frame.right_click("Bob").await;
+    assert_eq!(
+        frame.acts(),
+        [
+            "Members",
+            "Name this conversation...",
+            "Mute",
+            "Hide",
+            "Leave conversation..."
+        ]
+    );
+    let submit = ".murmure-name-direct button[type=\"submit\"]";
+    let field = ".murmure-name-direct .murmure-new-channel-field";
+    frame.click("[data-act=\"name\"]").await;
+    leptos::task::tick().await;
+    assert_eq!(
+        frame.relay.pane.get_untracked().shown_channel(),
+        Some(acme.direct),
+        "the engine names an open channel"
+    );
+    let input: web_sys::HtmlInputElement = frame.query(field).unwrap().dyn_into().unwrap();
+    assert_eq!(
+        (input.value(), input.placeholder()),
+        (String::new(), "Bob".to_owned())
+    );
+    let before = frame.sent.get_untracked().len();
+    frame.type_into(field, &"a".repeat(5000)).await;
+    frame.click(submit).await;
+    assert_eq!(frame.sent.get_untracked().len(), before);
+    assert_eq!(
+        frame.texts(".murmure-name-direct [role=\"alert\"]"),
+        ["This name is too long."]
+    );
+    let named = |frame: &Frame| match frame.sent.get_untracked().last() {
+        Some(LogicCommand::Channel {
+            channel_id,
+            command: ambre_murmure::message::MurmureCommand::Name { name },
+        }) if *channel_id == acme.direct => name.as_ref().map(|name| name.as_str().to_owned()),
+        other => panic!("a name to write: {other:?}"),
+    };
+    type_then_enter(&frame, field, " Lunch ");
+    assert_eq!(named(&frame).as_deref(), Some("Lunch"));
+
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.direct,
+            event: MurmureEvent::Named {
+                name: Some(name("Lunch")),
+            },
+        })
+        .await;
+    assert_eq!(frame.texts(".murmure-channel-name"), ["Lunch"]);
+    assert_eq!(frame.texts(".murmure-channel-topic"), ["Bob"]);
+    frame.click(".murmure-channel-menu-toggle").await;
+    frame.click("[data-act=\"name\"]").await;
+    leptos::task::tick().await;
+    let input: web_sys::HtmlInputElement = frame.query(field).unwrap().dyn_into().unwrap();
+    assert_eq!(input.value(), "Lunch");
+    frame.type_into(field, "").await;
+    frame.click(submit).await;
+    assert_eq!(named(&frame), None);
+}
+
+/// `MURMURE-991`: the menu of a direct message asks the shell to leave it, once it
+/// is open. The page then says that it went, and writes to the same person.
+#[wasm_bindgen_test]
+async fn the_page_of_a_left_direct_message_writes_to_the_same_person() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let (alice, bob) = direct_of_two(&acme, &frame, false).await;
+    frame.right_click("Bob").await;
+    frame.click("[data-act=\"leave\"]").await;
+    assert_eq!(
+        frame.relay.parting.get_untracked(),
+        Some(Parting::LeaveDirect {
+            channel: acme.direct,
+            name: "Bob".to_owned(),
+        })
+    );
+    frame.absorb(direct_members(&acme, &[alice, bob])).await;
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.direct,
+            event: MurmureEvent::Left,
+        })
+        .await;
+    assert_eq!(
+        frame.texts(".murmure-gone :is(h2, p)"),
+        [
+            "You left the conversation",
+            "Write to Bob again and a new one starts, with an empty history."
+        ]
+    );
+    assert!(
+        !frame
+            .texts(".murmure-entry-name")
+            .contains(&"Bob".to_owned())
+    );
+    frame.click(".murmure-gone .murmure-write-to").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent.last(),
+            Some(LogicCommand::Rest { cmd: ambre_bus::RestCommand::FetchMemberKey { user_id }, .. })
+                if *user_id == bob
+        ),
+        "{sent:?}"
+    );
 }

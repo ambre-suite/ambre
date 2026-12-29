@@ -874,10 +874,11 @@ async fn a_direct_message_reaches_the_member_it_names() {
     assert!(heard.starts_with(&bob), "{heard}");
 }
 
-/// `AUTHOR-048`: Bob opens a direct message with Ada, writes in it, and leaves
-/// it. The deltas that found the direct message are his. Ada reloads, and
-/// still reads his words under his name. Her answer stands after one more
-/// reload.
+/// `AUTHOR-048`, `MURMURE-989`, `MURMURE-990`, `MURMURE-991`: Bob opens a direct
+/// message with Ada, writes in it, and leaves it from its menu. The deltas that
+/// found it are his. Ada reads that he left, and has no composer. She reloads,
+/// and still reads his words under his name. She writes to him again: a new
+/// direct message opens, with nothing of the first, and it reaches him.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -898,47 +899,55 @@ async fn a_direct_message_outlives_the_leave_of_its_creator() {
     open(&ada_page, &bob).await;
     read_latest(&ada_page, CHANNEL, "Words of Bob").await;
 
-    let space = last_invited_space();
-    let direct = last_asked("/api/channels/", "/documents");
-    bob_page
-        .browser
-        .script(
-            "window.wasmBindings.leave_channel(arguments[0], arguments[1]); return true;",
-            json!([space, direct]),
-        )
-        .await;
+    private_channel::channel_act(&bob_page, "leave").await;
+    private_channel::tap(&bob_page, ".ambre-departure-confirm").await;
     bob_page
         .browser
         .wait_for(
-            "the direct message left",
-            "return !document.querySelector('.murmure-section[data-group=direct] .murmure-entry-name');",
+            "the page of the direct message left",
+            "return !!document.querySelector('.murmure-gone .murmure-write-to') && \
+             !document.querySelector('.murmure-section[data-group=direct] .murmure-entry-name');",
             STEP,
         )
         .await;
 
+    let alone = "const n = document.querySelector('.murmure-channel-name'); \
+         return !!n && !!n.textContent && !!document.querySelector('.murmure-alone') && \
+           !document.querySelector('.murmure-composer-bar') && \
+           !!document.querySelector('.murmure-entry .murmure-left');";
+    ada_page
+        .browser
+        .wait_for("a direct message with no composer", alone, STEP)
+        .await;
+    read_latest(&ada_page, CHANNEL, "left the conversation").await;
+
     reload(&ada_page).await;
-    open_left_direct(&ada_page).await;
+    open(&ada_page, &bob).await;
+    ada_page
+        .browser
+        .wait_for("no composer after a reload", alone, STEP)
+        .await;
     let heard = read_latest(&ada_page, CHANNEL, "Words of Bob").await;
     assert!(heard.contains(&bob), "{heard:?} names {bob}");
-    send(&ada_page, CHANNEL, "Answer of Ada").await;
-    // The page says nowhere that the relay took a write.
-    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
-    reload(&ada_page).await;
-    open_left_direct(&ada_page).await;
-    read_latest(&ada_page, CHANNEL, "Answer of Ada").await;
-}
 
-/// Opens the direct message of the sidebar whose other member left. Its header
-/// has no member to name, so this waits for the list and not for a name.
-async fn open_left_direct(page: &Page) {
-    let name = wait_direct(page).await;
-    page.browser
-        .script(
-            &format!("{}.click(); return true;", entry_js(&name)),
-            json!([]),
+    private_channel::tap(&ada_page, ".murmure-alone .murmure-write-to").await;
+    ada_page
+        .browser
+        .wait_for(
+            "the new direct message",
+            "return !!document.querySelector('.murmure-composer-bar') && \
+             !document.querySelector('.murmure-alone') && \
+             document.querySelectorAll('.murmure-section[data-group=direct] .murmure-entry-name') \
+               .length === 2;",
+            STEP,
         )
         .await;
-    page.wait_canvas().await;
+    send(&ada_page, CHANNEL, "Shall we start again").await;
+    let first = read_latest(&ada_page, CHANNEL, "Shall we start again").await;
+    assert!(!first.contains("Words of Bob"), "{first:?}");
+    assert_eq!(wait_direct(&bob_page).await, ada);
+    open(&bob_page, &ada).await;
+    read_latest(&bob_page, CHANNEL, "Shall we start again").await;
 }
 
 /// The space a page of this test last invited a member into. A page that only

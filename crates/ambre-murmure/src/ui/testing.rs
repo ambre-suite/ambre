@@ -83,6 +83,7 @@ pub fn channel_of(
         warn: Rc::new(|_| {}),
         call: Rc::new(|| None),
         covered_top: Rc::new(|| ambre_core::Px::<ambre_core::View>::ZERO),
+        shut: Rc::new(|_| None),
         press_call: Rc::new(|_| {}),
         join_call: Rc::new(|_, _| {}),
     };

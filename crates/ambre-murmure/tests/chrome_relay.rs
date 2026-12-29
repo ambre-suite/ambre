@@ -1923,6 +1923,7 @@ fn a_mention_or_a_direct_message_notifies_and_a_plain_message_does_not() {
         peers: vec![ambre_bus::DirectPeers {
             channel_id: direct,
             names: vec![ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap()],
+            left: Vec::new(),
         }],
     });
     relay.pane.set(MurmurePane::ChannelList);

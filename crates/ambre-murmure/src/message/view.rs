@@ -200,6 +200,9 @@ pub enum Notice {
         /// The member who joins.
         member: Id<User>,
     },
+    /// The author of the message leaves a direct message (`MURMURE-989`). It
+    /// names nobody else, so no member can write that another one left.
+    MemberLeft,
 }
 
 impl MessageView {

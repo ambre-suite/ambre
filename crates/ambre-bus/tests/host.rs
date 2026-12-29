@@ -906,6 +906,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
                 names: vec![
                     ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap(),
                 ],
+                left: vec![Id::<ambre_core::id::User>::from_bytes([6; 16])],
             }],
             metas: vec![ChannelMeta {
                 channel_id: chan,

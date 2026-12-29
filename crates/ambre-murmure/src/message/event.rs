@@ -82,6 +82,9 @@ pub enum MurmureEvent {
     /// another client, or the relay refused its open. Nothing of it is held
     /// any more (`MURMURE-468`, `MURMURE-469`).
     Left,
+    /// This user did not leave the direct message: the relay refused it, or
+    /// never answered. Nothing was dropped.
+    LeaveFailed,
     /// An owner put the channel in the trash. Nothing of it is held until a
     /// restore (`MURMURE-966`).
     Trashed,
