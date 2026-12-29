@@ -217,7 +217,19 @@ impl Reader {
             if child.ns != Ns::W {
                 if child.is(Ns::Mc, "AlternateContent") {
                     // A run's alternate content is a drawing or a symbol.
-                    self.report.record(WordConstruct::Drawing, Outcome::Dropped);
+                    // LibreOffice writes a floating picture in one.
+                    let drawing = child
+                        .elements()
+                        .find_map(|choice| choice.child(Ns::W, "drawing"));
+                    match drawing {
+                        Some(drawing) => {
+                            if let Some(image) = self.drawing(package, context, drawing)? {
+                                flush(&mut text, out);
+                                out.push(Inline::Image(image));
+                            }
+                        }
+                        None => self.report.record(WordConstruct::Drawing, Outcome::Dropped),
+                    }
                 }
                 continue;
             }

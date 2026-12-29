@@ -39,8 +39,9 @@ section.footnotes,section.comments{border-top:1px solid #999;margin-top:2em}";
 
 /// A policy that refuses every script, every handler and every address a
 /// browser would load. The file needs none of them, so a writer bug that
-/// let one through still runs nothing (`PROSE-IO-064`).
-const POLICY: &str = "default-src 'none'; style-src 'unsafe-inline'";
+/// let one through still runs nothing (`PROSE-IO-064`). Its pictures are
+/// inline, so a browser may draw those (`PROSE-IO-109`).
+const POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 
 /// Write `ir` as an HTML document, and the report of what it lost.
 #[must_use]

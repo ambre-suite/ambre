@@ -1019,8 +1019,9 @@ comment a span carrying the identifiers of its threads. The threads follow the t
 with its author. Both are gated by the export options (`PROSE-IO-022`). The header and the footer
 have no element at all, so the writer reports them (`PROSE-IO-019`).
 
-The head holds a content security policy that refuses every script and every load. The writer
-writes none, so the policy only backs up the escaping should it fail (`PROSE-IO-064`).
+The head holds a content security policy that refuses every script and every load but the inline
+pictures of the file (`PROSE-IO-109`). The writer writes no script, so the policy only backs up the
+escaping should it fail (`PROSE-IO-064`).
 
 **HTML import is the paste path.** The same reader serves a file the user chose and the rich half
 of a paste. A paste from a web page and an import of the same page produce the same blocks

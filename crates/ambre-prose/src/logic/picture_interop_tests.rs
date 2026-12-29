@@ -854,6 +854,8 @@ fn an_html_export_holds_each_picture_as_a_data_address() {
         "{html}"
     );
     assert!(html.contains("alt=\"inline\""));
+    // The policy of the file lets a browser draw it.
+    assert!(html.contains("img-src data:;"), "{html}");
     assert!(html.contains("width=\"200\" height=\"100\""));
     assert!(
         !html.contains("src=\"http"),

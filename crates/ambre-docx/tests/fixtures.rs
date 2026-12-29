@@ -1520,3 +1520,48 @@ fn a_floating_picture_reads_with_the_side_its_frame_names() {
         );
     }
 }
+
+/// `PROSE-IO-206`: a picture in an alternate content, as `LibreOffice` writes
+/// a floating one, is read once and is not named.
+#[test]
+fn a_picture_in_an_alternate_content_is_read() {
+    let body = "<w:p><w:r><mc:AlternateContent \
+         xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">\
+         <mc:Choice Requires=\"wps\"><w:drawing><wp:anchor distL=\"107950\" distR=\"0\">\
+         <wp:positionH relativeFrom=\"margin\"><wp:align>right</wp:align></wp:positionH>\
+         <wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>635</wp:posOffset></wp:positionV>\
+         <wp:extent cx=\"12700\" cy=\"12700\"/><wp:wrapSquare wrapText=\"bothSides\"/>\
+         <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed=\"rId1\"/>\
+         </pic:blipFill></pic:pic></a:graphicData></a:graphic>\
+         </wp:anchor></w:drawing></mc:Choice>\
+         <mc:Fallback><w:pict/></mc:Fallback></mc:AlternateContent></w:r></w:p>";
+    let bytes = package_with(body, |writer| {
+        writer.relate(
+            &part("word/document.xml"),
+            rel::IMAGE,
+            RelTarget::Part(part("word/media/a.png")),
+        );
+        writer.part(part("word/media/a.png"), None, Payload::new(vec![0]));
+    });
+    let decoded = read(&bytes).expect("reads");
+    let paragraphs = paragraphs(&decoded.document.body);
+    let [Inline::Image(image)] = paragraphs[0].inlines.as_slice() else {
+        panic!("one picture, got {:?}", paragraphs[0].inlines);
+    };
+    assert_eq!(
+        image.beside,
+        Some(ambre_docx::floating::Beside {
+            side: ambre_docx::floating::Side::Right,
+            distance: ambre_core::PrintLength::new(8.5),
+        })
+    );
+    assert!(
+        decoded
+            .report
+            .entries()
+            .iter()
+            .all(|entry| entry.outcome == ambre_docx::Outcome::Carried),
+        "{:?}",
+        decoded.report
+    );
+}

@@ -133,7 +133,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-189` | `POST` | An HTML export MUST write a centred or a right alignment on the figure of the picture. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::an_alignment_comes_back_from_each_office_export_and_is_drawn` -- the style of each figure | none | verified |
 | `PROSE-IO-204` | `POST` | An HTML export MUST float the figure of a picture with text beside it. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::the_text_beside_a_picture_comes_back_from_each_office_export` -- the style of the figure at each side | none | verified |
 | `PROSE-IO-205` | `POST` | A picture whose frame cannot hold its place MUST leave alone on its lines, named in the report. | this spec section 3 | `ambre_prose_form::word_write::tests::a_picture_a_frame_cannot_hold_stands_alone` -- no text after it, a caption, and a word this build does not know | none | verified |
-| `PROSE-IO-109` | `POST` | An HTML export MUST hold each picture inline as a `data:` address, so the file names nothing outside itself. | this spec section 3; `PROSE-IO-064` | `ambre_prose::logic::picture_interop_tests::an_html_export_holds_each_picture_as_a_data_address` | none | verified |
+| `PROSE-IO-109` | `POST` | An HTML export MUST hold each picture inline as a `data:` address, so the file names nothing outside itself. | this spec section 3; `PROSE-IO-064` | `ambre_prose::logic::picture_interop_tests::an_html_export_holds_each_picture_as_a_data_address` -- the policy of the file lets a browser draw it | none | verified |
 
 ### 1.9 Import a file carrying a picture
 
@@ -148,6 +148,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-190` | `POST` | A floating picture whose frame names a side MUST land on that side. | this spec section 3 | `ambre_docx::fixtures::a_floating_picture_reads_with_the_side_its_frame_names`; `ambre_odt::fixtures::a_floating_picture_lands_on_the_side_its_frame_names` -- the side wins over the paragraph's | none | verified |
 | `PROSE-IO-201` | `POST` | A floating picture that lets the text run around it MUST land with its text beside it, on the side nearest to its frame and at the distance the frame keeps. | this spec section 3; `PROSE-FEAT-537` | `ambre_docx::floating::tests::a_frame_reads_on_the_side_it_is_nearest_to` -- by a side and by a distance; `ambre_docx::fixtures::a_floating_picture_reads_with_the_side_its_frame_names`; `ambre_odt::fixtures::a_floating_picture_lands_on_the_side_its_frame_names` | none | verified |
 | `PROSE-IO-202` | `POST` | The report MUST name a floating picture that lands otherwise than its frame states. | this spec section 3 | `ambre_docx::floating::tests::a_wrap_with_no_twin_reads_as_the_nearest`; `ambre_docx::fixtures::a_floating_picture_reads_with_the_side_its_frame_names`; `ambre_odt::fixtures::a_floating_picture_lands_on_the_side_its_frame_names` -- one on its side is not named | none | verified |
+| `PROSE-IO-206` | `POST` | An import from Word MUST read a picture that stands in an alternate content, as LibreOffice writes one. | this spec section 3 | `ambre_docx::fixtures::a_picture_in_an_alternate_content_is_read` | none | verified |
 | `PROSE-FEAT-321` | `POST` | A picture whose upload failed MUST be left out and named in the report, and the rest of the file MUST land. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::a_picture_whose_upload_failed_is_left_out_and_named` | none | verified |
 
 ### 1.10 Decode a picture that arrived
@@ -219,7 +220,7 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 120 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
+* **Verification.** 121 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
   answers driven by hand, and the recording surface. The alignment control is on the wasm tier.
 
 ---
