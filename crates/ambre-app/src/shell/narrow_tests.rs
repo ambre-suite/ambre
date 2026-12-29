@@ -763,6 +763,20 @@ async fn a_desktop_row_of_the_context_menu_is_32_px_tall() {
     }
 }
 
+/// `CHROME-764`: a menu of forty rows is no taller than the window, and
+/// scrolls to its last row.
+#[wasm_bindgen_test]
+fn a_menu_taller_than_the_window_scrolls() {
+    let rows = "<li class='ambre-ctx-item'>Row</li>".repeat(40);
+    let menu = format!("<ul class='ambre-ctx-menu' style='left:0;top:0'>{rows}</ul>");
+    let asked = [
+        (".ambre-ctx-menu", "height"),
+        (".ambre-ctx-menu", "overflow-y"),
+    ];
+    let found = computed_in(1280, &menu, &asked);
+    assert_eq!(found, [format!("{HEIGHT}px"), "auto".into()]);
+}
+
 /// The computed value of each `(selector, property)` of `asked` in `markup`,
 /// laid out under the shell stylesheet in a frame of `width`.
 fn computed_in(width: u32, markup: &str, asked: &[(&str, &str)]) -> Vec<String> {

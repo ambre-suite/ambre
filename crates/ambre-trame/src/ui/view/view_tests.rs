@@ -387,16 +387,13 @@ fn a_text_typed_before_the_commit_frame_reaches_the_next_cell() {
 fn a_grid_chord_pressed_before_the_commit_frame_follows_the_commit() {
     let primary = ModifierKeys::PRIMARY;
     for commit in [Key::Tab, Key::Enter] {
+        // Where the commit lands. A jump to an edge is asked from there, and
+        // the answer of the Logic thread moves the cursor (`TRAME-UI-397`).
+        let landed = if commit == Key::Tab { (2, 3) } else { (3, 2) };
         for (chord, wanted) in [
             (Key::Home, (0, 0)),
-            (
-                Key::ArrowUp,
-                if commit == Key::Tab { (1, 3) } else { (2, 2) },
-            ),
-            (
-                Key::ArrowLeft,
-                if commit == Key::Tab { (2, 2) } else { (3, 1) },
-            ),
+            (Key::ArrowUp, landed),
+            (Key::ArrowLeft, landed),
         ] {
             let mut rig = Rig::new();
             rig.view.select_cell(CellPos::new(Pos::new(2), Pos::new(2)));
@@ -406,8 +403,17 @@ fn a_grid_chord_pressed_before_the_commit_frame_follows_the_commit() {
             rig.key(commit);
             assert!(rig.chord(chord, primary), "{chord:?} is the grid's");
             rig.frame();
-            assert_eq!(committed(&rig.sent()), Some("21"));
+            let sent = rig.sent();
+            assert_eq!(committed(&sent), Some("21"));
             assert_eq!(rig.active(), wanted, "{commit:?} then {chord:?}");
+            let asked = sent.iter().find_map(|command| match command {
+                TrameCommand::RequestContentEnd { from, .. } => {
+                    Some((from.row.get(), from.col.get()))
+                }
+                _ => None,
+            });
+            let jumps = chord != Key::Home;
+            assert_eq!(asked, jumps.then_some(landed), "{commit:?} then {chord:?}");
         }
         // The fill is no longer the answer to a session that ends.
         let mut rig = Rig::new();
@@ -607,6 +613,55 @@ fn a_plain_paste_lands_the_text_alone() {
     );
     let cells: Vec<_> = payload.cells.iter().map(|c| c.raw.as_str()).collect();
     assert_eq!(cells, ["=A1", "b"], "the mirror, split on the tab");
+}
+
+/// `TRAME-UI-390`: a special paste sends the copied cells
+/// with the part it brings, and selects the block they land on. A pending cut
+/// keeps its cells.
+#[test]
+fn a_special_paste_sends_the_part_it_brings() {
+    use ambre_core::CellsPart;
+    let mut rig = Rig::new();
+    let mut blob = clip(3, "2");
+    for part in [CellsPart::Values, CellsPart::Formats, CellsPart::Turned] {
+        blob.form = ambre_core::PasteForm::Cells(part);
+        rig.view.cut_pending = Some(ambre_bus::CopyTicket::FIRST);
+        rig.view.paste_clipboard(blob.clone(), PasteSource::Own);
+        let sent = rig.sent();
+        let [TrameCommand::PastePart { part: sent, .. }] = sent.as_slice() else {
+            panic!("sent {sent:?}");
+        };
+        assert_eq!(*sent, part);
+        assert!(rig.view.cut_pending.is_some(), "the cut still waits");
+    }
+}
+
+/// `TRAME-UI-396`: a text of another application turns too, and its block is
+/// selected turned. It has no format to paste.
+#[test]
+fn a_foreign_text_turns_and_brings_no_format() {
+    use ambre_core::CellsPart;
+    let mut rig = Rig::new();
+    let mut paste = |part| {
+        let blob = ambre_bus::ClipboardBlob {
+            text: "a\tb\tc".to_owned(),
+            form: ambre_core::PasteForm::Cells(part),
+            ..Default::default()
+        };
+        rig.view.paste_clipboard(blob, PasteSource::Foreign);
+        let shown = rig.view.state.selection.selected().every_cell();
+        let sent = rig.sent();
+        match sent.as_slice() {
+            [TrameCommand::PastePart { payload, .. }] => (payload.cells.len(), shown),
+            other => panic!("sent {other:?}"),
+        }
+    };
+    let (cells, shown) = paste(CellsPart::Formats);
+    assert_eq!(cells, 0, "a text has no format");
+    assert!(shown.is_single_cell(), "nothing lands");
+    let (cells, shown) = paste(CellsPart::Turned);
+    assert_eq!(cells, 3);
+    assert_eq!((shown.row_count().get(), shown.col_count().get()), (3, 1));
 }
 
 /// Covers `UI-THREAD-046`: an open editor is the highest rung, so the text
@@ -3246,7 +3301,8 @@ fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> 
         BOLD, GROUPING, INSERT_FUNCTION, ITALIC, OPEN_LINK, ZOOM_TO_SELECTION,
     };
     let of_view = [ZOOM_TO_SELECTION, INSERT_FUNCTION, OPEN_LINK].contains(&id);
-    if of_view || crate::ui::chart_commands::CHART_COMMANDS.contains(&id) {
+    let jumps = crate::ui::block_jumps::of_command(id).is_some();
+    if of_view || jumps || crate::ui::chart_commands::CHART_COMMANDS.contains(&id) {
         wired.rig.view.run_view_command(id);
         return Some(wired.pump());
     }
@@ -3299,6 +3355,10 @@ fn each_command_keeps_the_rules_of_its_home() {
         CUT,
         PASTE,
         PASTE_PLAIN,
+        PASTE_VALUES,
+        PASTE_FORMULAS,
+        PASTE_FORMATS,
+        PASTE_TURNED,
         IMPORT,
         IMPORT_CSV,
         IMPORT_XLSX,

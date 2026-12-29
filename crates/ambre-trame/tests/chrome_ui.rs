@@ -2472,6 +2472,12 @@ fn each_chord_of_the_keymap_does_what_its_entry_does() {
             })
             .collect();
         did.extend(untrack(|| handler.find.rows()).map(|_| "find".to_owned()));
+        did.extend(
+            handler
+                .view_cmd
+                .get_untracked()
+                .map(|id| format!("the grid runs {id:?}")),
+        );
         did
     };
     let mut pressed = Vec::new();
@@ -2480,6 +2486,20 @@ fn each_chord_of_the_keymap_does_what_its_entry_does() {
             let Runs::Chord(id) = keymap.read(Armed::Idle, chord).runs else {
                 continue;
             };
+            // The grid reads the chord of a jump itself, so the caret of an
+            // open editor keeps it. The entry asks the grid for the same jump.
+            if ambre_trame::ui::block_jumps::of_command(id).is_some() {
+                let keyed = run(&|handler| match handler.on_key(id, KeyTarget::Canvas) {
+                    KeyRoute::Yield => Vec::new(),
+                    KeyRoute::Run(_) => panic!("the page takes the chord of {id:?}"),
+                });
+                assert!(keyed.is_empty(), "{id:?} runs once, in the grid");
+                assert_eq!(
+                    run(&|handler| handler.on_command(id)),
+                    [format!("the grid runs {id:?}")]
+                );
+                continue;
+            }
             let keyed = run(&|handler| match handler.on_key(id, KeyTarget::Canvas) {
                 KeyRoute::Run(actions) => actions,
                 KeyRoute::Yield => Vec::new(),

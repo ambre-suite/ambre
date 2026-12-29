@@ -403,6 +403,15 @@ impl TrameView {
                     {
                         Consumed::No
                     }
+                    // Ctrl with an arrow goes to the edge of the block of
+                    // filled cells, and Shift extends to it (`TRAME-UI-397`).
+                    _ if crate::ui::block_jumps::of_chord(*key, *mods).is_some() => {
+                        if let Some((toward, mode)) = crate::ui::block_jumps::of_chord(*key, *mods)
+                        {
+                            self.ask_content_end(crate::message::EndOf::Block(toward), mode);
+                        }
+                        Consumed::Yes
+                    }
                     Key::ArrowUp => {
                         self.nav_move(Delta::<Row>::new(-1), Delta::<Col>::ZERO, ext);
                         Consumed::Yes

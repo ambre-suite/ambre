@@ -17,6 +17,17 @@ pub enum EndOf {
     Row,
     /// The content of the sheet.
     Sheet,
+    /// The block of filled cells, on one side of the cell (`TRAME-UI-397`).
+    Block(Toward),
+}
+
+/// The side an arrow key goes to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Toward {
+    Up,
+    Down,
+    Left,
+    Right,
 }
 
 /// Commands sent from the UI Thread to the Trame logic for an open document.
@@ -302,7 +313,8 @@ pub enum TrameCommand {
     /// read-only query: no CRDT delta.
     RequestUsedRange,
     /// Where the content of the row of `from`, or of the sheet, ends: the keys
-    /// `End` and `Ctrl+End` (`TRAME-UI-388`). The page holds the loaded cells
+    /// `End` and `Ctrl+End` (`TRAME-UI-388`). For a block, where `Ctrl` with an
+    /// arrow goes (`TRAME-UI-397`). The page holds the loaded cells
     /// alone. Replies with
     /// [`TrameEvent::ContentEnd`](super::super::TrameEvent::ContentEnd), which
     /// hands back `from` and `mode`. A read-only query: no CRDT delta.
@@ -355,6 +367,14 @@ pub enum TrameCommand {
     PasteRange {
         target_row: Pos<Row>,
         target_col: Pos<Col>,
+        payload: ClipboardPayload,
+    },
+
+    /// Paste one part of `payload` with its top-left on `target`, as one undo
+    /// item (`TRAME-UI-390`). It is always a copy: a cut keeps its block.
+    PastePart {
+        part: ambre_core::CellsPart,
+        target: CellPos,
         payload: ClipboardPayload,
     },
 

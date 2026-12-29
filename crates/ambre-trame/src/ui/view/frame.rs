@@ -590,13 +590,15 @@ impl TrameView {
 
     /// Perform a command the grid view owns. A zoom to the selection frames
     /// it (`ZOOM-007`). The function of the creation bar opens the editor of
-    /// the active cell on the sign of a formula (`CHROME-255`). Open link
-    /// follows the link of the active cell. Any other id does nothing.
+    /// the active cell on the sign of a formula (`CHROME-255`). A jump goes to
+    /// the edge of its block (`TRAME-UI-397`). Open link follows the link of the active cell. Any other id does nothing.
     pub fn run_view_command(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
         if self.run_chart_command(id).is_yes() {
             return;
         }
-        if id == crate::ui::commands::ZOOM_TO_SELECTION {
+        if let Some((toward, mode)) = crate::ui::block_jumps::of_command(id) {
+            self.ask_content_end(crate::message::EndOf::Block(toward), mode);
+        } else if id == crate::ui::commands::ZOOM_TO_SELECTION {
             self.zoom_to_selection();
         } else if id == crate::ui::commands::INSERT_FUNCTION {
             self.insert_function();

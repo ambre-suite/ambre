@@ -240,6 +240,7 @@ fn a_paste_longer_than_one_growth_lands_whole() {
                 rows: Len::<Row>::new(rows.iter().max().map_or(0, |last| last + 1)),
                 cols: Len::<Col>::ONE,
                 cells: rows.iter().map(cell).collect(),
+                blanks: Vec::new(),
             },
         })
     };
@@ -277,6 +278,7 @@ fn a_pasted_style_short_of_a_line_says_so() {
             bold: ambre_core::Weight::Bold,
             ..Default::default()
         }],
+        blanks: Vec::new(),
     };
     let out = state.handle_command(TrameCommand::PasteRange {
         target_row: Pos::<Row>::new(3),

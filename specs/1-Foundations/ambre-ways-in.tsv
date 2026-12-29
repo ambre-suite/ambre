@@ -140,10 +140,12 @@ crates/ambre-trame/src/ui/commands.rs#FILE_MENU	menu	Ambre menu
 crates/ambre-trame/src/ui/commands.rs#FILE_MENU.find	menu	Ambre menu
 crates/ambre-trame/src/ui/commands.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-trame/src/ui/commands.rs#READS	nothing	the commands a reader keeps
+crates/ambre-trame/src/ui/block_jumps.rs	nothing	the jumps of the keyboard, which the palette lists
 crates/ambre-trame/src/ui/commands.rs#UNTAGGED	gap	the commands the palette tags with no home
 crates/ambre-trame/src/ui/data_tools.rs	button	Context panel
 crates/ambre-trame/src/ui/menu_layout.rs#CELL_	menu	Cell menu
 crates/ambre-trame/src/ui/menu_layout.rs#CLIPBOARD_GROUP	menu	Cell menu
+crates/ambre-trame/src/ui/menu_layout.rs#PASTE_PARTS	menu	Cell menu
 crates/ambre-trame/src/ui/menu_layout.rs#COLUMN_	menu	Column menu
 crates/ambre-trame/src/ui/menu_layout.rs#CORNER_	menu	Corner menu
 crates/ambre-trame/src/ui/menu_layout.rs#DATA_GROUP	menu	Cell menu
