@@ -45,6 +45,17 @@ fn find<T: JsCast>(root: &web_sys::Element, selector: &str) -> T {
         .unwrap()
 }
 
+/// Presses the row `name` of the list that `scope` holds.
+fn pick(root: &web_sys::Element, scope: &str, name: &str) {
+    let rows = root.query_selector_all(&format!("{scope} [role=option]"));
+    let rows = rows.unwrap();
+    (0..rows.length())
+        .filter_map(|at| rows.item(at)?.dyn_into::<web_sys::HtmlElement>().ok())
+        .find(|row| row.text_content().as_deref() == Some(name))
+        .unwrap_or_else(|| panic!("no row {name}"))
+        .click();
+}
+
 /// Sends `event` from `target`, as the browser does after an input.
 fn dispatch(target: &web_sys::EventTarget, event: &str) {
     target
@@ -125,15 +136,14 @@ impl Filter {
         settle().await;
     }
 
-    async fn pick_operator(&self, value: &str) {
-        let select: web_sys::HtmlSelectElement = find(&self.root, ".ambre-filter-cond select");
-        select.set_value(value);
-        dispatch(&select, "change");
+    async fn pick_operator(&self, name: &str) {
+        pick(&self.root, ".ambre-filter-cond", name);
         settle().await;
     }
 
     fn operator(&self) -> String {
-        find::<web_sys::HtmlSelectElement>(&self.root, ".ambre-filter-cond select").value()
+        let shown: web_sys::Element = find(&self.root, ".ambre-filter-cond .ambre-select-value");
+        shown.text_content().unwrap()
     }
 }
 
@@ -152,7 +162,7 @@ async fn a_column_a_peer_moves_leaves_the_typed_condition_and_its_focus() {
     let filter = Filter::mount();
     filter.open(1, &["a", "b"]).await;
     filter.press("By condition").await;
-    filter.pick_operator("2").await;
+    filter.pick_operator("greater than").await;
     filter.operand().focus().unwrap();
     filter.type_operand("12").await;
     let field = filter.operand();
@@ -166,7 +176,7 @@ async fn a_column_a_peer_moves_leaves_the_typed_condition_and_its_focus() {
     let head = head.unwrap().text_content().unwrap();
     assert!(head.contains("column C"), "{head}");
     assert_eq!(filter.operand().value(), "12");
-    assert_eq!(filter.operator(), "2");
+    assert_eq!(filter.operator(), "greater than");
     assert!(filter.operand().is_same_node(Some(&field)));
     let focused = web_sys::window().unwrap().document().unwrap();
     let focused = focused.active_element().expect("a focused element");
@@ -182,7 +192,7 @@ async fn the_operators_of_a_condition_speak_the_language_of_the_page() {
     let filter = Filter::mount();
     filter.open(1, &["a"]).await;
     filter.press(ambre_commands::tr!("By condition")).await;
-    let options = filter.root.query_selector_all("option").unwrap();
+    let options = filter.root.query_selector_all("[role=option]").unwrap();
     let read: Vec<String> = (0..options.length())
         .filter_map(|i| options.item(i)?.text_content())
         .collect();
@@ -199,12 +209,12 @@ async fn a_reopened_filter_applies_the_condition_it_shows() {
     let filter = Filter::mount();
     filter.open(1, &["a", "b"]).await;
     filter.press("By condition").await;
-    filter.pick_operator("2").await;
+    filter.pick_operator("greater than").await;
     filter.type_operand("12").await;
     filter.press("Cancel").await;
     filter.open(3, &["c"]).await;
     assert_eq!(filter.operand().value(), "");
-    assert_eq!(filter.operator(), "0");
+    assert_eq!(filter.operator(), "equals");
     filter.press("For everyone").await;
     let applied = filter.applied.get_untracked().expect("a filter");
     assert!(
@@ -224,12 +234,12 @@ async fn a_change_of_mode_and_back_shows_the_kept_condition() {
     let filter = Filter::mount();
     filter.open(1, &["a", "b"]).await;
     filter.press("By condition").await;
-    filter.pick_operator("6").await;
+    filter.pick_operator("contains").await;
     filter.type_operand("ab").await;
     filter.press("By values").await;
     filter.press("By condition").await;
     assert_eq!(filter.operand().value(), "ab");
-    assert_eq!(filter.operator(), "6");
+    assert_eq!(filter.operator(), "contains");
 }
 
 /// The range of columns `left` to `left + 2`, over ten rows.
@@ -264,15 +274,15 @@ async fn a_range_a_peer_moves_leaves_the_levels_and_the_focus() {
     click(".ambre-sort-add");
     settle().await;
     let order = ".ambre-sort-level:nth-child(2) .ambre-sort-dir";
-    let field: web_sys::HtmlSelectElement = find(&root, order);
+    let trigger = format!("{order} .ambre-select-trigger");
+    let field: web_sys::HtmlElement = find(&root, &trigger);
     field.focus().unwrap();
-    field.set_value("desc");
-    dispatch(&field, "change");
+    pick(&root, order, "Descending");
     settle().await;
     let same = |step: &str| {
-        let now: web_sys::HtmlSelectElement = find(&root, order);
+        let now: web_sys::HtmlElement = find(&root, &trigger);
         assert!(now.is_same_node(Some(&field)), "{step}: the same field");
-        assert_eq!(now.value(), "desc", "{step}");
+        assert_eq!(now.text_content().as_deref(), Some("Descending"), "{step}");
         let focused = doc.active_element().expect("a focused element");
         assert!(focused.is_same_node(Some(&field)), "{step}: the focus");
     };
@@ -281,7 +291,7 @@ async fn a_range_a_peer_moves_leaves_the_levels_and_the_focus() {
     settle().await;
     same("a move");
     let options = root
-        .query_selector_all(".ambre-sort-level:first-child .ambre-sort-col option")
+        .query_selector_all(".ambre-sort-level:first-child .ambre-sort-col [role=option]")
         .unwrap();
     let labels: Vec<String> = (0..options.length())
         .filter_map(|i| options.item(i)?.text_content())

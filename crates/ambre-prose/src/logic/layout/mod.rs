@@ -59,6 +59,7 @@ mod picture;
 pub(crate) mod ref_texts;
 /// The hit test, the caret boxes and the caret motion over a shaped run.
 mod run_navigation;
+pub(crate) use run_navigation::word_stop;
 /// The build of a shaped run from the layouts the shaper returned.
 mod run_shaping;
 /// The shaped layout the view draws, and the shape of each table and picture.

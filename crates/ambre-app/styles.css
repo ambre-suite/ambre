@@ -5611,6 +5611,25 @@ button.ambre-code-name:focus-visible {
     width: 100%;
 }
 
+/* The same kinds on one row, in the bar above the chart (`TRAME-UI-376`). */
+.ambre-chart-bar .ambre-segments {
+    display: flex;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+}
+
+.ambre-chart-bar .ambre-segments > .ambre-icon-button[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: none;
+}
+
+/* The commands on the whole chart, spread over the width of the section. */
+.ambre-trame-acts {
+    justify-content: space-between;
+}
+
 /* The hairline of a joined group, on two rows: one over the second row, and
    none at the left edge of it. */
 .ambre-trame-kinds > .ambre-segments > button:nth-child(n + 5) {
@@ -6293,7 +6312,8 @@ button.ambre-code-name:focus-visible {
     /* The height the list measures is the one it is cut to, frame included
        (`CHROME-740`). */
     box-sizing: border-box;
-    z-index: 900;
+    inset: auto;
+    margin: 0;
     min-width: 160px;
     max-height: 280px;
     padding: var(--space-3);
@@ -6302,7 +6322,6 @@ button.ambre-code-name:focus-visible {
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--shadow-mid);
-    transform: translateX(-50%);
 }
 
 .ambre-select-list[hidden] {
@@ -8071,7 +8090,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-share-members li {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) max-content auto;
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-4) var(--space-5);
@@ -8096,8 +8115,6 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
-.ambre-share-members select,
-.ambre-share-invite select,
 .ambre-share-input {
     appearance: none;
     border: 1px solid var(--border);
@@ -8121,12 +8138,13 @@ button.ambre-code-name:focus-visible {
 
 .ambre-share-invite {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) max-content auto;
+    align-items: center;
     gap: var(--space-4);
     margin-bottom: var(--space-8);
 }
 
-.ambre-share-invite button {
+.ambre-share-invite > button {
     appearance: none;
     border: 1px solid var(--border);
     background: var(--accent);
@@ -11942,7 +11960,6 @@ button.ambre-code-name:focus-visible {
     gap: var(--space-3);
 }
 
-.ambre-filter-cond select,
 .ambre-filter-cond input {
     width: 100%;
     box-sizing: border-box;
@@ -12178,17 +12195,11 @@ button.ambre-code-name:focus-visible {
 }
 .ambre-sort-col,
 .ambre-sort-dir {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius);
-    font: inherit;
+    display: flex;
+    min-width: 0;
 }
 .ambre-sort-col {
     flex: 1 1 auto;
-    min-width: 0;
 }
 .ambre-sort-remove {
     appearance: none;

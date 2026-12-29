@@ -301,6 +301,45 @@ pub enum TitleRow {
     Repeated,
 }
 
+/// One chart as a picture (`CHART-048`).
+#[derive(Clone, Debug)]
+pub struct ChartPicture {
+    /// The chart, on the active sheet.
+    pub chart: Id<ambre_core::id::Floating>,
+    pub to: PictureTarget,
+    /// The language of the words a chart adds to its cells.
+    pub language: ambre_commands::Locale,
+}
+
+/// Where a picture goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PictureTarget {
+    /// The copy the view asked for. The browser waits for its bytes.
+    Clipboard(ambre_bus::CopyTicket),
+    /// A file of its own.
+    File,
+}
+
+/// What a refused export answers: the reason, and the end of the copy that
+/// waits for a picture (`UI-THREAD-095`).
+#[must_use]
+pub fn export_stopped(
+    to: Option<PictureTarget>,
+    cause: ambre_core::StopCause,
+) -> Vec<super::super::TrameEvent> {
+    use super::super::TrameEvent;
+    use ambre_bus::interop::{Direction, InteropAnswer, InteropError};
+    let error = InteropError::Stopped(cause);
+    let mut events = vec![TrameEvent::Interop(InteropAnswer::failed(
+        Direction::Export,
+        error,
+    ))];
+    if let Some(PictureTarget::Clipboard(ticket)) = to {
+        events.push(TrameEvent::Picture(ticket, None));
+    }
+    events
+}
+
 /// A format the workbook leaves in.
 #[derive(Clone, Debug)]
 pub enum TrameExport {
@@ -324,6 +363,8 @@ pub enum TrameExport {
     /// (`features/ambre-spec-trame-pdf-export.md`). Served through the PDF
     /// converter module, one page per slice of the Logic thread.
     Pdf(PdfExport),
+    /// One chart alone, as a PNG. Served through the PDF converter module.
+    Picture(ChartPicture),
     /// The whole workbook as a native `.ambre` file (`ambre-spec-docfile.md`).
     /// Served by the Logic thread: the container's header carries the
     /// document's identity, which only the registry knows. It drops nothing,

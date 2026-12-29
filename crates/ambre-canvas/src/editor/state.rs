@@ -393,6 +393,7 @@ impl TextEditor {
                     EditIntent::Newline => drv.insert_or_replace_selection("\n"),
                     EditIntent::Backspace => drv.backdelete(),
                     EditIntent::Delete => drv.delete(),
+                    EditIntent::EraseWord(direction) => super::erase::word(&mut drv, direction),
                     EditIntent::DeleteSelection => drv.delete_selection(),
                     EditIntent::Left { select, word } => match (select, word) {
                         (Extend::Move, Stride::Char) => drv.move_left(),

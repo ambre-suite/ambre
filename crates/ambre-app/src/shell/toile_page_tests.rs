@@ -420,6 +420,16 @@ impl Page {
         canvas.remove();
     }
 
+    /// Load the letters the application ships. A key that reads a drawn text
+    /// needs them: an editor with no letter to draw finds none beside its
+    /// caret.
+    pub(super) async fn load_letters(&mut self) {
+        let path = ambre_core::StaticKey::new("/fonts/NotoSans-Regular.ttf");
+        let bytes = ambre_canvas::host::fetch_bytes(path).await.unwrap();
+        self.fonts =
+            ambre_canvas::fonts::font_context_from_bytes(vec![ambre_core::Payload::new(bytes)]);
+    }
+
     /// Press the board at `at`.
     pub(super) async fn press_board(&mut self, at: (f64, f64)) {
         self.press_at(at, PointerButton::Primary, ModifierKeys::NONE);

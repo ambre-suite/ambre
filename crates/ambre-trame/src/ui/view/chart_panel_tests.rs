@@ -45,10 +45,11 @@ fn names(panel: &ChartPanel) -> Vec<String> {
 fn the_panel_follows_the_selected_chart() {
     let (mut wired, panel) = Wired::paneled();
     assert_eq!(panel.source.map(|s| s.range), Some(rect(0, 0, 2, 2)));
-    assert_eq!(wired.rig.view.range_bar_anchor(), None);
+    let over = |wired: &Wired| wired.rig.view.range_bar_anchor().map(|bar| bar.over);
+    assert_ne!(over(&wired), Some(crate::ui::panel::BarOver::Range));
     assert!(wired.rig.key(Key::Escape));
     assert!(wired.rig.view.chart_shown().is_none());
-    assert!(wired.rig.view.range_bar_anchor().is_some());
+    assert_eq!(over(&wired), Some(crate::ui::panel::BarOver::Range));
 }
 
 /// `TRAME-UI-332`: the frame publishes the chart once for each change, and

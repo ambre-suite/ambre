@@ -279,12 +279,12 @@ fn a_key_far_from_its_note_or_its_header_acts_as_one_in_view() {
 }
 
 /// `PROSE-UI-696`: right after Ctrl+End, before the last page is here, a key
-/// takes one grapheme, and no paragraph goes.
+/// takes one grapheme, or one word with Ctrl, and no paragraph goes.
 #[test]
 fn a_key_right_after_the_jump_to_the_end_acts_there() {
     for (last, expected) in [
         (key(ProseKey::Backspace), "wor"),
-        (with_ctrl(ProseKey::Backspace), "wor"),
+        (with_ctrl(ProseKey::Backspace), ""),
         (key(ProseKey::Delete), "word"),
         (ProseInput::Text("Z".to_owned()), "wordZ"),
     ] {

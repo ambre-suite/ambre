@@ -256,6 +256,10 @@ impl TrameView {
             }) => {
                 trigger_download(&file.filename, &file.data);
             }
+            TrameEvent::Picture(ticket, picture) => {
+                let answer = ambre_bus::PictureStep::Answered(ticket, picture);
+                self.picture_steps.push(answer);
+            }
             // Authoritative copy reply (`trame-clipboard`): the Logic thread
             // serialized the whole tracked selection from the document (no viewport
             // limit). Build the transport blob: TSV for cross-app `text/plain`,

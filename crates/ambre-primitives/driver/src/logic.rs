@@ -150,6 +150,11 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "the default body size the screen draws a cell with, which sets the height of a row never resized",
     ),
     (
+        "crates/ambre-trame/src/logic/floating/picture.rs",
+        "ambre_trame::render::chart",
+        "the layout and the painter of a chart, so a copied picture holds the chart the screen shows",
+    ),
+    (
         "crates/ambre-trame/src/logic/print.rs",
         "ambre_canvas::text_cache",
         "the PDF export shapes cell text through the text cache the screen walk takes, so a page prints the glyphs the sheet shows (CANVAS-074)",

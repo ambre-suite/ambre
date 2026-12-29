@@ -46,7 +46,8 @@ pub(crate) enum ClipboardFormat {
     /// token the copy event established (`UI-THREAD-023`). The Paste button
     /// reads it back to answer rung 2 of the fidelity ladder.
     WebAmbreToken,
-    /// The bytes of a picture, a screenshot for example. Read, never written.
+    /// The bytes of a picture: a screenshot read, or the picture of a chart
+    /// written (`UI-THREAD-095`).
     Png,
     /// The RTF of a Word copy, which holds the pictures its HTML names on the
     /// disk. Read, never written.
@@ -137,6 +138,11 @@ impl ClipClaim {
             );
             cb.forget();
         }
+    }
+
+    /// Something else goes to the clipboard than the copy of the page.
+    pub(super) fn end(&self) {
+        self.0.set(Claim::Lost);
     }
 
     /// Mirror `blob` to the system clipboard, under the token of its copy. An

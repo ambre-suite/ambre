@@ -102,6 +102,8 @@ pub struct FrameHost {
     copy_answer: super::pipe::CopyAnswer,
     /// Whether the clipboard still holds it (`UI-THREAD-088`).
     pub(super) claim: ClipClaim,
+    /// The copy whose picture is not drawn yet (`UI-THREAD-095`).
+    picture: super::copied_picture::AwaitedPicture,
     /// The pastes whose clipboard read is under way (`UI-THREAD-083`).
     held_pastes: super::paste::HeldPastes,
     /// What the view takes while its document opens (`CHROME-675`).
@@ -187,6 +189,7 @@ impl FrameHost {
             clip_token,
             copy_answer: super::pipe::CopyAnswer::Kept,
             claim: ClipClaim::default(),
+            picture: super::copied_picture::AwaitedPicture::default(),
             held_pastes: super::paste::HeldPastes::default(),
             gate: InputGate::default(),
             notices: pastes.notices,
@@ -381,6 +384,14 @@ impl FrameHost {
             self.copy_answer = super::pipe::CopyAnswer::Kept;
             let turn = self.view.copy_turn();
             self.claim.mirror(blob, turn, self.clip_token.clone());
+        }
+        for step in self.view.take_picture_steps() {
+            // The copy before it is given up, and its answer goes nowhere.
+            if matches!(step, ambre_bus::PictureStep::Asked(_)) {
+                self.copy_answer = super::pipe::CopyAnswer::Kept;
+                self.claim.end();
+            }
+            self.picture.take(step, &self.notices);
         }
     }
 

@@ -2,7 +2,7 @@
 //! no font, so input handling records it before the paint has a context.
 
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Byte, Doc, Px, View};
+use ambre_core::{Byte, Doc, Px, StepDirection, View};
 use ambre_draw::Color;
 
 /// Caret bar width in screen pixels.
@@ -48,6 +48,10 @@ pub enum EditIntent {
     Newline,
     Backspace,
     Delete,
+    /// Delete the selection, else as far as a caret move by word goes, within
+    /// the paragraph. At the edge of the paragraph, what `Backspace` or
+    /// `Delete` takes.
+    EraseWord(StepDirection),
     /// Delete the current selection (cut). No-op when the selection is collapsed.
     DeleteSelection,
     /// Horizontal caret motion; `select` extends the selection (Shift), `word`
