@@ -70,6 +70,14 @@ async fn a_frame_is_drawn_and_a_slide_is_added_from_the_keys() {
     select_all_until(&page, "3 elements selected").await;
 
     deselect(&page).await;
+    // The section reads the deck once it shows, and its rows move the button.
+    page.browser
+        .wait_for(
+            "the three slides of the section",
+            "return document.querySelectorAll('.toile-slide-row').length === 3 || null;",
+            STEP,
+        )
+        .await;
     press_entry(&page, PANEL, "Shape of the new slide").await;
     press_entry(&page, ".toile-new-slide-list", "Standard, 4:3").await;
     page.wait_announced("Frame").await;

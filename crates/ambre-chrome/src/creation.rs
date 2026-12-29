@@ -59,7 +59,7 @@ pub fn CreationBar(
     let node = NodeRef::<html::Div>::new();
     crate::cover::watch_fixed(node, Surface::CreationBar, cover);
     // The bar follows the role of the user (`CHROME-699`). A reason reads the
-    // selection, so the bar follows the answers, not what they read: drawn
+    // selection, so the bar follows the answers, not what they read. Drawn
     // again under a press, it would lose the click (`CHROME-752`).
     let offered = Memo::new(move |_| {
         entries
