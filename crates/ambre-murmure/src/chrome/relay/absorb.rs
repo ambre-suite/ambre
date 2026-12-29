@@ -276,6 +276,38 @@ impl MurmureRelay {
                 }
                 Vec::new()
             }
+            // The message of the link this page followed (`MURMURE-351`).
+            UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::MessageReached { segment, message },
+            } => {
+                let at = MessageRef {
+                    segment: *segment,
+                    message: *message,
+                };
+                self.link_reached(*channel_id, at);
+                Vec::new()
+            }
+            UiEvent::Channel {
+                channel_id,
+                event:
+                    MurmureEvent::MessageMissed {
+                        segment,
+                        message,
+                        start: Some((first_segment, first)),
+                    },
+            } => {
+                let at = MessageRef {
+                    segment: *segment,
+                    message: *message,
+                };
+                let start = MessageRef {
+                    segment: *first_segment,
+                    message: *first,
+                };
+                self.link_starts_at(*channel_id, at, start);
+                Vec::new()
+            }
             // A channel that could not open stays in the sidebar, and the next
             // selection opens it anew (`MURMURE-549`).
             UiEvent::Channel {

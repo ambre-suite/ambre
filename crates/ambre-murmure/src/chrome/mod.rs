@@ -15,6 +15,8 @@ mod handler;
 mod header;
 /// The panel that lists the members of a channel.
 mod member_list;
+/// The page of a link the user cannot follow yet.
+mod message_link;
 /// The dialog that creates a channel, and the card of a new private one.
 mod new_channel;
 /// The panels that float over the canvas.
@@ -43,6 +45,7 @@ pub use dialogs::{
 pub use handler::MurmureHandler;
 pub use header::{ChannelHeader, InviteControl, ThreadHeader};
 pub use member_list::MemberList;
+pub use message_link::LinkPage;
 pub use new_channel::{ChannelReady, NewChannelDialog};
 pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts};
 pub use quiet::ChannelQuiet;

@@ -266,9 +266,17 @@ pub fn ChannelMenu(
 
 impl MurmureRelay {
     /// The region a phone shows alone: the page of a deleted channel comes
-    /// before the list its reader falls back to (`MURMURE-981`).
+    /// before the list its reader falls back to (`MURMURE-981`). So does the
+    /// page of a link that opens nothing.
     pub fn focus(self) -> ambre_chrome::ShellRegion {
-        if self.gone.with(Option::is_some) {
+        use crate::ui::message_link::LinkAnswer;
+        let link_page = self.arriving.get().is_some_and(|link| {
+            matches!(
+                self.sidebar.with(|s| s.answer_link(link.channel)),
+                LinkAnswer::Refused | LinkAnswer::Join { .. }
+            )
+        });
+        if link_page || self.gone.with(Option::is_some) {
             return ambre_chrome::ShellRegion::Content;
         }
         super::focus_of(self.pane.get())

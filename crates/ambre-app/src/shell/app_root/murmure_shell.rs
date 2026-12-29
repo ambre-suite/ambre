@@ -106,6 +106,7 @@ pub(crate) fn MurmureShell(
                 <SpaceReady relay=relay />
                 <ChannelReady relay=relay />
                 <GonePage relay=relay />
+                <LinkPage relay=relay send=send />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
                 <Show

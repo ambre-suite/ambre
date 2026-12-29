@@ -90,6 +90,18 @@ impl CommandHandler for MurmureHandler {
             Some(MessageAction::Open(pane)) => self.relay.pane.set(pane),
             Some(MessageAction::Send(command)) => self.send.run(command),
             Some(MessageAction::Copy(text)) => return vec![ShellAction::CopyText(text)],
+            Some(MessageAction::CopyLink {
+                channel,
+                at,
+                message,
+            }) => {
+                return self
+                    .relay
+                    .link_to(channel, at, message)
+                    .map(|(path, said)| ShellAction::CopyAddress { path, said })
+                    .into_iter()
+                    .collect();
+            }
             Some(MessageAction::ConfirmDelete(pending)) => self.relay.deleting.set(Some(pending)),
             Some(MessageAction::Edit(pending)) => self.relay.editing.set(Some(pending)),
             Some(MessageAction::React(pending)) => {

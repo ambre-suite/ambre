@@ -61,6 +61,7 @@ fn paint_above(
             unread,
             anchor: None,
             focus: None,
+            linked: None,
             selecting: Selecting::default(),
             me: None,
             pictures: None,
@@ -154,6 +155,7 @@ fn the_focused_row_is_ringed_and_one_off_screen_is_not() {
         unread: None,
         anchor: None,
         focus: Some(focus),
+        linked: None,
         selecting: Selecting::default(),
         me: None,
         pictures: None,
@@ -230,6 +232,7 @@ fn a_list_resting_on_a_row_paints_from_it() {
         unread: None,
         anchor: Some(anchor),
         focus: None,
+        linked: None,
         selecting: Selecting::default(),
         me: None,
         pictures: None,
@@ -343,6 +346,7 @@ fn the_reactions_paint_as_chips_under_the_body() {
         unread: None,
         anchor: None,
         focus: None,
+        linked: None,
         selecting,
         me: Some(me),
         pictures: None,
@@ -435,6 +439,7 @@ fn the_files_paint_as_chips_a_click_names() {
         unread: None,
         anchor: None,
         focus: None,
+        linked: None,
         selecting,
         me: None,
         pictures: None,
@@ -477,6 +482,7 @@ fn an_image_previews_in_a_box_that_keeps_its_height_and_plays() {
             unread: None,
             anchor: None,
             focus: None,
+            linked: None,
             selecting: Selecting::default(),
             me: None,
             pictures: Some(Pictured {
@@ -553,6 +559,7 @@ fn the_emoji_face_is_asked_for_on_first_use_only() {
             unread: None,
             anchor: None,
             focus: None,
+            linked: None,
             selecting: Selecting::default(),
             me: None,
             pictures: None,
@@ -887,6 +894,7 @@ fn a_drag_selects_text_across_rows_behind_their_words() {
         unread: None,
         anchor: None,
         focus: None,
+        linked: None,
         selecting: Selecting {
             selection: None,
             press: Some(view_at(press)),
@@ -993,6 +1001,7 @@ fn a_member_with_a_picture_shows_it_in_place_of_the_initials() {
             unread: None,
             anchor: None,
             focus: None,
+            linked: None,
             selecting: Selecting::default(),
             me: None,
             pictures: Some(Pictured {
@@ -1034,4 +1043,57 @@ fn a_member_with_a_picture_shows_it_in_place_of_the_initials() {
         (drawn[0].width() - drawn[0].height()).abs() < 0.01,
         "a square box"
     );
+}
+
+/// `MURMURE-985`: the message of a link is drawn over the soft accent, with a
+/// bar of the accent at its left. The other rows are not.
+#[test]
+fn the_message_of_a_link_is_marked() {
+    let ada = Id::<User>::mint();
+    let mut list = MessageList::default();
+    let messages = (0..3)
+        .map(|i| message(ada, Instant::<Authored>::new(i * 600_000), "hello"))
+        .collect();
+    list.absorb(Id::<Segment>::mint(), messages);
+    let linked = |linked| Shown {
+        list: &list,
+        unread: None,
+        anchor: None,
+        focus: None,
+        linked,
+        selecting: Selecting::default(),
+        me: None,
+        pictures: None,
+        theme: Theme::Light,
+        calendar: None,
+        root: None,
+    };
+    let chrome = Theme::Light.chrome_palette();
+    let grounds = |surface: &RecordingSurface| -> Vec<(ambre_draw::Color, Rect)> {
+        surface
+            .ops()
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::FillRect { rect, color, .. }
+                    if *color == chrome.accent_soft || *color == chrome.accent =>
+                {
+                    Some((*color, *rect))
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let (surface, _) = paint_from(linked(None), 400.0);
+    assert!(grounds(&surface).is_empty());
+    let (surface, _) = paint_from(linked(Some(Pos::<ListRow>::new(1))), 400.0);
+    let [(soft, ground), (accent, bar)] = grounds(&surface)[..] else {
+        panic!("one ground and one bar: {:?}", grounds(&surface));
+    };
+    assert_eq!((soft, accent), (chrome.accent_soft, chrome.accent));
+    assert_eq!((ground.y0, ground.y1, bar.width()), (bar.y0, bar.y1, 3.0));
+    let inside = runs(&surface, LIGHT.cell_text)
+        .iter()
+        .filter(|&&(y, _)| y > ground.y0 && y < ground.y1)
+        .count();
+    assert_eq!(inside, 2, "one author and one body on the ground");
 }

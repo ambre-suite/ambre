@@ -67,6 +67,8 @@ pub fn channel_of(
         cap_line: Rc::new(|_| None),
         cap_sent: Rc::new(|_| {}),
         open_link: Rc::new(|_| {}),
+        linked: Rc::new(|_| None),
+        leave_link: Rc::new(|| {}),
         check_link: Rc::new(|_| {}),
         show_target: Rc::new(|_| {}),
         show_row_bar: Rc::new(|_, _| {}),

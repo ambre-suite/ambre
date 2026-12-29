@@ -21,6 +21,10 @@ mod opposites;
 #[path = "murmure_pasted_files_tests.rs"]
 mod pasted_files;
 
+/// A link to a message, from the menu that copies it to who opens it.
+#[path = "murmure_message_link_tests.rs"]
+mod message_link;
+
 /// A private channel, from its dialog to the member invited.
 #[path = "murmure_private_channel_tests.rs"]
 mod private_channel;
@@ -1397,9 +1401,8 @@ async fn read_until_after(
 /// budget row, and the round trips.
 pub(crate) const ROSTER_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// The titles of the menu of the latest message, which the keyboard opens on it once
-/// `Up` focused it. The menu closes again.
-async fn menu_of_latest(page: &Page) -> Vec<String> {
+/// Opens the menu of the focused message under the keyboard.
+async fn open_menu(page: &Page) {
     page.browser
         .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
             { "type": "keyDown", "value": SHIFT },
@@ -1408,6 +1411,12 @@ async fn menu_of_latest(page: &Page) -> Vec<String> {
             { "type": "keyUp", "value": SHIFT },
         ]}]))
         .await;
+}
+
+/// The titles of the menu of the latest message, which the keyboard opens on it once
+/// `Up` focused it. The menu closes again.
+async fn menu_of_latest(page: &Page) -> Vec<String> {
+    open_menu(page).await;
     let items = page
         .browser
         .wait_for(

@@ -66,6 +66,8 @@ ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drop_text(text) 
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::open_input() | ret | bool	generic	whether the input goes through from now on
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(message) | param | &str	free-text	message
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::sync_children() | ret | bool	generic	predicate result
+ambre-app | src/host/links.rs | crate::host::links | copy_address(path) | param | &str	generic	the path of an address the page wrote, which the clipboard takes as text after the origin
+ambre-app | src/host/links.rs | crate::host::links | copy_address(said) | param | String	free-text	the translated sentence of the toast that follows the copy
 ambre-app | src/host/picture.rs | crate::host::picture | page_of() | ret | Option<String>	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
 ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures(html) | param | String	free-text	the HTML of a paste as the browser gives it
 ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures() | ret | String	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
@@ -514,6 +516,7 @@ ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | message
 ambre-murmure | src/chrome/member_list.rs | crate::chrome::member_list | role_word() | ret | &'static str	free-text	the closed set's display label
 ambre-murmure | src/chrome/new_channel.rs | crate::chrome::new_channel | MurmureRelay::space_name() | ret | String	free-text	the name of a space a person reads in the dialog, or the words of a space with none
 ambre-murmure | src/chrome/new_channel.rs | crate::chrome::new_channel | open_label() | ret | &'static str	free-text	the closed set's display label
+ambre-murmure | src/chrome/relay/linking.rs | crate::chrome::relay::linking | MurmureRelay::link_to() | ret | Option<(String,String)>	free-text	the address of a message, and the translated sentence of the toast that follows the copy
 ambre-murmure | src/message/content.rs | crate::message::content | Attachment.name | field | String	free-text	file name as the author's file system gave it
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji.0 | field | std::borrow::Cow<'static,str>	newtype-inner	Emoji newtype, borrowed for a static table and owned otherwise
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji::as_str() | ret | &str	newtype-inner	newtype
@@ -550,6 +553,7 @@ ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::Dele
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::DeleteSpace.name | field | String	free-text	the name of the space, for the toast
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveChannel.name | field | String	free-text	the name of the channel, for the question
 ambre-murmure | src/ui/channel_menu.rs | crate::ui::channel_menu | Parting::LeaveSpace.name | field | String	free-text	the name of the space, for the question
+ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::knows_every_channel() | ret | bool	generic	predicate result: whether the listing and the catalogue of each space came
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | Sidebar::shows_in() | ret | bool	generic	predicate result: whether a channel shows under a space
 ambre-murmure | src/ui/sidebar/quiet.rs | crate::ui::sidebar::quiet | Sidebar::space_is_empty() | ret | bool	generic	predicate result: whether a space holds no channel
 ambre-odt | src/package.rs | crate::package | <PackagePictures<'_,'_> as read::Pictures>::picture(path) | param | &str	foreign-api	a part path of the OpenDocument package, as the file spells it
@@ -1074,6 +1078,8 @@ ambre-chrome | src/format.rs | crate::format | size_label() | ret | String	free-
 ambre-chrome | src/format.rs | crate::format | size_label(unit) | param | Option<&str>	free-text	the unit a size list shows after its number, a display label
 ambre-chrome | src/gallery.rs | crate::gallery | Specimen(name) | param | &'static str	free-text	the name of a specimen a person reads, and the snapshot of the browser tier prints
 ambre-chrome | src/handler.rs | crate::handler | FilePick.unreadable | field | &'static str	free-text	text, label or user content
+ambre-chrome | src/handler.rs | crate::handler | ShellAction::CopyAddress.path | field | String	generic	the path of an address the page wrote, which the clipboard takes as text after the origin
+ambre-chrome | src/handler.rs | crate::handler | ShellAction::CopyAddress.said | field | String	free-text	the translated sentence of the toast that follows the copy
 ambre-chrome | src/handler.rs | crate::handler | ShellAction::CopyText.0 | field | String	newtype-inner	newtype inner
 ambre-chrome | src/handler.rs | crate::handler | FileAccept::as_attr() | ret | &'static str	newtype-inner	the enum's own accept filter, unwrapped at the DOM set_attribute call
 ambre-chrome | src/menu.rs | crate::menu | Checked::aria() | ret | &'static str	generic	the enum's own aria-checked value
@@ -1899,6 +1905,9 @@ ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | Uploads::forget(lost) |
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | refused() | ret | String	free-text	the words of a notice the user reads
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | refused(name) | param | &str	free-text	the name of a file, as the user reads it
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | refused(reason) | param | &str	free-text	the cause of a refusal, as the user reads it
+ambre-murmure | src/ui/view/page_reads.rs | crate::ui::view::page_reads | PageReads.announce | field | Rc<dyn Fn(&str)>	free-text	text, label or user content
+ambre-murmure | src/ui/view/page_reads.rs | crate::ui::view::page_reads | PageReads.time_of | field | Rc<dyn Fn(Instant<Authored>)->String>	free-text	text, label or user content
+ambre-murmure | src/ui/view/page_reads.rs | crate::ui::view::page_reads | PageReads.warn | field | Rc<dyn Fn(&str)>	free-text	text, label or user content
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | AT_FRACTION | const | f32	math	a scalar multiplier: a ratio, where in the viewport a named message rests, a fraction of the list height
 ambre-murmure | src/ui/view/input.rs | crate::ui::view::input | MurmureView::clipboard() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::close_thread() | ret | bool	generic	state flag/predicate
@@ -1914,9 +1923,6 @@ ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::ret
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::retry_row() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::scrolling() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/view/touch.rs | crate::ui::view::touch | MurmureView::touch_move() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | PageReads.announce | field | Rc<dyn Fn(&str)>	free-text	text, label or user content
-ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | PageReads.time_of | field | Rc<dyn Fn(Instant<Authored>)->String>	free-text	text, label or user content
-ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | PageReads.warn | field | Rc<dyn Fn(&str)>	free-text	text, label or user content
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | WindowWidth::desktop_if(desktop) | param | bool	newtype-inner	the bool the one constructor of WindowWidth reads into its variant
 ambre-murmure | src/logic/watchers.rs | crate::logic::watchers | Watchers::heard() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/watchers.rs | crate::logic::watchers | Watchers::is_new() | ret | bool	generic	state flag/predicate
@@ -6892,8 +6898,11 @@ ambre-primitives | src/commands.rs | crate::commands | parse(text) | param | &st
 ambre-primitives | src/commands.rs | crate::commands | senders() | ret | BTreeMap<&str,Side>	generic	Rust source text the driver recorded: the path of a command variant
 ambre-primitives | src/commands.rs | crate::commands | shipped() | ret | bool	generic	predicate result: whether the gate runs a lint line
 ambre-primitives | src/run.rs | crate::run | compile(keep) | param | fn(&Compile)->bool	generic	the predicate that picks the lint lines a run compiles
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::read_address(address) | param | &str	generic	the codec of a message link: the raw text of an address, parsed into a MessageLink at once
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::read_address(origin) | param | &str	generic	the codec of a message link: the origin of the page as the browser spells it, compared with the start of an address
 ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | PAGE | const | &str	generic	the codec of a message link: the path of the page, which address writes before the fragment
 ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | CHANNEL_FIELD | const | &str	generic	the field name of the link fragment that carries the channel, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | REPLY_FIELD | const | &str	generic	the codec of a message link: the name of the field of a reply in the fragment
 ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | SEGMENT_FIELD | const | &str	generic	the field name of the link fragment that carries the segment, which address writes and read parses back
 ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MESSAGE_FIELD | const | &str	generic	the field name of the link fragment that carries the message, which address writes and read parses back
 ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::address() | ret | String	generic	the codec of a message link: the text of a typed MessageLink, whose fragment read parses back

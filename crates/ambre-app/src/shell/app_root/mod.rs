@@ -15,8 +15,8 @@ use ambre_core::{Commands, StaticKey};
 use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::{
     ChannelHeader, ChannelList, ChannelMentionConfirm, ChannelMenu, ChannelQuiet, ChannelReady,
-    DeleteConfirm, EmojiPicker, GonePage, InviteControl, KeyList, LinkConfirm, LinkTarget,
-    MarkBarPanel, MemberList, MentionPanel, MessageBar, MessageSearch, MurmureRelay,
+    DeleteConfirm, EmojiPicker, GonePage, InviteControl, KeyList, LinkConfirm, LinkPage,
+    LinkTarget, MarkBarPanel, MemberList, MentionPanel, MessageBar, MessageSearch, MurmureRelay,
     NewChannelDialog, PhoneTabs, SpaceList, SpaceReady, SpaceScreen, ThreadHeader,
     UnprovenThreadsConfirm,
 };

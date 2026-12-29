@@ -76,7 +76,15 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
             Some((channel, cap_room()))
         }),
         cap_sent: Rc::new(move |channel| relay.cap_sent(channel)),
-        open_link: Rc::new(super::open_address),
+        // The link of a message opens in this page.
+        open_link: Rc::new(move |address: &ambre_core::LinkUrl| {
+            match super::message_link_in(address) {
+                Some(link) => relay.arriving.set(Some(link)),
+                None => super::open_address(address),
+            }
+        }),
+        linked: Rc::new(move |region| relay.linked_row(region)),
+        leave_link: Rc::new(move || relay.leave_link()),
         check_link: Rc::new(move |check| relay.checking_link.set(Some(check))),
         show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
             relay.link_target.set(target.cloned())

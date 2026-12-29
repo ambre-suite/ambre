@@ -149,6 +149,16 @@ pub enum MurmureCommand {
     ///
     /// [`MurmureEvent::RootFound`]: crate::message::MurmureEvent::RootFound
     SeekRoot { thread: Id<Document> },
+    /// Load the older segments down to `segment`, for the `message` a link
+    /// names (`MURMURE-351`). The answer is [`MurmureEvent::MessageReached`]
+    /// or [`MurmureEvent::MessageMissed`].
+    ///
+    /// [`MurmureEvent::MessageReached`]: crate::message::MurmureEvent::MessageReached
+    /// [`MurmureEvent::MessageMissed`]: crate::message::MurmureEvent::MessageMissed
+    SeekMessage {
+        segment: Id<Segment>,
+        message: Id<Message>,
+    },
     /// Upload a file for the composer, under the channel's `meta`, through
     /// the shared media flow (`MURMURE-132`). The answer is the
     /// `MediaUploaded` of request `id`, or an `ApiError` naming it. The view
@@ -208,7 +218,8 @@ impl MurmureCommand {
             | Self::Tick { .. }
             | Self::Typing { .. }
             | Self::Retry { .. }
-            | Self::SeekRoot { .. } => false,
+            | Self::SeekRoot { .. }
+            | Self::SeekMessage { .. } => false,
             // An import writes and an export reads (`INTEROP-005`,
             // `INTEROP-006`).
             Self::Interop(command) => command.is_mutating(),
@@ -246,6 +257,7 @@ impl ambre_bus::Mutation for MurmureCommand {
             | Self::Reply { .. }
             | Self::Retry { .. }
             | Self::SeekRoot { .. }
+            | Self::SeekMessage { .. }
             | Self::ListMembers { .. }
             | Self::UploadFile { .. }
             | Self::FetchFile { .. }

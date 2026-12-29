@@ -717,6 +717,15 @@ pub fn main() {
         if let Some(space) = route::chosen_space(&route::current()) {
             murmure_relay.space.set(Some(space));
         }
+        // A link to a message sits in the fragment (the Murmure message links
+        // spec). The page reads it at the boot, and when the fragment changes.
+        let read_link = move || {
+            if let Some(link) = route::current_message_link() {
+                murmure_relay.arriving.set(Some(link));
+            }
+        };
+        read_link();
+        leptos::prelude::window_event_listener(leptos::ev::hashchange, move |_| read_link());
     }
     // The home lists the spaces of the user and marks them from the activity
     // answer, as a Murmure page does at its boot. It asks once per page, the

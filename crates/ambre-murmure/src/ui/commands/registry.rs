@@ -44,6 +44,8 @@ pub const MARK_UNREAD: StaticKey<Commands> =
     StaticKey::<Commands>::new("murmure.message.mark_unread");
 /// Put the text of the message on the clipboard.
 pub const COPY_TEXT: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.message.copy_text");
+/// Put the link of the message on the clipboard (`MURMURE-349`).
+pub const COPY_LINK: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.message.copy_link");
 /// Load a message of the member into the composer, to send it edited
 /// (`MURMURE-203`).
 pub const EDIT: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.message.edit");
@@ -116,6 +118,8 @@ const REACT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Add reac
 
 const COPY_TEXT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Copy text");
 
+const COPY_LINK_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Copy link");
+
 const EDIT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Edit message");
 
 pub(crate) const DELETE_TITLE: ambre_commands::TitleWords =
@@ -151,6 +155,7 @@ pub const UNTAGGED: &[StaticKey<Commands>] = &[
     super::call::UNMUTE,
     super::call::UNPIN,
     KEYS,
+    COPY_LINK,
     COPY_TEXT,
     DELETE,
     EDIT,
@@ -287,6 +292,16 @@ pub const COMMANDS: &[Command] = &[
     Command {
         id: COPY_TEXT,
         title: COPY_TEXT_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: MESSAGE,
+        home: Home::ContextMenu,
+        description: None,
+    },
+    Command {
+        id: COPY_LINK,
+        title: COPY_LINK_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],

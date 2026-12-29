@@ -9948,3 +9948,36 @@ msgstr "Masqués"
 
 msgid "Hidden channel"
 msgstr "Canal masqué"
+
+msgid "That message is older than the history this channel keeps."
+msgstr "Ce message est plus ancien que l’historique gardé par ce canal."
+
+msgid "The message of that link could not be loaded."
+msgstr "Le message de ce lien n’a pas pu être chargé."
+
+msgid "Link copied. Only members of #{} can open it."
+msgstr "Lien copié. Seuls les membres de #{} peuvent l’ouvrir."
+
+msgid "Link copied. Only the members here can open it."
+msgstr "Lien copié. Seuls les membres de cette conversation peuvent l’ouvrir."
+
+msgid "The link was not copied."
+msgstr "Le lien n’a pas été copié."
+
+msgid "You cannot open this message"
+msgstr "Vous ne pouvez pas ouvrir ce message"
+
+msgid "Its channel does not exist, or you are not a member of it. Ask the person who sent you the link."
+msgstr "Son canal n’existe pas, ou vous n’en êtes pas membre. Demandez à la personne qui vous a envoyé le lien."
+
+msgid "You have not joined #{}"
+msgstr "Vous n’avez pas rejoint #{}"
+
+msgid "You have not joined this channel"
+msgstr "Vous n’avez pas rejoint ce canal"
+
+msgid "Join it to see the message. The members of the channel will see that you joined."
+msgstr "Rejoignez-le pour voir le message. Les membres du canal verront que vous l’avez rejoint."
+
+msgid "Join and open the message"
+msgstr "Rejoindre et ouvrir le message"

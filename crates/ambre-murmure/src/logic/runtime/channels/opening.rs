@@ -465,8 +465,9 @@ impl<D> Runtime<D> {
         }
     }
 
-    /// Move the seek for the root of a copy one step (the Murmure threads
-    /// spec). It opens the next older segment, or tells the view the root.
+    /// Move the seek of the channel one step. It opens the next older segment,
+    /// or tells the view what it found (the Murmure threads spec, and the
+    /// Murmure message links spec).
     pub(super) fn advance_seek(&mut self, channel_id: Id<Channel>) {
         let Some((meta, step)) = self
             .channels
@@ -499,6 +500,22 @@ impl<D> Runtime<D> {
                     event: MurmureEvent::RootLost { thread },
                 });
             }
+            SeekStep::Reached { segment, message } => self.emit(UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::MessageReached { segment, message },
+            }),
+            SeekStep::Missed {
+                segment,
+                message,
+                start,
+            } => self.emit(UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::MessageMissed {
+                    segment,
+                    message,
+                    start,
+                },
+            }),
         }
     }
 

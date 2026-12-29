@@ -3295,7 +3295,7 @@ button.ambre-code-name:focus-visible {
 }
 
 /* The page in place of a channel its owner deleted (`MURMURE-981`). */
-.murmure-gone .murmure-i-trash {
+.murmure-gone :is(.murmure-i-trash, .murmure-entry-icon) {
     width: var(--space-13);
     height: var(--space-13);
     color: var(--text-faint);

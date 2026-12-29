@@ -51,6 +51,19 @@ pub enum MurmureEvent {
     /// The root of `thread`, which a copy names, could not be reached (the
     /// Murmure threads spec). Nothing opens.
     RootLost { thread: Id<Document> },
+    /// The message a link names is loaded (`MURMURE-351`).
+    MessageReached {
+        segment: Id<Segment>,
+        message: Id<Message>,
+    },
+    /// The message a link names cannot be shown. `start` is where the history
+    /// starts when the message is older than it (`MURMURE-414`). `None` says
+    /// that the channel could not load the message.
+    MessageMissed {
+        segment: Id<Segment>,
+        message: Id<Message>,
+        start: Option<(Id<Segment>, Id<Message>)>,
+    },
     /// The first message past the read cursors, in list order, that another
     /// member wrote. `None` when every held message is read. Sent each time
     /// the count of the channel is known anew (`MURMURE-499`).

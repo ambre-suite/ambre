@@ -6488,6 +6488,34 @@ fn the_reply_on_a_far_copy_loads_its_root_then_names_it() {
         .filter(|(_, event)| *event == MurmureEvent::RootLost { thread: unknown })
         .count();
     assert_eq!(lost, 1, "the view is told once");
+
+    // The message of a link takes the same walk, and says where it ended.
+    let (gone, never) = (Id::<Segment>::mint(), Id::<Message>::mint());
+    for (segment, message) in [(closed, root), (gone, never)] {
+        command(
+            &mut state,
+            channel_id,
+            MurmureCommand::SeekMessage { segment, message },
+        );
+    }
+    let answers: Vec<_> = channel_events(&ui)
+        .into_iter()
+        .map(|(_, event)| event)
+        .collect();
+    assert_eq!(
+        answers,
+        [
+            MurmureEvent::MessageReached {
+                segment: closed,
+                message: root,
+            },
+            MurmureEvent::MessageMissed {
+                segment: gone,
+                message: never,
+                start: None,
+            },
+        ]
+    );
 }
 
 /// A reply that mentions me in a thread the open channel holds counts

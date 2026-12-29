@@ -5797,3 +5797,99 @@ async fn the_page_of_a_deleted_channel_says_who_brings_it_back() {
     assert!(phone.query(".murmure-gone").is_none());
     assert_eq!(phone.regions().await.shown(), (true, false, false));
 }
+
+fn link_to(channel: Id<Channel>) -> ambre_murmure::ui::message_link::MessageLink {
+    ambre_murmure::ui::message_link::MessageLink {
+        channel,
+        at: ambre_murmure::MessageRef {
+            segment: Id::<ambre_core::id::Segment>::mint(),
+            message: Id::<Message>::mint(),
+        },
+        reply: None,
+    }
+}
+
+/// `MURMURE-352`: a link to a channel the user does not see opens one page,
+/// which names nothing. It goes once the user opens another channel, and a
+/// phone shows it before its list.
+#[wasm_bindgen_test]
+async fn a_link_the_user_cannot_follow_says_so_and_names_nothing() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let words = [
+        "You cannot open this message",
+        "Its channel does not exist, or you are not a member of it. Ask the person who sent you the link.",
+    ];
+    frame
+        .relay
+        .arriving
+        .set(Some(link_to(Id::<Channel>::mint())));
+    leptos::task::tick().await;
+    assert_eq!(frame.texts(".murmure-link-page :is(h2, p)"), words);
+    assert!(frame.query(".murmure-link-join").is_none());
+    assert!(
+        frame.sent.get_untracked().is_empty(),
+        "the relay hears nothing"
+    );
+    frame.select("general").await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-link-page").is_none());
+
+    let phone = acme.frame_at(390).await;
+    phone
+        .relay
+        .arriving
+        .set(Some(link_to(Id::<Channel>::mint())));
+    leptos::task::tick().await;
+    assert_eq!(phone.regions().await.shown(), (false, true, false));
+    phone.click(".murmure-gone-back").await;
+    leptos::task::tick().await;
+    assert_eq!(phone.regions().await.shown(), (true, false, false));
+}
+
+/// `MURMURE-942`: a link to a public channel the user has not
+/// joined names it. The press on its button joins, and the message is then
+/// looked for with no other press.
+#[wasm_bindgen_test]
+async fn a_link_to_a_channel_to_join_joins_it_and_follows() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let link = link_to(acme.random);
+    frame.relay.arriving.set(Some(link));
+    leptos::task::tick().await;
+    assert_eq!(
+        frame.texts(".murmure-link-page h2"),
+        ["You have not joined #random"]
+    );
+    frame.click(".murmure-link-join").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(sent[..], [LogicCommand::Space {
+            space_id,
+            command: SpaceCommand::JoinChannel { channel_id },
+        }] if space_id == acme.space && channel_id == acme.random),
+        "{sent:?}"
+    );
+    let joined = SpaceEvent::Joined {
+        channel_id: acme.random,
+    };
+    frame
+        .absorb(UiEvent::Space {
+            space_id: acme.space,
+            event: joined,
+        })
+        .await;
+    frame.absorb(acme.members(&[acme.random])).await;
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-link-page").is_none());
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(sent[1..], [LogicCommand::Channel {
+            channel_id,
+            command: ambre_murmure::message::MurmureCommand::SeekMessage { segment, message },
+        }] if channel_id == acme.random
+            && segment == link.at.segment
+            && message == link.at.message),
+        "{sent:?}"
+    );
+}

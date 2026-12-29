@@ -434,7 +434,5 @@ in a cell of its own (`MURMURE-421`).
   shows its channels to join only once a listing comes. A retry on a delay is not ruled.
 * **A space made before the relay knew spaces, and with no channel, is not listed.** Only dev data
   holds one: the relay learns a space at its creation, or from its channels.
-* **The id of a Murmure route names nothing yet.** A page opens on the channel list. A link to a
-  channel or a message lands with the `A link to a message` Story (`ambre-roadmap.md` E5).
 * **The personal order of the sidebar is not here.** Groups, order, mute, hide and bookmarks are
   `features/ambre-spec-murmure-sidebar.md`.

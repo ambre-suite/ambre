@@ -27,6 +27,8 @@ use std::collections::HashMap;
 /// The height of the box an image previews in. A picture not decoded yet
 /// takes the same, so its row keeps its height when it lands.
 pub const PREVIEW_TALL: Px<View> = Px::<View>::new(160.0);
+/// The width of the bar at the left of the message of a link.
+const LINK_BAR: Px<View> = Px::<View>::new(3.0);
 /// The aspect of the box a picture not decoded yet holds.
 pub(super) const PLACEHOLDER_ASPECT: f32 = 4.0 / 3.0;
 
@@ -295,6 +297,8 @@ pub struct Shown<'a> {
     pub anchor: Option<(Pos<ListRow>, Px<View>)>,
     /// The row that holds the focus, ringed in the accent (`MURMURE-205`).
     pub focus: Option<Pos<ListRow>>,
+    /// The message of the link the page followed, marked (`MURMURE-985`).
+    pub linked: Option<Pos<ListRow>>,
     /// The selection, and the points of a drag the paint resolves.
     pub selecting: Selecting,
     /// The signed-in member, whose own reactions take the accent.
@@ -578,6 +582,15 @@ pub fn paint_list<S: DrawSurface>(
             cache,
             palette,
         };
+        if shown.linked == Some(i) {
+            // Behind the message alone: a day or an unread line over it stays
+            // out of the mark.
+            let from = placed.header.unwrap_or(placed.body) - SPACE_2;
+            let ground = view_rect(Px::<View>::ZERO, from, width, top + tall);
+            pen.surface.fill_rect(ground, inks.accent_soft);
+            let bar = view_rect(Px::<View>::ZERO, from, LINK_BAR, top + tall);
+            pen.surface.fill_rect(bar, inks.accent);
+        }
         draw_row(
             pen,
             row,

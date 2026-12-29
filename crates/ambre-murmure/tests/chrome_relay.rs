@@ -35,6 +35,7 @@ use ambre_murmure::ui::commands::{
     COMMANDS, COPY_TEXT, DELETE, EDIT, KEYS, MARK_ALL_READ, MARK_UNREAD, MessageTarget,
     NEXT_ACTIVITY, PALETTE, PREVIOUS_ACTIVITY, PendingEdit, REACT, REPLY, SEARCH, Writer, key_list,
 };
+use ambre_murmure::ui::message_link::{Marking, MessageLink};
 use ambre_murmure::{MessageRef, MurmurePane, Region};
 use leptos::prelude::*;
 use wasm_bindgen_test::*;
@@ -1030,7 +1031,8 @@ fn the_menu_of_a_message_runs_its_actions_on_it() {
             "Reply in thread",
             "Add reaction",
             "Mark unread",
-            "Copy text"
+            "Copy text",
+            "Copy link"
         ]
     );
 
@@ -1063,18 +1065,11 @@ fn the_menu_of_a_message_runs_its_actions_on_it() {
     assert_eq!(sent.get_untracked().len(), 1, "copy sends nothing");
 }
 
-/// `MURMURE-117`: a press on "Mark unread", in the menu of a message, sends
-/// the cursor of its channel back to it.
-#[wasm_bindgen_test]
-async fn a_press_on_mark_unread_sends_the_cursor_back() {
-    use wasm_bindgen::JsCast;
-
-    let (_owner, relay, direct) = shown_direct();
-    let (handler, sent) = handler(relay);
-    let (segment, message) = (Id::<Segment>::mint(), Id::<Message>::mint());
-    relay.target.set(Some(MessageTarget {
-        channel: direct,
-        at: MessageAt::Segment(segment),
+/// The target of a live message of `channel`, by another member.
+fn live_target(channel: Id<Channel>, at: MessageAt, message: Id<Message>) -> MessageTarget {
+    MessageTarget {
+        channel,
+        at,
         message,
         author: Id::<User>::mint(),
         text: "hello".to_owned(),
@@ -1086,15 +1081,30 @@ async fn a_press_on_mark_unread_sends_the_cursor_back() {
         canvas: ambre_core::StaticKey::<ambre_core::Canvases>::CONTENT,
         from_thread: None,
         call: None,
-    }));
+    }
+}
+
+/// Opens the menu of the target of `relay`, presses the row that reads
+/// `label`, and answers what `handler` asked of the shell.
+async fn press_in_menu(
+    relay: MurmureRelay,
+    handler: MurmureHandler,
+    label: &str,
+) -> Vec<ShellAction<std::convert::Infallible>> {
+    use wasm_bindgen::JsCast;
+
     let root = document().create_element("div").unwrap();
     document().body().unwrap().append_child(&root).unwrap();
     let mount: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
     let pos = RwSignal::new(Some(Point::default()));
     let entries = relay.menu_entries();
+    let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let asks = StoredValue::new_local(std::rc::Rc::clone(&asked));
+    let handler = StoredValue::new_local(handler);
     let _handle = leptos::mount::mount_to(mount, move || {
         let on_command = Callback::new(move |id| {
-            handler.on_command(id);
+            let actions = handler.with_value(|h| h.on_command(id));
+            asks.with_value(|asks| asks.borrow_mut().extend(actions));
         });
         view! { <ambre_chrome::ContextMenu pos=pos entries=entries on_command=on_command /> }
     });
@@ -1102,13 +1112,27 @@ async fn a_press_on_mark_unread_sends_the_cursor_back() {
     let rows = root.query_selector_all("[role=menuitem]").unwrap();
     let row = (0..rows.length())
         .filter_map(|i| rows.item(i)?.dyn_into::<web_sys::HtmlElement>().ok())
-        .find(|row| {
-            row.text_content()
-                .is_some_and(|t| t.contains("Mark unread"))
-        })
+        .find(|row| row.text_content().is_some_and(|t| t.contains(label)))
         .expect("the row of the menu");
     row.click();
     settle().await;
+    root.remove();
+    asked.take()
+}
+
+/// `MURMURE-117`: a press on "Mark unread", in the menu of a message, sends
+/// the cursor of its channel back to it.
+#[wasm_bindgen_test]
+async fn a_press_on_mark_unread_sends_the_cursor_back() {
+    let (_owner, relay, direct) = shown_direct();
+    let (handler, sent) = handler(relay);
+    let (segment, message) = (Id::<Segment>::mint(), Id::<Message>::mint());
+    relay.target.set(Some(live_target(
+        direct,
+        MessageAt::Segment(segment),
+        message,
+    )));
+    press_in_menu(relay, handler, "Mark unread").await;
     assert!(matches!(
         sent.get_untracked()[..],
         [LogicCommand::Channel {
@@ -1116,7 +1140,127 @@ async fn a_press_on_mark_unread_sends_the_cursor_back() {
             command: MurmureCommand::MarkUnread { segment: s, message: m },
         }] if channel_id == direct && s == segment && m == message
     ));
-    root.remove();
+}
+
+/// `MURMURE-349`, `MURMURE-350`: a press on "Copy link", in the menu of a
+/// message, hands the shell the address of the message, and sends nothing. The
+/// link of a reply names its root too.
+#[wasm_bindgen_test]
+async fn a_press_on_copy_link_hands_over_the_address_of_the_message() {
+    let (_owner, relay, direct) = shown_direct();
+    let at = MessageRef {
+        segment: Id::<Segment>::mint(),
+        message: Id::<Message>::mint(),
+    };
+    let (copies, sent) = handler(relay);
+    relay.target.set(Some(live_target(
+        direct,
+        MessageAt::Segment(at.segment),
+        at.message,
+    )));
+    let link = MessageLink {
+        channel: direct,
+        at,
+        reply: None,
+    };
+    let asked = press_in_menu(relay, copies, "Copy link").await;
+    assert!(
+        matches!(&asked[..], [ShellAction::CopyAddress { path, said }]
+            if *path == link.address()
+                && said == "Link copied. Only the members here can open it."),
+        "the address of the message"
+    );
+
+    let reply = Id::<Message>::mint();
+    relay.pane.set(MurmurePane::Thread {
+        channel: direct,
+        root: at,
+    });
+    relay.target.set(Some(live_target(
+        direct,
+        MessageAt::Thread(at.message),
+        reply,
+    )));
+    let link = MessageLink {
+        reply: Some(reply),
+        ..link
+    };
+    let (copies, _) = handler(relay);
+    let asked = press_in_menu(relay, copies, "Copy link").await;
+    assert!(
+        matches!(&asked[..], [ShellAction::CopyAddress { path, .. }] if *path == link.address()),
+        "the address of the reply"
+    );
+    assert!(sent.get_untracked().is_empty(), "a copy sends nothing");
+}
+
+/// `MURMURE-351`, `MURMURE-414`, `MURMURE-984`, `MURMURE-985`: the channel of
+/// a link opens and looks for its message. The thread of a reply opens once
+/// its root is loaded. A message older than the history gives way to the start
+/// of it, unmarked. A press forgets the link.
+#[wasm_bindgen_test]
+fn a_link_opens_its_channel_and_rests_on_its_message() {
+    let (_owner, relay, direct) = shown_direct();
+    relay.pane.set(MurmurePane::ChannelList);
+    let at = MessageRef {
+        segment: Id::<Segment>::mint(),
+        message: Id::<Message>::mint(),
+    };
+    let reply = Id::<Message>::mint();
+    let link = MessageLink {
+        channel: direct,
+        at,
+        reply: Some(reply),
+    };
+    relay.arriving.set(Some(link));
+    let commands = relay.follow_link();
+    assert!(
+        matches!(commands[..], [LogicCommand::Channel {
+            channel_id,
+            command: MurmureCommand::SeekMessage { segment, message },
+        }] if channel_id == direct && segment == at.segment && message == at.message),
+        "{commands:?}"
+    );
+    assert_eq!(relay.arriving.get_untracked(), None);
+    assert_eq!(relay.pane.get_untracked(), MurmurePane::channel(direct));
+    let row = |region| {
+        relay
+            .linked_row(region)
+            .map(|row| (row.message, row.marking))
+    };
+    assert_eq!(row(Region::Channel), Some((at.message, Marking::Plain)));
+    relay.absorb(&Event::Channel {
+        channel_id: direct,
+        event: MurmureEvent::MessageReached {
+            segment: at.segment,
+            message: at.message,
+        },
+    });
+    let thread = MurmurePane::Thread {
+        channel: direct,
+        root: at,
+    };
+    assert_eq!(relay.pane.get_untracked(), thread);
+    assert_eq!(row(Region::Thread), Some((reply, Marking::Marked)));
+    relay.leave_link();
+    assert_eq!(row(Region::Thread), None);
+
+    relay.arriving.set(Some(MessageLink {
+        reply: None,
+        ..link
+    }));
+    relay.follow_link();
+    assert_eq!(row(Region::Channel), Some((at.message, Marking::Marked)));
+    let first = (Id::<Segment>::mint(), Id::<Message>::mint());
+    relay.absorb(&Event::Channel {
+        channel_id: direct,
+        event: MurmureEvent::MessageMissed {
+            segment: at.segment,
+            message: at.message,
+            start: Some(first),
+        },
+    });
+    assert_eq!(row(Region::Channel), Some((first.1, Marking::Plain)));
 }
 
 /// The member's own message offers its edit. The action sends nothing and

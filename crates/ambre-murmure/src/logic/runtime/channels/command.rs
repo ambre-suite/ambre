@@ -243,6 +243,7 @@ impl<D> Runtime<D> {
             }
             MurmureCommand::LoadOlder { .. }
             | MurmureCommand::SeekRoot { .. }
+            | MurmureCommand::SeekMessage { .. }
             | MurmureCommand::MarkRead
             | MurmureCommand::MarkUnread { .. }
             | MurmureCommand::MarkThreadRead { .. }
@@ -355,6 +356,10 @@ impl<D> Runtime<D> {
                 if let Some(probe) = channel.seek_root(thread) {
                     self.ask(open_in_channel(meta_id, probe));
                 }
+                self.advance_seek(channel_id);
+            }
+            MurmureCommand::SeekMessage { segment, message } => {
+                channel.seek_message(segment, message);
                 self.advance_seek(channel_id);
             }
             // A channel's files live under its meta, which outlives every

@@ -100,6 +100,16 @@ struct Catalogue {
     mark: Option<ambre_bus::SpaceMark>,
 }
 
+ambre_core::define_flag! {
+    /// Whether the relay listed the channels of the user.
+    enum Listing {
+        /// No listing came yet.
+        Awaited,
+        /// A listing came.
+        Heard,
+    }
+}
+
 /// The state the sidebar is drawn from.
 ///
 /// `Debug` counts the peers of each direct message alone: each one is the
@@ -119,6 +129,8 @@ pub struct Sidebar {
     /// The other members of each direct message, by display name, which a
     /// direct message nobody named shows (`MURMURE-492`).
     peers: HashMap<Id<Channel>, Vec<ambre_core::Validated<ambre_core::DisplayName>>>,
+    /// Whether the relay listed the channels of the user yet.
+    listing: Listing,
     /// The spaces whose open failed. The next listing naming one opens it
     /// anew (`MURMURE-550`).
     unopened: Vec<Id<Space>>,
@@ -179,6 +191,7 @@ impl Sidebar {
         }
         self.unopened.retain(|space| !fresh.contains(space));
         self.members = channels;
+        self.listing = Listing::Heard;
         fresh
     }
 
@@ -340,6 +353,16 @@ impl Sidebar {
             self.forget(channel);
         }
         dropped
+    }
+
+    /// Whether the page holds every channel the user can see: the listing
+    /// came, and each space answered with its catalogue or a failure.
+    pub(crate) fn knows_every_channel(&self) -> bool {
+        self.listing == Listing::Heard
+            && self
+                .spaces
+                .iter()
+                .all(|space| self.catalogues.contains_key(space) || self.unopened.contains(space))
     }
 
     /// Whether the user belongs to the channel.

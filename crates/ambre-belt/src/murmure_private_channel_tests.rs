@@ -5,7 +5,7 @@ use super::*;
 
 /// Clicks the middle of the control `selector` with the mouse, once it shows
 /// and nothing covers it.
-async fn tap(page: &Page, selector: &str) {
+pub(super) async fn tap(page: &Page, selector: &str) {
     let named = Value::String(selector.to_owned());
     let at = page
         .browser
@@ -28,7 +28,7 @@ async fn tap(page: &Page, selector: &str) {
 }
 
 /// Creates the private channel `name` from the `+` of its group, and opens it.
-async fn create_private(page: &Page, name: &str) {
+pub(super) async fn create_private(page: &Page, name: &str) {
     tap(
         page,
         ".murmure-section[data-group=\"private\"] .murmure-section-add",

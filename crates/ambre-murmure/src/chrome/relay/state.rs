@@ -143,6 +143,11 @@ pub struct MurmureRelay {
     pub folds: RwSignal<Folds>,
     /// The live calls the page knows, by channel, which the sidebar marks (`MURMURE-689`).
     pub calls: RwSignal<LiveCalls>,
+    /// The link the user opened, until the page shows its message or the user
+    /// goes elsewhere (`MURMURE-351`).
+    pub arriving: RwSignal<Option<crate::ui::message_link::MessageLink>>,
+    /// The link the page followed, until the next press (`MURMURE-985`).
+    pub(super) linked: RwSignal<Option<crate::ui::message_link::Linked>>,
     /// The space the user chose in the switcher, `None` for the first (`MURMURE-712`).
     pub space: RwSignal<Option<Id<Space>>>,
     /// The tab of the bar of the phone (`MURMURE-717`).
@@ -224,6 +229,8 @@ impl MurmureRelay {
             dropped_files: RwSignal::new(Vec::new()),
             folds: RwSignal::new(Folds::default()),
             calls: RwSignal::new(LiveCalls::default()),
+            arriving: RwSignal::new(None),
+            linked: RwSignal::new(None),
             space: RwSignal::new(None),
             tab: RwSignal::new(PhoneTab::Channels),
             narrowing: RwSignal::new(Narrowing::Whole),
