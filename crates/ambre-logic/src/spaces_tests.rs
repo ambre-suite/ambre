@@ -454,6 +454,19 @@ fn a_private_channel_writes_no_catalogue() {
         channel_id,
         key: None,
     });
+    let shown = drain(&ui);
+    let named = shown.iter().find_map(|event| match event {
+        UiEvent::Channel {
+            event: ambre_murmure::message::MurmureEvent::Named { name },
+            ..
+        } => name.as_ref(),
+        _ => None,
+    });
+    assert_eq!(
+        named.map(Validated::as_str),
+        Some("board"),
+        "its creator reads the name with no listing"
+    );
     let sent = drain(&sync);
     assert_eq!(updates_of(&sent, space_id.document_id()), 0);
     for document_id in [meta, segment] {
@@ -480,7 +493,7 @@ fn a_private_channel_writes_no_catalogue() {
             .catalogue()
             .is_empty()
     );
-    assert!(drain(&ui).iter().any(|e| matches!(
+    assert!(shown.iter().any(|e| matches!(
         e,
         UiEvent::Space { event: SpaceEvent::ChannelCreated { channel_id: id }, .. }
             if *id == channel_id

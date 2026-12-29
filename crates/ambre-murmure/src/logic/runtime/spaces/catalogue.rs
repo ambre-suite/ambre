@@ -4,7 +4,7 @@
 
 use super::removals::{Leaving, Removal};
 use super::*;
-use crate::message::{PrivateChannelDraft, SpaceCommand, SpaceEvent};
+use crate::message::{MurmureEvent, PrivateChannelDraft, SpaceCommand, SpaceEvent};
 use crate::{ChannelState, ChannelType, Listing};
 use ambre_bus::{ApiFailure, SealedChannelKey};
 use ambre_bus::{Role, SyncCommand};
@@ -264,6 +264,14 @@ impl<D> Runtime<D> {
                 summary: None,
             });
         }
+        // The creator knows the name. The listing asked on this answer can
+        // leave before the key of `meta` is kept, and then opens no name.
+        self.emit(UiEvent::Channel {
+            channel_id,
+            event: MurmureEvent::Named {
+                name: channel.name(),
+            },
+        });
         self.hold_created(channel);
         self.emit(UiEvent::Space {
             space_id,
