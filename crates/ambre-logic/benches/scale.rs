@@ -87,6 +87,84 @@ fn bench_import(c: &mut Criterion) {
     group.finish();
 }
 
+/// A page of 2000 paragraphs of 500 characters, as the relay serves it. No
+/// corpus holds a page, so it is built here. Its letters are drawn, so the
+/// compression of the snapshot folds none of them away.
+fn long_page() -> ambre_core::Payload<ambre_core::SnapshotBytes> {
+    use ambre_prose::message::{BlockInit, DocChar, ProseCommand};
+    let mut page = ambre_prose::logic::ProseState::with_peer(ambre_core::PeerId::new(1))
+        .expect("a fresh page builds");
+    let mut drawn = 7_u32;
+    let mut last = page.root_blocks().first().copied();
+    for _ in 0..2000 {
+        page.handle_command(ProseCommand::InsertBlock {
+            parent_id: None,
+            after_id: last,
+            init: BlockInit::Paragraph,
+            style_id: None,
+        });
+        let blocks = page.root_blocks();
+        let at = blocks.iter().position(|id| Some(*id) == last);
+        let block = *blocks
+            .get(at.expect("the last paragraph") + 1)
+            .expect("an insert adds a block");
+        let text: String = (0..500)
+            .map(|_| {
+                drawn = drawn.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                char::from_digit(drawn >> 27, 36).unwrap_or(' ')
+            })
+            .collect();
+        page.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            text,
+        });
+        last = Some(block);
+    }
+    page.export_snapshot()
+}
+
+/// What the schema gate adds to an open from the relay: the snapshot merged
+/// with it, then without it (`ambre-spec-budgets.md` section 4, leg 3).
+fn bench_served_snapshot(c: &mut Criterion) {
+    let mut group = c.benchmark_group("served_snapshot");
+    group.sample_size(10);
+    for name in ["trame/bench_dense_grid_100k", "trame/bench_formula_dag_10k"] {
+        let bytes = payload(name);
+        group.bench_function(format!("{name}/gated"), |b| {
+            b.iter(|| {
+                let mut fresh = ambre_trame::logic::TrameState::new();
+                let events = fresh.apply_served_snapshot(black_box(&bytes));
+                (fresh, events)
+            });
+        });
+        group.bench_function(format!("{name}/ungated"), |b| {
+            b.iter(|| {
+                let mut fresh = ambre_trame::logic::TrameState::new();
+                let events = fresh.apply_remote_snapshot(black_box(&bytes));
+                (fresh, events)
+            });
+        });
+    }
+    let bytes = long_page();
+    let blank = || ambre_prose::logic::ProseState::new().expect("a fresh page builds");
+    group.bench_function("prose/long_page/gated", |b| {
+        b.iter(|| {
+            let mut fresh = blank();
+            let events = fresh.apply_served_snapshot(black_box(&bytes));
+            (fresh, events)
+        });
+    });
+    group.bench_function("prose/long_page/ungated", |b| {
+        b.iter(|| {
+            let mut fresh = blank();
+            let events = fresh.apply_remote_snapshot(black_box(&bytes));
+            (fresh, events)
+        });
+    });
+    group.finish();
+}
+
 /// Trame recompute: one edit at the root of a 10 000-cell formula walk.
 ///
 /// The edit lands on the literal column every formula reads, so the walk it
@@ -321,6 +399,7 @@ criterion_group!(
     scale,
     bench_prose_paragraph_shape,
     bench_import,
+    bench_served_snapshot,
     bench_trame_recompute,
     bench_trame_batch,
     bench_toile_viewport,
