@@ -26,9 +26,8 @@ impl Page {
                        return false; }} \
                      i.value = {name}; \
                      i.dispatchEvent(new Event('input', {{ bubbles: true }})); \
-                     const r = document.querySelector('.ambre-share-invite select'); \
-                     r.value = {role}; \
-                     r.dispatchEvent(new Event('change', {{ bubbles: true }})); \
+                     [...document.querySelectorAll('.ambre-share-invite [role=option]')] \
+                       .find(o => o.textContent.toLowerCase() === {role}).click(); \
                      document.querySelector('.ambre-share-invite').requestSubmit(); \
                      return true;"
                 ),
@@ -73,9 +72,8 @@ impl Page {
                      if (!row || !row.checkVisibility()) {{ \
                        document.querySelector('.ambre-header-end .ambre-primary-button').click(); \
                        return false; }} \
-                     const s = row.querySelector('select'); \
-                     s.value = {role}; \
-                     s.dispatchEvent(new Event('change', {{ bubbles: true }})); \
+                     [...row.querySelectorAll('[role=option]')] \
+                       .find(o => o.textContent.toLowerCase() === {role}).click(); \
                      document.querySelector('.ambre-share-panel .ambre-dialog-actions button').click(); \
                      return true;"
                 ),

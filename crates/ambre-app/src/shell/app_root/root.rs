@@ -5,7 +5,7 @@
 
 use super::super::super::*;
 use super::super::prose_status::ProseFigures;
-use super::super::share::{ShareInviteLink, ShareMembers};
+use super::super::share::{RoleList, ShareInviteLink, ShareMembers};
 use super::gone::{gone_card, trash_card};
 use super::murmure_shell::MurmureShell;
 use super::phone::{PhoneSurfaces, phone_surfaces};
@@ -1163,18 +1163,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         prop:value=move || invitee_input.get()
                         on:input=move |ev| invitee_input.set(event_target_value(&ev))
                     />
-                    <select
-                        aria-label=ambre_chrome::commands::tr!("Role")
-                        on:change=move |ev| {
-                            if let Ok(role) = event_target_value(&ev).parse::<Role>() {
-                                invite_role.set(role);
-                            }
-                        }
-                    >
-                        <option value="editor" selected=true>{ambre_chrome::commands::tr!("Editor")}</option>
-                        <option value="viewer">{ambre_chrome::commands::tr!("Viewer")}</option>
-                        <option value="owner">{ambre_chrome::commands::tr!("Owner")}</option>
-                    </select>
+                    <RoleList
+                        role=invite_role
+                        on_pick=Callback::new(move |role| invite_role.set(role))
+                    />
                     <button r#type="submit">{ambre_chrome::commands::tr!("Invite")}</button>
                 </form>
 

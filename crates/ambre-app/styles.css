@@ -7684,7 +7684,7 @@ button.ambre-code-name:focus-visible {
 
 .ambre-share-members li {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) max-content auto;
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-4) var(--space-5);
@@ -7709,8 +7709,6 @@ button.ambre-code-name:focus-visible {
     font-size: var(--font-small);
 }
 
-.ambre-share-members select,
-.ambre-share-invite select,
 .ambre-share-input {
     appearance: none;
     border: 1px solid var(--border);
@@ -7734,12 +7732,13 @@ button.ambre-code-name:focus-visible {
 
 .ambre-share-invite {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) max-content auto;
+    align-items: center;
     gap: var(--space-4);
     margin-bottom: var(--space-8);
 }
 
-.ambre-share-invite button {
+.ambre-share-invite > button {
     appearance: none;
     border: 1px solid var(--border);
     background: var(--accent);
