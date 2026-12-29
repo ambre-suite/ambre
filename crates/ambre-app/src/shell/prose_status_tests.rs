@@ -129,6 +129,48 @@ async fn bound_marks(
     (shown, rx)
 }
 
+/// `SETTINGS-085`, `SETTINGS-086`: a sign inserted before the account answers
+/// goes before the ones it holds, and the list then follows the account. This
+/// device keeps none of them.
+#[wasm_bindgen_test]
+async fn the_last_signs_follow_the_account() {
+    let signs = |text: &str| {
+        let signs = text.chars().filter_map(ambre_client_core::Sign::new);
+        signs.collect::<LastSigns>()
+    };
+    let held = |prose_signs| {
+        Some(UserSettings {
+            prose_signs,
+            ..UserSettings::default()
+        })
+    };
+    let before = storage().length().unwrap();
+    let account = RwSignal::new(None);
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>(),
+    );
+    let outbox = crate::outbox::ShellOutbox::new(tx);
+    let last = owned(move || {
+        let last = RwSignal::new(LastSigns::default());
+        bind_signs(last, account, outbox);
+        last
+    })
+    .await;
+    last.set(signs("x"));
+    leptos::task::tick().await;
+    assert!(changes(&rx).is_empty(), "the account has yet to answer");
+    account.set(held(signs("ab")));
+    leptos::task::tick().await;
+    assert_eq!(last.get_untracked(), signs("xab"));
+    assert_eq!(changes(&rx), vec![SettingChange::ProseSigns(signs("xab"))]);
+    // Another device used one: the list follows, and is not written back.
+    account.set(held(signs("cxab")));
+    leptos::task::tick().await;
+    assert_eq!(last.get_untracked(), signs("cxab"));
+    assert!(changes(&rx).is_empty());
+    assert_eq!(storage().length().unwrap(), before, "no word on the device");
+}
+
 /// `PROSE-UI-444`: before the account answers, the page shows the marks
 /// the device kept, and a device that kept none shows no mark.
 #[wasm_bindgen_test]

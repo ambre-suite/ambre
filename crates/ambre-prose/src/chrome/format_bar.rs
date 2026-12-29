@@ -423,6 +423,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "footnote" => icondata::LuAsterisk,
         "reference" => icondata::LuCornerDownRight,
+        "omega" => icondata::LuOmega,
         "note-delete" => icondata::LuTrash2,
         "page-header" => icondata::LuPanelTop,
         "page-footer" => icondata::LuPanelBottom,

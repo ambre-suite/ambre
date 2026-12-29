@@ -38,6 +38,7 @@ crates/ambre-prose/src/chrome/review.rs#review_button	button	Context panel
 crates/ambre-prose/src/chrome/notify.rs	nothing	the undo a notice offers for the act it tells of
 crates/ambre-prose/src/chrome/panel	button	Context panel
 crates/ambre-prose/src/chrome/panel_styles.rs#run_style_command	nothing	the code that runs a command
+crates/ambre-prose/src/chrome/sign_picker.rs#picker_body	nothing	the undo of the document, from the empty field of the picker of a sign
 crates/ambre-prose/src/chrome/table_picker.rs	button	Creation bar
 crates/ambre-prose/src/chrome/text_bar.rs	button	Text bar on a phone
 crates/ambre-prose/src/chrome/text_bar.rs#pressed_of	nothing	the state of a button

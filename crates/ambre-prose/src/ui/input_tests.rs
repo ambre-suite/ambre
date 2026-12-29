@@ -2923,6 +2923,15 @@ fn every_item_is_a_command_the_plane_carries_out() {
             rig.take_sent(picked.into_iter().collect());
         }
         rig.deliver();
+        // The item of the special characters opens a picker of its own.
+        if rig.ui.sign_picker == crate::ui::sign_picker::SignPicker::Open {
+            let sign = ambre_client_core::Sign::new('\u{b0}').unwrap();
+            let pick = crate::ui::sign_picker::SignPick::Insert(sign);
+            rig.input(ProseInput::SignPick(pick));
+            rig.deliver();
+            assert_eq!(rig.logic.text_of(&block).as_deref(), Some("\u{b0}"));
+            continue;
+        }
         // The reference item opens a picker of its own.
         if let Some(target) = rig.ui.cross_refs.offered().and_then(|t| t.first()) {
             let pick = crate::ui::references::RefPick::Insert(
@@ -5854,6 +5863,10 @@ mod notes;
 /// The marks pressed at a caret.
 #[path = "held_tests.rs"]
 mod held;
+
+/// The special characters inserted from their picker.
+#[path = "sign_picker_tests.rs"]
+mod signs;
 
 /// The keys pressed beside an object.
 #[path = "object_tests.rs"]

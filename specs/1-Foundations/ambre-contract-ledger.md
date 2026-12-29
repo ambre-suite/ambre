@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7905 rows: 7518 shipped, of which 19 loose. 387 unbuilt.**
+**7920 rows: 7533 shipped, of which 19 loose. 387 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2802 | 932 | 1290 | 1675 | 800 | 7499 |
+| `verified` | 2805 | 932 | 1290 | 1687 | 800 | 7514 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 151 | 42 | 29 | 15 | 150 | 387 |
@@ -83,10 +83,10 @@
 | `ambre-spec-shell.md` | 358 | 352 | 349 | 3 | 6 |
 | `ambre-spec-sync.md` | 115 | 114 | 114 |  | 1 |
 | `ambre-spec-text-editor.md` | 21 | 19 | 19 |  | 2 |
-| `ambre-spec-text-input.md` | 18 | 18 | 18 |  |  |
+| `ambre-spec-text-input.md` | 19 | 19 | 19 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 31 | 31 | 31 |  |  |
-| `ambre-spec-user-settings.md` | 83 | 83 | 83 |  |  |
+| `ambre-spec-user-settings.md` | 85 | 85 | 85 |  |  |
 | `ambre-spec-zero-knowledge.md` | 74 | 74 | 73 | 1 |  |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 49 | 49 | 49 |  |  |
@@ -174,6 +174,7 @@
 | `ambre-spec-prose-ruler.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-prose-selection.md` | 52 | 52 | 52 |  |  |
 | `ambre-spec-prose-slash-command.md` | 21 | 19 | 19 |  | 2 |
+| `ambre-spec-prose-special-characters.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-prose-spell-check.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-prose-style-management.md` | 84 | 84 | 84 |  |  |
 | `ambre-spec-prose-table-configuration.md` | 84 | 84 | 84 |  |  |
@@ -314,6 +315,7 @@
 | `ambre-spec-prose-schema.md` | PROSE-002,007..008,027..028,030..032,085..097,118..122,144..146,150..153,160..162,172..173,180..189,191 |
 | `ambre-spec-prose-selection.md` | PROSE-UI-008..009,031..039,070..072,151..171,186..187,233,416..424,576..578,685,698 |
 | `ambre-spec-prose-slash-command.md` | PROSE-UI-058..062,087..095,174..175,193..196,499 |
+| `ambre-spec-prose-special-characters.md` | PROSE-FEAT-534..537; PROSE-UI-730..737 |
 | `ambre-spec-prose-spell-check.md` | PROSE-FEAT-019,041..043,102..112,333..335,392..393; PROSE-UI-247..248,464..471 |
 | `ambre-spec-prose-style-management.md` | PROSE-STYLE-001..084 |
 | `ambre-spec-prose-table-configuration.md` | PROSE-FEAT-394..446,489..490; PROSE-IO-179..186; PROSE-UI-472..489,500..501,691 |
@@ -338,7 +340,7 @@
 | `ambre-spec-shell.md` | CHROME-148..198,207..269,285..346,353..366,368..375,377..386,389..391,397..464,470..485,489..501,503..505,572..576,582..583,586,596..600,602..605,618,628..629,634,654,688,696..701,704,706..709,713..724,726 |
 | `ambre-spec-sync.md` | SYNC-002,011,013,056..071,095..100,133..134,136..137,149,152..160,162..167,169..171,177..189,191..196,248..256,261,269..271,275,277..278,281,292..296,305,318,337..344,360,362..363,370,379..380,382..389,395,405 |
 | `ambre-spec-text-editor.md` | CANVAS-036..042,047..050,077..080,082..083,085,111; UI-THREAD-014,018 |
-| `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103,702,729..730 |
+| `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103,702,729..730,734 |
 | `ambre-spec-toile-auto-layout.md` | TOILE-384..385; TOILE-FEAT-005,009,029..032,038..054,099,102..104,128..132,135..144; TOILE-UI-572,577..578,586 |
 | `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445,447..448,451,454..455,457..460,539,584 |
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281,330..338,353..361,363..366,374; TOILE-UI-529..532,534,548 |
@@ -402,6 +404,6 @@
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301,366 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..031 |
-| `ambre-spec-user-settings.md` | SETTINGS-001..083 |
+| `ambre-spec-user-settings.md` | SETTINGS-001..083,085..086 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..074 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

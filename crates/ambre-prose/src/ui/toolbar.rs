@@ -309,7 +309,7 @@ impl ProseUiState {
             // sits in, as the slash menu's item does (`CHROME-254`).
             // A header, a footer and a note hold none (`PROSE-UI-610`).
             let block = self.cursor.as_ref()?.block_id;
-            return (!self.is_band(block)).then(|| item.resolve(block));
+            return item.resolve(block).filter(|_| !self.is_band(block));
         }
         if let Some(align) = crate::ui::commands::paragraph_align(id) {
             // The selected picture takes the alignment, and the paragraph of

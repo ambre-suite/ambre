@@ -106,6 +106,12 @@ pub mod review;
 pub mod ruler;
 /// The scroll bar of the canvas, published to the chrome.
 pub mod scroll_bar;
+/// The form state of the picker of a special character.
+pub mod sign_form_state;
+/// Where that picker hangs, and what a press of it writes.
+pub mod sign_picker;
+/// The special characters the picker lists, and their names.
+pub mod signs;
 /// The state of the slash menu, published to the chrome.
 pub mod slash;
 /// The UI thread state and its send path, with no document data.

@@ -37,6 +37,7 @@ fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
         SettingChange::ToileSnap(SnapToGrid::On),
         SettingChange::ProseMarks(ambre_client_core::FormattingMarks::Shown),
         SettingChange::ProsePunctuation(ambre_client_core::TypedPunctuation::AsTyped),
+        SettingChange::ProseSigns(sixteen_signs()),
         SettingChange::AccountEnd(ambre_client_core::AccountEnd::Begun),
     ];
     for _ in 0..50 {
@@ -47,6 +48,13 @@ fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
     assert_eq!(held.iter().count(), every.len(), "one entry per setting");
     assert_eq!(held.take().collect::<Vec<_>>(), every.to_vec());
     assert!(held.is_empty());
+}
+
+/// The longest list of signs, each of four bytes.
+fn sixteen_signs() -> ambre_client_core::LastSigns {
+    ('\u{1f600}'..='\u{1f60f}')
+        .filter_map(ambre_client_core::Sign::new)
+        .collect()
 }
 
 /// Two devices that share the settings once, as the relay serves them.
@@ -249,6 +257,7 @@ fn the_whole_catalogue_stays_within_its_byte_budget() {
         SettingChange::ToileSnap(ambre_client_core::SnapToGrid::Off),
         SettingChange::ProseMarks(ambre_client_core::FormattingMarks::Hidden),
         SettingChange::ProsePunctuation(ambre_client_core::TypedPunctuation::Typographic),
+        SettingChange::ProseSigns(sixteen_signs()),
         SettingChange::AccountEnd(ambre_client_core::AccountEnd::Kept),
         SettingChange::SidebarFold(ambre_client_core::SidebarFold::Folded),
     ] {

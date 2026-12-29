@@ -671,6 +671,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
             account_settings,
             to_logic.clone(),
         );
+        super::super::prose_status::bind_signs(
+            prose_signals.last_signs,
+            account_settings,
+            to_logic.clone(),
+        );
     }
     // The snap of this user follows the account, and boots from the word
     // this device kept (`SETTINGS-069`).
@@ -1369,6 +1374,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseRefPicker signals=prose_signals />
+                <ambre_prose::chrome::ProseSignPicker signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
                 <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />

@@ -222,6 +222,7 @@ pub const COMMANDS: &[Command] = &[
     },
     FOOTNOTE_ENTRY,
     REFERENCE_ENTRY,
+    SIGN_ENTRY,
     Command {
         id: COMMENT,
         title: COMMENT_TITLE,

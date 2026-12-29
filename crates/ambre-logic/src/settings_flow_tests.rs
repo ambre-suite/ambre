@@ -123,7 +123,7 @@ fn phone_takes(
 fn last_settings(ui: &Receiver<UiEvent>) -> Option<ambre_client_core::UserSettings> {
     ui.try_iter()
         .filter_map(|event| match event {
-            UiEvent::SettingsChanged { settings } => Some(settings),
+            UiEvent::SettingsChanged { settings } => Some(*settings),
             _ => None,
         })
         .last()
@@ -167,7 +167,7 @@ fn the_named_settings_document_opens_and_the_view_reads_the_defaults() {
     );
     assert!(events.iter().any(|event| matches!(
         event,
-        UiEvent::SettingsChanged { settings } if *settings == Default::default()
+        UiEvent::SettingsChanged { settings } if **settings == Default::default()
     )));
 }
 

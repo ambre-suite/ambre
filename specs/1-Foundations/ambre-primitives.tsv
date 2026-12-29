@@ -7525,7 +7525,24 @@ ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | ProseStat
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | rewrite_plain(text) | param | &str	free-text	the document text written over a run
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.letters | field | Range<usize>	local	indexes into the letters of the paragraph
 ambre-prose | src/logic/letter_cases.rs | crate::logic::letter_cases | Rewrite.text | field | String	free-text	the document text written over a run
+ambre-client-core | src/signs.rs | crate::signs | <Sign as TryFrom<char>>::try_from(c) | param | char	generic	the raw character a rule checks at the door of a sign
+ambre-client-core | src/signs.rs | crate::signs | KEPT | const | usize	generic	how many signs the list of the last ones keeps, the length of an array
+ambre-client-core | src/signs.rs | crate::signs | Sign.0 | field | char	newtype-inner	the character a sign holds, checked at its door
+ambre-client-core | src/signs.rs | crate::signs | Sign::get() | ret | char	generic	the character of a sign, which the text takes
+ambre-client-core | src/signs.rs | crate::signs | Sign::new(c) | param | char	generic	the raw character a rule checks at the door of a sign
+ambre-client-core | src/signs.rs | crate::signs | Sign::of_code(text) | param | &str	free-text	what the user typed, read as the code of a sign
 ambre-draw | src/text.rs | crate::text | EMOJI_SYMBOLS | const | [u64;7]	generic	one bit per code point of two Unicode blocks, set for a symbol the emoji face draws
 ambre-draw | src/text.rs | crate::text | Fallback::face_name() | ret | &'static str	foreign-api	the family name a face registers under in fontique
 ambre-draw | src/text.rs | crate::text | is_emoji_symbol() | ret | bool	generic	predicate: whether the emoji face draws a symbol
 ambre-draw | src/text.rs | crate::text | is_emoji_symbol(code) | param | u32	foreign-api	a Unicode code point
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | Msg::Typed.0 | field | String	free-text	what the user typed to find a sign; the message has no Debug
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | State.query | field | String	free-text	what the user typed to find a sign; the state has no Debug
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | State::name() | ret | Option<String>	free-text	the line that names a sign, in the language of the page
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | State::searches() | ret | bool	generic	predicate: whether the field holds a query
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | cells() | ret | Vec<(usize,usize)>	generic	the row and the column each sign of a grid starts at, compared among themselves alone
+ambre-prose | src/ui/sign_form_state.rs | crate::ui::sign_form_state | is_blank() | ret | bool	generic	predicate: whether a sign draws nothing
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | code_of() | ret | String	free-text	the code of a sign as the picker shows it
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | name_of() | ret | String	free-text	the name of a sign in the language of the page
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | plain() | ret | String	free-text	a name or a query with no accent, compared alone
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | plain(text) | param | &str	free-text	a name or a query, folded before it is compared
+ambre-prose | src/ui/signs/list.rs | crate::ui::signs::list | search(query) | param | &str	free-text	what the user typed to find a sign

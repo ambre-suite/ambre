@@ -50,6 +50,8 @@ pub enum SlashCommand {
     Toc,
     /// The picker of a cross reference, which the item opens.
     Reference,
+    /// The picker of a special character, which the item opens.
+    Sign,
 }
 
 /// The item of the slash menu a command of the creation bar inserts, or
@@ -73,8 +75,8 @@ pub struct SlashItem {
     pub command: SlashCommand,
 }
 
-/// The thirteen items, in the order the menu lists them.
-pub const ITEMS: [SlashItem; 13] = [
+/// The fourteen items, in the order the menu lists them.
+pub const ITEMS: [SlashItem; 14] = [
     SlashItem {
         label: ambre_commands::words!("Text"),
         command: SlashCommand::Paragraph,
@@ -127,21 +129,35 @@ pub const ITEMS: [SlashItem; 13] = [
         label: crate::ui::commands::REFERENCE_ITEM,
         command: SlashCommand::Reference,
     },
+    SlashItem {
+        label: crate::ui::commands::SIGN_ITEM,
+        command: SlashCommand::Sign,
+    },
 ];
 
 impl SlashCommand {
+    /// Another word that finds the item: a user who wants a sign may not call
+    /// it a special character (`PROSE-UI-730`).
+    const fn also(self) -> Option<ambre_commands::TitleWords> {
+        match self {
+            Self::Sign => Some(ambre_commands::words!("Sign, symbol")),
+            _ => None,
+        }
+    }
+
     /// The one command this item sends, addressed to the block the menu
     /// recorded (`PROSE-UI-174`). A heading turns that block; every other
-    /// item lands after it.
+    /// item lands after it. `None` for the special characters, whose picker
+    /// writes.
     #[must_use]
-    pub fn resolve(self, origin: crate::message::BlockId) -> ProseCommand {
+    pub fn resolve(self, origin: crate::message::BlockId) -> Option<ProseCommand> {
         let after = |init: BlockInit| ProseCommand::InsertBlock {
             parent_id: None,
             after_id: Some(origin),
             init,
             style_id: None,
         };
-        match self {
+        Some(match self {
             Self::Paragraph => after(BlockInit::Paragraph),
             Self::Heading(level) => ProseCommand::SetHeadingLevel {
                 block_id: origin,
@@ -157,6 +173,7 @@ impl SlashCommand {
             Self::Code => after(BlockInit::CodeBlock { lang: None }),
             Self::Rule => after(BlockInit::HRule),
             Self::Reference => ProseCommand::ListRefTargets,
+            Self::Sign => return None,
             Self::PageBreak => after(BlockInit::PageBreak),
             Self::Toc => ProseCommand::InsertToc {
                 parent_id: None,
@@ -164,21 +181,22 @@ impl SlashCommand {
                 max_level: TOC_LEVEL,
                 numbered: crate::message::TocNumbering::Plain,
             },
-        }
+        })
     }
 }
 
-/// The items a query keeps: those whose label holds it, case folded, in the
-/// menu's order.
+/// The items a query keeps: those whose label or other word holds it, case
+/// folded, in the menu's order.
 #[must_use]
 pub fn filter(query: &str) -> IdxVec<SlashChoice, SlashItem> {
     let query = query.to_lowercase();
     ITEMS
         .into_iter()
         .filter(|item| {
-            ambre_commands::shown(&item.label)
-                .to_lowercase()
-                .contains(&query)
+            [Some(item.label), item.command.also()]
+                .iter()
+                .flatten()
+                .any(|words| ambre_commands::shown(words).to_lowercase().contains(&query))
         })
         .collect()
 }

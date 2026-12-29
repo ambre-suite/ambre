@@ -1652,7 +1652,7 @@ fn the_settings_of_the_account_reach_the_page_as_one_effect() {
         ..Default::default()
     };
     let changed = UiEvent::SettingsChanged {
-        settings: settings.clone(),
+        settings: Box::new(settings.clone()),
     };
     let effects = switchboard.service(&changed, on(None), &nobody());
     assert!(matches!(

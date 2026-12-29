@@ -319,6 +319,7 @@ impl ProseView {
         // A press outside the open picker answers it, and what that press
         // asked for comes after.
         self.take_ref_pick();
+        self.take_sign_picks();
         self.take_intent();
         self.take_format();
         self.take_band_pick();

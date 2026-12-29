@@ -240,6 +240,7 @@ impl ProseUiState {
             ProseInput::Text(_)
                 | ProseInput::Compose(_)
                 | ProseInput::ComposeEnd(_)
+                | ProseInput::SignPick(_)
                 | ProseInput::Format(_)
                 | ProseInput::Band(_)
                 | ProseInput::Command(_)
@@ -362,6 +363,7 @@ impl ProseUiState {
                 }
                 Consumed::Yes
             }
+            ProseInput::SignPick(pick) => self.pick_sign(*pick, send),
             ProseInput::Format(id) => {
                 if let Some(step) = crate::ui::commands::format_step(*id) {
                     self.copy_format(step, send);
@@ -378,6 +380,8 @@ impl ProseUiState {
                     }
                 } else if *id == crate::ui::commands::INSERT_REFERENCE {
                     self.open_ref_picker(send);
+                } else if *id == crate::ui::commands::INSERT_SIGN {
+                    self.open_sign_picker();
                 } else if *id == crate::ui::commands::FOOTNOTE {
                     self.add_note(send);
                 } else if crate::ui::commands::NOTE_MENU.contains(id) {
@@ -514,7 +518,7 @@ impl ProseUiState {
     ///
     /// The selection goes first. The draft then takes the text only when the
     /// insertion reached the channel: a dropped command never happened.
-    pub(super) fn type_text(
+    pub(in crate::ui) fn type_text(
         &mut self,
         text: &str,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,

@@ -227,6 +227,8 @@ pub struct ProseUiState {
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.
     pub table_picker: Option<crate::ui::table_picker::TablePicker>,
+    /// Whether the picker of a special character is open under the caret.
+    pub(crate) sign_picker: crate::ui::sign_picker::SignPicker,
     /// Where the pictures dragged over the page land (`PROSE-UI-599`).
     pub(crate) file_place: Option<crate::ui::file_drag::FilePlace>,
     /// The caret sits at the end of the line before a wrap point rather than

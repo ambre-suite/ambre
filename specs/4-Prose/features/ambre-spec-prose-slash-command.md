@@ -26,7 +26,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-088` | `INV` | The menu MUST NOT carry a command of its own. | this spec section 5 | `ambre_prose::ui::input_tests::every_item_is_a_command_the_plane_carries_out` | none | verified |
 | `PROSE-UI-089` | `INV` | The menu MUST send a command only when an item is confirmed; no other key and no pointer gesture inside it MUST send one. | this spec section 3 | `ambre_prose::ui::input_tests::moving_through_the_menu_sends_nothing`; `ambre_prose::tests::chrome_ui::the_slash_menu_hands_back_the_item_clicked` -- wasm tier: a press inside the menu picks nothing and keeps the focus, and a click hands back the item's place | none | verified |
 | `PROSE-UI-090` | `OBS` | The menu MUST be drawn only for the author who opened it; a peer MUST see the typed text and nothing else. | this spec section 3 | `ambre_prose::ui::input_tests::a_peer_sees_the_slash_and_no_menu` | none | verified |
-| `PROSE-UI-194` | `OBS` | The query MUST keep the items whose label holds it, case folded, in the order of the item table. | this spec section 3 | `ambre_prose::ui::input_tests::the_query_narrows_the_items_in_order` | none | verified |
+| `PROSE-UI-194` | `OBS` | The query MUST keep the items whose label or other name holds it, case folded, in the order of the item table. | this spec section 3 | `ambre_prose::ui::input_tests::the_query_narrows_the_items_in_order` | none | verified |
 
 ### 1.2 Open the menu
 
@@ -57,7 +57,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-061` | `POST` | The menu MUST close on the deletion of the slash, on a space no item holds after the query, on Escape and on a pointer press outside it. | this spec section 3, what closes it | `ambre_prose::ui::input_tests::closing_the_menu_leaves_the_text_as_typed`; `ambre_prose::ui::input_tests::a_space_stays_in_the_query_while_an_item_holds_it` -- `/heading 1` keeps its item, and `/text ` and `/ ` close | none | verified |
 | `PROSE-UI-095` | `FRAME` | Closing the menu MUST NOT write to the document: the slash and the query stay exactly as the author typed them. | this spec section 5 | `ambre_prose::ui::input_tests::closing_the_menu_leaves_the_text_as_typed` | none | verified |
 
-* **Budget.** none of its own. Filtering runs over a list of thirteen items on a keystroke, inside
+* **Budget.** none of its own. Filtering runs over a list of fourteen items on a keystroke, inside
   the keystroke budget the draft buffer already owns
   (`features/ambre-spec-prose-text-editing.md`, `ambre-spec-budgets.md section 1`).
 * **Boundary.** none: the menu reads view state and emits commands. It holds no key and opens no
@@ -174,7 +174,7 @@ to be the one case to close (`research/ambre-prose-choices-study.md` section 7).
 reads that text key by key. The new block takes the menu when the block it was split from does,
 since no layout holds it yet (`PROSE-UI-499`).
 
-**The thirteen items, and the command each one resolves to**
+**The fourteen items, and the command each one resolves to**
 (`features/ambre-spec-prose-engine.md section 3`):
 
 | Item | Command |
@@ -187,6 +187,7 @@ since no layout holds it yet (`PROSE-UI-499`).
 | Separator, Page break | `InsertBlock` with the rule and the break initializers, after the origin block |
 | Table of contents | `InsertToc`, three levels, unnumbered, after the origin block |
 | Cross reference | none yet: it opens the picker of a reference (`PROSE-UI-583`), whose pick sends `InsertCrossRef` |
+| Special characters, also found by `sign` and `symbol` | none: it opens the picker of a sign (`PROSE-UI-730`), whose pick sends `InsertText` |
 
 **Code:** `crates/ambre-prose/src/ui/slash.rs` holds the items, the filter and the state.
 `crates/ambre-prose/src/ui/input/menu.rs` holds the keys and the text the menu watches.

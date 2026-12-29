@@ -16,6 +16,7 @@ use super::toolbar::BarPrompt;
 use crate::message::EditMode;
 
 const NO_TEXT: TitleWords = words!("Select some text first");
+const NO_TEXT_ON_A_PICTURE: TitleWords = words!("Put the caret in a text first");
 const NO_TABLE: TitleWords = words!("Put the caret in a table first");
 const NO_MERGE: TitleWords = words!("Put the caret in a merged cell first");
 const NO_NOTE: TitleWords = words!("Put the caret in a footnote first");
@@ -133,6 +134,8 @@ impl Place {
             c::FOOTNOTE => suggesting.then_some(NO_FOOTNOTE_SUGGESTED),
             c::MOVE_UP | c::MOVE_DOWN if self.aside != Aside::None => Some(NO_BLOCK_IN_A_BAND),
             c::MOVE_UP | c::MOVE_DOWN => suggesting.then_some(NO_MOVE_SUGGESTED),
+            c::INSERT_SIGN if on_picture => Some(NO_TEXT_ON_A_PICTURE),
+            c::INSERT_SIGN => (self.block == Block::Contents).then_some(NO_MARK_IN_CONTENTS),
             c::INSERT_REFERENCE => suggesting.then_some(NO_REFERENCE_SUGGESTED),
             _ if super::table_write::table_command(id).is_some() && !in_table => Some(NO_TABLE),
             c::TABLE_UNMERGE => (self.merged == Merged::Apart).then_some(NO_MERGE),
