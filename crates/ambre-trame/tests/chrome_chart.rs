@@ -282,8 +282,11 @@ async fn the_line_of_a_series_keeps_its_buttons() {
         page.edit(|chart| chart.choices.look.kind = kind).await;
         assert!(up.is_connected(), "{kind:?} built the line again");
     }
-    page.edit(|chart| chart.series[0].name = Validated::new("Boxes".to_owned()))
-        .await;
+    page.edit(|chart| {
+        let first = chart.series.first_mut().expect("a series");
+        first.name = Validated::new("Boxes".to_owned());
+    })
+    .await;
     assert!(up.is_connected(), "another name built the line again");
     assert_eq!(
         up.get_attribute("aria-label").as_deref(),
