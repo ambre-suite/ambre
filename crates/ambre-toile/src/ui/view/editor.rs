@@ -469,12 +469,21 @@ impl ToileView {
     fn edit_key(&mut self, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
         let cmd = mods.contains(ModifierKeys::PRIMARY);
         let shift = mods.contains(ModifierKeys::SHIFT);
-        let word = cmd || mods.contains(ModifierKeys::ALT);
+        let select = ambre_canvas::Extend::select_if(shift);
+        // By word, and to the ends of the line and of the text, as the
+        // keyboard of the machine asks (`TOILE-UI-595`).
+        if let Some(chord) = ambre_commands::text_chord(key, mods) {
+            let Some(intent) = EditIntent::of_chord(chord, select) else {
+                return Consumed::No;
+            };
+            self.push_intent(intent);
+            return Consumed::Yes;
+        }
         // Ctrl+A selects all inside the editor.
         if cmd {
             match key {
-                // By word, below (`TOILE-UI-595`).
-                Key::ArrowLeft | Key::ArrowRight | Key::Backspace | Key::Delete => {}
+                // No chord of a text on this keyboard: the key alone.
+                Key::Delete => {}
                 Key::Char(KeyChar::A) => {
                     self.push_intent(EditIntent::SelectAll);
                     return Consumed::Yes;
@@ -492,36 +501,24 @@ impl ToileView {
                 _ => return Consumed::No,
             }
         }
-        let stride = ambre_canvas::Stride::word_if(word);
+        let stride = ambre_canvas::Stride::Char;
         match key {
             Key::Escape => self.request_close_editor(),
             Key::Enter => self.push_intent(EditIntent::Newline),
-            Key::Backspace if word => {
-                self.push_intent(EditIntent::EraseWord(StepDirection::Backward))
-            }
-            Key::Delete if word => self.push_intent(EditIntent::EraseWord(StepDirection::Forward)),
             Key::Backspace => self.push_intent(EditIntent::Backspace),
             Key::Delete => self.push_intent(EditIntent::Delete),
             Key::ArrowLeft => self.push_intent(EditIntent::Left {
-                select: ambre_canvas::Extend::select_if(shift),
+                select,
                 word: stride,
             }),
             Key::ArrowRight => self.push_intent(EditIntent::Right {
-                select: ambre_canvas::Extend::select_if(shift),
+                select,
                 word: stride,
             }),
-            Key::ArrowUp => self.push_intent(EditIntent::Up {
-                select: ambre_canvas::Extend::select_if(shift),
-            }),
-            Key::ArrowDown => self.push_intent(EditIntent::Down {
-                select: ambre_canvas::Extend::select_if(shift),
-            }),
-            Key::Home => self.push_intent(EditIntent::LineStart {
-                select: ambre_canvas::Extend::select_if(shift),
-            }),
-            Key::End => self.push_intent(EditIntent::LineEnd {
-                select: ambre_canvas::Extend::select_if(shift),
-            }),
+            Key::ArrowUp => self.push_intent(EditIntent::Up { select }),
+            Key::ArrowDown => self.push_intent(EditIntent::Down { select }),
+            Key::Home => self.push_intent(EditIntent::LineStart { select }),
+            Key::End => self.push_intent(EditIntent::LineEnd { select }),
             // `Tab` moves the level of an item (`TOILE-UI-507`). Elsewhere it
             // is the key of the page, which moves the focus on.
             Key::Tab if self.editor.as_ref().is_some_and(InlineEditor::in_list) => {

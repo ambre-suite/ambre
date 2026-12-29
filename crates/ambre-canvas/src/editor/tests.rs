@@ -746,6 +746,44 @@ fn a_word_erased_ends_where_a_move_by_word_does() {
     assert_eq!(ed.text(), "");
 }
 
+/// `CANVAS-121`: the line erased is the one drawn, with spans of their own size
+/// or not. At its start, the letter before goes. A selection goes whole.
+#[test]
+fn a_line_erased_starts_where_the_drawn_line_does() {
+    for spans in [
+        Vec::new(),
+        vec![TextSpan {
+            size: Some(Px::<Doc>::new(30.0)),
+            ..span(0..4)
+        }],
+    ] {
+        let mut fcx = shipped();
+        let mut ed = TextEditor::new("one two three four", style());
+        ed.set_spans(&mut fcx, spans);
+        let mut flush = |ed: &mut TextEditor| {
+            ed.flush(&mut fcx, Px::<View>::new(90.0), Scale::<Doc, View>::ONE);
+        };
+        flush(&mut ed);
+        let line = ed.caret_line().expect("a line");
+        let start = line.start.to_usize();
+        assert!(start > 0, "the text wraps");
+        let kept = ed.text().get(..start).expect("a boundary").to_owned();
+        ed.push(EditIntent::EraseLine);
+        flush(&mut ed);
+        assert_eq!(ed.text(), kept);
+        assert_eq!(ed.caret().map(Pos::to_usize), Some(start));
+
+        ed.push(EditIntent::SelectAll);
+        ed.push(EditIntent::EraseLine);
+        flush(&mut ed);
+        assert_eq!(ed.text(), "");
+        ed.push(EditIntent::Insert("a\n".to_owned()));
+        ed.push(EditIntent::EraseLine);
+        flush(&mut ed);
+        assert_eq!(ed.text(), "a", "at the start of a line, the break goes");
+    }
+}
+
 /// A formula holds no space. A host that asks for it gets a word broken at the
 /// wrap width, with colours pinned or not. Another host keeps the word whole.
 #[test]

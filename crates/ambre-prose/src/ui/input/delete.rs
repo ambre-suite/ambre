@@ -1,23 +1,34 @@
 //! Backspace and Delete, by grapheme or by word
 //! (`features/ambre-spec-prose-text-editing.md section 3`).
 
-use ambre_commands::ModifierKeys;
+use ambre_commands::{ModifierKeys, TextChord, TextReach};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Char, Flags, StepDirection};
 
+use super::keys::ProseKey;
+use crate::logic::layout::run::LineEdge;
 use crate::logic::layout::word_stop;
 use crate::message::{DocChar, ProseCommand};
-use crate::ui::caret::{Spot, StepUnit};
+use crate::ui::caret::Spot;
 use crate::ui::state::{ProseUiState, SendResult};
 use ambre_draw::Consumed;
 
-/// How much Backspace or Delete takes under `mods`: a word with `Ctrl`, or
-/// with the Option key of a Mac, and a grapheme otherwise (`PROSE-UI-740`).
-pub(super) fn erased_by(mods: Flags<ModifierKeys>) -> StepUnit {
-    if mods.contains(ModifierKeys::PRIMARY) || mods.contains(ModifierKeys::ALT) {
-        StepUnit::Word
-    } else {
-        StepUnit::Grapheme
+/// How much Backspace or Delete takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Erased {
+    Grapheme,
+    Word,
+    /// Back to the start of the line drawn.
+    Line,
+}
+
+/// How much `key` takes under `mods` (`PROSE-UI-740`). A word goes with
+/// `Ctrl`, or with Option on a Mac. The line goes with Command on a Mac.
+pub(super) fn erased_by(key: ProseKey, mods: Flags<ModifierKeys>) -> Erased {
+    match key.chord(mods) {
+        Some(TextChord::Erase(_, TextReach::Word)) => Erased::Word,
+        Some(TextChord::Erase(..)) => Erased::Line,
+        _ => Erased::Grapheme,
     }
 }
 
@@ -27,7 +38,7 @@ impl ProseUiState {
     pub(super) fn delete(
         &mut self,
         direction: StepDirection,
-        unit: StepUnit,
+        unit: Erased,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         let forward = direction == StepDirection::Forward;
@@ -44,8 +55,11 @@ impl ProseUiState {
         };
         let here: Spot = (cursor.block_id, cursor.offset);
         let beside = match unit {
-            StepUnit::Grapheme => self.grapheme_beside(here, direction),
-            StepUnit::Word => self.word_beside(here, direction),
+            Erased::Grapheme => self.grapheme_beside(here, direction),
+            Erased::Word => self.word_beside(here, direction),
+            Erased::Line => self
+                .line_start_before(here)
+                .or_else(|| self.grapheme_beside(here, direction)),
         };
         let (command, caret) = match beside {
             Some(other) if forward => (
@@ -89,6 +103,15 @@ impl ProseUiState {
             self.reveal_caret();
         }
         Consumed::Yes
+    }
+
+    /// The start of the line drawn around a place, `None` when the place is
+    /// already there.
+    fn line_start_before(&self, spot: Spot) -> Option<Pos<DocChar>> {
+        let laid = self.to_laid(spot.0, spot.1);
+        let run = self.run_of(spot.0)?;
+        let (start, _) = run.line_edge(laid, self.caret_affinity, LineEdge::Start);
+        Some(self.to_doc(spot.0, start)).filter(|start| *start < spot.1)
     }
 
     /// The grapheme boundary beside a place, in document offsets, reading the

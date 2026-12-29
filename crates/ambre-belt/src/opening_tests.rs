@@ -366,3 +366,55 @@ async fn a_new_document_of_another_kind_keeps_the_letters_typed_while_it_opens()
     page.wait_toast("was not kept").await;
     holds(&page, "the letters", "prose", "Hello").await;
 }
+
+/// `UI-THREAD-096`, `UI-THREAD-097`: the page asks once, at its boot, whether
+/// it runs on a Mac. There, Option with Left goes by word and Command with
+/// Left to the start of the line. Off a Mac, Ctrl goes by word.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_keyboard_of_a_mac_is_read_at_the_boot() {
+    const CTRL: &str = "\u{E009}";
+    const OPTION: &str = "\u{E00A}";
+    const COMMAND: &str = "\u{E03D}";
+    const LEFT: &str = "\u{E012}";
+    const BACKSPACE: &str = "\u{E003}";
+    let held = |with: &str, press: &str| {
+        json!([
+            { "type": "keyDown", "value": with },
+            { "type": "keyDown", "value": press },
+            { "type": "keyUp", "value": press },
+            { "type": "keyUp", "value": with },
+        ])
+    };
+    let act = |with: &str, press: &str| json!([{ "type": "key", "id": "keyboard", "actions": held(with, press) }]);
+    let relay = std::sync::Arc::new(crate::relay::Relay::start().await);
+    for mac in [false, true] {
+        let page = Page::home(relay.clone()).await;
+        let platform = if mac { "MacIntel" } else { "Linux x86_64" };
+        page.browser
+            .preload(&format!(
+                "Object.defineProperty(Navigator.prototype, 'platform', {{ get: () => '{platform}' }});"
+            ))
+            .await;
+        page.sign_in(&format!("belt-{}", uuid::Uuid::new_v4()))
+            .await;
+        page.create_new("prose").await;
+        page.wait_canvas().await;
+        page.type_keys("one two three").await;
+        if mac {
+            page.browser.perform(act(OPTION, LEFT)).await;
+            page.type_keys("b ").await;
+            page.browser.perform(act(COMMAND, LEFT)).await;
+            page.type_keys("a ").await;
+            holds(&page, "Option, then Command", "prose", "a one two b three").await;
+        } else {
+            page.browser.perform(act(CTRL, LEFT)).await;
+            page.type_keys("b ").await;
+            page.browser.perform(act(OPTION, BACKSPACE)).await;
+            holds(&page, "Ctrl, then Alt", "prose", "one two b three").await;
+        }
+    }
+}
