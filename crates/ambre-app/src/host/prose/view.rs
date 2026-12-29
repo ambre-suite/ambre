@@ -198,6 +198,11 @@ impl ProseView {
         }
     }
 
+    /// Shape the letters typed since the last frame.
+    pub(crate) fn shape_typed(&mut self, font_cx: &mut parley::FontContext) {
+        self.state.shape_typed(font_cx, &mut self.layout_cx);
+    }
+
     fn signal_fatal(&mut self, message: &str) {
         if !self.fatal {
             self.fatal = true;

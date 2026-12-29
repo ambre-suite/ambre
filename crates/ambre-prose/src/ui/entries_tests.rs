@@ -339,6 +339,54 @@ fn ctrl_moves_the_caret_by_a_word_and_to_the_ends_of_the_document() {
     );
 }
 
+/// `PROSE-UI-771`: a key pressed right after the letters, before the document
+/// answers and before a frame draws them, moves the caret as it would later.
+#[test]
+fn a_move_reads_the_letters_typed_just_before_it() {
+    let extend = PRIMARY.shift_if(ambre_commands::KeyState::Held);
+    let mut font_cx = parley::FontContext::new();
+    for bytes in crate::logic::layout::fonts::shipped_faces() {
+        crate::logic::layout::fonts::register_faces(&mut font_cx, &bytes);
+    }
+    let mut layout_cx = parley::LayoutContext::new();
+    let long = words(40);
+    for typed in ["two three", "e\u{301}t\u{e9}", long.as_str()] {
+        for (key, mods) in [
+            (ProseKey::Left, NONE),
+            (ProseKey::Left, PRIMARY),
+            (ProseKey::Left, extend),
+            (ProseKey::Right, NONE),
+            (ProseKey::Right, PRIMARY),
+            (ProseKey::Home, NONE),
+            (ProseKey::End, NONE),
+            (ProseKey::Up, NONE),
+        ] {
+            let mut landed = Vec::new();
+            for answered in [true, false] {
+                let mut rig = Rig::new(&["one ", "last"]);
+                let block = rig.blocks()[0];
+                rig.ui.set_caret((block, Pos::<DocChar>::new(4)));
+                for letter in typed.chars() {
+                    rig.type_text(&letter.to_string());
+                }
+                if answered {
+                    rig.settle();
+                }
+                // The host shapes them before it hands the key over.
+                if !matches!(key, ProseKey::Left | ProseKey::Right) {
+                    rig.ui.shape_typed(&mut font_cx, &mut layout_cx);
+                }
+                rig.input(ProseInput::Key { key, mods });
+                let caret = rig.caret();
+                let nth = |id| rig.blocks().iter().position(|block| *block == id);
+                let anchor = caret.anchor.map(|(id, at)| (nth(id), at));
+                landed.push((nth(caret.block_id), caret.offset, anchor));
+            }
+            assert_eq!(landed[0], landed[1], "{key:?} {mods:?} after {typed:?}");
+        }
+    }
+}
+
 /// `PROSE-UI-577`: Page Down and Page Up move the caret by one canvas of
 /// lines, and keep its column.
 #[test]

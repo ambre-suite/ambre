@@ -368,7 +368,8 @@ pub fn show_section(key: StaticKey<PanelSections>) {
 /// the focus, unless the section holds it already.
 fn reveal(panel: NodeRef<leptos::html::Aside>, key: StaticKey<PanelSections>) {
     request_animation_frame(move || {
-        let Some(aside) = panel.get_untracked() else {
+        // A panel that closed before the frame has no node left to read.
+        let Some(aside) = panel.try_get_untracked().flatten() else {
             return;
         };
         let query = format!("[data-section=\"{}\"]", key.as_str());

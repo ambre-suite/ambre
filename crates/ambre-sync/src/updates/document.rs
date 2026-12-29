@@ -264,7 +264,7 @@ impl SyncState {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };
-        if doc_state.creating == LazyCreate::InFlight {
+        if doc_state.creating != LazyCreate::Idle {
             return;
         }
         let doc_type = doc_state.doc_type;
@@ -346,6 +346,60 @@ impl SyncState {
                 }
             }
         });
+    }
+
+    /// The relay did not create `document_id`. Its edits wait for the creation,
+    /// so one a fault stopped is asked again, at the pace of a delta the relay
+    /// fails (`SYNC-438`). A refusal of the request itself would meet the same
+    /// answer: the next edit alone asks again.
+    pub(crate) fn retry_creation(
+        &mut self,
+        document_id: Id<Document>,
+        failure: ambre_core::ApiFailure,
+    ) {
+        let refused = matches!(
+            failure,
+            ambre_core::ApiFailure::Relay { status, .. }
+                if status.is_client_error() && status.get() != 429
+        );
+        let online = self.ws_connected();
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        if refused || doc_state.pending_updates.is_empty() {
+            return;
+        }
+        doc_state.creating = LazyCreate::Waits;
+        doc_state.create_failures = doc_state.create_failures.incremented();
+        let failures = doc_state.create_failures;
+        // A page with no link reads Offline already.
+        if online && failures > RESEND_RETRY_LIMIT {
+            let change = doc_state.rekey.retries();
+            self.tell_sending(document_id, change);
+        }
+        let retry = SyncEvent::CreateRetry { document_id };
+        self.arm_event_timer(retry, resend_retry_delay(failures));
+    }
+
+    /// The timer of a failed creation fired. A close may have dropped the
+    /// document, and a reopen made it anew.
+    pub(crate) fn create_again(&mut self, document_id: Id<Document>) {
+        if let Some(doc_state) = self.documents.get_mut(&document_id)
+            && doc_state.creating == LazyCreate::Waits
+        {
+            doc_state.creating = LazyCreate::Idle;
+            self.trigger_lazy_create(document_id);
+        }
+    }
+
+    /// The relay created `document_id`: the page hears that its edits leave
+    /// (`SYNC-438`).
+    pub(crate) fn creation_answered(&mut self, document_id: Id<Document>) {
+        if let Some(doc_state) = self.documents.get_mut(&document_id) {
+            doc_state.create_failures = ambre_core::Count::<ambre_core::Failures>::ZERO;
+            let change = doc_state.rekey.answered();
+            self.tell_sending(document_id, change);
+        }
     }
 
     pub(crate) fn handle_send_ephemeral(

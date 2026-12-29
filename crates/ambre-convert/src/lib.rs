@@ -11,6 +11,8 @@
 //! | The engine, one feature per family | one family in its module build, every family on the host | the third-party readers and writers of that family |
 //! | The loader, [`Converter`] | every build | a module instantiated on wasm, the engine called in place on the host |
 //!
+//! Beside them, [`picture`] holds the rules of a picture a document stores.
+//!
 //! A module parses, and the application maps. A reader in a module answers a
 //! format-level tree, never an application's model. So a module links no
 //! application crate, and holds no CRDT and no document. The application maps
@@ -30,6 +32,8 @@ pub mod images;
 pub mod jpeg;
 /// The Markdown events and the HTML tree a markup read answers.
 pub mod markup;
+/// The pictures a document stores: bounds, metadata and cache.
+pub mod picture;
 /// The PNG and GIF decodes and their header reads.
 pub mod raster;
 /// The flat records a CSV read keeps.

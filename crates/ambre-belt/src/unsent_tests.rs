@@ -9,7 +9,7 @@ use crate::prose::tests::leave::click_shown;
 use crate::prose::tests::{chord, click_page, type_text, wait_counted, wait_markdown};
 use crate::reader::tests::{PAST_THE_MARK, member};
 use crate::relay::Relay;
-use crate::toile::tests::open_board_of;
+use crate::toile::tests::{deselect, draw_rect, open_board_of};
 
 /// What the page says while the relay fails to take the edits.
 const RETRIES: &str = "Ambre sends them as soon as the server takes them.";
@@ -105,6 +105,36 @@ async fn a_relay_whose_database_fails_takes_the_edits_once_it_answers() {
     wait_counted(&ada, "10 characters").await;
     ada.reopen().await;
     wait_counted(&ada, "10 characters").await;
+}
+
+/// `SYNC-438`: the relay fails while a new document waits for its creation. The
+/// page says the edits are not saved. Once the relay answers, the document and
+/// its edits reach it with no gesture of the user, and another member reads them.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_document_made_while_the_relay_fails_reaches_it() {
+    let gate = Gate::open().await;
+    let relay = Relay::start_with(&[("DATABASE_URL", gate.database_url())]).await;
+    let ada = Page::home(Arc::new(relay)).await;
+    ada.sign_in(&format!("belt-{}", uuid::Uuid::new_v4())).await;
+    ada.open_new("prose").await;
+    gate.shut();
+    click_page(&ada).await;
+    type_text(&ada, "Ada").await;
+    wait_counted(&ada, "3 characters").await;
+    wait_not_saved(&ada, true, PAST_THE_RETRIES).await;
+    ada.wait_toast(RETRIES).await;
+
+    gate.reopen();
+    wait_not_saved(&ada, false, PAST_THE_RETRIES).await;
+    wait_gone(&ada, RETRIES).await;
+    wait_synced(&ada).await;
+    let bob = member(&ada, "editor").await.0;
+    open_board_of(&bob, &ada).await;
+    wait_counted(&bob, "3 characters").await;
 }
 
 /// `SYNC-159`: every update of a server restarts its relay. What the user types
@@ -299,4 +329,78 @@ async fn a_large_import_reaches_the_other_member() {
             STEP,
         )
         .await;
+}
+
+/// Waits until the status bar of `page` counts `items` items on its board.
+async fn wait_items(page: &Page, items: u32) {
+    page.browser
+        .wait_for(
+            &format!("a board of {items} items"),
+            &format!("return /\\b{items} items?\\b/.test(document.body.innerText);"),
+            STEP,
+        )
+        .await;
+}
+
+/// Draws a rectangle whose left edge is at `left`, then drops the selection.
+/// The status bar counts the items of the board only without one.
+async fn draw_at(page: &Page, left: f64) {
+    draw_rect(page, (left, 150.0), (left + 100.0, 230.0)).await;
+    deselect(page).await;
+}
+
+/// `AUTHOR-057`: Ada creates a board from the home and draws on it
+/// before the relay answered for it. The launcher wrote the board in the page
+/// before, so two sessions wrote it. Bob opens it and sees the shape, and the
+/// one she draws after.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_board_drawn_on_as_it_was_made_opens_for_every_member() {
+    let ada = Page::home(Arc::new(Relay::start().await)).await;
+    ada.sign_in(&format!("belt-{}", uuid::Uuid::new_v4())).await;
+    ada.link.cut();
+    ada.create_new("toile").await;
+    draw_at(&ada, 200.0).await;
+    wait_items(&ada, 1).await;
+    ada.link.mend();
+    wait_synced(&ada).await;
+    draw_at(&ada, 420.0).await;
+    wait_items(&ada, 2).await;
+
+    let bob = member(&ada, "editor").await.0;
+    open_board_of(&bob, &ada).await;
+    wait_items(&bob, 2).await;
+    draw_at(&bob, 560.0).await;
+    wait_items(&ada, 3).await;
+}
+
+/// `AUTHOR-057`: Ada and Bob share a board. Bob loads it again while his link
+/// is down and draws before the relay answers. Ada sees his shape once the
+/// link is back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_shared_board_loaded_with_no_link_sends_what_is_drawn() {
+    let ada = Page::home(Arc::new(Relay::start().await)).await;
+    ada.sign_in(&format!("belt-{}", uuid::Uuid::new_v4())).await;
+    ada.open_new("toile").await;
+    draw_at(&ada, 200.0).await;
+    let bob = member(&ada, "editor").await.0;
+    open_board_of(&bob, &ada).await;
+    wait_items(&bob, 1).await;
+    // The first load folds the changes the store logged into one snapshot.
+    bob.reopen().await;
+    wait_items(&bob, 1).await;
+    bob.link.cut();
+    bob.reopen().await;
+    wait_items(&bob, 1).await;
+    draw_at(&bob, 420.0).await;
+    wait_items(&bob, 2).await;
+    bob.link.mend();
+    wait_items(&ada, 2).await;
 }

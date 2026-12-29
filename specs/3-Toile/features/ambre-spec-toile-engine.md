@@ -66,7 +66,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-217` | `POST` | A second export from the same cursor MUST repeat no operation already broadcast. | this spec section 3; `ambre-spec-delta-order.md` | `ambre_toile::logic::convergence_tests::a_flush_with_nothing_new_exports_nothing` -- the idle case; `::an_import_is_not_broadcast_back` -- a delta a peer sent | none | verified |
 | `TOILE-244` | `POST` | An import MUST NOT be broadcast back. | this spec section 3; `ambre-spec-delta-order.md` | `ambre_toile::logic::convergence_tests::an_import_is_not_broadcast_back` -- a peer holding nothing reads the flush that follows an import and finds none of the imported work in it | none | verified |
 | `TOILE-236` | `POST` | Taking the cursor past an import MUST keep this peer's own counter. | this spec section 3; `ambre-spec-delta-order.md` | `ambre_toile::logic::convergence_tests::an_import_does_not_swallow_our_own_unbroadcast_genesis` -- the peer receiving the next delta can resolve it | none | verified |
-| `TOILE-245` | `POST` | A restore from local storage MUST NOT move the export cursor at all. | this spec section 3; `ambre-spec-delta-order.md` | `ambre_toile::logic::convergence_tests::a_restore_still_offers_what_this_client_wrote_offline` -- a session written offline still reaches a peer after a reopen | none | verified |
+| `TOILE-245` | `POST` | The first edit after a restore from local storage MUST carry the operations of this session alone. | this spec section 3; `ambre-spec-op-authorship.md`, `AUTHOR-012`, `AUTHOR-028` | `ambre_toile::logic::convergence_tests::an_edit_after_a_restore_carries_this_session_alone` -- the delta names one PeerID, and a peer that holds the restored board takes it | none | verified |
 | `TOILE-218` | `FRAME` | Exporting MUST NOT write to the board. | this spec section 3 | type-level -- the export reads the document and the stored cursor and commits nothing, and the construction is the proof | none | verified |
 
 ### 1.5 Answer a request for the whole board
@@ -307,18 +307,17 @@ Three movements, and each is a different rule:
 |---|---|
 | a local edit exported | advances past everything exported, and only then (`TOILE-090`) |
 | a peer's delta imported | advances past what arrived, **keeping this peer's own counter** (`TOILE-236`) |
-| a restore from local storage | does not move (`TOILE-236`) |
+| a restore from local storage | advances past what arrived, as an import does (`TOILE-245`) |
 
 The second is what stops a peer from receiving its own work back. Its exception is the one Trame learned the
 hard way. A board may write before its first import and before any flush. So absorbing our own counter
 would make the next local delta depend on operations no peer holds. An unresolvable dependency is not an
 error a peer reports; it is an edit that never appears.
 
-The third is where Toile parts from Trame deliberately. A restore reads what this client wrote before it
-closed, which may have reached nobody, and a reopen mints a fresh peer id. So the exception above cannot save
-it, and absorbing the restored history would drop an offline session for good. Toile leaves the cursor alone
-there, and re-offers the restored history on the first flush. The relay already holds most of it and drops
-what it knows. Trame absorbs it (`features/ambre-spec-trame-engine.md`), and carries the hazard.
+The third moves the cursor like the second. The restored operations belong to earlier sessions, or to other
+members. A delta signs for one session, so one that carried them would be refused whole by every member
+(`AUTHOR-012`). What an earlier session left unsent leaves on its own, under the PeerID that wrote it
+(`AUTHOR-028`).
 
 **The registry is flat.** A board that carries another Ambre document adds no dispatch step and no recursion.
 The child is an ordinary entry keyed by its own document id. Why that is the shape is

@@ -10916,6 +10916,10 @@ msgstr "Vos dernières modifications sont conservées sur cet appareil et ne son
 msgid "Your last changes are kept on this device. Ambre sends them as soon as the server takes them."
 msgstr "Vos dernières modifications sont conservées sur cet appareil. Ambre les envoie dès que le serveur les accepte."
 
+#: crates/ambre-chrome/src/access.rs
+msgid "Your last changes are not sent. Reload the page to send them and to go on."
+msgstr "Vos dernières modifications ne sont pas envoyées. Rechargez la page pour les envoyer et continuer."
+
 #: crates/ambre-commands/src/failure.rs
 msgid "your member entry was not found"
 msgstr "votre entrée de membre est introuvable"

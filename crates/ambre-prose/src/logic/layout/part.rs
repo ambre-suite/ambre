@@ -146,13 +146,16 @@ pub(crate) struct Parts {
 
 impl Parts {
     /// Every part of the document on pages, or its one flow. A flow has no
-    /// page, so it has one part and draws no band (`PROSE-UI-354`).
+    /// page, so it has one part and draws no band (`PROSE-UI-354`). `breaks`
+    /// are the root blocks that may be a section break, in the order of the
+    /// text.
     pub(crate) fn read(
         measurer: &mut Measurer,
         (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
         sheet: Sheet,
+        breaks: impl IntoIterator<Item = TreeID>,
     ) -> Self {
-        let sections = document::section::read_sections(document, roots);
+        let sections = document::section::sections_opened(document, roots, breaks);
         let printed_width = super::pass::narrowest(
             sections
                 .iter()
