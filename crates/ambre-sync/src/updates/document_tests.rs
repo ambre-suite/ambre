@@ -2294,7 +2294,8 @@ fn peer_left_resolves_the_key_the_relay_named() {
 
 /// A dropped snapshot leaves one line in the console, which names no member
 /// and no document. Each member but the author finalizes the segment again
-/// when the relay asks.
+/// when the relay asks. The host alone captures the lines.
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_dropped_snapshot_leaves_one_line_that_names_nobody() {
     let (mut state, rx, doc, _key, signing_key, snapshot) = setup();
