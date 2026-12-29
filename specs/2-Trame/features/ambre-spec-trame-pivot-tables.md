@@ -59,7 +59,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PIVOT-024` | `POST` | An edit of the source MUST change the figures with no gesture, for every user. | this spec section 3, ruled by the owner on 2026-12-28 | `ambre_trame::logic::pivot::live::tests::an_edit_of_the_source_reaches_the_table_and_its_readers`; `ambre_trame::logic::pivot::convergence_tests::two_peers_work_out_the_same_tables` | none | verified |
 | `PIVOT-025` | `FAIL` | Given a cell of the table, a keystroke, a paste, a fill or a clear MUST be refused with a word that names the source, and the document left as it was. | this spec section 4, ruled by the owner on 2026-12-28 | `ambre_trame::logic::pivot::live::tests::a_write_over_a_figure_names_the_source_and_changes_nothing` | none | verified |
-| `PIVOT-026` | `FRAME` | A pass over a long source MUST NOT hold a keystroke past the budget of the Logic thread. | this spec section 3; `1-Foundations/ambre-spec-budgets.md section 3` | `ambre_trame::logic::pivot::live::tests::a_long_source_goes_on_at_rest_and_a_copy_waits_for_its_end` -- one slice reads 2 000 rows, measured under 5 ms | none | verified |
+| `PIVOT-026` | `FRAME` | A pass over a long source MUST NOT hold a keystroke past the budget of the Logic thread, but for tables that could reach each other. | this spec section 3; `1-Foundations/ambre-spec-budgets.md section 3` | `ambre_trame::logic::pivot::live::tests::a_long_source_goes_on_at_rest_and_a_copy_waits_for_its_end` -- one slice reads 2 000 rows, measured under 5 ms | none | verified |
 
 ### 1.5 The files
 
@@ -135,6 +135,11 @@ stands on the cell it was written at.
 | both stand on one sheet | the smaller id goes first |
 | each one could reach the other | they start with no figure and run in the order of their ids, until a run changes nothing |
 | a table reads its own cells, or never comes to rest | it shows the circular error, and the others settle again without it |
+
+**The limit of a loop.** The pass over a long source runs in slices, and a key typed meanwhile does not
+wait. Tables that could reach each other settle in one go instead, since a slice would show figures
+that are not final. Over long sources, the Logic thread takes no edit until they come to rest. It takes
+a table placed left of its own source or above it, so it is rare.
 
 **What a formula reads in a title.** A title shows in the language of the reader, and a formula reads
 its English words. It reads a month as its number, and the empty label as an empty cell.
