@@ -224,6 +224,8 @@ pub struct TrameState {
     pub(super) owe_greeting: sweep::Greeting,
     /// What the view last heard of the objects of the active sheet.
     pub(super) floating: floating::ToldFloating,
+    /// The files and the samples of the pictures over the cells.
+    pub(super) pictures: floating::PictureFlow,
     /// The pivot tables, worked out on the document of now.
     pub(super) pivots: pivot::LivePivots,
     /// The block of the last cut, until its paste moves it (`TRAME-391`).
@@ -483,6 +485,7 @@ impl TrameState {
             write_warning: None,
             xlsx_job: None,
             file_jobs: interop::FileJobs::default(),
+            pictures: floating::PictureFlow::default(),
             print_job: None,
             sweep: sweep::Sweeping::Idle,
             sweep_record: HashMap::default(),

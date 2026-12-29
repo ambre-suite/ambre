@@ -76,6 +76,8 @@ const VIEW: StaticKey<Categories> = StaticKey::<Categories>::new("view");
 const INSERT: StaticKey<Categories> = shared::INSERT;
 /// The charts over the cells (`ambre-spec-charts.md`).
 const CHART: StaticKey<Categories> = StaticKey::<Categories>::new("chart");
+/// The pictures over the cells.
+const PICTURE: StaticKey<Categories> = StaticKey::<Categories>::new("picture");
 /// The threads a reader leaves on a cell (`trame-cell-comments`).
 const COMMENTS: StaticKey<Categories> = StaticKey::<Categories>::new("comments");
 /// Commands that belong to the application shell rather than the document.
@@ -155,9 +157,15 @@ commands! {
     // A chart of the selection, made at once (`TRAME-UI-334`). The others act
     // on the selected chart.
     INSERT_CHART = StaticKey::<Commands>::new("trame.insert.chart"), words!("Insert a chart"), Some(StaticKey::<Icons>::new("chart-column")), &[], INSERT, CreationBar;
+    // The picture stands on the active cell. The others act on the selected one.
+    INSERT_PICTURE = StaticKey::<Commands>::new("trame.insert.picture"), words!("Insert a picture"), Some(StaticKey::<Icons>::new("image")), &[], INSERT, CreationBar;
+    PICTURE_FRONT = StaticKey::<Commands>::new("trame.picture.front"), words!("Bring the picture to front"), Some(StaticKey::<Icons>::new("bring-to-front")), &[], PICTURE, ContextPanel;
+    PICTURE_BACK = StaticKey::<Commands>::new("trame.picture.back"), words!("Send the picture to back"), Some(StaticKey::<Icons>::new("send-to-back")), &[], PICTURE, ContextPanel;
+    DUPLICATE_PICTURE = StaticKey::<Commands>::new("trame.picture.duplicate"), words!("Duplicate the picture"), Some(StaticKey::<Icons>::new("content-copy")), &[], PICTURE, ContextPanel;
+    DELETE_PICTURE = StaticKey::<Commands>::new("trame.picture.delete"), words!("Delete the picture"), Some(StaticKey::<Icons>::new("delete")), &[], PICTURE, ContextPanel;
     // The panel asks for the source and the place, then makes the table.
     INSERT_PIVOT = StaticKey::<Commands>::new("trame.insert.pivot"), words!("Insert a pivot table"), Some(StaticKey::<Icons>::new("table-pivot")), &[], INSERT, CreationBar;
-    NEXT_CHART = StaticKey::<Commands>::new("trame.chart.next"), words!("Select the next chart"), None, &[], CHART, ContextMenu;
+    NEXT_CHART = StaticKey::<Commands>::new("trame.chart.next"), words!("Select the next chart or picture"), None, &[], CHART, ContextMenu;
     CHART_FRONT = StaticKey::<Commands>::new("trame.chart.front"), words!("Bring the chart to front"), Some(StaticKey::<Icons>::new("bring-to-front")), &[], CHART, ContextPanel;
     CHART_BACK = StaticKey::<Commands>::new("trame.chart.back"), words!("Send the chart to back"), Some(StaticKey::<Icons>::new("send-to-back")), &[], CHART, ContextPanel;
     DUPLICATE_CHART = StaticKey::<Commands>::new("trame.chart.duplicate"), words!("Duplicate the chart"), Some(StaticKey::<Icons>::new("content-copy")), &[], CHART, ContextPanel;

@@ -165,6 +165,9 @@ impl Then<'_> {
                     self.rect(range)?;
                     self.cell(&mut place.cell)
                 }
+                FloatingWrite::AddPictures { at, .. } | FloatingWrite::PastePicture { at, .. } => {
+                    self.cell(&mut at.cell)
+                }
                 FloatingWrite::Place { place, .. } => self.cell(&mut place.cell),
                 FloatingWrite::Paste { at, .. } => self.cell(at),
                 FloatingWrite::Source { source, .. } => self.rect(&mut source.range),
@@ -247,6 +250,7 @@ impl Then<'_> {
             | C::RemoveValidation { .. }
             | C::Protection(_)
             | C::Floating { .. }
+            | C::InsertPictures(_)
             | C::CopyChart(..)
             | C::SaveFilterView { .. }
             | C::OpenTemporaryView { .. }
@@ -260,6 +264,7 @@ impl Then<'_> {
             | C::RequestSortRange
             | C::RequestPivotSource
             | C::RequestPivotLabels { .. }
+            | C::WantPictures(_)
             | C::RequestUsedRange
             | C::RequestDataRules { .. }
             | C::RequestCellList

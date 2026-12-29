@@ -2,11 +2,13 @@
 
 use ambre_core::id::{Floating, Id};
 use ambre_core::index::Len;
-use ambre_core::{Doc, Point, Px, Size, Surface, View};
+use ambre_core::{ContentHash, Doc, Point, Px, Size, Surface, Validated, View};
 use ambre_draw::{FontContext, Rect};
 
 use super::Grip;
-use crate::message::{CellPos, CellRect, Col, FloatingPlace, FloatingView, Row};
+#[cfg(any(target_arch = "wasm32", test))]
+use crate::message::PictureSpot;
+use crate::message::{CellPos, CellRect, Col, FloatingBody, FloatingPlace, FloatingView, Row};
 use crate::render::object_rect;
 use crate::ui::grid::TrameUiState;
 use crate::ui::renderer::{Pane, sheet_axes};
@@ -109,7 +111,7 @@ impl TrameUiState {
                 let away = grip.on(rect) - point;
                 away.x.abs() <= reach && away.y.abs() <= reach
             };
-            if let Some(grip) = Grip::HANDLES.into_iter().find(near) {
+            if let Some(&grip) = Grip::handles_of(&view.body).iter().find(|grip| near(grip)) {
                 return Some((view, grip, pane));
             }
         }
@@ -125,6 +127,7 @@ impl TrameUiState {
             .floating
             .all()
             .map(|view| (view, self.floating_rect(view)))
+            .filter(|(view, _)| !matches!(view.body, FloatingBody::Picture(_)))
             .filter(|(_, rect)| Pane::all().any(|pane| pane.shows(self, *rect)))
             .map(|(view, rect)| {
                 let size = Size::new(doc(rect.width()), doc(rect.height()));
@@ -134,6 +137,37 @@ impl TrameUiState {
         for (id, size) in shown {
             self.floating.lay(&id, size, font_cx);
         }
+    }
+
+    /// Where the corner of a picture dropped at `at` stands. `None` on a
+    /// header, and past the last line.
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(crate) fn picture_spot(&self, at: Point<Px<View>>) -> Option<PictureSpot> {
+        let (_, point) = self.sheet_point(at)?;
+        let axes = sheet_axes(self);
+        let col = axes.col_at(Px::<Surface>::new(point.x));
+        let row = axes.row_at(Px::<Surface>::new(point.y));
+        Some(PictureSpot {
+            cell: CellPos::new(row, col),
+            inset: Point::new(
+                doc(point.x - axes.col_x(col).get()),
+                doc(point.y - axes.row_y(row).get()),
+            ),
+        })
+    }
+
+    /// The files of the pictures the grid shows, each once.
+    pub(crate) fn pictures_in_view(&self) -> Vec<Validated<ContentHash>> {
+        let mut seen: Vec<Validated<ContentHash>> = Vec::new();
+        for view in self.floating.all() {
+            if let FloatingBody::Picture(Some(address)) = &view.body
+                && !seen.contains(address)
+                && Pane::all().any(|pane| pane.shows(self, self.floating_rect(view)))
+            {
+                seen.push(address.clone());
+            }
+        }
+        seen
     }
 
     /// The cells a new chart reads: the selection, or the block around a lone

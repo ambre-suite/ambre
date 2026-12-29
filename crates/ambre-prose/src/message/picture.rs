@@ -7,7 +7,7 @@
 
 use super::block::BlockId;
 use super::paragraph::Align;
-use ambre_core::{ContentHash, Doc, Payload, Px, Size, Validated};
+use ambre_core::{Doc, Px, Size};
 
 /// Where a picture sits across its line (`PROSE-FEAT-217`).
 ///
@@ -105,34 +105,7 @@ pub type DisplaySize = Size<Px<Doc>>;
 pub use ambre_convert::jpeg::Orientation;
 pub use ambre_convert::picture::{DecodedPicture, MediaFailure, PictureShown, PrintedPicture};
 
-/// A request a picture needs from the Sync worker. Prose mints the request
-/// id, so it matches the answer back. The Logic dispatcher adds the document
-/// and lowers it to a service-plane command: Prose makes no network call and
-/// names no key (`PROSE-025`).
-#[derive(Debug)]
-pub enum MediaRequest {
-    /// Store the plaintext of a picture and answer its address.
-    Upload {
-        id: ambre_core::Seq<ambre_bus::rest::Request>,
-        data: Payload<ambre_core::MediaBytes>,
-    },
-    /// Fetch and open the blob an address names.
-    Download {
-        id: ambre_core::Seq<ambre_bus::rest::Request>,
-        content_hash: Validated<ContentHash>,
-    },
-}
-
-/// An address a request carries. Read by a test that drives the answer.
-impl MediaRequest {
-    /// The request id.
-    #[must_use]
-    pub fn id(&self) -> ambre_core::Seq<ambre_bus::rest::Request> {
-        match self {
-            Self::Upload { id, .. } | Self::Download { id, .. } => *id,
-        }
-    }
-}
+pub use ambre_bus::MediaRequest;
 
 /// Where the pictures of a drop land: on one side of a block of the text
 /// (`PROSE-UI-599`). A block nested in a list stands for the whole list item.

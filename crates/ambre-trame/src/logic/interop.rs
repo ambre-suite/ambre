@@ -90,6 +90,9 @@ pub(super) enum FileJob {
     WritePdf {
         filename: ambre_client_core::ExportFilename,
     },
+    /// The module reads the page a paste holds, whose picture stands at
+    /// `place`.
+    ReadPicture { place: super::floating::NewPlace },
     /// The PDF module fills the pixels of one chart (`CHART-048`).
     WritePicture {
         to: crate::message::PictureTarget,
@@ -103,7 +106,9 @@ pub(super) type FileJobs = ambre_convert::FileJobs<Request, FileJob>;
 impl ambre_convert::FileJob for FileJob {
     fn work(&self) -> FileWork {
         match self {
-            Self::ReadCsv { .. } | Self::ReadWorkbook(_) => FileWork::Read,
+            Self::ReadCsv { .. } | Self::ReadWorkbook(_) | Self::ReadPicture { .. } => {
+                FileWork::Read
+            }
             Self::WriteCsv { .. }
             | Self::WriteWorkbook { .. }
             | Self::WritePdf { .. }
@@ -192,7 +197,7 @@ impl TrameState {
 
     /// `outcome`, after the events of the import that landed whole before
     /// it, with the delta of both, then the undo state.
-    fn carry_settled(
+    pub(super) fn carry_settled(
         &mut self,
         mut settled: Vec<TrameEvent>,
         mut outcome: TrameOutcome,
@@ -250,6 +255,7 @@ impl TrameState {
                 let outcome = self.carry_settled(settled, outcome);
                 self.follow_import(outcome)
             }
+            FileJob::ReadPicture { place } => self.land_pasted_picture(answer, place),
             FileJob::WriteCsv { filename } => csv_written(answer, filename),
             FileJob::WriteWorkbook {
                 file,

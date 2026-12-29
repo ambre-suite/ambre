@@ -9,7 +9,7 @@ use ambre_core::id::{ChartLine, Floating, Id};
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, PeerId, Point, Rgb, Size, Validated};
 
-use super::record::{ChartRecord, FloatingRecord, LineRecord};
+use super::record::{Body, ChartRecord, FloatingRecord, LineRecord};
 use crate::logic::following::FollowingRange;
 use crate::logic::test_support::{at, rect};
 use crate::logic::{Doc, Px, SheetRoot, TrameOutcome, TrameState};
@@ -94,7 +94,7 @@ pub(in crate::logic) fn views(state: &mut TrameState) -> Vec<FloatingView> {
 fn chart(state: &mut TrameState) -> ChartView {
     match views(state).pop().expect("one object").body {
         FloatingBody::Chart(chart) => *chart,
-        FloatingBody::Later => panic!("a chart"),
+        FloatingBody::Picture(_) | FloatingBody::Later => panic!("a chart"),
     }
 }
 
@@ -664,8 +664,8 @@ fn a_kind_of_a_later_build_keeps_its_frame() {
     let id = add(&mut state, rect(0, 0, 4, 2));
     let sheet = state.active_sheet.clone();
     let entry = state.floating_entry(&sheet, &id).expect("the chart");
-    entry.insert("kind", "picture").expect("a word");
-    entry.insert("media", "abc").expect("a payload");
+    entry.insert("kind", "drawing").expect("a word");
+    entry.insert("strokes", "abc").expect("a payload");
     state.doc.commit();
     let shown = views(&mut state).pop().expect("the frame");
     assert_eq!(
@@ -683,7 +683,7 @@ fn a_kind_of_a_later_build_keeps_its_frame() {
         views(&mut state).pop().expect("the frame").place,
         place(1, 1)
     );
-    assert!(entry.get("media").is_some());
+    assert!(entry.get("strokes").is_some());
     write(&mut state, FloatingWrite::Duplicate { id });
     assert_eq!(views(&mut state).len(), 1, "no copy that loses its content");
 }
@@ -746,7 +746,7 @@ pub(in crate::logic) fn chart_of_every_key(state: &mut TrameState) {
         tie: CornerTie::MovesAndSizes,
         stack: 2.0,
         description: "d".to_owned(),
-        chart: Some(Box::new(ChartRecord {
+        body: Body::Chart(Box::new(ChartRecord {
             range: Some(FollowingRange::on(&sheet, rect(0, 0, 2, 1), &state.index)),
             series_in: SeriesIn::Rows,
             heads: ChartHeads {
@@ -780,7 +780,7 @@ fn a_record_reads_back_as_it_was_written() {
         .find(|(held, _)| *held == id)
         .expect("a copy");
     assert_eq!(copy.1, first);
-    let chart = first.chart.expect("a chart");
+    let chart = first.body.into_chart().expect("a chart");
     assert_eq!(chart.order.len(), 1);
     assert_eq!(chart.choices.look.stacking, Stacking::Full);
 }

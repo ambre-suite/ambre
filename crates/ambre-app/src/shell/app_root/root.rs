@@ -71,6 +71,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         account_settings,
         toile_toggles,
         trame_toggles,
+        trame_dropped,
         style_state,
         toasts,
         username,
@@ -452,6 +453,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
     }
     if boot_is_prose {
         crate::shell::prose_file_drop::install_page_file_drop(commands.clone(), prose_signals);
+    }
+    if boot_is_trame {
+        crate::shell::trame_file_drop::install_sheet_file_drop(commands.clone(), trame_dropped);
     }
     crate::shell::file_drop::install_file_drop_guard();
 

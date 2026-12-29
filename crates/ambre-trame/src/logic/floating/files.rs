@@ -13,7 +13,7 @@ use ambre_xlsx::report::XlsxConstruct;
 
 use super::lines::{RangeLines, ReadSheet};
 use super::place::{sound_inset, sound_size};
-use super::record::{ChartRecord, Corner, FLOATING_MAX, FloatingRecord, LineRecord};
+use super::record::{Body, ChartRecord, Corner, FLOATING_MAX, FloatingRecord, LineRecord};
 use super::values::ordered;
 use crate::logic::cells::SheetLines;
 use crate::logic::document::{SheetIndex, Uid};
@@ -148,7 +148,7 @@ impl TrameState {
             },
             stack,
             description: chart.description,
-            chart: Some(Box::new(ChartRecord {
+            body: Body::Chart(Box::new(ChartRecord {
                 range: Some(FollowingRange::on(&source, rect, index)),
                 series_in,
                 heads: ChartHeads {
@@ -176,7 +176,7 @@ impl TrameState {
         let mut charts = Vec::new();
         for (_, record) in self.floating_records(sheet) {
             // A kind of a later build, which this one cannot write.
-            let Some(chart) = record.chart else {
+            let Some(chart) = record.body.into_chart() else {
                 let object = TrameConstruct::Excel(XlsxConstruct::Picture);
                 report.record(object, Outcome::Dropped);
                 continue;

@@ -1178,7 +1178,7 @@ cells_*/* = "hidden" => a hidden line holds it
 cells_*/* = "x" => R42C1 shows "x"
 cellstyle_*/* = 010000000002000199cdcd010000010e02000000000001010103455552 => R1C1 bold, aligned Auto Bottom, text #336699, 14 pt, format Currency, Grouped, currency EUR
 col_widths_*/* = 120 => column 1 is 120 px wide
-cols_*/* = "1078cad1ae1f8834_f7550073#0000000000000001_00000033" => column 5
+cols_*/* = "1078cad1ae1f8834_f7550073#0000000000000001_00000034" => column 5
 cols_*/* = "4939c33aee0ece10_6157356b#0000000000000001_00000007" => column 3
 cols_*/* = "67902c2180497fa0_09a97750#0000000000000001_00000001" => column 1
 cols_*/* = "70fc4a4bc7dee609_8427da59#0000000000000001_0000000a" => column 4
@@ -1241,12 +1241,14 @@ floating_*/*/across_highest = 2 => Axis(Across, Highest(Some(CellNumber(2.0))))
 floating_*/*/across_lowest = 1 => Axis(Across, Lowest(Some(CellNumber(1.0))))
 floating_*/*/across_step = 0.25 => Axis(Across, Step(Some(CellNumber(0.25))))
 floating_*/*/across_title = "t" => Axis(Across, Title(Some(1 chars)))
+floating_*/*/anchor = 7b7b363539666462613237623963643065625f643463666664313523315f337c396637373361623463306563396430345f653238616337313223315f367d3a7b363539666462613237623963643065625f643463666664313523315f337c396637373361623463306563396430345f653238616337313223315f367d00000000000000000000f04200000442 => R3C2 and 0 x 0 px inside, at 120 x 33 px of the sheet
 floating_*/*/anchor = 7b7b663538626562613164316635396339665f356135613135306423315f327c396637373361623463306563396430345f653238616337313223315f367d3a7b663538626562613164316635396339665f356135613135306423315f327c396637373361623463306563396430345f653238616337313223315f367d0000a040000040400000fa4200001042 => R2C2 and 5 x 3 px inside, at 125 x 36 px of the sheet
 floating_*/*/chart_kind = "combined" => Kind(Combined)
 floating_*/*/description = "d" => described as "d"
 floating_*/*/empty = "zero" => Empty(Zero)
 floating_*/*/gap = 7 => Gap(BarGap(7))
 floating_*/*/kind = "chart" => a chart
+floating_*/*/kind = "picture" => a picture
 floating_*/*/labels = "value" => Labels(Some(Value))
 floating_*/*/legend = "right" => Legend(Right)
 floating_*/*/main_format = "0.0" => Axis(Main, Format(Some(3 chars)))
@@ -1255,6 +1257,7 @@ floating_*/*/main_highest = 3 => Axis(Main, Highest(Some(CellNumber(3.0))))
 floating_*/*/main_lowest = 2 => Axis(Main, Lowest(Some(CellNumber(2.0))))
 floating_*/*/main_step = 0.25 => Axis(Main, Step(Some(CellNumber(0.25))))
 floating_*/*/main_title = "t" => Axis(Main, Title(Some(1 chars)))
+floating_*/*/media = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" => the file aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 floating_*/*/order = "foot" => Order(FromFoot)
 floating_*/*/place_names = false => the places hold Values
 floating_*/*/places = "dates" => Places(Some(Dates))
@@ -1274,9 +1277,11 @@ floating_*/*/series/*/smoothing = "smooth" => row 2 draws Smoothing(Smooth)
 floating_*/*/series_in = "rows" => a series in Rows
 floating_*/*/series_names = false => the series hold Values
 floating_*/*/series_order = "f58beba1d1f59c9f_5a5a150d" => the rows [2]
+floating_*/*/size = 000020420000f041 => 40 x 30 px
 floating_*/*/size = 0000c84300008743 => 400 x 270 px
 floating_*/*/solid = 0000000000000000 => Solid { bars: Box, tilt: None, turn: None, perspective: None, height: None, depth: None, gap: None, angles: Unsaid }
 floating_*/*/stack = 2 => stands at 2
+floating_*/*/stack = 3 => stands at 3
 floating_*/*/stacking = "full" => Stacking(Full)
 floating_*/*/tie = "sizes" => MovesAndSizes
 floating_*/*/title = "t" => Title(Some(1 chars))
@@ -1351,55 +1356,55 @@ pivots_*/*/fields/*/whole = 00000000000000000000 => column 1 by Whole in the Row
 pivots_*/*/fields/*/year = 00000000000000f03f00 => column 2 by Year in the Rows, at 1, Ascending
 pivots_*/*/filters/*/* = true => column 1 leaves out "ty": true
 pivots_*/*/grows = true => grows Under
-pivots_*/*/source = "#s0!{7066a6d1a211d429_89849633#1_32|67902c2180497fa0_9a97750#1_1}:{cb95096c6c3d8d0d_c968960#1_34|1078cad1ae1f8834_f7550073#1_33}" => reads R41C1:R42C5 of Some(SheetId("s0"))
+pivots_*/*/source = "#s0!{7066a6d1a211d429_89849633#1_33|67902c2180497fa0_9a97750#1_1}:{cb95096c6c3d8d0d_c968960#1_35|1078cad1ae1f8834_f7550073#1_34}" => reads R41C1:R42C5 of Some(SheetId("s0"))
 pivots_*/*/totals = false => the totals are Hidden
 pivots_*/*/values/* = 19363739303263323138303439376661305f303961393737353001000000000000000000 => the Count of column 1, share Off, at 0
 protections_*/* = 7a7b343766643065643536313139626561625f353134383861343123315f307c363739303263323138303439376661305f3961393737353023315f317d3a7b663538626562613164316635396339665f356135613135306423315f327c396637373361623463306563396430345f653238616337313223315f367d01010101010101010101010101010101010202020202020202020202020202020206616772656564 => R1C1:R2C2 is held by UserId(01010101-0101-0101-0101-010101010101), with [UserId(02020202-0202-0202-0202-020202020202)] beside, for "agreed"
 row_heights_*/* = 33 => row 1 is 33 px tall
 rows_*/* = "07f5dfc29c17e3d9_52379f16#0000000000000001_0000000d" => a hidden line
-rows_*/* = "1418388b78b9c9d5_0da334d8#0000000000000001_00000023" => row 26
-rows_*/* = "1dd8bda5052af0c9_d5146f2a#0000000000000001_00000019" => row 16
-rows_*/* = "25d43ea84fc023c7_a4f6e345#0000000000000001_00000026" => row 29
-rows_*/* = "2f153491736dea52_3ca029d4#0000000000000001_00000011" => row 8
-rows_*/* = "3859b5db4d93c569_0bd47624#0000000000000001_00000014" => row 11
-rows_*/* = "413520847a627515_24205fad#0000000000000001_00000010" => row 7
-rows_*/* = "447069846a2c39aa_3ff78776#0000000000000001_00000030" => row 39
+rows_*/* = "1418388b78b9c9d5_0da334d8#0000000000000001_00000024" => row 26
+rows_*/* = "1dd8bda5052af0c9_d5146f2a#0000000000000001_0000001a" => row 16
+rows_*/* = "25d43ea84fc023c7_a4f6e345#0000000000000001_00000027" => row 29
+rows_*/* = "2f153491736dea52_3ca029d4#0000000000000001_00000012" => row 8
+rows_*/* = "3859b5db4d93c569_0bd47624#0000000000000001_00000015" => row 11
+rows_*/* = "413520847a627515_24205fad#0000000000000001_00000011" => row 7
+rows_*/* = "447069846a2c39aa_3ff78776#0000000000000001_00000031" => row 39
 rows_*/* = "47fd0ed56119beab_51488a41#0000000000000001_00000000" => row 1
-rows_*/* = "48b7635ed28d7ac2_83fbd7f1#0000000000000001_0000001e" => row 21
+rows_*/* = "48b7635ed28d7ac2_83fbd7f1#0000000000000001_0000001f" => row 21
 rows_*/* = "48dcc841aa041e0d_13abed86#0000000000000001_0000000c" => row 6
-rows_*/* = "493f92a39feec8d3_ba83b548#0000000000000001_00000025" => row 28
-rows_*/* = "4a2d5984b26ca966_12527a9a#0000000000000001_0000002c" => row 35
+rows_*/* = "493f92a39feec8d3_ba83b548#0000000000000001_00000026" => row 28
+rows_*/* = "4a2d5984b26ca966_12527a9a#0000000000000001_0000002d" => row 35
 rows_*/* = "4c39c7fd5218e3f1_e1c6436c#0000000000000001_00000004" => row 4
-rows_*/* = "517886f10a67cdd1_3a73a720#0000000000000001_00000015" => row 12
-rows_*/* = "55629bd7589fb338_0989f910#0000000000000001_00000029" => row 32
-rows_*/* = "59c97efa3cda589f_a844b1ec#0000000000000001_00000028" => row 31
-rows_*/* = "5a68e87582763ccb_dc45ebf3#0000000000000001_00000013" => row 10
+rows_*/* = "517886f10a67cdd1_3a73a720#0000000000000001_00000016" => row 12
+rows_*/* = "55629bd7589fb338_0989f910#0000000000000001_0000002a" => row 32
+rows_*/* = "59c97efa3cda589f_a844b1ec#0000000000000001_00000029" => row 31
+rows_*/* = "5a68e87582763ccb_dc45ebf3#0000000000000001_00000014" => row 10
 rows_*/* = "6249d3c60bacd9e4_7580e03d#0000000000000001_0000000e" => a hidden line
 rows_*/* = "659fdba27b9cd0eb_d4cffd15#0000000000000001_00000003" => row 3
-rows_*/* = "7066a6d1a211d429_89849633#0000000000000001_00000032" => row 41
-rows_*/* = "753b3c37ee915850_4b4171e9#0000000000000001_00000031" => row 40
-rows_*/* = "7d8446a80484fa25_2fcfee7c#0000000000000001_0000002a" => row 33
-rows_*/* = "7d9a3844c36ea793_5477a4bf#0000000000000001_0000002f" => row 38
-rows_*/* = "7f0e1baaa85cba6a_eb31c394#0000000000000001_0000001a" => row 17
-rows_*/* = "86438cbcff1806cb_07a2d764#0000000000000001_0000002b" => row 34
-rows_*/* = "99b7c2f9adb2cfc2_8315578e#0000000000000001_0000001d" => row 20
-rows_*/* = "a0a31fbe21820183_82c3b601#0000000000000001_0000001c" => row 19
-rows_*/* = "b39cab33fd6526a7_d43723b8#0000000000000001_0000002d" => row 36
-rows_*/* = "c1f54bbfa3743a76_04ae2cb5#0000000000000001_00000027" => row 30
-rows_*/* = "cb95096c6c3d8d0d_0c968960#0000000000000001_00000034" => row 42
-rows_*/* = "cf9f1116eddfe3e7_c36bbefd#0000000000000001_0000001b" => row 18
-rows_*/* = "d17fa1738384c502_274c7b15#0000000000000001_00000022" => row 25
-rows_*/* = "d237504ac8f25208_18382254#0000000000000001_00000016" => row 13
-rows_*/* = "d7adb85278dd97a6_6563cd29#0000000000000001_00000021" => row 24
+rows_*/* = "7066a6d1a211d429_89849633#0000000000000001_00000033" => row 41
+rows_*/* = "753b3c37ee915850_4b4171e9#0000000000000001_00000032" => row 40
+rows_*/* = "7d8446a80484fa25_2fcfee7c#0000000000000001_0000002b" => row 33
+rows_*/* = "7d9a3844c36ea793_5477a4bf#0000000000000001_00000030" => row 38
+rows_*/* = "7f0e1baaa85cba6a_eb31c394#0000000000000001_0000001b" => row 17
+rows_*/* = "86438cbcff1806cb_07a2d764#0000000000000001_0000002c" => row 34
+rows_*/* = "99b7c2f9adb2cfc2_8315578e#0000000000000001_0000001e" => row 20
+rows_*/* = "a0a31fbe21820183_82c3b601#0000000000000001_0000001d" => row 19
+rows_*/* = "b39cab33fd6526a7_d43723b8#0000000000000001_0000002e" => row 36
+rows_*/* = "c1f54bbfa3743a76_04ae2cb5#0000000000000001_00000028" => row 30
+rows_*/* = "cb95096c6c3d8d0d_0c968960#0000000000000001_00000035" => row 42
+rows_*/* = "cf9f1116eddfe3e7_c36bbefd#0000000000000001_0000001c" => row 18
+rows_*/* = "d17fa1738384c502_274c7b15#0000000000000001_00000023" => row 25
+rows_*/* = "d237504ac8f25208_18382254#0000000000000001_00000017" => row 13
+rows_*/* = "d7adb85278dd97a6_6563cd29#0000000000000001_00000022" => row 24
 rows_*/* = "db961c0991518884_a8ddfcbd#0000000000000001_00000005" => row 5
-rows_*/* = "e022337fc7223c9d_9dd1a9de#0000000000000001_00000020" => row 23
-rows_*/* = "ece7a52051dfa101_7099ba7d#0000000000000001_0000002e" => row 37
-rows_*/* = "f3ba879d19658735_61689576#0000000000000001_0000001f" => row 22
+rows_*/* = "e022337fc7223c9d_9dd1a9de#0000000000000001_00000021" => row 23
+rows_*/* = "ece7a52051dfa101_7099ba7d#0000000000000001_0000002f" => row 37
+rows_*/* = "f3ba879d19658735_61689576#0000000000000001_00000020" => row 22
 rows_*/* = "f58beba1d1f59c9f_5a5a150d#0000000000000001_00000002" => row 2
-rows_*/* = "f67172ab60bee450_ae6493c4#0000000000000001_00000018" => row 15
-rows_*/* = "f75a3dd4887f06ac_52011f5f#0000000000000001_00000017" => row 14
-rows_*/* = "f7775c264388dbee_f046786d#0000000000000001_00000012" => row 9
-rows_*/* = "ff8cfaad99a10fb9_1c84c868#0000000000000001_00000024" => row 27
+rows_*/* = "f67172ab60bee450_ae6493c4#0000000000000001_00000019" => row 15
+rows_*/* = "f75a3dd4887f06ac_52011f5f#0000000000000001_00000018" => row 14
+rows_*/* = "f7775c264388dbee_f046786d#0000000000000001_00000013" => row 9
+rows_*/* = "ff8cfaad99a10fb9_1c84c868#0000000000000001_00000025" => row 27
 sheet_order/* = "0000000000000001_00000000" => tab 2
 sheets/* = "Sheet1" => tab 1 named "Sheet1"
 sheets/* = "Two" => tab 2 named "Two"

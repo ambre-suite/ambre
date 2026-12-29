@@ -93,7 +93,7 @@ impl TrameState {
     fn picture_name(&self, body: &FloatingBody) -> ExportFilename {
         let title = match body {
             FloatingBody::Chart(chart) => chart.drawing.look.title.as_ref(),
-            FloatingBody::Later => None,
+            FloatingBody::Picture(_) | FloatingBody::Later => None,
         };
         let sheet = self.sheet_title(&self.active_sheet);
         let stem = title.map_or(sheet.as_str(), |title| title.as_str());

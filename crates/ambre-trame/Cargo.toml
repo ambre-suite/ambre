@@ -101,7 +101,9 @@ serde_json = { workspace = true }
 proptest = { workspace = true }
 # The CSV tests convert through the engine linked in place, as the Logic
 # thread's host build does (`ambre_convert::Converter`).
-ambre-convert = { path = "../ambre-convert", features = ["tables", "pdf", "office"] }
+ambre-convert = { path = "../ambre-convert", features = ["tables", "pdf", "office", "markup"] }
+# A copied page holds its picture as base64 text.
+base64 = { workspace = true }
 # The Excel tests write their workbooks, and read the exported file back,
 # through the codec itself (`trame-import-export`).
 ambre-xlsx = { path = "../ambre-xlsx" }

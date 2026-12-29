@@ -1,5 +1,5 @@
-//! The objects that float over the cells of a sheet: the charts, and the
-//! pictures a later build makes (`trame-schema`).
+//! The objects that float over the cells of a sheet: the charts and the
+//! pictures (`trame-schema`).
 //!
 //! One map per object under a minted id, one key per field, so two peers that
 //! change two fields keep both (`CHART-005`). A chart stores its range and no
@@ -15,6 +15,8 @@ mod commands;
 mod files;
 /// The lines of a range as the series and the places of a chart.
 mod lines;
+/// The files and the samples of the pictures.
+pub(crate) mod media;
 /// One chart as a picture.
 mod picture;
 /// The place of an object among the lines of now.
@@ -29,9 +31,10 @@ mod views;
 mod write;
 
 pub(in crate::logic) use files::ImportedChart;
+pub(in crate::logic) use media::{NewPlace, PictureFlow};
 pub(in crate::logic) use picture::picture_written;
 #[cfg(test)]
-pub(in crate::logic) use record::Corner;
+pub(in crate::logic) use record::{Body, Corner};
 pub(in crate::logic) use views::ToldFloating;
 
 /// The unit tests of the objects of a sheet.

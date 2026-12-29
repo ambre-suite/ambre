@@ -48,6 +48,7 @@ mod style;
 mod text;
 
 pub use ambre_bus::app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
+pub use ambre_convert::picture::{DecodedPicture, MediaFailure, PictureShown, PrintedPicture};
 pub use calendar::{DateParts, DayOfMonth, Month, Year};
 pub use clipboard::{ClipboardCell, ClipboardPayload, turned_extent};
 pub use command::{
@@ -78,8 +79,8 @@ pub use pattern_marks::PatternMarks;
 
 pub use floating::{
     ChartHeads, ChartSource, ChartView, CornerTie, FLOATING_SIDES, FigureStyles, FloatingBody,
-    FloatingPlace, FloatingSheet, FloatingView, FloatingWrite, LineNames, SeriesChange, SeriesIn,
-    SeriesShown, SeriesView, SourceView, StackEnd,
+    FloatingPlace, FloatingSheet, FloatingView, FloatingWrite, LineNames, PictureSpot,
+    SeriesChange, SeriesIn, SeriesShown, SeriesView, SourceView, StackEnd,
 };
 pub use pivot::{
     ColumnHolds, LabelKept, PivotArea, PivotBlocker, PivotColumnView, PivotField, PivotFieldView,

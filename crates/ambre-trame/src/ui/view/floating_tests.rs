@@ -830,3 +830,7 @@ fn a_paste_that_is_no_chart_goes_to_the_cells() {
     wired.paste(&blob, PasteSource::Own);
     assert_eq!(wired.charts().len(), 1);
 }
+
+/// What a press, a key and a paste do to a picture over the cells.
+#[path = "pictures_tests.rs"]
+mod pictures;

@@ -8,7 +8,7 @@ use super::cells::Pane;
 use super::covered::Covers;
 use crate::CellRect;
 use crate::message::{FloatingBody, LineNames, SeriesIn};
-use crate::render::draw_chart_on;
+use crate::render::{PictureInks, draw_chart_on, draw_picture_on};
 use crate::ui::floating::Grip;
 use crate::ui::grid::TrameUiState;
 use ambre_canvas::{Palette, Theme};
@@ -21,6 +21,16 @@ pub(crate) fn chart_inks(theme: Theme) -> ChartInks {
     match theme {
         Theme::Light => ChartInks::LIGHT,
         Theme::Dark => ChartInks::DARK,
+    }
+}
+
+/// The colours of a picture that shows no samples in `theme`.
+fn picture_inks(theme: Theme) -> PictureInks {
+    let palette = theme.palette();
+    PictureInks {
+        text: palette.cell_text,
+        rule: palette.sheet_border,
+        error: palette.cell_error,
     }
 }
 
@@ -42,11 +52,17 @@ pub fn draw_floating<S: DrawSurface>(
         surface.push_transform(pane.camera(state));
         for view in state.floating.all() {
             let at = state.floating_rect(view);
-            if pane.shows(state, at)
-                && let Some(laid) = state.floating.laid(&view.id)
-            {
-                // The text of a cell, or of an object under this one, does not
-                // show through it (`TRAME-UI-402`).
+            if !pane.shows(state, at) {
+                continue;
+            }
+            // The text of a cell, or of an object under this one, does not
+            // show through it (`TRAME-UI-402`).
+            if let FloatingBody::Picture(address) = &view.body {
+                surface.raise();
+                let address = address.as_ref();
+                let shown = state.floating.media(address);
+                draw_picture_on(surface, address, shown, at, picture_inks(theme));
+            } else if let Some(laid) = state.floating.laid(&view.id) {
                 surface.raise();
                 draw_chart_on(surface, laid, at, &inks, theme.palette().sheet_border);
             }
@@ -110,7 +126,7 @@ pub(super) fn draw_floating_selection<S: DrawSurface>(
         // A handle on the edge of a pane still shows whole.
         surface.push_clip(pane.rect(state));
         surface.stroke_rect(on_screen, palette.selection, Px::<Surface>::new(1.5));
-        for grip in Grip::HANDLES {
+        for &grip in Grip::handles_of(&view.body) {
             let handle = Rect::from_center_size(grip.on(on_screen), (HANDLE.get(), HANDLE.get()));
             surface.fill_rect(handle, palette.content_bg);
             surface.stroke_rect(handle, palette.selection, Px::<Surface>::new(1.5));

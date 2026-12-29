@@ -329,6 +329,7 @@ fn the_cell_menu_lists_the_rows_of_the_mockup() {
             C(MERGE),
             S,
             C(INSERT_CHART),
+            C(INSERT_PICTURE),
             C(DATA_VALIDATION),
             C(COND_FORMAT),
             C(PROTECT),

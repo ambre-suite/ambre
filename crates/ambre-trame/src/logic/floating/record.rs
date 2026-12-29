@@ -8,7 +8,7 @@ use ambre_chart::{
 };
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Floating, Id, Sheet};
-use ambre_core::{Flag as _, Point, Size};
+use ambre_core::{ContentHash, Flag as _, Point, Size, Validated};
 use loro::{Container, LoroValue, ValueOrContainer};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -44,8 +44,42 @@ pub(in crate::logic) struct FloatingRecord {
     pub(in crate::logic) tie: CornerTie,
     pub(in crate::logic) stack: f64,
     pub(in crate::logic) description: String,
-    /// `None` for a kind a later build writes.
-    pub(in crate::logic) chart: Option<Box<ChartRecord>>,
+    pub(in crate::logic) body: Body,
+}
+
+/// What an object holds, by its kind.
+#[derive(Clone, Debug, PartialEq)]
+pub(in crate::logic) enum Body {
+    Chart(Box<ChartRecord>),
+    Picture(PictureRecord),
+    /// A kind a later build writes.
+    Later,
+}
+
+/// A picture as the document holds it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::logic) struct PictureRecord {
+    /// The address the media flow gave the file, or `None` for a text that
+    /// spells no address.
+    pub(in crate::logic) address: Option<Validated<ContentHash>>,
+}
+
+impl Body {
+    /// The chart, when the object is one.
+    pub(in crate::logic) fn chart(&self) -> Option<&ChartRecord> {
+        match self {
+            Self::Chart(chart) => Some(chart),
+            Self::Picture(_) | Self::Later => None,
+        }
+    }
+
+    /// The chart by value, when the object is one.
+    pub(in crate::logic) fn into_chart(self) -> Option<Box<ChartRecord>> {
+        match self {
+            Self::Chart(chart) => Some(chart),
+            Self::Picture(_) | Self::Later => None,
+        }
+    }
 }
 
 /// What the user set on the line of one series.
@@ -96,8 +130,16 @@ impl FloatingRecord {
                 _ => 0.0,
             },
             description: text(fields.get(FloatingKey::Description)).unwrap_or_default(),
-            chart: is(FloatingKey::Kind, FloatingWord::Chart)
-                .then(|| Box::new(ChartRecord::read(entry))),
+            body: if is(FloatingKey::Kind, FloatingWord::Chart) {
+                Body::Chart(Box::new(ChartRecord::read(entry)))
+            } else if is(FloatingKey::Kind, FloatingWord::Picture) {
+                let address = text(fields.get(FloatingKey::Media));
+                Body::Picture(PictureRecord {
+                    address: address.and_then(|text| Validated::parse(text).ok()),
+                })
+            } else {
+                Body::Later
+            },
         }
     }
 }

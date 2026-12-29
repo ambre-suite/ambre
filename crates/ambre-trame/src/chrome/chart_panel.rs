@@ -28,11 +28,12 @@ use crate::ui::chart_range_form_state as range_form;
 use crate::ui::chart_sections as ids;
 use crate::ui::commands as registry;
 use crate::ui::floating::kind_name;
+use crate::ui::picture_panel::ObjectPanel;
 
 /// The chart on show, and where a command of the panel goes.
 #[derive(Clone, Copy)]
 pub(super) struct Wires {
-    pub(super) chart: RwSignal<Option<ChartPanel>>,
+    pub(super) object: RwSignal<Option<ObjectPanel>>,
     pub(super) theme: RwSignal<ambre_canvas::Theme>,
     pub(super) on_data: Callback<TrameCommand>,
 }
@@ -43,14 +44,14 @@ impl Wires {
         self,
         of: impl Fn(&ChartPanel) -> T + Send + Sync + 'static,
     ) -> Memo<Option<T>> {
-        Memo::new(move |_| self.chart.with(|chart| chart.as_ref().map(&of)))
+        Memo::new(move |_| self.object.with(|object| shown(object).map(&of)))
     }
 
     /// Send what `command` makes of the chart, if it makes one.
     fn send(self, command: impl FnOnce(&ChartPanel) -> Option<TrameCommand>) {
         let command = self
-            .chart
-            .with_untracked(|chart| chart.as_ref().and_then(command));
+            .object
+            .with_untracked(|object| shown(object).and_then(command));
         if let Some(command) = command {
             self.on_data.run(command);
         }
@@ -59,6 +60,11 @@ impl Wires {
     fn set(self, setting: ChartSetting) {
         self.send(|chart| Some(chart.set(vec![setting])));
     }
+}
+
+/// The chart on show, `None` over a picture.
+fn shown(object: &Option<ObjectPanel>) -> Option<&ChartPanel> {
+    object.as_ref().and_then(ObjectPanel::chart)
 }
 
 /// The sections over the selected chart, for the parts its kind offers.
@@ -70,7 +76,7 @@ pub(super) fn chart_sections(
     on_command: Callback<StaticKey<Commands>>,
 ) -> Vec<PanelSection> {
     let wires = Wires {
-        chart: data.chart,
+        object: data.object,
         theme,
         on_data,
     };
@@ -175,7 +181,7 @@ fn switch(
 }
 
 /// A field whose text is one setting, written when the user leaves it.
-fn text_field(
+pub(super) fn text_field(
     name: &'static str,
     id: StaticKey<Properties>,
     shown: impl Fn() -> String + Send + Sync + 'static,
@@ -346,17 +352,15 @@ fn series_line(wires: Wires, id: &Id<ChartLine>, parts: Memo<Option<ChartParts>>
         let line = |line: &&SeriesView| id.with_value(|id| line.id == *id);
         chart.series.iter().find(line).cloned()
     };
-    let line = Memo::new(move |_| wires.chart.with(|chart| chart.as_ref().and_then(of)));
+    let line = Memo::new(move |_| wires.object.with(|object| shown(object).and_then(of)));
     let change = move |change: SeriesChange| {
         wires.send(|chart| id.with_value(|id| Some(chart.change(id, change))));
     };
     let look = move |setting: SeriesSetting| change(SeriesChange::Look(setting));
     let can = move |command: fn(&ChartPanel, &Id<ChartLine>) -> Option<TrameCommand>| {
         Signal::derive(move || {
-            let there = wires.chart.with(|chart| {
-                chart
-                    .as_ref()
-                    .is_some_and(|chart| id.with_value(|id| command(chart, id)).is_some())
+            let there = wires.object.with(|object| {
+                shown(object).is_some_and(|chart| id.with_value(|id| command(chart, id)).is_some())
             });
             if there {
                 Availability::Enabled
@@ -423,7 +427,7 @@ fn series_line(wires: Wires, id: &Id<ChartLine>, parts: Memo<Option<ChartParts>>
                 {move || series_choice(
                     name.with(|name| ambre_commands::trf!("Shape of {name}", name = name)),
                     Signal::derive(move || line.get().and_then(|line| {
-                        wires.chart.with(|chart| chart.as_ref().and_then(|chart| chart.shape(&line.id)))
+                        wires.object.with(|object| shown(object)?.shape(&line.id))
                     })),
                     move |shape| look(SeriesSetting::Shape(Some(shape))),
                 )}

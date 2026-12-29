@@ -62,6 +62,12 @@ impl LogicState {
             }
             return;
         }
+        if let DocState::Trame(state) = &mut doc.state {
+            if let Some(outcome) = state.handle_media_answer(id, Some(evt)) {
+                self.dispatch_trame_media(document_id, outcome);
+            }
+            return;
+        }
         let DocState::Toile(state) = &mut doc.state else {
             tracing::warn!("Logic: routed RestEvent for non-Toile doc {document_id}, dropping");
             return;
@@ -102,6 +108,12 @@ impl LogicState {
             tracing::debug!("Logic: a Prose picture request failed: {failure:?}");
             if let Some(outcome) = state.handle_media_error(id) {
                 self.dispatch_prose_media(document_id, outcome);
+            }
+            return;
+        }
+        if let DocState::Trame(state) = &mut doc.state {
+            if let Some(outcome) = state.handle_media_answer(id, None) {
+                self.dispatch_trame_media(document_id, outcome);
             }
             return;
         }

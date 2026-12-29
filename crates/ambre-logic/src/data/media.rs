@@ -1,4 +1,4 @@
-//! The media of a Prose document, and the files each engine offloads to the
+//! The media of a Prose document and of a workbook, and the files each engine offloads to the
 //! Sync worker.
 
 use super::*;
@@ -63,20 +63,7 @@ impl LogicState {
         };
         let copied = state.take_copied_pictures();
         for request in state.take_media_requests() {
-            let (id, cmd) = match request {
-                ambre_prose::message::MediaRequest::Upload { id, data } => {
-                    (id, RestCommand::UploadMedia { document_id, data })
-                }
-                ambre_prose::message::MediaRequest::Download { id, content_hash } => (
-                    id,
-                    RestCommand::DownloadMedia {
-                        document_id,
-                        content_hash,
-                    },
-                ),
-            };
-            self.rest_routes.insert(id, document_id);
-            self.send_to_sync(SyncCommand::Rest { id, cmd });
+            self.send_media(document_id, request);
         }
         if let Some(copy) = copied {
             self.fetch_copied(document_id, Copying::Prose(copy));
@@ -109,6 +96,57 @@ impl LogicState {
             );
         }
         self.offload_prose_files(document_id);
+    }
+
+    /// Lower one media request of `document_id` and send it to the Sync
+    /// worker, its answer routed back by its id.
+    fn send_media(&mut self, document_id: Id<Document>, request: ambre_bus::MediaRequest) {
+        let id = request.id();
+        self.rest_routes.insert(id, document_id);
+        self.send_to_sync(SyncCommand::Rest {
+            id,
+            cmd: request.lowered(document_id),
+        });
+    }
+
+    /// Fan out what a workbook answered to its media flow, then send what it
+    /// owes next.
+    pub(crate) fn dispatch_trame_media(
+        &mut self,
+        document_id: Id<Document>,
+        outcome: ambre_trame::TrameOutcome,
+    ) {
+        self.dispatch_outcome(
+            document_id,
+            outcome.display.into_iter().map(AppEvent::Trame).collect(),
+            outcome.update,
+            outcome.ephemeral,
+            Vec::new(),
+        );
+        self.flush_trame_media(document_id);
+    }
+
+    /// Send the media requests a workbook owes the Sync worker, and its
+    /// decodes to the converter thread (`ARCH-098`).
+    pub(crate) fn flush_trame_media(&mut self, document_id: Id<Document>) {
+        let Some(DocState::Trame(state)) = self.docs.get_mut(&document_id).map(|d| &mut d.state)
+        else {
+            return;
+        };
+        let requests = state.take_media_requests();
+        let decodes = state.take_decode_requests();
+        for request in requests {
+            self.send_media(document_id, request);
+        }
+        for (ticket, conversion) in decodes {
+            self.offload(crate::converter_thread::Job {
+                ticket,
+                owner: crate::converter_thread::JobOwner::Trame(document_id),
+                work: crate::converter_thread::Work::Convert(conversion),
+            });
+        }
+        // A picture of a pasted page is read as a file is.
+        self.offload_trame_files(document_id);
     }
 
     /// Ask for the next file of `copy`. Once each was asked for, the clipboard

@@ -23,7 +23,8 @@ impl Wired {
     }
 
     fn panel(&self) -> ChartPanel {
-        self.rig.view.chart_shown().expect("a chart is selected")
+        let object = self.rig.view.object_shown().expect("a chart is selected");
+        object.chart().expect("a chart").clone()
     }
 
     /// Send what a control asked for, and read the panel again.
@@ -49,7 +50,7 @@ fn the_panel_follows_the_selected_chart() {
     let over = |wired: &Wired| wired.rig.view.range_bar_anchor().map(|bar| bar.over);
     assert_ne!(over(&wired), Some(crate::ui::panel::BarOver::Range));
     assert!(wired.rig.key(Key::Escape));
-    assert!(wired.rig.view.chart_shown().is_none());
+    assert!(wired.rig.view.object_shown().is_none());
     assert_eq!(over(&wired), Some(crate::ui::panel::BarOver::Range));
 }
 

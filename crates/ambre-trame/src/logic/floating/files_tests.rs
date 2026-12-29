@@ -253,7 +253,10 @@ fn a_solid_chart_draws_flat_and_leaves_solid() {
         turn: Bounded::new(20),
         ..ambre_chart::Solid::default()
     };
-    record.chart.as_mut().expect("a chart").solid = Some(solid);
+    let Body::Chart(held) = &mut record.body else {
+        panic!("a chart");
+    };
+    held.solid = Some(solid);
     let id = Id::from_text("solid".to_owned());
     state
         .create_floating(&sheet, &id, &record)
@@ -271,7 +274,7 @@ fn a_solid_chart_draws_flat_and_leaves_solid() {
         assert_eq!(values(&chart(&mut back)), values(&flat));
         let on = back.active_sheet.clone();
         let (_, held) = back.floating_records(&on).pop().expect("the chart");
-        assert_eq!(held.chart.expect("a chart").solid, Some(solid));
+        assert_eq!(held.body.into_chart().expect("a chart").solid, Some(solid));
         file = export(&mut back, Format::Xlsx).0;
     }
 }

@@ -118,6 +118,7 @@ fn the_plus_row_offers_the_hidden_data_sections() {
         add_offers(&plain),
         [
             cmd::INSERT_CHART,
+            cmd::INSERT_PICTURE,
             cmd::DATA_VALIDATION,
             cmd::COND_FORMAT,
             cmd::PROTECT,
@@ -135,6 +136,7 @@ fn the_plus_row_offers_the_hidden_data_sections() {
         add_offers(&opened),
         [
             cmd::INSERT_CHART,
+            cmd::INSERT_PICTURE,
             cmd::COND_FORMAT,
             cmd::PROTECT,
             cmd::NAME_CELLS,
@@ -232,7 +234,10 @@ fn the_comments_show_over_a_thread_or_once_opened() {
         panel::SECTIONS,
         "every section, in the order of the panel"
     );
-    assert_eq!(add_offers(&panel::SECTIONS), [cmd::INSERT_CHART]);
+    assert_eq!(
+        add_offers(&panel::SECTIONS),
+        [cmd::INSERT_CHART, cmd::INSERT_PICTURE]
+    );
 }
 
 /// `TRAME-UI-235`: the list offers each kind the store keeps, once, and a

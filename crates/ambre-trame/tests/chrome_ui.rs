@@ -4313,7 +4313,10 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     button(&container, ".ambre-ctx-bare button").click();
     assert_eq!(
         ran.get_untracked(),
-        [ambre_trame::ui::commands::INSERT_CHART]
+        [
+            ambre_trame::ui::commands::INSERT_CHART,
+            ambre_trame::ui::commands::INSERT_PICTURE,
+        ]
     );
     assert!(ambre_chrome::unreached_controls(&container).is_empty());
     assert!(ambre_chrome::native_controls(&container).is_empty());
@@ -4553,7 +4556,8 @@ impl Grid {
                     formula_ref: RwSignal::new(String::new()),
                     selection_ref: RwSignal::new(ambre_trame::ui::panel::PanelSelection::default()),
                     range_bar: RwSignal::new(None),
-                    chart: RwSignal::new(None),
+                    object: RwSignal::new(None),
+                    dropped: RwSignal::new(None),
                     sheet_setup: RwSignal::new(None),
                     formula_text,
                     formula_action,

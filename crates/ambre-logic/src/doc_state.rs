@@ -337,11 +337,10 @@ impl DocState {
         }
     }
 
-    /// The address of each picture the document shows, in one order. A
-    /// workbook holds none.
+    /// The address of each picture the document shows, in one order.
     pub fn picture_addresses(&self) -> Vec<Validated<ContentHash>> {
         match self {
-            DocState::Trame(_) => Vec::new(),
+            DocState::Trame(state) => state.picture_addresses(),
             DocState::Toile(state) => state.picture_addresses(),
             DocState::Prose(state) => state.picture_addresses(),
         }
@@ -360,7 +359,7 @@ impl DocState {
         pictures: &ambre_crdt::replant::Pictures,
     ) -> loro::LoroResult<()> {
         match self {
-            DocState::Trame(state) => state.write_copy(copy, reader),
+            DocState::Trame(state) => state.write_copy(copy, reader, pictures),
             DocState::Toile(state) => state.write_copy(copy, pictures),
             DocState::Prose(state) => state.write_copy(copy, reader, pictures),
         }

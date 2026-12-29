@@ -72,6 +72,8 @@ mod panel_cell;
 mod panel_link;
 /// The number format and the fill the panel and the range bar share.
 mod panel_style;
+/// The section over a selected picture.
+mod picture_panel;
 /// The pivot table section of the panel.
 mod pivot_panel;
 /// The borders, colour and filter popovers.

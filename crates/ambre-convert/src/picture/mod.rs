@@ -20,4 +20,4 @@ pub use decode::{
     CACHE_EDGE, MAX_SOURCE_EDGE, cache_size, decode, from_converted, native_size, printed,
 };
 pub use metadata::{EXIF_ID, exif_orientation, orientation_of, orientation_segment, stripped};
-pub use shown::{DecodedPicture, MediaFailure, PictureShown, PrintedPicture};
+pub use shown::{DecodedPicture, MediaFailure, PictureShown, PrintedPicture, upright};

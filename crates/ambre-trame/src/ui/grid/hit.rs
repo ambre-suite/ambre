@@ -25,6 +25,8 @@ pub enum CtxScope {
     Corner,
     /// Right-click on a chart over the cells: the chart alone.
     Chart,
+    /// Right-click on a picture over the cells: the picture alone.
+    Picture,
 }
 
 /// What the shell opens the context menu with: the scope, and the point a

@@ -52,6 +52,8 @@ pub mod interop;
 pub mod logic;
 /// The send discipline of the lossy class.
 pub mod lossy;
+/// What an application that shows pictures asks of the Sync worker.
+pub mod media;
 /// A view's one way to write to the Logic thread.
 pub mod outbox;
 /// The channel plane of the two UI to Logic envelopes.
@@ -112,6 +114,7 @@ pub use event::{
 };
 pub use logic::{CopyRead, LogicCommand, StoreOutcome, StoreRoom};
 pub use lossy::{LossyOutcome, is_lossy_class};
+pub use media::MediaRequest;
 pub use outbox::{Lane, Outbox, SendOutcome, WriteRight};
 pub use plane::{ChannelPlane, NoChannels, PlaneOf};
 pub use port::{Feed, Port};
